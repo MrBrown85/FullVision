@@ -73,7 +73,8 @@ interface CalcColumn {
 /** classColumnAverage's answer: the mean level, or for points work the mean points and the percent. */
 interface CalcColumnAverage {
   avg: number;
-  pct?: number; // points work only
+  pct?: number; // points work only: pooled
+  percent?: number; // levels only: the mean of the students' percents
   count: number;
   mixed?: boolean;
 }
@@ -85,10 +86,10 @@ interface CalcSpread {
   mixed?: boolean;
   low: number;
   high: number;
-  lowPct?: number; // with mixed
-  highPct?: number; // with mixed
+  lowPct: number;
+  highPct: number;
   median: number;
-  medianPct?: number; // with mixed
+  medianPct: number;
   count: number;
 }
 
@@ -97,7 +98,15 @@ interface CalcCounted {
   sid: string;
   value: number;
   possible?: number; // points work only
-  pct?: number; // points work only
+  pct: number;
+}
+
+/** What columnCountedValue gives: a level with its percent, or points earned out of the student's total. */
+interface CalcCountedColumn {
+  value: number;
+  percent: number;
+  earned: number;
+  possible: number;
 }
 
 /** One boundary of a grading scale: the lowest percent of a proficiency band. */

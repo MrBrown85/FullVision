@@ -86,7 +86,7 @@ describe('classColumnSpread and classColumnLevelCounts', () => {
     seed({ gradingSystem: 'letter', assessments: [a], scores, statuses });
     const spread = classColumnSpread(CID, STUDENTS, { assessment: a });
     expect(spread.count).toBe(4);
-    expect(spread.values[0]).toEqual({ sid: 's4', value: 0 });
+    expect(spread.values[0]).toEqual({ sid: 's4', value: 0, pct: 0 });
     expect(spread.median).toBe(1.5);
     const counts = classColumnLevelCounts(CID, STUDENTS, { assessment: a });
     expect(counts.counts[1]).toBe(2);
@@ -101,10 +101,10 @@ describe('classColumnSpread and classColumnLevelCounts', () => {
     expect(classSpreadRangeText(CID, a, spread)).toMatch(/^0–\d+%$/);
     seed({ gradingSystem: 'both', assessments: [a], scores, statuses });
     const both = classColumnSpread(CID, STUDENTS, { assessment: a });
-    expect(classSpreadText(CID, a, both.median)).toBe('2.0 · 50%');
+    expect(classSpreadFigureText(CID, a, both, 'median')).toBe('2.0 · 50%');
     expect(classSpreadRangeText(CID, a, both)).toBe('1.0–3.3');
     seed({ assessments: [a], scores, statuses });
-    expect(classSpreadText(CID, a, 2)).toBe('2.0');
+    expect(classSpreadFigureText(CID, a, classColumnSpread(CID, STUDENTS, { assessment: a }), 'median')).toBe('2.0');
   });
 
   it('reads points work as points, Missing as 0 and Excused out', () => {
@@ -118,7 +118,7 @@ describe('classColumnSpread and classColumnLevelCounts', () => {
     expect(spread.points).toBe(true);
     expect(spread.values.map(v => v.value)).toEqual([0, 10, 18]);
     expect(spread.median).toBe(10);
-    expect(classSpreadText(CID, q, spread.median, true)).toBe('10/20');
+    expect(classSpreadFigureText(CID, q, spread, 'median')).toBe('10/20');
     expect(classSpreadRangeText(CID, q, spread)).toBe('0–18/20');
     // Default scale: 18/20 is Extending, 10/20 Developing, 0 Emerging.
     expect(classColumnLevelCounts(CID, STUDENTS, { assessment: q }).counts).toEqual({ 1: 1, 2: 1, 3: 0, 4: 1 });
