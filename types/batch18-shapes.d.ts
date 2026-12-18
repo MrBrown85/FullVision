@@ -438,6 +438,7 @@ interface SBulletinSource {
 /** The file watcher s/seen-watch.ts gives back. */
 interface SBulletinSeenWatcher {
   stop: () => void;
+  lookAgain: () => void;
   tell: () => Promise<void>;
 }
 

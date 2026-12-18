@@ -78,7 +78,7 @@ export interface StudentAppState {
   adding: { from: string } | null;
   timer: number;
   tick: number;
-  watching: { stop: Function; lookAgain: Function; tell: Function } | null;
+  watching: SBulletinSeenWatcher | null;
   logoutAt: number;
   formsAsked: number;
   formAsked: number;
