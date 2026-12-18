@@ -4,7 +4,11 @@ declare var Writing: {
   open(send: StudentSendJob, p: SvPiece): void;
   repaintSend(send: StudentSendJob): void;
   on(): boolean;
-  draftOf(send: Pick<import('../../../s/writing-drafts.ts').DraftKey, 'id' | 'student'>): import('../../../s/writing-drafts.ts').DraftHeld | null;
+  draftOf(
+    send: Pick<import('../../../s/writing-drafts.ts').DraftKey, 'id' | 'student'>,
+  ): import('../../../s/writing-drafts.ts').DraftHeld | null;
   sent(send: StudentSendJob): void;
-  prefetch(send: import('../../../s/writing-drafts.ts').DraftKey): Promise<import('../../../s/writing-drafts.ts').DraftHeld | null>;
+  prefetch(
+    send: import('../../../s/writing-drafts.ts').DraftKey,
+  ): Promise<import('../../../s/writing-drafts.ts').DraftHeld | null>;
 };

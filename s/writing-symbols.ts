@@ -302,7 +302,15 @@ export const WritingSymbols = (function () {
     state: function () {
       return { open: open, tab: tab, S: S, root: root, saved: saved };
     },
-    set: function (o: Partial<{ open: string; tab: string; S: StudentPageState | null; root: HTMLElement | null; saved: WsSaved | null }>) {
+    set: function (
+      o: Partial<{
+        open: string;
+        tab: string;
+        S: StudentPageState | null;
+        root: HTMLElement | null;
+        saved: WsSaved | null;
+      }>,
+    ) {
       if ('open' in o) open = o.open!;
       if ('tab' in o) tab = o.tab!;
       if ('S' in o) S = o.S as typeof S;

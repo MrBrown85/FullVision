@@ -14,7 +14,9 @@
 
   function sheetOf() {
     var st = X.state();
-    return st.root && st.S && st.S.screen === 'writing' ? (st.root.querySelector('.sp-wr-sheet') as HTMLElement | null) : null;
+    return st.root && st.S && st.S.screen === 'writing'
+      ? (st.root.querySelector('.sp-wr-sheet') as HTMLElement | null)
+      : null;
   }
 
   /** The page focused with its last selection, ready for a change.*/

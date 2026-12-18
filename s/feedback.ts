@@ -47,7 +47,8 @@ import { FbRubric } from './fb-rubric.ts';
 
   var S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
   var asked = 0; // each fetch of a piece's pages, so an older answer never draws over a newer one
-  var answerFn = null as ((route: string, body: FbBody | undefined | null) => StudentRouteReply | Promise<StudentRouteReply>) | null; // tests answer the routes themselves, to hold or fail them
+  var answerFn = null as
+    ((route: string, body: FbBody | undefined | null) => StudentRouteReply | Promise<StudentRouteReply>) | null; // tests answer the routes themselves, to hold or fail them
 
   /* ── Demo Mode's sample: Cece's pages and the marks on them ────
      Cell Microscope Lab came back with Ms. Rivera's marks. Since then she

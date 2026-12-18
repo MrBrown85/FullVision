@@ -151,7 +151,9 @@ export const RecLink = (function () {
         window.RecStudent.paint('#sp-rec-title');
       },
       function (err: Error) {
-        R.linkErr = (WORDS as Record<string, string>)[err && err.message] || 'That did not send. Check your connection and try again.';
+        R.linkErr =
+          (WORDS as Record<string, string>)[err && err.message] ||
+          'That did not send. Check your connection and try again.';
         window.RecStudent.paint('#sp-rec-link');
       },
     );

@@ -115,7 +115,13 @@ export const RecCard = (function () {
     var row = (store.rows || []).filter(r => r.assessmentId === p.id)[0];
     var st = X.stateOf(rec, row && row.summary ? row.summary.newFromPartner : 0);
     var V = window.RecCardView as Record<string, unknown>;
-    return V[st] ? '<div class="sp-rc" data-rc="' + st + '">' + (V[st] as (ctx: ReturnType<typeof ctxOf>) => string)(ctxOf(p)) + '</div>' : '';
+    return V[st]
+      ? '<div class="sp-rc" data-rc="' +
+          st +
+          '">' +
+          (V[st] as (ctx: ReturnType<typeof ctxOf>) => string)(ctxOf(p)) +
+          '</div>'
+      : '';
   }
 
   /** What a partner added that the student has not opened: the Assignments badge. */
