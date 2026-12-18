@@ -102,12 +102,12 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     if (!AB || busy || kept() === null) return;
     if (AB.isOn(!!kept())) {
       SP.iconCount(false);
-      AB.turnOff('student');
+      AB.turnOff();
       redraw();
       return;
     }
     busy = true;
-    var asked = AB.turnOn('student');
+    var asked = AB.turnOn();
     redraw();
     asked.then(
       function (said: string) {
