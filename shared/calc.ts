@@ -186,7 +186,7 @@ export var _leftOut: { sid: string; ids: Record<string, boolean> | null; key: st
  * put back when `fn` ends, also when it throws. `fn` must finish at once,
  * as for withReturnedOnly.
  **/
-export function withMissingLeftOut(studentId: string, assessmentIds: string[] | null | undefined, fn: () => any) {
+export function withMissingLeftOut<T>(studentId: string, assessmentIds: string[] | null | undefined, fn: () => T): T {
   var was = _leftOut;
   var ids: Record<string, boolean> | null = null;
   if (assessmentIds) {
@@ -201,13 +201,13 @@ export function withMissingLeftOut(studentId: string, assessmentIds: string[] | 
     ids: ids,
     key: studentId + ':' + (assessmentIds ? assessmentIds.slice().sort().join(',') : '*'),
   };
-  var result;
+  var result: T;
   try {
     result = fn();
   } finally {
     _leftOut = was;
   }
-  if (result && typeof result.then === 'function') {
+  if (result && typeof (result as { then?: unknown }).then === 'function') {
     throw new Error('withMissingLeftOut was given work that does not finish at once (it returned a promise).');
   }
   return result;
@@ -690,7 +690,7 @@ export function _pieceMadeAt(assessment: CalcAssessment) {
 
 /* What _sameDatePieceOrder is told about each piece of work in the class. */
 export function _pieceOrderFacts(cid: string) {
-  var facts: any[] = [];
+  var facts: { id: string; made: number | null; here: boolean; stored: number }[] = [];
   (getAssessments(cid) || []).forEach(function (a: CalcAssessment, stored: number) {
     if (a) facts.push({ id: a.id, made: _pieceMadeAt(a), here: _pieceMadeHereAt(a) != null, stored: stored });
   });
@@ -766,7 +766,7 @@ export function _orderedEntries(cid: string, studentId: string) {
   var key = _ck(cid) + ':' + studentId;
   if (_orderedEntriesCache[key]) return _orderedEntriesCache[key];
   var ordered = (_scoreRead.scores(cid)[studentId] || []).slice();
-  var placesByDate: Record<string, any> = {};
+  var placesByDate: Record<string, number[]> = {};
   ordered.forEach(function (e: CalcEntry, i: number) {
     var d = e.date || '';
     (placesByDate[d] = placesByDate[d] || []).push(i);
@@ -1393,9 +1393,9 @@ export function getAssessmentWeight(assessment: CalcAssessmentDraft | null | und
 
 export function _scoreBucket(
   score: CalcEntry | null | undefined,
-  opts: { getScoreBucket?: (score: any) => string } | null | undefined,
+  opts: { getScoreBucket?: (score: CalcEntry) => string } | null | undefined,
 ) {
-  if (opts && typeof opts.getScoreBucket === 'function') return opts.getScoreBucket(score);
+  if (opts && typeof opts.getScoreBucket === 'function') return opts.getScoreBucket(score as CalcEntry);
   if (score && (score.categoryId || score.category_id)) return 'categorized';
   return score && score.type === 'formative' ? 'uncategorized' : 'categorized';
 }
@@ -1739,14 +1739,14 @@ export function getCategoryAverage(cid: string, studentId: string, categoryId: s
    course %, lowest first, from a Counts As percents object: a whole level's
    own value or the default, and a step left out a third of the way between
    its whole levels. */
-export function countsAsStepPercents(percents: Record<string, any> | null | undefined) {
+export function countsAsStepPercents(percents: Record<string, number | string | null | undefined> | null | undefined) {
   var d: Record<number, number> = DEFAULT_GRADING_SCALE.percents;
-  var p: Record<string, number | string | null> = percents || d;
+  var p: Record<string, number | string | null | undefined> = percents || d;
   function num(key: number | string) {
     var v = p[key] === '' || p[key] == null ? NaN : Number(p[key]);
     return isFinite(v) ? Math.max(0, Math.min(100, v)) : null;
   }
-  var whole: Record<string, any> = {};
+  var whole: Record<string, number> = {};
   [1, 2, 3, 4].forEach(function (l) {
     var v = num(l);
     whole[l] = v == null ? d[l] : v;
@@ -1776,6 +1776,8 @@ export function _isLinearPercents(steps: number[]) {
    is that far along the line to the next step. Below 1 it runs down to 0.
    With the default percents this is level ÷ 4, worked out the same way as
    before so no grade moves by a rounding hair. */
+export function levelToPercent(cid: string | null | undefined, value: number): number;
+export function levelToPercent(cid: string | null | undefined, value: number | null | undefined): number | null;
 export function levelToPercent(cid: string | null | undefined, value: number | null | undefined) {
   if (value == null) return null;
   var v = Math.max(0, Math.min(4, Number(value)));
@@ -2714,7 +2716,7 @@ export function calcProficiency(
     categoryWeights?: { summative?: number; formative?: number };
     assessmentWeights?: Record<string, number>;
     recentLimit?: number | null;
-    getScoreBucket?: (entry: Score) => string;
+    getScoreBucket?: (entry: CalcEntry) => string;
   },
 ): number {
   // Trimmed before the category split, so "the last 3" means the
@@ -4489,7 +4491,7 @@ export function levelMoveText(cid: string, first: number | null | undefined, las
     d = Math.round(_onPaper((last as number) * 10)) - Math.round(_onPaper((first as number) * 10));
     amount = (Math.abs(d) / 10).toFixed(1);
   } else {
-    d = _wholePercent(levelToPercent(cid, last)) - _wholePercent(levelToPercent(cid, first));
+    d = _wholePercent(levelToPercent(cid, last as number)) - _wholePercent(levelToPercent(cid, first as number));
     amount = String(Math.abs(d));
   }
   var dir = d > 0 ? 1 : d < 0 ? -1 : 0;
