@@ -10,7 +10,7 @@ import { esc } from '../shared/html.ts';
 export const ReportWcDraw = (function () {
   'use strict';
 
-  var host = null as any;
+  var host: import('../types/strict/L1-17').WcDrawHost = null!;
   function configure(h: import('../types/strict/L1-17').WcDrawHost) {
     host = h;
   }

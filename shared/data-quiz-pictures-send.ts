@@ -273,8 +273,8 @@ export const QuizPictures: typeof QuizPictureStore & {
       const pages = q ? q.pages() : [];
       await Promise.all(
         pages
-          .filter((p: FvWorkFile) => p.batch === batch.key)
-          .map((p: FvWorkFile) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
+          .filter((p: FvQueuedPage) => p.batch === batch.key)
+          .map((p: FvQueuedPage) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
       );
       return { error: { message: 'missing_pages', status: 503 } };
     }

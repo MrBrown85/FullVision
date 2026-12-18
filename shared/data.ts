@@ -1766,7 +1766,9 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
     prev = _cloneValue(
       value.find(
         (r: FvScoreEntry) =>
-          r && r[(row as NonNullable<typeof row>).match as string] === (row as NonNullable<typeof row>).id,
+          r &&
+          (r as Loose<FvScoreEntry>)[(row as NonNullable<typeof row>).match as string] ===
+            (row as NonNullable<typeof row>).id,
       ),
     );
   } else if (row.field === 'scores') {
@@ -3293,7 +3295,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
 export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
   payload = payload || {};
   var categories = (payload.categories || [])
-    .map(function (c: FvCriterion) {
+    .map(function (c: FvCategoryRow) {
       return {
         id: c.id,
         name: c.name || '',
@@ -3309,7 +3311,7 @@ export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
     return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
   });
 
-  var assessments = (payload.assessments || []).map(function (a: FvAssessment) {
+  var assessments = (payload.assessments || []).map(function (a: FvAssessmentRow) {
     var categoryId = a.category_id || null;
     var maxPts = a.max_points != null ? Number(a.max_points) : null;
     var sMode = a.score_mode || 'proficiency';

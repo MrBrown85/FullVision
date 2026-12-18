@@ -398,6 +398,7 @@ interface RORaw {
 
 /** A class's saved report settings. */
 interface RORc {
+  commentSettings?: Record<string, unknown>;
   progressMode?: string;
   form?: unknown;
   one?: unknown;

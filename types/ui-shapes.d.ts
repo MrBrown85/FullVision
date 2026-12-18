@@ -29,14 +29,29 @@ interface ReportsTab {
 
 /** The class fit the Reports page keeps (what ReportOne's layout measured): one entry per student, by id. */
 interface ReportsFitSummary {
+  continued: string[];
+  over?: string[];
+  noComment: string[];
+  noAttendance: string[];
   perStudent: Record<
     string,
-    { sheets: number; used: number; html?: string; name?: string; noComment?: boolean; reason?: string; badge?: string }
+    {
+      sheets: number;
+      used: number;
+      html?: string;
+      name?: string;
+      noComment?: boolean;
+      noAttendance?: boolean;
+      reason?: string;
+      badge?: string;
+    }
   >;
 }
 
 /** An issued copy of the progress reports (ReportIssues.load), as the page paints it. */
 interface ReportsIssueRec {
+  id: string;
+  termLabel: string;
   students: { sid: string; name?: string; html?: string }[];
   paper?: string;
   cid?: string;

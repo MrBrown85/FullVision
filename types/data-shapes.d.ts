@@ -124,6 +124,8 @@ interface FvAssessment extends B20CollabConfig {
   has_rubric?: boolean;
   dateAssigned?: string;
   date_assigned?: string;
+  /** Writes Later: { student id: 'YYYY-MM-DD' }, the day each writes it (shared/quiz-piece.ts). */
+  quizLater?: Record<string, string>;
   type?: string;
   notes?: string;
   display_order?: number;
@@ -161,6 +163,42 @@ interface FvScoreEntry {
   outOf?: number | null;
   rawPoints?: number;
   whole?: boolean;
+}
+
+/** A category as the class bundle's server sends it: a criterion with the server's snake_case order. */
+interface FvCategoryRow extends FvCriterion {
+  display_order?: number | string | null;
+  calc_mode?: string | null;
+  calcMode?: string | null;
+}
+
+/** An assessment as the class bundle's server sends it (get_class_bundle): the server's names beside the page's. */
+interface FvAssessmentRow extends FvAssessment {
+  assessment_kind?: string | null;
+  evidence_type?: string | null;
+  copy_group?: string | null;
+  core_competency_ids?: string[] | null;
+  is_draft?: boolean | null;
+  collab_mode?: string | null;
+  collabMode?: string | null;
+  collab_config?: B20CollabConfig | null;
+  collabConfig?: B20CollabConfig | null;
+}
+
+/** One student's row in list_quiz_tries: their tries and whether the teacher opened one more. */
+interface FvQuizTriesStudent {
+  enrollment_id?: string;
+  reopened?: boolean;
+  tries?: FvQuizTriesTry[];
+}
+
+/** One sent try in list_quiz_tries, with the teacher's confirmed marks when there are some. */
+interface FvQuizTriesTry extends CalcQuizTry {
+  marked?: {
+    earned?: number;
+    possible?: number;
+    questions?: Record<string, { earned: number; result: string }>;
+  } | null;
 }
 
 /** A checkbox in one level cell of an Advanced rubric's criterion. */
@@ -254,6 +292,30 @@ interface FvWorkFile {
   rotation?: number;
   sha256?: string;
   writing?: FvWorkSubmission;
+  /** Who added the page: 'teacher' or 'student' (the contract's added_by). */
+  added_by?: string;
+}
+
+/** A page the photo queue holds before it is sent (shared/photo-queue.ts pages()). */
+interface FvQueuedPage {
+  id: string;
+  /** What the page is for: 'bulletin' for a bulletin's file, else a submission's page. */
+  kind?: string;
+  /** For a bulletin's page, the bulletin's key. */
+  ids?: { key: string };
+  queuedAt?: number;
+  /** The batch the page was queued in (its key). */
+  batch?: string;
+  order?: number;
+  hash?: string;
+  /** The path the server named for the page, once placed. */
+  path?: string;
+  blob: Blob;
+  thumb: Blob;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  thumb_bytes?: number;
 }
 
 /** One send of work, as getAssessmentSubmissions gives it (data-student-work.js). */
@@ -273,7 +335,7 @@ interface FvWorkSubmission {
   links?: Array<{ url?: string; title?: string; host?: string }>;
   writing?: { chars: number; start?: string; body?: import('./strict/L0-04').WritingDoc };
   kept?: { kind?: string; bytes?: number };
-  kept?: { kind?: string; bytes?: number };
+  state?: string;
 }
 
 /** A class's Send Work switch and per-assessment settings (data-student-work.js). */

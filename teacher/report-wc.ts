@@ -20,7 +20,7 @@ export const ReportWc = (function () {
   var B = ReportWcBoxes;
   var D = ReportWcDraw;
   var A = ReportWcAct;
-  var H = null as any;
+  var H: import('../types/strict/L3-26').WcHost = null!;
 
   /* What is open and being done, kept as the teacher moves between students
      (the boxes stay as they were left). */
@@ -73,9 +73,9 @@ export const ReportWc = (function () {
      heading that comes with the first one change the box's height above what the teacher is looking
      at. The row just below the one under the pointer stays where it is on screen: the page scrolls
      by the change, before the glide is measured, so the glide and the scroll are one motion. */
-  var _ptr = null as any;
-  function notePointer(e: any) {
-    var t = e.target;
+  var _ptr = null as { y: number; at: number } | null;
+  function notePointer(e: MouseEvent) {
+    var t = e.target as HTMLElement | null;
     var y = e.clientY;
     if (!e.detail && t && t.getBoundingClientRect) {
       // Pressed from the keyboard: the button's own place.
@@ -112,13 +112,16 @@ export const ReportWc = (function () {
     }
     return null;
   }
-  function holdPlace(host: HTMLElement, mark: any) {
+  function holdPlace(
+    host: HTMLElement,
+    mark: { bk: string | null; fact: string | null; foot: boolean; top: number } | null,
+  ) {
     if (!mark) return 0;
     var box = host.querySelector('[data-bk="' + mark.bk + '"]');
     var el = box
       ? mark.foot
         ? box.querySelector('.wc-foot')
-        : Array.prototype.find.call(box.querySelectorAll('.wc-fact-wrap'), function (w: any) {
+        : Array.prototype.find.call(box.querySelectorAll('.wc-fact-wrap'), function (w) {
             return w.getAttribute('data-fact') === mark.fact;
           })
       : null;
@@ -137,7 +140,10 @@ export const ReportWc = (function () {
   }
 
   /* After an x: focus to the first place given or the x's own box, not scrolling (the place was just held). */
-  function focusAfter(from: any, sels: string[]) {
+  function focusAfter(
+    from: { closest?: (sel: string) => Element | null; dataset?: DOMStringMap } | null | undefined,
+    sels: string[],
+  ) {
     var box = from && from.closest && from.closest('[data-bk]');
     var near = box ? ['[data-bk="' + box.getAttribute('data-bk') + '"] [data-do="wcBrowse"]'] : [];
     var all = sels.concat(near, '.wc-box [data-do="wcBrowse"]');
@@ -186,7 +192,7 @@ export const ReportWc = (function () {
     var st = H.current();
     if (!read || !st) return;
     // html-safe: ReportWcComment.readingHtml esc()s every sentence
-    read.innerHTML = ReportWcComment.readingHtml(H.rows(st, H.facts(st)), H.box() ? H.box().value : '');
+    read.innerHTML = ReportWcComment.readingHtml(H.rows(st, H.facts(st)), H.box() ? H.box()!.value : '');
     ReportWcComment.syncNotes();
     pick(ui.pick);
   }

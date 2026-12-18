@@ -122,8 +122,104 @@ interface CalcRubric {
   weight?: number | string | null;
 }
 
-/** A quiz question, its answer, its settings or a mark made from them. */
-interface CalcQuizPart {}
+/** A quiz question as list_quiz returns it (its key beside it when the teacher reads it). */
+interface CalcQuizQuestion {
+  id: string;
+  kind: string;
+  points?: number | string | null;
+  body?: CalcQuizBody;
+  for_everyone?: string | null;
+  tag_id?: string | null;
+  archived_at?: string | null;
+  key?: CalcQuizKey;
+}
+
+/** A question's body: the four level descriptors, the blanks, the match items, the unit. */
+interface CalcQuizBody {
+  levels?: unknown[];
+  parts?: { id?: string | number }[];
+  items?: { id: string | number }[];
+  unit?: string;
+}
+
+/** A question's key: its right answer, accepted answers, tolerance and marking rules. */
+interface CalcQuizKey {
+  answer?: any;
+  accepted?: unknown[];
+  tolerance?: number | string | null;
+  rules?: CalcQuizRules;
+}
+
+/** The marking switches on a key (Spelling, Unit Required, Others, Scoring). */
+interface CalcQuizRules {
+  ignore_spaces?: boolean;
+  ignore_caps?: boolean;
+  ignore_accents?: boolean;
+  unit_required?: boolean;
+  missing_unit?: string;
+  others?: string;
+  score?: string;
+}
+
+/** What a student answered to one question. */
+interface CalcQuizAnswer {
+  question_id: string;
+  answer?: any;
+  given_points?: number | null;
+  given_level?: number | null;
+}
+
+/** The teacher's review of one answer (Doesn't Count, Change Points, Count As Right). */
+interface CalcQuizReview {
+  question_id: string;
+  reason?: string | null;
+  points?: number | null;
+}
+
+/** A fix a student sent for an answer after the quiz came back. */
+interface CalcQuizFix {
+  question_id: string;
+  answer?: any;
+}
+
+/** One try a student sent: its answers, the teacher's reviews and the fixes. */
+interface CalcQuizTry {
+  attempt_id?: string;
+  try: number;
+  sent_at?: string | null;
+  answers?: CalcQuizAnswer[];
+  reviews?: CalcQuizReview[];
+  fixes?: CalcQuizFix[];
+}
+
+/** One answer's mark (_quizMarkAnswer): points earned and how it went. */
+interface CalcQuizMark {
+  earned: number;
+  result: string;
+  level?: number;
+}
+
+/** A quiz's settings as quizSuggestions reads them. */
+interface CalcQuizSettings {
+  tagIds?: string[];
+  scoring?: string;
+  tries?: number;
+  counts?: string;
+  back?: string | null;
+  maxPoints?: number;
+}
+
+/** One competency's suggestion from a quiz (_quizCompetencies, filled in by _quizCompetencyByLevel). */
+interface CalcQuizCompetency {
+  tagId: string;
+  questions: number;
+  earned: number;
+  possible: number;
+  state: string;
+  level: number;
+  levels?: number[];
+  fromPoints?: boolean;
+}
 
 /** A class's grading scale. */
 interface CalcScale {}

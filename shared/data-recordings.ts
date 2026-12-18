@@ -42,8 +42,9 @@ export const RecordingData = (function () {
   function demo() {
     return typeof _isDemoSession === 'function' && _isDemoSession();
   }
-  var wrapped = { src: null, api: null };
-  function live() {
+  type RecLive = Loose<Partial<typeof RecordingDataLive>>;
+  var wrapped: { src: RecLive | null; api: RecLive | null } = { src: null, api: null };
+  function live(): RecLive | null {
     var L = window.RecordingDataLive || null;
     var Shape = window.RecordingShape;
     if (!L || !Shape) return L;
@@ -55,12 +56,12 @@ export const RecordingData = (function () {
 
   function sync(cid: string, opts: { force?: boolean }) {
     var BF = window.BuildFlags;
-    if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live().refresh) return Promise.resolve();
+    if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live()!.refresh) return Promise.resolve();
     var st = reads[cid] || (reads[cid] = { at: 0, running: null });
     if (st.running) return st.running;
     if (!(opts && opts.force) && st.at && Date.now() - st.at < SYNC_MS) return Promise.resolve();
     st.running = Promise.resolve()
-      .then(() => live().refresh(cid))
+      .then(() => live()!.refresh!(cid) as Promise<unknown>)
       .then(
         function (res: any) {
           st.at = Date.now();
@@ -183,13 +184,13 @@ export const RecordingData = (function () {
   var api = {
     /** The sent recording of one student for one piece, or null. */
     of: function (cid: string, aid: string, sid: string) {
-      if (!demo()) return live() && live().of ? live().of(cid, aid, sid) : null;
+      if (!demo()) return live() && live()!.of ? live()!.of!(cid, aid, sid) : null;
       var i = item(cid, aid, sid);
       return i && i.rec ? copy(i.rec) : null;
     },
     refresh: function (cid: string) {
       if (demo()) return Promise.resolve();
-      return Promise.resolve(live() && live().refresh ? live().refresh(cid) : undefined);
+      return Promise.resolve(live() && live()!.refresh ? live()!.refresh!(cid) : undefined);
     },
     /** { url, release } for a part's sound: an object URL, as the live half gives one. */
     openPart: function (cid: string, part: any) {

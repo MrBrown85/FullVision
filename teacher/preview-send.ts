@@ -17,6 +17,22 @@
      never changes, so the card still shows Hand In My Work.
    Closing the preview empties the state, and the photos with it. */
 // one screen module of s/ (s/send.js adds its own)
+/** The student page's state as the preview fakes it (s/send.js reads it). */
+export interface PreviewSendState {
+  demo: boolean;
+  preview: boolean;
+  view: unknown;
+  page: { student: { id: string } };
+  screen: string;
+  send: unknown;
+  sendAsk: unknown;
+  demoSent: Record<string, unknown>;
+  tab: string;
+  segment: string;
+  pick: string;
+  card: string;
+}
+
 export type Screen = {
   share?: (state: unknown) => void;
   click?: (act: string, el: HTMLElement) => void;
@@ -26,13 +42,13 @@ export type Screen = {
 };
 // Only where the student page itself is not loaded (it never is in the teacher app).
 // Set on window here, at once: PreviewSend below reads it as it loads.
-(window as any).StudentPage =
-  (window as any).StudentPage ||
+window.StudentPage =
+  window.StudentPage ||
   (function () {
     'use strict';
-    var screens: any[] = [];
-    var state: any = null;
-    var draw: any = null;
+    var screens: Screen[] = [];
+    var state = null as unknown;
+    var draw = null as ((focus: unknown) => void) | null;
     function paint(focus: unknown) {
       if (state && draw) draw(focus);
     }
@@ -54,7 +70,7 @@ export type Screen = {
       MESSAGES: {},
       // What s/send.js calls the host for (preview-send.js's own API, below, goes through these).
       _screens: screens,
-      _set: function (s: unknown, fn: unknown) {
+      _set: function (s: unknown, fn: ((focus: unknown) => void) | null) {
         state = s;
         draw = fn;
       },
@@ -65,7 +81,7 @@ export const PreviewSend = (function () {
   'use strict';
   var SP = (window as any).StudentPage;
   var hosted = !!(SP && SP._screens);
-  var state: any = null;
+  var state: PreviewSendState | null = null;
 
   function each(fn: (m: Screen) => void) {
     SP._screens.forEach(function (m: Screen) {

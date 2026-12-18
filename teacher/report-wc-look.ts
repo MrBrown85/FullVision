@@ -15,7 +15,7 @@ export const ReportWcLook = (function () {
   var rq = null as any;
   var _seen: Record<string, { key: string; v: string }> = {};
   var _queue: FvStudent[] = [];
-  var _timer = null as any;
+  var _timer = null as ReturnType<typeof setTimeout> | null;
   var _shared: { key: string; who: Record<string, string> } = { key: '', who: {} };
 
   function configure(host: {

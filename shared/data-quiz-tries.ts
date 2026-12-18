@@ -143,7 +143,7 @@ export function _qtWrite(name: string, params: Record<string, any>, aid: string)
 /* The held copy's try, for a change made here before the server answers. */
 export function _qtFindTry(reply: any, attemptId: string) {
   var hit: any = null;
-  ((reply && reply.students) || []).forEach(function (s: FvStudent) {
+  ((reply && reply.students) || []).forEach(function (s: FvQuizTriesStudent) {
     (s.tries || []).forEach(function (t: any) {
       if (t.attempt_id === attemptId) hit = { student: s, attempt: t };
     });
@@ -236,7 +236,7 @@ export function reopenQuiz(cid: string, aid: string, sid: string) {
     return Promise.resolve({ ok: true });
   }
   var held = _qtHeld[aid];
-  ((held && held.students) || []).forEach(function (s: FvStudent) {
+  ((held && held.students) || []).forEach(function (s: FvQuizTriesStudent) {
     if (s.enrollment_id === sid) s.reopened = true;
   });
   return _qtWrite('reopen_quiz', { p_assessment_id: aid, p_enrollment_id: _resolveKnownId('student', sid) }, aid);
@@ -254,7 +254,7 @@ export function confirmQuizMarks(cid: string, aid: string, marks: { attempt_id: 
   var at = new Date().toISOString();
   var apply = function (students: any[]) {
     marks.forEach(function (m) {
-      students.forEach(function (s: FvStudent) {
+      students.forEach(function (s: FvQuizTriesStudent) {
         var tries = s.tries || [];
         var mine = tries.some(function (t: any) {
           return t.attempt_id === m.attempt_id;

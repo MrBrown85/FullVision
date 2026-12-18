@@ -1033,7 +1033,7 @@ export function _workQueued(endpoint: string, match: any) {
   } catch (e) {
     entries = [];
   }
-  return entries.filter(function (e: FvScoreEntry) {
+  return entries.filter(function (e: QueueEntry) {
     return e && e.payload && match(e.payload);
   });
 }
@@ -1604,9 +1604,9 @@ export function _workUploadFile(path: any, blob: any): Promise<{ error: unknown 
 }
 
 export function _workPagesJson(rec: Record<string, any>) {
-  return (rec.pages || []).map(function (p: FvWorkFile) {
+  return (rec.pages || []).map(function (p: FvQueuedPage) {
     var out: Record<string, any> = {};
-    ['width', 'height', 'bytes', 'thumb_bytes'].forEach(function (k) {
+    (['width', 'height', 'bytes', 'thumb_bytes'] as const).forEach(function (k) {
       var n = Number(p[k]);
       if (isFinite(n) && n >= 1 && Math.floor(n) === n) out[k] = n;
     });
@@ -1811,7 +1811,7 @@ export async function _workCommit(batch: Record<string, any>) {
   var rec = _workUploadByBatch(batch.key);
   var files = (batch.files || [])
     .slice()
-    .sort(function (x: FvWorkFile, y: FvWorkFile) {
+    .sort(function (x: FvQueuedPage, y: FvQueuedPage) {
       return (x.order || 0) - (y.order || 0);
     })
     .map(function (f: any) {
@@ -1926,7 +1926,7 @@ export function _serverTeacherWork(cid: string, sid: string, aid: string, pages:
         target: mode === 'new' ? null : sent.id,
         batch: kept.batch,
         ids: kept.ids,
-        pages: pages.map(function (p: FvWorkFile) {
+        pages: pages.map(function (p: FvQueuedPage) {
           return {
             hash: p.hash || null,
             bytes: p.blob.size,

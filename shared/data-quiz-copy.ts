@@ -15,7 +15,7 @@ export function _quizCopies(cid: string, aid: string): Record<string, { quiz: an
   if (!reply) return null;
   const out: Record<string, { quiz: any }> = {};
   (reply.students || []).forEach((s: any) => {
-    const t = (s.tries || []).find((x: FvStudent) => x.marked);
+    const t = (s.tries || []).find((x: FvQuizTriesTry) => x.marked);
     if (!t) return;
     const notes: Record<string, string> = {};
     (t.reviews || []).forEach((v: any) => {

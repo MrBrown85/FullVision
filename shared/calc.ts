@@ -859,7 +859,7 @@ export function pointsToProf(
 
 /* A quiz's sums, on paper, and a question's points as a number. */
 export const _quizSum = (l: any[], f: (x: any) => number) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
-export const _quizWorth = (q: CalcQuizPart) =>
+export const _quizWorth = (q: CalcQuizQuestion) =>
   quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0;
 
 /* Text Assessed by Level (slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md). Each rule Colin reviews is one
@@ -882,7 +882,7 @@ export const QUIZ_LEVEL_RULES = Object.freeze({
   offered: { scoring: ['competencies'], notIn: ['letter'] },
 });
 /** A Text question assessed by level: four descriptors (body.levels, 2026120506).*/
-export function quizByLevel(q: CalcQuizPart) {
+export function quizByLevel(q: CalcQuizQuestion) {
   return !!q && q.kind === 'text' && !!q.body && Array.isArray(q.body.levels) && q.body.levels.length === 4;
 }
 /** Whether By Level is offered: the piece's scoring ('competencies', 'points', ...) and the class's grading style
@@ -899,9 +899,9 @@ export function quizLevelAverage(levels: number[]) {
 }
 /** A level-assessed answer's mark: its level once the teacher gave one (result level, earned 0), waiting until then,
    and a blank one as the blank rule says. @param a the answer, or none */
-export function _quizMarkLevel(a: CalcQuizPart) {
+export function _quizMarkLevel(a: CalcQuizAnswer | null | undefined) {
   const blank = _quizBlank(a);
-  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a.given_level) || null;
+  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a!.given_level) || null;
   if (lv && lv >= 1 && lv <= 4) return { earned: 0, result: 'level', level: lv };
   return { earned: 0, result: blank ? 'wrong' : 'waiting' };
 }
@@ -910,7 +910,7 @@ export function _quizMarkLevel(a: CalcQuizPart) {
    while any of its questions waits. Sets c.state, c.level, c.levels (each given level) and c.fromPoints (whether the
    points questions are a piece), which quizCompetencyEvidence reads.
   @param mine its points questions */
-export function _quizCompetencyByLevel(c: CalcQuizPart, mine: any[], lv: any[], s: CalcQuizPart, scale: CalcScale) {
+export function _quizCompetencyByLevel(c: CalcQuizCompetency, mine: any[], lv: any[], s: any, scale: CalcScale) {
   const counted = s.counted;
   const marks = counted ? mine.concat(lv).map(q => counted.questions[q.id]) : [];
   c.questions = mine.length + lv.length;
@@ -929,7 +929,7 @@ export function _quizCompetencyByLevel(c: CalcQuizPart, mine: any[], lv: any[], 
    they are a piece, and each level given (T8). A competency with no level-assessed question is its points alone, as
    before; one whose only evidence is levels has no points. @param c one of quizSuggestions' competencies
   */
-export function quizCompetencyEvidence(c: CalcQuizPart): {
+export function quizCompetencyEvidence(c: CalcQuizCompetency): {
   points: { earned: number; possible: number } | null;
   levels: number[];
 } {
@@ -952,7 +952,7 @@ export function quizGivenPoints(n: number, worth: string | undefined) {
 
 /** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces (each run one space,
    the ends trimmed by quizAnswerText) and accents ignored when they say so.*/
-export function quizSpelled(s: string, rules: CalcQuizPart) {
+export function quizSpelled(s: string, rules: CalcQuizRules) {
   let x = String(s).normalize('NFC');
   if (rules.ignore_spaces) x = quizAnswerText(x.replace(/\s+/g, ' '));
   if (rules.ignore_caps) x = x.toLowerCase();
@@ -965,9 +965,9 @@ export function quizSpelled(s: string, rules: CalcQuizPart) {
    right (the key's accepted answers, each a whole answer) fills every blank when each blank reads as that one's, an
    empty blank as empty.*/
 export function quizBlanksRight(
-  q: CalcQuizPart,
+  q: CalcQuizQuestion,
   ans: any,
-  k: CalcQuizPart,
+  k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
   const parts = ((q.body && q.body.parts) || []) as any[];
   const ids = parts.filter(p => p && p.id).map(p => String(p.id));
@@ -984,9 +984,9 @@ export function quizBlanksRight(
    ids. An Extra Match is never an item's, so it is never right. An answer the teacher counted as right (one of the
    key's accepted answers) matches every item when it is that answer exactly.*/
 export function quizMatchRight(
-  q: CalcQuizPart,
+  q: CalcQuizQuestion,
   ans: any,
-  k: CalcQuizPart,
+  k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
   const ids = ((q.body && q.body.items) || []).map((x: any) => String(x.id)) as string[];
   const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
@@ -1002,9 +1002,9 @@ export function quizMatchRight(
    them all when it is that order exactly. With the ids of the items whose right neighbour follows them.
   */
 export function quizOrderRight(
-  q: CalcQuizPart,
+  q: CalcQuizQuestion,
   ans: string[],
-  k: CalcQuizPart,
+  k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
   const key = (Array.isArray(k.answer) ? k.answer.map(String) : []) as string[];
   const said = (Array.isArray(ans) ? ans : []) as unknown[];
@@ -1021,13 +1021,13 @@ export function quizOrderRight(
    Required, a right number must be typed with the key's unit (capitals, spaces and a closing full stop ignored); one
    with no unit or another unit is Wrong or waits To Assess, as Missing Unit says. Without it the unit is not marked.
    An answer that is not a number the question takes is wrong.*/
-export function quizNumberResult(q: CalcQuizPart, ans: any, k: CalcQuizPart) {
+export function quizNumberResult(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
   const read = (x: any) =>
     typeof x === 'number' ? (isFinite(x) ? { value: x, unit: '' } : null) : quizNumberRead(x, q.body);
   const said = read(ans);
   const rules = k.rules || {};
-  const unit = rules.unit_required === true && !!q.body.unit;
-  const sameUnit = (u: string) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
+  const unit = rules.unit_required === true && !!q.body!.unit;
+  const sameUnit = (u: string | undefined) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
   const near = (want: number, within: number) => !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
   const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((x: any) => {
     const w = read(x);
@@ -1035,14 +1035,14 @@ export function quizNumberResult(q: CalcQuizPart, ans: any, k: CalcQuizPart) {
   });
   if (counted) return 'right';
   if (typeof k.answer !== 'number' || !near(k.answer, Number(k.tolerance) || 0)) return 'wrong';
-  return sameUnit(q.body.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
+  return sameUnit(q.body!.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
 }
 
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
   */
-export function _quizRightAnswer(q: CalcQuizPart, ans: any, k: CalcQuizPart) {
+export function _quizRightAnswer(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
   const sorted = (x: any) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
   const same = (want: any, within: number) => {
     if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
@@ -1073,7 +1073,12 @@ export function _quizRightAnswer(q: CalcQuizPart, ans: any, k: CalcQuizPart) {
    With a Unit is marked by quizNumberResult, and one To Assess is given points by hand as a Short Answer is. Points
    never go above what the question is worth now.
   @param a the answer, or none @param v the teacher's review of it, or none*/
-export function _quizMarkAnswer(q: CalcQuizPart, a: CalcQuizPart, v: any, k: CalcQuizPart) {
+export function _quizMarkAnswer(
+  q: CalcQuizQuestion,
+  a: CalcQuizAnswer | null | undefined,
+  v: CalcQuizReview | null | undefined,
+  k: CalcQuizKey,
+) {
   const worth = _quizWorth(q);
   const r = (earned: number, result: string) => ({ earned, result });
   const given = (p: number) => {
@@ -1084,10 +1089,10 @@ export function _quizMarkAnswer(q: CalcQuizPart, a: CalcQuizPart, v: any, k: Cal
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
   // Text Assessed by Level: its level, never points; no points override applies to it.
   if (quizByLevel(q)) return _quizMarkLevel(a);
-  if (why === 'changed' && v.points != null) return given(v.points);
+  if (why === 'changed' && v!.points != null) return given(v!.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
   if (['text', 'short', 'number'].indexOf(q.kind) >= 0 && a && a.given_points != null) return given(a.given_points);
-  if (why === 'answer' && v.points != null) return given(v.points);
+  if (why === 'answer' && v!.points != null) return given(v!.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
   const withUnit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
@@ -1106,7 +1111,8 @@ export function _quizMarkAnswer(q: CalcQuizPart, a: CalcQuizPart, v: any, k: Cal
  * Test an Answer: right, waiting or wrong, as a Short Answer's key marks it.
  **/
 export function quizShortResult(key: any, a: string) {
-  return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
+  return _quizMarkAnswer({ kind: 'short', points: 1 } as CalcQuizQuestion, { answer: a } as CalcQuizAnswer, null, key)
+    .result;
 }
 
 /* Corrections' Points Back (quiz.corrections, 2026120802): what share of the points a Not Right answer missed a right
@@ -1124,12 +1130,12 @@ export const QUIZ_POINTS_BACK = { none: 0, half: 0.5, all: 1 } as Record<string,
    fix applies.
   @param a the answer*/
 export function _quizFixed(
-  q: CalcQuizPart,
-  mark: CalcQuizPart,
-  fix: CalcQuizPart,
-  a: CalcQuizPart,
-  v: CalcQuizPart,
-  k: any,
+  q: CalcQuizQuestion,
+  mark: CalcQuizMark,
+  fix: CalcQuizFix | null | undefined,
+  a: CalcQuizAnswer | null | undefined,
+  v: CalcQuizReview | null | undefined,
+  k: CalcQuizKey,
   back: any,
 ) {
   const share = QUIZ_POINTS_BACK[back];
@@ -1145,7 +1151,7 @@ export function _quizFixed(
 }
 
 /** An answer left blank: none, or nothing in it once trimmed by quizAnswerText.*/
-export function _quizBlank(a: CalcQuizPart) {
+export function _quizBlank(a: CalcQuizAnswer | null | undefined) {
   const x = a ? a.answer : null;
   return x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length);
 }
@@ -1157,9 +1163,9 @@ export function _quizBlank(a: CalcQuizPart) {
 export function _quizMarkTry(
   qs: any[],
   key: string,
-  t: CalcQuizPart,
+  t: CalcQuizTry,
   complete: boolean,
-  back: CalcQuizPart,
+  back: string | null | undefined,
   levels: boolean,
 ) {
   const by = {} as Record<string, any>;
@@ -1167,8 +1173,8 @@ export function _quizMarkTry(
   const got = {} as Record<string, any>;
   const fixes = {} as Record<string, any>;
   const fixed = {} as Record<string, string>;
-  (t.answers || []).forEach((a: CalcQuizPart) => (by[a.question_id] = a));
-  (t.reviews || []).forEach((v: CalcQuizPart) => (said[v.question_id] = v));
+  (t.answers || []).forEach((a: CalcQuizAnswer) => (by[a.question_id] = a));
+  (t.reviews || []).forEach((v: CalcQuizReview) => (said[v.question_id] = v));
   (t.fixes || []).forEach((f: any) => (fixes[f.question_id] = f));
   qs.forEach(q => {
     const k = (key && key[q.id]) || q.key || {};
@@ -1189,7 +1195,7 @@ export function _quizMarkTry(
   } as any;
   m.earned = _quizSum(live, q => got[q.id].earned);
   // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
-  const waits = (q: CalcQuizPart) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
+  const waits = (q: CalcQuizQuestion) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
   m.waiting = complete ? 0 : live.filter(waits).length;
   m.blank = live.filter(q => _quizBlank(by[q.id])).length;
   return m;
@@ -1199,9 +1205,9 @@ export function _quizMarkTry(
    questions (decision 4); a 0-point question carries no evidence and counts toward none. Points and Complete/
    Incomplete: every competency reads the total's level. s is { counted, held, last, state, total, complete }.
    */
-export function _quizCompetencies(qs: CalcQuizPart[], set: CalcQuizPart, s: any, scale: CalcScale) {
+export function _quizCompetencies(qs: CalcQuizQuestion[], set: CalcQuizSettings, s: any, scale: CalcScale) {
   const counted = s.counted;
-  const counts = (q: CalcQuizPart) =>
+  const counts = (q: CalcQuizQuestion) =>
     counted ? counted.questions[q.id].result !== 'out' : q.for_everyone !== 'dropped';
   return (set.tagIds || []).map((tagId: string) => {
     const mine = qs.filter(q => q.tag_id === tagId && _quizWorth(q) > 0 && counts(q));

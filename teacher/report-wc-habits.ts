@@ -16,11 +16,11 @@ export const ReportWcHabits = (function () {
 
   var P = ReportWcParts;
   var B = ReportWcBoxes;
-  var H = null as any;
-  var mk = null as any;
-  var redraw = null as any;
+  var H: import('../types/strict/L3-26').WcHost = null!;
+  var mk: (st: FvStudent, f: CbFacts) => import('../types/strict/L2-24').WcEnv = null!;
+  var redraw: () => void = null!;
   function configure(
-    host: unknown,
+    host: import('../types/strict/L3-26').WcHost,
     makeEnv: (st: FvStudent, f: CbFacts) => import('../types/strict/L2-24').WcEnv,
     draw: () => void,
   ) {
@@ -310,7 +310,7 @@ export const ReportWcHabits = (function () {
       var f = B.fact({
         id: 'habit:' + h.key,
         name: h.name,
-        tip: (h as any).desc || (h as any).hint,
+        tip: h.desc || h.hint,
         slider: h.key,
         val: v ? CommentBank.SCALE[v - 1] : 'Not Rated',
       }) as import('../types/strict/L2-24').WcHabitFact;

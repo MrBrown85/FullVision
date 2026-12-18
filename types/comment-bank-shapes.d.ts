@@ -204,7 +204,7 @@ interface CbPicks {
  */
 interface CbCtx {
   _f?: CbFacts | null;
-  _picks: CbPicks;
+  _picks?: CbPicks;
   _p?: CbPronouns | null;
   _who?: CbWho;
   _extra?: CbSentence[];
@@ -223,7 +223,7 @@ interface CbCtx {
   _highestWord?: string;
   _ieProblem?: string;
   _nextSkill?: string;
-  _path?: string;
+  _path?: string | null;
   _rated?: Record<string, number>;
   _standing?: string;
   _strengthWord?: string;
