@@ -3677,7 +3677,7 @@ export async function _doInitData(cid: string) {
           // applied with no word to the teacher.
           console.error('get_class_bundle could not be applied for ' + cid + ':', e);
           if (window.Sentry && typeof window.Sentry.captureException === 'function') window.Sentry.captureException(e);
-          _courseLoadFailed(cid, e);
+          _courseLoadFailed(cid, e as Error);
           return;
         }
         // Draft and Returned: the rows that go with the scores just loaded.
@@ -3739,7 +3739,7 @@ export async function _doInitData(cid: string) {
    baseline, so one failed request blanked the class and the next save
    diffed against "the server has nothing". */
 export var _loadError: Record<string, { at: number; message: string }> = {}; // cid → { at, message }
-export function _courseLoadFailed(cid: string, error: any) {
+export function _courseLoadFailed(cid: string, error: { message?: string; details?: string } | null | undefined) {
   var message = (error && (error.message || error.details)) || String(error || 'unknown error');
   // A class deleted on another device is removed when the class list loads,
   // not here: an unauthenticated call also reads as "not found".
@@ -3897,7 +3897,7 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
     return save();
   } catch (e) {
     var keyClass = /^gb-/.test(key) && key.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    var full = (e as any).name === 'QuotaExceededError';
+    var full = (e as Error).name === 'QuotaExceededError';
     if (full && kind === 'background') _preloadFull = true;
     else if (full && /^gb-/.test(key) && _evictOldestSavedCopy(keyClass ? keyClass[1] : null)) {
       try {
@@ -4470,7 +4470,7 @@ export function _handledSessionExpiredError(
   };
 }
 
-export function _buildLongFormRetryKey(name: string, options: Record<string, any>) {
+export function _buildLongFormRetryKey(name: string, options: RpcCallOptions) {
   options = options || {};
   return options.retryKey || [name, options.retryId || ''].filter(Boolean).join(':');
 }
@@ -4490,7 +4490,7 @@ export function _queueLongFormSessionRetry<N extends RpcName>(
   }
   window.UI.queueSessionExpiredRetry({
     key: _buildLongFormRetryKey(name, options),
-    getDraftText: ctx.getDraftText as any,
+    getDraftText: ctx.getDraftText as (() => string) | undefined,
     retry: function () {
       var q = window.v2Queue;
       if (options && options.viaOutbox && q && typeof q.resume === 'function') {
@@ -4746,7 +4746,7 @@ export function _rpcOrNoop(name: string, params: any, options?: any) {
     : _writeRpc(name, params, options);
   return _trackWriteSync(
     name,
-    call.then(function (res: Record<string, any>) {
+    call.then(function (res: RpcResult<RpcName>) {
       if (res.error && !res.error.handledSessionExpired) {
         if (_isMissingRpcError(res.error)) _reportMissingRpc(name, res.error);
         else console.warn(name + ' failed:', res.error);
@@ -4770,7 +4770,7 @@ export function _rpcOrNoop(name: string, params: any, options?: any) {
 window.v2.saveTermRating = function (
   enrollmentId,
   term,
-  payload: Record<string, any>,
+  payload: Record<string, unknown>,
   opts: { madeAt?: string | null },
 ) {
   payload = payload || {};
@@ -4779,7 +4779,8 @@ window.v2.saveTermRating = function (
   if ('workHabitsRating' in payload) wire.work_habits_rating = payload.workHabitsRating;
   if ('participationRating' in payload) wire.participation_rating = payload.participationRating;
   if ('socialTraits' in payload) wire.social_traits = payload.socialTraits || [];
-  if (payload.habits && typeof payload.habits === 'object') wire.habits = _habitsWire(payload.habits);
+  if (payload.habits && typeof payload.habits === 'object')
+    wire.habits = _habitsWire(payload.habits as Record<string, unknown>);
   if ('approved' in payload) wire.approved = !!payload.approved;
   // What the report prints for the grade, and the IE's deadline
   // (20261031_term_rating_reporting_basis). A server without the columns
@@ -4818,7 +4819,7 @@ window.v2.saveTermRating = function (
         p_payload: wire,
       },
       { retryKey: 'save_term_rating:' + enrollmentId + ':' + Number(term), madeAt: opts && opts.madeAt },
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<RpcName>) {
       if (res.error && !res.error.handledSessionExpired) console.warn('save_term_rating failed:', res.error);
       return res;
     }),
@@ -4854,8 +4855,8 @@ export var _DIBELS_FIELDS = [
 /* A student or assessment made offline gets its server id: the photos
    waiting for it take the new id too, so they upload to its real folder
    (kanban f2). The queue refuses anything that is not a server id. */
-export function _studentWorkRekeyed(e: any) {
-  var d = e && e.detail;
+export function _studentWorkRekeyed(e: Event) {
+  var d = e && (e as CustomEvent<{ kind: string; from: string; to: string }>).detail;
   var q = window.PhotoQueue;
   // A live class's uploads on their way name the piece and the student too.
   if (d && (d.kind === 'assessment' || d.kind === 'student') && _isUuid(d.to)) {
@@ -4919,9 +4920,9 @@ export var _firstVersionScope: { cid: string; sid: string; aid: string; entries:
    teacher's own screens, and nothing of theirs is read inside. `fn` must
    finish at once. */
 export var _studentsTodayScope: { cid: string; later: Record<string, boolean> } | null = null; // { cid, later: { aid: true } } while Preview as Student works grades out
-export function withStudentsToday(cid: string, fn: (...args: any[]) => any) {
+export function withStudentsToday<T>(cid: string, fn: () => T) {
   var today = courseToday(cid);
-  var later: Record<string, any> = {};
+  var later: Record<string, boolean> = {};
   (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
     var d = a && a.date ? String(a.date).slice(0, 10) : '';
     if (a && a.id && ((d && d > today) || a.isDraft)) later[a.id] = true;
@@ -4953,7 +4954,7 @@ export const GB = {
   getLastSyncedAt,
   // retrySyncs + refreshFromSupabase removed in Phase 6.1; v2 offline path
   // exposes `window.v2Queue.flush()` as the retry entry point.
-  registerMobileRerender: function (fn: (...args: any[]) => any) {
+  registerMobileRerender: function (fn: () => void) {
     _mobileRerender = fn;
   },
   esc,
