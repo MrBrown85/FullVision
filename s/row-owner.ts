@@ -47,10 +47,10 @@ export const RowOwner = (function () {
     '<path d="M10.5 3.2a2.5 2.5 0 0 1 0 4.6"></path><path d="M12 9.6a4.5 4.5 0 0 1 2.5 3.9"></path></svg>';
   var WORDS = { you: 'You', group: 'Your Group' };
 
-  function isObject(v: unknown): v is Record<string, any> {
+  function isObject(v: unknown): v is Record<string, unknown> {
     return !!v && typeof v === 'object' && !Array.isArray(v);
   }
-  function list(v: unknown): any[] {
+  function list(v: unknown): unknown[] {
     return Array.isArray(v) ? v : [];
   }
 
@@ -76,12 +76,12 @@ export const RowOwner = (function () {
     var owners: Record<string, Record<string, boolean>> = {};
     list(reply.assessments).forEach(function (a) {
       var mine = mineOf(a);
-      if (mine && typeof a.id === 'string') owners[a.id] = mine;
+      if (mine && typeof (a as { id?: unknown }).id === 'string') owners[(a as { id: string }).id] = mine;
     });
     v.work.forEach(function (p) {
       var mine = p && owners[p.id];
       if (!mine) return;
-      var rows = list(p.rubric ? p.rubric.rows : p.competencies);
+      var rows = list(p.rubric ? p.rubric.rows : p.competencies) as RowOwnerRow[];
       var key = function (row: RowOwnerRow) {
         return String((row && row.id) || '').toLowerCase();
       };
@@ -147,7 +147,7 @@ export const RowOwner = (function () {
       if (same(k)) ids = ids.concat(list(apart[k]));
     });
     var mine = ids
-      .filter(function (id) {
+      .filter(function (id): id is string {
         return typeof id === 'string' && UUID.test(id.toLowerCase());
       })
       .map(function (id) {

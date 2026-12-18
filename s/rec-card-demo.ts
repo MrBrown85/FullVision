@@ -35,7 +35,7 @@
     }
   }
 
-  var PIECE: Record<string, (isoDay: (n: number) => string) => any> = {
+  var PIECE: Record<string, (isoDay: (n: number) => string) => Record<string, unknown>> = {
     returned: function (isoDay) {
       return {
         due_date: isoDay(-4),

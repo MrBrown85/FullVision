@@ -586,7 +586,7 @@ export var StudentQuestionKinds = (function () {
     if (q.kind === 'number') return q.body ? StudentQuizNumber.body(q, v) : numberBody(q, v);
     if (q.kind === 'text') return textBody(StudentQuizLevel.asText(q), v, q.prompt || '') + StudentQuizLevel.levels(q);
     if (q.kind === 'short') return shortBody(q, v);
-    const files: Record<string, any> = { blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder };
+    const files: Record<string, { body: (q: QkQuestion, v: unknown) => string }> = { blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder };
     const own = files[q.kind];
     return own ? own.body(q, v) : '';
   }

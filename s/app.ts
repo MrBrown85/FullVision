@@ -1818,7 +1818,7 @@ export interface StudentAppState {
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
-    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document as any); // any: slideIn is typed for an element and is passed the document, which it only searches
+    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
