@@ -192,7 +192,7 @@ interface QzBody {
 interface QzOut {
   id?: string | null;
   kind: string;
-  prompt?: string;
+  prompt: string;
   multiple?: boolean;
   points: number;
   tag_id: string | null;

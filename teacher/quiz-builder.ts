@@ -216,7 +216,7 @@ export var QuizBuilder = (function () {
     var settings = Object.assign({}, _data().defaults());
     if (quiz) {
       Object.keys(settings).forEach(function (k) {
-        if (k in quiz) settings[k] = quiz[k];
+        if (k in quiz) (settings as Loose<typeof settings>)[k] = quiz[k];
       });
     }
     return {
@@ -707,7 +707,7 @@ export var QuizBuilder = (function () {
       S.stale = false;
       S.msg = '';
       S.note = '';
-      _data().dropUnsent(S.cid, S.aid);
+      _data().dropUnsent(S.cid, S.aid!);
       _draw('#quiz-head');
     };
     if (typeof showConfirm !== 'function') return go();
@@ -735,7 +735,7 @@ export var QuizBuilder = (function () {
     S.msg = '';
     S.note = '';
     S.open = null;
-    _data().dropUnsent(S.cid, S.aid);
+    _data().dropUnsent(S.cid, S.aid!);
     S.base = _state();
     _draw(S.picked ? '#quiz-head' : '[data-quiz-act="answer"][data-value="quiz"]');
     if (_redrawPage) _redrawPage();
@@ -1180,7 +1180,7 @@ export var QuizBuilder = (function () {
         if (unsent.message) {
           // Taking the quiz off was refused (a student has started): it stays on, and is not asked again.
           S.msg = unsent.message;
-          d.dropUnsent(S.cid, S.aid);
+          d.dropUnsent(S.cid, S.aid!);
         } else {
           S.picked = false;
           S.dropOk = true;

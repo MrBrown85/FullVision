@@ -817,7 +817,7 @@ export var QuizResults = (function () {
       });
     if (!c || c.state !== 'level' || c.held) return '';
     var tag = m.tags.find(function (x) {
-      return x.id === c.tagId;
+      return x.id === c!.tagId;
     });
     var i = _step(c.shown);
     return (

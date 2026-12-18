@@ -101,7 +101,8 @@ export type QuizPayload = {
   accept_until: string | null;
   corrections?: string | null;
   questions: QuizPayloadQuestion[];
-  passages?: { id: string; title: string; text: string }[];
+  /** A passage not yet saved has no id (the server makes one). */
+  passages?: { id: string | null; title: string; text: string }[];
 };
 export type QuizReply = {
   quiz: Record<string, any> | null;
@@ -399,7 +400,7 @@ export function _quizDemoReply(cid: string, aid: string): QuizReply {
 export function _quizDemoSave(
   cid: string,
   aid: string,
-  payload: QuizPayload,
+  payload: QuizPayload | null,
   tagIds: string[],
 ): { ok: boolean; error?: { message: string; detail: string; code?: string }; quiz?: QuizReply } {
   var store = _quizDemoLoad(cid);
@@ -486,7 +487,8 @@ export function _quizUnsentKey(cid: string) {
 }
 export type QuizUnsent = {
   aid: string;
-  payload: QuizPayload;
+  /** null: the form's save of an emptied piece (_quizWhenTagsReady passes it on as it is). */
+  payload: QuizPayload | null;
   message: string;
   at: string;
   stale?: boolean;
@@ -821,7 +823,7 @@ export var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it ag
 export function saveQuiz(
   cid: string,
   aid: string,
-  payload: QuizPayload,
+  payload: QuizPayload | null,
   tagIds: string[],
 ): { ok: boolean; error?: { message: string; detail: string; code?: string }; quiz?: QuizReply } {
   if (!cid || !aid) return { ok: false };

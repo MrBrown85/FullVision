@@ -1205,7 +1205,12 @@ export function _quizMarkTry(
    questions (decision 4); a 0-point question carries no evidence and counts toward none. Points and Complete/
    Incomplete: every competency reads the total's level. s is { counted, held, last, state, total, complete }.
    */
-export function _quizCompetencies(qs: CalcQuizQuestion[], set: CalcQuizSettings, s: any, scale: CalcScale) {
+export function _quizCompetencies(
+  qs: CalcQuizQuestion[],
+  set: CalcQuizSettings,
+  s: any,
+  scale: CalcScale,
+): CalcQuizCompetency[] {
   const counted = s.counted;
   const counts = (q: CalcQuizQuestion) =>
     counted ? counted.questions[q.id].result !== 'out' : q.for_everyone !== 'dropped';
