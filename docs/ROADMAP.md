@@ -48,7 +48,7 @@ Six calculation methods, the per-assessment weight, the decay slider, and settin
 
 ## 6. Under the hood
 
-The order is in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` and `docs/decisions/2026-12-17-five-structure-changes.md`. Open plans: `plans/es-modules-plan.md` (slice 11), `plans/vite-plan.md` (slice 6), `plans/typecheck-rest-plan.md` (phase 2), `plans/migration-pipeline-plan.md`, `plans/caching-plan.md` (steps 4 and 5), `plans/outbox-indexeddb-plan.md` (slice 3, from 2027-01-12), `plans/class-copies-indexeddb-plan.md` (part 3).
+The order is in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` and `docs/decisions/2026-12-17-five-structure-changes.md`. Open plans: `plans/es-modules-plan.md` (slice 11), `plans/vite-plan.md` (its "Still Open"), `plans/typecheck-rest-plan.md` (phase 2), `plans/migration-pipeline-plan.md`, `plans/caching-plan.md` (steps 4 and 5), `plans/outbox-indexeddb-plan.md` (slice 3, from 2027-01-12), `plans/class-copies-indexeddb-plan.md` (part 3).
 
 ## How to know it's worth the money
 

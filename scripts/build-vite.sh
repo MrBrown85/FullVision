@@ -31,7 +31,8 @@ copy shared/{sentry-init,motion-safety,device,entry-guard}.js
 # Stylesheets the pages link as files (vite.config.mjs says why), and what the three copied pages load besides.
 copy shared/{fonts,loading-screen,tokens}.css teacher/{qr-slips,styles}.css shared/link-nav.js
 
-# The transcript engine's runtime, as scripts/build.sh copies it. (The model is fetched on Netlify only.)
+# The transcript engine's runtime (vendor/transformers/README.md): 14 MB of WebAssembly, too big for git, so it comes
+# from the pinned npm package. (The model is fetched on Netlify only.)
 if [ -f node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm ]; then
   cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm "$OUT/vendor/transformers/"
 fi
@@ -41,7 +42,7 @@ node scripts/build-help.mjs --out "$OUT/help"
 cp -R help/img "$OUT/help/"
 if [ -d help/video ]; then cp -R help/video "$OUT/help/"; fi
 
-# The service worker, as scripts/build.sh finishes it: a cache named for the commit, the install list (here from
+# The service worker: a cache named for the commit, the install list (here from
 # Vite's manifest, scripts/sw-precache.mjs), each file's fingerprint, and the release's name in each saved page.
 CACHE_ID="${COMMIT_REF:-$(date +%s)}"
 sed -i.bak "s/const CACHE_NAME = '[^']*';/const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';/" "$OUT/sw.js"
@@ -50,7 +51,7 @@ node scripts/sw-precache.mjs "$OUT"
 node scripts/sw-fingerprints.mjs "$OUT"
 node scripts/sw-release-pages.mjs "$OUT"
 grep -q '"/bundle/' "$OUT/sw.js"
-# As the old build checked its own: the cache's name, the fingerprints, and that name in each page the worker saves.
+# Checked: the cache's name, the fingerprints, and that name in each page the worker saves.
 grep -q "const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';" "$OUT/sw.js"
 grep -q "^const PRECACHE_FINGERPRINTS = {" "$OUT/sw.js"
 for page in login.html launch.html teacher/app.html teacher-mobile/index.html; do

@@ -21,12 +21,12 @@ import {
   precacheUrls,
   withFingerprints,
 } from '../scripts/sw-fingerprints.mjs';
-import { withPageFiles } from '../scripts/sw-precache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// sw.js as build.sh hands it to the fingerprint step: with the files the pages load added (scripts/sw-precache.mjs).
-const swSource = withPageFiles(readFileSync(resolve(root, 'sw.js'), 'utf-8'), page =>
-  readFileSync(resolve(root, page), 'utf-8'),
+// sw.js with a versioned address on its list, as the build adds one from a page's tag (scripts/sw-precache.mjs).
+const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8').replace(
+  'const PRECACHE_URLS = [',
+  "const PRECACHE_URLS = [\n  '/teacher/styles.css?v=3',",
 );
 const read = rel => readFileSync(resolve(root, rel));
 
@@ -39,18 +39,15 @@ describe('service worker fingerprints', () => {
     expect(fingerprintsIn(swSource)).toBeNull();
   });
 
-  it.each([
-    ['scripts/build-vite.sh', '"$OUT/sw.js"'],
-    ['scripts/build-old.sh', '"$OUT"/sw.js'],
-  ])('%s writes them after naming the cache, and checks they are there', (script, sw) => {
-    const build = readFileSync(resolve(root, script), 'utf-8');
+  it('scripts/build-vite.sh writes them after naming the cache, and checks they are there', () => {
+    const build = readFileSync(resolve(root, 'scripts/build-vite.sh'), 'utf-8');
     const named = build.indexOf('const CACHE_NAME');
     const listed = build.indexOf('node scripts/sw-precache.mjs "$OUT"');
     const printed = build.indexOf('node scripts/sw-fingerprints.mjs "$OUT"');
     expect(named).toBeGreaterThan(-1);
     expect(listed).toBeGreaterThan(-1);
     expect(printed).toBeGreaterThan(Math.max(named, listed));
-    expect(build).toContain('grep -q "^const PRECACHE_FINGERPRINTS = {" ' + sw);
+    expect(build).toContain('grep -q "^const PRECACHE_FINGERPRINTS = {" "$OUT/sw.js"');
   });
 
   it('scripts/build.sh, which Netlify runs, is the Vite build', () => {
@@ -75,23 +72,10 @@ describe('service worker fingerprints', () => {
 
   it('an address with a query string is keyed exactly and hashed from the file without it', () => {
     const versioned = urls.filter(url => url.includes('?'));
-    // Demo Mode's sample class was /shared/seed-data.js?v=48 until it was imported by its own address (slice 9).
     expect(versioned).toEqual(expect.arrayContaining(['/teacher/styles.css?v=3']));
     for (const url of versioned) {
       expect(prints[url]).toBe(fingerprint(read(url.split('?')[0].slice(1))));
       expect(prints[url.split('?')[0]]).toBeUndefined();
-    }
-  });
-
-  it('the files Reports and the other loaders fetch on demand are fingerprinted', () => {
-    for (const url of [
-      '/teacher/page-reports.ts',
-      '/teacher/report-one-panel.ts',
-      '/shared/competency-wording.ts',
-      '/shared/seed-data.js',
-      '/shared/bank-sets.js',
-    ]) {
-      expect(prints[url]).toMatch(/^[A-Za-z0-9+/]{43}=$/);
     }
   });
 
@@ -107,17 +91,17 @@ describe('service worker fingerprints', () => {
 
   it('a changed file changes only its own fingerprint', () => {
     const other = withFingerprints(swSource, rel =>
-      rel === 'shared/calc.ts' ? Buffer.concat([read(rel), Buffer.from('\n')]) : read(rel),
+      rel === 'vendor/qrcode.js' ? Buffer.concat([read(rel), Buffer.from('\n')]) : read(rel),
     );
     const next = fingerprintsIn(other);
     const differ = Object.keys(next).filter(url => next[url] !== prints[url]);
-    expect(differ).toEqual(['/shared/calc.ts']);
+    expect(differ).toEqual(['/vendor/qrcode.js']);
   });
 
   it('a precached address with no file fails the build', () => {
     expect(() =>
       withFingerprints(swSource, rel => {
-        if (rel === 'shared/calc.ts') throw new Error('ENOENT');
+        if (rel === 'vendor/qrcode.js') throw new Error('ENOENT');
         return read(rel);
       }),
     ).toThrow('ENOENT');
@@ -127,7 +111,11 @@ describe('service worker fingerprints', () => {
     const m = swSource.match(/async function sha256\(buffer\) \{[\s\S]*?\n\}/);
     expect(m).not.toBeNull();
     const sha256 = new Function('crypto', 'btoa', m[0] + '\nreturn sha256;')(webcrypto, btoa);
-    for (const url of ['/shared/calc.ts', '/favicon.svg', '/assets/icons/apple-touch-icon.png']) {
+    for (const url of [
+      '/vendor/qrcode.js',
+      '/curriculum_crosswalk.json',
+      '/assets/sample-work/light-lab-aiden-1.jpg',
+    ]) {
       const bytes = read(fileFor(url));
       expect(await sha256(bytes)).toBe(prints[url]);
     }

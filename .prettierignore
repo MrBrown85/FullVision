@@ -5,7 +5,6 @@ shared/bank-comment.js
 shared/bank-sets.js
 node_modules/
 dist-vite/
-dist-old/
 *.min.js
 .DS_Store
 

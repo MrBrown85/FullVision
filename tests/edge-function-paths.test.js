@@ -6,9 +6,8 @@
  * netlify.toml's [[edge_functions]] entry is read and matched by
  * scripts/edge-function-paths.mjs with the URLPattern standard that Netlify's
  * declarations page names for `path` and `excludedPath`. The shipped files
- * are the ones scripts/build-old.sh copies (the switch release still carries
- * every one, scripts/build.sh), the help pages scripts/build-help.mjs writes
- * and the kinds of file the Vite build puts in bundle/. A new page under an
+ * are the ones scripts/build-vite.sh copies, the five pages Vite builds, the
+ * help pages scripts/build-help.mjs writes and the kinds of file in bundle/. A new page under an
  * excluded path, or a new kind of file the list misses, fails here.
  *
  * This proves the file says what we mean. Only a release proves Netlify reads
@@ -17,7 +16,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
-import { join, resolve, dirname, basename } from 'path';
+import { execFileSync } from 'child_process';
+import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { edgeDeclarations, edgeFunctionRuns } from '../scripts/edge-function-paths.mjs';
 
@@ -33,34 +33,18 @@ function walk(dir) {
   });
 }
 
-/** Site paths of every file scripts/build-old.sh copies, from its cp lines, and one of each kind in bundle/. */
+/** Site paths of every file scripts/build-vite.sh copies (its `copy` lines, their braces as bash reads them), the pages
+    vite.config.mjs builds, the help site and one of each kind in bundle/. */
 function shippedFiles() {
-  const out = new Set();
-  const add = (abs, destDir, srcBase) => {
-    const rel = abs.slice(srcBase.length).replace(/^\//, '');
-    out.add('/' + [destDir, rel].filter(Boolean).join('/'));
-  };
-  for (const file of ['app-C4OANh9S.js', 'app-BzIvW1ab.css', 'app-C4OANh9S.js.map']) out.add('/bundle/' + file);
-  for (const line of read('scripts/build-old.sh').split('\n')) {
-    const m = line.match(/^\s*cp\s+(?:-r\s+)?(.+?)\s+"\$OUT"\/(\S*)\s*$/);
-    if (!m) continue;
-    const destDir = m[2].replace(/\/$/, '');
-    for (const src of m[1].split(/\s+/)) {
-      const parent = dirname(src);
-      const matchesGlob = src.includes('*')
-        ? readdirSync(join(root, parent))
-            .filter(n => new RegExp('^' + basename(src).replace(/\./g, '\\.').replace(/\*/g, '.*') + '$').test(n))
-            .map(n => join(parent, n))
-        : [src];
-      for (const one of matchesGlob) {
-        const abs = join(root, one);
-        if (!existsSync(abs)) continue; // built by build-help.mjs; added below
-        if (statSync(abs).isDirectory()) for (const f of walk(abs)) add(f, destDir, join(root, parent));
-        else add(abs, destDir, join(root, parent));
-      }
-    }
+  const out = new Set(['app-C4OANh9S.js', 'app-BzIvW1ab.css', 'app-C4OANh9S.js.map'].map(file => '/bundle/' + file));
+  const copies = [...read('scripts/build-vite.sh').matchAll(/^copy (.+)$/gm)].map(m => m[1]).join(' ');
+  const copied = execFileSync('bash', ['-c', `printf '%s\\n' ${copies}`], { encoding: 'utf-8' });
+  const built = ['login.html', 'health.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
+  for (const rel of [...copied.trim().split('\n'), ...built, 'help/img', 'help/video']) {
+    const full = join(root, rel);
+    if (!existsSync(full)) continue;
+    for (const f of statSync(full).isDirectory() ? walk(full) : [full]) out.add(f.slice(root.length));
   }
-  // scripts/build-help.mjs writes these into help/ before build.sh copies them.
   out.add('/help/index.html');
   out.add('/help/index.json');
   for (const slug of helpSlugs()) {
@@ -110,7 +94,7 @@ describe('the edge function runs on pages only', () => {
       '/teacher/app.html',
       '/s/index.html',
       '/teacher-mobile/index.html',
-      '/shared/data.ts',
+      '/shared/audio-squeeze-worker.js',
       '/sw.js',
       '/manifest.json',
       '/vendor/supabase.min.js',

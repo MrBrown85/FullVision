@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { pagesPdf, lockedPdf, damagedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 import { appBooted } from './app-booted.js';
-import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 /* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.ts gives
    PhotoShrink its openPdf, backed by pdf.js in vendor/pdfjs/. Run against the
@@ -143,43 +142,6 @@ test('phone, Demo Mode: the reader is there and pdf.js is not fetched on load', 
   await page.goto('/teacher-mobile/');
   await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
   expect(await page.evaluate(() => typeof PhotoReaders.openPdf === 'function' && !PhotoReaders.loaded())).toBe(true);
-  expect(seen.pdfjs).toEqual([]);
-  expectTwoPages(await convert(page, pagesPdf(2)));
-  expect(seen.csp).toEqual([]);
-  expect(seen.errors).toEqual([]);
-});
-
-test('student page: nothing of the reader loads with the page; fetched the way a send fetches photo-shrink.js, it works under the same CSP', async ({
-  page,
-}) => {
-  needsSourceFiles(test, 'it adds a module tag for a source file');
-  const seen = watch(page);
-  await cspOf(page, '/s/index.html');
-  await page.goto('/s/#demo-card-send');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
-  // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
-  await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
-  expect(await page.evaluate(() => typeof window.PhotoReaders)).toBe('undefined');
-  expect(seen.pdfjs).toEqual([]);
-
-  await page.evaluate(() =>
-    Promise.all(
-      ['../shared/photo-shrink.ts', '../shared/photo-readers.ts'].map(
-        src =>
-          new Promise((done, fail) => {
-            const el = document.createElement('script');
-            el.type = 'module'; // as s/send.ts fetches them: both are modules
-            el.src = src;
-            el.onload = done;
-            el.onerror = fail;
-            document.head.appendChild(el);
-          }),
-      ),
-    ),
-  );
   expect(seen.pdfjs).toEqual([]);
   expectTwoPages(await convert(page, pagesPdf(2)));
   expect(seen.csp).toEqual([]);

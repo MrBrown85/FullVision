@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { entryImports } from '../../scripts/modules/entry-list.mjs';
-import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
+import { moduleGraph, staticImports } from '../../scripts/modules/import-graph.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

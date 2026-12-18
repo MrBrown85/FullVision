@@ -12,7 +12,6 @@ node_modules/
 dist/
 # The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
 dist-vite/
-dist-old/
 *.map
 
 # Project-specific excludes

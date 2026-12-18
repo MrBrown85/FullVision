@@ -1,9 +1,7 @@
 /**
- * The switch to the Vite build, for an app already installed (docs/plans/vite-plan.md, slice 5). A teacher's device
- * holds the old build's worker and its saved source files; the switch release's worker installs bundle/ files. Both
- * builds are made from this commit (scripts/build-old.sh; scripts/build.sh, as Netlify runs it) and served from one
- * address (e2e/sw-versions-server.mjs), the old one first. And back, because undoing a release is the way out of a bad
- * one. FV_UPGRADE_FROM names an old build made elsewhere (the release that is live) to start from.
+ * A new release, for an app already installed (docs/plans/vite-plan.md). Two releases are built from this commit
+ * (scripts/build.sh, as Netlify runs it) and served from one address (e2e/sw-versions-server.mjs), one after the other.
+ * FV_UPGRADE_FROM names a build made elsewhere (the release that is live) to start from.
  *
  * The new worker takes charge as it does for a teacher, with no message from the test: sw.js's install ends in
  * skipWaiting() and its activate in clients.claim(); shared/auto-update.ts hears controllerchange and reloads once the
@@ -20,19 +18,22 @@ import { startServer } from './sw-versions-server.mjs';
 import { precacheUrls } from '../scripts/sw-fingerprints.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
-test.describe.configure({ mode: 'serial', timeout: 180_000 }); // one worker, so the two builds are made once
+test.describe.configure({ mode: 'serial', timeout: 180_000 }); // one worker, so the two releases are built once
 const INSTALL = { timeout: 60000 };
 let TMP, OLD, NEW, server;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   TMP = mkdtempSync(join(tmpdir(), 'fv-upgrade-'));
-  const build = (script, name) => {
-    execFileSync('bash', [script, join(TMP, name)], { stdio: 'pipe', env: { ...process.env, COMMIT_REF: name } });
+  const build = name => {
+    execFileSync('bash', ['scripts/build.sh', join(TMP, name)], {
+      stdio: 'pipe',
+      env: { ...process.env, COMMIT_REF: name },
+    });
     return join(TMP, name);
   };
-  OLD = process.env.FV_UPGRADE_FROM || build('scripts/build-old.sh', 'old-release');
-  NEW = build('scripts/build.sh', 'new-release');
+  OLD = process.env.FV_UPGRADE_FROM || build('old-release');
+  NEW = build('new-release');
   server = await startServer();
 });
 test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server?.close()));
@@ -41,13 +42,11 @@ const swOf = dir => readFileSync(join(dir, 'sw.js'), 'utf-8');
 const releaseOf = dir => /const CACHE_NAME = '([^']*)'/.exec(swOf(dir))[1];
 const inPage = (page, fn, arg) => page.evaluate(fn, arg).catch(() => null); // null while the page reloads
 
-/* The app drew, from `dir`'s release: its page names it, and only the Vite build's page is marked built. Then
-   Reports, a screen loaded on demand: with no network it comes from the saved copy or not at all. */
+/* The app drew, from `dir`'s release, which its page names. Then Reports, a screen loaded on demand: with no network it comes from the saved copy or not at all. */
 async function expectRunning(page, dir, reports = true) {
   await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 15000 });
   await expect(page.locator('#main')).not.toBeEmpty();
   await expect(page.locator('meta[name="fv-release"]')).toHaveAttribute('content', releaseOf(dir));
-  await expect(page.locator('html[data-fv-built]')).toHaveCount(dir === NEW ? 1 : 0);
   if (!reports) return;
   await page.evaluate(() => window.Router.navigate('/reports?course=sci8&tab=progress'));
   await expect(page.locator('#studio')).toBeVisible();
@@ -115,57 +114,36 @@ async function quietReloadOnto(page, dir, before) {
   expect(await kept(page)).toMatchObject(before);
 }
 
-test('an installed app moves from the old build to the Vite build: no broken start, nothing lost', async ({ page }) => {
+test('an installed app moves to the new release: no broken start, nothing lost', async ({ page }) => {
   const before = await firstVisit(page, OLD);
 
-  // The switch release is out. The tab is shown, its worker starts to install, and one file has not arrived yet.
-  const newFiles = precacheUrls(swOf(NEW));
-  const late = newFiles.find(url => url.startsWith('/bundle/'));
+  // The new release is out. The tab is shown, its worker starts to install, and one file has not arrived yet: a page,
+  // which every release changes (it names the release), so the worker cannot copy it from the old cache.
+  const late = '/launch.html';
+  expect(precacheUrls(swOf(NEW))).toContain(late);
+  server.takeLog(); // the first install asked for it too
   server.state.root = NEW;
   server.state.hold.add(late);
   await tab(page, false);
   await expect.poll(() => server.state.log.includes(late), INSTALL).toBe(true);
-  const carried = readFileSync(join(NEW, '.vite/carried.txt'), 'utf-8').split('\n').filter(Boolean);
-  expect(newFiles.filter(url => carried.includes(url.slice(1)))).toEqual([]); // the new worker installs no old file
 
-  // No network, and a fresh start before that install has finished: the old release, Reports still in its cache.
+  // No network, and a fresh start before that install has finished: the old release, from its own saved copy.
   server.state.down = true;
   await page.goto(server.origin + '/dashboard');
-  await expectRunning(page, OLD, false);
-  expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.js')))).toBe(true);
+  await expectRunning(page, OLD);
 
-  // The network is back, the install finishes and the new worker is in charge of the old tab. Reports, which this
-  // tab has not loaded, opens: it asks for its old files (.js, as the release served them: scripts/source-as-js.mjs), which the release still carries at their addresses.
+  // The network is back, the install finishes and the new worker is in charge of the old tab, which reloads at a quiet
+  // moment, onto the new release.
   server.state.down = false;
   server.state.hold.clear();
   server.state.letGo();
   await expectInstalled(page, NEW);
-  const errors = []; // from here: WebKit calls the offline start's failed fetch of /sw.js, which the app catches, one
-  page.on('pageerror', e => errors.push(String(e)));
-  const reports = () =>
-    page.evaluate(async () => [typeof window.PageReports, !!(await caches.match('/teacher/page-reports.js'))]);
-  expect(await reports()).toEqual(['undefined', false]); // not loaded yet, and in no cache now: the network has it
-  expect(carried).toContain('teacher/page-reports.js');
-  await expectRunning(page, OLD);
-  expect((await reports())[0]).toBe('object');
-  expect(errors).toEqual([]);
-
-  // The tab reloads at a quiet moment, onto the Vite build.
   await quietReloadOnto(page, NEW, before);
 
-  // No network again: the Vite build opens from its own saved copy.
+  // No network again: the new release opens from its own saved copy.
   server.state.down = true;
   await page.goto(server.origin + '/dashboard');
   await expectRunning(page, NEW);
-});
-
-test('undoing the release: an app installed from the Vite build moves back to the old build', async ({ page }) => {
-  const before = await firstVisit(page, NEW);
-  server.state.root = OLD;
-  await quietReloadOnto(page, OLD, before);
-  server.state.down = true;
-  await page.goto(server.origin + '/dashboard');
-  await expectRunning(page, OLD);
 });
 
 test('a write waiting to be sent holds the reload, and crosses both ways when the app is next opened', async ({

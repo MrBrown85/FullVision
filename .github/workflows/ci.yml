@@ -387,8 +387,7 @@ jobs:
   # Browser tests against dist/ served with the production CSP
   # (scripts/e2e-server.mjs) and a fake Supabase (e2e/helpers.js). dist/ is
   # the build Netlify deploys, made by the same scripts/build.sh: the Vite
-  # build since the switch (docs/plans/vite-plan.md, slice 5). The old build of
-  # source files runs nightly in old-build.yml and gates nothing. They run
+  # build (docs/plans/vite-plan.md). They run
   # on every pull request and must pass before it merges (browser-tests,
   # below), so a red test is found before it lands, not on main after
   # (Colin, Nov 25, 2026). From Nov 11 they ran on main only, to spare PRs
