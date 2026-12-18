@@ -20,7 +20,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardLine = (function () {
   'use strict';
 
-  const G = globalThis as any;
+  const G = globalThis as typeof window;
   const _asked: Record<string, boolean> = {}; // cid|aid → this page has asked the server for the quiz and its tries
   const _waiting: Record<string, boolean> = {}; // cid|aid → this card's line waits to hear whether the class's server keeps quizzes
 
