@@ -19,11 +19,12 @@
    through esc. */
 import { QUIZ_NUMBER_TEXT_MAX, quizNumberReadBack } from '../shared/quiz-number.ts';
 import { esc } from '../shared/html.ts';
+import type { QzBack, QzFixDraft, QzHost, QzNumberBody, QzOpen, QzQuestion, QzReturnedQuestion } from './quiz-model.ts';
 
 export const StudentQuizFix = (function () {
   'use strict';
 
-  const w = window as any;
+  const w = window;
   const KINDS = ['choice', 'true_false', 'number', 'short'];
   const BACKS = ['none', 'half', 'all'];
   const WHY_MAX = 500;
@@ -37,12 +38,12 @@ export const StudentQuizFix = (function () {
   /** quiz-result's corrections onto the returned view: b.corrections { back, sent }, and on each question canFix and
    * fix ({ answer, why } once sent). Left as it was when the answers wait for a classmate (Writes Later).
    * @param res quiz-result's answer @param out StudentQuizModel.resultFrom's view */
-  function from(res: StudentRouteReply, out: any) {
+  function from(res: StudentRouteReply, out: QzBack) {
     const c = res && res.corrections;
     if (!out || out.wait || !c || typeof c !== 'object' || BACKS.indexOf(c.back) < 0) return out;
     const sent = c.sent === true;
     out.corrections = { back: c.back, sent: sent, closed: c.closed === true };
-    (out.questions || []).forEach((q: any, i: number) => {
+    (out.questions || []).forEach((q, i) => {
       const raw = (res.questions || [])[i] || {};
       q.canFix = !sent && raw.can_fix === true && KINDS.indexOf(q.kind) >= 0;
       const f = raw.fix && typeof raw.fix === 'object' ? raw.fix : null;
@@ -56,16 +57,16 @@ export const StudentQuizFix = (function () {
   /* ── Drawing ───────────────────────────────────────────── */
 
   /** A question's fix being written.*/
-  const draft = (q: any) => q.fixDraft || (q.fixDraft = { answer: undefined, why: '' });
+  const draft = (q: QzReturnedQuestion): QzFixDraft => q.fixDraft || (q.fixDraft = { answer: undefined, why: '' });
   /** Whether a fix being written is an answer.*/
-  const filled = (q: any) => {
+  const filled = (q: QzReturnedQuestion) => {
     const a = draft(q).answer;
     return a !== undefined && a !== null && !(Array.isArray(a) && !a.length) && a !== '';
   };
-  const toFix = (b: any) => ((b && b.corrections && b.questions) || []).filter((q: any) => q.canFix);
+  const toFix = (b: QzBack | null | undefined) => ((b && b.corrections && b.questions) || []).filter(q => q.canFix);
 
   /** The line under Your Answers. '' with Corrections off. @param b the returned view */
-  function lead(b: any) {
+  function lead(b: QzBack | null | undefined) {
     if (!b || !b.corrections) return '';
     const n = toFix(b).length;
     let words = '';
@@ -85,7 +86,7 @@ export const StudentQuizFix = (function () {
   /**
    * One option of Fix It, as the quiz draws one (s/question-kinds.js optionRow).
    **/
-  function option(q: any, single: boolean, value: string, label: string, on: boolean) {
+  function option(q: QzReturnedQuestion, single: boolean, value: string, label: string, on: boolean) {
     return (
       '<button type="button" class="sp-rq-opt" role="' +
       (single ? 'radio' : 'checkbox') +
@@ -107,17 +108,17 @@ export const StudentQuizFix = (function () {
    * Fix It's control for the question's kind.
    *@param id the label's id
    */
-  function control(q: any, id: string) {
+  function control(q: QzReturnedQuestion, id: string) {
     const v = draft(q).answer;
     if (q.kind === 'choice' || q.kind === 'true_false') {
       const single = q.kind === 'true_false' || !q.multiple;
-      const opts =
+      const opts: [string, string, boolean][] =
         q.kind === 'true_false'
           ? [
               ['true', 'True', v === true],
               ['false', 'False', v === false],
             ]
-          : (q.choices || []).map((c: { id: string; text: string }) => [
+          : (q.choices || []).map((c): [string, string, boolean] => [
               c.id,
               c.text,
               Array.isArray(v) && v.indexOf(c.id) >= 0,
@@ -128,12 +129,12 @@ export const StudentQuizFix = (function () {
         '" aria-labelledby="' +
         id +
         '">' +
-        opts.map((o: any[]) => option(q, single, o[0], o[1], !!o[2])).join('') +
+        opts.map(o => option(q, single, o[0], o[1], !!o[2])).join('') +
         '</div>'
       );
     }
-    const typed = typeof draft(q).typed === 'string' ? draft(q).typed : '';
-    if (q.kind === 'number' && q.body) return withUnit(q, id, typed);
+    const typed = typeof draft(q).typed === 'string' ? (draft(q).typed as string) : '';
+    if (q.kind === 'number' && q.body) return withUnit(q as QzQuestion<QzNumberBody>, id, typed);
     return (
       '<input class="sp-input' +
       (q.kind === 'number' ? ' sp-quiz-number' : '') +
@@ -154,7 +155,7 @@ export const StudentQuizFix = (function () {
    * the box reads as ("= 2.25", or "Not a Number"). The full keyboard: a decimal pad has no "/", space or letters, and
    * a fix may be typed with its unit ("2.25 cups").
    *@param id the label's id*/
-  function withUnit(q: any, id: string, typed: string) {
+  function withUnit(q: QzQuestion<QzNumberBody>, id: string, typed: string) {
     const read = quizNumberReadBack(typed, q.body);
     const unit = q.body.unit ? '<span class="sp-quiz-unit" id="' + id + '-u">' + esc(q.body.unit) + '</span>' : '';
     return (
@@ -181,7 +182,7 @@ export const StudentQuizFix = (function () {
   }
 
   /** Under one returned answer: Fix It and What Went Wrong while it can be fixed, or the fix sent.*/
-  function item(q: any) {
+  function item(q: QzReturnedQuestion) {
     if (q.fix) {
       const M = w.StudentQuizModel;
       const why = q.fix.why ? String(q.fix.why).trim() : '';
@@ -217,11 +218,11 @@ export const StudentQuizFix = (function () {
   }
 
   /** "1 of 3 fixed".*/
-  const countWords = (b: any) => toFix(b).filter(filled).length + ' of ' + toFix(b).length + ' fixed';
+  const countWords = (b: QzBack) => toFix(b).filter(filled).length + ' of ' + toFix(b).length + ' fixed';
 
   /** The foot: the count and Send Fixes while there is something to fix; Fixes sent once they are.
    * @param b the returned view @param [c] the screen's context (preview) */
-  function foot(b: any, c: any) {
+  function foot(b: QzBack | null | undefined, c: { preview?: boolean } | null | undefined) {
     if (!b || !b.corrections) return '';
     if (b.corrections.sent)
       return (
@@ -251,19 +252,19 @@ export const StudentQuizFix = (function () {
 
   /* ── Presses and typing (the student's page) ───────────── */
 
-  let S: any = null;
+  let S: AssignmentsUiState | null = null;
   /** The returned view on screen with something to fix, and its quiz. */
   function open() {
-    const host = w.StudentPage && w.StudentPage.quizHost;
+    const host = w.StudentPage && (w.StudentPage as StudentPageFull).quizHost;
     const q = host && S && S.screen === 'quiz' ? host.open() : null;
     return q && q.mode === 'returned' && q.back && q.back.corrections && !q.back.corrections.sent
       ? { host: host, q: q, b: q.back }
       : null;
   }
-  const questionOf = (b: any, id: string) => toFix(b).filter((x: any) => x.id === id)[0] || null;
+  const questionOf = (b: QzBack, id: string) => toFix(b).filter(x => x.id === id)[0] || null;
 
   /** The count and Send Fixes brought up to date, in place.*/
-  function refresh(b: any) {
+  function refresh(b: QzBack) {
     const count = document.getElementById('sp-quiz-fix-count');
     if (count) count.textContent = countWords(b);
     const send = document.querySelector('[data-act="quiz-fix-send"]') as HTMLButtonElement | null;
@@ -273,14 +274,13 @@ export const StudentQuizFix = (function () {
   /**
    * A choice pressed under Fix It.
    **/
-  function pick(b: any, el: Element) {
+  function pick(b: QzBack, el: Element) {
     const q = questionOf(b, el.getAttribute('data-q') || '');
     const v = (el.getAttribute('data-value') || '').slice(0, 80);
     if (!q || !v) return;
     const d = draft(q);
     if (q.kind === 'true_false') d.answer = v === 'true';
-    else if ((q.choices || []).some((c: { id: string; text: string }) => c.id === v))
-      d.answer = w.StudentQuizModel.choiceNext(q, d.answer, v);
+    else if ((q.choices || []).some(c => c.id === v)) d.answer = w.StudentQuizModel.choiceNext(q, d.answer, v);
     const box = document.querySelector('[data-fix-box="' + String(q.id).replace(/["\\]/g, '') + '"]');
     (box ? Array.from(box.querySelectorAll('[data-act="quiz-fix-pick"]')) : []).forEach(x => {
       const id = x.getAttribute('data-value');
@@ -297,7 +297,7 @@ export const StudentQuizFix = (function () {
   /**
    * Typing under Fix It, or What Went Wrong: kept, with no redraw.
    **/
-  function typed(b: any, el: any) {
+  function typed(b: QzBack, el: HTMLInputElement) {
     const M = w.StudentQuizModel;
     const why = el.getAttribute('data-fix-why');
     const q = questionOf(b, why || el.getAttribute('data-fix-q') || '');
@@ -330,10 +330,10 @@ export const StudentQuizFix = (function () {
   /**
    * The words for a refusal.
    **/
-  function refusalWords(e: string, b: any, res: StudentRouteReply) {
+  function refusalWords(e: string, b: QzBack, res: StudentRouteReply) {
     if (e === 'too_many') return 'FullVision is busy right now. Wait a minute, then press Send Fixes again.';
     if (e === 'bad_answer') {
-      const q = (b.questions || []).filter((x: any) => x.id === (res && res.question_id))[0];
+      const q = (b.questions || []).filter(x => x.id === (res && res.question_id))[0];
       return 'Check your fix for Question ' + (q ? q.number : '') + ', then press Send Fixes again.';
     }
     if (e === 'not_fixable' || e === 'not_found') return 'These answers can’t be fixed now. Ask your teacher.';
@@ -341,12 +341,12 @@ export const StudentQuizFix = (function () {
   }
 
   /** Send Fixes, once: then the returned view is asked for again, with the fixes and the right answers.*/
-  function send(at: any) {
+  function send(at: { host: QzHost; q: QzOpen; b: QzBack }) {
     const { host, q, b } = at;
     const state = b.fixState || (b.fixState = {});
     const fixes = toFix(b)
       .filter(filled)
-      .map((x: any) => {
+      .map(x => {
         const why = String(draft(x).why || '').trim();
         return Object.assign({ question_id: x.id, answer: draft(x).answer }, why ? { why: why } : {});
       });
@@ -354,22 +354,22 @@ export const StudentQuizFix = (function () {
     state.busy = true;
     state.message = '';
     host.paint();
-    host.ask('quiz-fix', { assessment_id: q.aid, fixes: fixes }, q.student).then((res: StudentRouteReply) => {
+    host.ask('quiz-fix', { assessment_id: q.aid, fixes: fixes }, q.student).then(res => {
       state.busy = false;
       const e = String((res && res.error) || (res && res.ok === true ? '' : 'network'));
-      if (e && w.StudentQuizModel.SESSION_OVER[e] && w.StudentPage.sessionRefused)
-        return w.StudentPage.sessionRefused({ ok: false, error: e });
+      if (e && w.StudentQuizModel.SESSION_OVER[e] && (w.StudentPage as StudentPageFull).sessionRefused)
+        return (w.StudentPage as StudentPageFull).sessionRefused({ ok: false, error: e });
       if (e) {
         state.message = refusalWords(e, b, res);
         return host.paint('#sp-quiz-fix-msg');
       }
       // Sent: the view as the server now gives it, with the fixes and, where the quiz shows them, the right answers.
-      return host.ask('quiz-result', { assessment_id: q.aid }, q.student).then((again: boolean) => {
+      return host.ask('quiz-result', { assessment_id: q.aid }, q.student).then(again => {
         const got = w.StudentQuizModel.resultFrom(again);
         if (got && got.corrections && got.corrections.sent) host.keep(q.aid, got);
         else {
-          b.corrections.sent = true;
-          toFix(b).forEach((x: any) => {
+          b.corrections!.sent = true;
+          toFix(b).forEach(x => {
             if (filled(x)) x.fix = { answer: draft(x).answer, why: String(draft(x).why || '').trim() };
             x.canFix = false;
           });
@@ -383,7 +383,7 @@ export const StudentQuizFix = (function () {
     w.StudentPage.addScreens({
       file: 'quiz-fix',
       render: {},
-      click: function (act: string, el: Element) {
+      click: function (act: string | undefined, el: HTMLElement) {
         const at = act === 'quiz-fix-pick' || act === 'quiz-fix-send' ? open() : null;
         if (!at) return;
         if (act === 'quiz-fix-pick') pick(at.b, el);
@@ -392,7 +392,7 @@ export const StudentQuizFix = (function () {
       input: function (el: HTMLElement) {
         const at =
           el && el.getAttribute && (el.getAttribute('data-fix-q') || el.getAttribute('data-fix-why')) ? open() : null;
-        if (at) typed(at.b, el);
+        if (at) typed(at.b, el as HTMLInputElement);
       },
       share: function (state: AssignmentsUiState) {
         S = state;

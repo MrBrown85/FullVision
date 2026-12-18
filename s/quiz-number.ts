@@ -16,7 +16,7 @@ import {
 } from '../shared/quiz-number.ts';
 import { esc } from '../shared/html.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
-import type { QzQuestion } from './quiz-model.ts';
+import type { QzNumberBody, QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizNumber = (function () {
   'use strict';
@@ -24,9 +24,13 @@ export const StudentQuizNumber = (function () {
   /** A number question's body as the reply sends it: { unit, fractions } or { unit_hidden, fractions } (Unit
    * Required, 2026120805), or null for none. A unit is never drawn where the reply says it is hidden.
    **/
-  function bodyFrom(raw: unknown) {
-    const b = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as any;
-    const out = {} as { unit?: string; unit_hidden?: boolean; fractions?: boolean };
+  function bodyFrom(raw: unknown): QzNumberBody | null {
+    const b = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as {
+      unit_hidden?: unknown;
+      unit?: unknown;
+      fractions?: unknown;
+    };
+    const out = {} as QzNumberBody;
     if (b.unit_hidden === true) out.unit_hidden = true;
     else if (typeof b.unit === 'string' && b.unit.trim()) out.unit = b.unit.trim().slice(0, QUIZ_NUMBER_UNIT_MAX);
     if (b.fractions === true) out.fractions = true;
@@ -47,11 +51,13 @@ export const StudentQuizNumber = (function () {
 
   /* The question: its prompt as the box's label, the box and its unit, and the read-back. */
   // html-safe: the prompt, the unit, the answer and ids through esc
-  function body(q: any, v: unknown) {
+  function body(q: { id: string; prompt?: string; body?: unknown }, v: unknown) {
     const id = 'q-' + q.id;
     const said = typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '';
     const read = quizNumberReadBack(said, q.body);
-    const unit = q.body.unit ? `<span class="sp-quiz-unit" id="${esc(id)}-u">${esc(q.body.unit)}</span>` : '';
+    const unit = (q.body as QzNumberBody).unit
+      ? `<span class="sp-quiz-unit" id="${esc(id)}-u">${esc((q.body as QzNumberBody).unit)}</span>`
+      : '';
     return (
       `<label class="sp-q" id="${esc(id)}-p" for="${esc(id)}">${esc(q.prompt || '')}</label>` +
       `<div class="sp-quiz-num"><input class="sp-input sp-quiz-number" id="${esc(id)}" type="text" ` +

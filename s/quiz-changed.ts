@@ -26,7 +26,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { StudentQuizModel } from './quiz-model.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { esc } from '../shared/html.ts';
-import type { QzModel } from './quiz-model.ts';
+import type { QzAnswers, QzModel, QzOpen, QzPending, QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizChanged = (function () {
   'use strict';
@@ -47,8 +47,8 @@ export const StudentQuizChanged = (function () {
     KEEP +
     '</span></button></div>';
   let env: {
-    ask: (route: string, body: any, student?: string) => Promise<any>;
-    live: (q: any) => boolean;
+    ask: (route: string, body: StudentRouteBody, student?: string) => Promise<StudentRouteReply | null>;
+    live: (q: QzOpen) => boolean;
     root: () => Element | null;
     paint: () => void;
     free: (run: () => void) => void;
@@ -70,7 +70,7 @@ export const StudentQuizChanged = (function () {
     const out: Record<string, number> = {};
     if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
     Object.keys(v).forEach(k => {
-      const n = whole((v as any)[k]);
+      const n = whole((v as Record<string, unknown>)[k]);
       if (n) out[k] = n;
     });
     return out;
@@ -94,7 +94,7 @@ export const StudentQuizChanged = (function () {
   /**
    * A `quiz` reply's versions and changed, onto the quiz open.
    **/
-  function adopt(q: any, res: StudentRouteReply) {
+  function adopt(q: QzOpen, res: StudentRouteReply) {
     q.versions = versionsOf(res && res.versions);
     q.changed = on() ? setOf(res && res.changed) : {};
   }
@@ -102,19 +102,19 @@ export const StudentQuizChanged = (function () {
   /**
    * Is this question shown as changed?
    **/
-  function is(changed: Record<string, true> | undefined, qu: any) {
+  function is(changed: Record<string, true> | undefined, qu: { id: string }) {
     return on() && !!changed && changed[qu.id] === true;
   }
   /** Where Answered stands on a card (s/quiz-view.js): "Changed" for a changed question.
    **/
-  function head(changed: Record<string, true> | undefined, qu: any, done: boolean) {
+  function head(changed: Record<string, true> | undefined, qu: { id: string }, done: boolean) {
     if (is(changed, qu)) return CHIP;
     return '<span class="sp-quiz-st" aria-live="off">' + (done ? 'Answered' : 'Not Answered') + '</span>';
   }
   /** A card's body with its picture under the question's words (s/quiz-picture.js) and, on a changed question, the
    * note just under the words: every kind's card starts with them in an element of class sp-q, whose text is escaped.
    **/
-  function body(changed: Record<string, true> | undefined, qu: any, html: string) {
+  function body(changed: Record<string, true> | undefined, qu: QzQuestion, html: string) {
     const shown = StudentQuizPicture.under(html, qu.picture);
     if (!is(changed, qu)) return shown;
     const m = /<(label|div) class="sp-q"[^>]*>/.exec(shown);
@@ -126,8 +126,8 @@ export const StudentQuizChanged = (function () {
 
   /** One `quiz-save`, with the version the page showed; what comes back is read here, then handed on.
    **/
-  function save(q: any, qid: string, answer: any) {
-    const body: any = { assessment_id: q.aid, question_id: qid, answer: answer };
+  function save(q: QzOpen, qid: string, answer: unknown) {
+    const body: StudentRouteBody = { assessment_id: q.aid, question_id: qid, answer: answer };
     // The version the answer was given at: when it was typed or pressed here (queue), or, for one an earlier page of
     // this tab left waiting, the version that page showed (fromKept); never a version whose words the student had not
     // been shown (see fetchAgain).
@@ -141,7 +141,7 @@ export const StudentQuizChanged = (function () {
 
   /** A landed save: a question answered again to the version shown leaves the notice at once; a question moved on, or
    * newly changed, has its words fetched again.*/
-  function heard(q: any, qid: string, res: StudentRouteReply) {
+  function heard(q: QzOpen, qid: string, res: StudentRouteReply) {
     if (!Array.isArray(res.changed)) return;
     const now = setOf(res.changed);
     const was = q.changed || {};
@@ -158,7 +158,7 @@ export const StudentQuizChanged = (function () {
   /** The quiz asked again, quietly. Cards whose words changed are drawn again with the rest of the page (the page's
    * own paint, keeping the caret), but not while a box is being typed in: then once focus leaves it. A card whose
    * words are the same is only marked or unmarked.*/
-  function fetchAgain(q: any) {
+  function fetchAgain(q: QzOpen) {
     if (q.asking) {
       q.askAgain = true;
       return;
@@ -170,12 +170,12 @@ export const StudentQuizChanged = (function () {
       if (m && m.canAnswer && !m.sent) {
         // The versions are this page's only once their words are drawn: until the repaint, each save still names
         // the version the student was shown, so a notice is never cleared on words they have not seen.
-        const next = versionsOf(res.versions);
-        q.changed = on() ? setOf(res.changed) : {};
-        const fresh = {} as Record<string, any>;
+        const next = versionsOf(res!.versions);
+        q.changed = on() ? setOf(res!.changed) : {};
+        const fresh = {} as Record<string, QzQuestion>;
         m.questions.forEach(x => (fresh[x.id] = x));
         let words = false;
-        q.m.questions = q.m.questions.map((old: any) => {
+        q.m!.questions = q.m!.questions.map(old => {
           const x = fresh[old.id];
           const same =
             !x ||
@@ -201,7 +201,7 @@ export const StudentQuizChanged = (function () {
   /** The page drawn again for new words (the page's own paint, which keeps a text box's caret), not while a finger is
    * down, nor while a box with no caret kept is being typed in (then once it loses focus); a button pressed keeps its
    * focus.*/
-  function repaint(q: any) {
+  function repaint(q: QzOpen) {
     const el = document.activeElement as HTMLElement | null;
     const typing = !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.closest('.sp-quiz-list');
     if (el && typing && !(el.tagName === 'TEXTAREA' && el.id)) {
@@ -282,7 +282,7 @@ export const StudentQuizChanged = (function () {
   /** Keep My Answer pressed: the notice goes, and the same answer is saved again to the version shown, so the server
    * knows the student saw it (an answer saved again is the same answer: safe to repeat). The focus moves to the
    * question's own answer.*/
-  function keep(q: any, el: Element) {
+  function keep(q: QzOpen, el: Element) {
     const id = el.getAttribute('data-q') || '';
     const v = (q.answers || {})[id];
     if (!q.changed || !q.changed[id] || v === undefined || !q.saver) return;
@@ -301,18 +301,18 @@ export const StudentQuizChanged = (function () {
   /** An answer typed or pressed: kept to be saved (the page's saver), with the version shown as it was given, so a
    * save sent later (after a pause, a retry, new words drawn) still names the words it answered.
    * */
-  function queue(q: any, id: string, value: string[] | null, quick: boolean) {
+  function queue(q: QzOpen, id: string, value: unknown, quick: boolean) {
     q.answeredAt = q.answeredAt || {};
     const v = q.versions && q.versions[id];
     if (v) q.answeredAt[id] = v;
     else delete q.answeredAt[id];
-    q.saver.queue(id, value, quick);
+    q.saver!.queue(id, value, quick);
   }
 
   /** The answers waiting to be saved, as the tab keeps them (sessionStorage), each with the version the student was
    * shown when it was given.*/
-  function stamp(q: any, pending: Record<string, { value: any }>) {
-    const out: Record<string, { value: any; version?: number }> = {};
+  function stamp(q: QzOpen, pending: QzPending) {
+    const out: Record<string, { value: unknown; version?: number }> = {};
     Object.keys(pending).forEach(id => {
       const v = (q.answeredAt && q.answeredAt[id]) || (q.versions && q.versions[id]);
       out[id] = v ? { value: pending[id].value, version: v } : pending[id];
@@ -322,18 +322,18 @@ export const StudentQuizChanged = (function () {
   /** Answers an earlier page of this tab left waiting: each one sent again (`resent`, those the page still takes) goes
    * with the version that page showed; one left behind (no longer an answer to its question) leaves nothing, so the
    * student's next answer there names the words they see.*/
-  function fromKept(q: any, kept: Record<string, any>, resent: Record<string, any>) {
+  function fromKept(q: QzOpen, kept: Record<string, { value?: unknown; version?: unknown }>, resent: QzPending) {
     q.answeredAt = {};
     Object.keys(resent || {}).forEach(id => {
       const v = kept && kept[id] && whole(kept[id].version);
-      if (v) q.answeredAt[id] = v;
+      if (v) q.answeredAt![id] = v;
     });
   }
 
   /** Pick Up Where You Left Off: how many questions changed, as a chip ('' for none), and where Carry On goes: the
    * first changed question, else the next one not answered.*/
   function resume(m: QzModel, changed: Record<string, true> | undefined, next: number) {
-    const at = m.questions.map((x, i: number) => (is(changed, x) ? i + 1 : 0)).filter(Boolean);
+    const at = m.questions.map((x, i) => (is(changed, x) ? i + 1 : 0)).filter(Boolean);
     const n = at.length;
     return {
       to: n ? at[0] : next,
@@ -348,12 +348,12 @@ export const StudentQuizChanged = (function () {
   /**
    * The chip and the note taken off a card, its status back.
    **/
-  function unmark(q: any, id: string) {
+  function unmark(q: QzOpen, id: string) {
     const root = env.root();
     const card = root ? root.querySelector(sel(id)) : null;
     const chip = card ? card.querySelector('.sp-quiz-chg') : null;
     if (!card || !chip) return;
-    const qu = (q.m ? q.m.questions : []).filter((x: any) => x.id === id)[0];
+    const qu = (q.m ? q.m.questions : []).filter(x => x.id === id)[0];
     chip.replaceWith(statusNode(false, !!qu && StudentQuizModel.isAnswered(qu, (q.answers || {})[id])));
     const n = card.querySelector('.sp-quiz-chg-box');
     if (n) n.remove();

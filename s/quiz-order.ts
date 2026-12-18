@@ -9,7 +9,7 @@
 import { ICON16_GRIP, icon16 } from '../shared/html.ts';
 import { quizOrderForm, quizOrderText, quizOrderWords } from '../shared/quiz-order.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
-import type { QzModel } from './quiz-model.ts';
+import type { QzModel, QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizOrder = (function () {
   'use strict';
@@ -19,26 +19,25 @@ export const StudentQuizOrder = (function () {
   const DOWN = icon16('<path d="M8 3v10M4 9l4 4 4-4"></path>');
 
   /** Every item once, in an order: the answer this question can hold.*/
-  function kept(q: any, v: unknown): string[] | undefined {
+  function kept(q: QzQuestion, v: unknown): string[] | undefined {
     return quizOrderForm(q, v) || undefined;
   }
 
   /** The words for an order, or the key's, shown rather than drawn: place by place, or nothing.
    **/
-  function describe(q: any, a: unknown) {
+  function describe(q: QzQuestion, a: unknown) {
     return kept(q, a) ? quizOrderWords(q, a) : '';
   }
 
   /**
    * The order on screen: the student's, or before their first move the try's.
    **/
-  const shown = (q: any, v: unknown) =>
-    kept(q, v) || (q.choices || []).map((c: { id: string; text: string }) => String(c.id));
+  const shown = (q: QzQuestion, v: unknown) => kept(q, v) || (q.choices || []).map(c => String(c.id));
 
   /* One item: the grip, its words, and its two buttons, each named by the item ("Move Arrest up"). One at an end is
      aria-disabled rather than disabled, so the focus stays on it when the item lands there. */
   // html-safe: the item's words and ids through esc
-  function row(q: any, id: string, i: number, n: number) {
+  function row(q: QzQuestion, id: string, i: number, n: number) {
     const t = quizOrderText(q, id);
     const btn = (d: number, end: boolean) =>
       `<button type="button" class="sp-quiz-mv" data-act="quiz-move" data-q="${esc(q.id)}" data-i="${esc(id)}" ` +
@@ -52,12 +51,12 @@ export const StudentQuizOrder = (function () {
 
   /* The question: its prompt, the list, and the line a screen reader hears a move on. */
   // html-safe: the prompt and the items through esc
-  function body(q: any, v: unknown) {
+  function body(q: QzQuestion, v: unknown) {
     const pid = 'q-' + q.id + '-p';
     const ids = shown(q, v);
     return (
       `<div class="sp-q" id="${esc(pid)}">${esc(q.prompt || '')}</div>` +
-      `<ol class="sp-quiz-order" aria-labelledby="${esc(pid)}">${ids.map((id: string, i: number) => row(q, id, i, ids.length)).join('')}` +
+      `<ol class="sp-quiz-order" aria-labelledby="${esc(pid)}">${ids.map((id, i) => row(q, id, i, ids.length)).join('')}` +
       `</ol><p class="sp-quiz-said" role="status" data-said="${esc(q.id)}"></p>`
     );
   }
@@ -67,11 +66,11 @@ export const StudentQuizOrder = (function () {
    * when the item is already at that end). Null when the press is not one.
    **/
   function pressed(
-    m: any,
-    answers: Record<string, any>,
+    m: QzModel,
+    answers: Record<string, unknown>,
     el: Element,
-  ): { q: any; id: string; from: number; to: number; value: string[] | null } | null {
-    const q = (m.questions || []).find((x: any) => x.id === el.getAttribute('data-q'));
+  ): { q: QzQuestion; id: string; from: number; to: number; value: string[] | null } | null {
+    const q = (m.questions || []).find(x => x.id === el.getAttribute('data-q'));
     const id = el.getAttribute('data-i') || '';
     if (!q || q.kind !== 'order') return null;
     const now = shown(q, answers[q.id]);
@@ -89,7 +88,7 @@ export const StudentQuizOrder = (function () {
    * focus stays on the button pressed), both glide from where they were, each button at an end is marked so, and the
    * new place is said: "Arrest, 2 of 5." At an end nothing moves and the place is said again.
    **/
-  function place(root: ParentNode | null, mv: { q: any; id: string; from: number; to: number }) {
+  function place(root: ParentNode | null, mv: { q: QzQuestion; id: string; from: number; to: number }) {
     const card = root && root.querySelector('[data-qbox="' + String(mv.q.id).replace(/["\\]/g, '') + '"]');
     const list = card && card.querySelector('.sp-quiz-order');
     if (!card || !list) return;
@@ -114,8 +113,8 @@ export const StudentQuizOrder = (function () {
 
   /** A Move button pressed, and the move on screen (pressed, then place): the move, or null.
    **/
-  function press(root: ParentNode | null, m: QzModel | null, answers: Record<string, any>, el: Element) {
-    const mv = pressed(m, answers, el);
+  function press(root: ParentNode | null, m: QzModel | null, answers: Record<string, unknown>, el: Element) {
+    const mv = pressed(m!, answers, el);
     if (mv) place(root, mv);
     return mv;
   }

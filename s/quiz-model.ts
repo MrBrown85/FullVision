@@ -29,21 +29,54 @@ import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizAnswerText, quizKeepPassages } from '../shared/quiz-try-rules.ts';
 
 export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline'; at: number };
+/** The answers of a try: a question's id to what the student answered (its kind says what that is). */
+export type QzAnswers = Record<string, unknown>;
+/** The answers waiting to be saved, each as it would be sent. */
+export type QzPending = Record<string, { value: unknown }>;
+/** What the kinds with a body of their own (and Number and Text) each offer to read and to say an answer. */
+interface BodiedKit {
+  bodyFrom?(raw: unknown): QzBody | null;
+  kept(q: QzQuestion, v: unknown): unknown;
+  describe(q: QzQuestion, a: unknown): string;
+}
 export type SaverEnv = {
-  send: (qid: string, answer: any) => Promise<any>;
+  send: (qid: string, answer: unknown) => Promise<StudentRouteReply | null>;
   onStatus?: (s: SaveStatus) => void;
   onStop?: (code: string, res: StudentRouteReply) => void;
   onSessionOver?: (res: StudentRouteReply) => void;
-  persist?: (pending: Record<string, any>) => void;
-  set?: (fn: () => void, ms: number) => any;
+  persist?: (pending: QzPending) => void;
+  set?: (fn: () => void, ms: number) => number;
   clear?: (id: number) => void;
   now?: () => number;
   pause?: number;
   pauseNow?: number;
 };
 
-/** One question of a quiz, as the page reads it from the `quiz` route. */
-export interface QzQuestion {
+/** Fill in the Blanks' body: text pieces and { id } blanks, and the Word Bank if there is one. */
+export interface QzBlanksBody {
+  parts: (string | { id: string })[];
+  bank: string[] | null;
+}
+/** Matching's body: the items, and whether one match may be used twice. */
+export interface QzMatchBody {
+  items: { id: string; text: string }[];
+  reuse: boolean;
+}
+/** Number With a Unit's body. */
+export interface QzNumberBody {
+  unit?: string;
+  unit_hidden?: boolean;
+  fractions?: boolean;
+}
+/** A Text question's body: Long Answer, and the four level descriptors when it is assessed by level. */
+export interface QzLevelBody {
+  long: boolean;
+  levels: string[] | null;
+}
+export type QzBody = QzBlanksBody | QzMatchBody | QzNumberBody | QzLevelBody;
+
+/** One question of a quiz, as the page reads it from the `quiz` route. `B` is the body of the kind that reads it. */
+export interface QzQuestion<B extends QzBody | null = QzBody | null> {
   id: string;
   number: number;
   kind: string;
@@ -51,7 +84,7 @@ export interface QzQuestion {
   points: number;
   multiple: boolean;
   choices: { id: string; text: string }[] | null;
-  body: any;
+  body: B;
   passage: { id: string; title: string; text: string } | null;
   picture: string | null;
 }
@@ -71,14 +104,81 @@ export interface QzModel {
   canAnswer: boolean;
   canTryAgain: boolean;
   questions: QzQuestion[];
-  answers: Record<string, any>;
+  answers: QzAnswers;
+}
+
+/** A fix being written under Fix It (s/quiz-fix.ts). */
+export interface QzFixDraft {
+  answer: unknown;
+  why: string;
+  typed?: string;
+}
+/** One question of a returned quiz: the question, the student's answer, and how it was marked. */
+export interface QzReturnedQuestion extends QzQuestion {
+  yours: unknown;
+  result: string | null;
+  level: number;
+  answer: unknown;
+  accepted: unknown[];
+  note: string;
+  why: string;
+  /** Corrections (s/quiz-fix.ts): whether it can be fixed, the fix sent, the fix being written. */
+  canFix?: boolean;
+  fix?: { answer: unknown; why: string } | null;
+  fixDraft?: QzFixDraft;
+}
+/** A returned quiz as the page keeps it: the `quiz-result` route's answer read key by key, with Corrections on it. */
+export interface QzBack {
+  shows: string;
+  total: { earned: number; possible: number } | null;
+  questions: QzReturnedQuestion[];
+  wait: boolean;
+  corrections?: { back: string; sent: boolean; closed: boolean };
+  fixState?: { busy?: boolean; message?: string };
+}
+
+/** The quiz open (or last open) on the page (s/quiz.ts). */
+export interface QzOpen {
+  aid: string;
+  student: string;
+  title: string;
+  course: string;
+  due: string;
+  mode: string;
+  m: QzModel | null;
+  answers: QzAnswers;
+  status: SaveStatus;
+  message: string;
+  note: string;
+  busy: boolean;
+  noRetry: boolean;
+  saver: ReturnType<typeof StudentQuizModel.createSaver> | null;
+  scroll: number;
+  back: QzBack | null;
+  /** A question changed while the student writes (s/quiz-changed.ts): each question's version, the changed ones, the
+   * version each answer was given at, and the words not yet drawn. */
+  versions?: Record<string, number>;
+  changed?: Record<string, true>;
+  answeredAt?: Record<string, number>;
+  nextVersions?: Record<string, number> | null;
+  asking?: boolean;
+  askAgain?: boolean;
+}
+
+/** What s/quiz.ts hands the Corrections screen file (s/quiz-fix.ts): the quiz open, the routes, a redraw, and the
+ *  returned view asked for again, kept. */
+export interface QzHost {
+  open: () => QzOpen | null;
+  ask: (route: string, body: StudentRouteBody, student?: string) => Promise<StudentRouteReply>;
+  paint: (focus?: string) => void;
+  keep: (aid: string, got: QzBack) => void;
 }
 
 export var StudentQuizModel = (function () {
   'use strict';
 
   var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
-  const BODIED: () => Record<string, any> = () => ({
+  const BODIED: () => Record<string, BodiedKit> = () => ({
     blanks: StudentQuizBlanks,
     match: StudentQuizMatch,
     order: StudentQuizOrder,
@@ -89,12 +189,12 @@ export var StudentQuizModel = (function () {
   var KEPT = 'fv-s-quiz-';
   // The server says these on a save: the quiz stopped taking answers (sent here or elsewhere, closed).
   var STOPS = { sent: 1, quiz_closed: 1, no_tries_left: 1 };
-  var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
+  var SESSION_OVER: Record<string, number> = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
 
   function str(v: unknown): string {
     return typeof v === 'string' ? v : '';
   }
-  function has(map: any, key: unknown) {
+  function has(map: Record<string, unknown>, key: unknown): key is string {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
   function whole(n: unknown) {
@@ -103,16 +203,16 @@ export var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  function questionFrom(raw: any): QzQuestion | null {
+  function questionFrom(raw: StudentQuizRawQuestion | null | undefined): QzQuestion | null {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
     if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
-        .filter(function (c: { id: string; text: string }) {
+        .filter(function (c) {
           return c && str(c.id) && typeof c.text === 'string';
         })
-        .map(function (c: { id: string; text: string }) {
+        .map(function (c) {
           return { id: String(c.id), text: String(c.text) };
         })
         .slice(0, CHOICES_MAX);
@@ -171,7 +271,7 @@ export var StudentQuizModel = (function () {
       res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
     var t = res.try && typeof res.try === 'object' ? res.try : null;
     var given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
-    var answers: Record<string, any> = {};
+    var answers: QzAnswers = {};
     questions.forEach(function (q) {
       var kept = has(given, q.id) ? answerKept(q, given[q.id]) : undefined;
       if (kept !== undefined) answers[q.id] = kept;
@@ -201,8 +301,8 @@ export var StudentQuizModel = (function () {
   }
 
   function counts(
-    m: { questions: any[] },
-    answers: Record<string, any>,
+    m: { questions: QzQuestion[] },
+    answers: QzAnswers,
   ): { total: number; done: number; left: number; next: number; unanswered: number[] } {
     var unanswered: number[] = [];
     m.questions.forEach(function (q, i) {
@@ -262,7 +362,7 @@ export var StudentQuizModel = (function () {
     if (q.kind === 'choice') {
       return (v as string[])
         .map(function (id) {
-          var c = (q.choices || []).filter(function (x: any) {
+          var c = (q.choices || []).filter(function (x) {
             return x.id === id;
           })[0];
           return c ? c.text : '';
@@ -298,9 +398,9 @@ export var StudentQuizModel = (function () {
       };
     var PAUSE = env.pause == null ? 700 : env.pause;
     var PAUSE_NOW = env.pauseNow == null ? 150 : env.pauseNow;
-    var pending: Record<string, { value: any }> = {};
+    var pending: QzPending = {};
     var flying: Record<string, Promise<void> | undefined> = {};
-    var timers: Record<string, any> = {};
+    var timers: Record<string, number> = {};
     var retryTimer: ReturnType<typeof setTimeout> | null = null;
     var backoff = 0;
     var stopped = false;
@@ -345,7 +445,7 @@ export var StudentQuizModel = (function () {
         .then(function () {
           return env.send(qid, value);
         })
-        .then(null, function () {
+        .then(null, function (): StudentRouteReply {
           return { ok: false, error: 'network' };
         })
         .then(function (res) {
@@ -371,7 +471,7 @@ export var StudentQuizModel = (function () {
           }
           if (has(SESSION_OVER, e)) {
             stop();
-            if (env.onSessionOver) env.onSessionOver(res);
+            if (env.onSessionOver) env.onSessionOver(res!);
             return;
           }
           if (has(STOPS, e)) {
@@ -379,7 +479,7 @@ export var StudentQuizModel = (function () {
             pending = {};
             keep();
             stop();
-            if (env.onStop) env.onStop(e, res);
+            if (env.onStop) env.onStop(e, res!);
             return;
           }
           if (e === 'bad_answer' || e === 'not_found') {
@@ -387,7 +487,7 @@ export var StudentQuizModel = (function () {
             if (same(qid, snap)) delete pending[qid];
             keep();
             tell();
-            if (env.onStop && e === 'not_found') env.onStop(e, res);
+            if (env.onStop && e === 'not_found') env.onStop(e, res!);
             return;
           }
           // No connection, a busy server, the hourly limit, a server error: kept, sent again later.
@@ -433,7 +533,7 @@ export var StudentQuizModel = (function () {
        * choice), which waits less than typing does.
        *
        */
-      queue: function (qid: string, value: any, quick: boolean) {
+      queue: function (qid: string, value: unknown, quick: boolean) {
         if (stopped) return;
         pending[qid] = { value: value === undefined ? null : value };
         keep();
@@ -441,7 +541,7 @@ export var StudentQuizModel = (function () {
         tell();
       },
       /** What an earlier page left waiting, sent now.*/
-      load: function (kept: Record<string, { value: any }>) {
+      load: function (kept: QzPending) {
         Object.keys(kept || {}).forEach(function (qid) {
           if (stopped) return;
           pending[qid] = { value: kept[qid].value };
@@ -503,10 +603,10 @@ export var StudentQuizModel = (function () {
   /**
    * The key's answer for a question, or undefined.
    **/
-  function keyKept(q: any, v: unknown) {
+  function keyKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c: { id: string; text: string }) {
+      var ids = (q.choices || []).map(function (c) {
         return c.id;
       });
       var keep = v.filter(function (x, i) {
@@ -516,7 +616,7 @@ export var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return StudentQuizNumber.kept(q, v);
-    if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
+    if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q as QzQuestion<QzBlanksBody>, v);
     if (q.kind === 'match' || q.kind === 'order') return BODIED()[q.kind].kept(q, v);
     if (q.kind !== 'short') return undefined;
     // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
@@ -528,9 +628,7 @@ export var StudentQuizModel = (function () {
     return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 1e9 ? n : null;
   }
 
-  function resultFrom(
-    res: StudentRouteReply,
-  ): { shows: string; total: { earned: number; possible: number } | null; questions: any[]; wait: boolean } | null {
+  function resultFrom(res: StudentRouteReply): QzBack | null {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
     var shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';
     if (!shows) return null;
@@ -540,7 +638,7 @@ export var StudentQuizModel = (function () {
       var possible = points(res.total.possible);
       if (earned !== null && possible !== null) total = { earned: earned, possible: possible };
     }
-    var questions: any[] = [];
+    var questions: QzReturnedQuestion[] = [];
     if (shows !== 'grade') {
       if (!Array.isArray(res.questions)) return null;
       for (var i = 0; i < res.questions.length; i++) {
@@ -551,10 +649,11 @@ export var StudentQuizModel = (function () {
         const also =
           shows === 'answers' && Array.isArray(raw.accepted)
             ? raw.accepted.map(function (a: unknown) {
-                return keyKept(q, a);
+                return keyKept(q!, a);
               })
             : [];
         questions.push({
+          // number: set below, once the passages' questions are together
           id: q.id,
           kind: q.kind,
           prompt: q.prompt,
@@ -573,7 +672,7 @@ export var StudentQuizModel = (function () {
           }),
           note: typeof raw.note === 'string' ? raw.note.trim().slice(0, NOTE_MAX) : '',
           why: shows === 'answers' && typeof raw.why === 'string' ? raw.why.trim().slice(0, WHY_MAX) : '',
-        });
+        } as QzReturnedQuestion);
       }
     }
     // A passage's questions together, numbered as shown.
@@ -593,7 +692,7 @@ export var StudentQuizModel = (function () {
     return KEPT + enrollment + '-' + aid;
   }
   var written: Record<string, boolean> = {}; // what this page wrote, so a sign-out removes it even where storage cannot be listed
-  function keepPending(enrollment: string, aid: string, pending: Record<string, any>) {
+  function keepPending(enrollment: string, aid: string, pending: QzPending) {
     try {
       var k = keptKey(enrollment, aid);
       if (Object.keys(pending).length) {
@@ -607,7 +706,7 @@ export var StudentQuizModel = (function () {
       /* private mode: the answers stay on the page */
     }
   }
-  function keptPending(enrollment: string, aid: string): Record<string, { value: any }> {
+  function keptPending(enrollment: string, aid: string): QzPending {
     try {
       var all = JSON.parse(sessionStorage.getItem(keptKey(enrollment, aid)) || 'null');
       return all && typeof all === 'object' && !Array.isArray(all) ? all : {};

@@ -59,7 +59,9 @@
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
 import { BuildFlags } from '../shared/build-flags.ts';
-import type { QzModel, QzQuestion, SaveStatus } from './quiz-model.ts';
+import type { QzAnswers, QzBack, QzModel, QzOpen, QzPending, QzQuestion, SaveStatus } from './quiz-model.ts';
+import type { StudentAppSession } from './app.ts';
+import type { QzDemoStore } from './quiz-changed-demo.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -70,32 +72,11 @@ import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
-/** The quiz open (or last open) on the page. */
-interface QzOpen {
-  aid: string;
-  student: string;
-  title: string;
-  course: string;
-  due: string;
-  mode: string;
-  m: QzModel | null;
-  answers: Record<string, any>;
-  status: SaveStatus;
-  message: string;
-  note: string;
-  busy: boolean;
-  noRetry: boolean;
-  saver: ReturnType<typeof StudentQuizModel.createSaver> | null;
-  scroll: number;
-  back: any;
-  [field: string]: any;
-}
-
 (function () {
   'use strict';
 
-  var w: any = window;
-  var SP = w.StudentPage;
+  var w = window;
+  var SP = w.StudentPage as StudentPageFull;
   var M = w.StudentQuizModel;
   var V = w.StudentQuizView;
   if (!SP || !SP.addScreens || !M || !V) return;
@@ -105,7 +86,7 @@ interface QzOpen {
   var DEMO_AID = 'demo-quiz-check';
   // Demo Mode's progress: a gb- key, so Sign Out, Reset Demo Data and leaving Demo Mode all clear it.
   var DEMO_KEY = 'gb-student-quiz-demo';
-  var list: Record<string, any> | null = null; // quiz-list's answer for the student on screen: { student, items: { assessment id: item } }
+  var list: { student: string; items: Record<string, StudentQuizListRow> | null } | null = null; // quiz-list's answer for the student on screen: { student, items: { assessment id: item } }
 
   var S = null as AssignmentsUiState | null; // the page's state (student.js)
   var Q = null as QzOpen | null; // the quiz open (or last open); see open()
@@ -115,11 +96,11 @@ interface QzOpen {
      M.resultFrom, kept in memory only and let go at every way out (letGo, and a new page state). Asked once for a piece
      per class open, only for a piece the page knows is returned (its grade is back) and the list says can no longer be
      answered; a missing route, a 404, a 500 or `returned: false` leaves it out and nothing is said. */
-  var back: Record<string, any> = {};
+  var back: Record<string, QzBack> = {};
   var backAsked: Record<string, boolean> = {};
   var backCount = 0;
   var BACK_MAX = 12; // the newest returned quizzes of a class; a page never asks for more
-  var demoStore: any = null; // Demo Mode's tries, kept on this device (DEMO_KEY) like the rest of Demo Mode
+  var demoStore: QzDemoStore | null = null; // Demo Mode's tries, kept on this device (DEMO_KEY) like the rest of Demo Mode
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
@@ -139,7 +120,17 @@ interface QzOpen {
       return { id: id + '-' + String.fromCharCode(97 + i), text: t };
     });
   }
-  var DEMO_QUESTIONS = [
+  /** One question of Demo Mode's sample, as the `quiz` route sends it. */
+  interface DemoQuestion extends StudentQuizRawQuestion {
+    id: string;
+    kind: string;
+    prompt: string;
+    points: number;
+    multiple: boolean;
+    choices: { id: string; text: string }[] | null;
+    passage?: { id: string; title: string; text: string };
+  }
+  var DEMO_QUESTIONS: DemoQuestion[] = [
     {
       id: 'dq1',
       kind: 'choice',
@@ -190,12 +181,12 @@ interface QzOpen {
     },
   ].concat(
     TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
-    TYPES ? (StudentQuizPassage.SAMPLE.questions as any[]).concat(StudentQuizLevel.SAMPLE.questions) : [],
+    TYPES ? (StudentQuizPassage.SAMPLE.questions as DemoQuestion[]).concat(StudentQuizLevel.SAMPLE.questions) : [],
   );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
-  var DEMO_ANSWERS: Record<string, any> = {
+  var DEMO_ANSWERS: Record<string, { answer: unknown; tolerance: unknown; why: string | null }> = {
     dq1: { answer: ['dq1-a'], tolerance: null, why: 'A line graph shows how something changes over time.' },
     dq2: { answer: ['dq2-a', 'dq2-b', 'dq2-d'], tolerance: null, why: 'Plants need light, water and air to grow.' },
     dq3: {
@@ -224,7 +215,7 @@ interface QzOpen {
   /** The sample's piece in the sample class's work (s/app.js demoClass), with the switch on only.*/
   SP.demoQuiz = function (isoDay: (n: number) => string) {
     if (!on()) return [];
-    var piece: any = {
+    var piece: StudentDemoWork = {
       id: DEMO_AID,
       title: 'Data Patterns Quick Check',
       date: isoDay(-1),
@@ -246,7 +237,7 @@ interface QzOpen {
     return [piece];
   };
 
-  function demoReply(st: any) {
+  function demoReply(st: QzDemoStore) {
     var last = st.attempts[st.attempts.length - 1];
     var left = DEMO_TRIES - st.attempts.length;
     var sent = !!last.sentAt;
@@ -260,12 +251,12 @@ interface QzOpen {
         sent_at: last.sentAt || null,
         reopened: false,
       },
-      sent_tries: st.attempts.filter(function (a: any) {
+      sent_tries: st.attempts.filter(function (a) {
         return !!a.sentAt;
       }).length,
       can_answer: !sent && !st.closed,
       can_try_again: sent && left > 0 && !st.closed,
-      questions: last.order.map(function (id: string, i: number) {
+      questions: last.order.map(function (id, i) {
         var q = DEMO_QUESTIONS.filter(function (x) {
           return x.id === id;
         })[0];
@@ -278,7 +269,7 @@ interface QzOpen {
   /**
    * What the three routes would answer, from this tab's memory.
    **/
-  function demoAsk(route: string, body: any) {
+  function demoAsk(route: string, body: StudentRouteBody) {
     if (route === 'quiz-picture') return StudentQuizPicture.demo(body);
     var st = demoLoad();
     try {
@@ -297,7 +288,7 @@ interface QzOpen {
     } catch (e) {
       /* nothing kept: a first try */
     }
-    return demoStore;
+    return demoStore!;
   }
   function demoKeep() {
     try {
@@ -307,7 +298,7 @@ interface QzOpen {
     }
   }
   // Demo Mode: an answer is on the device the moment it changes, as a real one is on the tab, so a reload loses none.
-  function demoTake(pending: Record<string, { value: any }>) {
+  function demoTake(pending: QzPending) {
     var st = demoLoad();
     var last = st.attempts[st.attempts.length - 1];
     if (!last || last.sentAt) return;
@@ -402,7 +393,7 @@ interface QzOpen {
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
     var st = demoLoad();
-    var sent = st.attempts.filter(function (a: any) {
+    var sent = st.attempts.filter(function (a) {
       return !!a.sentAt;
     });
     if (!sent.length) return false;
@@ -424,22 +415,22 @@ interface QzOpen {
   }
 
   /** What `quiz-result` would answer for the returned sample: only what its `shows` allows is read from the answers.*/
-  function demoResult(st: any) {
+  function demoResult(st: QzDemoStore): StudentRouteReply {
     var r = st.returned;
     if (!r) return { ok: true, returned: false };
     var tried =
-      st.attempts.filter(function (a: any) {
-        return a.number === r.counted_try;
+      st.attempts.filter(function (a) {
+        return a.number === r!.counted_try;
       })[0] || st.attempts[st.attempts.length - 1];
-    var out: any = { ok: true, returned: true, shows: r.shows };
+    var out: StudentRouteReply = { ok: true, returned: true, shows: r.shows };
     if (r.add_total) out.total = { earned: r.marked.earned, possible: r.marked.possible };
     if (r.shows === 'grade') return out;
-    out.questions = tried.order.map(function (id: string, i: number) {
+    out.questions = tried.order.map(function (id, i) {
       var q = DEMO_QUESTIONS.filter(function (x) {
         return x.id === id;
       })[0];
-      var mark = r.marked.questions[id];
-      var item: any = {
+      var mark = r!.marked.questions[id];
+      var item: StudentQuizRawQuestion = {
         id: q.id,
         number: i + 1,
         kind: q.kind,
@@ -447,15 +438,15 @@ interface QzOpen {
         points: q.points,
         multiple: q.multiple,
         choices: q.choices,
-        body: (q as any).body,
-        passage: (q as any).passage,
-        picture: (q as any).picture,
+        body: q.body,
+        passage: q.passage,
+        picture: q.picture,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
         level: mark ? mark.level : undefined, // assessed by level (T8), as quiz_result sends it
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
-      if (r.shows === 'answers') {
+      if (r!.shows === 'answers') {
         item.answer = DEMO_ANSWERS[id].answer;
         item.why = DEMO_ANSWERS[id].why;
       }
@@ -464,11 +455,11 @@ interface QzOpen {
     const fixed = w.StudentQuizFixDemo ? w.StudentQuizFixDemo.demo(out, r.quizFix || {}, { fixes: r.fixes }) : out; // Corrections
     return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
-  function has(map: Record<string, string>, key: string) {
+  function has(map: Record<string, unknown>, key: string) {
     return !!map && Object.prototype.hasOwnProperty.call(map, key);
   }
 
-  function demoStep(st: any, route: string, body: any) {
+  function demoStep(st: QzDemoStore, route: string, body: StudentRouteBody): StudentRouteReply {
     var iso = new Date().toISOString();
     var last = st.attempts[st.attempts.length - 1];
     function fresh() {
@@ -476,7 +467,7 @@ interface QzOpen {
         number: st.attempts.length + 1,
         // Shuffled as _quiz_new_order shuffles: a passage's questions together (shared/quiz-try-rules.js).
         order: quizNewQuestionOrder(
-          DEMO_QUESTIONS.map(q => ({ id: q.id, passage_id: (q as any).passage?.id })),
+          DEMO_QUESTIONS.map(q => ({ id: q.id, passage_id: q.passage?.id })),
           true,
         ),
         answers: {},
@@ -496,8 +487,8 @@ interface QzOpen {
     if (!last) return { ok: false, error: 'not_found' };
     if (last.sentAt) return { ok: false, error: 'sent' };
     if (route === 'quiz-save') {
-      if (body.answer == null) delete last.answers[body.question_id];
-      else last.answers[body.question_id] = body.answer;
+      if (body.answer == null) delete last.answers[body.question_id!];
+      else last.answers[body.question_id!] = body.answer;
       return StudentQuizChangedDemo.save(st, last, body, { ok: true, question_id: body.question_id, saved_at: iso });
     }
     if (route === 'quiz-send') {
@@ -508,7 +499,7 @@ interface QzOpen {
     return { ok: false, error: 'not_found' };
   }
 
-  function ask(route: string, body: any, student?: string) {
+  function ask(route: string, body: StudentRouteBody, student?: string): Promise<StudentRouteReply> {
     if (S && S.demo) return SP.whileCurrent(Promise.resolve(demoAsk(route, body)));
     // Named for its student: a save never reaches another class if the page has moved to one.
     return Promise.resolve(SP.askClass(route, body, student!)).then(
@@ -557,9 +548,9 @@ interface QzOpen {
      (touch); the server is not asked again. */
   var WAIT_MS = 1000;
 
-  function itemsFrom(res: StudentRouteReply): Record<string, any> | null {
+  function itemsFrom(res: StudentRouteReply): Record<string, StudentQuizListRow> | null {
     if (!res || res.ok !== true || !Array.isArray(res.quizzes)) return null;
-    var items: Record<string, any> = {};
+    var items: Record<string, StudentQuizListRow> = {};
     res.quizzes.forEach(function (r: StudentQuizListRow) {
       if (!r || typeof r.assessment_id !== 'string' || !r.assessment_id) return;
       items[r.assessment_id] = {
@@ -578,16 +569,19 @@ interface QzOpen {
   /**
    * @param mine the session being opened (s/app.js)
    **/
-  SP.quizzesWith = function (mine: any, pageAsked: Promise<any>) {
+  SP.quizzesWith = function (mine: StudentAppSession, pageAsked: Promise<StudentRouteReply>) {
     if (!on() || !mine || !mine.enrollment) return pageAsked;
     var student = String(mine.enrollment);
     forgetBack();
     if (S && S.demo) {
       list = { student: student, items: {} };
-      list.items[DEMO_AID] = demoItem();
+      list.items![DEMO_AID] = demoItem();
       return pageAsked;
     }
-    var mineList: { student: string; items: Record<string, any> | null } = { student: student, items: null };
+    var mineList: { student: string; items: Record<string, StudentQuizListRow> | null } = {
+      student: student,
+      items: null,
+    };
     list = mineList;
     var got = Promise.resolve(SP.askClass('quiz-list', {}, student)).then(
       function (res: StudentRouteReply) {
@@ -664,7 +658,7 @@ interface QzOpen {
    * `quiz-result` for one returned piece of this class, once. The first 12 are asked at class open; one past that is asked when its Your Feedback opens.
    *@param it its quiz-list entry
    **/
-  function askBack(p: SvPiece, it: any, student: string, state: AssignmentsUiState) {
+  function askBack(p: SvPiece, it: StudentQuizListRow, student: string, state: AssignmentsUiState) {
     // The page knows the grade is back; the list says nothing more can be answered. Anything else is not asked.
     if (backAsked[p.id] || it.can_answer || it.has_open_try) return;
     if (backCount >= BACK_MAX && !(state && state.feedback === p.id)) return;
@@ -760,7 +754,7 @@ interface QzOpen {
     var card = r ? r.querySelector('[data-pos="' + pos + '"]') : null;
     if (!card) return;
     if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'auto' });
-    var first: any = card.querySelector(
+    var first = card.querySelector<HTMLElement>(
       'input, textarea, [role="radio"][tabindex="0"], [role="checkbox"], [aria-disabled="false"]',
     );
     if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
@@ -772,7 +766,7 @@ interface QzOpen {
     var row = r ? r.querySelector('.sp-quiz-ra[data-pos="' + pos + '"]') : null;
     if (!row) return;
     if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'start', behavior: 'auto' });
-    (row as any).focus({ preventScroll: true });
+    (row as HTMLElement).focus({ preventScroll: true });
   }
 
   function stopped(q: QzOpen, code: string) {
@@ -789,8 +783,8 @@ interface QzOpen {
 
   function startSaver(q: QzOpen) {
     q.saver = M.createSaver({
-      send: (qid: string, answer: any) => StudentQuizChanged.save(q, qid, answer),
-      persist: function (pending: Record<string, any>) {
+      send: (qid: string, answer: unknown) => StudentQuizChanged.save(q, qid, answer),
+      persist: function (pending: QzPending) {
         if (S && S.demo) demoTake(pending);
         else M.keepPending(q.student, q.aid, StudentQuizChanged.stamp(q, pending));
       },
@@ -810,7 +804,7 @@ interface QzOpen {
     // What an earlier page of this tab left waiting (no connection, a closed tab): sent again now.
     if (S && S.demo) return;
     var kept = M.keptPending(q.student, q.aid);
-    var mine: Record<string, { value: any }> = {};
+    var mine: QzPending = {};
     q.m!.questions.forEach(function (qu: QzQuestion) {
       var k = kept[qu.id];
       if (!k || typeof k !== 'object') return;
@@ -884,7 +878,7 @@ interface QzOpen {
   function load(q: QzOpen, again: boolean, first: boolean) {
     q.busy = again;
     if (again) paint();
-    var body: any = { assessment_id: q.aid };
+    var body: StudentRouteBody = { assessment_id: q.aid };
     if (again) body.new_try = true;
     return ask('quiz', body, q.student).then(function (res: StudentRouteReply) {
       if (!live(q)) return;
@@ -899,7 +893,7 @@ interface QzOpen {
     var returned = !!p && p.kind === 'back' && p.quizReturned === true && !!back[aid];
     if (!on() || !p || (p.quiz !== true && !returned) || !S) return;
     var v = view();
-    var course = (v && v.course) || {};
+    var course: Partial<SvView['course']> = (v && v.course) || {};
     var block = String(course.block || '').trim();
     var due = p.dueDate ? V.dayOf(p.dueDate) : '';
     var dueWords = due ? 'Due ' + due : '';
@@ -996,7 +990,7 @@ interface QzOpen {
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: QzOpen, qu: QzQuestion, value: string[], quick: boolean) {
+  function changed(q: QzOpen, qu: QzQuestion, value: unknown, quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
@@ -1013,7 +1007,7 @@ interface QzOpen {
     }
     const hit = V.pressed(q.m, q.answers, el);
     if (!hit) return;
-    V.setChoices(appRoot(), hit.q, hit.value);
+    V.setChoices(appRoot()!, hit.q, hit.value);
     changed(q, hit.q, hit.value, true);
   }
 
@@ -1138,7 +1132,7 @@ interface QzOpen {
     open: () => Q,
     ask: ask,
     paint: paint,
-    keep: (aid: string, got: any) => {
+    keep: (aid: string, got: QzBack) => {
       back[aid] = got;
       if (Q && Q.aid === aid) Q.back = got;
     },
