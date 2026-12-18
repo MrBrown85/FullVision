@@ -158,7 +158,7 @@ const resources = (v: unknown): Json[] =>
     .filter(isObject)
     .filter(r => typeof r.id === 'string' && UUID.test(r.id))
     .filter(r => typeof r.title === 'string' && r.title.length >= 1 && r.title.length <= 200)
-    .map(r => {
+    .map((r): Json | null => {
       if (r.kind === 'pdf') {
         const n = r.page_count;
         return typeof n === 'number' && Number.isSafeInteger(n) && n >= 1 && n <= 20
@@ -190,7 +190,7 @@ const rowOwner = (v: unknown): Json => ({ mine: ids(object(v).mine).map(id => id
 
 /* An object keyed by id, each value copied by `each`. A key that is not an
    id is left behind. */
-function byId(from: unknown, each: (v: unknown) => Json): Json {
+function byId(from: unknown, each: (v: unknown) => unknown): Json {
   const out: Json = {};
   for (const [k, v] of Object.entries(object(from))) {
     if (UUID.test(k)) out[k] = each(v);
