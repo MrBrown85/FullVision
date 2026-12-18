@@ -1,4 +1,10 @@
 // What shared/supabase.ts sets for other files to use, as the type check sees it.
+// What a caller hands the client to send: a jsonb argument (typed Json by the generator) is sent as the JSON of
+// whatever shape the caller holds, so it is taken as it comes (a named interface is not assignable to Json).
+type RpcSent<T> = { [K in keyof T]: (import('../../database').Json extends T[K] ? unknown : T[K]) | null };
+type RpcCallArgs<N extends RpcName> = RpcSent<RpcFunctions[N]['Args']>;
+type FvTables = import('../../database').Database['public']['Tables'];
+type FvTableName = keyof FvTables;
 // Set by shared/supabase.ts (window.getSupabase): the client, or null.
 declare function getSupabase(): FvSupabase | null;
 // shared/supabase.ts sets these on window; the data files call them by name.

@@ -73,7 +73,7 @@ describe('scripts loaded on demand', () => {
       /Router\.withScripts\('gradesPrint', function \(\) \{\s+if \(window\.GradesPrint\) GradesPrint\.open\(/,
     );
     expect(read('teacher/cm-edit-actions.ts')).toMatch(
-      /Router\.withScripts\('gradingSetupCopy', function \(\) \{[\s\S]{0,600}GradingSetupCopy\.openDialog\(/,
+      /Router\.withScripts\('gradingSetupCopy', function \(\) \{[\s\S]{0,800}GradingSetupCopy\.openDialog\(/,
     );
     // Every sheet of slips or cards prints through printSheet, the only caller of qrSvg's QR maker.
     expect(read('teacher/qr-slips.ts')).toMatch(

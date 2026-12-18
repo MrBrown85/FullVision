@@ -30,10 +30,6 @@ type RpcName = keyof RpcFunctions;
 // The generator types arguments without null, so this adds it back.
 type RpcNullable<T> = { [K in keyof T]: T[K] | null };
 type RpcArgs<N extends RpcName> = RpcNullable<RpcFunctions[N]['Args']>;
-// What a caller hands the client to send: a jsonb argument (typed Json by the generator) is sent as the JSON of
-// whatever shape the caller holds, so it is taken as it comes (a named interface is not assignable to Json).
-type RpcSent<T> = { [K in keyof T]: (import('./database').Json extends T[K] ? unknown : T[K]) | null };
-type RpcCallArgs<N extends RpcName> = RpcSent<RpcFunctions[N]['Args']>;
 // What a call resolves with. error is Supabase's, or one the data layer
 // makes (blocked, refused, handledSessionExpired); only those keys are named.
 type RpcError = {
@@ -82,8 +78,6 @@ type V2UpsertTagParams = {
 // The Supabase client (shared/supabase.ts), with only the members the data
 // files call. A query is awaited for { data, error }; its rows hold the
 // columns asked for, so each is optional.
-type FvTables = import('./database').Database['public']['Tables'];
-type FvTableName = keyof FvTables;
 interface FvSupabaseQuery<Row> extends PromiseLike<{
   data: Row[] | null;
   error: RpcError | null;
