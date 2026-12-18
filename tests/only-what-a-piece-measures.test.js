@@ -275,6 +275,7 @@ describe('an Overall level on competency work', () => {
     expect(returnedNumbers()).toEqual(now);
     expect(classColumnAverage(CID, STUDENTS, { assessment: piece('essay'), tagIds: ['overall'] })).toEqual({
       avg: 3,
+      percent: 75,
       count: 2,
     });
   });

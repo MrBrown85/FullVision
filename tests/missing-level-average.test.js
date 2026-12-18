@@ -95,8 +95,8 @@ describe('Missing work in level averages', () => {
       // Points columns count Missing as 0 in every class.
       expect(avg(quiz), mode).toMatchObject({ avg: 0, pct: 0, count: 1 });
       if (mode === 'letter') {
-        expect(avg(y)).toEqual({ avg: 0, count: 1 });
-        expect(avg(essay)).toEqual({ avg: 0, count: 1 });
+        expect(avg(y)).toEqual({ avg: 0, percent: 0, count: 1 });
+        expect(avg(essay)).toEqual({ avg: 0, percent: 0, count: 1 });
       } else {
         expect(avg(y), mode).toBeNull();
         expect(avg(essay), mode).toBeNull();

@@ -225,7 +225,7 @@ describe('points-level-by-table', () => {
       expect(assessmentCellValue(CID, SID, test72).level).toBe(2);
       expect(getTagProficiency(CID, SID, 't1')).toBe(2);
       expect(levelWord(CID, g.prof)).toBe('Developing');
-      expect(columnCountedValue(CID, SID, { assessment: test72, measure: 'level' })).toEqual({ value: 2 });
+      expect(columnCountedValue(CID, SID, { assessment: test72, measure: 'level' })).toEqual({ value: 2, percent: 50 });
     });
 
     it("follows the class's own table, however it was saved", () => {

@@ -135,7 +135,7 @@ describe('gradebook-letter-all-missing-average', () => {
 
     it('averages 0 and reads 0%', () => {
       const res = classColumnAverage(CID, STUDENTS, { assessment: essay });
-      expect(res).toEqual({ avg: 0, count: 2 });
+      expect(res).toEqual({ avg: 0, percent: 0, count: 2 });
       expect(classColumnAverageText(CID, essay, res)).toBe('0%');
     });
 
@@ -682,9 +682,9 @@ describe('gradebook-status-range-average', () => {
 
     it('leaves Excused and Not Submitted out of proficiency work, even with a score left', () => {
       seed([level], { s1: [entry(4)], s2: [entry(2)], s3: [entry(1)] }, { 's2:lv': 'EXC', 's3:lv': 'NS' });
-      expect(classColumnAverage(CID, STUDENTS, comp(['T1']))).toEqual({ avg: 4, count: 1 });
+      expect(classColumnAverage(CID, STUDENTS, comp(['T1']))).toEqual({ avg: 4, percent: 100, count: 1 });
       // The whole assessment, as the printed sheet reads it, follows the same rule.
-      expect(classColumnAverage(CID, STUDENTS, { assessment: level })).toEqual({ avg: 4, count: 1 });
+      expect(classColumnAverage(CID, STUDENTS, { assessment: level })).toEqual({ avg: 4, percent: 100, count: 1 });
     });
 
     it('averages every competency a rubric criterion feeds, each student once', () => {
@@ -692,6 +692,7 @@ describe('gradebook-status-range-average', () => {
       seed([twoKeys], { s1: [entry(4, 0, 'T1'), entry(2, 0, 'T2')], s2: [entry(3, 0, 'T1')] });
       expect(classColumnAverage(CID, STUDENTS, { assessment: twoKeys, tagIds: ['T1', 'T2'] })).toEqual({
         avg: 3,
+        percent: 75,
         count: 2,
       });
     });
