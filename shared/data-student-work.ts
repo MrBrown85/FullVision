@@ -1531,7 +1531,13 @@ export function _openServerWorkPage(cid: string, name: string) {
 /* A 300-second link for one stored page. The links asked for in one turn
    (a screen drawing its pictures) are signed together in one request when
    the client can (createSignedUrls), instead of one request each. */
-export var _workSigning: { bucket: string; sb: any; names: Record<string, Function[]> } | null = null; // { bucket, sb, names: { path: [resolve] } } for this turn
+/** The page links asked for in one turn: signed together. */
+export interface WorkSigningBatch {
+  bucket: string;
+  sb: FvSupabase;
+  names: Record<string, ((link: string | null) => void)[]>;
+}
+export var _workSigning: WorkSigningBatch | null = null; // { bucket, sb, names: { path: [resolve] } } for this turn
 export function _workSignLink(sb: FvSupabase, bucket: string, name: string) {
   return new Promise<string | null>(function (resolve) {
     if (!_workSigning || _workSigning.bucket !== bucket || _workSigning.sb !== sb) {
@@ -1544,15 +1550,15 @@ export function _workSignLink(sb: FvSupabase, bucket: string, name: string) {
     (_workSigning.names[name] = _workSigning.names[name] || []).push(resolve);
   });
 }
-export function _workSignBatch(batch: Record<string, any>) {
+export function _workSignBatch(batch: WorkSigningBatch) {
   if (_signInWait) return void _signInWait.then(_workSignBatch.bind(null, batch)); // not before the re-check has passed
   var names = Object.keys(batch.names);
-  var give = function (name: string, link: any) {
-    batch.names[name].forEach(function (resolve: any) {
+  var give = function (name: string, link: string | false | null | undefined) {
+    batch.names[name].forEach(function (resolve) {
       resolve(link || null);
     });
   };
-  var store = batch.sb.storage.from(batch.bucket);
+  var store = batch.sb.storage!.from(batch.bucket);
   var one = function (name: string) {
     return Promise.resolve()
       .then(function () {
@@ -1574,8 +1580,8 @@ export function _workSignBatch(batch: Record<string, any>) {
     })
     .then(
       function (res) {
-        var got: Record<string, any> = {};
-        ((res && !res.error && res.data) || []).forEach(function (row: Record<string, any>) {
+        var got: Record<string, string> = {};
+        ((res && !res.error && res.data) || []).forEach(function (row) {
           if (row && row.path && row.signedUrl && !row.error) got[row.path] = row.signedUrl;
         });
         names.forEach(function (name) {
@@ -1612,7 +1618,7 @@ export function _wireWorkQueue() {
   return q;
 }
 
-export function _workUploadFile(path: any, blob: any): Promise<{ error: unknown }> {
+export function _workUploadFile(path: string, blob: Blob): Promise<{ error: unknown }> {
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   // A handout file goes to its own bucket (shared/data-handout-files.js).
@@ -1770,7 +1776,7 @@ export function _workUploadStarted(key: string, data: Record<string, any>) {
      (retryHeldStudentWork).
    False for the rest (already_sent, on_paper, too_many_pages: they cannot
    go in as asked); the caller lets them go and the sync dot says so. */
-export function _workRefusedAfterSent(rec: Record<string, any>, res: Record<string, any>) {
+export function _workRefusedAfterSent(rec: WorkUploadRecord, res: { result?: string } | null | undefined) {
   var result = res && res.result;
   if (result && result !== 'nothing_sent' && result !== 'class_full') return false;
   var all = _workUploads();
@@ -1895,7 +1901,7 @@ export async function _workCommit(batch: Record<string, any>) {
    as the same choice when the work it was for is still in, else as new
    (or as `mode`, when the caller knows). Its pages go up again to the new
    paths (_workUploadStarted). */
-export function _workRestart(rec: Record<string, any>, mode?: string) {
+export function _workRestart(rec: WorkUploadRecord, mode?: string) {
   var all = _workUploads();
   var held = all[rec.key];
   if (!held || held.restarting) return;
