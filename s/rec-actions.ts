@@ -29,7 +29,7 @@ export const RecActions = (function () {
   }
 
   function partIndex(R: RecScreen, id: string) {
-    return R.rec.parts.findIndex((p: any) => p.id === id);
+    return R.rec.parts.findIndex(p => p.id === id);
   }
 
   function sourceFor(R: RecScreen, key: string) {
@@ -159,7 +159,7 @@ export const RecActions = (function () {
    * A failed upload: again, or let go of it.
    **/
   function upload(S: any, R: RecScreen, id: string, again: boolean) {
-    var up = (R.uploads || []).filter((u: any) => u.id === id)[0];
+    var up = (R.uploads || []).filter(u => u.id === id)[0];
     if (!up) return;
     if (again) {
       up.failed = false;
@@ -167,7 +167,7 @@ export const RecActions = (function () {
       return window.RecFlow.upload(S, R, up);
     }
     window.RecFlow.drop(up.take);
-    R.uploads = R.uploads.filter((u: any) => u !== up);
+    R.uploads = R.uploads.filter(u => u !== up);
     window.RecStudent.paint();
   }
 

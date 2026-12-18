@@ -149,7 +149,7 @@ export const RecFlow = (function () {
    * The first key this student's recording left on the device that no upload is using, or ''.
    **/
   function leftOver(S: any, R: Pick<RecScreen, 'aid' | 'uploads'>) {
-    var mine = (R.uploads || []).map((u: any) => u.take && u.take.key);
+    var mine = (R.uploads || []).map(u => u.take && u.take.key);
     return A()
       .pending()
       .then(function (keys: string[]) {
@@ -278,7 +278,7 @@ export const RecFlow = (function () {
     R.take = { pending: true, ms: live.handle.time() };
     window.RecStudent.paint('#sp-rec-title');
     stopping.then(
-      function (res: any) {
+      function (res) {
         if (Safe()) Safe().end(live);
         var take = takeFrom(res, live!.key);
         R.take = take;
@@ -383,7 +383,7 @@ export const RecFlow = (function () {
       .then(
         function () {
           drop(take, true);
-          R.uploads = (R.uploads || []).filter((u: any) => u !== up);
+          R.uploads = (R.uploads || []).filter(u => u !== up);
           return window.RecStudent.reload(R);
         },
         function () {

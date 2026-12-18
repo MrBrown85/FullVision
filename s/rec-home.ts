@@ -73,7 +73,7 @@ export const RecHome = (function () {
       '<span class="sp-rec-chip' +
       (rec.status === 'sent' ? ' sp-rec-chip-sent' : '') +
       '">' +
-      esc(U.hook('RecTranscript', 'chip', R) || (STATUS as any)[rec.status] || STATUS.draft) +
+      esc(U.hook('RecTranscript', 'chip', R) || STATUS[rec.status] || STATUS.draft) +
       '</span>' +
       (dev ? '<span class="sp-rec-device">' + U.icon(dev[0], 14, 2) + esc(dev[1]) + '</span>' : '') +
       '</div></div>'
@@ -259,7 +259,7 @@ export const RecHome = (function () {
 
   function partList(R: RecScreen) {
     var rec = R.rec;
-    var rows = rec.parts.map((p: any, i: number) => (R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i)));
+    var rows = rec.parts.map((p, i: number) => (R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i)));
     var ups = (R.uploads || []).map(uploadRow);
     return rows.length + ups.length ? '<ol class="sp-rec-list">' + rows.join('') + ups.join('') + '</ol>' : '';
   }
@@ -267,7 +267,7 @@ export const RecHome = (function () {
   function footHtml(R: RecScreen) {
     var rec = R.rec;
     var total = M().total(rec.parts);
-    var up = (R.uploads || []).filter((u: any) => !u.failed)[0] || (R.uploads || [])[0];
+    var up = (R.uploads || []).filter(u => !u.failed)[0] || (R.uploads || [])[0];
     var closed = rec.window === 'closed';
     var late = rec.window === 'late';
     var keepGoing = rec.targetMs && total < rec.targetMs;

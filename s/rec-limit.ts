@@ -24,9 +24,9 @@ export const RecLimit = (function () {
     var each = rec.targetPer === 'each';
     var ups = R.uploads || [];
     var gone: string[] = ups.map((u: any) => u.replaces).concat([R.replacing]);
-    var before = M().total(rec.parts.filter((p: any) => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0));
-    var ids: string[] = rec.parts.map((p: any) => p.id);
-    ups.forEach(function (u: any) {
+    var before = M().total(rec.parts.filter(p => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0));
+    var ids: string[] = rec.parts.map(p => p.id);
+    ups.forEach(function (u) {
       // Saved and in the list already: counted there, so not twice.
       if (u.partId && ids.indexOf(u.partId) >= 0) return;
       before += (u.take && Number(u.take.ms)) || 0;

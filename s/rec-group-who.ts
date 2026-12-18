@@ -75,7 +75,7 @@ export const RecGroupWho = (function () {
 
   /** Opens the sheet from the part's own sheet.*/
   function open(R: RecScreen) {
-    var p = R.rec.parts.filter((x: any) => x.id === R.sheet)[0];
+    var p = R.rec.parts.filter(x => x.id === R.sheet)[0];
     if (!p) return;
     R.sheetAsk = 'who';
     R.whoOrder = G.whoOrder(R.rec, p);
@@ -87,7 +87,7 @@ export const RecGroupWho = (function () {
    **/
   function speaks(R: RecScreen, el: Element) {
     var sheet = el.closest('.sp-rec-who');
-    var p = R.rec.parts.filter((x: any) => x.id === R.sheet)[0];
+    var p = R.rec.parts.filter(x => x.id === R.sheet)[0];
     if (!sheet || !p) return;
     var ids: string[] = [];
     sheet.querySelectorAll('.sp-rec-who-in').forEach(function (b: any) {

@@ -61,7 +61,7 @@ export const RecSheet = (function () {
   function html(R: RecScreen) {
     var M = window.RecordingModel;
     var rec = R.rec;
-    var i = rec.parts.findIndex((x: any) => x.id === R.sheet);
+    var i = rec.parts.findIndex(x => x.id === R.sheet);
     if (i < 0) return '';
     var p = rec.parts[i];
     if (R.sheetAsk === 'who' && window.RecGroupWho) return window.RecGroupWho.html(R, p, i);

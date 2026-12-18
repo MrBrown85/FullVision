@@ -128,7 +128,7 @@ export const RecFile = (function () {
         return window.RecFlow.upload(S, R, up);
       },
       function (err: any) {
-        R.uploads = (R.uploads || []).filter((u: any) => u !== up);
+        R.uploads = (R.uploads || []).filter(u => u !== up);
         var why = String((err && err.message) || '');
         refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
       },
@@ -147,7 +147,7 @@ export const RecFile = (function () {
       }
       return take(R, file);
     }
-    window.RecStudent.enter(aid, 'send', function (made: any) {
+    window.RecStudent.enter(aid, 'send', function (made) {
       made.step = 'home';
       window.RecStudent.paint('#sp-rec-title');
       take(made, file);

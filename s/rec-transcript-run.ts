@@ -49,7 +49,7 @@ export const RecTranscriptRun = (function () {
 
   /** The parts, each with the sound the engine can read: the Blob, or an address it may fetch.*/
   function partsFor(R: RecScreen) {
-    return R.rec.parts.map(function (p: any) {
+    return R.rec.parts.map(function (p) {
       var url = (R.urls && R.urls[p.id]) || '';
       var out = { id: p.id, name: p.name || '', keep: p.keep, ms: p.ms };
       var O = window.AudioOutput;

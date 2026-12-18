@@ -29,7 +29,7 @@ export const RecRecord = (function () {
   /** The part's place in the list while recording.*/
   function numberOf(R: RecScreen) {
     if (R.replacing) {
-      var i = R.rec.parts.findIndex((p: any) => p.id === R.replacing);
+      var i = R.rec.parts.findIndex(p => p.id === R.replacing);
       if (i >= 0) return i + 1;
     }
     return R.rec.parts.length + (R.uploads || []).length + 1;
