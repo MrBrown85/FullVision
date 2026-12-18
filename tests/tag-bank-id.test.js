@@ -126,6 +126,19 @@ describe('tag.bank_id', () => {
     expect(map.sections[0].tags[0].bank_id).toBe('bc.draft10.cc.11');
   });
 
+  it("colours a subject with no colour of its own by the class's linked curriculum course", async () => {
+    window._CURRICULUM_DATA = {
+      SS8: { course_name: 'Socials 8', subject: 'Social Studies', grade: 8, categories: [] },
+    };
+    await loadCurriculumIndex();
+    COURSES[CID] = { id: CID, name: 'Socials 8', curriculumTags: ['SS8'] };
+    var map = _canonicalLearningMapToCache(CID, { subjects: [{ id: SUBJ, name: 'Socials 8' }] });
+    expect(map.subjects[0].color).toBe(SUBJECT_COLOURS['Social Studies']);
+    expect(_canonicalLearningMapToCache(CID, { subjects: [{ id: SUBJ, color: '#123456' }] }).subjects[0].color).toBe(
+      '#123456',
+    );
+  });
+
   it('keeps bank_id on a removed competency so Add Back restores it', () => {
     mergeRemovedSectionsFromServer(CID, [
       {

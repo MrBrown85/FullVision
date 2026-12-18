@@ -7,6 +7,7 @@
    keep. Returns the (possibly new) payload and whether anything changed. */
 import { SUBJECT_COLOURS } from './constants.ts';
 import { _isUuid } from './data-utilities.ts';
+import { CURRICULUM_INDEX } from './data-curriculum-index.ts';
 import { noteDeviceOnlyLoad } from './device-only-count.ts';
 
 export function _mapIdParams(
@@ -239,10 +240,13 @@ export function _canonicalLearningMapToCache(cid: string, payload: Partial<FvLea
   });
   var subjects: FvSubject[] = [];
   var sections: FvSection[] = [];
+  // A class has no subject of its own: the colour is its first linked curriculum course's subject.
+  var linked = CURRICULUM_INDEX && course.curriculumTags && CURRICULUM_INDEX[course.curriculumTags[0]];
+  var courseColour = (SUBJECT_COLOURS as Record<string, string>)[(linked && linked.subject) || ''] || '#6366f1';
 
   (payload.subjects || []).forEach(function (subject: FvSubject, subjectIdx: number) {
     if (!subject || !subject.id) return;
-    var subjectColor = subject.color || (SUBJECT_COLOURS as Record<string, string>)[course.subjectCode] || '#6366f1';
+    var subjectColor = subject.color || courseColour;
     subjects.push({
       id: subject.id,
       name: subject.name || course.name || 'Learning Outcomes',
