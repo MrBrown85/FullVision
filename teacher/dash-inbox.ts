@@ -74,7 +74,7 @@ export const DashInbox = (function () {
   var _mounted: InboxView | null = null;
   // The class whose tile is on the page now.
   var _drawn: string | null = null;
-  var _ringTimer: ReturnType<typeof setTimeout> | undefined;
+  var _ringTimer: ReturnType<typeof setTimeout> | null = null;
 
   function configure(o: { read?: any; write?: any }) {
     if (o && typeof o.read === 'function') _cfg.read = o.read;
@@ -468,7 +468,7 @@ export const DashInbox = (function () {
     _scroll = 0;
     _drawn = null;
     _queue = null;
-    clearTimeout(_ringTimer);
+    clearTimeout(_ringTimer!);
     if (_fitWatch) _fitWatch.disconnect();
     _fitWatch = null;
   }
@@ -483,7 +483,7 @@ export const DashInbox = (function () {
     tile.scrollIntoView({ block: 'nearest', behavior: _reduced() ? 'auto' : 'smooth' });
     tile.focus({ preventScroll: true });
     tile.classList.add('is-ring');
-    clearTimeout(_ringTimer);
+    clearTimeout(_ringTimer!);
     _ringTimer = setTimeout(function () {
       tile.classList.remove('is-ring');
     }, RING_MS);
