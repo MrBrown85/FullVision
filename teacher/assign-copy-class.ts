@@ -294,7 +294,8 @@ export const AssignCopyClass = (function () {
       return;
     }
     var scored = editingId ? _scoredStudentCount(cid, editingId) : 0;
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim() || 'This Assessment';
+    var title =
+      (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim() || 'This Assessment';
     _formDialog(
       'Edit ' + rubric.name,
       'It is also on ' +

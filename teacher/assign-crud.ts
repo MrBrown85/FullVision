@@ -108,7 +108,7 @@ export const AssignCrud = (function () {
   function _persistPendingFormRubric(then: () => void) {
     var held = pageState._pendingFormRubric;
     var dd = document.getElementById('af-rubric') as HTMLInputElement;
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     if (!held || !dd || dd.value !== held.id || mode !== 'proficiency') return false;
     var cid = pageState.activeCourse;
     pageState._pendingFormRubric = null;
@@ -210,7 +210,7 @@ export const AssignCrud = (function () {
   /* Cancel, or leaving the form for another page (`then`, after it
      closes): a form with changes asks first. */
   function cancelAssessForm(then?: () => void) {
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     var editing = !!pageState._editingAssessId;
     var dirty = _formChanges().length > 0 || !!pageState._pendingFormRubric || _blankWritten();
     var close = function () {

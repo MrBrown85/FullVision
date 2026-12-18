@@ -95,7 +95,7 @@ export const AssignFormChecks = (function () {
     return isFinite(v) && v > 0 && v <= 9999 ? v : null;
   }
   function _formMaxPointsOk() {
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     if (mode !== 'points' || _formMaxPoints() != null) return true;
     var el = document.getElementById('af-maxpoints');
     if (el) {

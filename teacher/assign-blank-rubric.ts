@@ -907,7 +907,7 @@ export const AssignBlankRubric = (function () {
         }
         return false;
       }
-      var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+      var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
       name = _rubricNameFrom(title, 'New Rubric');
     }
     var held = structuredClone(d);
@@ -942,7 +942,7 @@ export const AssignBlankRubric = (function () {
      True while scored work asks first; `resume` runs the save again once the
      teacher changes the rubric. */
   function _commitOpenBlank(resume: () => void) {
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     var written = pageState._blank && (pageState._startOpen === 'blank' ? pageState._blank.touched : _blankWritten());
     if (!(written && mode === 'proficiency')) return false;
     var asking = true;

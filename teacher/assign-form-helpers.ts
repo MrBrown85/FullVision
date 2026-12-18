@@ -218,7 +218,7 @@ export const AssignFormHelpers = (function () {
     }
     var rid =
       mode === 'proficiency' ? ((document.getElementById('af-rubric') || {}) as HTMLInputElement).value || '' : '';
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     var info = assessmentCategoryShare(pageState.activeCourse, {
       id: pageState._editingAssessId,
       title: title,
