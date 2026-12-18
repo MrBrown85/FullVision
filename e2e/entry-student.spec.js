@@ -40,14 +40,18 @@ function runOrder(roots) {
   return order;
 }
 const ORDER = runOrder(FILES);
-const MODULES = new Set(ORDER);
+/* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
+const sourceNames = () => new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('s/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
    the first chunk the entry imports, the one the build names for shared/html.ts. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/html.ts'));
+const part = rel => {
+  const file = builtFile(rel);
+  return file === rel || file === rel.replace(/\.ts$/, '.js') ? file : builtFile('shared/html.ts');
+};
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -61,9 +65,11 @@ test.beforeEach(async ({ page, browserName }) => {
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the page imports later (its grade files,
    Send Work) is not one of them. */
 async function markModules(page) {
+  const SOURCE = sourceNames();
   await page.route(/\.js(\?.*)?$/, async route => {
-    const rel = new URL(route.request().url()).pathname.slice(1);
-    if (!MODULES.has(rel)) return route.continue();
+    const asked = new URL(route.request().url()).pathname.slice(1);
+    const rel = SOURCE.get(asked);
+    if (!rel) return route.continue();
     const res = await route.fetch();
     const body = `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text());
     await route.fulfill({ response: res, body });
@@ -78,7 +84,7 @@ async function oldPage(page) {
     const html = await res.text();
     const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
-    const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
+    const tags = FILES.map(f => `<script type="module" src="/${builtFile(f)}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
   });
 }
@@ -246,7 +252,7 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
   page,
 }) => {
   needsSourceFiles(test, 'it holds module files back one at a time');
-  const files = ['s/rec-data.ts', 's/student.ts', 'shared/student-view.ts', 's/app.ts'];
+  const files = ['s/rec-data.ts', 's/student.ts', 'shared/student-view.ts', 's/app.ts'].map(f => builtFile(f));
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {

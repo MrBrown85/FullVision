@@ -46,6 +46,12 @@ export function builtFile(src, build = whichBuild(), dir = distFolder()) {
   return chunk ? src.slice(0, src.length - rel.length) + chunk.file : null;
 }
 
+/** The text of a file as the build under test serves it, by the name the browser asks for ('teacher/router.js' on
+    the old build): what a spec that wraps a module sends in its place. @param {string} asked @param {string} [dir] */
+export function builtText(asked, dir = distFolder()) {
+  return readFileSync(`${dir}/${asked.replace(/^\//, '')}`, 'utf-8');
+}
+
 /** The page's one entry file, as its own tag in the build's folder names it ('teacher/app.html' gives
     '/bundle/app-C4OANh9S.js' on the Vite build): the file to fail where the one a spec means is inside it.
     @param {string} page @param {string} [dir] */

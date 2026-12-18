@@ -225,10 +225,9 @@ test.describe('Desktop app offline after one visit (guard)', () => {
 
     // Where the build under test serves each module. A chunk of the Vite build runs only through the file that
     // imports it, so there the proof is that its saved copy answers with the network off.
-    const SOURCES = 'bank-sets bank-core-competencies writing-paste-lines writing-paste word-writing word-equations';
-    const at = Object.fromEntries(
-      SOURCES.split(' ').map(name => [`/shared/${name}.js`, builtFile(`/shared/${name}.js`)]),
-    );
+    const SOURCES =
+      'bank-sets.js bank-core-competencies.js writing-paste-lines.ts writing-paste.ts word-writing.ts word-equations.ts';
+    const at = Object.fromEntries(SOURCES.split(' ').map(name => [`/shared/${name}`, builtFile(`/shared/${name}`)]));
     const loaded = await page.evaluate(async at => {
       function load(src, ready) {
         return new Promise(resolve => {

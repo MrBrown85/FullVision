@@ -41,14 +41,18 @@ function runOrder(roots) {
   return order;
 }
 const ORDER = runOrder(FILES);
-const MODULES = new Set(ORDER);
+/* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
+const sourceNames = () => new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher/app.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
    a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.ts. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.ts'));
+const part = rel => {
+  const file = builtFile(rel);
+  return file === rel || file === rel.replace(/\.ts$/, '.js') ? file : builtFile('shared/calc.ts');
+};
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 
@@ -61,9 +65,11 @@ test.beforeEach(async ({ page, browserName }) => {
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the router loads later (Reports, the
    rubric library) is not one of them. */
 async function markModules(page, after = {}) {
+  const SOURCE = sourceNames();
   await page.route(/\.js(\?.*)?$/, async route => {
-    const rel = new URL(route.request().url()).pathname.slice(1);
-    if (!MODULES.has(rel)) return route.continue();
+    const asked = new URL(route.request().url()).pathname.slice(1);
+    const rel = SOURCE.get(asked);
+    if (!rel) return route.continue();
     const res = await route.fetch();
     const body =
       `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text()) + (after[rel] || '');
@@ -79,7 +85,7 @@ async function oldPage(page) {
     const html = await res.text();
     const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
-    const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
+    const tags = FILES.map(f => `<script type="module" src="/${builtFile(f)}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
   });
 }
@@ -148,7 +154,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   });
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher/page-dashboard.ts', async route => {
+  await page.route('**/' + builtFile('teacher/page-dashboard.ts'), async route => {
     await held;
     await route.fallback();
   });
@@ -213,7 +219,7 @@ test("a throw after the app has drawn: the guard's own screen, which stays; the 
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher/router.ts', async route => {
+  await page.route('**/' + builtFile('teacher/router.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -372,7 +378,9 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
   needsSourceFiles(test, 'it holds module files back one at a time');
   test.setTimeout(90_000);
   await watchSentry(page);
-  const files = ['teacher/page-dashboard.ts', 'teacher/page-gradebook.ts', 'shared/calc.ts', 'shared/data.ts'];
+  const files = ['teacher/page-dashboard.ts', 'teacher/page-gradebook.ts', 'shared/calc.ts', 'shared/data.ts'].map(f =>
+    builtFile(f),
+  );
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {
@@ -418,7 +426,7 @@ test('a file that never arrives, in real time: the report names that file and no
   await watchSentry(page);
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher/page-dashboard.ts', async route => {
+  await page.route('**/' + builtFile('teacher/page-dashboard.ts'), async route => {
     await held;
     await route.continue();
   });
