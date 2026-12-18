@@ -1,0 +1,16 @@
+# What `supabase functions deploy` reads (docs/migrations.md, "Edge functions"). Only the functions' sign-in check:
+# everything else about the project is set on Supabase, not here.
+#
+# verify_jwt on: Supabase turns away a request with no valid sign-in before the function runs.
+
+# Called by a signed-in teacher. The function checks the sign-in itself as well.
+[functions.teacher-cards]
+verify_jwt = true
+
+# Called by students, who never sign in: the card's code is the credential.
+[functions.student-submit]
+verify_jwt = false
+
+# Called by the database's timer, with a secret of its own.
+[functions.badge-push]
+verify_jwt = false

@@ -45,6 +45,8 @@ Deploy from a checkout at the commit with Supabase's CLI, never through the Supa
 npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqjhbleyyaztmlh --no-verify-jwt --use-api --yes
 ```
 
+`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site: `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/persistence/student-page-settings.spec.js -g "Cards Work Until"` (see "Live checks" in `docs/testing.md`).
+
 Then `functions download` the live function and `cmp` each file with the commit.
 
 Both report failures to Sentry when `SENTRY_DSN_EDGE` is set; what an event may hold, never personal data: `docs/decisions/2026-12-10-edge-errors-to-sentry.md`.
