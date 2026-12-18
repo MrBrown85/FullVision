@@ -29,8 +29,8 @@ export const ReportOnePage = (function () {
       preview.addEventListener('keydown', _onKey);
       preview.addEventListener('pointerdown', _onPointerDown);
     }
-    if (_comment()) (_comment() as any).mount(preview, apiFn);
-    if (_words()) (_words() as any).mount(preview, apiFn);
+    if (_comment()) _comment()!.mount(preview, apiFn);
+    if (_words()) _words()!.mount(preview, apiFn);
   }
 
   /* The Teacher Comment's editor is its own file (report-one-comment.js). */
@@ -92,7 +92,7 @@ export const ReportOnePage = (function () {
   function decorate(preview: HTMLElement | null, api: ROApi) {
     if (preview) _decorateMine(preview, api);
     if (_dlg) _refreshDialog(api);
-    if (_comment()) (_comment() as any).decorate(preview, api);
+    if (_comment()) _comment()!.decorate(preview, api);
   }
   /* This file's controls only: in One Student view, none in Everyone. */
   function _decorateMine(preview: HTMLElement, api: ROApi) {
@@ -104,7 +104,7 @@ export const ReportOnePage = (function () {
       _parts(preview, api, m, student);
       _addStrip(preview, api, m);
     }
-    if (_words()) (_words() as any).decorate(preview, api);
+    if (_words()) _words()!.decorate(preview, api);
     if (_then) {
       var fn = _then;
       _then = null;
@@ -556,11 +556,11 @@ export const ReportOnePage = (function () {
       case 'oneWording':
         if (WORDED.indexOf(el.getAttribute('data-part') as string) < 0) return false;
         // On the page; the dialog only when there is no student to show it for.
-        if (!(_words() && (_words() as any).open(api, el.getAttribute('data-part') as string)))
+        if (!(_words() && _words()!.open(api, el.getAttribute('data-part') as string)))
           _openDialog(api, 'wording', el.getAttribute('data-part') as string, el);
         return true;
     }
-    return !!(_comment() && (_comment() as any).handle(action, el, api, e));
+    return !!(_comment() && (_comment()!.handle as (a: string, el: HTMLElement | null, api: ROApi, e: Event) => boolean)(action, el, api, e)); // handle takes three: the event is ignored
   }
 
   function change() {
@@ -700,7 +700,7 @@ export const ReportOnePage = (function () {
     if (!student) return [];
     var m = api.model();
     var lists = _offLists(m, 'assessments', student.id);
-    return ((ReportOne as any).rowsOf(m, 'assessments', api.cid, student, api.ctx()) as ROPickRow[]).map(function (r) {
+    return ReportOne.rowsOf(m, 'assessments', api.cid, student, api.ctx()).map(function (r) {
       r.classOff = lists.cls.indexOf(r.key) >= 0;
       r.ownOff = lists.own.indexOf(r.key) >= 0;
       return r;
@@ -820,7 +820,7 @@ export const ReportOnePage = (function () {
       if (scope) take(rows);
       else
         api.students().forEach(function (st) {
-          take((ReportOne as any).rowsOf(m, K, api.cid, st, api.ctx()));
+          take(ReportOne.rowsOf(m, K, api.cid, st, api.ctx()));
         });
       n = keys.length;
       next = (scope ? lists.own : lists.cls).concat(keys);
@@ -1125,9 +1125,9 @@ export const ReportOnePage = (function () {
      unsaved changes is saved or discarded first). */
   function beforePrint(api: ROApi) {
     _flushWording();
-    if (_words()) (_words() as any).beforePrint();
+    if (_words()) _words()!.beforePrint();
     if (_renaming) _endRename(true);
-    return _comment() ? (_comment() as any).beforePrint(api) : true;
+    return _comment() ? _comment()!.beforePrint(api) : true;
   }
 
   return { mount: mount, decorate: decorate, handle: handle, change: change, beforePrint: beforePrint };

@@ -7,12 +7,12 @@
 export const ReportOneUndo = (function () {
   'use strict';
 
-  var list: { cid: string; before: any; after: string; label: string }[] = [];
+  var list: { cid: string; before: unknown; after: string; label: string }[] = [];
 
   /**
    * A named change, made: `before` is the report it replaced, `after` the report now.
    **/
-  function push(cid: string, before: any, after: any, label: string) {
+  function push(cid: string, before: unknown, after: unknown, label: string) {
     var step = { cid: cid, before: before, after: JSON.stringify(after), label: label };
     list.push(step);
     if (list.length > 50) list.shift();
@@ -26,7 +26,7 @@ export const ReportOneUndo = (function () {
    * The step ⌘Z undoes now for class cid, whose report is `now`, taken off
    * the list; null when there is none.
    **/
-  function take(cid: string, now: any) {
+  function take(cid: string, now: unknown) {
     var step = list[list.length - 1];
     if (!step || step.cid !== cid) return null;
     if (JSON.stringify(now) !== step.after) {

@@ -950,7 +950,7 @@ export const ReportOne = (function () {
   /* The rows a teacher can leave off a part, for one student, whether or
      not they are off now: [{ key, label, sub?, result?, removed }]. For the
      Assessments part, every assessment the list can show. */
-  function rowsOfBare(m: ROModel, key: string, cid: string, student: FvStudent, ctx: ReportBlockCtx) {
+  function rowsOfBare(m: ROModel, key: string, cid: string, student: FvStudent, ctx: ReportBlockCtx): ROPickRow[] {
     var d = _def(key);
     if (!d) return [];
     var gone = removedOf(m, key, student.id);
@@ -977,10 +977,10 @@ export const ReportOne = (function () {
     var stage = document.createElement('div');
     // html-safe: partHtml's own render, parsed in a detached div to read its rows' names
     stage.innerHTML = partHtml(bare, key, cid, student, ctx, null);
-    return Array.prototype.map.call(stage.querySelectorAll('[data-row]'), function (row) {
-      var name = row.getAttribute('data-row');
+    return Array.prototype.map.call(stage.querySelectorAll('[data-row]'), function (row: Element) {
+      var name = row.getAttribute('data-row') as string;
       return { key: name, label: name, removed: gone.indexOf(name) >= 0 };
-    });
+    }) as ROPickRow[];
   }
 
   /* ── The layout ─────────────────────────────────────────────── */
