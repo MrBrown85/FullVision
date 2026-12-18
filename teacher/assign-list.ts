@@ -439,7 +439,7 @@ export const AssignList = (function () {
         ? pick(
             'send',
             'Students Send',
-            G.AssignListWork.SEND.map(function (s: any) {
+            G.AssignListWork.SEND.map(function (s) {
               return _opt(s.value, s.label);
             }).join(''),
           )

@@ -308,11 +308,11 @@ export const AssignLedger = (function () {
       step(k === 'ArrowDown' ? 1 : -1);
       return true;
     }
-    var target = null as any;
-    if (k === 'c') target = row.querySelector('.cmp-complete');
-    else if (k === 'i') target = row.querySelector('.cmp-incomplete');
-    else if (k === 'l') target = row.querySelector('.ldg-chip[data-status="LATE"]');
-    else if (k === 'm') target = row.querySelector('.ldg-note');
+    var target: HTMLElement | null = null;
+    if (k === 'c') target = row.querySelector<HTMLElement>('.cmp-complete');
+    else if (k === 'i') target = row.querySelector<HTMLElement>('.cmp-incomplete');
+    else if (k === 'l') target = row.querySelector<HTMLElement>('.ldg-chip[data-status="LATE"]');
+    else if (k === 'm') target = row.querySelector<HTMLElement>('.ldg-note');
     if (!target) return false;
     e.preventDefault();
     target.click();

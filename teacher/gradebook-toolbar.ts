@@ -78,15 +78,15 @@ export const GradebookToolbar = (function () {
     loose: { id: string; name: string }[];
   } {
     var grouped = G.getGroupedSections(s.cid) || { groups: [], ungrouped: [] };
-    var one = function (sec: any) {
+    var one = function (sec: CalcSection) {
       return { id: String(sec.id), name: String(sec.shortName || sec.name || '') };
     };
     return {
       folders: grouped.groups
-        .filter(function (gi: any) {
+        .filter(function (gi: CalcGroupedRow) {
           return gi.sections.length > 0;
         })
-        .map(function (gi: any) {
+        .map(function (gi: CalcGroupedRow) {
           return { id: String(gi.group.id), name: String(gi.group.name || 'Folder'), secs: gi.sections.map(one) };
         }),
       loose: (grouped.ungrouped || []).map(one),

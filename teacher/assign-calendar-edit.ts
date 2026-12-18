@@ -60,7 +60,7 @@ export const AssignCalendarEdit = (function () {
     _askUntil = false;
   }
 
-  function selected(pieces: any[]) {
+  function selected(pieces: CalendarPiece[]) {
     return (
       pieces.filter(function (p) {
         return p.id === _sel;

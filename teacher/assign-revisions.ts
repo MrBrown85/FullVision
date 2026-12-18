@@ -217,7 +217,7 @@ export const AssignRevisions = (function () {
     // html-safe: built by _revisionSheetHtml
     back.innerHTML = _revisionSheetHtml(cid, a, st);
     g.overlay.appendChild(back);
-    var sheet = back.querySelector('.grader-sheet') as any;
+    var sheet = back.querySelector('.grader-sheet') as HTMLElement;
     var fix = sheet.querySelector('.grader-sheet-fix') as HTMLInputElement;
     var busy = false;
     var fields = function (): HTMLInputElement[] {
@@ -231,7 +231,7 @@ export const AssignRevisions = (function () {
       if (to) to.focus({ preventScroll: true });
     };
     var say = function (text: string) {
-      sheet.querySelector('.grader-sheet-msg').textContent = text;
+      sheet.querySelector('.grader-sheet-msg')!.textContent = text;
     };
     var send = function () {
       if (busy) return;
@@ -249,7 +249,7 @@ export const AssignRevisions = (function () {
       fields().forEach(function (el) {
         el.disabled = true;
       });
-      sheet.querySelector('[data-rv="send"]').textContent = 'Returning…';
+      sheet.querySelector('[data-rv="send"]')!.textContent = 'Returning…';
       Grader.returnForRevision(cid, sid, a.id, request, _revisionKey('rv')).then(function (res) {
         // The sheet or the dialog went, or moved on: nothing more happens here.
         if (
@@ -272,7 +272,7 @@ export const AssignRevisions = (function () {
         fields().forEach(function (el, i) {
           el.disabled = was[i];
         });
-        sheet.querySelector('[data-rv="send"]').textContent = 'Return for Revision';
+        sheet.querySelector('[data-rv="send"]')!.textContent = 'Return for Revision';
         say(
           result === 'invalid'
             ? 'Check What to Fix and the date, then try again.'

@@ -460,14 +460,14 @@ export const AssignFormRubric = (function () {
   function _startTabKey(e: import('../types/strict/L1-14').KeyEv, tab: Element) {
     var keys: Record<string, number | 'first' | 'last'> = { ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last' };
     if (!(e.key in keys)) return;
-    var tabs = (Array.from(document.querySelectorAll('#af-rubric-view .af-rubric-start[role="tab"]')) as any[]).filter(
-      function (t) {
-        return !t.disabled;
-      },
-    );
+    var tabs = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('#af-rubric-view .af-rubric-start[role="tab"]'),
+    ).filter(function (t) {
+      return !t.disabled;
+    });
     if (!tabs.length) return;
     e.preventDefault();
-    var at = tabs.indexOf(tab);
+    var at = tabs.indexOf(tab as HTMLButtonElement);
     var step = keys[e.key];
     var next =
       step === 'first'

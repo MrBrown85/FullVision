@@ -190,12 +190,12 @@ export const GraderRowActs = (function () {
      Individually, the next one after or before it. */
   function _step(c: RowCtx, t: HTMLElement, down: boolean) {
     var body = c.g.overlay.querySelector('.grader-body');
-    var stops: any[] = Array.prototype.slice.call(
+    var stops: HTMLElement[] = Array.prototype.slice.call(
       body ? body.querySelectorAll('.grdt-crit[tabindex="0"], .grdl-card[tabindex="0"], button.gf-who') : [],
     );
     var line = t.closest('.gf-line');
     var from = (line && line.querySelector('button.gf-who')) || t;
-    var i = stops.indexOf(from);
+    var i = stops.indexOf(from as HTMLElement);
     var to = i >= 0 ? stops[i + (down ? 1 : -1)] : null;
     if (i < 0) {
       var after = stops.filter(function (el) {

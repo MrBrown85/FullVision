@@ -384,7 +384,7 @@ export const RubricBank = (function () {
      scores with the rubric (rubric_score cascades from criterion). */
   function deleteImpact(cid: string, rid: string) {
     var students = ((typeof getStudents === 'function' && getStudents(cid)) || []) as FvStudent[];
-    var scored = window.RubricPrint && (RubricPrint as any).isStudentScored;
+    var scored = window.RubricPrint && (RubricPrint as Partial<typeof RubricPrint>).isStudentScored;
     var rows = usesOf(cid, rid).map(function (a) {
       var n = scored
         ? students.filter(function (s) {

@@ -308,9 +308,9 @@ export const AssignBlankRubric = (function () {
   }
 
   // Comments in the editor (teacher/rubric-comment-lines.js): '' while its switch is off.
-  function _cm(what: string, a?: unknown, b?: unknown, c?: unknown) {
+  function _cm(what: 'tools' | 'cell' | 'foot' | 'overallRow', a?: unknown, b?: unknown, c?: unknown) {
     return window.RubricCommentLines
-      ? (RubricCommentLines as any)[what](pageState._blank, pageState.activeCourse, a, b, c)
+      ? (RubricCommentLines[what] as (...args: unknown[]) => string)(pageState._blank, pageState.activeCourse, a, b, c)
       : '';
   }
   function _blankRowHtml(

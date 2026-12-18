@@ -44,7 +44,9 @@ export const GraderTranscript = (function () {
     try {
       if (typeof _isDemoSession !== 'function' || !_isDemoSession()) return null;
       var v = JSON.parse(G.read('gb-student-recordings-' + s.cid) || 'null');
-      var it = ((v && v.items) || []).filter((i: any) => i.aid === s.aid && i.sid === s.sid)[0];
+      var it = ((v && v.items) || []).filter(
+        (i: { aid: string; sid: string; transcript?: RecTranscript }) => i.aid === s.aid && i.sid === s.sid,
+      )[0];
       return (it && it.transcript) || null;
     } catch (e) {
       return null;

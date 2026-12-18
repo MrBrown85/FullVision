@@ -93,7 +93,7 @@ export const AssignCalendarEvents = (function () {
     var cid = _C().state().cid;
     if (!kind || !piece || !cid) return;
     if (kind === 'u' && piece.late !== 'until' && piece.late !== 'term') {
-      if (!G.LateWork.validUntil(el.value, G.AssignCalendarLayout.isoOf(piece.d))) return;
+      if (!G.LateWork.validUntil(el.value, G.AssignCalendarLayout.isoOf(piece.d!))) return;
       _E().setLate(cid, piece, 'until', el.value);
       return redraw('sel:u');
     }

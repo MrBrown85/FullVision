@@ -15,7 +15,7 @@ export const AssignAudioWave = (function () {
     var box = document.createElement('div');
     // html-safe: AudioWave.html draws numbers only
     box.innerHTML = W.AudioWave.html(
-      bars.map(function (b: any) {
+      bars.map(function (b) {
         return b.h;
       }),
       { height: o.height },
