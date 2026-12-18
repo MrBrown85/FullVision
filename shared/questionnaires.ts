@@ -364,7 +364,7 @@ export var Questionnaires = (function () {
       var err = res && res.error;
       if (!err) return drop();
       if (String(err.code) === '23503' || /answer/i.test(String(err.message || ''))) return { refused: true };
-      return { error: err as string & typeof err }; // bug?: the server's error object goes where the type says a string; nothing reads it
+      return { error: String(err.message || err.code || 'failed') };
     });
   }
 

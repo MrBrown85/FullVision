@@ -224,14 +224,12 @@ export const RecGroup = (function () {
    **/
   function openBody(R: RecScreen, h: RecGroupHooks) {
     var rec = R.rec;
-    var said = G.changeWords(rec);
     if (!rec.parts.length && !(R.uploads || []).length) {
       return U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"');
     }
     return (
       banner(rec) +
       filterBar(R) +
-      (said ? '<p class="sp-rec-gsaid" role="status">' + esc(said) + '</p>' : '') +
       list(R, h, false) +
       (rec.window === 'closed'
         ? '<div class="sp-send-late-panel">' +

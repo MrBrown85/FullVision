@@ -471,15 +471,14 @@ export const ObsFollowUps = (function () {
     close();
   }
 
-  function _ask(title: string, message: string, onOk: () => void) {
-    if (W.MComponents && W.MComponents.confirmSheet)
-      // bug?: confirmSheet takes `from` (the control to give focus back to on Cancel) and is called without it here
-      (W.MComponents.confirmSheet as (title: string, message: string, ok: string, onOk: () => void) => void)(
-        title,
-        message,
-        'Delete',
-        onOk,
-      );
+  /* `from` is the control that asked (the one holding focus now); Cancel gives the focus back to it. */
+  function _ask(
+    title: string,
+    message: string,
+    onOk: () => void,
+    from: HTMLElement | null = document.activeElement as HTMLElement | null,
+  ) {
+    if (W.MComponents && W.MComponents.confirmSheet) W.MComponents.confirmSheet(title, message, 'Delete', onOk, from);
     else if (typeof W.showConfirm === 'function') W.showConfirm(title, message, 'Delete', 'danger', onOk);
     else onOk();
   }
@@ -487,6 +486,7 @@ export const ObsFollowUps = (function () {
   function _deleteFollowUp() {
     if (!_ed || !_ed.fuId) return;
     var ed = _ed;
+    const from = document.activeElement as HTMLElement | null;
     var go = function () {
       deleteObservationFollowUp(ed.cid, ed.obId, ed.fuId!);
       refresh(ed.cid, ed.obId);
@@ -495,11 +495,11 @@ export const ObsFollowUps = (function () {
       // The question takes the sheet; the observation's page goes with it.
       _ed = null;
       if (W.MObserve && W.MObserve.resetSheetState) W.MObserve.resetSheetState();
-      _ask('Delete this follow-up?', 'It is taken off the observation for good.', go);
+      _ask('Delete this follow-up?', 'It is taken off the observation for good.', go, from);
       return;
     }
     close(true);
-    _ask('Delete this follow-up?', 'It is taken off the observation for good.', go);
+    _ask('Delete this follow-up?', 'It is taken off the observation for good.', go, from);
   }
 
   /* Before an observation is deleted: proceed() at once when it has no

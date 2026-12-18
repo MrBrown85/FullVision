@@ -222,7 +222,7 @@
   }
 
   // The state, as student.js hands it over.
-  var S: AssignmentsState | null = null;
+  let S: StudentPageState | null = null;
 
   StudentPage.addScreens({
     file: 'assignments',
@@ -233,13 +233,14 @@
       StudentPageView.settle(root);
       fold(root);
     },
-    share: function (state: AssignmentsState) {
+    share: function (state: StudentPageState) {
       S = state;
     },
     test: {
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
-        return (StudentPageView.rowView as (p: SvPiece) => unknown)(p); // bug?: the second argument (the view) is left out; timeStatus reads it for a due piece that is not late
+        // As the page's own list calls it: with the view, whose today a due piece's words count from.
+        return StudentPageView.rowView(p, viewOf(S)!); // a test calls this after share()
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);
@@ -254,4 +255,3 @@ export {};
 /**
  * The page state student.js hands over (only what this file reads).
  */
-export type AssignmentsState = { screen: string; sendAsk?: object | null };

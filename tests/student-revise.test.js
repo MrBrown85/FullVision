@@ -181,6 +181,21 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     expect(page.root().innerHTML).not.toMatch(/Rivera/);
   });
 
+  it("the row test hook hands the page view to rowView, as the page does, so a due piece counts from the class's today", async () => {
+    const page = await demo();
+    const pv = page.run('StudentPageView');
+    const real = pv.rowView;
+    const seen = [];
+    pv.rowView = (p, view) => (seen.push(view), real(p, view));
+    try {
+      page.T.rowView(piece(page, 'demo-lab'));
+    } finally {
+      pv.rowView = real;
+    }
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
+
   it('the list beside the cards and the Assignments tab say a revision was asked for', async () => {
     const page = await demo();
     const by = revs(page)['demo-lab'].revise_by;

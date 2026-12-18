@@ -138,7 +138,7 @@ export type QuizDemoQuiz = {
   questions: QuizStoredQuestion[];
 };
 /** What the outbox and the server send about a failed save: the Postgres error's own fields. */
-export type QuizSaveError = { code?: string; message?: string; detail?: string; details?: string };
+export type QuizSaveError = { code?: string; message?: string | null; detail?: string; details?: string };
 export type QuizReply = {
   quiz: QuizSettings | null;
   questions: QuizQuestion[];
@@ -560,6 +560,10 @@ export function _quizDeadFor(id: string) {
     }) || null
   );
 }
+/* A dead-letter entry's refusal as the server said it: the outbox keeps only the text (last_error) and the code (last_code). */
+export function _quizDeadError(dead: QueueEntry): QuizSaveError {
+  return { code: dead.last_code, message: dead.last_error };
+}
 /* Whether the outbox still holds a save: null when there is no outbox to ask. */
 export function _quizQueued(id: string) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
@@ -594,9 +598,9 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
         delete all[keys[i]];
         continue;
       }
-      // bug?: a dead-letter entry has no .error (last_error is its field), so the second choice is always undefined
-      e.message = quizRefusalText(dead.last_error || (dead as Loose<QueueEntry>).error || {});
-      e.stale = _quizIsStale(dead.last_error || (dead as Loose<QueueEntry>).error || {});
+      const why = _quizDeadError(dead);
+      e.message = quizRefusalText(why);
+      e.stale = _quizIsStale(why);
     }
     if (!best || String(e.at) > String(best.at)) {
       best = e;
@@ -677,8 +681,8 @@ export function _quizListen() {
     }
     if (kind === 'flush:success')
       _quizLanded(info.id as string, info.payload as { p_assessment_id?: string } | null, info.data);
-    // bug?: the outbox sends the entry's last_error, a text, so _quizRefused reads no code or message from it and every refusal shows the general quiz message (and is never taken as stale)
-    else if (kind === 'flush:dead-letter') _quizRefused(info.id as string, info.error as QuizSaveError);
+    else if (kind === 'flush:dead-letter')
+      _quizRefused(info.id as string, (info.result && info.result.error) || { message: info.error });
   });
 }
 

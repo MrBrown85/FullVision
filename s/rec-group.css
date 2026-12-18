@@ -142,11 +142,6 @@ button.sp-rec-gtotal::after {
 button.sp-rec-gtotal {
   color: #0058d0;
 }
-.sp-rec-gsaid {
-  margin: 0;
-  font-size: 15px;
-  color: var(--rec-sub);
-}
 .sp-rec-grow .sp-rec-open {
   flex-wrap: wrap;
   gap: 4px 10px;

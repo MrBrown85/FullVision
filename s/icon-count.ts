@@ -102,12 +102,12 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     if (!AB || busy || kept() === null) return;
     if (AB.isOn(!!kept())) {
       SP.iconCount(false);
-      (AB.turnOff as (app: string) => void)('student'); // bug?: turnOff() takes no argument; 'student' is ignored (shared/app-badge.ts)
+      AB.turnOff();
       redraw();
       return;
     }
     busy = true;
-    var asked = (AB.turnOn as (app: string) => ReturnType<typeof AB.turnOn>)('student'); // bug?: turnOn() takes no argument; 'student' is ignored
+    const asked = AB.turnOn();
     redraw();
     asked.then(
       function (said: string) {

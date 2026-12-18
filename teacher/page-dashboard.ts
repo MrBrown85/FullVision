@@ -187,7 +187,6 @@ export const PageDashboard = (function () {
             return a + b;
           }, 0) / overallVals.length
         : 0;
-    var classR = roundLevel(classAvg);
 
     _toolbar();
 
@@ -196,11 +195,8 @@ export const PageDashboard = (function () {
     var html = PhotoExpiry.mount('dash');
     html += Overview.renderOverviewPanel({
       cid: cid,
-      sections: sections,
       allStudents: allStudents,
-      assessments: assessments,
       classAvg: classAvg,
-      classR: classR,
       // The Competencies tile's open page, per class on this device.
       compPage: DashCompetencies.pageOf(_readPref(DashCompetencies.PREF_KEY + cid)),
       // What the tile counts over (this term or the year), per class on this device.
@@ -211,7 +207,7 @@ export const PageDashboard = (function () {
           return s.id;
         }),
       ),
-    } as DashOverviewOpts); // bug?: passes sections, assessments, classR, compPage and compSpan, which renderOverviewPanel never reads (harmless)
+    } as DashOverviewOpts);
 
     // Questions From Students (S10-F4): in the Inbox as lines (DashInboxQuestions, Nov 27); this card only where the class has no Inbox.
     if (!(window.GraderWork && GraderWork.workOnInClass(cid))) html += Overview.questionsCardHtml(cid);

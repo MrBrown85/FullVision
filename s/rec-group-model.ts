@@ -130,16 +130,6 @@ export const RecGroupModel = (function () {
     return (ids.indexOf(p.by) >= 0 ? [p.by] : []).concat(ticked, others);
   }
 
-  /** The status line when the seam says who changed the recording last: { by, what: 'moved' | 'renamed' | 'unsent', part }.*/
-  function changeWords(rec: Recording) {
-    // lastChange is never set by s/rec-data*.ts or s/rec-shape.ts, so this line never shows (reported, not fixed).
-    var c = rec && (rec as Recording & { lastChange?: { by: string; what: string; part?: string } }).lastChange;
-    var verb = c && ({ moved: 'moved', renamed: 'renamed', unsent: 'unsent' } as Record<string, string>)[c.what];
-    if (!c || !verb) return '';
-    var what = c.what === 'unsent' ? 'the recording' : c.part ? '“' + c.part + '”' : 'a part';
-    return firstName(rec, c.by) + ' ' + verb + ' ' + what;
-  }
-
   return {
     is: is,
     nameList: nameList,
@@ -154,7 +144,6 @@ export const RecGroupModel = (function () {
     initials: initials,
     headFaces: headFaces,
     whoOrder: whoOrder,
-    changeWords: changeWords,
   };
 })();
 

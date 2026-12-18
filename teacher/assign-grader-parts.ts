@@ -1111,7 +1111,7 @@ export const AssignGraderParts = (function () {
     return true;
   }
   function _refreshGraderChrome() {
-    if (!pageState._grader) return;
+    if (!pageState || !pageState._grader) return;
     var cid = pageState.activeCourse;
     var sid = pageState.focusStudentId;
     var a = (getAssessments(cid) as FvAssessment[]).find(function (x) {

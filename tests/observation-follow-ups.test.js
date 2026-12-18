@@ -450,6 +450,24 @@ describe('the pieces on screen', () => {
     }
   });
 
+  it('the phone sheet that asks about deleting is given the control that opened it, so Cancel returns focus there', () => {
+    var sheet = vi.fn();
+    var original = window.MComponents;
+    var opener = { focus() {} };
+    var focused = document.activeElement;
+    document.activeElement = opener;
+    window.MComponents = { confirmSheet: sheet };
+    try {
+      addObservationFollowUp(CID, OB, 'called_home', '');
+      ObsFollowUps.confirmDelete(CID, OB, vi.fn());
+      expect(sheet).toHaveBeenCalledTimes(1);
+      expect(sheet.mock.calls[0][4]).toBe(opener);
+    } finally {
+      window.MComponents = original;
+      document.activeElement = focused;
+    }
+  });
+
   it("the Observations page's open concerns: a Concern stays open until a Resolved follow-up", () => {
     expect(getOpenConcerns(CID).map(o => o.id)).toEqual([OB]);
     addObservationFollowUp(CID, OB, 'called_home', '');
