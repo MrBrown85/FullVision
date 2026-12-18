@@ -431,7 +431,8 @@ export var CmReflectAnswers = (function () {
     var resp: Record<string, Record<string, RaResponse>> = {};
     var num = 0;
     var out = forms.map(function (form) {
-      var all: Record<string, RaResponse> = sv && sv.responses ? (sv.responses(cid, form.id) as Record<string, RaResponse>) : {};
+      var all: Record<string, RaResponse> =
+        sv && sv.responses ? (sv.responses(cid, form.id) as Record<string, RaResponse>) : {};
       var mine: Record<string, RaResponse> = {};
       students.forEach(function (s) {
         if (all[s.id]) mine[s.id] = all[s.id];

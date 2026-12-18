@@ -254,7 +254,8 @@ export const ReportWc = (function () {
     document.addEventListener('focusin', function (e) {
       var t = e.target as HTMLElement;
       var box = t && t.closest && t.closest('.wc-box');
-      if (box && box.getAttribute('data-bk') !== ui.pick && !t.closest('.wc-head')) pick(box.getAttribute("data-bk") as string);
+      if (box && box.getAttribute('data-bk') !== ui.pick && !t.closest('.wc-head'))
+        pick(box.getAttribute('data-bk') as string);
     });
     document.addEventListener('click', function (e) {
       var t = e.target as HTMLElement;
@@ -262,7 +263,7 @@ export const ReportWc = (function () {
       var inBox = t.closest('.wc-box');
       if (!inBox && ui.pick) pick('');
       else if (inBox && !t.closest('.wc-head') && inBox.getAttribute('data-bk') !== ui.pick)
-        pick(inBox.getAttribute("data-bk") as string);
+        pick(inBox.getAttribute('data-bk') as string);
     });
   }
   function wireHot() {

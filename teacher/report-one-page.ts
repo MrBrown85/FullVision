@@ -560,7 +560,10 @@ export const ReportOnePage = (function () {
           _openDialog(api, 'wording', el.getAttribute('data-part') as string, el);
         return true;
     }
-    return !!(_comment() && (_comment()!.handle as (a: string, el: HTMLElement | null, api: ROApi, e: Event) => boolean)(action, el, api, e)); // handle takes three: the event is ignored
+    return !!(
+      _comment() &&
+      (_comment()!.handle as (a: string, el: HTMLElement | null, api: ROApi, e: Event) => boolean)(action, el, api, e)
+    ); // handle takes three: the event is ignored
   }
 
   function change() {

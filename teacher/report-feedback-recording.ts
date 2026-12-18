@@ -87,7 +87,10 @@ export const ReportFeedbackRecording = (function () {
       )
       .join('');
     var lines = (rec.transcript || [])
-      .map((l: RfRecording['transcript'][number]) => '<div class="fb-rec-row"><b>' + e(l.time) + '</b> ' + e(l.text) + '</div>')
+      .map(
+        (l: RfRecording['transcript'][number]) =>
+          '<div class="fb-rec-row"><b>' + e(l.time) + '</b> ' + e(l.text) + '</div>',
+      )
       .join('');
     return (
       '<div class="fb-rec"><div class="fb-rec-line">' +

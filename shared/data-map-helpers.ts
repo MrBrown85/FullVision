@@ -120,7 +120,12 @@ export function _rowParamIds(
 ): unknown {
   // The parameter is given back as it came or copied with its ids changed.
   // The sections a term rating's dimensions name: held behind a section's own save and re-keyed, like a parameter.
-  if (endpoint === 'save_term_rating' && name === 'p_payload' && rows && Array.isArray((rows as TermParam).dimensions)) {
+  if (
+    endpoint === 'save_term_rating' &&
+    name === 'p_payload' &&
+    rows &&
+    Array.isArray((rows as TermParam).dimensions)
+  ) {
     const dims = (rows as TermParam).dimensions.map((d: ParamRow) => {
       const id = one('section', d && d.section_id);
       return !d || id === d.section_id ? d : Object.assign({}, d, { section_id: id });

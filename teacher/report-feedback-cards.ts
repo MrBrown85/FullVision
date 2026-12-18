@@ -47,7 +47,7 @@ export type FbItem = {
   outOf?: string | number;
   percent?: string;
   mark?: string;
-  recording?: import("../teacher/report-feedback-recording.ts").RfRecording | null;
+  recording?: import('../teacher/report-feedback-recording.ts').RfRecording | null;
 };
 export type FbOpts = { number?: string | number | null; continued?: boolean };
 

@@ -24,7 +24,7 @@ export const TeamPhone = (function () {
   var _warmed = 0;
 
   function on() {
-    var BF = window.BuildFlags; // as any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
+    var BF = (window as any).BuildFlags; // any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
     return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
   }
 
