@@ -33,8 +33,13 @@ describe('docs/ARCHITECTURE.md', () => {
   });
 
   it('names every desktop page module and every phone module', () => {
-    const pages = readdirSync(new URL('../teacher/', import.meta.url)).filter(f => /^page-.*\.js$/.test(f));
-    const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(f => f.endsWith('.js'));
+    // The app's files are .ts since the rename (#2796); the phone's entry lists stay .js and are not modules to name.
+    const pages = readdirSync(new URL('../teacher/', import.meta.url)).filter(f => /^page-.*\.ts$/.test(f));
+    const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(
+      f => f.endsWith('.ts') && !f.endsWith('.d.ts'),
+    );
+    expect(pages.length).toBeGreaterThan(0);
+    expect(phone.length).toBeGreaterThan(0);
     const missing = [...pages, ...phone].filter(f => !arch.includes('`' + f + '`') && !arch.includes(f));
     expect(missing).toEqual([]);
   });
