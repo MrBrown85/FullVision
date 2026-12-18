@@ -68,7 +68,7 @@ describe('RecDataLive', () => {
     expect(app).toMatch(/var CLASS_ROUTES = Object\.assign\(\{\}, window\.RecDataLive\?\.ROUTES, \{/);
     expect(Object.keys(window.RecDataLive.ROUTES).length).toBe(13); // rec-part-split (2026120203) made it 13
     const src = appSource('s/rec-data-live.ts');
-    const routes = [...new Set([...src.matchAll(/ask\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();
+    const routes = [...new Set([...src.matchAll(/ask(?:<[^(]*>)?\s*\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();
     expect(routes.length).toBe(13);
     for (const r of routes) {
       expect(Object.hasOwn(RECORDING_ROUTES, r), r).toBe(true);

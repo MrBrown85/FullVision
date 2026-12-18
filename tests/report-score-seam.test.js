@@ -503,7 +503,7 @@ describe('report files read scores only through ReportScores', () => {
     [
       'teacher/page-reports.ts',
       '_lastSummary (read)',
-      'var s: ReportsFitSummary = (pageState._lastSummarySet === _reportSet() && pageState._lastSummary) || {',
+      '= (pageState._lastSummarySet === _reportSet() && pageState._lastSummary) || {',
     ],
     ['teacher/page-reports.ts', 'the set in those keys', "return ReportScores.reportScoreSet('progress');"],
   ])('%s keys %s by the set of scores', (file, what, text) => {
