@@ -8,7 +8,7 @@
     "moduleResolution": "bundler",
     "lib": ["es2023", "dom", "dom.iterable"],
     "strict": true,
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "types": [],
     "allowImportingTsExtensions": true
   },
