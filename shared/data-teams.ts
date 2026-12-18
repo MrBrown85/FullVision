@@ -23,7 +23,10 @@
 
    Signed in, window.TeamRequestsLive answers (shared/data-teams-live.js: list_team_requests,
    answer_team_request, change_groups); in Demo Mode, window.TeamRequestsDemo (shared/data-teams-demo.js). */
-export const TeamRequests: TeamRequestsApi = (function () {
+/** A half of the team calls, reached by the name of the call. */
+type TeamCall = (...args: unknown[]) => any; // any: each answer is the one TeamRequestsApi declares for that name, looked up at run time
+type TeamCalls = TeamRequestsApi & Record<string, TeamCall>;
+export const TeamRequests: TeamRequestsApi & { refuse(code: string): Promise<never> } = (function () {
   'use strict';
   'use strict';
 
@@ -37,7 +40,7 @@ export const TeamRequests: TeamRequestsApi = (function () {
 
   // The Demo Mode half (shared/data-teams-demo.js), loaded after this file.
   function D() {
-    return (window as any).TeamRequestsDemo;
+    return window.TeamRequestsDemo;
   }
 
   function flagOn() {
@@ -47,22 +50,22 @@ export const TeamRequests: TeamRequestsApi = (function () {
 
   function live() {
     if (_isDemoSession()) return null;
-    return (window as any).TeamRequestsLive || null;
+    return window.TeamRequestsLive || null;
   }
 
   function ask(name: string, args: unknown[], offValue?: unknown) {
     if (!flagOn()) return offValue === undefined ? refuse('off') : Promise.resolve(offValue);
     var L = live();
-    if (L) return L[name].apply(L, args);
+    if (L) return (L as TeamCalls)[name].apply(L, args);
     if (!_isDemoSession()) return offValue === undefined ? refuse('signed_out') : Promise.resolve(offValue);
-    return D()[name].apply(null, args);
+    return (D() as TeamCalls)[name].apply(null, args);
   }
 
   function now(name: string, args: unknown[], offValue: unknown) {
     if (!flagOn()) return offValue;
     var L = live();
-    if (L) return L[name].apply(L, args);
-    return _isDemoSession() ? D()[name].apply(null, args) : offValue;
+    if (L) return (L as TeamCalls)[name].apply(L, args);
+    return _isDemoSession() ? (D() as TeamCalls)[name].apply(null, args) : offValue;
   }
 
   return {

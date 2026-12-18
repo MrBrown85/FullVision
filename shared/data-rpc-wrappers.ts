@@ -403,7 +403,7 @@ window.v2.applyReportPreset = function (courseId: string, preset: string) {
    pass p_preset='custom' (or leave preset null — RPC defaults to 'custom'). */
 window.v2.saveReportConfig = function (
   courseId: string,
-  blocksConfig: Record<string, any> | null,
+  blocksConfig: Record<string, unknown> | null,
   preset: string | null,
 ) {
   return _rpcOrNoop('save_report_config', {

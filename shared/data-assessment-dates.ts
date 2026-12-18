@@ -43,7 +43,11 @@ export function _assessmentDay(v: string | undefined | null) {
 
 /* What the piece's Late Work will be after the move: an Until day before
    the new due date becomes Yes, Marked Late, as the server makes it. */
-export function _lateWorkAfterMove(w: any, to: AssessmentDates, due: string) {
+export function _lateWorkAfterMove(
+  w: { after_due?: string; accept_until?: string | null },
+  to: AssessmentDates,
+  due: string,
+) {
   var after = 'afterDue' in to ? String(to.afterDue) : w.after_due;
   var until = after === 'until' ? _assessmentDay('acceptUntil' in to ? to.acceptUntil : w.accept_until) || null : null;
   if (after === 'until' && due && until && until < due) return { after_due: 'keep', accept_until: null };

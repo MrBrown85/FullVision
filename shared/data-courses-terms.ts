@@ -591,7 +591,7 @@ export function _courseBlockRank(course: B20BlockCourse | null | undefined): str
 
 /** Classes in block order; classes without a block keep their own order after.
  **/
-export function sortCoursesByBlock<T extends B20BlockCourse | null | undefined = any>(
+export function sortCoursesByBlock<T extends B20BlockCourse | null | undefined = B20BlockCourse>(
   courses: T[] | null | undefined,
 ): T[] {
   return (courses || [])

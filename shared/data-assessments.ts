@@ -105,12 +105,12 @@ export function _rubricWorkSig(cid: string, rev: number) {
     if (same) return kept.sig;
   }
   var sig = String(rev);
-  (list || []).forEach(function (a: any) {
+  (list || []).forEach(function (a: FvAssessment & { rubric_id?: string }) {
     var rubricId = a && (a.rubricId || a.rubric_id);
     if (rubricId && !isPointsScored(a)) sig += '|' + a.id + '=' + rubricId;
   });
   if (held !== undefined && Array.isArray(list)) {
-    var seen: any[] = [];
+    var seen: unknown[] = [];
     for (var j = 0; j < list.length; j++) {
       var b = list[j];
       seen.push(b, b && b.id, b && b.rubricId, b && b.rubric_id, b && b.scoreMode, b && b.score_mode);

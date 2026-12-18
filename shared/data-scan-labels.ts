@@ -231,7 +231,11 @@ export function reissueScanLabel(cid: string, sid: string) {
   return _callRpcWithAuthGuard('reissue_scan_label', { p_enrollment_id: sid, p_idempotency_key: _newEntryId() }).then(
     function (res: RpcResult<'reissue_scan_label'>) {
       if (!res || res.error || res.data == null) return _scanLabelsFailed('reissue_scan_label', res);
-      return { data: { label: _scanLabelRow((res.data as { label?: Record<string, unknown> | null }).label, false) }, error: null, refused: null };
+      return {
+        data: { label: _scanLabelRow((res.data as { label?: Record<string, unknown> | null }).label, false) },
+        error: null,
+        refused: null,
+      };
     },
   );
 }
