@@ -23,14 +23,20 @@ export const AssignAudioInbox = (function () {
 
   /** A stack's top item: its newest work, when that is a recording, else what the queue chose.
      @param subs the work to grade, newest first*/
-  function top(cid: string, aid: string, subs: any[], top: InboxTop | null) {
+  function top(cid: string, aid: string, subs: FvWorkSubmission[], top: InboxTop | null): InboxTop | null {
     var first = subs && subs[0];
-    var rec = first ? recOf(cid, aid, first.enrollment_id) : null;
+    var rec = first ? recOf(cid, aid, first.enrollment_id as string) : null;
     if (!rec) return top;
     var st = (W.getStudents(cid) || []).filter(function (s: FvStudent) {
       return s.id === first.enrollment_id;
     })[0];
-    return { sid: first.enrollment_id, name: st ? W.displayName(st) : '', file: null, paper: false, rec: rec };
+    return {
+      sid: first.enrollment_id as string,
+      name: st ? W.displayName(st) : '',
+      file: null,
+      paper: false,
+      rec: rec,
+    };
   }
 
   /**

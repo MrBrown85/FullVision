@@ -25,8 +25,8 @@ export const AssignAudioWave = (function () {
       el.style.setProperty('--aw-played-c', c);
       el.style.setProperty('--aw-ahead-c', M.tint(c));
     });
-    var paint = { played: o.played || 0 };
-    if (o.marks) (paint as any).boundaries = M.boundaries(rec);
+    var paint: { played: number; boundaries?: number[] } = { played: o.played || 0 };
+    if (o.marks) paint.boundaries = M.boundaries(rec);
     W.AudioWave.paint(box, paint);
     return box.innerHTML;
   }

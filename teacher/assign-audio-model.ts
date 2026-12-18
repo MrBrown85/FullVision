@@ -7,13 +7,13 @@ export const AssignAudioModel = (function () {
   'use strict';
 
   /** "24 Min" for a listening time; '' for none.*/
-  function minutesText(min: any) {
+  function minutesText(min: unknown) {
     var n = Math.round(Number(min) || 0);
     return n > 0 ? n + ' Min' : '';
   }
 
   /** The Grade Submissions button's words: "Grade Submissions · 24 Min".*/
-  function gradeWords(min: any) {
+  function gradeWords(min: unknown) {
     var t = minutesText(min);
     return 'Grade Submissions' + (t ? ' · ' + t : '');
   }
@@ -30,7 +30,7 @@ export const AssignAudioModel = (function () {
   }
 
   /** What else came in beside a recording: photos, a PDF, links, writing.*/
-  function alsoSentCount(sub: any) {
+  function alsoSentCount(sub: FvWorkSubmission | null | undefined) {
     if (!sub) return 0;
     var n = (sub.files || []).length + (sub.links || []).length;
     if (sub.writing && sub.writing.chars > 0) n += 1;
@@ -164,7 +164,7 @@ export const AssignAudioModel = (function () {
       @returns a pair or group's recording is listed once */
   function queue(
     order: string[],
-    recOf: (sid: string) => any,
+    recOf: (sid: string) => Recording | null,
     waiting: (sid: string) => boolean,
   ): { sid: string; rec: Recording }[] {
     var seen = {} as Record<string, boolean>;
