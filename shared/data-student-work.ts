@@ -98,8 +98,9 @@ export function _studentWorkStored(cid: string) {
   return held.value;
 }
 
-export function _studentWorkCopy(value: any) {
-  // any: a JSON deep copy of whatever the caller holds, handed back as that same thing
+export function _studentWorkCopy(
+  value: any, // any: a JSON deep copy of whatever the caller holds, handed back as that same thing
+) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
 }
 
@@ -357,27 +358,27 @@ export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIn
     ix.settings = own;
   }
   if (settings || ix.by) return ix as DataStudentWorkIndex; // `by` and the maps are built together, below
-  var maps: Record<string, any> = { by: {} };
+  var maps = { by: {} } as Pick<DataStudentWorkIndex, 'by' | 'piece' | 'pair' | 'student' | 'sub' | 'file'>; // the maps are filled just below
   ['piece', 'pair', 'student', 'sub', 'file'].forEach(function (k) {
-    maps[k] = new Map();
+    (maps as Record<string, unknown>)[k] = new Map();
   });
-  var add = function (map: any, key: string, s: any) {
+  var add = function (map: Map<string, FvWorkSubmission[]>, key: string, s: FvWorkSubmission) {
     var list = map.get(key);
     if (!list) map.set(key, (list = []));
     if (list[list.length - 1] !== s) list.push(s);
   };
-  (stored.submissions || []).forEach(function (s: any) {
+  (stored.submissions || []).forEach(function (s: FvWorkSubmission) {
     if (!s || s.state !== 'sent') return;
     var key = s.assessment_id + '|' + s.enrollment_id;
     // The newest version; of two alike, the one stored first.
     if (!maps.by[key] || (s.version || 1) > (maps.by[key].version || 1)) maps.by[key] = s;
-    add(maps.piece, s.assessment_id, s);
-    if (!maps.pair.has(s.assessment_id)) maps.pair.set(s.assessment_id, new Map());
-    add(maps.pair.get(s.assessment_id), s.enrollment_id, s);
-    add(maps.student, s.enrollment_id, s);
-    add(maps.sub, s.id, s);
-    (Array.isArray(s.files) ? s.files : []).forEach(function (f: any) {
-      if (f) add(maps.file, f.id, s);
+    add(maps.piece, s.assessment_id as string, s);
+    if (!maps.pair.has(s.assessment_id as string)) maps.pair.set(s.assessment_id as string, new Map());
+    add(maps.pair.get(s.assessment_id as string)!, s.enrollment_id as string, s);
+    add(maps.student, s.enrollment_id as string, s);
+    add(maps.sub, s.id as string, s);
+    (Array.isArray(s.files) ? s.files : []).forEach(function (f: FvWorkFile) {
+      if (f) add(maps.file, f.id as string, s);
     });
   });
   return Object.assign(ix, maps) as DataStudentWorkIndex;
@@ -386,24 +387,26 @@ export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIn
    copied (for reading only), by 'piece', 'student', 'sub' (its id) or 'file'
    (a page's id) under `key`, or by 'pair': piece `key`, student `sid`. [] at
    once when there are none. */
-export function _workSentIn(cid: string, by: string, key: string, sid?: string) {
+// any: each reader (Mark Up, writing comments, the grader) takes these as its own submission type
+export function _workSentIn(cid: string, by: string, key: string, sid?: string): any[] {
   var ix = _workIndexOf(cid);
-  var map = ix && (by === 'pair' ? ix.pair.get(key) : (ix as any)[by]);
-  var found = map ? map.get(by === 'pair' ? sid : key) : null;
+  var map =
+    ix && (by === 'pair' ? ix.pair.get(key) : ((ix as Record<string, unknown>)[by] as Map<string, FvWorkSubmission[]>));
+  var found = map ? map.get((by === 'pair' ? sid : key) as string) : null;
   if (!found) return [];
-  var aids: Record<string, any> = {};
+  var aids: Record<string, boolean> = {};
   (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
     if (a && a.id) aids[a.id] = true;
   });
-  return found.filter(function (s: any) {
-    return aids[s.assessment_id];
+  return found.filter(function (s: FvWorkSubmission) {
+    return aids[s.assessment_id as string];
   });
 }
 // A stored submission's pages in order, as _studentWorkReadable gives them; not copied.
-export function _workPagesInOrder(s: any) {
+export function _workPagesInOrder(s: FvWorkSubmission) {
   return (Array.isArray(s.files) ? s.files : []).slice().sort(function (x: FvWorkFile, y: FvWorkFile) {
     return (x.page || 0) - (y.page || 0);
-  });
+  }) as (FvWorkFile & { id: string })[]; // the pages a stored submission holds all have an id
 }
 export function _newestSubmissionsOf(cid: string, sids: string[], aid: string) {
   // The server takes an assessment's work with it when it is deleted.
@@ -412,7 +415,7 @@ export function _newestSubmissionsOf(cid: string, sids: string[], aid: string) {
   });
   var ix = there ? _workIndexOf(cid) : null;
   if (!ix) return [];
-  var out: any[] = [];
+  var out: any[] = []; // any: the readers each take it as their own submission type
   sids.forEach(function (sid: string) {
     var mine = (ix as DataStudentWorkIndex).by[aid + '|' + sid]; // ix is checked above
     if (mine) out.push(_studentWorkReadable(mine));
@@ -440,7 +443,7 @@ export function groupWorkIn(cid: string, sid: string, aid: string) {
    it: an id, never a name), submission_id and mine (sent in `sid`'s own
    submission). Members in order, each one's pages in order. */
 export function getGroupWorkFiles(cid: string, sid: string, aid: string) {
-  var out: any[] = [];
+  var out: any[] = []; // any: the readers each take it as their own file type
   getGroupSubmissions(cid, sid, aid).forEach(function (s) {
     (s.files || []).forEach(function (f: FvWorkFile) {
       out.push(
@@ -462,7 +465,7 @@ export function getStudentGroupWork(cid: string, sid: string) {
     var group = getStudentWorkGroup(cid, sid, w.id);
     if (!group) return;
     var subs = _newestSubmissionsOf(cid, group.members, w.id);
-    var first: any = null;
+    var first: string | null = null;
     var pages = 0;
     subs.forEach(function (s) {
       pages += (s.files || []).length;

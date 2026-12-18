@@ -23,7 +23,7 @@ export function _studentMarkupFiles(
   var kept = _markupKeptMap(cid);
   var out: import('../types/strict/L7-31').StudentMarkupFile[] = [];
   if (!_markupAny(kept)) return out;
-  _workSentIn(cid, 'pair', aid, sid).forEach(function (s: unknown) {
+  _workSentIn(cid, 'pair', aid, sid).forEach(function (s: FvWorkSubmission) {
     _workPagesInOrder(s).forEach(function (f: { id: string }) {
       var k = f && kept[f.id];
       if (k && k.given) out.push({ file_id: f.id, marks: _studentWorkCopy(k.given), given_at: k.given_at || null });
