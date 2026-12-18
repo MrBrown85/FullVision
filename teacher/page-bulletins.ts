@@ -15,6 +15,7 @@ import { BulletinSeen } from './bulletin-seen.ts';
 import { SidebarKeep } from './sidebar-keep.ts';
 import { ViewAsStudent } from './view-as-student.ts';
 import { esc } from '../shared/html.ts';
+import type { Bulletin, BulletinFile } from '../shared/data-bulletins.ts';
 
 /** Who has seen a bulletin, as getBulletinSeen reads it (null while it is being read). */
 export type BulletinSeenData = Awaited<ReturnType<typeof getBulletinSeen>>;
@@ -99,7 +100,7 @@ export const PageBulletins = (function () {
   function _focusBar() {
     var a = document.activeElement;
     if (a && a !== document.body) return;
-    var btn = document.querySelector('.bulletin-bar-open') as any;
+    var btn = document.querySelector('.bulletin-bar-open') as HTMLElement | null;
     if (btn && typeof btn.focus === 'function') btn.focus();
   }
 
@@ -231,7 +232,7 @@ export const PageBulletins = (function () {
           return { pages: f.pageCount };
         })
         .concat(
-          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (f: any) {
+          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (f: BulletinFile) {
             return { pages: f.page_count };
           }),
         ),
@@ -692,7 +693,7 @@ export const PageBulletins = (function () {
 
   /* ── Feed ────────────────────────────────────────────────────── */
 
-  function _fileHtml(f: any, bid: string) {
+  function _fileHtml(f: BulletinFile, bid: string) {
     var shown = Math.min(4, f.page_count);
     var thumbs = '';
     if (f.status === 'ready' || f.paths.length) {
@@ -724,7 +725,7 @@ export const PageBulletins = (function () {
     );
   }
 
-  function _linkHtml(b: any) {
+  function _linkHtml(b: Bulletin) {
     // From a real parse: the site's host, with any user name or password dropped (never split from the string).
     var shown = bulletinLinkShown(b.link_url);
     if (!shown) return '';
@@ -741,7 +742,7 @@ export const PageBulletins = (function () {
     );
   }
 
-  function _factsHtml(b: any) {
+  function _factsHtml(b: Bulletin) {
     if (b.stalled) {
       return '<span class="bulletin-problem">Its file didn\'t finish uploading. Delete it and post again.</span>';
     }
@@ -796,7 +797,7 @@ export const PageBulletins = (function () {
     return h;
   }
 
-  function _menuHtml(b: any) {
+  function _menuHtml(b: Bulletin) {
     if (b.waiting) {
       // A bulletin the server holds whose file did not finish uploading can only be deleted.
       if (b.stalled) {
@@ -840,7 +841,7 @@ export const PageBulletins = (function () {
   }
 
   /** The list under a bulletin: who has not seen it first.*/
-  function _seenHtml(b: any) {
+  function _seenHtml(b: Bulletin) {
     var st = _seen[b.id];
     var open = !!st && st.data !== undefined;
     var h = '<div class="bulletin-seenlist" data-for="' + esc(b.id) + '"' + (open ? '' : ' hidden') + '>';
@@ -854,7 +855,7 @@ export const PageBulletins = (function () {
     return h + '</div>';
   }
 
-  function _postHtml(b: any) {
+  function _postHtml(b: Bulletin) {
     var when = b.posted_at || b.created_at || '';
     var h =
       '<article class="bulletin-card bulletin-post is-' +
@@ -873,7 +874,7 @@ export const PageBulletins = (function () {
       '</span></div>';
     if (b.body) h += '<div class="bulletin-body">' + esc(b.body) + '</div>';
     h += _linkHtml(b);
-    (b.files || []).forEach(function (f: any) {
+    (b.files || []).forEach(function (f: BulletinFile) {
       h += _fileHtml(f, b.id);
     });
     h += '<div class="bulletin-foot">' + _factsHtml(b) + _menuHtml(b) + '</div>';
@@ -938,8 +939,8 @@ export const PageBulletins = (function () {
       // A bulletin that was not here before glides in (150 to 250 ms; none under Reduce Motion, in the CSS).
       if (_known && !_known[key]) {
         card.classList.add('bulletin-glide');
-        card.addEventListener('animationend', function (e: any) {
-          if (e.currentTarget) e.currentTarget.classList.remove('bulletin-glide');
+        card.addEventListener('animationend', function (e: AnimationEvent) {
+          if (e.currentTarget) (e.currentTarget as HTMLElement).classList.remove('bulletin-glide');
         });
         // A stalled clock never ends the animation: the class goes anyway.
         window.setTimeout(card.classList.remove.bind(card.classList, 'bulletin-glide'), 400);
