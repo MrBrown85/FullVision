@@ -973,9 +973,9 @@ export interface WorkReadState {
 export var _workAwaited: Record<string, boolean> = {}; // start key → true while Add Work's screen still waits for the answer
 export var _workServer: Record<string, WorkServerCopy> = {}; // cid → list_course_submissions' answer, as last read
 export var _workVersion: Record<string, string | null> = {}; // cid → that answer's version, until something here changes the copy
-export var _workCourseRow: Record<string, any> = {}; // cid → { send_work }, as the server last said
-export var _workCourseHere: Record<string, any> = {}; // cid → a change of Send Work on its way: { patch, at }
-export var _workAssessHere: Record<string, any> = {}; // aid → a change of an assessment's settings on its way
+export var _workCourseRow: Record<string, { send_work?: boolean }> = {}; // cid → { send_work }, as the server last said
+export var _workCourseHere: Record<string, { patch: { send_work?: boolean } }> = {}; // cid → a change of Send Work on its way: { patch, at }
+export var _workAssessHere: Record<string, FvWorkSettings> = {}; // aid → a change of an assessment's settings on its way
 export var _workRead: Record<string, WorkReadState> = {}; // cid → { running, at, writes }
 export var _workWrites: Record<string, number> = {}; // cid → how many of this device's work writes have landed
 export var _workViewMemo: Record<string, FvStoredWork> = {}; // cid → this turn's view (cleared at the end of the turn)
@@ -1279,10 +1279,10 @@ export function _workLook(cid: string) {
    anyway; a read under way is joined). A Promise of { changed } or { error }; never rejects. A screen that
    changes is redrawn. Nothing for any class but a live one, and nothing while its Send Work is off
    (_workReadWanted) unless opts.anyway. */
-export function refreshStudentWork(cid: string, opts?: any) {
+export function refreshStudentWork(cid: string, opts?: { force?: boolean; anyway?: boolean }) {
   // The class's marks, reflections (S9-W1, S10-W1) and recordings are read with its work; not waited for.
-  refreshCourseFeedback(cid, opts);
-  if (window.RecordingData) RecordingData.sync(cid, opts);
+  refreshCourseFeedback(cid, opts as { force?: boolean });
+  if (window.RecordingData) RecordingData.sync(cid, opts as { force?: boolean });
   if (!_workOnServer(cid)) return Promise.resolve({ changed: false });
   if (!(opts && opts.anyway) && !_workReadWanted(cid)) return Promise.resolve({ changed: false });
   var st = _workRead[cid] || (_workRead[cid] = {});
@@ -1401,7 +1401,7 @@ export function _workWriteLanded(cid: string) {
    Demo Mode keeps it with its sample work; a live class sends
    set_course_send_work through the outbox. Keep Photos Until is gone
    (Nov 17 2026): photos stay with the class, so nothing sends it. */
-export function setCourseSendWork(cid: string, patch: any) {
+export function setCourseSendWork(cid: string, patch: { send_work?: unknown } | null | undefined) {
   var clean: { send_work?: boolean } = {};
   if (patch && (patch.send_work === true || patch.send_work === false)) clean.send_work = patch.send_work;
   if (!cid || !Object.keys(clean).length) return { ok: false };
@@ -1433,10 +1433,10 @@ export function setCourseSendWork(cid: string, patch: any) {
    differs from what the class holds is sent (set_assessment_student_work).
    `w` is { students_send, after_due, accept_until, group_work,
    students_see_markup, the kinds }. Answers { ok } at once. */
-export function saveAssessmentStudentWork(cid: string, aid: string, w: any) {
+export function saveAssessmentStudentWork(cid: string, aid: string, w: Record<string, unknown> | null | undefined) {
   if (!cid || !aid || !_plainObject(w) || workKindsNone(cid, aid, w)) return { ok: false };
-  var now: Record<string, any> = getAssessmentStudentWork(cid, aid, true);
-  var row: Record<string, any> = untilNotBeforeDue(cid, aid, {
+  var now: Record<string, unknown> = getAssessmentStudentWork(cid, aid, true);
+  var row: Record<string, unknown> = untilNotBeforeDue(cid, aid, {
     students_send: w.students_send,
     after_due: w.after_due,
     accept_until: w.after_due === 'until' ? w.accept_until || null : null,
@@ -1454,7 +1454,7 @@ export function saveAssessmentStudentWork(cid: string, aid: string, w: any) {
     return { ok: saveDemoStudentWork(cid, work) };
   }
   if (!_workRowsOnServer(cid)) return { ok: false };
-  var patch: Record<string, any> = {};
+  var patch: Record<string, unknown> = {};
   Object.keys(row).forEach(function (k) {
     if (row[k] !== now[k]) patch[k] = row[k];
   });
