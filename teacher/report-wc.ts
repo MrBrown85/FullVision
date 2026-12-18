@@ -365,7 +365,7 @@ export const ReportWc = (function () {
       wcWriteAdd: () => A.writeAdd(),
       wcBrowse: () => H.openBrowse(ds.part),
       wcBank: () => A.bank(),
-      wcHabit: () => ReportWcHabits.toggle(ds.habit, !!(el && (el as HTMLInputElement).checked)),
+      wcHabit: () => ReportWcHabits.toggle(ds.habit, !!(el && (el as any).checked)),
       wcType: () => A.startTyping(),
     };
     if (table[what]) table[what]();
