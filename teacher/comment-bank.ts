@@ -6499,7 +6499,7 @@ export const CommentBank = (function () {
     // quiet: a draft for a check (staleness()), not counted in the class.
     var tally = cid != null && sid != null && !opts.quiet;
     var story = f
-      ? angle(f, ctx._picks, {
+      ? angle(f, ctx._picks!, {
           uses: opts.angleUses || (tally ? _usesFor(cid, sid) : {}),
         })
       : null;
@@ -6597,7 +6597,7 @@ export const CommentBank = (function () {
   /* A composed draft realised and verified. */
   function _finished(c: CbDraftParts, f: CbFacts | null, ctx: CbCtx, bank: CbBank) {
     var d = _realised(c);
-    if (f) d = verify(d, f, ctx._picks, { bank: bank });
+    if (f) d = verify(d, f, ctx._picks!, { bank: bank });
     else d.replaced = [];
     return d;
   }
@@ -7817,7 +7817,7 @@ export const CommentBank = (function () {
     // A sentence that says "this term" was written from this term's share.
     if ((s.claims || []).indexOf('attendance') >= 0 && /\bthis term\b/i.test(s.text) && f.absentTerm !== undefined) {
       f = Object.assign({}, f, { absent: f.absentTerm, late: f.lateTerm });
-      ctx = context(f, ctx._picks);
+      ctx = context(f, ctx._picks!);
     }
     ctx = ctxFor(s, _asNamed(pv, ctx));
     if (_tooLongFor(s, fill(s, ctx))) out.push('length');

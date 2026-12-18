@@ -204,7 +204,7 @@ interface CbPicks {
  */
 interface CbCtx {
   _f?: CbFacts | null;
-  _picks: CbPicks;
+  _picks?: CbPicks;
   _p?: CbPronouns | null;
   _who?: CbWho;
   _extra?: CbSentence[];

@@ -24,12 +24,7 @@ interface QnWho {
 }
 
 /** A bank sentence (COMMENT_BANK.sentences) or one the teacher wrote (My Bank, a course set). */
-interface QnSentence {
-  id: string;
-  part?: string | null;
-  step?: string;
-  group?: string;
-  text?: string;
+interface QnSentence extends CbSentence {
   claims?: string[];
   mine?: boolean;
   needs?: string[];
@@ -140,38 +135,13 @@ interface QnGrade {
 }
 
 /** What FullVision has for one student's report (CommentBank.facts). */
-interface QnFacts {
-  cid: string;
-  sid: string;
-  name: string;
-  first: string;
-  pronouns: QnPronouns;
-  comps: QnComp[];
-  work: QnWork[];
-  record: { total: number; handed: number; late: number; missing: number };
-  notHandedIn: { count?: number; [field: string]: any };
-  lastReport: { label: string; endsOn: string } | null;
-  grade: QnGrade;
-  levelText(v: number): string;
-  focusId: string | null;
-  habits: Record<string, number>;
-  absent: number | null;
-  late: number | null;
-  voice: {
-    goalStatus?: string;
-    profile?: Record<string, Record<string, { q?: { teacher_only?: boolean; prompt?: string } }>> | null;
-  };
-  overall: number;
-  family: Record<string, unknown>;
-  classLines: Record<string, unknown>;
+interface QnFacts extends CbFacts {
   [field: string]: any;
 }
 
 /** The bank's reading of the facts for one student (CommentBank.context). */
-interface QnCtx {
+interface QnCtx extends CbCtx {
   _f?: QnFacts;
-  _p?: QnPronouns;
-  _who?: QnWho;
   _path?: string | null;
   _extra?: QnSentence[];
   name?: string;
