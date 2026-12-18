@@ -9,7 +9,7 @@
 export var QuizCreatorKeys = (function () {
   'use strict';
 
-  let C: any = null; // the creator's actions and state
+  let C: QzCreatorActions = null!; // the creator's actions and state
 
   function _mount() {
     return document.getElementById('quiz-mount');
@@ -52,7 +52,7 @@ export var QuizCreatorKeys = (function () {
   }
 
   function _done() {
-    if (C.state().psOpen) return QuizCreatorPassage.act('psDone', C.state().psOpen, C);
+    if (C.state().psOpen) return QuizCreatorPassage.act('psDone', C.state().psOpen!, C);
     let k = C.commit();
     C.draw(k ? C.rowSel(k) : undefined);
   }
@@ -198,7 +198,7 @@ export var QuizCreatorKeys = (function () {
     closeMenu(false);
   }
 
-  function wire(doc: Document, creator: any) {
+  function wire(doc: Document, creator: QzCreatorActions) {
     C = creator;
     doc.addEventListener('click', _onClick);
     doc.addEventListener('focusin', _onFocus);

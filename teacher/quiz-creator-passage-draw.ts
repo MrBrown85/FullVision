@@ -173,7 +173,7 @@ export var QuizCreatorPassageDraw = (function () {
    * The list's items: each question as drawQ draws it, a passage's questions under its row where the first of them
    * is, and a passage with none yet at the end.
    **/
-  function drawList(S: any, drawQ: (q: any, i: number) => string) {
+  function drawList(S: QzForm, drawQ: (q: any, i: number) => string) {
     const done: Record<string, boolean> = {};
     let out = '';
     S.qs.forEach((q: any, i: number) => {
@@ -187,7 +187,7 @@ export var QuizCreatorPassageDraw = (function () {
   }
 
   /** Add Passage, beside the kinds in Add Question.*/
-  function addButton(S: any) {
+  function addButton(S: QzForm) {
     if (!BuildFlags.on('quizTypes') || !BuildFlags.on('quizCreator2')) return '';
     const full = (S.passages || []).length >= M.MAX;
     return (

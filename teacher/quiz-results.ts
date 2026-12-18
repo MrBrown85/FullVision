@@ -51,13 +51,13 @@ export var QuizResults = (function () {
     { id: 'competency', label: 'By Competency' },
   ];
 
-  var R: any = null; // the open screen: see open()
+  var R: QzResultsScreen = null!; // the open screen: see open()
 
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
   var _n = _plural;
-  function _name(st: any) {
+  function _name(st: FvStudent) {
     return typeof displayNameWithLast === 'function'
       ? displayNameWithLast(st)
       : ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
@@ -803,12 +803,12 @@ export var QuizResults = (function () {
   function _stepperHtml(m: any) {
     if (!R || !R.sel || !R.sel.tagId || m.points) return '';
     var s = m.students.find(function (x: any) {
-      return x.sid === R.sel.sid;
+      return x.sid === R.sel!.sid;
     });
     var c =
       s &&
       s.cells.find(function (x: any) {
-        return x.tagId === R.sel.tagId;
+        return x.tagId === R.sel!.tagId;
       });
     if (!c || c.state !== 'level' || c.held) return '';
     var tag = m.tags.find(function (x: any) {
@@ -840,7 +840,7 @@ export var QuizResults = (function () {
   function _draw() {
     if (!R) return;
     var m = model(R.cid, R.aid, R.changes);
-    var body = R.overlay.querySelector('.quiz-results-body');
+    var body = R.overlay.querySelector('.quiz-results-body') as HTMLElement;
     if (!m) {
       body.innerHTML =
         '<p class="quiz-hint">' +
@@ -859,10 +859,10 @@ export var QuizResults = (function () {
       R.sel = { sid: first ? first.sid : m.students[0] ? m.students[0].sid : '', tagId: '' };
     }
     var who = m.students.find(function (s) {
-      return s.sid === R.sel.sid;
+      return s.sid === R.sel!.sid;
     });
     var cls = (typeof COURSES !== 'undefined' && COURSES[R.cid] && COURSES[R.cid].name) || '';
-    R.overlay.querySelector('.quiz-results-sub').textContent =
+    R.overlay.querySelector('.quiz-results-sub')!.textContent =
       m.sent +
       ' of ' +
       m.students.length +
@@ -870,7 +870,7 @@ export var QuizResults = (function () {
       _n(m.toAssess, 'short answer', 'short answers') +
       ' to assess' +
       (cls ? ' · ' + cls : '');
-    R.overlay.querySelectorAll('[data-quiz-view]').forEach(function (b: HTMLElement) {
+    R.overlay.querySelectorAll('[data-quiz-view]').forEach(function (b: Element) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-quiz-view') === R.view));
     });
     var notice = m.a.isDraft
@@ -888,7 +888,7 @@ export var QuizResults = (function () {
     };
     // html-safe: the frame is fixed markup from this function.
     body.innerHTML = '<p class="quiz-notice"></p>' + (frame[R.view] || frame.competency);
-    var part = (sel: string): HTMLElement => body.querySelector(sel);
+    var part = (sel: string): HTMLElement => body.querySelector<HTMLElement>(sel)!;
     part('.quiz-notice').textContent = notice;
     part('.quiz-top').innerHTML = _confirmHtml(m);
     if (R.view === 'question') part('[data-quiz-part="main"]').innerHTML = _byQuestion(m);
@@ -909,7 +909,7 @@ export var QuizResults = (function () {
           '<li><button type="button" class="quiz-rowbtn" data-quiz-act="student" data-sid="',
           esc(s.sid),
           '" aria-current="',
-          esc(String(s.sid === R.sel.sid)),
+          esc(String(s.sid === R.sel!.sid)),
           '">',
           esc(s.name),
           '</button><span class="quiz-sub">',
@@ -1029,7 +1029,7 @@ export var QuizResults = (function () {
     if (close) return void QuizResults.close();
     var view = t.closest('[data-quiz-view]');
     if (view) {
-      R.view = view.getAttribute('data-quiz-view');
+      R.view = view.getAttribute('data-quiz-view')!;
       _draw();
       return void _focus('[data-quiz-view="' + R.view + '"]');
     }
@@ -1041,7 +1041,7 @@ export var QuizResults = (function () {
       R.sel = { sid: sid, tagId: el.getAttribute('data-tag') };
       _draw();
       return void _focus(
-        '[data-quiz-act="cell"][data-sid="' + CSS.escape(sid) + '"][data-tag="' + CSS.escape(R.sel.tagId) + '"]',
+        '[data-quiz-act="cell"][data-sid="' + CSS.escape(sid) + '"][data-tag="' + CSS.escape(R.sel!.tagId!) + '"]',
       );
     }
     if (act === 'student') {
@@ -1055,12 +1055,12 @@ export var QuizResults = (function () {
       var m = model(R.cid, R.aid, R.changes);
       if (!m) return;
       var s = m.students.find(function (x) {
-        return x.sid === R.sel.sid;
+        return x.sid === R.sel!.sid;
       });
       var c =
         s &&
         s.cells.find(function (x: any) {
-          return x.tagId === R.sel.tagId;
+          return x.tagId === R.sel!.tagId;
         });
       if (!s || !c || !c.suggested) return;
       var key = s.sid + '|' + c.tagId;
@@ -1167,7 +1167,7 @@ export var QuizResults = (function () {
       tryOf: {},
       done: null,
       overlay: overlay,
-      opener: document.activeElement,
+      opener: document.activeElement as HTMLElement | null,
       onClose: (opts && opts.onClose) || null,
       loading: true,
     };
@@ -1188,7 +1188,7 @@ export var QuizResults = (function () {
   function close(quiet?: boolean) {
     var r = R;
     if (!r) return;
-    R = null;
+    R = null!;
     document.removeEventListener('keydown', _keydown);
     r.overlay.remove();
     if (!quiet && r.opener && r.opener.isConnected && r.opener.focus) r.opener.focus();

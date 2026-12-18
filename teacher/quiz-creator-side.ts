@@ -62,7 +62,7 @@ export var QuizCreatorSide = (function () {
   }
 
   /* The table: a row for each competency on the piece, No Competency when a question has none, and the total. */
-  function evidence(S: any, U: any) {
+  function evidence(S: QzForm, U: QzUi) {
     const comps = api.mode() === 'competencies';
     const rows = api
       .tags()
@@ -83,14 +83,14 @@ export var QuizCreatorSide = (function () {
   }
 
   /* Whether a question shows in the list: all of them, or only those of the competency picked in the table. */
-  function shown(S: any, U: any, q: any) {
+  function shown(S: QzForm, U: QzUi, q: any) {
     /* A competency's list keeps its 0-point questions (the table counts only those worth points). */
     return !U.ev || q.k === S.open || (U.ev === 'none' ? _matches('none')(q) : q.tag === U.ev);
   }
 
   /* The line above a list that shows one competency's questions. */
   // html-safe: the competency's name through esc
-  function filterLine(S: any, U: any) {
+  function filterLine(S: QzForm, U: QzUi) {
     if (!U.ev || S.preview) return '';
     const tag = api.tags().find((t: any) => t.id === U.ev);
     const what = U.ev === 'none' ? 'Questions With No Competency' : tag ? tag.name : '';
@@ -256,7 +256,7 @@ export var QuizCreatorSide = (function () {
     return _row(U, 'fix', 'Corrections', value, () => _corrections(s, shown));
   }
 
-  function settings(S: any, U: any) {
+  function settings(S: QzForm, U: QzUi) {
     const s = S.settings;
     const order =
       s.shuffle_questions && s.shuffle_choices
@@ -324,7 +324,7 @@ export var QuizCreatorSide = (function () {
   }
 
   return {
-    bind: function (readers: any, icons: any) {
+    bind: function (readers: QzReaders, icons: any) {
       api = readers;
       I = icons;
     },

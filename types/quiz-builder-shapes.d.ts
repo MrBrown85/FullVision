@@ -275,3 +275,36 @@ interface QzPieces {
   qMenu: (where: string, q: QzQuestion, i: number) => string;
   mi: (qc: string, k: string, icon: string, label: string, off: boolean, cls?: string) => string;
 }
+
+/** The open results screen (teacher/quiz-results.ts open). */
+interface QzResultsScreen {
+  cid: string;
+  aid: string;
+  view: string;
+  sel: { sid: string; tagId: string | null } | null;
+  changes: Record<string, QuizWant>;
+  tryOf: Record<string, number>;
+  done: QuizDone | null;
+  overlay: HTMLElement;
+  opener: HTMLElement | null;
+  onClose: (() => void) | null;
+  loading: boolean;
+}
+
+/** What the creator hands its keys file (teacher/quiz-creator.ts _wire). */
+interface QzCreatorActions {
+  on: () => boolean;
+  state: () => QzForm;
+  ui: () => QzUi;
+  q: (k: string) => QzQuestion | null;
+  draw: (sel?: string) => void;
+  api: () => QzReaders;
+  open: (k: string) => void;
+  add: (kind: string) => void;
+  copy: (k: string) => void;
+  move: (k: string, d: number) => void;
+  remove: (k: string) => void;
+  undo: () => void;
+  commit: () => string | null;
+  rowSel: (k: string) => string;
+}

@@ -667,7 +667,7 @@ export var QuizCardDraw = (function () {
       settingsHtml: function () {
         return withState(_settingsHtml);
       },
-      numberEditor: function (q: any) {
+      numberEditor: function (q: QzQuestion) {
         return withState(function () {
           return _numberEditor(q);
         });

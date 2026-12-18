@@ -18,7 +18,7 @@ export var QuizCreatorPassage = (function () {
 
   let api: QzReaders = null!; // the builder's readers
 
-  function psBind(readers: any) {
+  function psBind(readers: QzReaders) {
     api = readers;
   }
   const of = (S: any, k: string | null) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
@@ -70,7 +70,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** What is wrong with a passage, beside its field.*/
-  function psProblems(S: any, p: any): { field: string; text: string }[] {
+  function psProblems(S: QzForm, p: QzPassage): { field: string; text: string }[] {
     const out = [];
     if (!quizTrim(p.title)) out.push({ field: 'title', text: 'Write the passage’s title.' });
     if (!quizTrim(p.text)) out.push({ field: 'text', text: 'Write or paste the passage.' });
@@ -101,7 +101,7 @@ export var QuizCreatorPassage = (function () {
    * Where Move Up (d -1) or Move Down (d 1) takes the question at i, or -1: under a passage, among that passage's
    * questions; under none, past the next question or the whole of the next passage. With `go`, it moves.
    * */
-  function moveQ(S: any, i: number, d: number, go?: boolean) {
+  function moveQ(S: QzForm, i: number, d: number, go?: boolean) {
     const q = S.qs[i];
     if (!q) return -1;
     if (q.ps) {

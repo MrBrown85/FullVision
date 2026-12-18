@@ -80,7 +80,7 @@ export var QuizCreator = (function () {
 
   /* ── A changed key, and how many scores it moves ─────────────────────── */
 
-  function _keyOf(x: any) {
+  function _keyOf(x: QzQuestion) {
     return JSON.stringify([
       x.kind,
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
@@ -96,7 +96,7 @@ export var QuizCreator = (function () {
   }
   /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering, Text: T2 to T4, T8). The
    builder asks this too.*/
-  const _own = (x: any) =>
+  const _own = (x: QzQuestion) =>
     (
       ({
         blanks: QuizCreatorBlanks,
@@ -106,7 +106,7 @@ export var QuizCreator = (function () {
       }) as any
     )[x.kind];
   /* What a score is read from: the key and what the question is worth. */
-  function _scoredBy(x: any) {
+  function _scoredBy(x: QzQuestion) {
     return _keyOf(x) + '|' + api.pts(x);
   }
   /* A card question in list_quiz's shape, for calc.js. */
@@ -125,7 +125,7 @@ export var QuizCreator = (function () {
   /* Students whose quiz total moves from was to now, read from the results
      screen's own model of each (teacher/quiz-results.js, calc.js's marking);
      null while their tries are not read. */
-  function _moved(was: any, now: any) {
+  function _moved(was: QzQuestion, now: QzQuestion) {
     let S = _S();
     let R = (window as any).QuizResults;
     if (!R || !now.id || ui().reading || ui().unread) return null;

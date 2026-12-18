@@ -46,7 +46,7 @@ export var QuizCreatorShort = (function () {
   }
 
   /* Test an Answer's chip, its class and its word: how the key marks what was typed, or none while nothing is. */
-  function _result(q: any, said: string): string[] {
+  function _result(q: QzQuestion, said: string): string[] {
     // Trimmed as the server and the student's page trim it (shared/quiz-try-rules.js).
     let typed = quizAnswerText(said);
     if (!typed) return ['qz-try-result', ''];

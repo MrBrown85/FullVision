@@ -158,7 +158,7 @@ export const QuizCreatorPicture = (() => {
   /**
    * A file chosen, pasted or dropped: made ready, held, and shown with its Description to write.
    **/
-  async function take(q: any, file: File) {
+  async function take(q: QzQuestion, file: File) {
     q.picBusy = true;
     q.picErr = '';
     draw(`[data-qpic-drop][data-k="${q.k}"]`);
@@ -249,7 +249,7 @@ export const QuizCreatorPicture = (() => {
 
   /** Every picture on the quiz asked for as the card is drawn, so each is known, with its size, before its question
    *  opens and nothing under it jumps when it comes (s/quiz-picture.js asks for each once).*/
-  function askAll(S: any) {
+  function askAll(S: QzForm) {
     if (!on() || !S || !S.qs) return;
     S.qs.forEach((q: any) => q.picture && StudentQuizPicture.ask(q.picture, S.aid || '', S.cid));
   }

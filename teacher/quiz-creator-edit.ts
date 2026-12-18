@@ -16,7 +16,7 @@ export var QuizCreatorEdit = (function () {
   let I: QzIcons = {}; // the board's icons
   let P: QzPieces = null!; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
 
-  function bind(readers: any, icons: any, pieces: any) {
+  function bind(readers: QzReaders, icons: any, pieces: any) {
     api = readers;
     I = icons;
     P = pieces;
@@ -37,7 +37,7 @@ export var QuizCreatorEdit = (function () {
     return r[0] === r[1] ? 'Accepts ' + r[0] + ' Only' : 'Accepts ' + r[0] + ' to ' + r[1];
   }
   // html-safe: the typed numbers through esc; the unit and its switches through QuizCreatorNumber
-  function number(q: any) {
+  function number(q: QzQuestion) {
     // Number With a Unit (slice T5): its Unit and switches, behind quizTypes.
     let unit = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
     let box = function (f: string, label: string, more: string) {
@@ -301,7 +301,7 @@ export var QuizCreatorEdit = (function () {
 
   /* Preview as a Student: the questions as a student's phone shows them, nothing to press, no right answer. */
   // html-safe: prompts and choices through esc
-  function preview(S: any) {
+  function preview(S: QzForm) {
     let items = S.qs.map(function (q: any, i: number) {
       let opts =
         q.kind === 'true_false' ? ['True', 'False'] : q.kind === 'choice' ? q.choices.map((c: any) => c.text) : null;

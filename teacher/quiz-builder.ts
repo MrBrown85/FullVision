@@ -387,7 +387,7 @@ export var QuizBuilder = (function () {
     return ['competencies', 'points', 'complete'].indexOf(_mode()) >= 0; // the card grades all three (quiz board G3)
   }
 
-  function _pts(q: any) {
+  function _pts(q: QzQuestion) {
     var n = QuizCreatorLevel.on(q) ? 0 : Number(String(q.points).trim());
     return QuizCreatorLevel.on(q) || /^\d+$/.test(String(q.points).trim()) ? n : NaN;
   }
