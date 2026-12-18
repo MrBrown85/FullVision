@@ -34,7 +34,9 @@ export const AssignFormChecks = (function () {
 
   function _formSnapshot(): Record<string, unknown> {
     var val = function (id: string) {
-      return (document.getElementById(id) || ({} as any)).value || '';
+      return (
+        ((document.getElementById(id) as HTMLInputElement | null) || ({} as Partial<HTMLInputElement>)).value || ''
+      );
     };
     var on = function (sel: string, key: (el: HTMLElement) => string | undefined) {
       return Array.from(document.querySelectorAll(sel))

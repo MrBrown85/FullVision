@@ -119,7 +119,7 @@ export const AssignFormGroups = (function () {
   /**
    * A change in the row. True when it was one of this file's (the caller draws the card and this row again).
    **/
-  function press(field: string, value: string, w: any) {
+  function press(field: string, value: string, w: AssignFormWorkState) {
     if (field === 'own_on') w.self_groups = value === 'yes' ? 'ok' : 'no';
     else if (field === 'own_perm') w.self_groups = value === 'yes' ? 'ok' : 'yes';
     else if (field === 'own_step') {

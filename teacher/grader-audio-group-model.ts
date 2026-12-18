@@ -12,13 +12,13 @@ export const GraderAudioGroupModel = (function () {
   /**
    *@returns who spoke in it: the tagged speakers, else whoever recorded it
    */
-  function speakersOf(part: RecPart): string[] {
+  function speakersOf(part: RecPart | null): string[] {
     if (part && part.speakers && part.speakers.length) return part.speakers;
     return part && part.by ? [part.by] : [];
   }
 
   /** The id whose colour a part wears: its first speaker.*/
-  function colourId(part: RecPart) {
+  function colourId(part: RecPart | null) {
     return speakersOf(part)[0] || (part && part.by) || '';
   }
 
@@ -63,7 +63,7 @@ export const GraderAudioGroupModel = (function () {
     parts: RecPart[],
     members: { id: string; name: string; initials?: string }[],
     fmt: (ms: number) => string,
-    talkTime: (parts: RecPart[], members: any[]) => { id: string; ms: number; parts: number }[],
+    talkTime: (parts: RecPart[], members: { id: string }[]) => { id: string; ms: number; parts: number }[],
   ) {
     var time = talkTime(parts, members);
     var most = time.reduce((m, t) => Math.max(m, t.ms), 0);

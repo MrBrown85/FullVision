@@ -837,7 +837,7 @@ export const Grader = (function () {
      last-name order, when left out):
      { tograde, toreturn, returned, notin, all, ids: { tograde, toreturn,
        returned, notin } }, each list in the order given. */
-  function workCounts(cid: string, aid: string, studentIds: string[]) {
+  function workCounts(cid: string, aid: string, studentIds?: string[]) {
     var ids = studentIds
       ? studentIds.slice()
       : sortStudents(getStudents(cid) || [], 'lastName').map(function (s: FvStudent) {
@@ -923,7 +923,7 @@ export const Grader = (function () {
      gradebook's bar and the dashboard's To Grade cell. groups: how many of
      the To Grade are pairs or groups; oldest: when the longest-waiting work
      came in. To Grade is 0 in a class whose work is off. */
-  function classWorkCounts(cid: string, studentIds: string[], aids: string[]) {
+  function classWorkCounts(cid: string, studentIds?: string[], aids?: string[]) {
     var out = {
       tograde: 0,
       toreturn: 0,
@@ -931,7 +931,7 @@ export const Grader = (function () {
       groups: 0,
       revised: 0,
       oldest: null as string | null,
-      pieces: [] as object[],
+      pieces: [] as { aid: string; tograde: number; toreturn: number; notin: number }[],
     };
     (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (!a || !a.id || isDibelsScored(a)) return;
@@ -957,7 +957,7 @@ export const Grader = (function () {
     return String(at).slice(0, 10);
   }
 
-  function returnedThisWeek(cid: string, today: string) {
+  function returnedThisWeek(cid: string, today?: string) {
     var day = today || courseToday(cid);
     var since = new Date(Date.parse(day) - 6 * 86400000).toISOString().slice(0, 10);
     var n = 0;
@@ -981,7 +981,7 @@ export const Grader = (function () {
      "Same photo as" note. Only an exact match; a photo of the same page
      taken twice is not one. In the order given (the class's last-name
      order when left out). */
-  function samePhotoAs(cid: string, aid: string, sid: string, studentIds: string[]) {
+  function samePhotoAs(cid: string, aid: string, sid: string, studentIds?: string[]) {
     var hashes = {} as Record<string, boolean>;
     _workOf(cid, sid, aid).forEach(function (mine) {
       ((mine && mine.files) || []).forEach(function (f: { sha256?: string }) {

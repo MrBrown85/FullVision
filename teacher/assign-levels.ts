@@ -129,14 +129,14 @@ export const AssignLevels = (function () {
   }
 
   function setScoreMod(el: HTMLElement, mod: number) {
-    var row = el.closest('.rsg-criterion-row') as any;
+    var row = el.closest('.rsg-criterion-row') as AssignDataEl | null;
     if (!row) return;
     var st = rowScoreState(row);
     if (!st.level) return;
     var next = st.mod === mod ? 0 : mod;
     if (normalizeScoreMod(st.level, next) !== next) return;
     st.tagIds.forEach(function (tid) {
-      Grader.setPlusMinus(pageState.activeCourse, row.dataset.student, row.dataset.assess, tid, st.level, next);
+      Grader.setPlusMinus(pageState.activeCourse, row!.dataset.student, row!.dataset.assess, tid, st.level, next);
     });
     if (row.dataset.tag) _syncTagRows(row.dataset.assess, row.dataset.student);
     else syncModRow(row);
@@ -172,7 +172,7 @@ export const AssignLevels = (function () {
   // competency's row can change the student's other rows: redraw them all.
   function _syncTagRows(aid: string, sid: string) {
     var selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"][data-student="' + sid + '"]';
-    (document.querySelectorAll(selector) as NodeListOf<any>).forEach(function (row) {
+    document.querySelectorAll<AssignDataEl>(selector).forEach(function (row) {
       var st = _tagState(pageState.activeCourse, sid, aid, row.dataset.tag);
       updateRubricRowUI(row, st.level);
       var active = st.mixed && row.querySelector('.rsg-level.active');
@@ -289,7 +289,7 @@ export const AssignLevels = (function () {
     // Each filled row shows its new level at once, drawn from the saved
     // scores, so a student with a status (skipped) keeps what it had.
     document.querySelectorAll(selector).forEach(function (row) {
-      var st = rowScoreState(row as any);
+      var st = rowScoreState(row as AssignDataEl);
       updateRubricRowUI(row as HTMLElement, st.mixed ? 0 : st.level);
     });
     syncModRows('.rsg-criterion-row[data-assess="' + aid + '"]');

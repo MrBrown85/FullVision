@@ -100,7 +100,7 @@ function nameOf(cid: string, sid: string) {
 /** Everything that shows a grade's state is drawn again. */
 function redraw() {
   const parts = window.AssignGraderParts;
-  const g = (window as any).pageState;
+  const g = (window as any).pageState; // any: nothing declares window.pageState // bug?: nothing sets window.pageState (it is local to page-assignments.ts), so g is always undefined and the grader's chrome is never refreshed from here
   if (g && g._grader && parts && typeof parts._refreshGraderChrome === 'function') parts._refreshGraderChrome();
   _invalidateAndRerender();
 }

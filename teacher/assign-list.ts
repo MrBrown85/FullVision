@@ -30,7 +30,7 @@
 export const AssignList = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var VIEW_KEY = 'fv-assign-view';
   var FACTOR_PICKS = [0.5, 1, 1.5, 2, 3];
   var SCORING = [
@@ -253,7 +253,7 @@ export const AssignList = (function () {
 
   /* Sets one field on each of `ids`; returns what each held before. */
   function setField(cid: string, ids: string[], field: string, value: string) {
-    var before: Record<string, any> = {};
+    var before: Record<string, string | number> = {};
     _write(cid, ids, function (a) {
       before[a.id] = _getField(a, field);
       _setField(a, field, value);
@@ -439,7 +439,7 @@ export const AssignList = (function () {
         ? pick(
             'send',
             'Students Send',
-            G.AssignListWork.SEND.map(function (s: any) {
+            G.AssignListWork.SEND.map(function (s) {
               return _opt(s.value, s.label);
             }).join(''),
           )
@@ -801,18 +801,18 @@ export const AssignList = (function () {
     };
   }
 
-  function _keepUndo(cid: string, text: string, before: Record<string, any>, field: string) {
+  function _keepUndo(cid: string, text: string, before: Record<string, string | number>, field: string) {
     var ids = Object.keys(before);
     _undo = {
       text: text,
       undo: function () {
         if (field === 'send')
           ids.forEach(function (id) {
-            G.AssignListWork.setSend(cid, [id], before[id]);
+            G.AssignListWork.setSend(cid, [id], before[id] as string);
           });
         else
           _write(cid, ids, function (a) {
-            _setField(a, field, before[a.id]);
+            _setField(a, field, before[a.id] as string);
           });
       },
     };
@@ -820,7 +820,7 @@ export const AssignList = (function () {
 
   /* Saves one field on `ids`. A change that moves grades asks first; it and
      every change to ticked rows (bulk) can be undone. */
-  function apply(cid: string, ids: string[], field: string, value: string, bulk: boolean) {
+  function apply(cid: string, ids: string[], field: string, value: string | number | null, bulk: boolean) {
     var list = G.getAssessments(cid);
     var pieces = ids
       .map(function (id) {
@@ -830,11 +830,14 @@ export const AssignList = (function () {
       })
       .filter(Boolean);
     if (!pieces.length) return;
-    var ask = field === 'send' ? null : G.GradeChange.question(cid, pieces, field, value, bulk);
+    var ask = field === 'send' ? null : G.GradeChange.question(cid, pieces, field, value!, bulk);
     var active = document.activeElement as HTMLElement | null;
     var focus = active && active.dataset ? active.dataset.alvF || null : null;
     function go() {
-      var before = field === 'send' ? G.AssignListWork.setSend(cid, ids, value) : setField(cid, ids, field, value);
+      var before =
+        field === 'send'
+          ? G.AssignListWork.setSend(cid, ids, value as string)
+          : setField(cid, ids, field, value as string);
       if (bulk)
         _keepUndo(cid, 'Set ' + FIELD_NAMES[field] + ' for ' + _assessmentCount(ids.length) + '.', before, field);
       else if (ask)
@@ -1037,7 +1040,7 @@ export const AssignList = (function () {
   /* Its listeners, on the page's document while the Assignments page is
      open: PageAssignments adds them with its own and takes them off with
      its own. Each acts only inside the List or on the switch. */
-  function listen(add: (type: string, handler: (e: any) => void, options?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     G.AssignViews.listen(add);
     G.AssignListWork.listen(add);
     G.AssignListBulk.listen(add);

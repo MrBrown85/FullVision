@@ -13,7 +13,7 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
 
-import type { AudioSession } from './grader-audio-model.ts';
+import type { AudioRecView, AudioSession } from './grader-audio-model.ts';
 export const GraderAudio = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
@@ -114,7 +114,7 @@ export const GraderAudio = (function () {
   /**
    *@param [states] how each part stands against the first time (a recording sent again)
    */
-  function stripRows(rec: Recording, states: string[]) {
+  function stripRows(rec: Recording, states?: string[]) {
     var RM = window.RecordingModel;
     var rows = M.strip(rec.parts, rec.members, RM.partMs, RM.label);
     return rows.map(function (r, i) {
@@ -141,7 +141,7 @@ export const GraderAudio = (function () {
    * The pane for a recording: the card, as markup that does not change while it plays.
    **/
   function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent) {
-    var rec: any = viewOf(cid, a.id, st.id);
+    var rec = viewOf(cid, a.id, st.id) as AudioRecView | undefined; // with parts it carries viewKey and again
     if (!rec) return '';
     if (!rec.parts.length) return window.GraderAudioLink.graPaneHtml(cid, a, st, rec);
     var RM = window.RecordingModel;
@@ -219,7 +219,7 @@ export const GraderAudio = (function () {
   function newParts(key: string, rec: Recording) {
     var k = 'fv-rec-seen-' + key;
     var ids = rec.parts.map(p => p.id);
-    var seen: any = null;
+    var seen: unknown = null;
     try {
       seen = JSON.parse(read(k) || 'null');
     } catch (e) {
@@ -229,7 +229,7 @@ export const GraderAudio = (function () {
       write(k, JSON.stringify(ids));
       return null;
     }
-    var at = ids.findIndex((id: string) => seen.indexOf(id) < 0);
+    var at = ids.findIndex((id: string) => (seen as string[]).indexOf(id) < 0);
     if (at < 0) return null;
     return { id: ids[at], words: 'Part ' + (at + 1) + ' was added after you started grading.' };
   }
@@ -275,7 +275,7 @@ export const GraderAudio = (function () {
     prefs: function () {
       return prefs;
     },
-    setPrefs: function (p: any) {
+    setPrefs: function (p: Partial<typeof prefs>) {
       Object.assign(prefs, p);
       savePrefs();
     },

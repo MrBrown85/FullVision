@@ -11,7 +11,7 @@
    (read-only). */
 import { esc } from '../shared/html.ts';
 
-import type { AudioSession } from './grader-audio-model.ts';
+import type { AudioAgain, AudioSession } from './grader-audio-model.ts';
 export const GraderAudioAgain = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -48,7 +48,7 @@ export const GraderAudioAgain = (function () {
   }
 
   /** First Time | Sent Again, and Play What Changed.*/
-  function graBarHtml(again: any) {
+  function graBarHtml(again: AudioAgain) {
     var H = window.GraderAudioHtml;
     var seg = (v: string, words: string) =>
       '<button type="button" class="seg-btn" data-gra="version" data-version="' +
@@ -80,7 +80,7 @@ export const GraderAudioAgain = (function () {
     s.again = again;
     s.readOnly = again.version === 'first';
     var key = 'fv-rec-earlier-' + again.base;
-    var saved: any = null;
+    var saved: { nowAt: string; original: RecComment[]; ids: string[] } | null = null;
     try {
       saved = JSON.parse(G.read(key) || 'null');
     } catch (e) {

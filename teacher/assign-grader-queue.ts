@@ -387,9 +387,9 @@ export const AssignGraderQueue = (function () {
   // The row's work icon for `sid`, once the page is drawn again.
   function _focusWorkIcon(aid: string, sid: string) {
     var sel = '.rsg-work-btn[data-aid="' + aid + '"][data-sid="' + sid + '"]';
-    var btn: any = null;
+    var btn: HTMLButtonElement | null = null;
     try {
-      btn = document.querySelector(sel);
+      btn = document.querySelector<HTMLButtonElement>(sel);
     } catch (e) {
       btn = null;
     }
@@ -425,7 +425,7 @@ export const AssignGraderQueue = (function () {
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res: any) {
+      .then(function (res) {
         delete _attachBusy[key];
         if (res.result !== 'sent') _attachSay(res.said || AddWorkFiles.answer(res));
         if (pageState.activeCourse !== cid) return;

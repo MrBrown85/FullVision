@@ -574,7 +574,10 @@ export const CATEGORY_PALETTE = [
 ];
 export const _CATEGORY_TINT_NEUTRAL = { bg: 'var(--surface-2)', fg: 'var(--text-2)' };
 
-export function categoryTintByIndex(idx: number | null | undefined, fallbackName: string): { bg: string; fg: string } {
+export function categoryTintByIndex(
+  idx: number | null | undefined,
+  fallbackName: string | undefined,
+): { bg: string; fg: string } {
   if (typeof idx === 'number' && idx >= 0) {
     return CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
   }

@@ -81,7 +81,7 @@ export const RubricPrint = (function () {
      beside a name (_markState), which compare what the handout would print
      now with what was printed. */
   var _inReportScores = function <F>(fn: F): F {
-    return (ReportScores as any).scoped('handout', fn);
+    return (ReportScores as ReportScoped).scoped('handout', fn);
   };
   var renderPages = _inReportScores(renderPagesBare);
   var selectStudents = _inReportScores(selectStudentsBare);
@@ -1815,7 +1815,7 @@ export const RubricPrint = (function () {
     overlay.setAttribute('aria-labelledby', 'rp-title');
     // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    (_state as RubricPrintState).unbind = (PrintBox as any).bind(overlay, _handlers);
+    (_state as RubricPrintState).unbind = (PrintBox as PrintBoxBind).bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (!_state) return;
       if (e.target && (e.target as HTMLInputElement).id === 'rp-copies') {

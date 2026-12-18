@@ -15,6 +15,10 @@
    While a piece is dragged its old place stays as a dashed outline
    (ghost), and the piece itself is drawn lifted. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
+/** A handle a selected piece shows: [kind, day, words]. */
+type CalendarHandle = [string, number, string];
+/** One drawn stretch of a piece in a week (AssignCalendarLayout.parts). */
+type CalendarBit = ReturnType<typeof AssignCalendarLayout.parts>[number];
 export const AssignCalendarBars = (function () {
   'use strict';
 
@@ -42,7 +46,7 @@ export const AssignCalendarBars = (function () {
   /* The handles a selected piece shows in this week: [kind, day, words]. */
   function handles(piece: CalendarPiece, p: number, q: number, gridEnd: number) {
     var day = _D().short;
-    var out = [];
+    var out: CalendarHandle[] = [];
     var here = function (n: number | null) {
       return n != null && isFinite(n) && n >= p && n <= q;
     };
@@ -59,7 +63,7 @@ export const AssignCalendarBars = (function () {
   }
 
   // html-safe: the words are fixed words and dates; the id through esc
-  function _handleHtml(piece: CalendarPiece, h: any[], p: number, ws: number) {
+  function _handleHtml(piece: CalendarPiece, h: CalendarHandle, p: number, ws: number) {
     var esc = G.esc;
     // On the week's own edge a handle sits just inside it, where it can be grabbed.
     var edge = (h[0] === 'a' && h[1] === ws) || (h[0] !== 'a' && h[1] === ws + 6) ? ' is-edge' : '';
@@ -111,9 +115,9 @@ export const AssignCalendarBars = (function () {
      part that fades (long late work, assign-calendar-layout.js) carries its
      fade as a mask: opaque, then out to nothing. */
   // html-safe: numbers and fixed class names
-  function _parts(bits: any[], p: number) {
+  function _parts(bits: CalendarBit[], p: number) {
     return bits
-      .map(function (b: any) {
+      .map(function (b) {
         var span = 'grid-column:' + (b.p - p + 1) + ' / ' + (b.q - p + 2);
         // The day late work ends, after a fade: is-endday.
         var cls = 'acal-late is-fade' + (b.end === 'round' ? ' is-endday' : '');
@@ -122,10 +126,10 @@ export const AssignCalendarBars = (function () {
       })
       .join('');
   }
-  function _mask(b: { p: number; q: number; fade: number[][] }) {
+  function _mask(b: { p: number; q: number; fade?: number[][] }) {
     return (
       'linear-gradient(to right, ' +
-      b.fade
+      (b.fade as number[][])
         .map(function (st) {
           // Opacities and places are whole days and halves: exact as they are.
           return 'rgba(0,0,0,' + st[1] + ') ' + _along(st[0], b.p, b.q);
@@ -163,7 +167,7 @@ export const AssignCalendarBars = (function () {
   function _button(
     at: { piece: CalendarPiece; lane: number; p: number; q: number },
     ws: number,
-    bits: any[],
+    bits: CalendarBit[],
     shape: string,
     sel: boolean,
   ) {

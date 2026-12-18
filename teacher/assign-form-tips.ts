@@ -171,11 +171,11 @@ export const AssignFormTips = (function () {
     var ids = String(box.dataset.tags || '')
       .split(',')
       .filter(Boolean);
-    var boxes: any[] = ids
+    var boxes: HTMLInputElement[] = ids
       .map(function (id) {
-        return document.querySelector('.af-tag-cb[value="' + CSS.escape(id) + '"]');
+        return document.querySelector<HTMLInputElement>('.af-tag-cb[value="' + CSS.escape(id) + '"]');
       })
-      .filter(Boolean);
+      .filter(Boolean) as HTMLInputElement[];
     var allOn = boxes.every(function (cb) {
       return cb.checked;
     });
@@ -379,11 +379,11 @@ export const AssignFormTips = (function () {
       };
     }
     if (kind === 'core') {
-      var cc = getCoreCompetency(el.dataset.cc as string) as any;
+      var cc = getCoreCompetency(el.dataset.cc as string);
       if (!cc) return null;
       var bank = window.BANK_CORE_COMPETENCIES && window.BANK_CORE_COMPETENCIES[cc.id];
       var tagged = all.filter(function (a) {
-        return (a.coreCompetencyIds || []).indexOf(cc.id) >= 0;
+        return (a.coreCompetencyIds || []).indexOf(cc!.id) >= 0;
       });
       return {
         dark: true,

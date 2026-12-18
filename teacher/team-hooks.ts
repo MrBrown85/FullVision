@@ -14,13 +14,14 @@ import { TeamChangeDialog } from './team-change.ts';
 import { TeamTeacherModel } from './team-teacher-model.ts';
 import { esc } from '../shared/html.ts';
 
+type AskingPiece = Awaited<ReturnType<TeamRequestsApi['asking']>>[number];
 export const TeamHooks = (function () {
   'use strict';
 
   var PEOPLE =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6.5 6.5 0 0 1 3.5 6"></path></svg>';
   /** What was last asked of TeamRequests.asking, by class: the Inbox card draws from it.*/
-  var _asks: Record<string, any[]> = {};
+  var _asks: Record<string, AskingPiece[]> = {};
   var _warmed: Record<string, number> = {};
   var WARM_MS = 30000;
 
@@ -35,7 +36,7 @@ export const TeamHooks = (function () {
 
   /** Reads who is asking, at most every 30 s; `force` reads now. Then every drawn button is brought up to date.
    **/
-  function load(cid: string, force?: boolean): Promise<any> {
+  function load(cid: string, force?: boolean): Promise<AskingPiece[]> {
     if (!force && _warmed[cid] && Date.now() - _warmed[cid] < WARM_MS) return Promise.resolve(_asks[cid]);
     _warmed[cid] = Date.now();
     return Promise.resolve(TeamRequests.refresh(cid))
@@ -93,11 +94,11 @@ export const TeamHooks = (function () {
 
   /* ── The Inbox card ────────────────────────────────────────── */
 
-  function inboxCard(cid: string, piece: any) {
+  function inboxCard(cid: string, piece: AskingPiece) {
     var n = piece.groups.length;
     var first = piece.groups[0].members.slice(0, 3);
     var faces = first
-      .map(function (m: any, i: number) {
+      .map(function (m, i: number) {
         return '<span class="tt-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
@@ -203,7 +204,7 @@ export const TeamHooks = (function () {
     if (window.DashRowSize) DashRowSize.apply();
   }
 
-  function changed(cid: string, result?: any) {
+  function changed(cid: string, result?: unknown) {
     if (!on()) return;
     load(cid, true);
     var page = window.PageAssignments;

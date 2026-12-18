@@ -282,7 +282,7 @@ export const CritComment = (function () {
   }
   // A comment picked from the Bank is written as a Same As pick is: at once.
   function _critBankSet(text: string) {
-    var inp: any = document.getElementById('crit-comment-input');
+    var inp = document.getElementById('crit-comment-input') as HTMLTextAreaElement | null;
     if (!inp) return;
     inp.value = text;
     _critCommentInput(inp);
@@ -421,7 +421,11 @@ export const CritComment = (function () {
     Array.prototype.forEach.call(main.children, function (c) {
       if (!checklist && c.classList.contains('rsg-checklist')) checklist = c;
     });
-    var at: any[] = note ? [note, 'afterend'] : checklist ? [checklist, 'beforebegin'] : [main, 'beforeend'];
+    var at: [Element, InsertPosition] = note
+      ? [note, 'afterend']
+      : checklist
+        ? [checklist, 'beforebegin']
+        : [main, 'beforeend'];
     // html-safe: built by _critCommentEditorHtml
     at[0].insertAdjacentHTML(at[1], html);
     if (note) note.remove();

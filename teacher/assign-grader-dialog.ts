@@ -167,26 +167,26 @@ export const AssignGraderDialog = (function () {
       // A menu's button (Show, ⋯, the zoom) is only the menu's (GraderTop).
       if (GraderTop.onClick(e)) return;
       // Grade From Paper's Set Logan To menu (S6-F2): a grid row's fill options.
-      var fill = (e.target as any).closest('.grader-setto-menu [data-action="graderSetTo"]');
+      var fill = (e.target as HTMLElement).closest<HTMLElement>('.grader-setto-menu [data-action="graderSetTo"]');
       if (fill) return _graderWorkAction('work-setto', fill);
       // Side by Side: a page clicked shows full width, scrolled to (not while marking).
-      var tile = !MarkUp.isOpen() && (e.target as any).closest('.fit-all .grader-work-page');
+      var tile = !MarkUp.isOpen() && (e.target as HTMLElement).closest<HTMLElement>('.fit-all .grader-work-page');
       if (tile) return _graderWorkEnlarge(tile);
-      var btn = (e.target as any).closest('[data-grader]');
+      var btn = (e.target as HTMLElement).closest<HTMLElement>('[data-grader]');
       if (!btn) return;
-      var what = btn.dataset.grader;
+      var what = btn.dataset.grader as string;
       if (what === 'close') closeGrader();
       else if (what === 'next' || what === 'prev') stepFocusStudent(what === 'next' ? 1 : -1);
       else if (what === 'return') _graderReturn();
       else if (what === 'return-next') _graderReturnNext();
-      else if (what === 'show') _graderSetShow(btn.dataset.show);
+      else if (what === 'show') _graderSetShow(btn.dataset.show as string);
       else if (what === 'returnAll') _graderReturnAll(btn);
       else if (what === 'caught-return') _graderCaughtReturn(btn);
       else if (what === 'caught-close') closeGrader();
       else if (what.indexOf('work-') === 0) _graderWorkAction(what, btn);
       else if (what.indexOf('reflect-') === 0) _graderReflectAction(what, btn);
       else if (what.indexOf('revision-') === 0) _graderRevisionAction(what, btn);
-      else _graderGroupAction(what, btn.dataset.sid);
+      else _graderGroupAction(what, btn.dataset.sid as string);
     });
     // Add Work's Choose Files (S6-F2).
     overlay.addEventListener('change', function (e) {
@@ -211,7 +211,9 @@ export const AssignGraderDialog = (function () {
         _reportNotePreview(e.target as AssignDataInput);
       // An answer being written is kept while the dialog redraws (S10-F3).
       if ((e.target as HTMLElement).classList.contains('grader-reflect-input') && pageState._grader)
-        pageState._grader.reflectDrafts[(e.target as any).dataset.id] = (e.target as HTMLInputElement).value;
+        pageState._grader.reflectDrafts[(e.target as HTMLElement).dataset.id as string] = (
+          e.target as HTMLInputElement
+        ).value;
     });
     overlay.addEventListener('change', function (e) {
       if ((e.target as HTMLElement).classList.contains('grader-report-note-input'))

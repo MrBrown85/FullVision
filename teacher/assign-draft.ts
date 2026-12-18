@@ -46,7 +46,7 @@ export const AssignDraft = (function () {
   function hasWork(cid: string, aid: string) {
     var scores = (typeof G.getScores === 'function' && G.getScores(cid)) || {};
     var scored = Object.keys(scores).some(function (sid) {
-      return (scores[sid] || []).some(function (s: any) {
+      return (scores[sid] || []).some(function (s: FvScoreEntry) {
         return s && s.assessmentId === aid;
       });
     });
@@ -90,7 +90,7 @@ export const AssignDraft = (function () {
   function unassign(cid: string, aid: string) {
     if (hasWork(cid, aid)) return false;
     var list = G.getAssessments(cid) || [];
-    var a = list.find(function (x: any) {
+    var a = list.find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     if (!a || isDraft(a)) return false;
@@ -107,13 +107,13 @@ export const AssignDraft = (function () {
 
   /* The form's footer buttons, after its notes. */
   // html-safe: fixed labels; the id is ours
-  function footerHtml(isEdit: boolean, assess: any) {
+  function footerHtml(isEdit: boolean, assess: FvAssessment | null) {
     var cancel = '<button class="btn btn-ghost" data-action="cancelAssessForm">Cancel</button>';
     if (isEdit) {
-      var aid = 'data-aid="' + G.esc(assess.id) + '"';
+      var aid = 'data-aid="' + G.esc(assess!.id) + '"';
       return (
         cancel +
-        (isDraft(assess)
+        (isDraft(assess!)
           ? '<button class="btn btn-ghost" data-action="saveEditAssess" ' +
             aid +
             '>Save Changes</button>' +
@@ -206,7 +206,7 @@ export const AssignDraft = (function () {
     if (G.PageAssignments) G.PageAssignments.render();
   }
 
-  function listen(add: (type: string, fn: (e: Event) => void, opts?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick, true);
   }
 

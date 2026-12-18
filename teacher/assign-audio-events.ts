@@ -12,9 +12,9 @@
     ['Home End', 'Start or End'],
   ];
 
-  function idsOf(el: any): { cid: string; aid: string; sid: string } {
-    var d = (el.closest('[data-aa-row]') || el).dataset;
-    return { cid: d.cid, aid: d.aid, sid: d.sid };
+  function idsOf(el: HTMLElement): { cid: string; aid: string; sid: string } {
+    var d = (el.closest<HTMLElement>('[data-aa-row]') || el).dataset;
+    return { cid: d.cid as string, aid: d.aid as string, sid: d.sid as string };
   }
 
   /**
@@ -26,8 +26,8 @@
   }
 
   /** The keys, in a small card under the "?".*/
-  function toggleKeys(btn: any) {
-    var row = btn.closest('[data-aa-row]');
+  function toggleKeys(btn: HTMLElement) {
+    var row = btn.closest<HTMLElement>('[data-aa-row]')!;
     var old = row.querySelector('.aa-keys');
     btn.setAttribute('aria-expanded', String(!old));
     if (old) return old.remove();
@@ -42,7 +42,7 @@
     row.appendChild(card);
   }
 
-  var ACTIONS: Record<string, (el: any) => void> = {
+  var ACTIONS: Record<string, (el: HTMLElement) => void> = {
     aaPlay: function (el) {
       var i = idsOf(el);
       W.AssignAudioPlay.toggle(i.cid, i.aid, i.sid);
@@ -62,7 +62,7 @@
     },
     aaKeys: toggleKeys,
     aaListenAll: function (el) {
-      W.AssignAudioPlay.listenAll(el.dataset.cid, el.dataset.aid);
+      W.AssignAudioPlay.listenAll(el.dataset.cid as string, el.dataset.aid as string);
     },
     aaBarPlay: function () {
       W.AssignAudioPlay.toggleAll();
@@ -76,8 +76,8 @@
   };
 
   function onClick(e: MouseEvent) {
-    var t = e.target as any;
-    var wave = t && t.closest && t.closest('.aa-wave');
+    var t = e.target as HTMLElement;
+    var wave = t && t.closest && t.closest<HTMLElement>('.aa-wave');
     if (wave) {
       var r = wave.getBoundingClientRect();
       var i = idsOf(wave);
@@ -85,9 +85,9 @@
       if (r.width > 0) W.AssignAudioPlay.seekTo(i.cid, i.aid, i.sid, ((e.clientX - r.left) / r.width) * total);
       return;
     }
-    var el = t && t.closest && t.closest('[data-action^="aa"]');
-    if (!el || !ACTIONS[el.dataset.action]) return;
-    ACTIONS[el.dataset.action](el);
+    var el = t && t.closest && t.closest<HTMLElement>('[data-action^="aa"]');
+    if (!el || !ACTIONS[el.dataset.action as string]) return;
+    ACTIONS[el.dataset.action as string](el);
   }
 
   /** The waveform is a slider: arrows move 5 seconds, Home and End go to the ends, Space plays.*/

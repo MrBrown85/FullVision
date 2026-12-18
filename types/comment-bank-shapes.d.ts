@@ -595,3 +595,6 @@ interface CbBankRow {
   first?: boolean;
   meta?: string;
 }
+
+/** CommentBank.facts as the grader calls it: the scoped wrapper hides its arguments, and the term is left to the class's current one. */
+type CommentBankFacts = typeof CommentBank & { facts(cid: string, student: FvStudent, termId?: string): CbFacts };

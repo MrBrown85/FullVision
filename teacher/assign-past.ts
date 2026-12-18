@@ -302,11 +302,11 @@ export const AssignPast = (function () {
   /**
    * @param held an AssignHeldRubric
    **/
-  function _holdFormRubric(held: any): void {
+  function _holdFormRubric(held: FvRubric): void {
     // A chosen rubric closes whichever start was open.
     pageState._startOpen = null;
     pageState._blank = null;
-    pageState._pendingFormRubric = held;
+    pageState._pendingFormRubric = held as AssignHeldRubric & import('../types/strict/L2-21.js').L221HeldRubric;
     var dd = document.getElementById('af-rubric') as HTMLSelectElement | null;
     if (dd) {
       var opt = dd.querySelector('option[value="' + held.id + '"]') as HTMLOptionElement | null;
@@ -315,7 +315,7 @@ export const AssignPast = (function () {
         opt.value = held.id;
         dd.appendChild(opt);
       }
-      opt.textContent = held.name + ' (' + held.criteria.length + ' criteria)';
+      opt.textContent = held.name + ' (' + (held.criteria as FvCriterion[]).length + ' criteria)';
       dd.value = held.id;
     }
     onRubricSelect(held.id);
@@ -543,7 +543,7 @@ export const AssignPast = (function () {
       // One dialog at a time: the edit offer first, then any new copies.
       Promise.resolve(before.copyGroup ? AssessmentCopy.offerLinkedEdit(srcCid, before, after) : null)
         .then(function () {
-          if (copyTargets.length) return AssessmentCopy.copyToClasses(srcCid, after, copyTargets as any);
+          if (copyTargets.length) return AssessmentCopy.copyToClasses(srcCid, after, copyTargets as AcTarget[]);
         })
         .then(render);
     }

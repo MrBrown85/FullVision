@@ -4,14 +4,22 @@
    Ask for the File, which opens today's Return for Revision with that request filled in. Comments are the same
    RecComments, saved through the same RecordingData.saveComments. */
 import { esc } from '../shared/html.ts';
+import type { CommentSaver } from './grader-audio-model.ts';
 
+/** The link card open in the grader: its comments, and where they are drawn. */
+interface LinkState extends CommentSaver {
+  key: string;
+  crits: FvCriterion[];
+  total: number;
+  root: HTMLElement;
+}
 export const GraderAudioLink = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
   var H = window.GraderAudioHtml;
   var RM = window.RecordingModel;
-  var L: any = null;
+  var L: LinkState | null = null;
   var ASK = 'Please send your recording as an audio file, not a link, so I can play it and comment at the moment.';
 
   function graHostOf(url: string) {
@@ -32,8 +40,8 @@ export const GraderAudioLink = (function () {
   /**
    * The link's card.
    **/
-  function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent, rec: any) {
-    var url = String(rec.link.url || '');
+  function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent, rec: Recording) {
+    var url = String(rec.link!.url || '');
     var safe = /^https?:\/\//i.test(url);
     var crits = G.critsOf(cid, a);
     return (
@@ -44,7 +52,7 @@ export const GraderAudioLink = (function () {
       '</span><div class="gra-link-name"><span class="gra-link-title">' +
       esc(graHostOf(url)) +
       '</span><span class="gra-link-sub">' +
-      esc((rec.link.at ? graSentText(rec.link.at) + ' · ' : '') + url) +
+      esc((rec.link!.at ? graSentText(rec.link!.at) + ' · ' : '') + url) +
       '</span></div>' +
       (safe
         ? '<a class="gra-open" href="' +
@@ -88,14 +96,23 @@ export const GraderAudioLink = (function () {
     var key = root.dataset.key || '';
     if (!L || L.key !== key) {
       flush();
-      L = { key: key, cid: cid, aid: a.id, sid: st.id, crits: G.critsOf(cid, a), total: 0, saveTimer: 0, dirty: false };
+      L = {
+        key: key,
+        cid: cid,
+        aid: a.id,
+        sid: st.id,
+        crits: G.critsOf(cid, a),
+        total: 0,
+        saveTimer: 0,
+        dirty: false,
+      } as LinkState;
       L.comments = window.RecordingData.comments(cid, a.id, st.id) || [];
     }
     L.root = root;
     paintList();
     var work = pane.closest('.grader-work');
-    if (work && !(work as any)._graLink) {
-      (work as any)._graLink = true;
+    if (work && !(work as Element & { _graLink?: boolean })._graLink) {
+      (work as Element & { _graLink?: boolean })._graLink = true;
       work.addEventListener('click', onClick);
       work.addEventListener('input', onInput);
     }
@@ -107,18 +124,18 @@ export const GraderAudioLink = (function () {
   }
 
   function paintList() {
-    var box = L.root.querySelector('[data-gra-list]');
-    var ids = L.comments.map((c: RecComment) => c.id).join('|');
+    var box = L!.root.querySelector<HTMLElement>('[data-gra-list]')!;
+    var ids = L!.comments.map((c: RecComment) => c.id).join('|');
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
     // html-safe: GraderAudioHtml.graCommentHtml escapes every word
-    box.innerHTML = L.comments
+    box.innerHTML = L!.comments
       .map((c: RecComment) => {
-        var crit = L.crits.find((x: FvCriterion) => x.id === c.crit);
+        var crit = L!.crits.find((x: FvCriterion) => x.id === c.crit);
         return H.graCommentHtml({
           id: c.id,
           time: RM.fmt(c.at),
-          crit: crit ? crit.name : '',
+          crit: crit ? (crit.name as string) : '',
           text: c.text || '',
           mark: false,
         });
@@ -140,23 +157,23 @@ export const GraderAudioLink = (function () {
   }
 
   function add() {
-    var at = M.parseClock(L.root.querySelector('[data-gra-at]').value);
-    var bad = L.root.querySelector('[data-gra-bad]');
+    var at = M.parseClock(L!.root.querySelector<HTMLInputElement>('[data-gra-at]')!.value);
+    var bad = L!.root.querySelector<HTMLElement>('[data-gra-bad]')!;
     bad.hidden = at != null;
     if (at == null) return;
-    var text = L.root.querySelector('[data-gra-add-text]');
-    var sel = L.root.querySelector('[data-gra-crit]');
-    L.comments = M.add(L.comments, { at: at, crit: sel && sel.value ? sel.value : null, text: text.value });
+    var text = L!.root.querySelector<HTMLTextAreaElement>('[data-gra-add-text]')!;
+    var sel = L!.root.querySelector<HTMLSelectElement>('[data-gra-crit]');
+    L!.comments = M.add(L!.comments, { at: at, crit: sel && sel.value ? sel.value : null, text: text.value });
     text.value = '';
-    window.GraderAudioComments.schedule(L);
+    window.GraderAudioComments.schedule(L!);
     paintList();
   }
 
   function onInput(e: Event) {
     var t = e.target as HTMLInputElement;
-    if (!L || !L.root.isConnected || !t.dataset || !t.dataset.graText) return;
-    L.comments = M.edit(L.comments, t.dataset.graText, { text: t.value });
-    window.GraderAudioComments.schedule(L);
+    if (!L || !L!.root.isConnected || !t.dataset || !t.dataset.graText) return;
+    L!.comments = M.edit(L!.comments, t.dataset.graText, { text: t.value });
+    window.GraderAudioComments.schedule(L!);
   }
 
   /** Ask for the File: today's Return for Revision opens with the request already written. */

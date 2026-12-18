@@ -420,12 +420,12 @@ export const CritBank = (function () {
   // hostFns: set(text) writes and saves, save(), focus().
   function _make(
     ctx: import('../types/strict/L1-15').BankCtx,
-    input: Element,
-    box: Element,
-    host: Element,
+    input: HTMLInputElement | HTMLTextAreaElement,
+    box: HTMLElement,
+    host: HTMLElement,
     hostFns: import('../types/strict/L1-15').BankHostFns,
   ) {
-    var inst: any = {
+    var inst = {
       ctx: ctx,
       input: input,
       box: box,
@@ -440,7 +440,7 @@ export const CritBank = (function () {
       open: false,
       kept: false,
       hi: -1,
-    };
+    } as import('../types/strict/L1-15').BankInst;
     _render(inst);
     return inst;
   }
@@ -558,8 +558,8 @@ export const CritBank = (function () {
     hostFns: import('../types/strict/L1-15').BankHostFns,
   ) {
     if (!enabled() || !edit) return;
-    var input = edit.querySelector('.rsg-crit-input');
-    var box = edit.querySelector('.rsg-crit-bank-box');
+    var input = edit.querySelector<HTMLInputElement | HTMLTextAreaElement>('.rsg-crit-input');
+    var box = edit.querySelector<HTMLElement>('.rsg-crit-bank-box');
     if (!input || !box) return;
     var wired = edit._bankWired;
     _crit = _make(ctx, input, box, edit, hostFns);

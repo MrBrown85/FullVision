@@ -5,7 +5,7 @@
    colour), marks where each part begins, and says where the playhead stands. */
 export const AssignAudioWave = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   /** The wave's markup, drawn on a loose element so only AudioWave's public calls shape it.
       @param rec a Recording*/
@@ -15,18 +15,18 @@ export const AssignAudioWave = (function () {
     var box = document.createElement('div');
     // html-safe: AudioWave.html draws numbers only
     box.innerHTML = W.AudioWave.html(
-      bars.map(function (b: any) {
+      bars.map(function (b) {
         return b.h;
       }),
       { height: o.height },
     );
-    box.querySelectorAll('.aw-bar').forEach(function (el: any, i: number) {
+    box.querySelectorAll<HTMLElement>('.aw-bar').forEach(function (el: HTMLElement, i: number) {
       var c = W.RecordingModel.colour(rec.members, bars[i] && bars[i].who, null).solid;
       el.style.setProperty('--aw-played-c', c);
       el.style.setProperty('--aw-ahead-c', M.tint(c));
     });
-    var paint = { played: o.played || 0 };
-    if (o.marks) (paint as any).boundaries = M.boundaries(rec);
+    var paint: { played: number; boundaries?: number[] } = { played: o.played || 0 };
+    if (o.marks) paint.boundaries = M.boundaries(rec);
     W.AudioWave.paint(box, paint);
     return box.innerHTML;
   }

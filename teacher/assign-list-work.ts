@@ -24,7 +24,7 @@
 export const AssignListWork = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var SEND = [
     { value: 'nothing', label: 'Nothing' },
     { value: 'photos', label: 'Photos' },
@@ -50,10 +50,10 @@ export const AssignListWork = (function () {
   /* What students send for each of `ids`, as the form's Student Work card
      saves it (Who Sends is Each Student for individual work). */
   function setSend(cid: string, ids: string[], value: string) {
-    var before: Record<string, any> = {};
+    var before: Record<string, string> = {};
     var list = G.getAssessments(cid);
     ids.forEach(function (id) {
-      var a = list.find(function (x: any) {
+      var a = list.find(function (x: FvAssessment) {
         return x && x.id === id;
       });
       if (!a) return;
@@ -164,7 +164,7 @@ export const AssignListWork = (function () {
   }
 
   /* The Closed chip: while a piece is closed, or it is on. */
-  function closedChip(cid: string, on: boolean, all: any[]) {
+  function closedChip(cid: string, on: boolean, all: FvAssessment[]) {
     if (
       !offered(cid) ||
       !(
@@ -188,7 +188,7 @@ export const AssignListWork = (function () {
   /**
    *@param rows the rows shown while the filter is on, else none
    */
-  function reopenHtml(cid: string, rows: any[]) {
+  function reopenHtml(cid: string, rows: FvAssessment[]) {
     _closed = rows
       .filter(function (a) {
         return G.LateWork.closedNow(cid, a);
@@ -303,7 +303,7 @@ export const AssignListWork = (function () {
     var id = _rowId(el);
     var a = _cid ? _piece(_cid, id) : null;
     var due = a ? String(a.dueDate || a.due_date || '').slice(0, 10) : '';
-    var s = a ? G.LateWork.setting(_cid, id) : null;
+    var s = a ? G.LateWork.setting(_cid!, id) : null;
     if (a && s && G.LateWork.validUntil(el.value, due) && !(s.after_due === 'until' && s.accept_until === el.value))
       return _save(_cid as string, id, 'until', el.value, focus);
     _doneEditing(el, focus === id + ':late');
@@ -344,7 +344,7 @@ export const AssignListWork = (function () {
     }, 0);
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, options?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick);
     add('keydown', _onKeydown);
     add('focusout', _onFocusOut);

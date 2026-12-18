@@ -30,7 +30,7 @@ import { esc } from '../shared/html.ts';
 export const GradebookStudentMenu = (function () {
   'use strict';
 
-  var G = window as any; // the app's globals that have no types yet
+  var G = window; // the app's globals that have no types yet
 
   var MONTHS = [
     'January',
@@ -50,7 +50,7 @@ export const GradebookStudentMenu = (function () {
     '<svg class="gb-ctx-chevron" aria-hidden="true" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>';
   var RULE = '<div class="gb-ctx-divider"></div>';
 
-  var _toast: any = null; // the use the Undo toast on screen is for
+  var _toast: import('../types/strict/L1-15').GsmMarked | null = null; // the use the Undo toast on screen is for
 
   /* The last use on one student's row, kept on this device for Undo Last
      Marking: [{ aid, was, now }]. */
@@ -373,15 +373,15 @@ export const GradebookStudentMenu = (function () {
     /* One list open at a time, beside its line: to the left when the window
        has no room on the right, and never past the window's foot. */
     function openSub(key: string | null) {
-      menu.querySelectorAll('.gb-ctx-sub').forEach(function (sub: any) {
+      menu.querySelectorAll<HTMLElement>('.gb-ctx-sub').forEach(function (sub: HTMLElement) {
         sub.hidden = sub.dataset.sub !== key;
       });
-      menu.querySelectorAll('.gb-ctx-parent').forEach(function (p: any) {
+      menu.querySelectorAll<HTMLElement>('.gb-ctx-parent').forEach(function (p: HTMLElement) {
         var on = p.dataset.ctx === 'sub:' + key;
         p.classList.toggle('is-open', on);
         p.setAttribute('aria-expanded', on ? 'true' : 'false');
       });
-      var sub = (key && menu.querySelector('.gb-ctx-sub[data-sub="' + key + '"]')) as any;
+      var sub = (key && menu.querySelector<HTMLElement>('.gb-ctx-sub[data-sub="' + key + '"]')) as HTMLElement | null;
       if (!sub) return null;
       var from = (menu.querySelector('[data-ctx="sub:' + key + '"]') as Element).getBoundingClientRect();
       var box = menu.getBoundingClientRect();
@@ -405,7 +405,7 @@ export const GradebookStudentMenu = (function () {
 
     // The pointer on a line of the menu opens its list, or closes the open one.
     menu.addEventListener('mouseover', function (ev) {
-      var item = (ev.target as any).closest('.gb-ctx-item');
+      var item = (ev.target as HTMLElement).closest<HTMLElement>('.gb-ctx-item');
       if (item && item.parentNode === menu) openSub(subOf(item));
     });
 
@@ -414,8 +414,8 @@ export const GradebookStudentMenu = (function () {
     menu.addEventListener(
       'keydown',
       function (ev) {
-        var on = document.activeElement as any;
-        var box = on && on.classList.contains('gb-ctx-item') ? on.parentNode : menu;
+        var on = document.activeElement as HTMLElement;
+        var box = (on && on.classList.contains('gb-ctx-item') ? on.parentNode : menu) as HTMLElement;
         var items = choices(box);
         var i = items.indexOf(on);
         var key = ev.key;
@@ -434,7 +434,7 @@ export const GradebookStudentMenu = (function () {
           if (box === menu) openSub(null);
           items[next].focus();
         } else if ((key === 'ArrowRight' || key === 'Enter' || key === ' ') && subOf(on)) {
-          var first = choices(openSub(subOf(on)))[0];
+          var first = choices(openSub(subOf(on))!)[0];
           if (first) first.focus();
         } else if ((key === 'ArrowLeft' || key === 'Escape') && box !== menu) {
           var line = menu.querySelector('[data-ctx="sub:' + box.dataset.sub + '"]') as HTMLElement;
@@ -450,13 +450,13 @@ export const GradebookStudentMenu = (function () {
     );
 
     menu.addEventListener('click', function (ev) {
-      var item = (ev.target as any).closest('[data-ctx]');
+      var item = (ev.target as HTMLElement).closest<HTMLElement>('[data-ctx]');
       if (!item || item.classList.contains('is-disabled')) return;
-      var ctx = item.dataset.ctx;
+      var ctx = item.dataset.ctx as string;
       // A tap on a line with a list opens it, and a second tap closes it.
       if (subOf(item)) return void openSub(item.classList.contains('is-open') ? null : subOf(item));
       h.dismiss(true);
-      if (ctx === 'openStudent') G.Router.navigate(name.dataset.href);
+      if (ctx === 'openStudent') G.Router.navigate(name.dataset.href as string);
       else if (ctx === 'showOnly') h.showOnly(only ? null : sid);
       else if (ctx === 'observe')
         G.ObsCapture.openDialog({

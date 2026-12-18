@@ -38,7 +38,7 @@ export const GradeReport = (function () {
      ReportScores.withReportScores every time it is called, so its rows,
      its summary and its Feedback Pages read no grade outside it. */
   var _inReportScores = function <F>(fn: F): F {
-    return (ReportScores as any).scoped('progress', fn);
+    return (ReportScores as ReportScoped).scoped('progress', fn);
   };
   var rows = _inReportScores(rowsBare);
   var categorySummary = _inReportScores(categorySummaryBare);
@@ -1244,7 +1244,7 @@ export const GradeReport = (function () {
      Assignment Comments off drops the written feedback. */
   function feedbackItemsBare(cid: string, student: FvStudent, o: GradeReportListOpts): PrintFeedbackItem[] {
     if (typeof ReportFeedback === 'undefined' || !ReportFeedback.forStudent) return [];
-    return ((ReportFeedback as any).forStudent(cid, student, { order: o.order }) as PrintFeedbackItem[])
+    return ((ReportFeedback as ReportFeedbackCalls).forStudent(cid, student, { order: o.order }) as PrintFeedbackItem[])
       .map(function (it) {
         var x = Object.assign({}, it);
         if (!o.comments) x.feedback = [];
@@ -1296,8 +1296,11 @@ export const GradeReport = (function () {
     var rows = p ? x.rows.slice(p.from, p.to) : x.rows;
     var opts = { continued: !!(p && (p.part as number) > 0) };
     return x.kind === 'observations'
-      ? (ReportFeedback as any).observationsCardHtml(rows, opts)
-      : (ReportFeedback as any).termCommentCardHtml(rows.join('\n'), opts);
+      ? (ReportFeedback as ReportFeedbackCalls).observationsCardHtml(
+          rows as { date?: string; text?: string; tags?: string[] }[],
+          opts,
+        )
+      : (ReportFeedback as ReportFeedbackCalls).termCommentCardHtml(rows.join('\n'), opts);
   }
 
   /* One piece of a split rubric as its own card. */
@@ -1430,8 +1433,8 @@ export const GradeReport = (function () {
       '<div class="fb-col" style="width:' +
       FB_COL_W +
       'px">' +
-      _withTextSize((ReportFeedback as any).cardHtml(item, { number: number }), size) +
-      _withTextSize((ReportFeedback as any).cardHtml(cont, { number: number }), size) +
+      _withTextSize((ReportFeedback as ReportFeedbackCalls).cardHtml(item, { number: number }), size) +
+      _withTextSize((ReportFeedback as ReportFeedbackCalls).cardHtml(cont, { number: number }), size) +
       '</div>';
     var k = _scale(stage);
     var cards = (stage.firstChild as HTMLElement).children;
@@ -1528,7 +1531,7 @@ export const GradeReport = (function () {
     var cardOf = function (i: number, piece?: GradeReportPiece): string {
       if (i >= items.length) return _extraHtml(extras[i - items.length], piece);
       var it = items[i];
-      var html = (ReportFeedback as any).cardHtml(piece ? _pieceItem(it, piece) : it, {
+      var html = (ReportFeedback as ReportFeedbackCalls).cardHtml(piece ? _pieceItem(it, piece) : it, {
         number: numberOf(it),
       });
       return _withTextSize(html, sizes[i]);

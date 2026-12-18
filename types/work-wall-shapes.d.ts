@@ -29,7 +29,7 @@ interface WorkWallRow {
   order: number;
   sub: FvWorkSubmission | null | undefined;
   pages: FvWorkFile[];
-  state: string;
+  state: string | null;
   mark: WorkWallMark;
   unit: string | null;
 }

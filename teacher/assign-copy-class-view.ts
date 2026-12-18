@@ -245,7 +245,11 @@ export const AssignCopyClassView = (function () {
       '<button type="button" class="btn btn-ghost" data-action="editMyWording">Edit My Wording</button>' +
       '<button type="button" class="btn btn-primary" data-action="useCompetencyRubric">Use This Rubric</button></div>' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      RubricBank.gridHtml(cid, { criteria: criteria } as any, AssignFormEach.gridOpts(pageState, 'tags')) +
+      RubricBank.gridHtml(
+        cid,
+        { criteria: criteria } as Partial<FvRubric> as FvRubric,
+        AssignFormEach.gridOpts(pageState, 'tags'),
+      ) +
       '<div class="af-tag-rubric-note">Your wording is used wherever these competencies appear, in every class. Use This Rubric makes it a rubric you can rename, reword just for this work, and reuse.</div>' +
       '</div>';
     if (!ready) {
@@ -312,8 +316,8 @@ export const AssignCopyClassView = (function () {
       if (e.target === overlay || (b && b.dataset.wording === 'cancel')) return close();
       if (!b || b.dataset.wording !== 'save') return;
       var entries: { key: string; level: number; text: string }[] = [];
-      (overlay.querySelectorAll('textarea[data-tag]') as NodeListOf<any>).forEach(function (ta) {
-        var tag = getTagById(cid, ta.dataset.tag);
+      overlay.querySelectorAll<HTMLTextAreaElement>('textarea[data-tag]').forEach(function (ta) {
+        var tag = getTagById(cid, ta.dataset.tag as string);
         if (tag) entries.push({ key: RubricDraft.competencyKey(tag), level: Number(ta.dataset.level), text: ta.value });
       });
       saveCompetencyDescriptors(entries);

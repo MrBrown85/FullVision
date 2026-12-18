@@ -23,7 +23,7 @@
    server. */
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
-import type { CalendarView } from './assign-calendar-layout.ts';
+import type { CalendarPiece, CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendar = (function () {
   'use strict';
 
@@ -37,7 +37,7 @@ export const AssignCalendar = (function () {
   ['calendar', 'prev', 'next', 'down', 'up', 'undo', 'edit'].forEach(function (k) {
     Object.defineProperty(ICONS, k, {
       get: function () {
-        return (LINE_ICONS as any)[k] || '';
+        return (LINE_ICONS as Record<string, string>)[k] || '';
       },
     });
   });
@@ -47,7 +47,7 @@ export const AssignCalendar = (function () {
   var _month = '';
   var _openWeeks: Record<number, boolean> = {};
   var _view: CalendarView | null = null;
-  var _shown: any[] = [];
+  var _shown: CalendarPiece[] = [];
 
   function _write(key: string, value: string | null) {
     try {
@@ -193,7 +193,7 @@ export const AssignCalendar = (function () {
           takes: late.takes,
         };
       })
-      .filter(function (p) {
+      .filter(function (p): p is CalendarPiece {
         return p.a != null;
       });
   }
@@ -258,7 +258,7 @@ export const AssignCalendar = (function () {
 
   /* The foot (assign-calendar-draw.js): the modules some assessment is
      in, each hidden or not, and whether a shown piece is in no module. */
-  function _footHtml(cid: string, shown: any[]) {
+  function _footHtml(cid: string, shown: CalendarPiece[]) {
     var used: Record<string, boolean> = {};
     (G.getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (a && a.moduleId) used[a.moduleId] = true;
@@ -306,7 +306,7 @@ export const AssignCalendar = (function () {
       '<div class="acal-page" data-hides-student-list>' +
       formHtml +
       _barHtml(G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS)) +
-      G.AssignCalendarDraw.gridHtml(shown, _view) +
+      G.AssignCalendarDraw.gridHtml(shown, _view!) +
       _footHtml(cid, shown) +
       '<span class="acal-pill" aria-hidden="true" hidden></span></div>'
     );
@@ -330,7 +330,7 @@ export const AssignCalendar = (function () {
 
   /* Opening the page again starts at the month holding today, with nothing
      selected (assign-calendar-events.js adds the listeners). */
-  function listen(add: (type: string, handler: (e: MouseEvent) => void, capture?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     _cid = null;
     G.AssignCalendarEdit.reset();
     G.AssignCalendarEvents.listen(add);

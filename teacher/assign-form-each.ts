@@ -51,7 +51,7 @@ export const AssignFormEach = (function () {
   /* The open form's ticks: { key, base (the saved piece's rows graded for each student), changes (row id → on, what
      the teacher changed), drawn (the rows last drawn, by kind), note (row id → a sentence under its tick), from (a
      copy's criterion id → its original's, from Edit a Copy) }. A new form, or another piece's, starts again. */
-  function state(ps: any) {
+  function state(ps: AssignPageState) {
     _ps = ps;
     var key = ps._editingAssessId || '';
     var was = ps._formEach;
@@ -110,7 +110,7 @@ export const AssignFormEach = (function () {
   }
 
   // html-safe: the row's name and id through esc; the icon and box are ours
-  function tickHtml(s: AssignEachState, id: string, name: string) {
+  function tickHtml(s: AssignEachState, id: string, name?: string) {
     var on = isOn(s, id);
     return (
       '<button type="button" class="af-sw-kind af-each' +
@@ -139,12 +139,12 @@ export const AssignFormEach = (function () {
 
   /* RubricBank.gridHtml's options for a grid of this piece's rows: 'rubric' (the chosen rubric) or 'tags' (the
      Competency Rubric). Each row gets its tick under its name. */
-  function gridOpts(ps: any, kind: 'rubric' | 'tags') {
+  function gridOpts(ps: AssignPageState, kind: 'rubric' | 'tags') {
     var s = state(ps);
     var drawn: string[] = (s.drawn[kind] = []);
     if (!shown(ps)) return {};
     return {
-      rowExtra: function (c: any) {
+      rowExtra: function (c: FvCriterion) {
         drawn.push(c.id);
         if (kind === 'rubric') s.dflt[c.id] = !!c.gradeIndividually;
         return tickHtml(s, c.id, c.name);
@@ -153,7 +153,7 @@ export const AssignFormEach = (function () {
   }
   /* The tick in the rubric editor on the form, row `i` of the draft; in the Rubric Bank's editor window, the
      rubric's own default (defaultTick). */
-  function blankTick(ps: AssignPageState, c: any, i: number) {
+  function blankTick(ps: AssignPageState, c: FvCriterion, i: number) {
     if (ps._blank && ps._blank.host === 'modal') return defaultTick(ps, c, i);
     var s = state(ps);
     if (i === 0) s.drawn.rubric = [];
@@ -200,17 +200,17 @@ export const AssignFormEach = (function () {
 
   /* A rubric built on this form (Blank or the Competency Rubric, not a copy), saved with the piece: on Pair or Group
      work the form's ticks become its own defaults (Colin, Dec 2: "Yes, for a new rubric"). */
-  function keepAsDefaults(ps: any, rubric: FvRubric) {
+  function keepAsDefaults(ps: AssignPageState, rubric: FvRubric) {
     var s = ps._formEach;
     if (!s || !shown(ps)) return;
     (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      if (c && isOn(s, c.id)) c.gradeIndividually = true;
+      if (c && isOn(s!, c.id)) c.gradeIndividually = true;
       else if (c) delete c.gradeIndividually;
     });
   }
 
   /* What the form holds, for telling whether it changed (Cancel asks first). */
-  function snapshot(ps: any) {
+  function snapshot(ps: AssignPageState) {
     var s = ps._formEach;
     return s ? JSON.stringify(Object.keys(s.changes).sort()) : '[]';
   }
@@ -247,14 +247,14 @@ export const AssignFormEach = (function () {
   }
   /* Before Save writes anything: a row change the data layer would refuse (the piece's rubric is not loaded) stops
      the save at its tick, with a sentence under it, as Title and Max Points stop it at their box. */
-  function ok(ps: any) {
+  function ok(ps: AssignPageState) {
     var s = ps._formEach;
     var a = s && s.key ? piece(ps.activeCourse, s.key) : null;
     if (!a || !shown(ps) || !notLoaded(ps.activeCourse, a)) return true;
-    var held = pending(s, a);
+    var held = pending(s!, a);
     held.forEach(function (id: string) {
-      s.note[id] = NOT_LOADED;
-      paint(s, id);
+      s!.note[id] = NOT_LOADED;
+      paint(s!, id);
     });
     var first = [].find.call(document.querySelectorAll('.af-each[data-each-row]'), function (b: HTMLElement) {
       return b.dataset.eachRow === held[0];
@@ -308,7 +308,7 @@ export const AssignFormEach = (function () {
 
   /* A form opens (a new one, or Edit) or the page starts: the ticks start from the piece as saved, and no question
      answered on another form carries over. */
-  function reset(ps: any) {
+  function reset(ps: AssignPageState) {
     ps._formEach = null;
     var G = window;
     if (G.AssignFormEachSave) G.AssignFormEachSave.reset();

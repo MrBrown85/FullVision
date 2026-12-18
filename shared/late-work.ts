@@ -150,7 +150,7 @@ export const LateWork = (function () {
      piece keeps its own Until day, and one with none is left as it is.
      'term' is set only where a term holds the due date; the rest are left.
      Returns what each changed piece held, for restore(). */
-  function set(cid: string, ids: string[], value: string, until: string) {
+  function set(cid: string, ids: string[], value: string, until?: string) {
     var before: Record<string, { after_due: string; accept_until: string | null }> = {};
     ids.forEach(function (id) {
       if (!_piece(cid, id)) return;

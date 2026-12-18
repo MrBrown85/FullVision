@@ -29,6 +29,9 @@ export type Dates = {
   takes?: boolean;
 };
 
+/** A day's dates as the calendar saved them: a is null for a piece with no date assigned. */
+export type SavedDates = Omit<Dates, 'a'> & { a: number | null };
+
 export const AssignCalendarRules = (function () {
   'use strict';
 

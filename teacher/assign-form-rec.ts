@@ -11,7 +11,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 
 export const AssignFormRec = (function () {
   'use strict';
-  var win = window as any;
+  var win = window;
 
   var REC_KEYS = ['takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link'];
   var TOG_KEYS = ['self_groups', 'self_group_max'];
@@ -36,7 +36,7 @@ export const AssignFormRec = (function () {
     return flagOn('workTogether');
   }
   function isQuiz(w: Record<string, unknown>) {
-    return !!(win.QuizBuilder && win.QuizBuilder.chosen(w.students_send) === 'quiz');
+    return !!(win.QuizBuilder && win.QuizBuilder.chosen(w.students_send as string) === 'quiz');
   }
   function togOn(w: Record<string, unknown>) {
     return togFlag() && (w.self_groups === 'yes' || w.self_groups === 'ok') && !isQuiz(w);

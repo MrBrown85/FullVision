@@ -15,14 +15,15 @@
    Undo. Undo steps back through every change made here, one at a time, and
    the line always names the change it will undo. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
-import type { Dates } from './assign-calendar-rules.ts';
+import type { SavedDates } from './assign-calendar-rules.ts';
 export const AssignCalendarEdit = (function () {
   'use strict';
 
   var G = window;
 
   var _sel: string | null = null;
-  var _history: { text: string; undo: () => any; check?: () => boolean; title?: string; aid?: string }[] = [];
+  var _history: { text: string; undo: () => string[] | void; check?: () => boolean; title?: string; aid?: string }[] =
+    [];
   // The piece the last Undo put back ('' for a change to no one piece): focus goes to its bar.
   var _undone = '';
   // Said once, in place of the line, when an Undo was skipped.
@@ -59,7 +60,7 @@ export const AssignCalendarEdit = (function () {
     _askUntil = false;
   }
 
-  function selected(pieces: any[]) {
+  function selected(pieces: CalendarPiece[]) {
     return (
       pieces.filter(function (p) {
         return p.id === _sel;
@@ -76,7 +77,7 @@ export const AssignCalendarEdit = (function () {
 
   /* A change on the line, with its Undo. check(): whether the piece still
      holds what the change left (Undo is skipped, and says so, when not). */
-  function _push(text: string, undo: () => any, check?: () => boolean, title?: string) {
+  function _push(text: string, undo: () => string[] | void, check?: () => boolean, title?: string) {
     _note = '';
     _history.push({ text: text, undo: undo, check: check, title: title || '' });
     announce(text);
@@ -85,7 +86,7 @@ export const AssignCalendarEdit = (function () {
   /* Saves `to` over `from` for one piece, with Undo; redraws once the save
      has settled too, so a write sent later (signed in) is shown, and the
      next change starts from what is stored then. */
-  function _save(cid: string, piece: CalendarPiece, from: any, to: Dates, keepA: boolean, text: string) {
+  function _save(cid: string, piece: CalendarPiece, from: SavedDates, to: SavedDates, keepA: boolean, text: string) {
     saveMany(cid, [{ aid: piece.id, title: piece.title, from: from, to: to, keepA: keepA }], text);
   }
 
@@ -98,7 +99,7 @@ export const AssignCalendarEdit = (function () {
   /* also(): what else Undo puts back (No School's records of a day). */
   function saveMany(
     cid: string,
-    entries: { aid: string; title: string; from: Dates; to: Dates; keepA: boolean }[],
+    entries: { aid: string; title: string; from: SavedDates; to: SavedDates; keepA: boolean }[],
     text: string,
     also?: () => void,
   ) {
@@ -122,7 +123,7 @@ export const AssignCalendarEdit = (function () {
     });
     _history[_history.length - 1].aid = entries.length ? entries[0].aid : '';
   }
-  function _settled(p: Promise<any>) {
+  function _settled(p: Promise<boolean>) {
     Promise.resolve(p).then(function () {
       if (G.AssignCalendar.on() && document.querySelector('.acal-page') && !G.AssignCalendarDrag.dragging())
         G.AssignCalendarEvents.redraw('', true);
@@ -163,7 +164,7 @@ export const AssignCalendarEdit = (function () {
   /* Late Work picked in the selection bar: its words and choices are
      shared/late-work.js's; it is saved with the piece's dates, as a drag
      is. Until with no day yet waits for one (its field shows). */
-  function setLate(cid: string, piece: CalendarPiece, value: string, until: string) {
+  function setLate(cid: string, piece: CalendarPiece, value: string, until?: string) {
     var dayN = value === 'until' ? (until ? _L().dayOf(until) : piece.late === 'until' ? piece.until : null) : null;
     if (value === 'until' && dayN == null) {
       _askUntil = true;
