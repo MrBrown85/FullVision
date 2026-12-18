@@ -14,7 +14,7 @@ export const RecGroupModel = (function () {
     return !!(rec && rec.members && rec.members.length > 2);
   }
 
-  function member(rec: any, id: string) {
+  function member(rec: Recording, id: string) {
     return (rec.members || []).filter((m: RecMember) => m.id === id)[0] || null;
   }
 
@@ -52,7 +52,7 @@ export const RecGroupModel = (function () {
   }
 
   /** The banner's words, or null when nothing is new: { count, title, from }.*/
-  function banner(rec: any) {
+  function banner(rec: Recording) {
     var fresh = newParts(rec);
     if (!fresh.length) return null;
     var seen: string[] = [];
@@ -78,7 +78,7 @@ export const RecGroupModel = (function () {
   function view(rec: Recording, mode: string) {
     return (rec.parts || [])
       .map((p: RecPart, i: number) => ({ p: p, i: i }))
-      .filter((x: any) => mode !== 'mine' || x.p.by === rec.me);
+      .filter(x => mode !== 'mine' || x.p.by === rec.me);
   }
 
   /** Everyone who talks in a part, its recorder first; a part nobody was named in is its recorder's.*/
@@ -103,7 +103,7 @@ export const RecGroupModel = (function () {
   /**
    * What to put in a person's circle: You, or their initials.
    **/
-  function initials(rec: any, id: string) {
+  function initials(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.initials || '').slice(0, 3) : '?';
@@ -112,7 +112,7 @@ export const RecGroupModel = (function () {
   /**
    * The first people for the header: the student, then the others as listed.
    **/
-  function headFaces(rec: any, n: number) {
+  function headFaces(rec: Recording, n: number) {
     var ids = (rec.members || []).map((m: RecMember) => m.id);
     ids.sort((a: string, b: string) => (b === rec.me ? 1 : 0) - (a === rec.me ? 1 : 0));
     return ids.slice(0, n);
@@ -131,9 +131,10 @@ export const RecGroupModel = (function () {
   }
 
   /** The status line when the seam says who changed the recording last: { by, what: 'moved' | 'renamed' | 'unsent', part }.*/
-  function changeWords(rec: any) {
-    var c = rec && rec.lastChange;
-    var verb = c && ({ moved: 'moved', renamed: 'renamed', unsent: 'unsent' } as any)[c.what];
+  function changeWords(rec: Recording) {
+    // lastChange is never set by s/rec-data*.ts or s/rec-shape.ts, so this line never shows (reported, not fixed).
+    var c = rec && (rec as Recording & { lastChange?: { by: string; what: string; part?: string } }).lastChange;
+    var verb = c && ({ moved: 'moved', renamed: 'renamed', unsent: 'unsent' } as Record<string, string>)[c.what];
     if (!c || !verb) return '';
     var what = c.what === 'unsent' ? 'the recording' : c.part ? '“' + c.part + '”' : 'a part';
     return firstName(rec, c.by) + ' ' + verb + ' ' + what;

@@ -1,5 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
+import type { RecUpload } from './rec-flow.ts';
 /* rec-group.js — Your Recording for a group of more than two (artboard 55;
    docs/plans/audio-submissions-plan.md, slice G4s). RecHome hands the whole
    screen here when the recording has more than two people, with its own pieces
@@ -14,6 +15,15 @@ import type { RecScreen } from './rec.ts';
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
+/** What the Your Recording screen (s/rec-home.ts) hands the group screen to draw its own rows and ends with. */
+export interface RecGroupHooks {
+  open: (rec: Recording) => boolean;
+  foot: (R: RecScreen) => string;
+  sent: (R: RecScreen) => string;
+  rename: (R: RecScreen, p: RecPart, i: number) => string;
+  upload: (u: RecUpload) => string;
+}
+
 export const RecGroup = (function () {
   'use strict';
   var U = window.RecUi;
@@ -133,7 +143,7 @@ export const RecGroup = (function () {
   /**
    * One part: play, its name and who speaks, the faces.
    **/
-  function row(R: RecScreen, x: any, lock: boolean) {
+  function row(R: RecScreen, x: { p: RecPart; i: number }, lock: boolean) {
     var rec = R.rec;
     var p = x.p;
     var name = M().label(p, x.i + 1);
@@ -180,9 +190,11 @@ export const RecGroup = (function () {
   /**
    * The parts under the filter, then the ones going up.
    **/
-  function list(R: RecScreen, h: any, lock: boolean) {
+  function list(R: RecScreen, h: RecGroupHooks, lock: boolean) {
     var shown = G.view(R.rec, R.gfilter === 'mine' ? 'mine' : 'all');
-    var rows = shown.map((x: any) => (R.renaming === x.p.id ? h.rename(R, x.p, x.i) : row(R, x, lock)));
+    var rows = shown.map((x: { p: RecPart; i: number }) =>
+      R.renaming === x.p.id ? h.rename(R, x.p, x.i) : row(R, x, lock),
+    );
     var ups = (R.uploads || []).map(h.upload);
     if (!rows.length && !ups.length) {
       return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part yet.</p>' : '';
@@ -193,7 +205,7 @@ export const RecGroup = (function () {
   /**
    * The sticky foot: Record a Part in place of Play All (Play All is the total beside the filter), and Send.
    **/
-  function foot(R: RecScreen, h: any) {
+  function foot(R: RecScreen, h: RecGroupHooks) {
     var html = String(h.foot(R));
     return html
       .replace(
@@ -210,7 +222,7 @@ export const RecGroup = (function () {
   /**
    * The recording while it can change.
    **/
-  function openBody(R: RecScreen, h: any) {
+  function openBody(R: RecScreen, h: RecGroupHooks) {
     var rec = R.rec;
     var said = G.changeWords(rec);
     if (!rec.parts.length && !(R.uploads || []).length) {
@@ -232,7 +244,7 @@ export const RecGroup = (function () {
   /**
    * The recording once sent: the A2 screen with the group's list in place of its own.
    **/
-  function sentBody(R: RecScreen, h: any) {
+  function sentBody(R: RecScreen, h: RecGroupHooks) {
     var html = String(h.sent(R));
     return html.replace(/<ol class="sp-rec-list">[\s\S]*<\/ol>/, list(R, h, true));
   }
@@ -241,7 +253,7 @@ export const RecGroup = (function () {
    * The whole screen.
    *@param h the pieces of RecHome: open, foot, sent, rename, upload
    */
-  function html(R: RecScreen, h: any) {
+  function html(R: RecScreen, h: RecGroupHooks) {
     var rec = R.rec;
     var open = h.open(rec);
     queue();

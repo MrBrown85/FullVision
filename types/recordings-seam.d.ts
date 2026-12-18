@@ -58,3 +58,11 @@ type RecSettings = {
 declare function seedDemoRecordings(cid: string): boolean;
 /** One criterion a returned recording is read against (RecData.feedback). */
 type RecCriterion = { id: string; name: string; level: number; modifier?: string };
+/** One piece that takes a recording, as RecData.list gives it. */
+type RecListRow = {
+  assessmentId: string;
+  title: string;
+  settings: RecSettings;
+  window: 'open' | 'late' | 'closed';
+  summary: { status: string; parts: number; ms: number; lastAt: string | null; newFromPartner: number };
+};

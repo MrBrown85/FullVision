@@ -13,8 +13,8 @@ export const RecCard = (function () {
   'use strict';
   var S: StudentPageState | null = null;
   var store: {
-    rows: any[] | null;
-    recs: Record<string, any>;
+    rows: RecListRow[] | null;
+    recs: Record<string, Recording>;
     busy: boolean;
     msg: Record<string, string>;
     gen: number;
@@ -77,7 +77,7 @@ export const RecCard = (function () {
       repaint();
     };
     window.RecData.list()
-      .then(function (rows: any[]) {
+      .then(function (rows: RecListRow[]) {
         store.rows = rows || [];
         var takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
         return Promise.all(
