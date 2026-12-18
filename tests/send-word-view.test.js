@@ -120,3 +120,27 @@ describe('Replace Your Writing? (67)', () => {
     expect(ask('not a date')).toContain('You already have writing here. My Letter');
   });
 });
+
+describe('Paste It Here, when the piece has left the page', () => {
+  function loadWord() {
+    const opened = [];
+    const window = {
+      SendWriting: {},
+      SendWordView: {},
+      SendWordKeep: {},
+      StudentPage: { paint() {} },
+      Writing: { open: (send, p) => opened.push(p.title) },
+    };
+    runInNewContext(appSource('s/send-word.ts'), { window, Promise, Date, isNaN, String, RegExp, Object });
+    return { word: window.SendWord, opened };
+  }
+  const press = (piece, word) => word.press('word-paste', { id: 'p1' }, { pieceOf: () => piece });
+
+  it('opens the editor for a piece that is there, and does nothing for one that is gone', () => {
+    const { word, opened } = loadWord();
+    expect(press({ title: 'Letter' }, word)).toBe(true);
+    expect(opened).toEqual(['Letter']);
+    expect(() => press(null, word)).not.toThrow();
+    expect(opened).toEqual(['Letter']);
+  });
+});

@@ -202,7 +202,9 @@ export const SendWord = (function () {
       settle(send, word);
       if (then === 'edit') {
         StudentPage.paint();
-        return (window as any).Writing.open(send, host.pieceOf(send.id));
+        var piece = host.pieceOf(send.id);
+        if (!piece) return; // it has left the page: nothing to edit
+        return (window as any).Writing.open(send, piece);
       }
       StudentPage.paint('#sp-send-title');
       return host.go();
@@ -255,7 +257,9 @@ export const SendWord = (function () {
       send.wordFrom = null;
       send.wordCant = null;
       var writing = (window as any).Writing;
-      writing.open(send, host.pieceOf(send.id));
+      var gone = host.pieceOf(send.id);
+      if (gone) writing.open(send, gone);
+      else StudentPage.paint(); // it has left the page: nothing to open
       return true;
     }
     if (act === 'word-replace' || act === 'word-keep') return (answer(send, act === 'word-replace', host), true);
