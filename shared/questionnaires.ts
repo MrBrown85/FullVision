@@ -352,7 +352,7 @@ export var Questionnaires = (function () {
       var err = res && res.error;
       if (!err) return drop();
       if (String(err.code) === '23503' || /answer/i.test(String(err.message || ''))) return { refused: true };
-      return { error: err };
+      return { error: String(err.message || err.code || 'failed') };
     });
   }
 

@@ -705,4 +705,33 @@ describe('building a reflection on the Reflect tab (Demo Mode)', () => {
       window.v2 = stubV2;
     }
   });
+
+  it('a delete that fails for another reason answers with its text, not an error object', async () => {
+    var stubV2 = window.v2;
+    try {
+      globalThis.isDemoMode = () => false;
+      Questionnaires._reset();
+      var row = {
+        id: '22222222-2222-2222-2222-222222222222',
+        course_id: CID,
+        kind: 'custom',
+        title: 'Exit Ticket',
+        is_on: true,
+        opens_on: '2000-01-01',
+        questions: [],
+        answered: [],
+      };
+      window.v2 = Object.assign({}, stubV2, {
+        listCourseQuestionnaires: () => Promise.resolve({ data: [row] }),
+        listQuestionnaireTemplates: () => Promise.resolve({ data: null }),
+        deleteQuestionnaire: () =>
+          Promise.resolve({ data: null, error: { code: '08006', message: 'connection lost' } }),
+      });
+      await Questionnaires.load(CID);
+      expect(await Questionnaires.remove(CID, row.id)).toEqual({ error: 'connection lost' });
+      expect(customs(CID)).toHaveLength(1);
+    } finally {
+      window.v2 = stubV2;
+    }
+  });
 });
