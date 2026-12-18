@@ -14,9 +14,9 @@ export const PageDashboard = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   var _listeners: AssignPageListener[] = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    _listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    _listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -211,7 +211,7 @@ export const PageDashboard = (function () {
           return s.id;
         }),
       ),
-    } as any);
+    } as DashOverviewOpts); // bug?: passes sections, assessments, classR, compPage and compSpan, which renderOverviewPanel never reads (harmless)
 
     // Questions From Students (S10-F4): in the Inbox as lines (DashInboxQuestions, Nov 27); this card only where the class has no Inbox.
     if (!(window.GraderWork && GraderWork.workOnInClass(cid))) html += Overview.questionsCardHtml(cid);

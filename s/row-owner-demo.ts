@@ -6,6 +6,14 @@
    server's. Every other demo, and Cece's second class, is as it was.
 
    s/app.js passes its Demo Mode `page` answer through page(reply, demo). */
+/** The part of a page answer this reads and adds to. */
+interface DemoPageReply {
+  ok?: unknown;
+  student?: { enrollment_id?: unknown } | null;
+  rubrics?: unknown[];
+  assessments?: unknown[];
+}
+
 export const RowOwnerDemo = (function () {
   'use strict';
 
@@ -99,7 +107,7 @@ export const RowOwnerDemo = (function () {
 
   /** Demo Mode's `page` answer, with the sample pair piece added under #demo-card-split.
    * @param demo s/app.js's Demo Mode state */
-  function page(reply: any, demo: any) {
+  function page<R extends DemoPageReply | null | undefined>(reply: R, demo: { hash?: unknown } | null | undefined): R {
     if (!demo || !/^demo-card-split$/i.test(String(demo.hash || ''))) return reply;
     if (!reply || reply.ok !== true || !window.RowOwner) return reply;
     var me = reply.student && reply.student.enrollment_id;
@@ -107,7 +115,7 @@ export const RowOwnerDemo = (function () {
     if (typeof me !== 'string' || me === 'demo-cece-hum') return reply;
     return Object.assign({}, reply, {
       rubrics: (reply.rubrics || []).concat([rubric()]),
-      assessments: [piece(me)].concat(reply.assessments || []),
+      assessments: ([piece(me)] as unknown[]).concat(reply.assessments || []),
     });
   }
 

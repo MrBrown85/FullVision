@@ -15,12 +15,12 @@ import { BulletinSeen } from './bulletin-seen.ts';
 import { SidebarKeep } from './sidebar-keep.ts';
 import { ViewAsStudent } from './view-as-student.ts';
 import { esc } from '../shared/html.ts';
-import type { Bulletin, BulletinFile } from '../shared/data-bulletins.ts';
+import type { Bulletin, BulletinDraft, BulletinFile } from '../shared/data-bulletins.ts';
 
 /** Who has seen a bulletin, as getBulletinSeen reads it (null while it is being read). */
 export type BulletinSeenData = Awaited<ReturnType<typeof getBulletinSeen>>;
 
-export type DraftFile = { key: string; kind: string; title: string; pageCount: number; pages: any[] };
+export type DraftFile = { key: string; kind: string; title: string; pageCount: number; pages: PsPage[] };
 export type Draft = {
   open: boolean;
   editId: string;
@@ -49,7 +49,7 @@ export const PageBulletins = (function () {
   var _cid = '';
   var _alive = false;
   var _timer = 0;
-  var _listeners: { type: string; handler: any; options?: any }[] = [];
+  var _listeners: { type: string; handler: (e: Event) => void; options?: boolean | AddEventListenerOptions }[] = [];
   /** The open ⋯ menu's bulletin id, or ''. */
   var _menuId = '';
   var _seen: Record<
@@ -74,7 +74,7 @@ export const PageBulletins = (function () {
   /* ── Pure helpers (also exported for tests) ──────────────────── */
 
   /* ── Words and focus keepers: teacher/bulletins-format.js ────── */
-  var F = (window as any).BulletinsFormat;
+  var F = window.BulletinsFormat;
   var dateLabel = F.dateLabel;
   var dayHeading = F.dayHeading;
   var returnedWhen = F.returnedWhen;
@@ -87,8 +87,8 @@ export const PageBulletins = (function () {
 
   /* ── Small DOM helpers ───────────────────────────────────────── */
 
-  function _any(id: string): any {
-    return document.getElementById(id);
+  function _any(id: string) {
+    return document.getElementById(id) as HTMLInputElement | null;
   }
   /** Focus a bulletin's ⋯ button.*/
   function _focusMenuButton(bid: string) {
@@ -104,9 +104,9 @@ export const PageBulletins = (function () {
     if (btn && typeof btn.focus === 'function') btn.focus();
   }
 
-  function _listen(type: string, handler: any, options?: any) {
-    document.addEventListener(type, handler, options);
-    _listeners.push({ type: type, handler: handler, options: options });
+  function _listen<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    _listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   function _draft(cid: string): Draft {
@@ -446,7 +446,7 @@ export const PageBulletins = (function () {
     _syncBits();
     if (held && !_applyFocus(host, held) && d.open) {
       // The control is gone (a file taken out): focus goes to the next thing to do in the box.
-      var next = host.querySelector('[data-bulletin="add-file"], #bulletin-words');
+      var next = host.querySelector<HTMLElement>('[data-bulletin="add-file"], #bulletin-words');
       if (next) next.focus();
     }
     if (d.focus) {
@@ -529,9 +529,9 @@ export const PageBulletins = (function () {
           maxPages: BULLETIN_PAGES_MAX,
         })
           .then(null, function () {
-            return { ok: false };
+            return { ok: false as const };
           })
-          .then(function (out: any) {
+          .then(function (out) {
             if (!out || !out.ok) return _say(_refusal(out));
             var pages = out.pages || [];
             if (_pageTotal(d) + pages.length > BULLETIN_PAGES_MAX) {
@@ -554,7 +554,7 @@ export const PageBulletins = (function () {
     });
   }
 
-  function _refusal(out: any) {
+  function _refusal(out: { ok?: boolean; reason?: unknown; locked?: unknown; kind?: unknown } | null | undefined) {
     var R = (window.PhotoShrink && window.PhotoShrink.REASONS) || {};
     if (out && out.reason === R.TOO_MANY_PAGES) return 'That PDF has more than ' + BULLETIN_PAGES_MAX + ' pages.';
     if (out && out.reason === R.PDF_TOO_LARGE) return 'That PDF is too large. Save a smaller copy, then add it.';
@@ -1069,7 +1069,7 @@ export const PageBulletins = (function () {
   /** Focus the first item of a bulletin's open menu.*/
   function _focusMenuItem(bid: string) {
     var menu = _controlOf(_el('bulletin-feed'), bid, 'menu');
-    var item = menu && menu.parentNode ? menu.parentNode.querySelector('[role="menuitem"]') : null;
+    var item = menu && menu.parentNode ? menu.parentNode.querySelector<HTMLElement>('[role="menuitem"]') : null;
     if (item) item.focus();
   }
 
@@ -1080,7 +1080,7 @@ export const PageBulletins = (function () {
   /**
    * Put a returned bulletin's words in the box.
    **/
-  function _loadReturned(d: Draft, e: { bulletin: Record<string, any> }) {
+  function _loadReturned(d: Draft, e: { bulletin: BulletinDraft }) {
     var b = e.bulletin || {};
     d.editId = '';
     d.kind = b.kind === 'reminder' ? 'reminder' : 'announcement';
@@ -1186,7 +1186,7 @@ export const PageBulletins = (function () {
     _drawFeed();
   }
 
-  function _onClick(e: any) {
+  function _onClick(e: MouseEvent) {
     if (!_alive) return;
     var target = e.target as Element | null;
     var el = target && target.closest ? (target.closest('[data-bulletin]') as HTMLElement | null) : null;
@@ -1269,7 +1269,7 @@ export const PageBulletins = (function () {
         dropReturnedBulletin(_cid, el.dataset.key || '');
         _drawReturned();
         // The line had focus and is gone: it goes to the words when the box is open, else to the box's bar.
-        if (_draft(_cid).open && _any('bulletin-words')) return _any('bulletin-words').focus();
+        if (_draft(_cid).open && _any('bulletin-words')) return _any('bulletin-words')!.focus();
         return _focusBar();
       case 'seen': {
         var st = _seen[id];
@@ -1349,9 +1349,9 @@ export const PageBulletins = (function () {
     });
   }
 
-  function _onInput(e: any) {
+  function _onInput(e: Event) {
     if (!_alive) return;
-    var id = e.target && e.target.id;
+    var id = e.target && (e.target as HTMLElement).id;
     if (
       id === 'bulletin-words' ||
       id === 'bulletin-link-url' ||
@@ -1364,9 +1364,9 @@ export const PageBulletins = (function () {
     }
   }
 
-  function _onChange(e: any) {
+  function _onChange(e: Event) {
     if (!_alive) return;
-    var t = e.target;
+    var t = e.target as HTMLInputElement | null;
     if (t && t.id === 'bulletin-file-input') {
       var files = t.files ? Array.prototype.slice.call(t.files) : [];
       t.value = '';
@@ -1377,7 +1377,7 @@ export const PageBulletins = (function () {
     }
   }
 
-  function _onKeydown(e: any) {
+  function _onKeydown(e: KeyboardEvent) {
     if (!_alive) return;
     if (e.key === 'Escape' && _menuId) {
       var was = _menuId;
@@ -1458,7 +1458,7 @@ export const PageBulletins = (function () {
     _listen('input', _onInput);
     _listen('change', _onChange);
     _listen('keydown', _onKeydown);
-    _listen('focusout', function (e: any) {
+    _listen('focusout', function (e: FocusEvent) {
       if (_alive && _menuId && F.leftMenu(e.relatedTarget)) _closeMenu(); // Tab in Safari leaves the menu open
     });
     _listen('visibilitychange', _onVisibility);

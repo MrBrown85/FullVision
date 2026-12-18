@@ -47,7 +47,7 @@ export const TeamDataDemo = (function () {
     'demo-amara': 'Amara Osei',
     'demo-raj': 'Raj Venkatesh',
   };
-  var world: any = null;
+  var world: ReturnType<typeof makeWorld> | null = null;
 
   function ago(min: number) {
     return new Date(clock() - min * MIN_MS).toISOString();
@@ -85,8 +85,8 @@ export const TeamDataDemo = (function () {
       // sent: Cece has sent work on every piece already, so she cannot start or join (she Unsends first).
       sent: preset === 'sent',
       teams: teams,
-      byAid: {},
-      tries: [],
+      byAid: {} as Record<string, DemoTeam[]>,
+      tries: [] as number[],
     };
   }
 
@@ -160,7 +160,7 @@ export const TeamDataDemo = (function () {
     };
   }
 
-  const refuse = (window as any).TeamData.refuse;
+  const refuse = window.TeamData.refuse;
 
   function freeCode(aid: string) {
     var used = teamsOf(aid).map(function (t) {

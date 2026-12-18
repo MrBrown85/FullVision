@@ -199,7 +199,7 @@ export const CmCompetencyEdit = (function () {
     _cmLevelsEdit[entry.sec.id] = { drafts: {}, base: {} };
     renderClassManager();
     requestAnimationFrame(function () {
-      var el = document.querySelector('#cm-std-' + (entry as any).sec.id + ' .cm-levels-input');
+      var el = document.querySelector('#cm-std-' + entry!.sec.id + ' .cm-levels-input');
       if (el) (el as HTMLElement).focus();
     });
   }
@@ -221,19 +221,19 @@ export const CmCompetencyEdit = (function () {
     var entry = _cmStdEntry(secId);
     var form = entry && _cmLevelsEdit[entry.sec.id];
     if (!form || typeof RubricDraft === 'undefined') return;
-    var key = RubricDraft.competencyKey((entry as any).tag);
+    var key = RubricDraft.competencyKey(entry!.tag);
     var entries: Array<{ key: string; level: number; text: string }> = [];
     Object.keys(form.drafts).forEach(function (l) {
       var level = Number(l);
       var text = String((form as Form).drafts[l] || '').trim();
       if (text === String((form as Form).base[l] || '').trim()) return;
-      var base = RubricPrint.levelWording((entry as any).tag, level, true).text;
+      var base = RubricPrint.levelWording(entry!.tag, level, true).text;
       var baseLine = window.CompetencyWording ? CompetencyWording.sentence(base) : base;
       if (text === baseLine || text === base) text = '';
       entries.push({ key: key, level: level, text: text });
     });
     if (key) saveCompetencyDescriptors(entries);
-    delete _cmLevelsEdit[(entry as any).sec.id];
+    delete _cmLevelsEdit[entry!.sec.id];
     renderClassManager();
   }
 
@@ -243,7 +243,7 @@ export const CmCompetencyEdit = (function () {
     _cmWordingEdit[entry.sec.id] = true;
     renderClassManager();
     requestAnimationFrame(function () {
-      var el = document.querySelector('#cm-std-' + (entry as any).sec.id + ' .cm-std-wording-input');
+      var el = document.querySelector('#cm-std-' + entry!.sec.id + ' .cm-std-wording-input');
       if (el) {
         (el as HTMLElement).focus();
         (el as HTMLInputElement).setSelectionRange(

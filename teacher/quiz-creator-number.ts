@@ -26,7 +26,7 @@ export const QuizCreatorNumber = (function () {
   }
 
   /* From list_quiz's question: its body and rules. */
-  function fromSaved(q: QzQuestion, r: any) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
     const b = r.body || {};
     const rules = (r.key && r.key.rules) || {};
     Object.assign(q, { unit: b.unit || '', fractions: b.fractions === true, unitReq: rules.unit_required === true });

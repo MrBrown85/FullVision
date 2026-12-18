@@ -126,7 +126,7 @@ export const GraderTop = (function () {
   function showMenuHtml(
     keys: string[],
     labels: Record<string, string>,
-    counts: Record<string, number>,
+    counts: Partial<Record<string, number>>,
     cid: string,
     a: FvAssessment,
     waiting: string[],
@@ -191,7 +191,7 @@ export const GraderTop = (function () {
       ? units
           .filter(function (u) {
             return (u.linked || [u.sid]).some(function (id: string | undefined) {
-              return waiting.indexOf(id) >= 0;
+              return waiting.indexOf(id as string) >= 0;
             });
           })
           .map(function (u) {
@@ -207,7 +207,7 @@ export const GraderTop = (function () {
       (units ? 'Groups to Grade' : 'Students to Grade') +
       '</span>' +
       items
-        .map(function (it: { to: string; name: string; here: boolean }) {
+        .map(function (it: { to: string | undefined; name: string; here: boolean }) {
           return (
             '<button type="button" class="grader-menu-item grader-work-who" role="menuitem" data-grader="work-open" data-sid="' +
             esc(it.to) +
@@ -343,8 +343,8 @@ export const GraderTop = (function () {
      an item shuts the menu and goes on to the dialog's own handling; a
      click anywhere else shuts it. True when the click was only a menu's. */
   function onClick(e: MouseEvent) {
-    var t = e.target as any;
-    var btn = t && t.closest ? t.closest('[data-grader-menu]') : null;
+    var t = e.target as ClickTarget;
+    var btn = t && t.closest ? t.closest<HTMLElement>('[data-grader-menu]') : null;
     if (btn) {
       var mine = _open && btn.parentElement && btn.parentElement.contains(_open);
       if (mine) closeMenu(true);

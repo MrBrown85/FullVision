@@ -19,7 +19,14 @@ interface AssignReflectAnswer {
 /** What AssignGraderNotes asks the Assignments page for (configure). */
 interface AssignGraderNotesHandover {
   pageState: GraderPageState;
-  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void;
+  _addDocListener: {
+    <K extends keyof DocumentEventMap>(
+      type: K,
+      handler: (e: DocumentEventMap[K]) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions): void;
+  };
   _graderReleasePage: (g: GraderState) => void;
   _checklistKey: (aid: string, sid: string, critId: string) => string;
   _checklistMode: () => string;

@@ -987,7 +987,7 @@ export const AssignRubricGrading = (function () {
       .map(function (tid) {
         return getTagById(cid, tid);
       })
-      .filter(Boolean);
+      .filter(Boolean) as FvTag[];
 
     var advanced = _isAdvancedRubric(rubric);
     var single = rubricStyle(rubric) === 'single_point';

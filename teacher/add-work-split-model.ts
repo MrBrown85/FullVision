@@ -233,7 +233,7 @@ export const AddWorkSplitModel = (function () {
            of the class). The piece is not named by its sticker; a typed
            name stays, and the warning shows. */
         var own = pin || (sticker && sticker.sid) || '';
-        var wrong: any = null;
+        var wrong: { no: number; pos: number; sid: string } | null = null;
         for (var w = 1; w < r.kept.length && !wrong; w++) {
           var later = pages[r.kept[w]].no;
           var whose = has.call(st.inside, later) ? st.inside[later] : '';
@@ -299,7 +299,7 @@ export const AddWorkSplitModel = (function () {
        [21, 21]] once page 21 was moved onto it. */
     function _spans(r: ScanRun) {
       var spans: { a: number; b: number }[] = [];
-      var prev: any = null;
+      var prev: (typeof pages)[number] | null = null;
       for (var i = r.from; i < r.to; i++) {
         var p = pages[i];
         if (!prev || p.no !== prev.no + 1) spans.push({ a: 0, b: 0 });

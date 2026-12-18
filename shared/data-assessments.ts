@@ -105,12 +105,12 @@ export function _rubricWorkSig(cid: string, rev: number) {
     if (same) return kept.sig;
   }
   var sig = String(rev);
-  (list || []).forEach(function (a: any) {
+  (list || []).forEach(function (a: FvAssessment & { rubric_id?: string }) {
     var rubricId = a && (a.rubricId || a.rubric_id);
     if (rubricId && !isPointsScored(a)) sig += '|' + a.id + '=' + rubricId;
   });
   if (held !== undefined && Array.isArray(list)) {
-    var seen: any[] = [];
+    var seen: unknown[] = [];
     for (var j = 0; j < list.length; j++) {
       var b = list[j];
       seen.push(b, b && b.id, b && b.rubricId, b && b.rubric_id, b && b.scoreMode, b && b.score_mode);
@@ -512,7 +512,7 @@ export const duplicateAssessment: (srcAssessmentId: string) => Promise<RpcResult
     return _writeRpc(
       'duplicate_assessment',
       _stampIdempotencyKey('duplicate_assessment', { p_src_id: srcAssessmentId }),
-    ).then(function (res: B20WriteResult) {
+    ).then(function (res: RpcResult<'duplicate_assessment'>) {
       if (res.error) console.warn('duplicate_assessment failed:', res.error);
       return res;
     });
@@ -529,7 +529,9 @@ export const saveAssessmentTags: (
   if (!sb) return Promise.resolve() as Promise<undefined>;
   if (!_isUuid(assessmentId)) return Promise.resolve() as Promise<undefined>;
   var ids = (tagIds || []).filter(_isUuid);
-  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(function (res: B20WriteResult) {
+  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(function (
+    res: RpcResult<'save_assessment_tags'>,
+  ) {
     if (res.error) console.warn('save_assessment_tags failed:', res.error);
     return res;
   });
@@ -555,7 +557,7 @@ export const saveCollab: (
     p_id: assessmentId,
     p_mode: canonicalMode,
     p_config: canonicalMode === 'none' ? null : config || null,
-  }).then(function (res: B20WriteResult) {
+  }).then(function (res: RpcResult<'save_collab'>) {
     if (res.error) console.warn('save_collab failed:', res.error);
     return res;
   });
@@ -607,8 +609,8 @@ export function _cleanOrphanedScores(cid: string, validArr: FvAssessment[]) {
   var dibels = getDibelsScores(cid);
   if (dropStatuses(dibels)) _saveCourseField('dibels', cid, dibels);
   _dropGradeReturnsNotIn(cid, validIds);
-  if (_hasServerState('scores', cid)) dropScores(_serverState.scores[cid]);
-  if (_hasServerState('statuses', cid)) dropStatuses(_serverState.statuses[cid]);
+  if (_hasServerState('scores', cid)) dropScores(_serverState.scores![cid]);
+  if (_hasServerState('statuses', cid)) dropStatuses(_serverState.statuses![cid]);
 }
 
 // The bridge: the classic files read these as globals until each imports them.

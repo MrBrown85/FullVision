@@ -546,7 +546,7 @@ export const AssignForm = (function () {
       '</section>';
 
     // Student Work (S5-F1): only in a class with Send Work on.
-    pageState._formWork = _formWorkOffered(cid) ? _formWorkFor(cid, assess) : null;
+    pageState._formWork = _formWorkOffered(cid) ? (_formWorkFor(cid, assess) as AssignFormWorkState) : null;
     pageState._formSeedDue = defaultDue;
     // The Quiz card under it (teacher/quiz-builder.js): '' with the quizzes switch off.
     var quizMount = window.QuizBuilder ? QuizBuilder.mountHtml(cid, assess, !!pageState._formWork) : '';

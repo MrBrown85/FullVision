@@ -22,7 +22,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   var TRIES_PER_HOUR = 10;
   var HOUR_MS = 60 * 60 * 1000;
   var MIN_MS = 60 * 1000;
-  var REFUSALS = [
+  var REFUSALS: TeamRefusal[] = [
     'wrong_code',
     'full',
     'closed',
@@ -51,13 +51,13 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 
   /** The live half for a real card, or null when there is none to ask. */
   function live() {
-    var L = (window as any).TeamDataLive;
+    var L = window.TeamDataLive;
     return !isDemo() && L ? L : null;
   }
 
   // The Demo Mode half, loaded after this file.
   function D() {
-    return (window as any).TeamDataDemo;
+    return window.TeamDataDemo;
   }
 
   function refuse(code: string) {
@@ -66,13 +66,13 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     return Promise.reject(err);
   }
 
-  function call(name: string, args: unknown[]) {
+  function call(name: 'get' | 'start' | 'join' | 'leave' | 'remove', args: unknown[]) {
     if (!flagOn()) return refuse('off');
     if (!isDemo()) {
       var L = live();
-      return L ? L[name].apply(L, args) : refuse('signed_out');
+      return L ? (L[name] as (...a: unknown[]) => Promise<TeamState>).apply(L, args) : refuse('signed_out');
     }
-    return D()[name].apply(null, args);
+    return (D()[name] as (...a: unknown[]) => Promise<TeamState>).apply(null, args);
   }
 
   /** Two letters for a name: the first and last words' first letters.*/
@@ -86,7 +86,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     return (words[0].charAt(0) + last).toUpperCase();
   }
 
-  function offAnswer() {
+  function offAnswer(): TeamState {
     return {
       state: 'none',
       code: null,
@@ -143,7 +143,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     },
   };
 
-  (window as any).TeamData = api;
+  window.TeamData = api;
 
   // The page's state, handed over again at every sign-out: a new student starts from no group.
   var SP = window.StudentPage;

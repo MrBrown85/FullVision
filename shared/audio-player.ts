@@ -57,7 +57,7 @@ export const AudioPlayer = (function () {
       setRate: (el: HTMLMediaElement, rate: number) => void;
       makeBoost: () => Boost;
       lockScreen: (
-        player: { play: () => any; pause: () => void; seek: (ms: number) => void; time: () => number },
+        player: { play: () => void | Promise<void>; pause: () => void; seek: (ms: number) => void; time: () => number },
         info: { title: string; artist?: string },
       ) => () => void;
       position: (t: number, total: number, rate: number) => void;
@@ -131,13 +131,13 @@ export const AudioPlayer = (function () {
       this.onEnded = () => {
         if (this.isPlaying) this._next();
       };
-      var self = this as any;
+      var self = this as any; // any: binds each public method by its name in PUBLIC; a typed record needs a cast through unknown, which the brief bans
       PUBLIC.split(' ').forEach(name => {
         self[name] = self[name].bind(this);
       });
     }
 
-    _emit(name: string, ...args: any[]) {
+    _emit(name: string, ...args: unknown[]) {
       (this.handlers[name] || []).forEach(fn => {
         try {
           fn(...args);

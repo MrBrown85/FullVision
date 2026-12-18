@@ -261,7 +261,7 @@ export const AssignFormCard = (function () {
    * The card's list. `o.due` the form's due date ('' for none), `o.collab` Individual / Pair / Group, `o.markup`
    * whether the feedback row is offered (Demo Mode, or a class the server keeps rows for).
    **/
-  function listHtml(w: any, o: { due: string; collab: string; markup: boolean; cid?: string }) {
+  function listHtml(w: AssignFormWorkState, o: { due: string; collab: string; markup: boolean; cid?: string }) {
     var sending = w.students_send !== 'nothing';
     var first = [
       rowHtml(
@@ -316,7 +316,7 @@ export const AssignFormCard = (function () {
     } else if (name === 'link') w.takes_link = on;
   }
 
-  function setMinutes(w: AssignFormWorkState, n: number | null) {
+  function setMinutes(w: AssignFormWorkState, n: number | null | undefined) {
     w.recording_minutes = n;
     w.rec_target = n == null ? 'none' : w.recording_minutes_per === 'each' ? 'each' : 'all';
   }
@@ -324,7 +324,7 @@ export const AssignFormCard = (function () {
   /**
    * A press on the card. True when it was one of this file's (the caller draws the card again).
    **/
-  function press(field: string, value: string, w: any) {
+  function press(field: string, value: string, w: AssignFormWorkState) {
     if (field === 'students_send' && value === 'yes') {
       if (w.students_send === 'nothing') w.students_send = w._sendWas || 'photos_files';
     } else if (field === 'students_send' && value === 'nothing') {
@@ -371,7 +371,7 @@ export const AssignFormCard = (function () {
      or a set one the due date has since moved past. The server would quietly make either "stays open"; the form says
      so first and will not save until it is changed; a refused day is taken as typed once the due date allows it.
      '' when there is none.*/
-  function earlyDay(w: any, due: string) {
+  function earlyDay(w: AssignFormWorkState, due: string) {
     if (!due || w.students_send === 'nothing' || w.after_due === 'stop') return '';
     if (w._untilBad && w._untilBad >= due) closeDate(w, w._untilBad, due);
     if (w._untilBad) return w._untilBad;

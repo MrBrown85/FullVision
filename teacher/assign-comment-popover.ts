@@ -128,13 +128,13 @@ export const AssignCommentPopover = (function () {
       return s.id === sid;
     });
     if (!assess || !student) return;
-    var overlay: any = document.getElementById('comment-popover-overlay');
+    var overlay = document.getElementById('comment-popover-overlay') as HTMLElement | null;
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'comment-popover-overlay';
       overlay.className = 'comment-popover-overlay';
       overlay.onclick = function (e: MouseEvent) {
-        if (e.target === this) closeCommentPopover();
+        if (e.target === (this as GlobalEventHandlers & EventTarget)) closeCommentPopover();
       };
       // A modal: keys typed in it are not scoring shortcuts. Escape closes it.
       overlay.addEventListener('keydown', function (e: KeyboardEvent) {
@@ -172,8 +172,8 @@ export const AssignCommentPopover = (function () {
         if (pageState._commentCapture) pageState._commentCapture.focus();
       }, 50);
     }
-    overlay.querySelector('.comment-popover-body').innerHTML = _commentEntriesHtml(cid, sid, aid);
-    overlay.style.display = 'flex';
+    overlay!.querySelector('.comment-popover-body')!.innerHTML = _commentEntriesHtml(cid, sid, aid);
+    overlay!.style.display = 'flex';
     var input = overlay.querySelector('.comment-entry-input') as HTMLInputElement;
     if (input) {
       // Enter saves, Shift+Enter starts a new line, Escape cancels the edit

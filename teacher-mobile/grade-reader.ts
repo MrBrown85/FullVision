@@ -151,11 +151,11 @@ export const MGradeReader = (function () {
       '<div class="m-score-group" data-level="' +
       it.level +
       '"><div class="m-crit-head"><span class="m-crit-name">' +
-      _esc(it.name) +
+      _esc(it.name!) +
       '</span><div class="m-crit-tools">' +
       tune +
       '</div></div><div class="m-score-btns" role="radiogroup" aria-label="Level for ' +
-      _esc(it.name) +
+      _esc(it.name!) +
       '">' +
       track +
       '</div></div>' +

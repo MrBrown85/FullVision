@@ -252,8 +252,8 @@ export const ReportFeedback = (function () {
     // A Tag or General Rubric is only the class's general wording around a
     // score; with nothing written it adds nothing to the grade sheet, so it
     // stays there. A rubric of the teacher's own prints whenever scored.
-    if (!written && (!sheet || (sheet.rubric as any).kind)) return null;
-    item.kind = sheet ? (sheet.rubric as any).kind || 'rubric' : 'general';
+    if (!written && (!sheet || (sheet as RubricGradedSheet).rubric.kind)) return null;
+    item.kind = sheet ? (sheet as RubricGradedSheet).rubric.kind || 'rubric' : 'general';
     item.rubric = sheet ? _rubric(cid, sheet as RubricGradedSheet) : null;
     item.grade = off ? null : _grade(cid, sid, a);
     return item;
@@ -316,7 +316,7 @@ export const ReportFeedback = (function () {
     var out: string[] = [];
     if (ob.competencyId) {
       var tag = getTagById(cid, ob.competencyId);
-      if (tag && (tag.label || tag.name)) out.push(tag.label || tag.name);
+      if (tag && (tag.label || tag.name)) out.push(tag.label || tag.name!);
     }
     (ob.dims || []).forEach(function (d) {
       var label = resolveTag(d).label;
@@ -400,4 +400,4 @@ export const ReportFeedback = (function () {
   };
 })();
 
-window.ReportFeedback = ReportFeedback; // bridge until the classic files that read it import it
+window.ReportFeedback = ReportFeedback as typeof window.ReportFeedback; // bridge until the classic files that read it import it

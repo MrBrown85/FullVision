@@ -1,4 +1,5 @@
-import type { StudentPageState } from './student.ts'; // @ts-check
+import type { StudentPageState } from './student.ts';
+import type { WordOk } from '../shared/word-writing.ts'; // @ts-check
 /* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/plans/
    word-files-plan.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
    itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.js to keep each file to 400 lines.
@@ -11,14 +12,14 @@ import type { StudentPageState } from './student.ts'; // @ts-check
                                original-finish), quietly */
 export const SendWordKeep = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
 
   /** The file's pictures as pages, while the send has room: {pages, left}. A picture the browser can't draw,
       or too small to read, is left out.*/
-  function pictures(send: StudentSendJob, list: any[], host: any) {
+  function pictures(send: StudentSendJob, list: WordOk['pictures'], host: StudentSendHost) {
     var prepare = host.prepare();
     var room = send.room - send.pages.length;
-    var pages: any[] = [];
+    var pages: StudentSendPage[] = [];
     var left = 0;
     var chain = Promise.resolve();
     list.forEach(function (pic, i) {
@@ -30,9 +31,9 @@ export const SendWordKeep = (function () {
         var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
         var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
         return Promise.resolve(prepare(f, { maxPages: 1 })).then(
-          function (res: StudentRouteReply) {
-            if (!res || !res.ok || res.pages!.length !== 1) left++;
-            else pages.push(host.pageOf(send, res.pages![0], 'word'));
+          function (res) {
+            if (!res || !res.ok || res.pages.length !== 1) left++;
+            else pages.push(host.pageOf(send, res.pages[0], 'word'));
           },
           function () {
             left++;
@@ -50,7 +51,7 @@ export const SendWordKeep = (function () {
   function settled(send: StudentSendJob) {
     var D = window.WritingDrafts;
     var waited = 0;
-    return new Promise(function (done) {
+    return new Promise<void>(function (done) {
       (function look() {
         var d = D.draftOf(send);
         if (!(d && d.waiting) || waited >= 10000) return done(undefined);
@@ -67,8 +68,10 @@ export const SendWordKeep = (function () {
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return settled(send).then(function () {
       var mine = D.draftOf(send);
-      return D.fetch(S, w).then(function (got: any) {
-        var yes = got ? !!got.rev && window.WritingModel.charCount(got.doc) > 0 : !!(mine && mine.chars > 0);
+      return D.fetch(S, w).then(function (got) {
+        var yes = got
+          ? !!got.rev && window.WritingModel.charCount(got.doc as Parameters<typeof WritingModel.charCount>[0]) > 0
+          : !!(mine && mine.chars > 0);
         return { yes: yes, savedAt: (got && got.savedAt) || '' };
       });
     });
@@ -84,16 +87,16 @@ export const SendWordKeep = (function () {
       return host.state() === S;
     };
     var tries = 0;
-    function attempt() {
+    function attempt(): Promise<boolean> {
       return settled(send).then(tryOnce);
     }
-    function tryOnce() {
-      return D.fetch(S, w).then(function (got: any) {
+    function tryOnce(): Promise<boolean> {
+      return D.fetch(S, w).then(function (got) {
         if (!got) return false;
         w.rev = got.fromSent ? 0 : got.rev;
-        return D.save(S, w, word!.doc, alive).then(function (res: StudentRouteReply) {
+        return D.save(S, w, word!.doc, alive).then(function (res) {
           if (res && res.ok === true) {
-            D.remember({ id: w.id, student: w.student, doc: word!.doc, rev: res.rev, dirty: false, saving: false });
+            D.remember({ id: w.id, student: w.student, doc: word!.doc, rev: res.rev!, dirty: false, saving: false });
             return true;
           }
           if (res && res.error === 'changed' && ++tries < 2) return attempt();
@@ -112,7 +115,7 @@ export const SendWordKeep = (function () {
     send.word = null;
     send.wordFile = null;
     send.step = 'check';
-    return D.fetch(S, w).then(function (got: any) {
+    return D.fetch(S, w).then(function (got) {
       if (!got || !got.rev) return;
       w.rev = got.rev;
       return D.save(S, w, null, function () {
@@ -138,7 +141,7 @@ export const SendWordKeep = (function () {
     var file = send.wordFile;
     send.wordFile = null;
     if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();
-    var ask = function (route: string, body: any) {
+    var ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
     };
     return ask('original-start', { bytes: file.size })

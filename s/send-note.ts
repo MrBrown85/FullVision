@@ -131,7 +131,7 @@ export const SendNote = (function () {
     );
   }
 
-  var drafts: Record<string, any> = {};
+  var drafts: Record<string, StudentSendJob> = {};
   /** Back from Check and Send: a send not started, with something in it, is kept for its piece.
    **/
   function keep(send: StudentSendJob) {
@@ -150,7 +150,7 @@ export const SendNote = (function () {
 
   /** Presses Check and Send leaves to this file; true when handled.
    *@param S the page's state */
-  function press(act: string, el: any, S: any) {
+  function press(act: string, el: HTMLElement, S: StudentPageState) {
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') drafts = {};
     // Back from a handout opened here: Check and Hand In again, where the student was (Colin, Dec 5 2026:
     // "i back out, and it takes me out to this other screen and i have to find where i was again").

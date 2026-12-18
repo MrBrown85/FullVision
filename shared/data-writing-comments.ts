@@ -170,7 +170,7 @@ export function _saveWritingCommentsLive(
   var before = baseRev == null ? (_writingLive[id] || {}).rev || 0 : baseRev;
   // Shown at once, as the queued save will make it: the screen and To Return read this until the answer comes.
   _writingLive[id] = { comments: _studentWorkCopy(list), rev: before + 1, waiting: _markupHeld(cid) };
-  var late = new Promise(function (resolve) {
+  var late = new Promise<null>(function (resolve) {
     setTimeout(resolve, _WRITING_SAVE_WAIT_MS, null);
   });
   return Promise.race([Promise.resolve(sent), late]).then(function (res) {

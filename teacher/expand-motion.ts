@@ -18,6 +18,9 @@
    as open. `holdClass` on the host keeps the body showing while it
    closes; `done` runs when it has (at once with no motion), unless the
    host opened again first. */
+/** A body or host that may be folding: the motion running on it. */
+type MotionEl = HTMLElement & { _expandMotion?: Animation | null };
+
 export const ExpandMotion = (function () {
   'use strict';
 
@@ -26,7 +29,7 @@ export const ExpandMotion = (function () {
   var EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
   var EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
-  function _canMove(el: any) {
+  function _canMove(el: MotionEl | null | undefined) {
     if (!el || typeof el.animate !== 'function') return false;
     if (typeof document !== 'undefined' && document.hidden) return false;
     var mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -36,17 +39,17 @@ export const ExpandMotion = (function () {
   /* A motion the browser is not running (a page drawn but not shown, as
      in a hidden pane) is finished when its time is up, so the content is
      never left folded away. */
-  function _guard(el: any, motion: Animation, ms: number) {
+  function _guard(el: MotionEl, motion: Animation, ms: number) {
     setTimeout(function () {
       if (el._expandMotion === motion && motion.playState !== 'finished') motion.finish();
     }, ms + 100);
   }
 
   /** The motion running on an element, stopped where it is.*/
-  function _stop(el: any) {
+  function _stop(el: MotionEl | null | undefined) {
     var running = el && el._expandMotion;
     if (!running) return;
-    el._expandMotion = null;
+    el!._expandMotion = null;
     running.onfinish = null;
     running.cancel();
   }
@@ -68,7 +71,7 @@ export const ExpandMotion = (function () {
     return opening ? [shut, full] : [full, shut];
   }
 
-  function open(body: any) {
+  function open(body: MotionEl) {
     _stop(body);
     if (!_canMove(body) || !body.isConnected) return;
     body.style.overflow = 'hidden';
@@ -82,7 +85,7 @@ export const ExpandMotion = (function () {
     };
   }
 
-  function close(host: HTMLElement, body: any, holdClass: string, done?: () => void) {
+  function close(host: Element, body: MotionEl, holdClass: string, done?: () => void) {
     _stop(body);
     if (!_canMove(body) || !body.isConnected) {
       if (done) done();
@@ -105,7 +108,7 @@ export const ExpandMotion = (function () {
 
   /* An open or close in flight is dropped: the host is being drawn again,
      or opened again before it finished closing. */
-  function settle(host: HTMLElement, body: HTMLElement, holdClass: string) {
+  function settle(host: Element, body: HTMLElement, holdClass: string) {
     _stop(body);
     if (body && body.style) body.style.overflow = '';
     if (host && host.classList) host.classList.remove(holdClass);
@@ -113,7 +116,7 @@ export const ExpandMotion = (function () {
 
   /* A host whose body stays drawn while closed (a folder): its 'open'
      class set, with the motion. */
-  function toggle(host: any, body: any, on: boolean, holdClass: string) {
+  function toggle(host: Element, body: MotionEl | null | undefined, on: boolean, holdClass: string) {
     if (body) settle(host, body, holdClass);
     host.classList.toggle('open', on);
     if (!body) return;

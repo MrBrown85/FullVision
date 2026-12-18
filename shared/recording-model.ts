@@ -258,9 +258,9 @@ export const RecordingModel = (function () {
   }
 
   /** Whole minutes of listening still to grade: the recordings that are sent, not yet returned, rounded up.*/
-  function minutesToGrade(recordings: any[]) {
+  function minutesToGrade(recordings: ({ status?: unknown; parts?: unknown } | null | undefined)[]) {
     var ms = (recordings || []).reduce(function (sum, r) {
-      return r && r.status === 'sent' ? sum + total(r.parts) : sum;
+      return r && r.status === 'sent' ? sum + total(r.parts as RecPart[]) : sum;
     }, 0);
     return Math.ceil(ms / 60000);
   }

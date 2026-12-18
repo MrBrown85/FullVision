@@ -91,7 +91,7 @@ interface PqError {
   message?: string;
   name?: string;
   status?: number;
-  statusCode?: number;
+  statusCode?: number | string;
 }
 
 /** What an upload or a commit answers. */
@@ -154,7 +154,7 @@ interface PqConfig {
 /** What a listener hears. */
 interface PqEvent {
   kind: string;
-  meta: object | null;
+  meta: (object & { ids?: unknown }) | null; // a failure names the page ids
   stats: PqStats;
 }
 
@@ -222,13 +222,9 @@ interface PqRef {
 }
 
 /** What add, addHandout and addBulletin answer. */
-interface PqAddReply {
-  ok: boolean;
-  reason?: string;
-  error?: string;
-  batch?: string;
-  ids?: string[];
-}
+type PqAddReply =
+  | { ok: true; batch: string; ids: string[]; reason?: undefined; error?: undefined }
+  | { ok: false; reason?: string; error?: string; batch?: undefined; ids?: undefined };
 
 /** What placeHandout, placeBulletin and rekey answer. */
 interface PqPlaceReply {
@@ -288,7 +284,7 @@ interface McSheetOpts {
 
 /** What showToast takes. */
 interface McToastOpts {
-  onUndo?: () => void;
+  onUndo?: (() => void) | null;
   low?: boolean;
   duration?: number;
 }

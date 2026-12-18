@@ -19,6 +19,9 @@
 /** A refusal on its way: an Error that may carry the server's code and when to try again. */
 type RecRefusal = Error & { code?: string; retryAfter?: number };
 
+/** The answer of a split: the two halves, and whether it was already done. */
+type RecSplit = { first: RecPart; second: RecPart; replayed?: boolean };
+
 export const RecShape = (function () {
   var REFUSALS = [
     'locked', // sent already: Unsend to change it
@@ -71,7 +74,7 @@ export const RecShape = (function () {
   function refusal(err: RecRefusal | string | null | undefined) {
     var e: RecRefusal = new Error(code(err));
     // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
-    var W = (window as any).SendWaysHeld;
+    var W = window.SendWaysHeld;
     if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
     if (err && (err as RecRefusal).retryAfter) e.retryAfter = (err as RecRefusal).retryAfter;
@@ -99,7 +102,7 @@ export const RecShape = (function () {
     };
   }
 
-  function revise(r: any) {
+  function revise(r: Partial<Recording> | null | undefined) {
     if (!r || r.status !== 'revise' || !r.revise) return null;
     return {
       sendBy: str(r.revise.sendBy, ''),
@@ -109,16 +112,16 @@ export const RecShape = (function () {
   }
 
   /** A Recording with every field the screens read.*/
-  function recording(r: any) {
+  function recording(r: Partial<Recording> | null | undefined) {
     r = r || {};
-    var status = ['draft', 'sent', 'returned', 'revise'].indexOf(r.status) >= 0 ? r.status : 'none';
+    var status = ['draft', 'sent', 'returned', 'revise'].indexOf(r.status as string) >= 0 ? r.status : 'none';
     return Object.assign({}, r, {
       assessmentId: String(r.assessmentId || ''),
       title: str(r.title, ''),
       window: r.window === 'late' || r.window === 'closed' ? r.window : 'open',
       closesOn: r.window === 'closed' && /^\d{4}-\d{2}-\d{2}$/.test(r.closesOn || '') ? r.closesOn : null,
       parts: (Array.isArray(r.parts) ? r.parts : []).map(part),
-      members: (Array.isArray(r.members) ? r.members : []).map((m: any) => ({
+      members: (Array.isArray(r.members) ? r.members : []).map((m: RecMember) => ({
         id: String(m.id),
         name: str(m.name, ''),
         initials: str(m.initials, ''),
@@ -138,16 +141,16 @@ export const RecShape = (function () {
   }
 
   /** A list row with every field the screens read.*/
-  function listRow(x: any) {
+  function listRow(x: Partial<RecListRow> | null | undefined) {
     x = x || {};
-    var s = x.summary || {};
+    var s: Partial<RecListRow['summary']> = x.summary || {};
     return Object.assign({}, x, {
       assessmentId: String(x.assessmentId || ''),
       title: str(x.title, ''),
       window: x.window === 'late' || x.window === 'closed' ? x.window : 'open',
       settings: x.settings || {},
       summary: {
-        status: ['draft', 'sent', 'returned', 'revise'].indexOf(s.status) >= 0 ? s.status : 'none',
+        status: ['draft', 'sent', 'returned', 'revise'].indexOf(s.status as string) >= 0 ? s.status : 'none',
         parts: Number(s.parts) || 0,
         ms: Number(s.ms) || 0,
         lastAt: s.lastAt || null,
@@ -159,11 +162,19 @@ export const RecShape = (function () {
   /**
    * A live answer, by call, in the seam's shape.
    **/
-  function answer(name: string, v: any) {
+  function answer(name: string, v: unknown) {
     if (name === 'list') return (Array.isArray(v) ? v : []).map(listRow);
-    if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink') return recording(v);
-    if (name === 'addPart' || name === 'updatePart') return v ? part(v) : v;
-    if (name === 'splitPart') return v ? { first: part(v.first), second: part(v.second), replayed: !!v.replayed } : v;
+    if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink')
+      return recording(v as Partial<Recording>);
+    if (name === 'addPart' || name === 'updatePart') return v ? part(v as RecPart) : v;
+    if (name === 'splitPart')
+      return v
+        ? {
+            first: part((v as RecSplit).first),
+            second: part((v as RecSplit).second),
+            replayed: !!(v as RecSplit).replayed,
+          }
+        : v;
     return v;
   }
 

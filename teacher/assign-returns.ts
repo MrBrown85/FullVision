@@ -579,7 +579,7 @@ export const AssignReturns = (function () {
       return GraderWork.workStateOf(cid, aid, id);
     });
     if (show === 'returned' && states.indexOf('toreturn') >= 0) return false;
-    return states.indexOf(show) >= 0;
+    return (states as (string | null)[]).indexOf(show) >= 0;
   }
   function _stopIndex(stops: GraderStop[], sid: string): number {
     for (var i = 0; i < stops.length; i++) if (stops[i].ids.indexOf(sid) >= 0) return i;
@@ -620,12 +620,12 @@ export const AssignReturns = (function () {
      one counting function the gradebook and the dashboard call too
      (Grader.workCounts). Students, except a group to grade, which counts
      once. */
-  function _graderShowCounts(cid: string, a: FvAssessment): Record<string, number> {
+  function _graderShowCounts(cid: string, a: FvAssessment): GraderShowCounts {
     return GraderWork.workCounts(cid, a.id, pageState._grader.studentIds);
   }
 
   // html-safe: Show's menu, Return N Graded last while grades wait (GraderTop.showMenuHtml)
-  function _graderShowHtml(cid: string, a: FvAssessment, counts: Record<string, number>): string {
+  function _graderShowHtml(cid: string, a: FvAssessment, counts: GraderShowCounts): string {
     var waiting = _holdsGrades(cid) ? GraderWork.draftsReturned(cid, a.id, pageState._grader.studentIds) : [];
     return GraderTop.showMenuHtml(_graderShowKeys(cid, a), _SHOW_LABELS, counts, cid, a, waiting, pageState);
   }
@@ -643,7 +643,7 @@ export const AssignReturns = (function () {
       return false;
     }
     var counts = _graderShowCounts(cid, a);
-    if (_graderShowOn() && !counts[pageState._grader.show]) {
+    if (_graderShowOn() && !counts[pageState._grader.show as keyof GraderShowCounts]) {
       pageState._grader.show = 'all';
       render();
       return true;

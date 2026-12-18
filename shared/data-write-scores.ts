@@ -91,7 +91,7 @@ export function _rememberScoreCell(
   scores: Record<string, FvScoreEntry[]>,
 ) {
   if (!_hasServerState('scores', cid)) return;
-  var base = _serverState.scores[cid];
+  var base = _serverState.scores![cid];
   var entries = (base[sid] || []).filter(function (e: FvScoreEntry) {
     return !(e && e.assessmentId === aid && e.tagId === tid);
   });

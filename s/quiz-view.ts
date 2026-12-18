@@ -25,7 +25,15 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { esc } from '../shared/html.ts';
-import type { QzModel } from './quiz-model.ts';
+import type {
+  QzAnswers,
+  QzBack,
+  QzBlanksBody,
+  QzMatchBody,
+  QzModel,
+  QzQuestion,
+  QzReturnedQuestion,
+} from './quiz-model.ts';
 
 export type Status = { kind: string; at: number };
 export type Ctx = {
@@ -33,15 +41,15 @@ export type Ctx = {
   course?: string;
   title: string;
   due?: string;
-  m?: any;
-  answers?: Record<string, any>;
+  m?: QzModel | null;
+  answers?: QzAnswers;
   status?: Status;
   message?: string;
   busy?: boolean;
   noRetry?: boolean;
   preview?: boolean;
   demo?: boolean;
-  back?: any;
+  back?: QzBack | null;
   top?: string;
   changed?: Record<string, true>;
 };
@@ -106,11 +114,11 @@ export var StudentQuizView = (function () {
   /**
    * The state of one card: the line at its top and its tint.
    **/
-  function stateOf(q: any, answers: Record<string, any>) {
+  function stateOf(q: QzQuestion, answers: QzAnswers) {
     return M.isAnswered(q, answers[q.id]);
   }
 
-  function cardHtml(q: any, i: number, total: number, answers: Record<string, any>, changed: Record<string, true>) {
+  function cardHtml(q: QzQuestion, i: number, total: number, answers: QzAnswers, changed: Record<string, true>) {
     var done = stateOf(q, answers);
     var sub = q.kind === 'choice' && q.multiple ? ' · Pick all that apply' : '';
     return (
@@ -134,7 +142,7 @@ export var StudentQuizView = (function () {
   }
 
   function takeHtml(c: Ctx) {
-    var m = c.m;
+    var m = c.m!;
     var answers = c.answers || {};
     var n = M.counts(m, answers);
     var one = n.total === 1;
@@ -186,7 +194,7 @@ export var StudentQuizView = (function () {
   }
 
   function checkHtml(c: Ctx) {
-    var m = c.m;
+    var m = c.m!;
     var n = M.counts(m, c.answers || {});
     var left = n.left;
     var primary = left
@@ -240,12 +248,12 @@ export var StudentQuizView = (function () {
   /**
    * Your answers, read only: for a try that is sent or closed.
    **/
-  function mineHtml(m: QzModel, answers: Record<string, any>) {
+  function mineHtml(m: QzModel, answers: QzAnswers) {
     if (!m.questions.length) return '';
     return (
       '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2">Your Answers</h2><ol class="sp-quiz-answers">' +
       m.questions
-        .map(function (q: any) {
+        .map(function (q) {
           var said = M.describe(q, answers[q.id]);
           return (
             '<li><span class="sp-quiz-ans-q">' +
@@ -263,7 +271,7 @@ export var StudentQuizView = (function () {
   }
 
   function sentHtml(c: Ctx) {
-    var m = c.m;
+    var m = c.m!;
     var n = M.counts(m, c.answers || {});
     var at = when(m.sentAt);
     return (
@@ -310,7 +318,7 @@ export var StudentQuizView = (function () {
   }
 
   function closedHtml(c: Ctx) {
-    var m = c.m;
+    var m = c.m!;
     var n = M.counts(m, c.answers || {});
     var on = dayOf(m.closesOn);
     return (
@@ -336,8 +344,8 @@ export var StudentQuizView = (function () {
   }
 
   function resumeHtml(c: Ctx) {
-    var n = M.counts(c.m, c.answers || {});
-    const go = StudentQuizChanged.resume(c.m, c.changed, n.next);
+    var n = M.counts(c.m!, c.answers || {});
+    const go = StudentQuizChanged.resume(c.m!, c.changed, n.next);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-resume">Pick Up Where You Left Off</h2>' +
@@ -374,7 +382,7 @@ export var StudentQuizView = (function () {
   };
 
   /** The first question that is not right, or 0.*/
-  function firstMissed(questions: any[]) {
+  function firstMissed(questions: QzReturnedQuestion[]) {
     for (var i = 0; i < questions.length; i++) {
       var r = questions[i].result;
       if (r === 'wrong' || r === 'partly') return questions[i].number;
@@ -382,7 +390,7 @@ export var StudentQuizView = (function () {
     return 0;
   }
 
-  function returnedAnswerHtml(q: any) {
+  function returnedAnswerHtml(q: QzReturnedQuestion) {
     var k = q.result === 'level' ? StudentQuizLevel.mark(q) : q.result ? MARKS[q.result] : null;
     var said = M.describe(q, q.yours);
     var lines = '';
@@ -429,7 +437,7 @@ export var StudentQuizView = (function () {
   }
 
   function returnedHtml(c: Ctx) {
-    var b = c.back;
+    var b = c.back!;
     var missed = b.shows === 'grade' ? 0 : firstMissed(b.questions);
     return (
       headHtml(c) +
@@ -515,14 +523,14 @@ export var StudentQuizView = (function () {
   function refresh(root: ParentNode, c: Ctx) {
     if (!root || !c.m) return;
     var answers = c.answers || {};
-    var n = M.counts(c.m, answers);
+    var n = M.counts(c.m!, answers);
     var count = root.querySelector('#sp-quiz-count');
     if (count) count.textContent = countLine(n);
     var bar = root.querySelector('#sp-quiz-bar-fill') as HTMLElement | null;
     if (bar) bar.style.width = barWidth(n) + '%';
     var next = root.querySelector('#sp-quiz-next') as HTMLElement | null;
     if (next) next.hidden = !n.left;
-    c.m.questions.forEach(function (q: any) {
+    c.m.questions.forEach(function (q) {
       var card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
       if (!card) return;
       var done = stateOf(q, answers);
@@ -537,7 +545,7 @@ export var StudentQuizView = (function () {
   /**
    * Choice buttons on one question set to an answer.
    **/
-  function setChoices(root: ParentNode, q: any, v: unknown) {
+  function setChoices(root: ParentNode, q: QzQuestion, v: unknown) {
     var card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
     if (!card) return;
     Array.prototype.forEach.call(card.querySelectorAll('[data-act="quiz-pick"]'), function (b: Element) {
@@ -560,11 +568,11 @@ export var StudentQuizView = (function () {
   /**
    * The question a press or a box belongs to.
    **/
-  function questionOf(m: any, el: Element | null) {
+  function questionOf(m: QzModel | null | undefined, el: Element | null) {
     var id = el && el.getAttribute ? el.getAttribute('data-q') : '';
     return (
       (m && id
-        ? m.questions.filter(function (q: any) {
+        ? m.questions.filter(function (q) {
             return q.id === id;
           })[0]
         : null) || null
@@ -574,13 +582,13 @@ export var StudentQuizView = (function () {
   /**
    * A choice pressed: the question and the answer it makes, or null.
    **/
-  function pressed(m: QzModel | null, answers: Record<string, any>, el: Element): { q: any; value: any } | null {
+  function pressed(m: QzModel | null, answers: QzAnswers, el: Element): { q: QzQuestion; value: unknown } | null {
     var q = questionOf(m, el);
     var v = (el.getAttribute('data-value') || '').slice(0, 80);
     if (!q || !v) return null;
     if (q.kind === 'true_false') return v === 'true' || v === 'false' ? { q: q, value: v === 'true' } : null;
     if (q.kind !== 'choice') return null;
-    var ok = (q.choices || []).some(function (c: { id: string; text: string }) {
+    var ok = (q.choices || []).some(function (c) {
       return c.id === v;
     });
     return ok ? { q: q, value: M.choiceNext(q, answers[q.id], v) } : null;
@@ -589,13 +597,14 @@ export var StudentQuizView = (function () {
   /**
    * A box typed in: the question, the answer to keep (null clears), and a hint for a number that
    * is not one.*/
-  function typed(m: QzModel | null, el: Element): { q: any; value: any; hint: string } | null {
+  function typed(m: QzModel | null, el: Element): { q: QzQuestion; value: unknown; hint: string } | null {
     var q = questionOf(m, el);
     var raw = (el as HTMLInputElement).value;
     if (!q) return null;
     if (q.kind === 'text' || q.kind === 'short') return { q: q, value: M.textValue(raw), hint: '' };
-    if (q.kind === 'blanks') return { q: q, value: StudentQuizBlanks.value(q, el), hint: '' };
-    if (q.kind === 'match') return { q: q, value: StudentQuizMatch.value(q, el), hint: '' };
+    if (q.kind === 'blanks')
+      return { q: q, value: StudentQuizBlanks.value(q as QzQuestion<QzBlanksBody>, el), hint: '' };
+    if (q.kind === 'match') return { q: q, value: StudentQuizMatch.value(q as QzQuestion<QzMatchBody>, el), hint: '' };
     if (q.kind === 'number' && q.body) return StudentQuizNumber.typed(q, el);
     if (q.kind === 'number') {
       var r = M.parseNumber(raw);

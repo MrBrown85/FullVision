@@ -68,7 +68,7 @@ interface ReportWordingItem {
 interface ReportWording {
   title: string;
   intro: string;
-  [field: string]: any; // left open: three forms with different fields, edited by field name (teacher/report-one-*.ts); closing it needs a union per form
+  [field: string]: any; // any: left open: three forms with different fields, edited by field name (teacher/report-one-*.ts); closing it needs a union per form
 }
 
 /** A BC Core Competency (CORE_COMPETENCIES). */

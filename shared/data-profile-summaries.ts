@@ -270,7 +270,7 @@ export async function loadStudentProfileSummaries(cid: string) {
     var rows = _rpcRows(res && res.data !== undefined ? res.data : res);
     return _applyStudentProfileSummaries(cid, rows);
   } catch (e) {
-    if (_isMissingRpcError(e)) {
+    if (_isMissingRpcError(e as RpcError)) {
       return _loadStudentProfileSummariesIndividually(cid);
     }
     console.warn('list_course_student_profiles failed for ' + cid + '; keeping existing summaries:', e);

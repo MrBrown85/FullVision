@@ -18,6 +18,7 @@
 
 /* The reasons review_quiz_answer takes. */
 import { QUIZ_SHORT_MAX } from './data-quiz-kinds.ts';
+import type { QuizKey, QuizKeyAnswer, QuizQuestion, QuizReply } from './data-quizzes.ts';
 import { _quizGradeWrite } from './data-quiz-copy.ts';
 import { quizAnswerText } from './quiz-try-rules.ts';
 import { quizBlanksForm } from './quiz-blanks.ts';
@@ -34,9 +35,9 @@ export const _qoRefused = (message: string) =>
 
 /* One try's review of one question, changed as the server changes its quiz_review row: a row left with neither a
    reason nor a note goes. Reviews stay in question id order, as list_quiz_tries sends them. */
-export function _qoReview(attempt: any, questionId: string, change: (row: any) => void) {
+export function _qoReview(attempt: FvQuizTriesTry, questionId: string, change: (row: CalcQuizReview) => void) {
   const list = Array.isArray(attempt.reviews) ? attempt.reviews : (attempt.reviews = []);
-  const at = list.findIndex((v: any) => v.question_id === questionId);
+  const at = list.findIndex((v: CalcQuizReview) => v.question_id === questionId);
   const row =
     at >= 0
       ? list[at]
@@ -45,7 +46,7 @@ export function _qoReview(attempt: any, questionId: string, change: (row: any) =
   row.updated_at = new Date().toISOString();
   if (at >= 0) list.splice(at, 1);
   if (row.reason || row.note) list.push(row);
-  list.sort((a: any, b: any) => (a.question_id < b.question_id ? -1 : 1));
+  list.sort((a: CalcQuizReview, b: CalcQuizReview) => (a.question_id < b.question_id ? -1 : 1));
 }
 
 /* A review written: in Demo Mode to the store (refused for an unknown try or question, or one not sent); signed in
@@ -55,11 +56,11 @@ export function _qoWriteReview(
   aid: string,
   attemptId: string,
   questionId: string,
-  change: (row: any) => void,
+  change: (row: CalcQuizReview) => void,
   name: string,
-  params: Record<string, any>,
+  params: Record<string, unknown>,
 ) {
-  const apply = (reply: any) => {
+  const apply = (reply: { students?: FvQuizTriesStudent[] }) => {
     const hit = _qtFindTry(reply, attemptId);
     if (!hit || !hit.attempt.sent_at) return false;
     _qoReview(hit.attempt, questionId, change);
@@ -97,7 +98,7 @@ export function reviewQuizAnswer(
   const pts = why === 'changed' || why === 'answer' ? Number(points) : null;
   if (why && QUIZ_REVIEW_REASONS.indexOf(why) < 0) return _qoRefused('bad_reason');
   if (pts !== null && !(pts >= 0 && pts <= QUIZ_POINTS_MAX)) return _qoRefused('bad_points');
-  const change = (row: any) => {
+  const change = (row: CalcQuizReview) => {
     row.reason = why;
     row.points = pts;
   };
@@ -125,7 +126,7 @@ export function noteQuizAnswer(
   const text = quizTrim(note || '');
   if ([...text].length > QUIZ_NOTE_MAX) return _qoRefused('bad_note');
   const mine = onlyMe === true;
-  const change = (row: any) => {
+  const change = (row: CalcQuizReview) => {
     row.note = text || null;
     row.note_only_me = text ? mine : false;
   };
@@ -143,7 +144,7 @@ export function noteQuizAnswer(
    student gave it, kept as the server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js,
    shared/quiz-blanks.js, shared/quiz-match.js, shared/quiz-order.js, shared/quiz-number.js); null when it is not one
    for this question (a Text question has none). */
-export function _qoAcceptedForm(q: any, answer: any) {
+export function _qoAcceptedForm(q: QuizQuestion, answer: unknown): QuizKeyAnswer {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
   if (q.kind === 'blanks') return quizBlanksForm(q.body, answer);
   if (q.kind === 'match') return quizMatchForm(q, answer);
@@ -158,7 +159,7 @@ export function _qoAcceptedForm(q: any, answer: any) {
   if (q.kind === 'number')
     return typeof answer === 'number' && isFinite(answer) && Math.abs(answer) <= QUIZ_NUMBER_MAX ? answer : null;
   if (q.kind !== 'choice' || !Array.isArray(answer) || !answer.length) return null;
-  const ids = (q.choices || []).map((c: any) => c.id);
+  const ids = (q.choices || []).map((c: { id: string }) => c.id);
   const sorted = _quizSorted(answer);
   const one = sorted.filter((id: string, i: number) => sorted.indexOf(id) === i);
   const fits = one.length === answer.length && one.every((id: string) => ids.indexOf(id) >= 0);
@@ -169,11 +170,17 @@ export function _qoAcceptedForm(q: any, answer: any) {
    gb-quiz-extras-<cid> ({ question id: { for_everyone, accepted } }, read by shared/data-quizzes.js's Demo reply;
    kept apart from the questions so a save of the quiz keeps them, as save_quiz does). change gets the question and
    its key and returns false to refuse. */
-export function _qoChangeQuestion(cid: string, aid: string, questionId: string, change: (q: any, key: any) => boolean) {
-  const find = (quiz: any) => ((quiz && quiz.questions) || []).find((x: any) => x.id === questionId) || null;
+export function _qoChangeQuestion(
+  cid: string,
+  aid: string,
+  questionId: string,
+  change: (q: QuizQuestion, key: QuizKey) => boolean,
+) {
+  const find = (quiz: QuizReply | null | undefined) =>
+    ((quiz && quiz.questions) || []).find((x: QuizQuestion) => x.id === questionId) || null;
   if (!_quizOnDevice(cid)) {
     const q = find(_quizHeld[aid]);
-    return q ? change(q, q.key || (q.key = {})) : true;
+    return q ? change(q, q.key || (q.key = {} as QuizKey)) : true;
   }
   const q = find(getQuiz(cid, aid));
   if (!q || !change(q, q.key)) return false;
@@ -187,7 +194,7 @@ export function _qoChangeQuestion(cid: string, aid: string, questionId: string, 
 
 /* Demo Mode's questions as list_quiz sends them since 2026120501: each with its for_everyone, and its key's accepted
    answers when it has any, from gb-quiz-extras-<cid>. Called by shared/data-quizzes.js's Demo reply. */
-export function _qoExtras(cid: string, questions: any[]) {
+export function _qoExtras(cid: string, questions: QuizQuestion[]) {
   const kept = _safeParseLS('gb-quiz-extras-' + cid, null);
   questions.forEach(q => {
     const x = (_plainObject(kept) && kept[q.id]) || {};
@@ -217,12 +224,12 @@ export function setQuizForEveryone(cid: string, aid: string, questionId: string,
  * Answer, Fill in the Blanks, Matching or Ordering question (set_quiz_accepted): kept with the answer key, never sent to a
  * student before the return; at most 50 a question. A Promise of { ok }.
  **/
-export function setQuizAccepted(cid: string, aid: string, questionId: string, answer: any, accept: boolean) {
+export function setQuizAccepted(cid: string, aid: string, questionId: string, answer: unknown, accept: boolean) {
   const ok = _qoChangeQuestion(cid, aid, questionId, (q, key) => {
     const form = _qoAcceptedForm(q, answer);
     if (form === null) return false;
-    const same = (x: any) => JSON.stringify(x) === JSON.stringify(form);
-    const list = (Array.isArray(key.accepted) ? key.accepted : []).filter((x: any) => !same(x));
+    const same = (x: unknown) => JSON.stringify(x) === JSON.stringify(form);
+    const list = (Array.isArray(key.accepted) ? key.accepted : []).filter((x: QuizKeyAnswer) => !same(x));
     if (accept === true) list.push(form);
     if (list.length > QUIZ_ACCEPTED_MAX) return false;
     if (list.length) key.accepted = list;

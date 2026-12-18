@@ -227,7 +227,7 @@ export const DashInboxQueue = (function () {
       if (quiz) out.stacks.push(quiz);
       else if (c.tograde > 0) {
         var subs = (subsByPiece()[c.aid] || []).filter(function (s: FvWorkSubmission) {
-          return GW.workStateOf(cid, c.aid, s.enrollment_id) === 'tograde';
+          return GW.workStateOf(cid, c.aid, s.enrollment_id!) === 'tograde';
         });
         subs.sort(function (x: FvWorkSubmission, y: FvWorkSubmission) {
           return _later(_at(x), _at(y)) ? -1 : _later(_at(y), _at(x)) ? 1 : 0;

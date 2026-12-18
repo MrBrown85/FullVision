@@ -55,7 +55,6 @@ type RecSettings = {
   groupMax: number | null;
 };
 
-declare function seedDemoRecordings(cid: string): boolean;
 /** One criterion a returned recording is read against (RecData.feedback). */
 type RecCriterion = { id: string; name: string; level: number; modifier?: string };
 /** One piece that takes a recording, as RecData.list gives it. */

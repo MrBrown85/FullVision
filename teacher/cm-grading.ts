@@ -7,6 +7,7 @@ import { CmPctView } from './cm-pct-view.ts';
 import { CmPtsEdit } from './cm-pts-edit.ts';
 import { CmPtsSave } from './cm-pts-save.ts';
 import { esc } from '../shared/html.ts';
+import type { Score } from '../shared/calc.ts';
 
 export type GrEdit = typeof import('./cm-edit-actions.ts').CmEditActions;
 export type GrHost = {
@@ -18,6 +19,9 @@ export type GrHost = {
   cmSetFolderCountsAsOne: GrEdit['cmSetFolderCountsAsOne'];
   cmSetFoldersCountAsOne: GrEdit['cmSetFoldersCountAsOne'];
 };
+
+/** A counted score as the tag lists carry it: its level and modifier ride on the entry when it came from a level. */
+type Levelled = Score & { level: number; mod?: string };
 
 export const CmGrading = (function () {
   'use strict';
@@ -486,7 +490,7 @@ export const CmGrading = (function () {
             return (a.date || '').localeCompare(b.date || '');
           })
           .map(function (s) {
-            if ((s as any).level != null) return formatScoreLevel((s as any).level, (s as any).mod);
+            if ((s as Levelled).level != null) return formatScoreLevel((s as Levelled).level, (s as Levelled).mod);
             return Number.isInteger(s.score) ? String(s.score) : formatLevelAs(cid, s.score, 'proficiency');
           });
         // The latest few, oldest first, so the method's rule can be followed.

@@ -315,7 +315,7 @@ export const RecGroup = (function () {
     document.querySelectorAll('.sp-rec-grow').forEach(function (r) {
       if (r.getBoundingClientRect().top >= top - 1) n += 1;
     });
-    (cue as any).hidden = !n;
+    (cue as HTMLElement).hidden = !n;
     cue.textContent = n ? n + (n === 1 ? ' More Part Below' : ' More Parts Below') : '';
   }
 

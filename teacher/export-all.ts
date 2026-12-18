@@ -465,7 +465,7 @@ export const ExportAll = (function () {
               text(key.why),
             ]);
           });
-          var byEnrol: Record<string, { enrollment_id: string; tries?: ExQuizTry[] }> = {};
+          var byEnrol: Record<string, FvQuizTriesStudent> = {};
           ((got.tries && got.tries.students) || []).forEach(function (t) {
             byEnrol[t.enrollment_id] = t;
           });
@@ -615,7 +615,7 @@ export const ExportAll = (function () {
           if (!st) return;
           var kind =
             (typeof OBS_SENTIMENTS !== 'undefined' &&
-              (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment]) ||
+              (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment as string]) ||
             null;
           var ctx = ob.assignmentContext || null;
           var linked = ctx ? ctx.assessmentTitle || (byId[ctx.assessmentId] || {}).title || '' : '';
@@ -1114,7 +1114,7 @@ export const ExportAll = (function () {
     return 'FullVision – ' + safe + ' – ' + date + '.xlsx';
   }
 
-  var _lib: Promise<any> | null = null;
+  var _lib: Promise<typeof ExcelJS> | null = null;
   function library() {
     if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
     if (_lib) return _lib;

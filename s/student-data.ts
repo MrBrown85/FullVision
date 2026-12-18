@@ -26,40 +26,37 @@
    about to open (app.js): the score entries calc.js reads are built from
    the page's grades the first time calc.js asks. */
 export type StudentDataLearning = {
-  overrides: Record<string, any>;
-  nextSteps: Record<string, any>;
+  overrides: Record<string, { level: number | null; date: string }>;
+  nextSteps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }>;
   rubricTags: Record<string, string[]>;
   gradeLevel: string;
-  config: Record<string, any>;
-  calcMethod: any;
-  decayWeight: any;
+  config: SdConfig;
+  calcMethod: string | undefined;
+  decayWeight: number | null | undefined;
   timezone: string;
   groups: SdGroup[];
   subjects: SdSubject[];
   sections: SdSection[];
-  categories: any[];
+  categories: SdCategory[];
 };
 export type StudentDataPage = {
   v: number;
   student: { id: string; firstName: string };
-  course: { id: string; name: string; block: string; gradingSystem: string; gradingScale: any };
+  course: { id: string; name: string; block: string; gradingSystem: string; gradingScale: object | null };
   learning: StudentDataLearning | null;
-  tags: any;
-  assessments: any[];
-  rubrics: any[];
-  grades: Record<string, any>;
-  classes: any[];
+  tags: Record<string, { label: string; code: string; iCan: string[] }>;
+  assessments: SdPiece[];
+  rubrics: SdRubric[];
+  grades: Record<string, SdGrade>;
+  classes: Array<{ enrollmentId: string; name: string; block: string; toDo: number | null }>;
 };
 
 export var StudentData = (function () {
   'use strict';
 
-  // The page the edge function sends, as fromServer reshapes it. Fields typed `any` hold lists and maps whose
-  // items fromServer builds field by field (groups, subjects, sections, categories, tags, assessments, rubrics,
-  // grades, classes): not typed item by item yet.
   var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
   var page: StudentDataPage | null = null;
-  var byStudent: Record<string, any[]> | null = null; // { student id: [score entries] }, as getScores gives the teacher's apps
+  var byStudent: Record<string, SdScoreEntry[]> | null = null; // { student id: [score entries] }, as getScores gives the teacher's apps
   var statuses: Record<string, string> = {}; // { 'student id:assessment id': status }, as getAssignmentStatuses does
 
   function str(v: unknown) {
@@ -214,8 +211,8 @@ export var StudentData = (function () {
      student's returned scores are the ones the page already holds. With the
      switch off nothing of this is kept, and the readers below are not on
      the page at all. */
-  function obj(v: unknown): Record<string, any> | null {
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  function obj<T extends object = Record<string, unknown>>(v: unknown): T | null {
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : null;
   }
   function order(v: unknown, i: number) {
     var n = num(v);
@@ -224,16 +221,16 @@ export var StudentData = (function () {
   function byOrder(x: { sortOrder: number }, y: { sortOrder: number }) {
     return x.sortOrder - y.sortOrder;
   }
-  function learningFrom(l: Record<string, any>): StudentDataLearning {
-    var c = obj(l.course) || {};
+  function learningFrom(l: SdSrvLearning): StudentDataLearning {
+    var c = obj<SdSrvLCourse>(l.course) || {};
     var config: SdConfig = { show_my_learning: true };
     config.calcMethod = text(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
     if ((num(c.recent_score_limit) as number) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
     if (typeof c.round_percent === 'boolean') config.roundPercent = c.round_percent;
     config.levelOrder = c.level_order === 'asc' ? 'asc' : 'desc';
-    if (obj(c.grading_scale)) config.gradingScale = c.grading_scale;
-    if (obj(c.category_weights)) config.categoryWeights = c.category_weights;
+    if (obj(c.grading_scale)) config.gradingScale = c.grading_scale as Record<string, unknown>;
+    if (obj(c.category_weights)) config.categoryWeights = c.category_weights as Record<string, unknown>;
     if (Array.isArray(c.reporting_terms)) config.reportingTerms = c.reporting_terms;
     if (c.folders_count_as_one === false) config.foldersCountAsOne = false;
     if (c.courses_count_equally === true) config.coursesCountEqually = true;
@@ -438,7 +435,7 @@ export var StudentData = (function () {
       })
       .map(rubricFrom);
     var learning =
-      res.show_my_learning === true && obj(res.learning) ? learningFrom(res.learning as Record<string, any>) : null;
+      res.show_my_learning === true && obj(res.learning) ? learningFrom(res.learning as SdSrvLearning) : null;
     // A rubric that scores competencies as a whole names them, as the teacher's rubrics do (tagIds).
     if (learning) {
       rubrics.forEach(function (r) {
@@ -718,7 +715,7 @@ export var StudentData = (function () {
        F under 50% then, IE before). */
     getReportingTerms: function (cid: string) {
       var l = page && page.course.id === cid ? page.learning : null;
-      var terms = l && Array.isArray(l.config.reportingTerms) ? l.config.reportingTerms : [];
+      var terms = (l && Array.isArray(l.config.reportingTerms) ? l.config.reportingTerms : []) as SdSettingsTerm[];
       return terms
         .filter(function (t) {
           return t && typeof t === 'object';

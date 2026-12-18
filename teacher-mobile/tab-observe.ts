@@ -77,7 +77,7 @@ export const MObserve = (function () {
     opts?: { showStudent?: boolean; when?: string; editable?: boolean },
   ) {
     opts = opts || {};
-    var p = ObsCard.parts(ob, ctx as any);
+    var p = ObsCard.parts(ob, ctx as OcContext);
     var st = ctx.studentsById[ob.studentId as string];
     var editable = opts.editable !== false;
     var when = opts.when === 'date' ? ObsCard.cardWhen(ob) : '';

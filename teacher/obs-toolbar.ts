@@ -51,7 +51,7 @@ export type State = {
 export type Actions = {
   search: (text: string) => void;
   toggle: (kind: 'tag' | 'type' | 'context', value: string) => void;
-  pick: (key: string, value: string) => void;
+  pick: (key: string, value: 'week' | 'term' | 'custom' | null) => void;
   range: (which: 'from' | 'to', value: string) => void;
   drop: (kind: string) => void;
   clear: () => void;
@@ -61,7 +61,7 @@ export type Actions = {
 export const ObsToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var X_ICON =
     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -78,7 +78,7 @@ export const ObsToolbar = (function () {
   var _last: State | null = null;
   var _open = false;
   var _searchTimer: ReturnType<typeof setTimeout> | null = null;
-  var _listeners: { type: string; fn: (e: any) => void }[] = [];
+  var _listeners: { type: string; fn: (e: Event) => void }[] = [];
 
   /* ── What the filters offer ────────────────────────────────── */
   function _types() {
@@ -233,7 +233,7 @@ export const ObsToolbar = (function () {
   // html-safe: section labels go through esc; rows are built by _row
   function _tagRows(s: State) {
     return G.ObsCapture.tagMenuItems(s.cid)
-      .map(function (item: any) {
+      .map(function (item) {
         return item.type === 'section'
           ? '<div class="assess-filter-head obp-section" data-section>' + G.esc(_title(item.label)) + '</div>'
           : _row('t', item.key, s.f.tags.indexOf(item.key) >= 0, item.label, item.color);
@@ -406,11 +406,11 @@ export const ObsToolbar = (function () {
     });
     var panel = document.querySelector('.obp-panel');
     if (!panel) return;
-    var cur: Record<string, any> = { t: f.tags, y: f.types, c: f.contexts, d: f.date };
+    var cur: Record<string, string | string[] | null | undefined> = { t: f.tags, y: f.types, c: f.contexts, d: f.date };
     panel.querySelectorAll('.obp-row').forEach(function (r) {
       var row = r as HTMLElement;
       var c = cur[row.dataset.grp || ''];
-      var on = Array.isArray(c) ? c.indexOf(row.dataset.value) >= 0 : c === row.dataset.value;
+      var on = Array.isArray(c) ? c.indexOf(row.dataset.value as string) >= 0 : c === row.dataset.value;
       row.classList.toggle('is-on', on);
       row.setAttribute('aria-checked', String(on));
     });
@@ -488,7 +488,7 @@ export const ObsToolbar = (function () {
       if (el.dataset.show === 'concerns' || _last.f.concerns) _api.concerns();
     } else if (action === 'obsRow') {
       var grp = el.dataset.grp || '';
-      if (grp === 'd') _api.pick('date', value);
+      if (grp === 'd') _api.pick('date', value as 'week' | 'term' | 'custom');
       else _api.toggle(grp === 't' ? 'tag' : grp === 'y' ? 'type' : 'context', value);
       if (grp === 'd' && value === 'custom' && _last.f.date === 'custom') {
         var from = document.getElementById('filter-date-from');
@@ -564,7 +564,7 @@ export const ObsToolbar = (function () {
       ['change', change],
     ].forEach(function (l) {
       var type = l[0] as string;
-      var fn = l[1] as (e: any) => void;
+      var fn = l[1] as (e: Event) => void;
       document.addEventListener(type, fn);
       _listeners.push({ type: type, fn: fn });
     });

@@ -14,7 +14,7 @@ export const QuizCardQuestionOpen = (function () {
   /**
    * The comment on a row and its switch.
    **/
-  function _note(z: any, r: any) {
+  function _note(z: QzQuestionView, r: QzAnswerRow) {
     return G.QuizCardKit.noteBox({
       ns: 'qq',
       note: 'gnote',
@@ -27,11 +27,11 @@ export const QuizCardQuestionOpen = (function () {
   }
 
   /** The name card that shows over a row's count: who gave the answer.*/
-  function _card(r: any) {
+  function _card(r: QzAnswerRow) {
     const names = r.who
       .slice(0, NAMES_SHOWN)
       .map(
-        (x: any) =>
+        x =>
           '<li>' +
           (r.other ? '<span class="qq-otext">' + esc(x.text) + '</span>' : '') +
           '<button type="button" class="qq-who" tabindex="-1" data-qq="student" data-sid="' +
@@ -57,13 +57,13 @@ export const QuizCardQuestionOpen = (function () {
    * Other Answers opened: each one with its points.
    *@param n the question's number
    */
-  function _others(q: any, r: any, n: number) {
+  function _others(q: QuizQuestion, r: QzAnswerRow, n: number) {
     const max = Number(q.points) || 0;
     return (
       '<ul class="qq-others">' +
-      r.others
-        .map(
-          (o: any) =>
+      r
+        .others!.map(
+          o =>
             '<li class="qq-orow" data-sids="' +
             esc(o.who[0].s.sid) +
             '"><span class="qq-otext">' +
@@ -84,11 +84,11 @@ export const QuizCardQuestionOpen = (function () {
 
   /** What opens under a row: for Other Answers each one with its points, else what can be taken back, the comment and the names.
    **/
-  function _open(z: any, r: any) {
+  function _open(z: QzQuestionView, r: QzAnswerRow) {
     const q = z.q;
     if (r.other) return _others(q, r, z.at + 1);
     const take = (r.take || [])
-      .map((t: any) =>
+      .map(t =>
         _btn(
           'quiz-grade-link',
           'data-qq="stop" data-q="' +
@@ -105,7 +105,7 @@ export const QuizCardQuestionOpen = (function () {
       .join('');
     const names = r.who
       .map(
-        (x: any) =>
+        x =>
           '<li><button type="button" class="qq-who" data-qq="student" data-sid="' +
           esc(x.s.sid) +
           '">' +
@@ -131,7 +131,7 @@ export const QuizCardQuestionOpen = (function () {
   /**
    * Count As Right, on an answer that is not right.
    **/
-  function _accept(q: any, r: any) {
+  function _accept(q: QuizQuestion, r: QzAnswerRow) {
     return _btn(
       'quiz-grade-link qq-acc',
       'data-qq="accept" data-q="' + esc(q.id) + '" data-row="' + esc(r.id) + '"',
@@ -143,7 +143,7 @@ export const QuizCardQuestionOpen = (function () {
   /**
    * One student's comment on their own answer and its switch.
    **/
-  function _noteOne(z: any, x: any) {
+  function _noteOne(z: QzQuestionView, x: QzEntry) {
     return G.QuizCardKit.noteBox({
       ns: 'qq',
       note: 'note',
@@ -158,12 +158,12 @@ export const QuizCardQuestionOpen = (function () {
 
   /** The words a Drop asks with: what the quiz becomes out of, and a competency left with fewer than three questions.
    **/
-  function _dropText(z: any) {
+  function _dropText(z: QzQuestionView) {
     const { m, q } = z;
-    const live = z.questions.filter((x: any) => !x.dropped && x.q !== q).map((x: any) => x.q);
-    const out = live.reduce((n: number, x: any) => n + (Number(x.points) || 0), 0);
-    const left = live.filter((x: any) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
-    const tag = m.tags.find((t: any) => t.id === q.tag_id);
+    const live = z.questions.filter(x => !x.dropped && x.q !== q).map(x => x.q);
+    const out = live.reduce((n: number, x) => n + (Number(x.points) || 0), 0);
+    const left = live.filter(x => x.tag_id === q.tag_id && Number(x.points) > 0).length;
+    const tag = m.tags.find(t => t.id === q.tag_id);
     const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;
     return (
       'Drop Question ' +

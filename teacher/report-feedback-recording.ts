@@ -9,6 +9,13 @@
    forItem(cid, student, aid): what ReportFeedback.forStudent puts on an item as `recording` when the student has
    one: { line, comments: [{ time, crit, text }], transcript: [{ time, text }] }, else null.
    html(recording): the block a card draws after its feedback, or ''. */
+/** What a Feedback Pages card prints for a recording (forItem). */
+export interface RfRecording {
+  line: string;
+  comments: { time: string; crit: string; text: string }[];
+  transcript: { time: string; text: string }[];
+}
+
 export const ReportFeedbackRecording = (function () {
   'use strict';
   var W = window;
@@ -25,35 +32,35 @@ export const ReportFeedbackRecording = (function () {
    **/
   function critNames(cid: string, aid: string) {
     var names: Record<string, string> = {};
-    var a = (W.getAssessments(cid) || []).filter((x: any) => x.id === aid)[0];
+    var a = (W.getAssessments(cid) || []).filter((x: FvAssessment) => x.id === aid)[0];
     var rubric = a && a.rubricId && W.getRubricById ? W.getRubricById(cid, a.rubricId) : null;
-    ((rubric && rubric.criteria) || []).forEach((c: any) => {
+    ((rubric && rubric.criteria) || []).forEach((c: FvCriterion) => {
       names[String(c.id)] = String(c.name || '');
     });
     return names;
   }
 
-  function lineOf(rec: any) {
+  function lineOf(rec: Recording) {
     var RM = W.RecordingModel;
     var n = rec.parts.length;
     return 'Recording · ' + RM.fmt(RM.total(rec.parts)) + ' · ' + n + (n === 1 ? ' Part' : ' Parts');
   }
 
-  function forPiece(cid: string, aid: string, sid: string, rec: any) {
+  function forPiece(cid: string, aid: string, sid: string, rec: Recording): RfRecording {
     var RM = W.RecordingModel;
     var names = critNames(cid, aid);
     var comments = (W.RecordingData.comments(cid, aid, sid) || [])
-      .filter((c: any) => c && String(c.text || '').trim())
-      .sort((x: any, y: any) => x.at - y.at)
-      .map((c: any) => ({
+      .filter((c: RecComment) => c && String(c.text || '').trim())
+      .sort((x: RecComment, y: RecComment) => x.at - y.at)
+      .map((c: RecComment) => ({
         time: RM.fmt(c.at),
         crit: (c.crit && names[String(c.crit)]) || '',
         text: String(c.text).trim(),
       }));
     var t = rec.transcript && rec.transcript.by === 'students' ? rec.transcript : null;
     var lines = ((t && t.lines) || [])
-      .filter((l: any) => l && String(l.text || '').trim())
-      .map((l: any) => ({ time: RM.fmt(l.at), text: String(l.text).trim() }));
+      .filter((l: RecTranscript['lines'][number]) => l && String(l.text || '').trim())
+      .map((l: RecTranscript['lines'][number]) => ({ time: RM.fmt(l.at), text: String(l.text).trim() }));
     return { line: lineOf(rec), comments: comments, transcript: lines };
   }
 
@@ -65,12 +72,12 @@ export const ReportFeedbackRecording = (function () {
     return rec ? forPiece(cid, aid, student.id, rec) : null;
   }
 
-  function html(rec: any) {
+  function html(rec: RfRecording | null | undefined) {
     if (!rec || !rec.line) return '';
     var e = W.esc;
     var comments = (rec.comments || [])
       .map(
-        (c: any) =>
+        (c: RfRecording['comments'][number]) =>
           '<div class="fb-rec-row"><b>' +
           e(c.time) +
           '</b> ' +
@@ -80,7 +87,10 @@ export const ReportFeedbackRecording = (function () {
       )
       .join('');
     var lines = (rec.transcript || [])
-      .map((l: any) => '<div class="fb-rec-row"><b>' + e(l.time) + '</b> ' + e(l.text) + '</div>')
+      .map(
+        (l: RfRecording['transcript'][number]) =>
+          '<div class="fb-rec-row"><b>' + e(l.time) + '</b> ' + e(l.text) + '</div>',
+      )
       .join('');
     return (
       '<div class="fb-rec"><div class="fb-rec-line">' +

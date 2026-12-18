@@ -29,7 +29,7 @@ interface GraderRevision {
   first_returned_at?: string | null;
   revise_by?: string | null;
   id?: string;
-  first_grade?: Record<string, any> | null;
+  first_grade?: Record<string, any> | null; // any: a grade copy; GsCopy needs a value-nullable GsPart that teacher/assign-revisions.ts _revisionLevelRows reads as a number
   what_to_fix?: string | null;
   revision_note?: string | null;
   criterion_ids?: string[];
@@ -73,6 +73,8 @@ interface GraderWorkView {
 interface GraderState {
   overlay: HTMLElement;
   aid: string;
+  /** The member whose rows a split group piece shows (grader-group-rows-act.ts). */
+  rowsMember?: string | null;
   studentIds: string[];
   work: GraderWorkView;
   workShell?: boolean;

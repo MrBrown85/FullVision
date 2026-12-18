@@ -137,7 +137,7 @@ export function setQuizWriteLater(cid: string, aid: string, sid: string, day: st
   };
   const done = Promise.resolve()
     .then(() => _writeRpc('set_quiz_write_later', params, { entryId: key, key: 'id:' + aid }))
-    .then((res: any) => ({ ok: !(res && res.error) }))
+    .then((res: RpcResult<'set_quiz_write_later'>) => ({ ok: !(res && res.error) }))
     .then(null, () => ({ ok: false }))
     .then((r: { ok: boolean }) => {
       if (_qlPending[k] === (day || null)) delete _qlPending[k];
@@ -184,23 +184,29 @@ export function quizLaterWaiting(cid: string, aid: string): string[] {
   if (!held || !held.quiz || held.quiz.shows === 'grade' || !tries) return [];
   const allowed = held.quiz.tries;
   const days = quizLaterDays(cid, aid);
-  const rows: Record<string, any> = {};
-  (tries.students || []).forEach((s: any) => (rows[s.enrollment_id] = s));
+  const rows: Record<string, FvQuizTriesStudent> = {};
+  (tries.students || []).forEach((s: FvQuizTriesStudent) => (rows[s.enrollment_id] = s));
   return (getStudents(cid) || [])
     .map((st: FvStudent) => st.id)
     .filter((sid: string) => days[sid] && _qlStillWriting(cid, aid, sid, rows[sid], allowed));
 }
 
 /** A student with a day still writing it (quizLaterWaiting).@param row their list_quiz_tries row @param allowed the quiz's tries (0: unlimited) */
-export function _qlStillWriting(cid: string, aid: string, sid: string, row: any, allowed: number) {
-  const r = row || { tries: [] };
+export function _qlStillWriting(
+  cid: string,
+  aid: string,
+  sid: string,
+  row: FvQuizTriesStudent | undefined,
+  allowed: number,
+) {
+  const r: Pick<FvQuizTriesStudent, 'tries' | 'reopened' | 'in_progress'> = row || { tries: [] };
   // A reopened try not sent: they can still answer, confirmed before or not.
   if (r.reopened) return true;
-  if ((r.tries || []).some((t: any) => !!t.marked)) return false;
+  if ((r.tries || []).some((t: FvQuizTriesTry) => !!t.marked)) return false;
   const w = quizLaterWindow(cid, aid, sid);
   if (!w || (!w.open && !w.opensOn)) return false;
   // Tries used, as quiz counts them: every try not reopened, the one open and not sent among them.
-  const used = (r.tries || []).filter((t: any) => !t.reopened_at).length + (r.in_progress ? 1 : 0);
+  const used = (r.tries || []).filter((t: FvQuizTriesTry) => !t.reopened_at).length + (r.in_progress ? 1 : 0);
   return !allowed || !!r.in_progress || used < allowed;
 }
 
@@ -246,11 +252,16 @@ export function quizLaterItem(cid: string, aid: string, sid: string) {
  * A returned view as quiz_result gives it while the answers wait for a classmate (Preview as Student): wait, and each
  * question with the student's own answer alone. The view as it was otherwise.
  **/
-export function quizLaterHold(cid: string, aid: string, sid: string, out: any) {
+export function quizLaterHold<T extends { questions?: unknown } | null | undefined>(
+  cid: string,
+  aid: string,
+  sid: string,
+  out: T,
+): T {
   if (!out || !out.questions || !quizLaterOn(cid) || !quizLaterWaiting(cid, aid).some(x => x !== sid)) return out;
   const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
-  const questions = out.questions.map((q: any) => {
-    const one: Record<string, any> = {};
+  const questions = (out.questions as Record<string, unknown>[]).map(q => {
+    const one: Record<string, unknown> = {};
     keep.forEach(k => (one[k] = q[k]));
     return one;
   });

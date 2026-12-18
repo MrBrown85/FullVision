@@ -30,7 +30,11 @@ export const StudentQuizPassage = (function () {
 
   /** A question's passage as a reply sends it: { id, title, text }, or null under none.*/
   function passageFrom(raw: unknown) {
-    const p = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as any;
+    const p = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as {
+      id?: unknown;
+      title?: unknown;
+      text?: unknown;
+    };
     if (typeof p.id !== 'string' || !p.id || typeof p.title !== 'string' || typeof p.text !== 'string') return null;
     const title = p.title.trim().slice(0, TITLE_MAX);
     const text = p.text.trim().slice(0, TEXT_MAX);
@@ -82,7 +86,11 @@ export const StudentQuizPassage = (function () {
    * as it is. `tag` is the group's element: 'div' among the cards, 'li' in a list of answers (then the run is a list
    * of its own inside it).
    * @param qs in the order shown*/
-  function passageRuns(qs: any[], draw: (q: any, i: number) => string, tag: 'div' | 'li') {
+  function passageRuns<Q extends { passage: { id: string; title: string; text: string } | null }>(
+    qs: Q[],
+    draw: (q: Q, i: number) => string,
+    tag: 'div' | 'li',
+  ) {
     let out = '';
     for (let i = 0; i < qs.length;) {
       const p = qs[i].passage;
@@ -92,7 +100,7 @@ export const StudentQuizPassage = (function () {
         continue;
       }
       let run = '';
-      for (; i < qs.length && qs[i].passage && qs[i].passage.id === p.id; i++) run += draw(qs[i], i);
+      for (; i < qs.length && qs[i].passage && qs[i].passage!.id === p.id; i++) run += draw(qs[i], i);
       out +=
         '<' +
         tag +

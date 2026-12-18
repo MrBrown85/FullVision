@@ -91,7 +91,7 @@ export const AssignCardList = (function () {
       .map(function (key: string) {
         return scoreKeyInfo(cid, a, key);
       })
-      .filter(Boolean);
+      .filter(Boolean) as GraderTagObj[];
     return tagObjs.length ? tagObjs : [{ id: UNLINKED_TAG_ID, label: 'Overall', text: 'Not linked to a competency' }];
   }
 
@@ -123,8 +123,8 @@ export const AssignCardList = (function () {
       if (showRubric && oneStudent && students.length === 1)
         return (
           (rubricStyle(rubric) === 'single_point'
-            ? _singlePointHtml(cid, a, rubric, students[0])
-            : _rubricTilesHtml(cid, a, rubric, students[0], _isAdvancedRubric(rubric))) +
+            ? _singlePointHtml(cid, a, rubric!, students[0])
+            : _rubricTilesHtml(cid, a, rubric!, students[0], _isAdvancedRubric(rubric))) +
           _graderOverallCommentHtml(cid, a, students[0])
         );
       if (showRubric) return renderRubricGradingView(cid, a, students, scores);

@@ -27,7 +27,7 @@ export interface RollCallRow {
   full: string;
   in: boolean;
   mark: 'tograde' | 'returned' | 'notin' | 'in';
-  state: string;
+  state: string | null;
   status: string;
   word: string;
   paper: boolean;
@@ -35,6 +35,9 @@ export interface RollCallRow {
   mates: string[];
   said: string;
 }
+
+/** The Roll Call host: the listener that closes its open menu. */
+type MenuHost = HTMLElement & { _fvMenuOff?: ((e: Event) => void) | null };
 
 export const DashInboxRollCall = (function () {
   'use strict';
@@ -593,18 +596,18 @@ export const DashInboxRollCall = (function () {
       if (t && t.closest && (t.closest('.dash-inbox-rc-pop') || chip.contains(t))) return;
       _menuOff(host);
     };
-    (host as any)._fvMenuOff = off;
+    (host as MenuHost)._fvMenuOff = off;
     document.addEventListener('click', off, true);
     document.addEventListener('keydown', off, true);
   }
 
   /** Closes menuOn's menu in `host`, if open.*/
   function _menuOff(host: HTMLElement) {
-    var off = (host as any)._fvMenuOff;
+    var off = (host as MenuHost)._fvMenuOff;
     if (off) {
       document.removeEventListener('click', off, true);
       document.removeEventListener('keydown', off, true);
-      (host as any)._fvMenuOff = null;
+      (host as MenuHost)._fvMenuOff = null;
     }
     host.querySelectorAll('.dash-inbox-rc-pop').forEach(function (p) {
       p.remove();
@@ -686,7 +689,7 @@ export const DashInboxRollCall = (function () {
   /** Handed In on Paper: the existing write, then the Dashboard draws again. A
    * failed write shows on the sync dot alone.
    **/
-  function paper(cid: string, aid: string, sid: string): Promise<any> {
+  function paper(cid: string, aid: string, sid: string) {
     var done = function () {
       _redraw();
     };
@@ -767,7 +770,7 @@ export const DashInboxRollCall = (function () {
         return;
       }
       if (what === 'key') {
-        _toggle(root, cid, aid, el.getAttribute('data-state') as any);
+        _toggle(root, cid, aid, el.getAttribute('data-state') as 'tograde' | 'returned' | 'notin');
         return;
       }
       if (what === 'st') {

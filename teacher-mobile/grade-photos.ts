@@ -186,7 +186,7 @@ export const MGradePhotos = (function () {
   }
 
   // "2 photos", "1 photo"; with writing sent too, "Writing · 2 photos" (shared/writing-work.js).
-  function photosText(n: number, sub: PhoneWorkAnswer | null | undefined) {
+  function photosText(n: number, sub?: PhoneWorkAnswer | null) {
     return MGradeAudio.words(sub, n, WritingWork.words(sub || null, n + (n === 1 ? ' photo' : ' photos'), 0));
   }
 
@@ -304,7 +304,7 @@ export const MGradePhotos = (function () {
           syncTabBadge(cid);
         });
       },
-      from as any,
+      from as HTMLElement | null,
       'Keep It',
     );
   }

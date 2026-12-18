@@ -44,7 +44,7 @@ export const AssignAudio = (function () {
 
   /** The student's recording, or their group's (a pair shares one). Null when none has parts.
    */
-  function recFor(cid: string, aid: string, sid: string): any {
+  function recFor(cid: string, aid: string, sid: string): Recording | null {
     var w = window;
     var own = w.RecordingData.of(cid, aid, sid);
     if (own && own.parts && own.parts.length) return own;
@@ -113,7 +113,7 @@ export const AssignAudio = (function () {
   /**
    * Beside the recording: the photos, PDF or writing that came with it.
    **/
-  function alsoHtml(sub: any, ids: string) {
+  function alsoHtml(sub: FvWorkSubmission | null | undefined, ids: string) {
     var n = M.alsoSentCount(sub);
     if (!n) return '';
     return (

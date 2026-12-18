@@ -454,7 +454,7 @@ export const OverwriteCount = (function () {
     var reads = names.map(function (table) {
       return Promise.resolve(
         client
-          .from(table)
+          .from(table as FvTableName)
           .select((COLUMNS as Record<string, string>)[table])
           .in('enrollment_id', Object.keys(sids))
           .in('assessment_id', Object.keys(aids)),

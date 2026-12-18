@@ -88,7 +88,12 @@ export function _savedId<T>(kind: string, id: T): T | null {
  * The pending-create record that names a save's own outbox entry: none for a
  * row the server has, and none for a row whose create already waits there.
  **/
-export function _createRecFor(cid: string, kind: string, id: string, endpoint: string): Record<string, any> | null {
+export function _createRecFor(
+  cid: string,
+  kind: string,
+  id: string,
+  endpoint: string,
+): import('./data.ts').PendingCreate | null {
   return _isUuid(id) || _createQueued(kind, id) ? null : _registerPendingCreate(cid, kind, id, endpoint);
 }
 
@@ -97,14 +102,35 @@ export function _createRecFor(cid: string, kind: string, id: string, endpoint: s
  * criterion, and its checkboxes, in upsert_rubric's; a section in a term
  * rating's dimensions. Gives back the same list when no id changed.
  **/
-export function _rowParamIds(endpoint: string, name: string, rows: any, one: (kind: string, id: any) => any): any {
+/** A term rating's payload, as far as its ids are re-keyed. */
+interface TermParam {
+  dimensions: ParamRow[];
+}
+/** A row in a save's list: a category, a criterion with its checks, or a term rating's section dimension. */
+interface ParamRow {
+  id?: string;
+  section_id?: string;
+  checks?: ParamRow[];
+}
+export function _rowParamIds(
+  endpoint: string,
+  name: string,
+  rows: unknown, // a request parameter: a term rating's payload, or a list of category or criterion rows
+  one: (kind: string, id: unknown) => unknown,
+): unknown {
+  // The parameter is given back as it came or copied with its ids changed.
   // The sections a term rating's dimensions name: held behind a section's own save and re-keyed, like a parameter.
-  if (endpoint === 'save_term_rating' && name === 'p_payload' && rows && Array.isArray(rows.dimensions)) {
-    const dims = rows.dimensions.map((d: any) => {
+  if (
+    endpoint === 'save_term_rating' &&
+    name === 'p_payload' &&
+    rows &&
+    Array.isArray((rows as TermParam).dimensions)
+  ) {
+    const dims = (rows as TermParam).dimensions.map((d: ParamRow) => {
       const id = one('section', d && d.section_id);
       return !d || id === d.section_id ? d : Object.assign({}, d, { section_id: id });
     });
-    const same = dims.every((d: any, i: number) => d === rows.dimensions[i]);
+    const same = dims.every((d: ParamRow, i: number) => d === (rows as TermParam).dimensions[i]);
     return same ? rows : Object.assign({}, rows, { dimensions: dims });
   }
   const kind =
@@ -115,14 +141,14 @@ export function _rowParamIds(endpoint: string, name: string, rows: any, one: (ki
         : null;
   if (!kind || !Array.isArray(rows)) return rows;
   let changed = false;
-  const withId = (k: string, row: any): any => {
+  const withId = (k: string, row: ParamRow): ParamRow => {
     if (!row || typeof row !== 'object') return row;
     let next = row;
     const id = one(k, row.id);
     if (id !== row.id) next = Object.assign({}, next, { id: id });
     if (k === 'criterion' && Array.isArray(row.checks)) {
-      const checks = row.checks.map((check: any) => withId('check', check));
-      if (checks.some((check: any, i: number) => check !== row.checks[i])) {
+      const checks = row.checks!.map((check: ParamRow) => withId('check', check));
+      if (checks.some((check: ParamRow, i: number) => check !== row.checks![i])) {
         next = Object.assign({}, next, { checks: checks });
       }
     }
@@ -173,9 +199,7 @@ export function _dropWaitingOn(
 ) {
   if (!q || typeof q.dropBlockedOn !== 'function') return;
   const removals = failed && typeof q.queuedEach === 'function' ? _REMOVAL_RPCS[rec.kind] || [] : [];
-  const waiting: Record<string, { id: string; payload: Record<string, any> }[]> = removals.length
-    ? q.queuedEach(removals)
-    : {};
+  const waiting: Record<string, QueuedCopy[]> = removals.length ? q.queuedEach(removals) : {};
   removals.forEach(function (name) {
     (waiting[name] || []).forEach(function (e) {
       if ((e.payload.p_id || e.payload.p_enrollment_id) === rec.localId) q.remove(e.id);
@@ -200,7 +224,7 @@ export function _registerRubricRows(cid: string, rubrics: FvRubric[] | null | un
   (rubrics || []).forEach(function (rubric) {
     if (!rubric || !rubric.id) return;
     let entryId: string | null = null;
-    const register = (kind: string, id: string, extra: Record<string, any> | null) => {
+    const register = (kind: string, id: string, extra: Partial<import('./data.ts').PendingCreate> | null) => {
       if (_savedId(kind, id) || _resolveKnownId(kind, id) !== id) return;
       const rec = _registerPendingCreate(cid, kind, id, 'upsert_rubric', Object.assign({ entryId: entryId }, extra));
       if (!entryId && rec && !rec.queued) entryId = rec.entryId; // not one already handed over: it was sent without this row
@@ -242,7 +266,11 @@ export function _canonicalLearningMapToCache(cid: string, payload: Partial<FvLea
 
   (payload.subjects || []).forEach(function (subject: FvSubject, subjectIdx: number) {
     if (!subject || !subject.id) return;
-    var subjectColor = subject.color || (SUBJECT_COLOURS as Record<string, string>)[course.subjectCode] || '#6366f1';
+    // bug?: nothing sets course.subjectCode, so this colour is always the default
+    var subjectColor =
+      subject.color ||
+      (SUBJECT_COLOURS as Record<string, string>)[(course as Loose<FvCourse>).subjectCode as string] ||
+      '#6366f1';
     subjects.push({
       id: subject.id,
       name: subject.name || course.name || 'Learning Outcomes',
@@ -319,7 +347,10 @@ export async function _hydrateLearningMap(cid: string) {
   try {
     var res = await window.v2.getLearningMap(cid);
     if (res && res.error) throw res.error;
-    var map = _canonicalLearningMapToCache(cid, res && res.data !== undefined ? res.data : res);
+    var map = _canonicalLearningMapToCache(
+      cid,
+      (res && res.data !== undefined ? res.data : res) as Partial<FvLearningMap>,
+    );
     var empty = !(map.subjects && map.subjects.length) && !(map.sections && map.sections.length);
     if (empty) map = (typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP[cid]) || map;
     _persistLoadedField(cid, 'learningMaps', map);

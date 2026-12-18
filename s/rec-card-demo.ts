@@ -35,7 +35,7 @@
     }
   }
 
-  var PIECE: Record<string, (isoDay: (n: number) => string) => any> = {
+  var PIECE: Record<string, (isoDay: (n: number) => string) => Record<string, unknown>> = {
     returned: function (isoDay) {
       return {
         due_date: isoDay(-4),
@@ -100,12 +100,17 @@
 
   var baseLoad = RD.load;
   RD.load = function () {
-    return baseLoad.apply(RD, arguments).then((rec: Recording) => (demoOn() ? redate(rec) : rec));
+    return baseLoad
+      .apply(RD, arguments as ArrayLike<unknown> as [string])
+      .then((rec: Recording) => (demoOn() ? redate(rec) : rec));
   };
 
   var baseFeedback = RD.feedback;
   RD.feedback = function () {
-    return baseFeedback.apply(RD, arguments).then(function (fb: { comments: RecComment[]; criteria: RecCriterion[] }) {
+    return baseFeedback.apply(RD, arguments as ArrayLike<unknown> as [string]).then(function (fb: {
+      comments: RecComment[];
+      criteria: RecCriterion[];
+    }) {
       if (!demoOn() || !fb.criteria.length) return fb;
       var crit = fb.criteria.map(c =>
         c.id === 'creative' ? { id: 'creative', name: 'Questioning and Predicting', level: 2 } : c,

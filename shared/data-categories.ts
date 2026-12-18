@@ -345,14 +345,18 @@ async function _sendVersionedCategories(
 ): Promise<CategoryGuardAnswer | null> {
   var cid = params.p_course_id as string;
   var asked = Object.assign({}, options, { versionAsked: true });
-  var res = await _callRpcWithAuthGuard('save_categories', params, asked);
+  var res = await _callRpcWithAuthGuard('save_categories', params as RpcCallArgs<'save_categories'>, asked);
   var code = res && res.error && res.error.code;
   if (code === 'PGRST202') {
     // The server takes no version (the migration is not there, or was taken back): as a list with none.
     delete params.p_if_version;
     delete params.p_idempotency_key;
     var checked = await _guardCategorySave(params, options);
-    return checked || { answer: await _callRpcWithAuthGuard('save_categories', params, asked) };
+    return (
+      checked || {
+        answer: await _callRpcWithAuthGuard('save_categories', params as RpcCallArgs<'save_categories'>, asked),
+      }
+    );
   }
   if (code !== 'PT409') return { answer: res };
   var rows = await _readServerCategories(cid);

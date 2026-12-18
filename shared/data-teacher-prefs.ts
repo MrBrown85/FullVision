@@ -12,11 +12,19 @@
    (migrations/2026112404_teacher_preferences_patch.sql). */
 import { _plainObject } from './data-utilities.ts';
 
+/** A preference save in the outbox: its id, when it was made, and the patch_teacher_preferences params. */
+export interface PrefSave {
+  id: string;
+  created_at: string;
+  payload: Record<string, unknown>;
+}
+/** The preferences as bootstrap_teacher answers them. */
+export type TeacherPrefs = Record<string, unknown>;
 const SAVE_RPC = 'patch_teacher_preferences';
 
 /* This teacher's preference saves in the outbox, unsent or on their way, oldest first: copies of
    { id, created_at, payload }. None before the outbox has loaded. */
-function _queuedPrefSaves(): { id: string; created_at: string; payload: Record<string, any> }[] {
+function _queuedPrefSaves(): PrefSave[] {
   const q = window.v2Queue;
   if (!q || typeof q.queued !== 'function') return [];
   try {
@@ -33,7 +41,7 @@ function _queuedPrefSaves(): { id: string; created_at: string; payload: Record<s
    preferences before it took the save, so it is laid over the answer all the same. */
 export function _notePrefSaves() {
   const seen: Record<string, true> = {};
-  const saves: { id: string; created_at: string; payload: Record<string, any> }[] = [];
+  const saves: PrefSave[] = [];
   const note = () =>
     _queuedPrefSaves().forEach(function (save) {
       if (!save || !save.id || seen[save.id]) return;
@@ -51,7 +59,7 @@ export function _notePrefSaves() {
    patch_teacher_preferences merges it: dashboard_prefs key by key, and one level further where both are
    objects (view, closedModules); every other key set whole. The open class is left as the answer has it:
    start-up decides that (_takeBootstrap's `kept.open`), and a class saved here may be gone from the server. */
-function _laySaves(prefs: Record<string, any>, saves: { payload: Record<string, any> }[]): Record<string, any> {
+function _laySaves(prefs: TeacherPrefs, saves: { payload: Record<string, unknown> }[]): TeacherPrefs {
   const out = Object.assign({}, prefs);
   saves.forEach(function (save) {
     const patch = save && save.payload && save.payload.p_patch;
@@ -84,8 +92,8 @@ function _laySaves(prefs: Record<string, any>, saves: { payload: Record<string, 
    `noted` (_notePrefSaves) when start-up noted them as it asked, are laid
    over the answer. Moved from data-landing.js on 2026-12-13. */
 export function _configFromTeacher(
-  teacher: Record<string, any>,
-  noted?: { id: string; created_at: string; payload: Record<string, any> }[],
+  teacher: Record<string, unknown> & { preferences?: TeacherPrefs },
+  noted?: PrefSave[],
 ) {
   const ids: Record<string, true> = {};
   const saves = (noted || []).slice();

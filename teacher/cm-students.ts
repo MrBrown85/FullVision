@@ -222,9 +222,11 @@ export const CmStudents = (function () {
     if (state._cmGuardiansLoaded[cid] || !(window.v2 && window.v2.listCourseGuardians))
       return state._cmGuardiansLoading[cid] || Promise.resolve();
     state._cmGuardiansLoaded[cid] = true;
-    return (state._cmGuardiansLoading[cid] = (window.v2.listCourseGuardians as any)(cid).then(function (
-      res: { data?: (CsGuardian & { enrollment_id: string })[] | null } | null | undefined,
-    ) {
+    return (state._cmGuardiansLoading[cid] = (
+      window.v2.listCourseGuardians as (
+        courseId: string,
+      ) => Promise<{ data?: (CsGuardian & { enrollment_id: string })[] | null } | null | undefined>
+    )(cid).then(function (res: { data?: (CsGuardian & { enrollment_id: string })[] | null } | null | undefined) {
       // With no server rows (Demo Mode, a failed read) the emails still
       // waiting on the students are all there is; keep what is in memory.
       var rows = res && res.data;
@@ -584,12 +586,13 @@ export const CmStudents = (function () {
       return s.id === sid;
     });
     if (!email) {
-      if (g && g.id && window.v2 && window.v2.deleteGuardian) (window.v2.deleteGuardian as any)(g.id);
+      if (g && g.id && window.v2 && window.v2.deleteGuardian)
+        (window.v2.deleteGuardian as (id: string) => unknown)(g.id);
       mine.splice(idx, 1);
     } else if (g) {
       g.email = email;
       if (g.id && _isServerPerson(st))
-        (window.v2.upsertGuardian as any)({
+        (window.v2.upsertGuardian as (params: B20GuardianParams) => unknown)({
           id: g.id,
           studentId: st.personId,
           name: g.name,

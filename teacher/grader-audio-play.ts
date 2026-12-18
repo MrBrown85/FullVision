@@ -8,7 +8,7 @@
    Comment label and, when it changes, the playing part. */
 import { esc } from '../shared/html.ts';
 
-import type { AudioSession } from './grader-audio-model.ts';
+import type { AudioRecView, AudioSession } from './grader-audio-model.ts';
 export const GraderAudioPlay = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -55,7 +55,7 @@ export const GraderAudioPlay = (function () {
     return by;
   }
 
-  function open(cid: string, a: FvAssessment, st: FvStudent, rec: any, key: string) {
+  function open(cid: string, a: FvAssessment, st: FvStudent, rec: AudioRecView, key: string) {
     var segs = RM.segments(rec.parts);
     var s = {
       key: key,
@@ -106,7 +106,7 @@ export const GraderAudioPlay = (function () {
       s = null;
     }
     if (!s) {
-      var rec = G.viewOf(cid, a.id, st.id);
+      var rec = G.viewOf(cid, a.id, st.id) as AudioRecView | undefined; // with parts it carries viewKey and again
       if (!rec || !rec.parts.length) return false;
       s = open(cid, a, st, rec, key);
       G.setState(s);
@@ -122,8 +122,8 @@ export const GraderAudioPlay = (function () {
    * One listener set per work section, for as long as the dialog lasts.
    **/
   function bind(s: AudioSession, work: Element | null) {
-    if (!work || (work as any)._graBound) return;
-    (work as any)._graBound = true;
+    if (!work || (work as Element & { _graBound?: boolean })._graBound) return;
+    (work as Element & { _graBound?: boolean })._graBound = true;
     window.GraderAudioEvents.bind(work);
   }
 
@@ -185,10 +185,10 @@ export const GraderAudioPlay = (function () {
     if (s.shown.part === mark) return;
     s.shown.part = mark;
     window.GraderAudioGroup.playing(s, at, playing);
-    s.root.querySelectorAll('.gra-part').forEach((el: any, i: number) => {
+    s.root.querySelectorAll<HTMLElement>('.gra-part').forEach((el: HTMLElement, i: number) => {
       el.classList.toggle('is-playing', i === at);
-      var who = el.querySelector('.gra-part-who');
-      var base = who.dataset.base || (who.dataset.base = who.textContent);
+      var who = el.querySelector<HTMLElement>('.gra-part-who')!;
+      var base = who.dataset.base || (who.dataset.base = who.textContent as string);
       who.textContent = i === at && playing ? base + ' · Playing' : base;
     });
   }
@@ -234,12 +234,12 @@ export const GraderAudioPlay = (function () {
     if (!bar) return;
 
     var p = G.prefs();
-    bar.querySelectorAll('[data-gra="rate"]').forEach((b: any) => {
+    bar.querySelectorAll<HTMLElement>('[data-gra="rate"]').forEach((b: HTMLElement) => {
       b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === p.rate));
     });
     ['skip', 'boost'].forEach(k => {
       var b = (bar as HTMLElement).querySelector('[data-gra="' + k + '"]');
-      if (b) b.setAttribute('aria-checked', String((p as any)[k]));
+      if (b) b.setAttribute('aria-checked', String(p[k as 'skip' | 'boost']));
     });
   }
 
@@ -248,8 +248,8 @@ export const GraderAudioPlay = (function () {
     if (s.members.length < 2) return;
     var bars = M.barsOf(s.segs, s.total, s.root.querySelectorAll('.aw-ahead .aw-bar').length);
     ['.aw-ahead', '.aw-played'].forEach(layer => {
-      s.root.querySelectorAll(layer + ' .aw-bar').forEach((el: any, i: number) => {
-        var c = RM.colour(s.members, window.GraderAudioGroup.colourOf(s, bars[i].part), null);
+      s.root.querySelectorAll<HTMLElement>(layer + ' .aw-bar').forEach((el: HTMLElement, i: number) => {
+        var c = RM.colour(s.members, window.GraderAudioGroup.colourOf(s, bars[i].part) as string, null);
         el.style.setProperty(
           layer === '.aw-played' ? '--aw-played-c' : '--aw-ahead-c',
           layer === '.aw-played' ? c.solid : 'color-mix(in srgb, ' + c.solid + ' 28%, #ffffff)',

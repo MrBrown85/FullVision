@@ -24,7 +24,7 @@ export const ReportWcEnv = (function () {
      redraw does not word every sentence again. */
   var _banked = { list: null, seen: {} } as { list: unknown; seen: Record<string, boolean> };
   function inBank(env: Pick<import('../types/strict/L2-24').WcEnv, 'student' | 'f' | 'ctx'>, row: QnRow) {
-    var bank = (window as any).PersonalBank;
+    var bank = window.PersonalBank;
     if (!bank || !row || !row.text) return false;
     var kept = bank.list();
     if (_banked.list !== kept) _banked = { list: kept, seen: {} };

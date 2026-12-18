@@ -14,6 +14,17 @@
    TeamTeacherModel.regroup(cols, locked, mode)   Individual or Pair from the draft; a column holding a locked student stays
    TeamTeacherModel.notes(ctx)                    [{ kind, html }]: what a save will do, for the blue box
    Students stay in the order the caller gives; nothing here sorts or compares groups. */
+/** What the blue box reads: the groups as they were and as drawn, who is graded or has started, and how to name them. */
+interface NotesCtx {
+  before: string[][];
+  draft: string[][];
+  locked: Record<string, boolean>;
+  started: (sid: string) => boolean;
+  parts: (sid: string) => number;
+  first: (sid: string) => string;
+  pronoun: (sid: string) => string;
+  esc: (s: unknown) => string;
+}
 export const TeamTeacherModel = (function () {
   'use strict';
 
@@ -141,13 +152,13 @@ export const TeamTeacherModel = (function () {
 
   /* ── The blue box ──────────────────────────────────────────── */
 
-  function firsts(ctx: any, ids: string[]) {
+  function firsts(ctx: Pick<NotesCtx, 'first'>, ids: string[]) {
     return ids.map(function (sid) {
       return ctx.first(sid);
     });
   }
 
-  function stays(ctx: any, sid: string) {
+  function stays(ctx: Pick<NotesCtx, 'first' | 'pronoun'>, sid: string) {
     var who = ctx.first(sid);
     var p = ctx.pronoun(sid);
     var subj = p === 'she/her' ? 'she' : p === 'he/him' ? 'he' : '';
@@ -158,7 +169,7 @@ export const TeamTeacherModel = (function () {
 
   /** What putting students who each started together does to their work.
    **/
-  function joinNote(ctx: any, order: string[]) {
+  function joinNote(ctx: Pick<NotesCtx, 'first' | 'parts' | 'esc'>, order: string[]) {
     var names = firsts(ctx, order);
     var rec = order.every(function (sid) {
       return ctx.parts(sid) > 0;
@@ -184,7 +195,7 @@ export const TeamTeacherModel = (function () {
   }
 
   /** @param ctx { before, draft, locked, started, parts, first, pronoun, esc } */
-  function notes(ctx: any) {
+  function notes(ctx: NotesCtx) {
     var E = ctx.esc;
     var out: { kind: string; html: string }[] = [];
     var plan = window.TeamGroups.plan(ctx.before, ctx.draft, function (sid: string) {
@@ -215,7 +226,7 @@ export const TeamTeacherModel = (function () {
     return out;
   }
 
-  function stayNote(ctx: any, locked: string[]) {
+  function stayNote(ctx: NotesCtx, locked: string[]) {
     var E = ctx.esc;
     if (locked.length === 1) {
       var s = stays(ctx, locked[0]);

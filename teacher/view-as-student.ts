@@ -82,8 +82,8 @@ export const ViewAsStudent = (function () {
       },
     };
     var out =
-      StudentPageView.press(ui, built.view, 'pick', el as any) ||
-      StudentPageView.press(ui, built.view, 'feedback', el as any);
+      StudentPageView.press(ui, built.view, 'pick', el as Parameters<typeof StudentPageView.press>[3]) ||
+      StudentPageView.press(ui, built.view, 'feedback', el as Parameters<typeof StudentPageView.press>[3]);
     return out ? out.ui : ui;
   }
 
@@ -93,7 +93,7 @@ export const ViewAsStudent = (function () {
     var picked = row && row.dataset ? row.dataset.sid : '';
     var known =
       picked &&
-      (getStudents(cid) || []).some(function (s: any) {
+      (getStudents(cid) || []).some(function (s: FvStudent) {
         return s.id === picked;
       });
     if (known) return picked;

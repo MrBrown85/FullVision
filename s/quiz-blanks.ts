@@ -8,6 +8,9 @@
 import { esc } from '../shared/html.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
 import { quizBlankIds, quizBlanksWords } from '../shared/quiz-blanks.ts';
+import type { QzBlanksBody, QzQuestion } from './quiz-model.ts';
+
+type BlanksQ = QzQuestion<QzBlanksBody>;
 
 export const StudentQuizBlanks = (function () {
   'use strict';
@@ -20,11 +23,11 @@ export const StudentQuizBlanks = (function () {
   /** The body as the `quiz` route sends it, { parts, bank }, kept only as this page draws it: text pieces and
    * { id } blanks, 1 to 20, each id once; the Word Bank's words, or none. Null when it is not one.
    **/
-  function bodyFrom(raw: any): { parts: (string | { id: string })[]; bank: string[] | null } | null {
+  function bodyFrom(raw: { parts?: unknown; bank?: unknown } | null | undefined): QzBlanksBody | null {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.parts) || raw.parts.length > 200) return null;
     const parts: (string | { id: string })[] = [];
     const ids: string[] = [];
-    for (const p of raw.parts) {
+    for (const p of raw.parts as ({ id?: unknown } | string | null)[]) {
       if (p && typeof p === 'object' && typeof p.id === 'string' && p.id && ids.indexOf(p.id) < 0) {
         ids.push(p.id);
         parts.push({ id: p.id });
@@ -38,7 +41,7 @@ export const StudentQuizBlanks = (function () {
 
   /** An answer this question can hold: its blanks' texts (strings of at most 200), at least one with words in it.
    **/
-  function kept(q: any, v: unknown): Record<string, string> | undefined {
+  function kept(q: BlanksQ, v: unknown): Record<string, string> | undefined {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
     const said = v as Record<string, unknown>;
     const out: Record<string, string> = {};
@@ -51,7 +54,7 @@ export const StudentQuizBlanks = (function () {
 
   /** The key's answer (each blank's accepted answers) or one the teacher counted as right (each blank's text), or
    * undefined.*/
-  function keyKept(q: any, v: unknown): Record<string, string | string[]> | undefined {
+  function keyKept(q: BlanksQ, v: unknown): Record<string, string | string[]> | undefined {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
     const said = v as Record<string, unknown>;
     const out: Record<string, string | string[]> = {};
@@ -65,20 +68,20 @@ export const StudentQuizBlanks = (function () {
 
   /** The words for a blanks answer or key that is shown, not drawn: blank by blank, or nothing.
    **/
-  function describe(q: any, a: unknown) {
+  function describe(q: BlanksQ, a: unknown) {
     return kept(q, a) || keyKept(q, a) ? quizBlanksWords(q.body, a) : '';
   }
 
   /* The question: its prompt, the Word Bank and the sentence, a box in each blank named by its number and the words
      before it ("Blank 2 of 2, after “happens in the”"). */
   // html-safe: the prompt, the sentence, the words and the answers through esc
-  function body(q: any, v: unknown) {
+  function body(q: BlanksQ, v: unknown) {
     const said = kept(q, v) || {};
     const ids = quizBlankIds(q.body);
     const pid = 'q-' + q.id + '-p';
     let before = '';
     const sentence = q.body.parts
-      .map((p: SvPiece) => {
+      .map(p => {
         if (typeof p === 'string') {
           before += p;
           return esc(p);
@@ -106,7 +109,7 @@ export const StudentQuizBlanks = (function () {
   /**
    * The answer the question's boxes make now, or null when they are all empty.
    **/
-  function value(q: any, el: Element) {
+  function value(q: BlanksQ, el: Element) {
     const card = el.closest('[data-qbox]') || el.parentElement;
     const out: Record<string, string> = {};
     (card ? Array.from(card.querySelectorAll('input[data-kind="blanks"]')) : [el]).forEach(box => {

@@ -20,14 +20,14 @@ import { Grader } from '../shared/grader.ts';
 import { _groupRowSplit, _groupRowsBlocked } from '../shared/data-group-rows.ts';
 
 export type GroupSplit = import('../types/strict/L2-19').GroupSplit;
-export type GroupBlockView = import('../types/strict/L3-25').GroupBlockView;
+export type GroupBlockView = GraderGroupView;
 export type GroupLineRow = import('../types/strict/L3-25').GroupLineRow;
 export type GroupLineSids = import('../types/strict/L3-25').GroupLineSids;
 export type GroupLineDraw = import('../types/strict/L3-25').GroupLineDraw;
 
 export const AssignGroupLines = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   var BLOCKED =
     'This rubric hasn’t loaded, so FullVision can’t tell which rows are the group’s and which are each ' +

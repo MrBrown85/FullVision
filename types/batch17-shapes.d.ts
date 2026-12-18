@@ -284,7 +284,7 @@ interface CpRow {
 /** What a compose() sentence is bound to: a row, or a part and case. */
 interface CpBind {
   row?: CpRow | null;
-  step?: string;
+  step?: string | null;
   when?: Record<string, string | number | boolean>;
   needs?: string[];
   claims?: string[];

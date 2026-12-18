@@ -104,7 +104,8 @@ export const AssignModules = (function () {
   }
   // A folder opened or closed by its header, with its motion (teacher/expand-motion.js).
   function _showFolderOpen(folder: Element, open: boolean) {
-    if (window.ExpandMotion) ExpandMotion.toggle(folder, folder.querySelector('.mod-folder-body'), open, 'is-closing');
+    if (window.ExpandMotion)
+      ExpandMotion.toggle(folder, folder.querySelector<HTMLElement>('.mod-folder-body'), open, 'is-closing');
     else folder.classList.toggle('open', open);
   }
   function toggleModuleFolder(moduleId: string) {

@@ -17,7 +17,7 @@ import { esc } from '../shared/html.ts';
 
 export const SendWaysHeld = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var W = window.SendWays;
   // The words: one phrase throughout ("is not taking"), "this assignment", no contractions, and what to do next.
   var KIND_OFF = 'Your teacher changed how to send this assignment.';
@@ -105,7 +105,7 @@ export const SendWaysHeld = (function () {
   /**
    * Whether Send is held: the server refused a kind and the read again showed no change.
    **/
-  function blocked(send: StudentSendJob, p: SvPiece) {
+  function blocked(send: StudentSendJob, p: SvPiece | null) {
     return !!send.blocked && send.blocked === JSON.stringify(W.kinds(p));
   }
 
@@ -130,7 +130,7 @@ export const SendWaysHeld = (function () {
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
-  function reread(send: StudentSendJob, before: Record<string, boolean> | null) {
+  function reread(send?: StudentSendJob | null, before?: Record<string, boolean> | null) {
     var R = window.RecStudent;
     if (R && R.refresh) R.refresh();
     var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
@@ -139,7 +139,7 @@ export const SendWaysHeld = (function () {
       var S = W.state();
       if (!S || S.screen !== 'send') return;
       var p = send && S.send === send ? W.piece(send) : null;
-      if (p && !send.busy) send.message = afterWords(send, p, before);
+      if (p && !send!.busy) send!.message = afterWords(send!, p, before!);
       StudentPage.paint(p ? '.sp-send-msg' : undefined);
     });
   }
@@ -164,14 +164,14 @@ export const SendWaysHeld = (function () {
     var image = function (f: File) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
-    var word = function (f: any) {
+    var word = function (f: File) {
       return f.fvFrom === 'word';
     };
     var photosOff = files.filter(function (f) {
-      return image(f) && !W.takes(p, word(f) ? 'writing' : 'photos');
+      return image(f) && !W.takes(p!, word(f) ? 'writing' : 'photos');
     });
     var pdfsOff = files.filter(function (f) {
-      return pdf(f) && !W.takes(p, word(f) ? 'writing' : 'files');
+      return pdf(f) && !W.takes(p!, word(f) ? 'writing' : 'files');
     });
     send.leftOut = '';
     if (!photosOff.length && !pdfsOff.length) return files;

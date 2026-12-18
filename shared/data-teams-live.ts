@@ -9,10 +9,22 @@
    changeGroups read it again once the server has answered. The piece's groups the server wrote are laid into the
    class's copy of the piece and its server baseline at once, so the grader's units follow without a second save
    (the next class load reads them from the server anyway). A refusal rejects with an Error whose `code` names it. */
+/** A group as list_team_requests sends it. */
+interface TeamServerRow {
+  id: string;
+  code?: string | null;
+  state: 'asking' | 'ok';
+  assessment_id?: string;
+  started_by?: string | null;
+  asked_at?: string;
+  added?: { photos?: number; writing?: boolean } | null;
+  members?: { enrollment_id: string }[] | null;
+  removed?: { enrollment_id: string; by?: string | null; at: string }[] | null;
+}
 export const TeamRequestsLive: TeamRequestsApi = (function () {
   'use strict';
 
-  var teams: Record<string, any[]> = {}; // cid → the teams list_team_requests last answered
+  var teams: Record<string, TeamServerRow[]> = {}; // cid → the teams list_team_requests last answered
 
   function refuse(code: string) {
     var err = new Error(code) as Error & { code: string };
@@ -22,9 +34,9 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
 
   function refresh(cid: string) {
     if (!_isUuid(cid)) return Promise.resolve(null);
-    return _rpcOrNoop('list_team_requests', { p_course_id: cid }).then(function (res: any) {
+    return _rpcOrNoop('list_team_requests', { p_course_id: cid }).then(function (res: RpcResult<'list_team_requests'>) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
-      if (data && Array.isArray(data.teams)) teams[cid] = data.teams;
+      if (data && Array.isArray(data.teams)) teams[cid] = data.teams as TeamServerRow[];
       return null;
     });
   }
@@ -46,8 +58,8 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
     return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase();
   }
 
-  function askOut(cid: string, t: any) {
-    var ids = (t.members || []).map(function (m: any) {
+  function askOut(cid: string, t: TeamServerRow) {
+    var ids = (t.members || []).map(function (m) {
       return String(m.enrollment_id);
     });
     return {
@@ -57,15 +69,15 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
         return person(cid, sid);
       }),
       startedBy: String(t.started_by || ''),
-      askedAt: t.asked_at,
+      askedAt: t.asked_at as string,
       added: { photos: Number((t.added || {}).photos) || 0, writing: !!(t.added || {}).writing, parts: 0 },
     };
   }
 
   function asking(cid: string) {
     return refresh(cid).then(function () {
-      var by: Record<string, any> = {};
-      var out: any[] = [];
+      var by: Record<string, { assessmentId: string; title: string; groups: TeamAsk[] }> = {};
+      var out: { assessmentId: string; title: string; groups: TeamAsk[] }[] = [];
       (teams[cid] || []).forEach(function (t) {
         if (t.state !== 'asking') return;
         var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
@@ -95,11 +107,11 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
           id: String(t.id),
           code: String(t.code || ''),
           state: t.state,
-          members: (t.members || []).map(function (m: any) {
+          members: (t.members || []).map(function (m) {
             return String(m.enrollment_id);
           }),
           startedBy: String(t.started_by || ''),
-          removed: (t.removed || []).map(function (r: any) {
+          removed: (t.removed || []).map(function (r) {
             return { id: String(r.enrollment_id), by: r.by ? String(r.by) : '', at: r.at };
           }),
         };
@@ -109,12 +121,12 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
   /**
    * One write through the outbox, its answer as an object, or a refusal.
    **/
-  function write(name: string, params: any) {
+  function write(name: string, params: Record<string, unknown>) {
     params.p_idempotency_key = _newEntryId();
     var sent = _writeRpc(name, params);
-    if (sent && (sent as any).refused) return refuse('failed');
+    if (sent && (sent as { refused?: boolean }).refused) return refuse('failed');
     _trackPendingSync(Promise.resolve(sent));
-    return Promise.resolve(sent).then(function (res: any) {
+    return Promise.resolve(sent).then(function (res: RpcResult<RpcName>) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
       return data || refuse(res && res.error && res.error.code === 'P0002' ? 'not_found' : 'failed');
     });
@@ -122,7 +134,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
 
   /** The piece's groups as the server now holds them, laid into the class's copy and its server baseline. */
   function layGroups(cid: string, aid: string, groups: string[][]) {
-    function laid(list: any[]) {
+    function laid(list: FvAssessment[]) {
       return (list || []).map(function (a) {
         if (!a || a.id !== aid) return a;
         var b = Object.assign({}, a);
@@ -162,13 +174,13 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
     return list
       .reduce(function (chain, t) {
         return chain.then(function () {
-          return answer(cid, aid, String(t.id), 'ok', t.asked_at).catch(function () {
+          return answer(cid, aid, String(t.id), 'ok', t.asked_at as string).catch(function () {
             return null;
           });
         });
       }, Promise.resolve(null))
       .then(function () {
-        return { ok: true, count: list.length };
+        return { ok: true as const, count: list.length };
       });
   }
 

@@ -622,8 +622,7 @@
       S.handoutMenu = true;
       show(S.handout, S.page!.student.id);
       // The sheet slides up on the drawing that opens it (page-view.js).
-      if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined')
-        StudentPageView.slideIn(document as any);
+      if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined') StudentPageView.slideIn(document);
       var title = typeof document !== 'undefined' ? document.getElementById('sp-out-title') : null;
       if (title && title.focus) title.focus();
       return;

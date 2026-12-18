@@ -40,6 +40,11 @@ export type Screen = {
   change?: (el: HTMLElement) => void;
   render?: { send?: (state: unknown) => string };
 };
+/** The student page as this file sees it: the stand-in below has the two extras. */
+type PreviewHost = StudentPageFull & {
+  _screens: Screen[];
+  _set: (s: unknown, fn: ((focus?: string | null) => void) | null) => void;
+};
 // Only where the student page itself is not loaded (it never is in the teacher app).
 // Set on window here, at once: PreviewSend below reads it as it loads.
 window.StudentPage =
@@ -79,7 +84,7 @@ window.StudentPage =
 
 export const PreviewSend = (function () {
   'use strict';
-  var SP = (window as any).StudentPage;
+  var SP = window.StudentPage as PreviewHost;
   var hosted = !!(SP && SP._screens);
   var state: PreviewSendState | null = null;
 
@@ -170,7 +175,7 @@ export const PreviewSend = (function () {
   function dialogHtml(view: unknown) {
     if (!state || !state.sendAsk || typeof SP.sendDialog !== 'function') return '';
     state.view = view;
-    return SP.sendDialog(state);
+    return SP.sendDialog(state as StudentSendDialogState);
   }
 
   return {

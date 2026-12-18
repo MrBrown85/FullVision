@@ -124,7 +124,7 @@ export function applyAssignmentStatus(cid: string, sid: string, aid: string, sta
 export function getPointsScore(cid: string, sid: string, aid: string) {
   const scores = getScores(cid) as import('../types/strict/L2-19').GroupScores;
   const entries = scores[sid] || [];
-  const entry = entries.find(e => e.assessmentId === aid && e.score != null && (e.score as any) !== '');
+  const entry = entries.find(e => e.assessmentId === aid && e.score != null && (e.score as unknown) !== '');
   return entry ? Number(entry.score) : null;
 }
 /* Complete/Incomplete marks: 'complete', 'incomplete', or null when unmarked. */
@@ -147,7 +147,7 @@ export function _setPointsScoreOne(
   cid: string,
   sid: string,
   aid: string,
-  rawScore: any,
+  rawScore: FvScoreEntry['score'] | '' | undefined,
   outOf: number | null | undefined,
 ) {
   const assess = (getAssessments(cid) as FvAssessment[]).find(a => a.id === aid);
@@ -222,8 +222,8 @@ export function getCollabGroupOf(a: FvAssessment | null | undefined, sid: string
   }
   return null;
 }
-export function collabGroupLabel(group: any) {
-  return (group.kind === 'pair' ? 'Pair ' : 'Group ') + (group.index + 1);
+export function collabGroupLabel(group: { kind: string; index: number } | null | undefined) {
+  return (group!.kind === 'pair' ? 'Pair ' : 'Group ') + (group!.index + 1); // callers pass a group they have just found
 }
 export function isGradedSeparately(a: FvAssessment | null | undefined, sid: string) {
   return !!a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.indexOf(sid) >= 0;
@@ -266,6 +266,35 @@ export function _linkedGroupPeers(cid: string, a: FvAssessment | null | undefine
    its members graded separately ({ sid, separateFrom }), then everyone in
    no group ({ sid }). `order` is the roster's ids in the view's order. Null
    when `a` isn't graded by group. */
+type GroupEntry = import('../types/strict/L2-19').GroupEntry;
+/** A group as the grading views read it. */
+export type GradingGroup = { kind: string; index: number; members: string[] };
+/** One step of group grading: a group, a member graded apart from it, or a member in no group. */
+export type GroupGradingUnit =
+  | {
+      group: GradingGroup;
+      members: string[];
+      linked: string[];
+      source: string;
+      sid?: undefined;
+      separateFrom?: undefined;
+    }
+  | {
+      sid: string;
+      separateFrom: GradingGroup;
+      group?: undefined;
+      members?: undefined;
+      linked?: undefined;
+      source?: undefined;
+    }
+  | {
+      sid: string;
+      separateFrom?: undefined;
+      group?: undefined;
+      members?: undefined;
+      linked?: undefined;
+      source?: undefined;
+    };
 export function groupGradingUnits(cid: string, a: FvAssessment | null | undefined, order: string[]) {
   var kind: 'pairs' | 'groups' | null =
     a && !isDibelsScored(a)
@@ -281,7 +310,7 @@ export function groupGradingUnits(cid: string, a: FvAssessment | null | undefine
   order.forEach(function (id) {
     known[id] = true;
   });
-  var units: Record<string, any>[] = [];
+  var units: GroupGradingUnit[] = [];
   var placed: Record<string, boolean> = {};
   lists.forEach(function (list, index) {
     var members = (list || []).filter(function (m) {
@@ -353,7 +382,13 @@ export function _holdsGroupCopy(cid: string, aid: string, sid: string) {
    instead of being written over. Nothing is copied from a member who is
    graded separately, Missing or Excused. Only the rows that are the group's
    for both are copied and compared (shared/data-group-rows.js). */
-export function _syncGroupFrom(cid: string, aid: string, sid: string, prior: any, onlyTo?: string | null | undefined) {
+export function _syncGroupFrom(
+  cid: string,
+  aid: string,
+  sid: string,
+  prior: GroupEntry[] | null | undefined,
+  onlyTo?: string | null | undefined,
+) {
   var a = _assessmentById(cid, aid);
   if (!a || !isLinkedGroupMember(cid, aid, sid) || isGroupWithheld(cid, sid, aid) || !_onRoster(cid, sid)) return;
   var targets = _linkedGroupPeers(cid, a, sid).filter(function (m) {
@@ -448,7 +483,7 @@ export function _setGroupGradeAside(
   cid: string,
   aid: string,
   sid: string,
-  saved: { entries: any[]; checks: string[] } | null,
+  saved: { entries: FvScoreEntry[]; checks: string[] } | null,
 ) {
   var at = _groupAsideOf(cid, aid, sid);
   if (!at) return;
@@ -582,7 +617,7 @@ export function setPointsScore(
   cid: string,
   sid: string,
   aid: string,
-  rawScore: any,
+  rawScore: FvScoreEntry['score'] | '' | undefined,
   outOf?: number | null | undefined,
 ) {
   'use strict';
@@ -619,7 +654,13 @@ export function setRubricCheck(cid: string, sid: string, aid: string, checkId: s
    whole-blob save (clearing a cell, an undo) changed. Null when the class
    has no group work. */
 export function _groupGradesIn(cid: string, scores: import('../types/strict/L2-19').GroupScores) {
-  var linked: { aid: string; sid: string; group: string[]; snap: any; own: any }[] = [];
+  var linked: {
+    aid: string;
+    sid: string;
+    group: string[];
+    snap: GroupEntry[];
+    own: import('../types/strict/L2-19').RowSet | undefined;
+  }[] = [];
   (getAssessments(cid) as FvAssessment[]).forEach(function (a) {
     if (!a || isDibelsScored(a) || (a.collaboration !== 'pair' && a.collaboration !== 'group')) return;
     var split = _groupRowSplit(cid, a);
@@ -639,7 +680,13 @@ export function _groupGradesIn(cid: string, scores: import('../types/strict/L2-1
    changed on the group's rows. */
 export function _syncChangedGroups(
   cid: string,
-  before: { aid: string; sid: string; group: string[]; snap: any; own: any }[],
+  before: {
+    aid: string;
+    sid: string;
+    group: string[];
+    snap: GroupEntry[];
+    own: import('../types/strict/L2-19').RowSet | undefined;
+  }[],
   scores: Record<string, FvScoreEntry[]>,
 ) {
   var synced: string[][] = [];

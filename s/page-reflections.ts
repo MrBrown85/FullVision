@@ -4,17 +4,30 @@
    over what this file uses through configure(). It loads before page-view.js. */
 import { esc } from '../shared/html.ts';
 
+/** What StudentPageView hands over, in two calls (configure). */
+interface ReflectionsDeps {
+  DAY: Intl.DateTimeFormatOptions;
+  NEXT_ARROW: string;
+  SEP: string;
+  fmtDate: (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) => string;
+  pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
+}
+
 export const StudentPageReflections = (function () {
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  var DAY: any, NEXT_ARROW: any, SEP: any, fmtDate: any, pieceIn: any;
-  function configure(h: any) {
-    if ('DAY' in h) DAY = h.DAY;
-    if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW;
-    if ('SEP' in h) SEP = h.SEP;
-    if ('fmtDate' in h) fmtDate = h.fmtDate;
-    if ('pieceIn' in h) pieceIn = h.pieceIn;
+  var DAY: Intl.DateTimeFormatOptions,
+    NEXT_ARROW: string,
+    SEP: string,
+    fmtDate: (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) => string,
+    pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
+  function configure(h: Partial<ReflectionsDeps>) {
+    if ('DAY' in h) DAY = h.DAY!;
+    if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW!;
+    if ('SEP' in h) SEP = h.SEP!;
+    if ('fmtDate' in h) fmtDate = h.fmtDate!;
+    if ('pieceIn' in h) pieceIn = h.pieceIn!;
   }
 
   /* ── Reflections (the artboard's "Questionnaires Tab" and "Questions on
@@ -29,17 +42,17 @@ export const StudentPageReflections = (function () {
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 
   // When a questionnaire is open, was sent, or opens.
-  function formWhen(q: any) {
+  function formWhen(q: SvForm) {
     if (q.state === 'sent') return q.sentOn ? 'Sent ' + fmtDate(q.sentOn, DAY) : 'Sent';
     if (q.state === 'soon') return q.opensOn ? 'Opens ' + fmtDate(q.opensOn, DAY) : '';
     return q.until ? 'Open until ' + fmtDate(q.until, DAY) : '';
   }
-  function aboutMinutes(q: any) {
-    return q.minutes > 0 ? 'about ' + q.minutes + ' minutes' : '';
+  function aboutMinutes(q: SvForm) {
+    return q.minutes! > 0 ? 'about ' + q.minutes + ' minutes' : '';
   }
 
   // The Chromebook's list for either tab: a dot, the title and its line; the one picked marked.
-  function formSide(items: any[], picked: any, line: any, dot: any) {
+  function formSide(items: SvForm[], picked: SvForm | null, line: (q: SvForm) => string, dot: (q: SvForm) => string) {
     return (
       '<ul class="sp-side">' +
       items
@@ -66,7 +79,7 @@ export const StudentPageReflections = (function () {
     );
   }
 
-  function startButton(q: any) {
+  function startButton(q: SvForm) {
     return q.state === 'open'
       ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="q-start" data-form-id="' +
           esc(q.id) +
@@ -75,7 +88,7 @@ export const StudentPageReflections = (function () {
   }
 
   // One questionnaire as a card: when, its title, what it asks and how long, Start.
-  function formCard(view: SvView, q: any, desk: boolean) {
+  function formCard(view: SvView, q: SvForm, desk: boolean) {
     var sub = desk
       ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
       : [q.line, aboutMinutes(q)].filter(Boolean).join(SEP);
@@ -96,7 +109,7 @@ export const StudentPageReflections = (function () {
   }
 
   // A row of the phone's list: a mark, the title and its line; a button when it opens something.
-  function formRow(x: any, line: string, mark: string[], act: string) {
+  function formRow(x: SvForm, line: string, mark: string[], act: string) {
     var inner =
       (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
       '<span class="sp-row-text"><span class="sp-row-title">' +
@@ -135,11 +148,11 @@ export const StudentPageReflections = (function () {
     var open = of('open');
     var done = of('sent');
     var soon = of('soon');
-    var rows = function (list: any, mark: string[]) {
+    var rows = function (list: SvForm[], mark: string[]) {
       return list.length
         ? '<ul class="sp-list">' +
             list
-              .map(function (q: any) {
+              .map(function (q) {
                 return formRow(q, formWhen(q), mark, '');
               })
               .join('') +
@@ -150,11 +163,11 @@ export const StudentPageReflections = (function () {
     return (
       '<h1 class="sp-page-title" tabindex="-1">Reflect</h1>' +
       '<div class="sp-split sp-forms">' +
-      formSide(items, picked, formWhen, function (q: any) {
+      formSide(items, picked, formWhen, function (q) {
         return q.state === 'open' ? 'missing' : q.state === 'sent' ? 'back' : 'due';
       }) +
       '<div class="sp-forms-main"><div class="sp-forms-desk">' +
-      formCard(view, picked, true) +
+      formCard(view, picked!, true) +
       '</div><div class="sp-forms-phone">' +
       formsPartHtml(
         'Open Now',

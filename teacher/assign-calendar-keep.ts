@@ -17,7 +17,13 @@
 import { ClassCopies } from '../shared/class-copies.ts';
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
-import type { Dates } from './assign-calendar-rules.ts';
+import type { Dates, SavedDates } from './assign-calendar-rules.ts';
+/** One piece's move across a No School day: its id and where it started and ended. */
+export interface CalendarSkip {
+  aid: string;
+  from: SavedDates;
+  to: Dates;
+}
 export const AssignCalendarKeep = (function () {
   'use strict';
 
@@ -62,15 +68,15 @@ export const AssignCalendarKeep = (function () {
   }
 
   /* ── No School days ────────────────────────────────────── */
-  function noSchool(cid: string): Record<string, { aid: string; from: Dates; to: Dates }[]> {
-    var v = ClassCopies.parsed('assign-cal-noschool', cid, null);
+  function noSchool(cid: string): Record<string, CalendarSkip[]> {
+    var v = ClassCopies.parsed<Record<string, CalendarSkip[]> | null>('assign-cal-noschool', cid, null);
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   }
   /* The one writer: the device's copy, then the server (shared/data-no-school.js; nothing in Demo Mode). */
   /**
    *@param moved null: School Is On
    */
-  function setNoSchool(cid: string, day: number, moved: { aid: string; from: Dates; to: Dates }[] | null) {
+  function setNoSchool(cid: string, day: number, moved: CalendarSkip[] | null) {
     var all = noSchool(cid);
     if (moved) all[String(day)] = moved;
     else delete all[String(day)];

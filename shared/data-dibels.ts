@@ -3,6 +3,14 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
+// A list_course_dibels row: the window and the student's piece, then the counts by their server names.
+interface DibelsRow {
+  period: string;
+  enrollment_id: string;
+  assessment_id: string;
+  [field: string]: unknown;
+}
+
 export function _dibelsCount(v: unknown) {
   if (v === '' || v == null) return null;
   var n = Math.floor(Number(v));
@@ -76,7 +84,7 @@ export async function loadDibelsScores(cid: string) {
   try {
     var res = await sb.rpc('list_course_dibels', { p_course_id: cid });
     if (!res || res.error) return false;
-    var rows = Array.isArray(res.data) ? res.data : [];
+    var rows = (Array.isArray(res.data) ? res.data : []) as DibelsRow[];
     var next: Record<string, Record<string, Record<string, number | null>>> = {};
     rows.forEach(function (r) {
       if (!r || DIBELS_PERIODS.indexOf(r.period) < 0) return;

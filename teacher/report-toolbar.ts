@@ -74,7 +74,7 @@ export const ReportToolbar = (function () {
       var fill = track.firstElementChild as HTMLElement | null;
       if (fill) fill.style.width = (total > 0 ? Math.min(100, Math.round((ready / total) * 10000) / 100) : 0) + '%';
     }
-    _paintApprove(document.getElementById('tq-approve-next'));
+    _paintApprove(document.getElementById('tq-approve-next') as HTMLButtonElement | null);
   }
 
   /* ── Approve and Next ──────────────────────────────────────── */
@@ -82,9 +82,9 @@ export const ReportToolbar = (function () {
   function setApprove(btn: HTMLElement, off: boolean, title: string) {
     _off = off;
     _title = title;
-    _paintApprove(btn);
+    _paintApprove(btn as HTMLButtonElement);
   }
-  function _paintApprove(btn: any) {
+  function _paintApprove(btn: HTMLButtonElement | null) {
     if (!btn) return;
     var print = printing();
     btn.textContent = print ? PRINT_WORDS : APPROVE_WORDS;

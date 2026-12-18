@@ -18,7 +18,7 @@ import { esc } from '../shared/html.ts';
 export type CatRow = {
   name?: string;
   weight?: number | string | null;
-  id?: string;
+  id?: string | null;
   calcMode?: string;
   calc_mode?: string;
 };
@@ -26,7 +26,7 @@ export type CatRow = {
 export const CmPctView = (function () {
   'use strict';
 
-  function A(): any {
+  function A() {
     return window.CmEditActions;
   }
   function editing(cid: string | null) {
@@ -186,7 +186,7 @@ export const CmPctView = (function () {
   }
 
   function moveHtml(cid: string, row: CatRow, idx: number) {
-    var n = A()._cmAssessmentsInCategory(cid, row.id).length;
+    var n = A()._cmAssessmentsInCategory(cid, row.id!).length;
     return (
       '<div class="cm-cat-row cm-cat-move">' +
       '<span class="cm-hint">Move ' +

@@ -13,9 +13,9 @@ import { getWithdrawnStudents, reenrolStudent, withdrawStudent, _studentWriteId 
    when its turn comes, so withdrawing in the same turn sends nothing.
    Between the steps no page draws: the wait is for this device's own
    queue, never the server. One with no work stays on this device only. */
-function _holdsWork(records: Record<string, any>) {
+function _holdsWork(records: NonNullable<WithdrawnEntry['records']>) {
   return Object.keys(records || {}).some(function (field) {
-    const v = (records as Record<string, any>)[field];
+    const v: unknown = (records as Record<string, unknown>)[field];
     return v && typeof v === 'object' ? Object.keys(v).length > 0 : typeof v === 'string' ? !!v.trim() : !!v;
   });
 }
@@ -63,8 +63,8 @@ export function _sendWithdrawnNeverSent(cid: string) {
   const back = _reenrolNeverSent(cid);
   if (!back.length) return;
   const ids = back.map(w => w.student.id);
-  const of = function (all: Record<string, any>) {
-    const mine: Record<string, any> = {};
+  const of = function <T>(all: Record<string, T>) {
+    const mine: Record<string, T> = {};
     ids.forEach(sid => all && all[sid] !== undefined && (mine[sid] = all[sid]));
     return mine;
   };

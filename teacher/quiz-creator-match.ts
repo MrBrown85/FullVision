@@ -34,8 +34,8 @@ export const QuizCreatorMatch = (function () {
   }
 
   /* From list_quiz's question: each item with the match its key gives it; the matches no item has are Extra Matches. */
-  function fromSaved(q: QzQuestion, r: any) {
-    const key = (r.key && r.key.answer) || {};
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
+    const key = ((r.key && r.key.answer) || {}) as Record<string, string>;
     const all = (r.choices || []) as { id: string; text: string }[];
     const text = (id: string) => (all.find(c => c.id === id) || { text: '' }).text;
     // was: the match the pair had when saved, which Matches Can Repeat may share with other pairs. Only the first pair
@@ -61,20 +61,20 @@ export const QuizCreatorMatch = (function () {
   function _matches(q: QzQuestion) {
     const list: { id: string; text: string }[] = [];
     const answer: Record<string, string> = {};
-    q.pairs.forEach((p: any) => {
+    q.pairs.forEach(p => {
       const t = quizTrim(p.r);
       let hit = q.reuse ? list.find(m => m.text === t) : null;
       if (!hit) list.push((hit = { id: p.m, text: t }));
       answer[p.id] = hit.id;
     });
-    q.decoys.forEach((d: any) => list.push({ id: d.id, text: quizTrim(d.text) }));
+    q.decoys.forEach(d => list.push({ id: d.id, text: quizTrim(d.text) }));
     return { list: list, answer: answer };
   }
 
   /** The ids a save would keep, items then matches, for "added or removed" once answered.*/
   const _ids = (q: QzQuestion) =>
     JSON.stringify([
-      q.pairs.map((p: any) => p.id).sort(),
+      q.pairs.map(p => p.id).sort(),
       _matches(q)
         .list.map(m => m.id)
         .sort(),
@@ -83,9 +83,9 @@ export const QuizCreatorMatch = (function () {
   /** Once answered: two pairs that shared one match when saved and now read differently, named by their places, or
    * ''. Students' answers name that match, so it can be reworded only for both.*/
   function _split(q: QzQuestion) {
-    const at = (p: any) => q.pairs.indexOf(p) + 1;
+    const at = (p: QzPair) => q.pairs.indexOf(p) + 1;
     for (const p of q.pairs) {
-      const o = q.pairs.find((x: any) => x !== p && x.was && x.was === p.was && quizTrim(x.r) !== quizTrim(p.r));
+      const o = q.pairs.find(x => x !== p && x.was && x.was === p.was && quizTrim(x.r) !== quizTrim(p.r));
       if (o)
         return (
           'Students have answered this question, so pairs ' +
@@ -102,11 +102,11 @@ export const QuizCreatorMatch = (function () {
   function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     const pairs = (text: string) => list.push({ field: 'pairs', text: text });
     const decoys = (text: string) => list.push({ field: 'decoys', text: text });
-    const rights = q.pairs.map((p: any) => quizTrim(p.r));
-    const extras = q.decoys.map((d: any) => quizTrim(d.text));
+    const rights = q.pairs.map(p => quizTrim(p.r));
+    const extras = q.decoys.map(d => quizTrim(d.text));
     const long = (t: string) => [...t].length > TEXT_MAX;
-    if (q.pairs.some((p: any) => !quizTrim(p.l) || !quizTrim(p.r))) pairs('Write each prompt and its match.');
-    else if (q.pairs.some((p: any) => long(quizTrim(p.l))) || rights.some(long))
+    if (q.pairs.some(p => !quizTrim(p.l) || !quizTrim(p.r))) pairs('Write each prompt and its match.');
+    else if (q.pairs.some(p => long(quizTrim(p.l))) || rights.some(long))
       pairs('A prompt or a match can be up to 300 characters.');
     else if (!q.reuse && rights.some((t: string, i: number) => rights.indexOf(t) !== i))
       pairs('Each match is used once. Turn on Matches Can Repeat to use one for two prompts.');
@@ -125,7 +125,7 @@ export const QuizCreatorMatch = (function () {
     const m = _matches(q);
     into.choices = m.list;
     into.body = {
-      items: q.pairs.map((p: any) => ({ id: p.id, text: quizTrim(p.l) })),
+      items: q.pairs.map(p => ({ id: p.id, text: quizTrim(p.l) })),
       reuse: !!q.reuse,
     };
     Object.assign(into.key, { answer: m.answer, why: null, rules: { score: q.score } });
@@ -161,14 +161,14 @@ export const QuizCreatorMatch = (function () {
     const few = q.pairs.length <= 2;
     const pairs = q.pairs
       .map(
-        (p: any, j: number) =>
+        (p, j: number) =>
           `<li class="qz-pair">${_box(q, 'pairL', j, p.l, 'Prompt ' + (j + 1), '', false)}` +
           `<span class="qz-arrow">${ARROW}</span>${_box(q, 'pairR', j, p.r, 'Match for prompt ' + (j + 1), 'rmPair', few)}</li>`,
       )
       .join('');
     const decoys = q.decoys
       .map(
-        (d: any, j: number) =>
+        (d, j: number) =>
           `<li class="qz-ans-row">${_box(q, 'decoy', j, d.text, 'Extra match ' + (j + 1), 'rmDecoy', false)}</li>`,
       )
       .join('');
@@ -244,10 +244,7 @@ export const QuizCreatorMatch = (function () {
   // html-safe: the prompts through esc
   function preview(q: QzQuestion) {
     const rows = q.pairs
-      .map(
-        (p: any) =>
-          `<li><span>${esc(quizTrim(p.l) || ' ')}</span><span class="qz-pv-sel">Choose${K.I.chev}</span></li>`,
-      )
+      .map(p => `<li><span>${esc(quizTrim(p.l) || ' ')}</span><span class="qz-pv-sel">Choose${K.I.chev}</span></li>`)
       .join('');
     return '<ul class="qz-pv-match">' + rows + '</ul>';
   }
@@ -255,12 +252,12 @@ export const QuizCreatorMatch = (function () {
   /** What the key is, for the Undo bar's "the key changed".*/
   function keyOf(q: QzQuestion) {
     const m = _matches(q);
-    return [m.list, m.answer, q.pairs.map((p: any) => quizTrim(p.l)), !!q.reuse, q.score];
+    return [m.list, m.answer, q.pairs.map(p => quizTrim(p.l)), !!q.reuse, q.score];
   }
 
   /** Something written in it.*/
   const written = (q: QzQuestion) =>
-    q.pairs.some((p: any) => quizTrim(p.l) || quizTrim(p.r)) || q.decoys.some((d: any) => quizTrim(d.text));
+    q.pairs.some(p => quizTrim(p.l) || quizTrim(p.r)) || q.decoys.some(d => quizTrim(d.text));
 
   return {
     bind: bind,

@@ -31,8 +31,21 @@ export const QuizPictureShrink = (() => {
     return blob.arrayBuffer().then(b => new Uint8Array(b));
   }
 
+  /** A decoded picture: its size, what to draw from, and how to let go of it. */
+  interface ShrinkPicture {
+    width: number;
+    height: number;
+    source: CanvasImageSource;
+    close?: () => void;
+  }
+  /** The calls that decode a picture and save it again (the browser's, or a test's). */
+  interface ShrinkSurface {
+    decode(blob: Blob): Promise<ShrinkPicture>;
+    encode(pic: ShrinkPicture, w: number, h: number, type: string, quality: number): Promise<Blob | null>;
+  }
+
   /* The browser's own calls: decode a picture upright, draw it on white at a size, and save it as a type. */
-  function browserSurface() {
+  function browserSurface(): ShrinkSurface {
     return {
       decode(blob: Blob) {
         return createImageBitmap(blob, { imageOrientation: 'from-image' }).then(b => ({
@@ -42,7 +55,7 @@ export const QuizPictureShrink = (() => {
           close: () => b.close(),
         }));
       },
-      encode(pic: any, w: number, h: number, type: string, quality: number) {
+      encode(pic: ShrinkPicture, w: number, h: number, type: string, quality: number) {
         const el = document.createElement('canvas');
         el.width = w;
         el.height = h;
@@ -89,7 +102,7 @@ export const QuizPictureShrink = (() => {
    **/
   async function prepare(
     file: Blob & { name?: string },
-    opts?: { surface?: any },
+    opts?: { surface?: ShrinkSurface },
   ): Promise<{ ok: true; blob: Blob; mime: string; width: number; height: number } | { ok: false; reason: string }> {
     if (!file || !file.size) return { ok: false, reason: 'empty' };
     const head = await bytesOf(file.slice(0, 64));

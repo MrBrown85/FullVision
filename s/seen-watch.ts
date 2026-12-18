@@ -55,11 +55,16 @@ export const StudentSeenWatch = (function () {
     return Math.max(window.innerHeight - r.top, 0);
   }
 
-  function watch(o: any) {
+  function watch(o: SBulletinWatchOpts): SBulletinSeenWatcher | null {
     if (typeof IntersectionObserver !== 'function' || typeof document === 'undefined') return null;
     var rows = document.querySelectorAll('[' + o.attr + ']');
     if (!rows.length) return null;
-    var w: { observer: any; since: Record<string, number>; timer: any; stopped: boolean } = {
+    var w: {
+      observer: IntersectionObserver | null;
+      since: Record<string, number>;
+      timer: ReturnType<typeof setTimeout> | 0;
+      stopped: boolean;
+    } = {
       observer: null,
       since: {},
       timer: 0,
@@ -107,8 +112,8 @@ export const StudentSeenWatch = (function () {
 
     w.observer = new IntersectionObserver(
       function (entries) {
-        entries.forEach(function (entry: any) {
-          var id = entry.target.getAttribute(o.attr);
+        entries.forEach(function (entry) {
+          var id = entry.target.getAttribute(o.attr)!;
           if (!entry.isIntersecting) delete w.since[id];
           else if (!(id in w.since)) w.since[id] = Date.now();
         });
@@ -117,7 +122,7 @@ export const StudentSeenWatch = (function () {
       { rootMargin: '-' + under + 'px 0px -' + over + 'px 0px', threshold: 0.6 },
     );
     Array.prototype.forEach.call(rows, function (row) {
-      w.observer.observe(row);
+      w.observer!.observe(row);
     });
 
     return {

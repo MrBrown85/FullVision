@@ -135,7 +135,7 @@ export function rubricRowStillThere(
 export function _rubricSaveRecord(
   cid: string,
   rubric: { id?: string; criteria?: ReadCriterion[] },
-): Record<string, any> | null {
+): (PendingRubricRec & { entryId: string }) | null {
   const rows: { kind: string; id: string; at: Record<string, string | number | undefined> }[] = [];
   const add = (kind: string, id: string | undefined, at: Record<string, string | number | undefined>) => {
     if (id && !_savedId(kind, id)) rows.push({ kind: kind, id: id, at: at });

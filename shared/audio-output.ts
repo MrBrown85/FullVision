@@ -225,7 +225,7 @@ export const AudioOutput = (function () {
    * The lock screen's play, pause and ±10 s for `player`; returns a function that takes them away.
    **/
   function lockScreen(
-    player: { play: () => any; pause: () => void; seek: (ms: number) => void; time: () => number },
+    player: { play: () => void | Promise<void>; pause: () => void; seek: (ms: number) => void; time: () => number },
     info: { title: string; artist?: string },
   ) {
     var ms = navigator.mediaSession;

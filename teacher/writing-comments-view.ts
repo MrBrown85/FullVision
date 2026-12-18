@@ -5,6 +5,11 @@ import type { WritingNote } from './writing-comments.ts'; // @ts-check
    teacher/writing-comments.js keeps the state and saves). The column of cards beside the sheet, each level with its
    words; the card being written; the Comment button by a selection; the sentence lit while Comment is on; the
    Bank's menu. Every word is escaped. */
+/** One comment of the rubric's bank, as the menu lists it. */
+interface BankItem {
+  text: string;
+  label: string;
+}
 export const WritingCommentsView = (function () {
   'use strict';
   var BUBBLE =
@@ -21,8 +26,8 @@ export const WritingCommentsView = (function () {
   function esc(s: string) {
     return window.WritingHtml.esc(s);
   }
-  function pagesOf(on: any) {
-    return on.box.closest('.grader-work-pages');
+  function pagesOf(on: WritingMounted): HTMLElement | null {
+    return on.box.closest<HTMLElement>('.grader-work-pages');
   }
 
   function savedHtml(c: import('./writing-comments.ts').WritingNote, n: number, lit: boolean) {
@@ -64,7 +69,7 @@ export const WritingCommentsView = (function () {
     );
   }
 
-  function editingHtml(e: WritingNote, n: number, bank: any[]) {
+  function editingHtml(e: WritingNote, n: number, bank: BankItem[]) {
     return (
       '<div class="wc-card is-lit is-editing" data-editing="' +
       esc(e.id) +
@@ -105,7 +110,7 @@ export const WritingCommentsView = (function () {
   /**
    * The column: one card per comment, in order, the one being written as a field.
    **/
-  function drawColumn(on: WritingMounted, s: WritingNoteState, shown: any[], bank: any[]) {
+  function drawColumn(on: WritingMounted, s: WritingNoteState, shown: WritingNote[], bank: BankItem[]) {
     var pages = pagesOf(on);
     if (!pages) return;
     var col = pages.querySelector('.wc-col');
@@ -130,13 +135,13 @@ export const WritingCommentsView = (function () {
   }
 
   /** Each card level with its words' first line, pushed down only so none covers the one above it.*/
-  function place(on: any) {
+  function place(on: WritingMounted) {
     var pages = pagesOf(on);
-    var col = pages && pages.querySelector('.wc-col');
-    var sheet = on.box.closest('.grader-work-sheet');
+    var col = pages && pages.querySelector<HTMLElement>('.wc-col');
+    var sheet = on.box.closest<HTMLElement>('.grader-work-sheet');
     if (!col || !sheet) return;
     col.style.left = sheet.offsetLeft + sheet.offsetWidth + window.WritingComments.GAP + 'px';
-    var top0 = pages.getBoundingClientRect().top;
+    var top0 = pages!.getBoundingClientRect().top;
     var y = 0;
     Array.prototype.forEach.call(col.children, function (card: HTMLElement) {
       var id = card.getAttribute('data-id') || card.getAttribute('data-editing') || '';
@@ -149,7 +154,7 @@ export const WritingCommentsView = (function () {
 
   function focusField(on: WritingMounted | null) {
     requestAnimationFrame(function () {
-      var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
+      var f = pagesOf(on!) && pagesOf(on!)!.querySelector<HTMLTextAreaElement>('.wc-field');
       if (!f) return;
       f.focus({ preventScroll: true });
       f.setSelectionRange(f.value.length, f.value.length);
@@ -159,13 +164,13 @@ export const WritingCommentsView = (function () {
   }
 
   function fieldText(on: WritingMounted) {
-    var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
+    var f = pagesOf(on) && pagesOf(on)!.querySelector<HTMLTextAreaElement>('.wc-field');
     return f ? f.value : '';
   }
 
-  function toggleBank(on: any) {
+  function toggleBank(on: WritingMounted) {
     var pages = pagesOf(on);
-    var menu = pages && pages.querySelector('.wc-bank-menu');
+    var menu = pages && pages.querySelector<HTMLElement>('.wc-bank-menu');
     var btn = pages && pages.querySelector('.wc-bank-btn');
     if (!menu || !btn) return;
     menu.hidden = !menu.hidden;
@@ -173,12 +178,12 @@ export const WritingCommentsView = (function () {
     // Above the card, unless that runs under the floating bar or off the pane's top: then below it.
     menu.classList.remove('is-below');
     var scroll = on.box.closest('.grader-work-scroll');
-    var bar = scroll && scroll.parentNode && scroll.parentNode.querySelector('.grader-work-bar');
+    var bar = scroll && scroll.parentNode && scroll.parentNode.querySelector<HTMLElement>('.grader-work-bar');
     var roof =
       bar && !bar.hidden ? bar.getBoundingClientRect().bottom : scroll ? scroll.getBoundingClientRect().top : 0;
     if (!menu.hidden && menu.getBoundingClientRect().top < roof + 8) menu.classList.add('is-below');
     if (!menu.hidden && menu.scrollIntoView) menu.scrollIntoView({ block: 'nearest' });
-    var first = !menu.hidden && menu.querySelector('.wc-bank-item');
+    var first = !menu.hidden && menu.querySelector<HTMLElement>('.wc-bank-item');
     if (first) first.focus({ preventScroll: true });
   }
 
@@ -187,7 +192,7 @@ export const WritingCommentsView = (function () {
    **/
   function fillFromBank(on: WritingMounted, text: string) {
     var pages = pagesOf(on);
-    var f = pages && pages.querySelector('.wc-field');
+    var f = pages && pages.querySelector<HTMLTextAreaElement>('.wc-field');
     if (!f) return;
     f.value = text;
     toggleBank(on);
@@ -201,7 +206,7 @@ export const WritingCommentsView = (function () {
   function floatAt(on: WritingMounted | null, range: Range | null) {
     var pages = on && pagesOf(on);
     if (!pages) return;
-    var f = pages.querySelector('.wc-float');
+    var f = pages.querySelector<HTMLElement>('.wc-float');
     if (!range) {
       if (f) f.remove();
       return;
@@ -235,15 +240,15 @@ export const WritingCommentsView = (function () {
   /**
    * The sentence under the pointer lit while Comment is on: boxes over its lines; null takes them away.
    **/
-  function hover(on: any, at: any) {
+  function hover(on: WritingMounted | null, at: { start: number; end: number } | null) {
     var pages = on && pagesOf(on);
     if (!pages) return;
-    pages.querySelectorAll('.wc-hover').forEach(function (el: HTMLElement) {
+    pages.querySelectorAll('.wc-hover').forEach(function (el) {
       el.remove();
     });
     if (!at) return;
     var pb = pages.getBoundingClientRect();
-    var rects = window.WritingMarks.rangeOf(on.box, at.start, at.end).getClientRects();
+    var rects = window.WritingMarks.rangeOf(on!.box, at.start, at.end).getClientRects();
     Array.prototype.forEach.call(rects, function (r: DOMRect) {
       var el = document.createElement('div');
       el.className = 'wc-hover';
@@ -252,7 +257,7 @@ export const WritingCommentsView = (function () {
       el.style.top = r.top - pb.top + 'px';
       el.style.width = r.width + 'px';
       el.style.height = r.height + 'px';
-      pages.appendChild(el);
+      pages!.appendChild(el);
     });
   }
 

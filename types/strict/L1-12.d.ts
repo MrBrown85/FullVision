@@ -41,7 +41,14 @@ export interface CmCompCardsHandover {
   cmIcanMove: (secId: string, from: number, to: number) => void;
   renderClassManager: () => void;
   state: CmState;
-  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void;
+  _addDocListener: {
+    <K extends keyof DocumentEventMap>(
+      type: K,
+      handler: (e: DocumentEventMap[K]) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions): void;
+  };
   _currentId: (kind: string, id: string) => string;
 }
 
@@ -66,6 +73,8 @@ export interface RubricEditorBlank {
   host?: string;
   isNew?: boolean;
   forForm?: boolean;
+  /** The criterion (its id) or 'overall' whose comments are open (rubric-comment-lines.ts). */
+  cmOpen?: string | null;
 }
 
 /** The Assignments page's state as assign-rubric-editor.js reads it: the blank rubric card and the rubric being edited are typed. */

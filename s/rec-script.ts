@@ -33,11 +33,11 @@ export const RecScript = (function () {
    * The script's lines, or null when this piece has no writing.
    **/
   function linesOf(S: StudentPageState, R: RecScreen) {
-    var W = (window as any).Writing;
+    var W = window.Writing;
     var M = window.WritingModel;
     var d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
     if (!d || !d.chars || !M) return null;
-    var lines = M.plainText(d.doc)
+    var lines = M.plainText(d.doc as WmDoc)
       .split(/\n+/)
       .map((t: string) => t.trim())
       .filter(Boolean);
@@ -48,7 +48,7 @@ export const RecScript = (function () {
    * Asks for the writing, then calls back with its lines once (or null).
    **/
   function prefetch(S: StudentPageState, R: RecScreen, done: (lines: string[] | null) => void) {
-    var W = (window as any).Writing;
+    var W = window.Writing;
     if (!W || !W.on()) return done(null);
     Promise.resolve(W.prefetch(keyOf(S, R))).then(
       function () {

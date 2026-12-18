@@ -27,7 +27,7 @@ export const CmKeepDraw = (function () {
    *@param [fresh] true for an old element that is replaced whole
    */
   function draw(target: Element, html: string, fresh?: CmFresh) {
-    window.KeepDom.patch(target, html, { fresh: fresh, began: CmKeepMenu.began as any });
+    window.KeepDom.patch(target, html, { fresh: fresh, began: CmKeepMenu.began });
   }
 
   /* What the last draw of #main showed, so the next one knows that the class

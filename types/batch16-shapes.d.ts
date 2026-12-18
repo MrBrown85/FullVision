@@ -45,7 +45,6 @@ interface DashGridSort {
 interface ROFit extends ReportsFitSummary {
   sheets: number;
   over?: string[];
-  noComment?: unknown[];
 }
 
 /** What One Report's panel and page read and change the report with. */

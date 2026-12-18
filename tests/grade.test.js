@@ -310,7 +310,7 @@ describe('grade-format-guard', () => {
     'teacher/assign-competency-picker.ts round r.left + r.width / 2 - boxRect.left - 8': 'a pointer’s position',
     'teacher/assign-revisions.ts round (parseLocalDate(r.revise_by) - day) / 86400000': 'days',
     'teacher/student-outlook.ts round p.R - lg.R': 'points between two course % as shown',
-    'teacher/student-outlook.ts round one.R - lg.R': 'points between two course % as shown',
+    'teacher/student-outlook.ts round one.R - lg!.R!': 'points between two course % as shown',
     'teacher/page-student.ts round levelBarPercent(cid, r.v)': 'a bar’s width',
     'teacher/report-blocks.ts round (nowG.pct - thenG.pct) * 10': 'the change between two course % as shown',
     'teacher/report-blocks.ts round (profPlus / total) * 100': 'a share of scores',

@@ -38,7 +38,7 @@ export const ReportWcAct = (function () {
     var c = kind === 'best' ? { id: id } : ReportWcEnv.comp(env.f, id);
     return c ? B.ctxFor(env, kind, c) : null;
   }
-  var _kept = {};
+  var _kept: Record<string, boolean> = {};
   function canSay(env: import('../types/strict/L2-24').WcEnv, d: import('../types/strict/L0-08').WcSayData) {
     if (d.box === 'voice' || d.fact === 'close') return true;
     if (d.box === 'best' && env.rows.some(env.isBest)) return true;
@@ -54,9 +54,9 @@ export const ReportWcAct = (function () {
     if (!(key in _kept)) {
       var ctx = sayCtx(env, d);
       if (Object.keys(_kept).length > 400) _kept = {};
-      (_kept as any)[key] = !!ctx && !!B.candidate(env, d.box, d.fact, ctx);
+      _kept[key] = !!ctx && !!B.candidate(env, d.box, d.fact, ctx);
     }
-    return (_kept as any)[key];
+    return _kept[key];
   }
 
   /* A new row in the comment after the last sentence of its box. */
@@ -167,7 +167,7 @@ export const ReportWcAct = (function () {
     if (!/[.!?…]["”]?$/.test(text)) text += '.';
     var row = H.typedRow(text);
     // Typed here, so it stays in this box; no step, so Generate keeps it like any typed sentence.
-    if (w.box !== 'cls' && (P.BOX_STEPS as any)[w.box]) row.inBox = w.box;
+    if (w.box !== 'cls' && (P.BOX_STEPS as Record<string, string[]>)[w.box]) row.inBox = w.box;
     ui.write = null;
     insert(st, mk(st, H.facts(st)), row, w.box);
   }

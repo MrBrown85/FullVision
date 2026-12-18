@@ -28,27 +28,9 @@
  *   {ok: false, reason: 'pages' | 'old_doc' | 'macros' | 'locked' | 'too_long' | 'no_words' | 'too_big'
  *                       | 'not_word' | 'unreadable' | 'no_reader', chars?, pictures?}
  */
-/** The unzip library's two calls this file makes (vendor/fflate). */
-interface WordFflate {
-  unzipSync(
-    bytes: Uint8Array,
-    opts?: { filter?: (f: { name: string; originalSize: number }) => boolean },
-  ): Record<string, Uint8Array>;
-  zipSync(files: Record<string, Uint8Array>): Uint8Array;
-}
-
-/** The Word reader's calls this file makes (vendor/mammoth). */
-interface WordMammoth {
-  images: {
-    imgElement(
-      read: (img: { read(): Promise<ArrayBuffer>; contentType?: string }) => Promise<{ src: string }>,
-    ): unknown;
-  };
-  convertToHtml(
-    input: { arrayBuffer: ArrayBuffer },
-    opts: { styleMap: string[]; convertImage: unknown },
-  ): Promise<{ value: string }>;
-}
+/** The unzip library and the Word reader (types/vendor/fflate.d.ts, mammoth.d.ts). */
+type WordFflate = FflateLib;
+type WordMammoth = MammothLib;
 
 /** Both readers. */
 interface WordReaders {
@@ -192,7 +174,7 @@ export const WordWriting = (function () {
 
   /** Both readers, fetched if they are not in.*/
   function readers(opts: WordOpts) {
-    var w = window as any;
+    var w = window;
     if (opts.mammoth && opts.fflate) return Promise.resolve({ mammoth: opts.mammoth, fflate: opts.fflate });
     var eq = marksOn() && !w.WordEquations ? equationsReader() : null; // equations as text (writingMarks)
     return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE), eq]).then(function () {

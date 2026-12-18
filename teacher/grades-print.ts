@@ -47,7 +47,7 @@ export const GradesPrint = (function () {
      three functions here that read a grade run inside
      ReportScores.withReportScores so nothing else can decide it. */
   var _inReportScores = function <F>(fn: F): F {
-    return (ReportScores as any).scoped('printGrades', fn);
+    return (ReportScores as ReportScoped).scoped('printGrades', fn);
   };
   var buildModel = _inReportScores(buildModelBare);
   var cellText = _inReportScores(cellTextBare);
@@ -509,7 +509,7 @@ export const GradesPrint = (function () {
     if (cell.kind === 'points' && as === 'percent') {
       out.text = formatPointsPercent(cell.value, cell.outOf || col.outOf);
     } else if (cell.kind === 'points' && as === 'proficiency') {
-      out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id), 'proficiency');
+      out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id)!, 'proficiency');
     } else if (cell.kind === 'level' && as !== 'points') {
       out.text = as === 'percent' ? cell.percentText : formatLevelAs(cid, cell.value, as);
     }
@@ -532,8 +532,8 @@ export const GradesPrint = (function () {
     if (col.complete || (col.outOf != null && as !== 'proficiency')) {
       var stats = getClassPointsAverage(cid, students, a);
       if (!stats) return '—';
-      if (col.complete || as === 'percent') return wholePercent(stats.pct) + '%';
-      return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
+      if (col.complete || as === 'percent') return wholePercent(stats.pct as number) + '%';
+      return stats.mixed ? wholePercent(stats.pct as number) + '%' : formatPoints(oneDecimal(stats.avg));
     }
     // Proficiency work, or points work printed as a proficiency: calc.js's
     // one column rule, the same as the gradebook's Class Average.
@@ -1621,7 +1621,7 @@ export const GradesPrint = (function () {
       summary: '',
       print: 'Print',
     });
-    _state.unbind = (PrintBox as any).bind(overlay, _handlers);
+    _state.unbind = (PrintBox as PrintBoxLooseBind).bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
     var first = overlay.querySelector('#pb-sheet [aria-checked="true"]') as HTMLElement | null;

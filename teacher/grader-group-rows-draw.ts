@@ -256,7 +256,7 @@ export const GraderRowDraw = (function () {
             '<p class="gf-checks-who">' +
             esc(displayNameWithLast(st) + '’s Checklist') +
             '</p><div class="grdr-checklist gf-apart-checks">' +
-            K.checklistHtml(cid, a, crit, m) +
+            K.checklistHtml(cid, a, crit!, m) +
             '</div>'
           );
         })

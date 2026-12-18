@@ -8,6 +8,13 @@
    here words a grade or writes a sentence: the words are the bank's frames
    and the realiser's, through the tokens comment-bank.js hands in. It reads
    the bank's own tables through make(), so it loads before comment-bank.js. */
+/** What comment-bank.ts hands CommentBankHabits.make. */
+interface HabitDeps {
+  fit(keys: string[], form: string, family: string, most: number, words: number): string[];
+  tokens(keys: string[], form: string, family: string): CbTok[];
+  text(toks: CbTok[] | null, f: CbFacts | Partial<CbFacts>): string;
+}
+
 export const CommentBankHabits = (function () {
   'use strict';
 
@@ -17,9 +24,9 @@ export const CommentBankHabits = (function () {
   var LIST_WORDS = 17;
   /* What comment-bank.js keeps: d.fit (habitsThatFit), d.tokens (habitListTokens) and
      d.text (the list as text); its tables are read from CommentBank as they are used. */
-  var d = null as any;
-  var C = () => (window as any).CommentBank;
-  function make(deps: any) {
+  var d = null as HabitDeps | null; // set by make(), called at load
+  var C = () => window.CommentBank;
+  function make(deps: HabitDeps) {
     d = deps;
     return API;
   }
@@ -93,7 +100,7 @@ export const CommentBankHabits = (function () {
     var fit = function (form: string, keys: string[]) {
       return (
         form === 'help' ||
-        d.fit(keys, C().HABIT_SLOTS[HABIT_FORM_SLOTS[form][0]].form, family, HABIT_MOST[form], LIST_WORDS).length ===
+        d!.fit(keys, C().HABIT_SLOTS[HABIT_FORM_SLOTS[form][0]].form, family, HABIT_MOST[form], LIST_WORDS).length ===
           keys.length
       );
     };
@@ -102,8 +109,8 @@ export const CommentBankHabits = (function () {
         return _formOfSlot(x.slot) === forms[i] && x.keys.length < HABIT_MOST[forms[i]];
       });
       var ks = p ? _inGridOrder(p.keys.concat(key)) : null;
-      if (p && fit(forms[i], ks)) {
-        p.keys = ks;
+      if (p && fit(forms[i], ks as string[])) {
+        p.keys = ks as string[];
         if (forms[i] === 'help') p.slot = 'habitsHelpTwo';
         return out;
       }
@@ -201,9 +208,9 @@ export const CommentBankHabits = (function () {
     var def = C().HABIT_SLOTS[slot];
     if (!def) return ctx;
     var f: Partial<CbFacts> = ctx._f || {};
-    var toks = d.tokens(keys, def.form, f.family || '');
+    var toks = d!.tokens(keys, def.form, f.family || '');
     var out = Object.assign({}, ctx);
-    (out as Slots<CbCtx>)[slot] = d.text(toks, f);
+    (out as Slots<CbCtx>)[slot] = d!.text(toks, f);
     out._toks = Object.assign({}, ctx._toks);
     out._toks[slot] = toks;
     out._facts = Object.assign({}, ctx._facts);

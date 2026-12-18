@@ -49,7 +49,7 @@ export const PersonalBank = (function () {
   function _removedKey() {
     return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
   }
-  function _read(key: string, fallback: unknown): any {
+  function _read(key: string, fallback: unknown): unknown {
     try {
       var v = JSON.parse(localStorage.getItem(key) || 'null');
       return v == null ? fallback : v;
@@ -1552,7 +1552,8 @@ export const PersonalBank = (function () {
   function purge(entry: CpKept | null | undefined): void {
     var del = _v2('deleteCommentTemplate');
     if (entry && del && _isUuid(entry.id)) del(entry.id);
-    else if (entry && entry.text) _write(_removedKey(), _read(_removedKey(), []).concat([String(entry.text).trim()]));
+    else if (entry && entry.text)
+      _write(_removedKey(), (_read(_removedKey(), []) as string[]).concat([String(entry.text).trim()]));
   }
   function _unmarkRemoved(text: string): void {
     var removed = _read(_removedKey(), []) as string[];

@@ -354,15 +354,15 @@ export const AssignGraderNotes = (function () {
     if (!String(input.value || '').trim() && CommentBank.bestPieceSkillOf) {
       // The grader is the teacher's own screen: all work, whatever the questionnaire's set (S2-F2).
       var f = ReportScores.withReportScores('grader', function () {
-        return (CommentBank as any).facts(cid, st);
+        return (CommentBank as CommentBankFacts).facts(cid, st as FvStudent);
       });
       var w = ((f.work || []) as { id: string }[]).find(function (x) {
         return x.id === (a as FvAssessment).id;
       });
-      skill = (w && (CommentBank.bestPieceSkillOf(f, w as any) || {}).skill) || '';
+      skill = (w && (CommentBank.bestPieceSkillOf(f, w as CbWork) || {}).skill) || '';
     }
     var sentence = CommentBank.bestPieceSentence(
-      Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st)) as any,
+      Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st)) as CbBestPiece,
     )
       .replace(/\u201C/g, '\u2018')
       .replace(/\u201D/g, '\u2019');
@@ -601,7 +601,7 @@ export const AssignGraderNotes = (function () {
     if (active && pageState._grader.overlay.contains(active) && active.blur) active.blur();
     var g = pageState._grader;
     _graderReleasePage(g);
-    (pageState as any)._grader = null;
+    (pageState as { _grader: GraderState | null })._grader = null;
     // Mark Up opened from this dialog goes with it.
     if (window.MarkUp && MarkUp.isOpen()) MarkUp.close();
     _hideChipTip();
@@ -627,7 +627,7 @@ export const AssignGraderNotes = (function () {
     pageState._kbFocusEl = null;
     // The student it ended on, so the gradebook selects their cell.
     var lastSid = pageState.focusStudentId;
-    (pageState as any).focusStudentId = null;
+    (pageState as { focusStudentId: string | null }).focusStudentId = null;
     // The page under the dialog is as it was, and has not seen what was graded.
     if (g.page) {
       pageState.openAssessIds = g.page.open;

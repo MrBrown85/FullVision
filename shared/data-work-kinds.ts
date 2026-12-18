@@ -42,12 +42,20 @@
    anyOn name nothing of the data layer, so a page without it can load this
    file too. */
 
+/** A piece's Student Work answers, as far as the kinds go (the stored row and the form's answers). */
+export type WorkAnswers = {
+  students_send?: string;
+  takes_photos?: boolean;
+  takes_writing?: boolean;
+  takes_recording?: boolean;
+  takes_link?: boolean;
+};
 export var WORK_KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
 
 /**
  * The five kinds a piece takes, from its Student Work answers, as the server's public._work_takes reads its row.
  **/
-export function workKindsOf(w: Record<string, any> | null | undefined): {
+export function workKindsOf(w: WorkAnswers | null | undefined): {
   photos: boolean;
   files: boolean;
   writing: boolean;
@@ -68,7 +76,7 @@ export function workKindsOf(w: Record<string, any> | null | undefined): {
 /**
  * Whether one of the five kinds is on.
  **/
-export function workKindsAnyOn(kinds: Record<string, any> | null | undefined): boolean {
+export function workKindsAnyOn(kinds: Record<string, boolean> | null | undefined): boolean {
   var k = kinds || {};
   return WORK_KINDS.some(function (name) {
     return k[name] === true;
@@ -80,8 +88,8 @@ export function workKindsAnyOn(kinds: Record<string, any> | null | undefined): b
  * server from before 2026120205 hold neither). Changed and given back.
  **/
 export function workKindsStored<T extends { takes_photos?: unknown; takes_writing?: unknown }>(out: T): T {
-  (out as Record<string, any>).takes_photos = out.takes_photos !== false;
-  (out as Record<string, any>).takes_writing = out.takes_writing !== false;
+  (out as WorkAnswers).takes_photos = out.takes_photos !== false;
+  (out as WorkAnswers).takes_writing = out.takes_writing !== false;
   return out;
 }
 
@@ -94,12 +102,12 @@ export function workKindsStored<T extends { takes_photos?: unknown; takes_writin
  **/
 export function workKindsKnown(cid: string): boolean {
   if (_isDemoSession()) return true;
-  var srv = (_workServer as Record<string, any>)[cid];
+  var srv = _workServer[cid];
   if (!srv) return false;
   var rows = Array.isArray(srv.assessments) ? srv.assessments : [];
   return (
     srv.work_kinds === true ||
-    rows.some(function (r: any) {
+    rows.some(function (r: FvWorkSettings) {
       return !!r && 'takes_photos' in r;
     })
   );
@@ -108,9 +116,9 @@ export function workKindsKnown(cid: string): boolean {
 /**
  * The piece as a save of `w` would leave it: the form's answers over what is stored, for the keys the save sends.
  **/
-export function workKindsAfter(cid: string, w: Record<string, any>, now: Record<string, any>): Record<string, any> {
+export function workKindsAfter(cid: string, w: WorkAnswers, now: WorkAnswers) {
   var known = workKindsKnown(cid);
-  var pick = function (k: string, may: boolean) {
+  var pick = function (k: keyof WorkAnswers, may: boolean) {
     return may && k in w ? w[k] : now[k];
   };
   return {
@@ -126,7 +134,7 @@ export function workKindsAfter(cid: string, w: Record<string, any>, now: Record<
  * Whether a save of `w` would leave a piece that takes work with no kind on. The server refuses that save (22023);
  * saveAssessmentStudentWork refuses it first, so nothing is queued that can only fail.
  **/
-export function workKindsNone(cid: string, aid: string, w: Record<string, any>): boolean {
+export function workKindsNone(cid: string, aid: string, w: WorkAnswers): boolean {
   if (w.students_send !== 'photos' && w.students_send !== 'photos_files') return false;
   return !workKindsAnyOn(workKindsOf(workKindsAfter(cid, w, getAssessmentStudentWork(cid, aid, true))));
 }
@@ -146,10 +154,10 @@ export function workKindsNone(cid: string, aid: string, w: Record<string, any>):
 export function workKindsInto(
   cid: string,
   aid: string,
-  w: Record<string, any>,
-  now: Record<string, any>,
-  row: Record<string, any>,
-): Record<string, any> {
+  w: WorkAnswers,
+  now: WorkAnswers,
+  row: Record<string, unknown>,
+): Record<string, unknown> {
   var demo = _isDemoSession();
   var after = workKindsAfter(cid, w, now);
   var together = !demo && workKindsKnown(cid);
@@ -165,7 +173,7 @@ export function workKindsInto(
   row.takes_photos = after.takes_photos;
   row.takes_writing = after.takes_writing;
   // A tick the form holds as the piece already does is left as stored, so only a change is sent.
-  ['takes_recording', 'takes_link'].forEach(function (k) {
+  (['takes_recording', 'takes_link'] as (keyof WorkAnswers)[]).forEach(function (k) {
     if (together && k in w) row[k] = after[k] === (now[k] === true) ? now[k] : after[k];
   });
   return row;

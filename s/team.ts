@@ -25,9 +25,9 @@ interface TeamScreen {
 (function () {
   'use strict';
 
-  var SP = (window as any).StudentPage;
+  var SP = window.StudentPage;
   if (!SP || !SP.addScreens) return;
-  var W = window as any;
+  var W = window;
   var POLL_MS = 3000;
   var S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.js)
   var known: Record<string, TeamState> = {}; // what TeamData last said, by piece
@@ -38,17 +38,17 @@ interface TeamScreen {
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.
    **/
-  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: Event) => void) {
+  function whenCurrent<T>(p: Promise<T>, good: (v: T) => void, bad: (e: unknown) => void) {
     var settled = p.then(
-      function (v: SvView) {
+      function (v: T) {
         return { v: v };
       },
-      function (e: Event) {
+      function (e: unknown) {
         return { e: e, failed: true };
       },
     );
-    SP.whileCurrent(settled).then(function (r: { v?: SvView; e?: Event; failed?: boolean }) {
-      return r.failed ? bad(r.e!) : good(r.v);
+    SP.whileCurrent(settled).then(function (r: { v?: T; e?: unknown; failed?: boolean }) {
+      return r.failed ? bad(r.e) : good(r.v as T);
     });
   }
 
@@ -56,13 +56,13 @@ interface TeamScreen {
     return !!(W.BuildFlags && W.BuildFlags.on('workTogether') && W.TeamData && W.TeamModel && W.TeamView);
   }
 
-  function paint(sel: string) {
+  function paint(sel?: string) {
     SP.paint(sel || '');
   }
 
   function titleOf(aid: string) {
     var v = S && SP.viewOf ? SP.viewOf(S) : null;
-    var p = v && v.work.filter((x: any) => x.id === aid)[0];
+    var p = v && v.work.filter(x => x.id === aid)[0];
     return (p && p.title) || '';
   }
 
@@ -124,14 +124,14 @@ interface TeamScreen {
     paint('#sp-send-title');
   }
 
-  function render(state: any) {
+  function render(state: NonNullable<typeof S>) {
     var T = state.team;
     var title = T ? titleOf(T.aid) : '';
     var body = !T
       ? ''
       : T.view === 'join'
         ? W.TeamView.joinHtml({ title: title, code: T.code, msg: T.msg, parts: T.parts, busy: T.busy })
-        : W.TeamView.groupHtml({ aid: T.aid, title: title, st: T.st, msg: T.msg, rec: takesRecording(T.aid) });
+        : W.TeamView.groupHtml({ aid: T.aid, title: title, st: T.st!, msg: T.msg, rec: takesRecording(T.aid) });
     var demo = state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '';
     return '<main class="sp-main sp-send sp-tm">' + body + demo + '</main>';
   }
@@ -149,8 +149,8 @@ interface TeamScreen {
 
   /** A refusal: said in plain words where the student pressed.*/
   function refused(aid: string) {
-    return function (err: any) {
-      var text = W.TeamModel.message(err);
+    return function (err: unknown) {
+      var text = W.TeamModel.message(err as Error);
       if (S && S.team && S.team.aid === aid) {
         S.team.msg = text;
         S.team.busy = false;
@@ -172,8 +172,8 @@ interface TeamScreen {
     if (!R || !W.BuildFlags.on('recordings')) return;
     whenCurrent(
       R.load(aid),
-      function (rec: any) {
-        var mine = (rec.parts || []).filter((x: any) => x.by === rec.me).length;
+      function (rec: Recording) {
+        var mine = (rec.parts || []).filter(x => x.by === rec.me).length;
         if (S && S.team && S.team.aid === aid && S.team.parts !== mine) {
           S.team.parts = mine;
           if (S.screen === 'team' && S.team.view === 'join') SP.whenFree(() => paint(''));
@@ -259,7 +259,7 @@ interface TeamScreen {
   function demoHash(hash: string) {
     var m = /^demo-card-team(?:-(started|waiting|ok|refused|closed))?$/i.exec(hash || '');
     if (!m || !W.TeamData) return hash;
-    W.TeamData.demo((m[1] || 'none').toLowerCase());
+    W.TeamData.demo((m[1] || 'none').toLowerCase() as Parameters<Window['TeamData']['demo']>[0]);
     return 'demo-card-send';
   }
 

@@ -21,13 +21,13 @@ export var QuizCreatorPassage = (function () {
   function psBind(readers: QzReaders) {
     api = readers;
   }
-  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
+  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find(p => p.k === k)) || null;
   /**
    * The questions under a passage, each with its place.
    **/
-  const kids = (S: QzForm, p: any): [any, number][] =>
-    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter((x: any) => x[0].ps === p.k);
-  const named = (p: any) => quizTrim(p.title) || 'New Passage';
+  const kids = (S: QzForm, p: QzPassage): QzPlaced[] =>
+    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter(x => x[0].ps === p.k);
+  const named = (p: QzPassage) => quizTrim(p.title) || 'New Passage';
 
   /* ── Read and saved ──────────────────────────────────────────────────── */
 
@@ -36,14 +36,14 @@ export var QuizCreatorPassage = (function () {
    * a passage's together, where the first of them is.
    *@param reply list_quiz's shape @param qs the card's questions @param rows the
    *   saved ones, in the same order*/
-  function fromReply(S: QzForm, reply: any, qs: any[], rows: any[]): any[] {
+  function fromReply(S: QzForm, reply: QzReplyIn | null, qs: QzQuestion[], rows: QzSavedQuestion[]): QzQuestion[] {
     const ks: Record<string, string> = {};
-    S.passages = ((reply && reply.passages) || []).map((p: any) => {
+    S.passages = ((reply && reply.passages) || []).map(p => {
       S.seq += 1;
-      ks[p.id] = 'p' + S.seq;
-      return { k: ks[p.id], id: p.id, title: p.title || '', text: p.text || '', left: false };
+      ks[p.id as string] = 'p' + S.seq;
+      return { k: ks[p.id as string], id: p.id, title: p.title || '', text: p.text || '', left: false };
     });
-    qs.forEach((q, i) => (q.ps = (rows[i] && ks[rows[i].passage_id]) || null));
+    qs.forEach((q, i) => (q.ps = (rows[i] && ks[rows[i].passage_id as string]) || null));
     return quizKeepPassages(qs.map(q => ({ q: q, passage: q.ps ? { id: q.ps } : null }))).map(x => x.q);
   }
 
@@ -138,7 +138,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add Passage: a new passage, open, at the end of the list until a question is under it.*/
-  function _new(C: any) {
+  function _new(C: QzCreatorActions) {
     const S = C.state();
     if ((S.passages || []).length >= MAX) return C.draw();
     C.commit();
@@ -155,7 +155,7 @@ export var QuizCreatorPassage = (function () {
    * A press on a passage's control (data-qc starting ps).
    *@param C the creator
    */
-  function psAct(qc: string, k: string, C: any) {
+  function psAct(qc: string, k: string, C: QzCreatorActions) {
     if (qc === 'psNew') return _new(C);
     const S = C.state();
     const U = C.ui();
@@ -188,7 +188,7 @@ export var QuizCreatorPassage = (function () {
     if (qc === 'psRemove') {
       // Its questions stay, under no passage.
       S.qs.forEach((q: QzQuestion) => q.ps === k && (q.ps = null));
-      S.passages = S.passages.filter((x: any) => x !== p);
+      S.passages = S.passages.filter(x => x !== p);
       if (S.psOpen === k) S.psOpen = null;
       U.undo = Object.assign(prev, { text: 'Passage removed. Its questions stay.', k: '' });
       return C.draw('.qz-undo button');
@@ -196,7 +196,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add a Question Under This Passage: a new question after the last under it, open.*/
-  function _addUnder(S: QzForm, p: any, C: any) {
+  function _addUnder(S: QzForm, p: QzPassage, C: QzCreatorActions) {
     if (S.qs.length >= api.limits().questions) return C.draw();
     psClose(S);
     const q = api.newQ();

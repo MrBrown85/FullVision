@@ -146,6 +146,10 @@ interface AssignFormWorkState {
   students_see_markup: boolean;
   _collabWas: string | null;
   _dueWas: string;
+  _sendWas?: string;
+  _untilBad?: string;
+  recording_minutes?: number | null;
+  self_group_max?: number | null;
   [field: string]: unknown;
 }
 

@@ -45,7 +45,7 @@ export const CommentBank = (function () {
      they are called, so the facts, Generate and every check made from
      them leave out what that set leaves out. Called from a printed block,
      they take the report's set. */
-  var _inReportScores = function (fn: Function) {
+  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
   var facts = _inReportScores(factsBare);
@@ -1235,7 +1235,7 @@ export const CommentBank = (function () {
       sensitive: !!r[12],
     };
   }
-  function isSensitive(c: CbComp | null | undefined) {
+  function isSensitive(c: Pick<CbComp, 'bankId'> | null | undefined) {
     var e = c && c.bankId ? setEntry(c.bankId) : null;
     return !!(e && e.sensitive);
   }
@@ -2212,7 +2212,7 @@ export const CommentBank = (function () {
     var out: CbTok[] = [];
     (keys || []).forEach(function (k, i) {
       if (i) out.push(i < keys.length - 1 ? ', ' : keys.length > 2 || form === 'help' ? ', and ' : ' and ');
-      out.push.apply(out, R.tokens(habitSay(k, form, family)) as any);
+      out.push.apply(out, R.tokens(habitSay(k, form, family)));
     });
     return out;
   }
@@ -2467,7 +2467,7 @@ export const CommentBank = (function () {
           // lowest (calc.js tagMarksByAssessment; Colin, 2026-11-03).
           tagMarksByAssessment(cid, sid, tag.id).forEach(function (sc) {
             var a = byId[sc.assessmentId];
-            if (!(sc.score > 0) || !inYtd(a)) return;
+            if (!(sc.score! > 0) || !inYtd(a)) return;
             scores.push({ id: a.id, v: Number(sc.score), d: dateOf(a), title: a.title || '' });
           });
         });
@@ -2484,9 +2484,9 @@ export const CommentBank = (function () {
         // review).
         var points: { t: number; v: number }[] = [];
         (sec.tags || []).forEach(function (tag) {
-          getTagScores(cid, sid, tag.id).forEach(function (sc: { assessmentId: string; score: number }) {
+          getTagScores(cid, sid, tag.id).forEach(function (sc: { assessmentId: string; score?: number | null }) {
             var a = byId[sc.assessmentId];
-            if (!(sc.score > 0) || !inTerm(a) || !dateOf(a)) return;
+            if (!(sc.score! > 0) || !inTerm(a) || !dateOf(a)) return;
             points.push({ t: Math.round(parseLocalDate(dateOf(a)).getTime() / 86400000), v: Number(sc.score) });
           });
         });
@@ -2535,10 +2535,10 @@ export const CommentBank = (function () {
   /* One student's report, from the data layer: the year to date as of the
      report's end (Colin, 2026-11-03), with the term's own movement for the
      trend. Reads no DOM. */
-  function factsBare(cid: string, student: FvStudent, termId: string) {
+  function factsBare(cid: string, student: FvStudent, termId: string): CbFacts {
     loadSets();
     var sid = student.id;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || ({} as FvCourse);
     var assessments = (getAssignedAssessments(cid) || []) as FvAssessment[];
     var inYtd = function (a: FvAssessment | undefined) {
       return _inYtd(cid, a);
@@ -2549,7 +2549,7 @@ export const CommentBank = (function () {
     var dateOf = _dateOf;
 
     var sections = ReportBlocks.reportSections(cid) as FvSection[];
-    var comps = (compsOf as any)(cid, student);
+    var comps = compsOf(cid, student);
 
     // The assessed work in the year to date, one level per assessment.
     var work = assessments
@@ -2571,9 +2571,9 @@ export const CommentBank = (function () {
           var cell = assessmentCellValue(cid, sid, a);
           if (cell.kind === 'level' && cell.percent != null) pct = cell.percent;
         }
-        return v > 0 ? { id: a.id, title: a.title || '', d: dateOf(a), v: v, pct: pct, note: note } : null;
+        return v! > 0 ? { id: a.id, title: a.title || '', d: dateOf(a), v: v!, pct: pct, note: note } : null;
       })
-      .filter(Boolean);
+      .filter(Boolean) as CbWork[];
 
     // Handed In, Late, Missing: the Missing Work block's rule. Work is
     // missing only when it is labelled Missing, whatever its due date.
@@ -2652,18 +2652,19 @@ export const CommentBank = (function () {
 
     // The student's confidence per competency (Reflections), strongest and least.
     var refl = (typeof getReflections === 'function' && (getReflections(cid) || {})[sid]) || {};
-    var conf = Object.keys(refl)
-      .map(function (secId) {
-        var sec = sections.find(function (s) {
-          return s.id === secId;
-        });
-        var c = refl[secId] && Number(refl[secId].confidence);
-        return sec && c > 0 ? { id: secId, name: sec.name, c: c } : null;
-      })
-      .filter(Boolean)
-      .sort(function (a, b) {
-        return (b as { c: number }).c - (a as { c: number }).c;
-      });
+    var conf = (
+      Object.keys(refl)
+        .map(function (secId) {
+          var sec = sections.find(function (s) {
+            return s.id === secId;
+          });
+          var c = refl[secId] && Number(refl[secId].confidence);
+          return sec && c > 0 ? { id: secId, name: sec.name, c: c } : null;
+        })
+        .filter(Boolean) as CbFacts['confidence']
+    ).sort(function (a, b) {
+      return b.c - a.c;
+    });
 
     var overall = getOverallProficiency(cid, sid);
     var mode = courseGradeMode(cid);
@@ -2678,7 +2679,7 @@ export const CommentBank = (function () {
     // IE's deadline; the student's marks against the class's marked work,
     // for the teacher's IE choice; the designations that offer language or
     // IEP goals.
-    var marked = (markedCounts as any)(cid, sid, assessments.filter(inYtd));
+    var marked = markedCounts(cid, sid, assessments.filter(inYtd));
     var des = student.designations || [];
     // When the student joined the class (enrollment.enrolled_at), and the
     // class's first enrolment, for the new-to-the-class story (angle()).
@@ -3032,7 +3033,7 @@ export const CommentBank = (function () {
   function deadlineRange(cid: string, today: string) {
     today = today || _todayFor(cid);
     var yr = schoolYear(cid, today);
-    return { min: today > yr.start ? today : yr.start, max: yr.end };
+    return { min: today > yr.start! ? today : yr.start, max: yr.end };
   }
   /* Whether a saved deadline can stand: a real date from today to the last
      school day. One that has passed, or falls after the school year, is
@@ -3041,7 +3042,7 @@ export const CommentBank = (function () {
     var d = String(iso || '').slice(0, 10);
     if (!deadlineText(d)) return false;
     var r = deadlineRange(cid, today!);
-    return d >= r.min && d <= r.max;
+    return d >= r.min! && d <= r.max!;
   }
   /* The deadline the comment says, '' until a date is picked that can
      stand (deadlineOk, through the facts). */
@@ -3249,17 +3250,17 @@ export const CommentBank = (function () {
      half a proficiency step or more over the next competency (report D6).
      [] when none passes. */
   /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
-  function strongestOf(comps: CbComp[] | undefined): CbComp[] {
+  function strongestOf<C extends CbRanked>(comps: C[] | undefined): C[] {
     var xs = (comps || [])
-      .filter(function (c: CbComp) {
+      .filter(function (c: C) {
         return c.level > 0;
       })
-      .sort(function (a: CbComp, b: CbComp) {
+      .sort(function (a: C, b: C) {
         return b.level - a.level;
       });
     for (var k = 1; k <= 2 && xs.length > k; k++) {
       var top = xs.slice(0, k);
-      var enough = top.every(function (c: CbComp) {
+      var enough = top.every(function (c: C) {
         return (c.scores || []).length >= STRONGEST_PIECES;
       });
       if (enough && _atLeast(top[k - 1].level - xs[k].level, STRONGEST_GAP)) return top;
@@ -3273,10 +3274,10 @@ export const CommentBank = (function () {
      none has enough. The comment's next-step sentence and the At a Glance
      tag both read it. */
   /** @type {(comps: CbComp[] | undefined) => CbComp | null} */
-  function nextStepOf(comps: CbComp[] | undefined): CbComp | null {
+  function nextStepOf<C extends CbRanked>(comps: C[] | undefined): C | null {
     var strong = strongestOf(comps);
-    var low = null as CbComp | null;
-    (comps || []).forEach(function (c: CbComp) {
+    var low = null as C | null;
+    (comps || []).forEach(function (c: C) {
       if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
       // Never a sensitive set's competency (Colin, Nov 4): the next one.
       if (isSensitive(c)) return;
@@ -3325,7 +3326,7 @@ export const CommentBank = (function () {
     var order: string[] = [];
     var total = 0;
     ((opts && opts.students) || []).forEach(function (st) {
-      var f = (facts as any)(cid, st, opts.termId);
+      var f = facts(cid, st, opts.termId as string);
       total++;
       var ls = levelStepOf(f);
       var ns = ls ? null : nextSkillOf(f);
@@ -3734,7 +3735,7 @@ export const CommentBank = (function () {
       if (
         !sk ||
         out.some(function (x) {
-          return x.key === (sk as { key: any }).key;
+          return x.key === (sk as CbSkillRow).key;
         })
       )
         return;
@@ -3838,7 +3839,7 @@ export const CommentBank = (function () {
       if (
         !sk ||
         out.some(function (x) {
-          return x.key === (sk as { key: any }).key;
+          return x.key === (sk as CbSkillRow).key;
         })
       )
         return;
@@ -3910,7 +3911,7 @@ export const CommentBank = (function () {
         !sk ||
         (next && next.key === sk.key) ||
         out.some(function (x) {
-          return x.key === (sk as { key: any }).key;
+          return x.key === (sk as CbSkillRow).key;
         })
       )
         return;
@@ -3945,7 +3946,7 @@ export const CommentBank = (function () {
   /* What a support line fits for this student: the next step's skill when
      the line names it, else a habit rated Sometimes or Rarely that it
      names; null when neither. */
-  function supportFit(line: CbLine | null | undefined, f: CbFacts, habits: Record<string, number>) {
+  function supportFit(line: { fits?: string[] } | null | undefined, f: CbFacts, habits: Record<string, number>) {
     var fits = (line && line.fits) || [];
     var next = nextSkillOf(f);
     if (next && fits.indexOf(next.key) >= 0) return next.key;
@@ -4316,9 +4317,9 @@ export const CommentBank = (function () {
     // The facts behind each slot, for the draft's provenance and verify():
     // 'comp:<section id>', 'work:<assessment id>',
     // 'habit:<key>', 'confidence:<section id>', or a field of the facts.
-    var keys = function (kind: string, xs: any[]) {
-      return xs.filter(Boolean).map(function (x) {
-        return kind + ':' + (x.id != null ? x.id : x);
+    var keys = function (kind: string, xs: ({ id?: string } | string | null | undefined)[]) {
+      return (xs.filter(Boolean) as ({ id?: string } | string)[]).map(function (x) {
+        return kind + ':' + ((x as { id?: string }).id != null ? (x as { id?: string }).id : x);
       });
     };
     var habitKeys = function (ks: string[]) {
@@ -4460,8 +4461,8 @@ export const CommentBank = (function () {
     };
     // The competency names behind each competency slot, for a teacher's own
     // sentence bound to one ("Offered when Evidence is a strength").
-    var names = function (xs: any[]) {
-      return xs.filter(Boolean).map(function (c) {
+    var names = function (xs: ({ name: string } | null | undefined)[]) {
+      return (xs.filter(Boolean) as { name: string }[]).map(function (c) {
         return c.name;
       });
     };
@@ -4994,7 +4995,7 @@ export const CommentBank = (function () {
      mentions them, pronouns after; teacher text as typed. order: positions
      or sentence ids; the screen calls this when the teacher moves a
      sentence. Returns { text, sentences }. */
-  function realise(sentences: CbRaw[], order: (string | number)[] | undefined) {
+  function realise(sentences: CbRaw[], order?: (string | number)[] | undefined) {
     return R.realise(sentences, order);
   }
   /* A draft with its sentences realised in their order. */
@@ -5380,7 +5381,7 @@ export const CommentBank = (function () {
     // The values as the sentence was filled: one skill in {strengths} when
     // two would run past 20 words (ctxFor).
     ctx = ctxFor(s, ctx);
-    var values: Record<string, any> = {};
+    var values: CbValues = {};
     var sources: Record<string, string[]> = {};
     var factKeys: string[] = [];
     var add = function (k: string) {
@@ -6003,7 +6004,7 @@ export const CommentBank = (function () {
     comments: CbCommentIn[] | undefined,
     cid: string,
     sid: string,
-    extra: CbSentence[],
+    extra?: CbSentence[],
   ) {
     var mine = sid == null ? null : String(sid);
     var list = (comments || []).map(_comment).filter(function (c) {
@@ -6017,7 +6018,7 @@ export const CommentBank = (function () {
       });
     };
     var inBank = _heldIn(bank.sentences);
-    var inExtra = all !== bank.sentences ? _heldIn(extra) : null;
+    var inExtra = all !== bank.sentences ? _heldIn(extra as CbSentence[]) : null;
     list.forEach(function (c) {
       count(inBank(c.text), 0);
       if (inExtra) count(inExtra(c.text), bank.sentences.length);
@@ -6198,7 +6199,7 @@ export const CommentBank = (function () {
         out.push(lfilled);
         var lsent = { id: lid, part: step.part, step: key, text: lfilled, classLine: true } as CbRaw;
         if (step.template) {
-          lsent.toks = sentenceTokens(ls, ctx) as any;
+          lsent.toks = sentenceTokens(ls, ctx);
           lsent.who = whoOf(ctx);
         }
         sentences.push(lsent);
@@ -6401,7 +6402,7 @@ export const CommentBank = (function () {
         part: pick.s.part,
         step: key,
         text: pick.t,
-        toks: sentenceTokens(pick.s, ctx) as any,
+        toks: sentenceTokens(pick.s, ctx),
         who: whoOf(ctx),
       });
       prov.push(provenance(pick.s, ctx));
@@ -6528,7 +6529,7 @@ export const CommentBank = (function () {
       exclude[id] = true;
     });
     var base = Number(opts.seed) || 1;
-    var d: any;
+    var d!: CbDraft; // the loop below runs at least once (RETRIES)
     var seed = base;
     for (var k = 0; k < RETRIES; k++) {
       seed = base + k * 7919;
@@ -6548,7 +6549,7 @@ export const CommentBank = (function () {
       var top = d.provenance.find(function (pv: CbProv) {
         return !!(pv.values || {})['when.topSkill'];
       });
-      var named = top ? top.values['when.topSkill'] : '';
+      var named = (top ? top.values['when.topSkill'] : '') as string;
       if (!named) {
         var ev = d.provenance.find(function (pv: CbProv) {
           return !!(pv.values || {}).evenSkill;
@@ -6860,7 +6861,7 @@ export const CommentBank = (function () {
           : null;
     var roster = (opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []) as FvStudent[];
     var kids = roster.map(function (st: FvStudent) {
-      var f = (facts as any)(cid, st, termId);
+      var f = facts(cid, st, termId as string);
       var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
       return {
@@ -6892,7 +6893,7 @@ export const CommentBank = (function () {
       };
       var all: Record<string, boolean> = {};
       var students = 0;
-      var worst = null as { sentences: any; students: any } | null;
+      var worst = null as { sentences: number; students: number } | null;
       pools.forEach(function (p, i) {
         if (!p) return;
         students++;
@@ -6929,7 +6930,7 @@ export const CommentBank = (function () {
   /* A comment's sentences, as the realiser splits them (a title such as
      Ms., e.g. or an initial never ends one). */
   /** @type {(text: string) => string[]} */
-  function _sentencesOf(text: string): string[] {
+  function _sentencesOf(text: string | null | undefined): string[] {
     return R.sentences(text);
   }
 
@@ -6976,7 +6977,7 @@ export const CommentBank = (function () {
       .toLowerCase();
   }
   function _classLineKeys(cid: string, lines: string[] | undefined) {
-    var texts = (lines || []).slice();
+    var texts: (string | null | undefined)[] = (lines || []).slice();
     if (cid != null) {
       var cs = classSettings(cid);
       texts.push(cs.closing);
@@ -6987,7 +6988,7 @@ export const CommentBank = (function () {
         texts.push(l.text);
       });
       var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-      texts.push(course.lateWorkPolicy);
+      texts.push(course.lateWorkPolicy); // null or undefined when the class has no late work policy; _sentencesOf reads that as ''
     }
     var out: Record<string, boolean> = {};
     texts.forEach(function (t) {
@@ -7255,7 +7256,7 @@ export const CommentBank = (function () {
         return String(c.name || '');
       });
       var wording = function (k: string, wants: string[]) {
-        return !_has(pv, k) || (!!v[k] && wants.indexOf(v[k]) >= 0 && labels.indexOf(v[k]) < 0);
+        return !_has(pv, k) || (!!v[k] && wants.indexOf(v[k] as string) >= 0 && labels.indexOf(v[k] as string) < 0);
       };
       return (
         ids.length + tops.length + highs.length > 0 &&
@@ -7565,7 +7566,7 @@ export const CommentBank = (function () {
             .map(function (t) {
               return _ended(t);
             })
-            .indexOf(pv.values.nextStep) >= 0
+            .indexOf(pv.values.nextStep as string) >= 0
         );
       return true;
     },
@@ -7753,7 +7754,7 @@ export const CommentBank = (function () {
      highest-marked skill) is put as named when it is still one of them,
      so its sources are the competency it names, not the one the class's
      rotation would choose now. */
-  function provenanceAs(s: CbSentence, ctx: CbCtx, values: Record<string, any>) {
+  function provenanceAs(s: CbSentence, ctx: CbCtx, values: CbValues | null) {
     var vals = Object.assign({}, values || {});
     var when = (s && s.when) || {};
     Object.keys(when).forEach(function (k) {
@@ -7769,7 +7770,7 @@ export const CommentBank = (function () {
      one it would choose now, so for the check the context is put as the
      sentence was filled, when the skill named is still one of them. The
      claim (CLAIMS.evenResults) checks the competency behind it. */
-  function _asNamed(pv: { values?: Record<string, any> }, ctx: CbCtx) {
+  function _asNamed(pv: { values?: CbValues }, ctx: CbCtx) {
     // One of a tie at the top (`when.topSkill`, topSkillOf) is a choice in
     // the same way: the context as named while that skill is still in the
     // tie (CLAIMS.strength checks the competency behind it).
@@ -7893,7 +7894,7 @@ export const CommentBank = (function () {
   /* fn() as if the course-set file had not loaded: the cluster wording. */
   function _withoutSets<T>(fn: () => T) {
     var saved = window.BANK_SETS;
-    window.BANK_SETS = null as any; // as if shared/bank-sets.js had not loaded
+    window.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
     try {
       return fn();
     } finally {
@@ -8078,7 +8079,7 @@ export const CommentBank = (function () {
 
   /* JSON with every object's keys in order, so the same facts always give
      the same text. */
-  function _stable(v: any): string {
+  function _stable(v: unknown): string {
     if (Array.isArray(v)) return '[' + v.map(_stable).join(',') + ']';
     if (v && typeof v === 'object') {
       return (
@@ -8086,10 +8087,12 @@ export const CommentBank = (function () {
         Object.keys(v)
           .sort()
           .filter(function (k) {
-            return v[k] !== undefined && typeof v[k] !== 'function';
+            return (
+              (v as Record<string, unknown>)[k] !== undefined && typeof (v as Record<string, unknown>)[k] !== 'function'
+            );
           })
           .map(function (k) {
-            return JSON.stringify(k) + ':' + _stable(v[k]);
+            return JSON.stringify(k) + ':' + _stable((v as Record<string, unknown>)[k]);
           })
           .join(',') +
         '}'
@@ -8160,7 +8163,7 @@ export const CommentBank = (function () {
     return out;
   }
 
-  function _clone(v: any) {
+  function _clone<T>(v: T): T {
     return v == null ? v : JSON.parse(JSON.stringify(v));
   }
 
@@ -8178,7 +8181,7 @@ export const CommentBank = (function () {
       inBank[s.id] = true;
     });
     var sentences: CbMetaSentence[] = [];
-    var slots: Record<string, any> = {};
+    var slots: CbValues = {};
     var used: Record<string, string> = {};
     var keptBefore: Record<string, boolean> = {};
     ((opts.prev && opts.prev.sentences) || []).forEach(function (x) {
@@ -8203,8 +8206,8 @@ export const CommentBank = (function () {
       } else if (!r.edited && r.prov && inBank[r.id as string]) {
         x.values = _clone(r.prov.values || {});
         x.sources = _clone(r.prov.sources || {});
-        Object.keys(x.values as Record<string, any>).forEach(function (k) {
-          if (!/^when\./.test(k)) slots[k] = (x.values as Record<string, any>)[k];
+        Object.keys(x.values as CbValues).forEach(function (k) {
+          if (!/^when\./.test(k)) slots[k] = (x.values as CbValues)[k];
         });
       }
       sentences.push(x);
@@ -8222,10 +8225,9 @@ export const CommentBank = (function () {
     // student's pronouns is found when the comment is next opened.
     var p = f && f.pronouns;
     if (p && p.subj) {
-      out.pronouns = {};
+      out.pronouns = {} as CbPronouns; // filled below from the facts' own pronouns
       ['subj', 'obj', 'poss', 'refl', 'verb', 'capSubj'].forEach(function (k) {
-        if ((p as Record<string, any>)[k] != null)
-          (out.pronouns as Record<string, any>)[k] = (p as Record<string, any>)[k];
+        if ((p as CbValues)[k] != null) (out.pronouns as CbValues)[k] = (p as CbValues)[k];
       });
     }
     // The name it calls the student by, so a later change (a preferred
@@ -8244,7 +8246,7 @@ export const CommentBank = (function () {
   /* The approved sentence ids a draft for the next report leaves out
      (draft()'s exclude): the bank sentences in the record, as approved,
      not the teacher's own. */
-  function approvedIds(meta: CbMeta | null | undefined) {
+  function approvedIds(meta: Partial<CbMeta> | null | undefined) {
     return ((meta && meta.sentences) || [])
       .filter(function (x) {
         return x && x.id && !x.edited && !x.class_line && !/^(text|class):/.test(String(x.id));
@@ -8417,7 +8419,7 @@ export const CommentBank = (function () {
     }
     if (!changes.length) return null;
     changes.sort(function (a, b) {
-      return a.i - b.i;
+      return (a.i as number) - (b.i as number);
     });
     var marks = changes.some(function (c) {
       return c.kind === 'marks';
@@ -8430,7 +8432,7 @@ export const CommentBank = (function () {
         return x && x.step === 'grade';
       }),
       gradeChanged: changes.some(function (c) {
-        return c.kind === 'marks' && list[c.i].step === 'grade';
+        return c.kind === 'marks' && list[c.i as number].step === 'grade';
       }),
       hash: hash,
     };
@@ -8451,10 +8453,10 @@ export const CommentBank = (function () {
     if (!change) return out;
     if (change.kind === 'class') {
       out.class_seen = Object.assign({}, out.class_seen || {});
-      out.class_seen[change.key as string] = change.after;
+      out.class_seen[change.key as string] = change.after as string; // the class sentence kept after an edit has its text
       return out;
     }
-    if (out.sentences && out.sentences[change.i]) out.sentences[change.i].kept = true;
+    if (out.sentences && out.sentences[change.i as number]) out.sentences[change.i as number].kept = true;
     var left = ((stale && stale.changes) || []).some(function (c) {
       return c.kind === 'marks' && c.i !== change.i;
     });

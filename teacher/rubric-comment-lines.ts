@@ -17,10 +17,19 @@
  */
 // A script loaded twice (the tests do) takes its earlier listeners off first.
 if (window.RubricCommentLines && window.RubricCommentLines.off) window.RubricCommentLines.off();
+type CommentCard = import('../types/strict/L1-12').RubricEditorBlank;
+/** The comment a line stands for: the overall row's, or one criterion's at a level. */
+type CommentTarget = { list: 'overall'; c: number } | { list?: undefined; crit: FvCriterion; level: number; c: number };
+/** What the rubric editor hands init: how to draw again, and where the card's state is. */
+interface CommentLinesApi {
+  render: (sel?: string | null) => void;
+  get: () => CommentCard | null;
+  courseId: () => string;
+}
 export const RubricCommentLines = (function () {
   'use strict';
 
-  var _api: { render: (sel?: string | null) => void; get: () => any; courseId: () => string } | null = null;
+  var _api: CommentLinesApi | null = null;
   var _usesMemo: Record<string, Record<string, number>> | null = null;
 
   function on() {
@@ -40,12 +49,12 @@ export const RubricCommentLines = (function () {
       return x && Number(x.level) === Number(lv);
     });
   }
-  function _overallOf(d: any) {
-    return Array.isArray(d && d.overallComments) ? d.overallComments : [];
+  function _overallOf(d: { overallComments?: string[] }): string[] {
+    return Array.isArray(d && d.overallComments) ? (d.overallComments as string[]) : [];
   }
 
   /* How often each saved comment has been used, once per card draw. None for a rubric not saved yet. */
-  function _usesFor(b: any, cid: string, c: FvCriterion | null) {
+  function _usesFor(b: CommentCard, cid: string, c: FvCriterion | null) {
     if (!_usesMemo) _usesMemo = {};
     var key = c ? String(c.id) : 'overall';
     if (_usesMemo[key]) return _usesMemo[key];
@@ -130,7 +139,7 @@ export const RubricCommentLines = (function () {
   /* ── The draw functions the editor calls ─────────────────────── */
 
   /* + Comments, in a criterion's tools, while that criterion is not the open one. */
-  function tools(b: any, _cid: string, i: number) {
+  function tools(b: CommentCard, _cid: string, i: number) {
     if (!on()) return '';
     var c = b.draft.criteria[i];
     if (!c || b.cmOpen === c.id) return '';
@@ -138,7 +147,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* A level cell's comments, under its description (and its checkboxes). */
-  function cell(b: any, cid: string, c: FvCriterion, i: number, lv: number) {
+  function cell(b: CommentCard, cid: string, c: FvCriterion, i: number, lv: number) {
     if (!on()) return '';
     var uses = _usesFor(b, cid, c);
     var open = b.cmOpen === c.id;
@@ -158,13 +167,13 @@ export const RubricCommentLines = (function () {
   }
 
   /* + Overall Comments in the foot, while that row is not the open one. */
-  function foot(b: any) {
+  function foot(b: CommentCard) {
     if (!on() || b.cmOpen === 'overall') return '';
     return '<button type="button" class="af-link-btn" data-cm="open" data-i="-1">+ Overall Comments</button>';
   }
 
   /* The last table row, "Overall Comment": open, or shut with bubbles when it has comments. */
-  function overallRow(b: any, cid: string, cols: number) {
+  function overallRow(b: CommentCard, cid: string, cols: number) {
     var uses = on() ? _usesFor(b, cid, null) : {};
     _usesMemo = null;
     if (!on()) return '';
@@ -256,7 +265,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* The comment a line stands for: its entry on the draft, or null for the empty line. */
-  function _target(b: any, t: HTMLElement): any {
+  function _target(b: CommentCard, t: HTMLElement): CommentTarget | null {
     var i = Number(t.dataset.i);
     var c = Number(t.dataset.c);
     if (i < 0) return { list: 'overall', c: c };
@@ -266,7 +275,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* Open one criterion (or the overall row): the one open before it loses its empty lines. */
-  function _open(b: any, i: number) {
+  function _open(b: CommentCard, i: number) {
     var d = b.draft;
     var next = i < 0 ? 'overall' : d.criteria[i] && d.criteria[i].id;
     if (!next) return false;
@@ -290,9 +299,9 @@ export const RubricCommentLines = (function () {
     if (at.list === 'overall') {
       var all = _overallOf(b.draft);
       if (!Array.isArray(b.draft.overallComments)) b.draft.overallComments = all;
-      b.draft.overallComments[at.c] = value;
+      b.draft.overallComments![at.c] = value;
       t.classList.toggle('is-new', !value);
-      _growAfter(b, t, last, value, b.draft.overallComments.length);
+      _growAfter(b, t, last, value, b.draft.overallComments!.length);
     } else {
       var crit = at.crit;
       var mine = _entriesAt(crit, at.level);
@@ -305,7 +314,7 @@ export const RubricCommentLines = (function () {
     _fit(t as HTMLTextAreaElement);
   }
   /* Typing in the last line adds the next empty line, without a redraw. */
-  function _growAfter(b: HTMLElement, t: HTMLElement, last: boolean, value: string, total: number) {
+  function _growAfter(b: CommentCard, t: HTMLElement, last: boolean, value: string, total: number) {
     if (!last || !value || total >= LIMITS.count()) return;
     var wrap = t.closest('.af-cm-wrap');
     if (!wrap) return;
@@ -340,8 +349,8 @@ export const RubricCommentLines = (function () {
           ds.c +
           '"]'
         : null;
-    (_api as any).render(sel);
-    var to: any = sel ? document.querySelector('.af-ge-card ' + sel) : _firstEmpty(i);
+    _api!.render(sel);
+    var to = (sel ? document.querySelector('.af-ge-card ' + sel) : _firstEmpty(i)) as HTMLTextAreaElement | null;
     if (to && to.setSelectionRange) {
       to.focus({ preventScroll: true });
       to.setSelectionRange(to.value.length, to.value.length);
@@ -355,21 +364,21 @@ export const RubricCommentLines = (function () {
   }
   /* Enter ends the line, as it does in a comment box: it goes to the next line, never makes a second. */
   function _onKey(e: KeyboardEvent) {
-    var t: any = e.target;
+    var t = e.target as HTMLElement;
     if (e.key !== 'Enter' || !t || !t.dataset || t.dataset.ge !== 'comment') return;
     e.preventDefault();
     var wrap = t.closest('.af-cm-wrap');
     var next = wrap && wrap.nextElementSibling;
-    var field = next && next.querySelector('.af-cm-field');
+    var field = next && (next.querySelector('.af-cm-field') as HTMLElement | null);
     if (field) field.focus();
   }
 
-  function init(api: { render: (sel?: string | null) => void; get: () => any; courseId: () => string }) {
+  function init(api: CommentLinesApi) {
     _api = api;
   }
 
   function _onInputEvent(e: Event) {
-    var t: any = e.target;
+    var t = e.target as HTMLTextAreaElement;
     if (t && t.dataset && t.dataset.ge === 'comment' && t.closest('.af-ge-card')) _onInput(t);
   }
   document.addEventListener('input', _onInputEvent);

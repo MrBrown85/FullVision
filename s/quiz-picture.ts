@@ -50,8 +50,8 @@ export const StudentQuizPicture = (function () {
 
   /** A question's picture as a reply sends it: a version-4 UUID (the student's route puts it on the question, the
    *  teacher's quiz in the body), or null.*/
-  function from(raw: any) {
-    const pid = raw && (raw.picture || (raw.body && raw.body.picture));
+  function from(raw: { picture?: unknown; body?: unknown } | null | undefined) {
+    const pid = raw && (raw.picture || (raw.body && (raw.body as { picture?: unknown }).picture));
     return typeof pid === 'string' && V4.test(pid.toLowerCase()) ? pid.toLowerCase() : null;
   }
 
@@ -164,7 +164,7 @@ export const StudentQuizPicture = (function () {
    * The pictures a quiz's questions name.
    * @param quiz a reply or a view, with its questions
    **/
-  function namedIn(quiz: any): string[] {
+  function namedIn(quiz: { questions?: { picture?: unknown; body?: unknown }[] } | null | undefined): string[] {
     return ((quiz && quiz.questions) || []).map(from).filter(Boolean) as string[];
   }
   /** pid → waited for once by ready, so its quiz is drawn after that however it went.*/
@@ -174,7 +174,7 @@ export const StudentQuizPicture = (function () {
    *  after 1.5 s, whichever is first. The student's page draws the quiz then, so a picture keeps its room from the
    *  first frame it is drawn in and nothing under it moves when it comes. Never fails; true when it waited for one.
    * */
-  function ready(quiz: any, aid: string): Promise<boolean> {
+  function ready(quiz: Parameters<typeof namedIn>[0], aid: string): Promise<boolean> {
     const pids = namedIn(quiz).filter(pid => !known[pid]);
     pids.forEach(pid => ask(pid, aid, ''));
     let timer = 0;
@@ -186,7 +186,7 @@ export const StudentQuizPicture = (function () {
     });
   }
   /** Whether a quiz's pictures are still on their way, so its page waits (ready) to draw it.*/
-  function waiting(quiz: any) {
+  function waiting(quiz: Parameters<typeof namedIn>[0]) {
     return namedIn(quiz).some(pid => !known[pid] && !failed[pid] && !waited[pid]);
   }
 
@@ -350,7 +350,7 @@ export const StudentQuizPicture = (function () {
       'Bar graph of the bean plants after three weeks: Tray A, by the window, 12 cm tall; Tray B, in a dark corner, 7 cm tall.',
   };
   /** The quiz-picture route as Demo Mode's student page answers it: the sample, or not found.*/
-  function demo(body: any) {
+  function demo(body: { picture_id?: unknown } | null | undefined) {
     return body && body.picture_id === SAMPLE.id
       ? { ok: true, url: SAMPLE.url, description: SAMPLE.description, mime: 'image/svg+xml' }
       : { ok: false, error: 'not_found' };

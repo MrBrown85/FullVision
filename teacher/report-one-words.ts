@@ -284,7 +284,7 @@ export const ReportOneWords = (function () {
       var more = _make('button', MINE + ' no-print one-w-more', '⋯');
       more.type = 'button';
       more.setAttribute('data-wmore', path);
-      more.setAttribute('data-wkey', key);
+      more.setAttribute('data-wkey', key!);
       more.setAttribute('aria-haspopup', 'menu');
       more.setAttribute('aria-expanded', 'false');
       more.setAttribute('aria-label', 'More for ' + label);
@@ -305,7 +305,7 @@ export const ReportOneWords = (function () {
       grip.type = 'button';
       grip.tabIndex = -1; // the keyboard moves rows with ⌥↑ ⌥↓ and the ⋯ menu
       grip.setAttribute('data-wgrip', path);
-      grip.setAttribute('data-wkey', key);
+      grip.setAttribute('data-wkey', key!);
       grip.setAttribute('aria-hidden', 'true');
       grip.style.left = px((r.cr.left - job.sr.left) / z);
       grip.style.top = px(path.indexOf('head.') === 0 ? top + r.rect.height / z : mid);

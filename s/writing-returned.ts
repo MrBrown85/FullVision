@@ -13,16 +13,23 @@
    state, so a sign-out takes it. */
 import { BuildFlags } from '../shared/build-flags.ts';
 import { FbRubric } from './fb-rubric.ts';
+import type { StudentPageState, StudentWorkWriting } from './student.ts';
+
+/** The newest version sent of a piece, with the comments given on it. */
+interface ReturnedWriting {
+  body: import('../types/strict/L0-04').WritingDoc;
+  comments: NonNullable<StudentWorkWriting['comments']>;
+}
 
 export const WritingReturned = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
 
   var S = null as AssignmentsUiState | null;
 
   // Demo Mode's sample: the writing Cece sent with her lab photo, and the comments given on it.
-  var DEMO = {
+  var DEMO: Record<string, { body: WmDoc; comments: [string, string][] }> = {
     'demo-lab': {
       body: {
         v: 1,
@@ -70,12 +77,12 @@ export const WritingReturned = (function () {
 
   /** Demo Mode's sample as the route answers it: { body, comments: [{ id, start, end, text }] }.*/
   function demoOf(id: string) {
-    var d = (DEMO as any)[id];
+    var d = DEMO[id];
     if (!d) return null;
     var plain = Array.from(window.WritingModel.plainText(d.body)).join('');
     return {
       body: d.body,
-      comments: d.comments.map(function (c: any[], i: number) {
+      comments: d.comments.map(function (c, i: number) {
         var at = window.WritingModel.toCodePoints(plain, plain.indexOf(c[0]));
         return { id: 'c' + (i + 1), start: at, end: at + window.WritingModel.cpLength(c[0]), text: c[1] };
       }),
@@ -85,14 +92,14 @@ export const WritingReturned = (function () {
   /**
    * The newest version sent of piece `id`, with the comments given: a promise of { body, comments } or null.
    **/
-  function ask(id: string, student: string) {
+  function ask(id: string, student: string): Promise<ReturnedWriting | null> {
     if (S!.demo) return Promise.resolve(demoOf(id));
     return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: StudentRouteReply) {
       var sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
       if (!sent || !sent.body) return null;
       return {
         body: sent.body,
-        comments: (Array.isArray(sent.comments) ? sent.comments : []).map(function (c: any, i: number) {
+        comments: (Array.isArray(sent.comments) ? sent.comments : []).map(function (c, i: number) {
           return { id: 'c' + (i + 1), start: c.start, end: c.end, text: String(c.text || '') };
         }),
       };
@@ -106,7 +113,7 @@ export const WritingReturned = (function () {
     var student = S.page.student.id;
     var mine = (S.workWriting = { id: id, state: 'loading' });
     StudentPage.whileCurrent(ask(id, student)).then(
-      function (got: any) {
+      function (got) {
         if (!S || S.workWriting !== mine) return;
         S.workWriting = got
           ? { id: id, state: 'ready', body: got.body, comments: got.comments }
@@ -122,7 +129,7 @@ export const WritingReturned = (function () {
   /**
    * The writing's place on See Your Work, filled once it is drawn (drawn); '' when the piece has none.
    **/
-  function html(ui: any, p: SvPiece) {
+  function html(ui: (SvUi & { workWriting?: StudentWorkWriting | null }) | null | undefined, p: SvPiece) {
     // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
     var w = (ui && ui.workWriting) || (S && S.workWriting);
     if (!on() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
@@ -146,13 +153,13 @@ export const WritingReturned = (function () {
   /**
    * The writing drawn into its place, its comments beside it (Chromebook) or under each paragraph (phone).
    **/
-  function drawn(el: any, state: any) {
-    var box = el.querySelector('.sp-wr-returned');
+  function drawn(el: HTMLElement, state: StudentPageState | null) {
+    var box = el.querySelector('.sp-wr-returned') as HTMLElement | null;
     var w = state && state.workWriting;
     if (!box || !w || w.state !== 'ready') return;
-    var sheet = box.querySelector('.sp-wr-returned-sheet');
-    sheet._writingBody = w.body;
-    var comments = w.comments.slice().sort(function (a: any, b: any) {
+    var sheet = box.querySelector('.sp-wr-returned-sheet') as HTMLElement & { _writingBody?: WmDoc };
+    sheet._writingBody = w.body as WmDoc | undefined;
+    var comments = w.comments!.slice().sort(function (a, b) {
       return a.start - b.start || a.end - b.end;
     });
     window.WritingMarks.draw(sheet, comments, null);
@@ -164,7 +171,7 @@ export const WritingReturned = (function () {
       box.appendChild(col);
     }
     var y = 0;
-    comments.forEach(function (c: any, i: number) {
+    comments.forEach(function (c, i: number) {
       var m = window.WritingMarks.firstMark(sheet, c.id);
       var card = el.ownerDocument.createElement('div');
       card.className = 'sp-wr-c';
@@ -174,7 +181,7 @@ export const WritingReturned = (function () {
       card.innerHTML = cardHtml(i + 1, c.text);
       if (col) {
         col.appendChild(card);
-        var top = Math.max(y, m ? m.getBoundingClientRect().top - box.getBoundingClientRect().top - 10 : y);
+        var top = Math.max(y, m ? m.getBoundingClientRect().top - box!.getBoundingClientRect().top - 10 : y);
         card.style.top = Math.round(top) + 'px';
         y = top + card.offsetHeight + 8;
         return;

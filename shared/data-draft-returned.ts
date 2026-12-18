@@ -14,7 +14,7 @@ export function _serverSaysStudentPage(cid: string) {
   if (_serverStudentPage[cid] === undefined) {
     _serverStudentPage[cid] = (_classMeta(cid) || {}).studentPage === true;
   }
-  return _serverStudentPage[cid];
+  return _serverStudentPage[cid] as boolean; // set just above
 }
 export function _setServerStudentPage(cid: string, on: boolean | undefined) {
   if (!cid) return;
@@ -148,7 +148,7 @@ export function _onlyOwnReturnSettings(name: string, params: import('../types/st
 
 // A promise that is already settled, with its answer on it as `now`.
 export function _settledNow(answer: unknown) {
-  var p = Promise.resolve(answer) as Promise<any> & { now?: any };
+  var p = Promise.resolve(answer) as Promise<unknown> & { now?: unknown };
   p.now = answer;
   return p;
 }
@@ -227,7 +227,7 @@ export function saveReturnSettings(cid: string, change: import('../types/strict/
   var turningOn = will.student_page && !was.student_page;
   if (turningOn || (GradeState.holds(will) && !GradeState.holds(was))) {
     // Not counted as a write still to send: it waits for those itself.
-    return _startHolding(cid, patch, turningOn);
+    return _startHolding(cid, patch, turningOn as boolean); // undefined when the patch names the switch with no value
   }
 
   _applyReturnSettingsHere(cid, patch);

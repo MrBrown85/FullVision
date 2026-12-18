@@ -43,11 +43,11 @@ interface FollowUpEditor {
 export const ObsFollowUps = (function () {
   'use strict';
 
-  var W = window as any;
-  function _q(sel: string): any {
+  var W = window;
+  function _q(sel: string): HTMLElement | null {
     return document.querySelector(sel);
   }
-  function _qa(sel: string): any[] {
+  function _qa(sel: string): HTMLElement[] {
     return Array.prototype.slice.call(document.querySelectorAll(sel));
   }
 
@@ -354,11 +354,11 @@ export const ObsFollowUps = (function () {
   }
 
   function _canSave() {
-    var ta = _el('obs-fu-text');
+    var ta = _el('obs-fu-text') as HTMLTextAreaElement | null;
     return !!(_ed && (_ed.kind || (ta && ta.value.trim())));
   }
   function _syncSave() {
-    var b = _q('[data-fu-action="save"]');
+    var b = _q('[data-fu-action="save"]') as HTMLButtonElement | null;
     if (b) b.disabled = !_canSave();
   }
 
@@ -384,7 +384,7 @@ export const ObsFollowUps = (function () {
     var title = fuId ? 'Edit Follow-Up' : 'Follow Up';
     if (_phone()) {
       var form = _q('#m-obs-edit .m-edit-form');
-      var pick = _el('m-obs-edit-picker');
+      var pick = _el('m-obs-edit-picker')!;
       _ed.phone = true;
       pick.setAttribute('data-kind', 'follow-up');
       pick.innerHTML =
@@ -461,7 +461,7 @@ export const ObsFollowUps = (function () {
   function save() {
     if (!_ed || !_canSave()) return;
     var ed = _ed;
-    var text = _el('obs-fu-text').value;
+    var text = (_el('obs-fu-text') as HTMLTextAreaElement).value;
     var ok = ed.fuId
       ? updateObservationFollowUp(ed.cid, ed.obId, ed.fuId, ed.kind, text)
       : addObservationFollowUp(ed.cid, ed.obId, ed.kind, text);
@@ -472,7 +472,14 @@ export const ObsFollowUps = (function () {
   }
 
   function _ask(title: string, message: string, onOk: () => void) {
-    if (W.MComponents && W.MComponents.confirmSheet) W.MComponents.confirmSheet(title, message, 'Delete', onOk);
+    if (W.MComponents && W.MComponents.confirmSheet)
+      // bug?: confirmSheet takes `from` (the control to give focus back to on Cancel) and is called without it here
+      (W.MComponents.confirmSheet as (title: string, message: string, ok: string, onOk: () => void) => void)(
+        title,
+        message,
+        'Delete',
+        onOk,
+      );
     else if (typeof W.showConfirm === 'function') W.showConfirm(title, message, 'Delete', 'danger', onOk);
     else onOk();
   }
@@ -532,7 +539,8 @@ export const ObsFollowUps = (function () {
       var sid = block ? block.getAttribute('data-fu-sid') : null;
       // On the phone a card's + Follow Up opens the observation's sheet
       // first; the follow-up is its second page, as its pickers are.
-      if (W.MObserve && W.MComponents && !_el('m-obs-edit-picker')) W.MObserve.presentEditObsSheet(cid, sid, obId);
+      if (W.MObserve && W.MComponents && !_el('m-obs-edit-picker'))
+        W.MObserve.presentEditObsSheet(cid, sid as string, obId);
       open(cid, obId, sid, el.getAttribute('data-fu-id'), el);
     } else if (a === 'kind' && _ed) {
       var k = el.getAttribute('data-fu-kind');

@@ -129,7 +129,7 @@ export const MGradeWritingComments = (function () {
     var first = st ? displayNameFirst(st) : '';
     var out: { text: string; label: string; n: number }[] = [];
     (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      var used = RubricComments.uses(cid, rubric.id, c) || {};
+      var used = RubricComments.uses(cid, rubric!.id, c) || {};
       RubricComments.all(c).forEach(function (x) {
         out.push({
           text: RubricComments.fill(x.text, first),
@@ -308,7 +308,7 @@ export const MGradeWritingComments = (function () {
     var sel = document.getSelection();
     if (sel && !sel.isCollapsed) return;
     var at = sheet && window.WritingMarks.sentenceAt(sheet, e.clientX, e.clientY);
-    offer(box, at, at ? window.WritingMarks.rangeOf(sheet, at.start, at.end) : null);
+    offer(box, at, at ? window.WritingMarks.rangeOf(sheet!, at.start, at.end) : null);
   }
 
   // Words selected with a long press: Comment beside them.

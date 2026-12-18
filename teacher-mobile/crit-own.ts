@@ -8,7 +8,22 @@ export const MCritOwn = (function () {
   'use strict';
 
   // What tab-grade.js lends (configure, at its load).
-  var _deps: any = {
+  type CritOwnDeps = {
+    findCriterion: (
+      cid: string,
+      aid: string,
+      critId: string,
+    ) => {
+      assessment: FvAssessment | null | undefined;
+      rubric: FvRubric | null | undefined;
+      crit: PhoneCriterion;
+    } | null;
+    assessmentById: (cid: string, aid: string | null | undefined) => FvAssessment | null | undefined;
+    syncReturnBar: (scrolled?: boolean) => void;
+    fit: (el: HTMLElement) => void;
+    timers: Record<string, number>;
+  };
+  var _deps: CritOwnDeps = {
     findCriterion: function () {
       return null;
     },
@@ -19,9 +34,9 @@ export const MCritOwn = (function () {
     fit: function () {},
     timers: {},
   };
-  function configure(deps: Record<string, unknown>) {
+  function configure(deps: Partial<CritOwnDeps>) {
     Object.keys(deps || {}).forEach(function (k) {
-      _deps[k] = deps[k];
+      (_deps as Record<string, unknown>)[k] = (deps as Record<string, unknown>)[k];
     });
   }
   function _esc(s: string) {
@@ -150,7 +165,7 @@ export const MCritOwn = (function () {
     var key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
     clearTimeout(_deps.timers[key]);
     delete _deps.timers[key];
-    var found = _deps.findCriterion(cid, el.dataset.aid, el.dataset.critid);
+    var found = _deps.findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
     if (!found) return;
     var text = el.value.trim();
     if (text === getRubricCriterionOwn(cid, el.dataset.sid as string, el.dataset.aid as string, found.crit)) return;

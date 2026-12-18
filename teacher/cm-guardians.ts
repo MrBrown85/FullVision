@@ -175,7 +175,9 @@ export const CmGuardians = (function () {
   }
 
   function _cmSendGuardian(st: FvStudent, g: GGuardian) {
-    return (window.v2.upsertGuardian as any)({ studentId: st.personId, name: g.name, email: g.email }).then(function (
+    return (
+      window.v2.upsertGuardian as (params: B20GuardianParams) => Promise<{ data?: { id?: string } } | null | undefined>
+    )({ studentId: st.personId as string, name: g.name, email: g.email }).then(function (
       res: { data?: { id?: string } } | null | undefined,
     ) {
       var row = res && res.data;
@@ -214,7 +216,7 @@ export const CmGuardians = (function () {
     }
     var reader = new FileReader();
     reader.onload = function (e) {
-      var text = String((e.target as any).result || '');
+      var text = String((e.target as FileReader).result || '');
       if (/^PK\u0003\u0004/.test(text) || text.indexOf('\u0000') >= 0) {
         _cmImportFail('excel', name);
         return;

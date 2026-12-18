@@ -175,7 +175,7 @@ const SDK_LOOKS = 24; // two minutes
 
 /** Sentry's SDK has loaded and started (a client), not only sentry-init.js's stand-in, which holds a report until
  * the SDK arrives and drops it if the SDK never does (a content blocker, the network).*/
-function sdkStarted(sentry: any) {
+function sdkStarted(sentry: Window['Sentry']) {
   try {
     return !!(sentry && typeof sentry.getClient === 'function' && sentry.getClient());
   } catch (e) {
@@ -226,7 +226,7 @@ export function reportDeviceOnlyCounts(now: number = Date.now()) {
     const day = dayOf(now);
     if (note.day === day) return false;
     const since: Record<string, number> = {};
-    keysOf(note.since).forEach(k => (since[k] = Number((note.since as any)[k]) || 0));
+    keysOf(note.since).forEach(k => (since[k] = Number((note.since as Record<string, number>)[k]) || 0));
     const text = deviceOnlyReport(deviceOnlyCounts(), since);
     sentry.captureMessage(text, { level: 'info', fingerprint: ['device-only-count'] });
     handed = { day: day, since: since, looks: 0, waiting: false };

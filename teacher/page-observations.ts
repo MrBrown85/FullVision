@@ -15,7 +15,7 @@ export type PageObservationsFeed = {
   of: object;
   n: number;
   obs: FvObservation[];
-  ctx: unknown;
+  ctx: OcContext;
   hay: Record<string, string>;
 };
 export const PageObservations = (function () {
@@ -23,9 +23,9 @@ export const PageObservations = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   var _listeners: ObListener[] = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    _listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    _listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -335,7 +335,7 @@ export const PageObservations = (function () {
       });
     if (filterSentiment.length)
       f = f.filter(function (o) {
-        return filterSentiment.includes(o.sentiment);
+        return filterSentiment.includes(o.sentiment as string);
       });
     if (filterContext.length)
       f = f.filter(function (o) {
@@ -460,7 +460,7 @@ export const PageObservations = (function () {
               : Card.dateFormat({ weekday: 'long', month: 'short', day: 'numeric' }).format(new Date(ds + 'T12:00:00'));
         out += '<div class="obs-feed-date-group">' + Card.dayHeaderHtml(lbl, groups[ds].length);
         shown[ds].forEach(function (ob) {
-          out += Card.html(ob, ctx as any, { followUps: true, filters: true });
+          out += Card.html(ob, ctx, { followUps: true, filters: true });
         });
         out += '</div>';
       });
@@ -1112,7 +1112,7 @@ export const PageObservations = (function () {
         refilter();
       },
       toggle: toggleFilter,
-      pick: setFilterOption as any,
+      pick: setFilterOption,
       range: setCustomDate,
       drop: dropFilter,
       clear: clearAllFilters,

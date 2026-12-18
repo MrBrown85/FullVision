@@ -31,7 +31,7 @@ export const StudentOverrides = (function () {
     setSelectedLevel(override ? override.level : 0);
     // Each level's one-line descriptor beside its button, and the calculated
     // level marked (Nov 2 mockup, batch 2).
-    var sec = (getSections(activeCourse) || []).find(function (x: { id: string; tags?: string[] }) {
+    var sec = (getSections(activeCourse) || []).find(function (x) {
       return x.id === secId;
     });
     var tag = sec && sec.tags ? sec.tags[0] : null;

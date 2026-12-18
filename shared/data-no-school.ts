@@ -44,12 +44,12 @@ export const NoSchoolDays = {
     _readAt[cid] = version;
     const server = await readPart('list_no_school_days', { p_course_id: cid });
     if (!server) return void ((_readAt[cid] = undefined), (_failedAt[cid] = Date.now()));
-    const mine = ClassCopies.parsed(PART, cid, {});
+    const mine = ClassCopies.parsed<Record<string, { aid: string }[]>>(PART, cid, {});
     if (firstSend(cid + ':noschool')) {
       Object.keys(mine).forEach(day => server[iso(day)] || NoSchoolDays.saveDay(cid, Number(day), mine[day], OLDEST));
     }
     if (writeWaits(['set_no_school_day'], p => p.p_course_id === cid)) return;
-    const next: Record<string, any> = {};
+    const next: Record<string, unknown> = {};
     Object.keys(server).forEach(date => (next[String(Date.parse(date) / 86400000)] = server[date]));
     const text = JSON.stringify(next);
     if (text === JSON.stringify(mine)) return;

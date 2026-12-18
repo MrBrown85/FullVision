@@ -45,7 +45,7 @@ export interface L007RowCtx {
 
 /** What Back to Group Grade reads of a member's held mark on one row (grader-group-rows-back.js _held). */
 export interface L007RowHeld {
-  entry: Record<string, unknown> | null;
+  entry: FvScoreEntry | null;
   ticks: string[];
 }
 

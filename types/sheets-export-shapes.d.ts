@@ -518,7 +518,7 @@ interface ExQuizTry {
 /** A piece's quiz and its tries, as read once for the file. */
 interface ExQuizRead {
   quiz: QuizReply | null;
-  tries: { students?: { enrollment_id: string; tries?: ExQuizTry[] }[] } | null;
+  tries: QuizTriesReply | null;
 }
 
 /** What `rows()` is asked. */
@@ -584,7 +584,7 @@ interface ExAnswerJson {
 interface ObListener {
   type: string;
   /** The handlers read different event kinds (click, input, key, a custom event), so each is typed by its own. */
-  handler: (e: any) => void;
+  handler(e: Event): void;
   options?: boolean | AddEventListenerOptions;
 }
 

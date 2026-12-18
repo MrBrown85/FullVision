@@ -268,13 +268,16 @@ export const AddWorkTargets = (function () {
       return parts.join(' · ');
     }
     function writes() {
-      return all.reduce(function (out, t) {
-        return out.concat(
-          t.stage.writes().map(function (w) {
-            return Object.assign({ cid: t.cid, aid: t.aid }, w);
-          }),
-        );
-      }, [] as any[]);
+      return all.reduce(
+        function (out, t) {
+          return out.concat(
+            t.stage.writes().map(function (w) {
+              return Object.assign({ cid: t.cid, aid: t.aid }, w);
+            }),
+          );
+        },
+        [] as (import('../types/strict/L0-05').StageWrite & { cid: string; aid: string })[],
+      );
     }
 
     /* ── Late papers ── */

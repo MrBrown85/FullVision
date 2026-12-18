@@ -15,6 +15,10 @@ export type ServerRes = import('../types/strict/L3-25').ServerRes;
 export type ResCaches = import('../types/strict/L3-25').ResCaches;
 export type ResAnswer = { ok: boolean; reason?: string; resource?: ResOut };
 
+/** A stored copy of the resources, as read back before it is checked. */
+type ResRaw = { rows?: unknown[]; gone?: unknown[] };
+/** What list_assessment_resources may answer: the rows under `resources`, or as the answer itself. */
+type ResPayload = { resources?: unknown[] };
 export function _resStored(cid: string): ResStore {
   var raw: string | null = null;
   try {
@@ -33,11 +37,9 @@ export function _resStored(cid: string): ResStore {
   if (!_plainObject(value)) value = {};
   // value is an object here: _plainObject said so, or it was set to {} above.
   value = {
-    rows: Array.isArray((value as Record<string, any>).rows)
-      ? (value as Record<string, any>).rows.filter(_plainObject)
-      : [],
-    gone: Array.isArray((value as Record<string, any>).gone)
-      ? (value as Record<string, any>).gone.filter(function (id: unknown) {
+    rows: Array.isArray((value as ResRaw).rows) ? (value as ResRaw).rows!.filter(_plainObject) : [],
+    gone: Array.isArray((value as ResRaw).gone)
+      ? (value as ResRaw).gone!.filter(function (id: unknown) {
           return typeof id === 'string';
         })
       : [],
@@ -404,10 +406,10 @@ export function refreshAssessmentResources(cid: string, force?: boolean): Promis
       (_resReadAt as ResCaches['readAt'])[cid] = Date.now();
       var data = res.data;
       var list =
-        _plainObject(data) && Array.isArray((data as Record<string, any>).resources)
-          ? (data as Record<string, any>).resources
+        _plainObject(data) && Array.isArray((data as ResPayload).resources)
+          ? (data as ResPayload).resources!
           : _rpcRows(data);
-      _resTakeServer(cid, list.map(_resFromServer).filter(Boolean));
+      _resTakeServer(cid, list.map(_resFromServer).filter(Boolean) as ResRow[]);
     })
     .then(null, function (e) {
       console.warn('list_course_resources failed:', e);

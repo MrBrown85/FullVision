@@ -35,7 +35,7 @@ export interface PageReportsState {
   previewSid: string | null;
   previewAuto: boolean;
   _oneForStudent: boolean;
-  _savedCache: { rc: any; read: any };
+  _savedCache: { rc: RORc | null; read: ReturnType<typeof ReportOne.readSaved> | null };
   _oneCache: { rc: RORc | null; one: unknown; model: ROModel };
   _classFit: ReportsFitSummary | null | undefined;
   _classFitKey: string | undefined;
@@ -63,7 +63,7 @@ export const PageReports = (function () {
      themselves the same way in their own files. What this page keeps to
      draw faster (the class fit, the last render's summary) is keyed by the
      set, _reportSet(). */
-  var _inReportScores = function (fn: (...args: any[]) => any) {
+  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('progress', fn);
   };
   var renderReportPreview = _inReportScores(renderReportPreviewBare);
@@ -76,9 +76,13 @@ export const PageReports = (function () {
 
   /* -- Listener tracking for cleanup ---------------------- */
   pageState._listeners = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    pageState._listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<K extends keyof DocumentEventMap>(
+    type: K,
+    handler: (e: FvDomEvent<DocumentEventMap[K]>) => void, // the page's handlers read e.target as an element
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    document.addEventListener(type, handler as EventListener, options);
+    pageState._listeners.push({ type: type, handler: handler as EventListener, options: options });
   }
 
   var _beforeUnloadHandler: (() => void) | null = null;
@@ -160,7 +164,7 @@ export const PageReports = (function () {
       resize: function () {
         clearTimeout(pageState._resizeTimer as number | undefined); // clearTimeout takes null: no timer is running
         pageState._resizeTimer = setTimeout(function () {
-          if (pageState._mounted) (renderReportPreview as any)(true);
+          if (pageState._mounted) renderReportPreview(true);
         }, 150);
       },
       pickStudent: function (sid) {
@@ -273,7 +277,7 @@ export const PageReports = (function () {
     pageState.reportPaper = paper;
     saveViewPref('gb-report-paper-' + pageState.activeCourse, paper === 'letter' ? null : paper);
     _applyPaper();
-    if (pageState.activeTab === 'progress') (renderReportPreview as any)(true);
+    if (pageState.activeTab === 'progress') renderReportPreview(true);
   }
 
   /* ── Tab switching ───────────────────────────────────────────── */
@@ -617,7 +621,7 @@ export const PageReports = (function () {
     ReportOnePanel.mount(document.getElementById('studio-palette'), _oneApi);
     ReportOnePage.mount(document.getElementById('rb-preview'), _oneApi);
     renderStudioPanels();
-    (renderReportPreview as any)(keep);
+    renderReportPreview(keep);
 
     // Highlight selected students in sidebar for progress tab
     if (pageState.selectedStudentIds && pageState.selectedStudentIds.length > 0) {
@@ -702,7 +706,7 @@ export const PageReports = (function () {
      default preview; null until the summary is in. */
   function _longestStudent(summary: ReportsFitSummary | null | undefined) {
     if (!summary || !summary.perStudent) return null;
-    var best: { id: string; used: any } | null = null;
+    var best: { id: string; used: number } | null = null;
     Object.keys(summary.perStudent).forEach(function (sid) {
       var p = summary.perStudent[sid];
       if (!best || p.used > best.used) best = { id: sid, used: p.used };
@@ -748,7 +752,7 @@ export const PageReports = (function () {
 
   /* keep: the draw follows a change of the report only (a tick, a comment
      saved through redraw), so kept layouts are used; any other may follow new data. */
-  function renderReportPreviewBare(keep: boolean) {
+  function renderReportPreviewBare(keep?: boolean) {
     if (pageState._issueState) keep = false; // the Print dialog's pages are what prints: laid out from the data now
     if (!keep && _kept.changed()) pageState._classFitKey = '';
     if (pageState.viewingIssue) {
@@ -1201,7 +1205,7 @@ export const PageReports = (function () {
     overlay.setAttribute('aria-labelledby', 'issue-title');
     // html-safe: built by ReportPrintBox.cardHtml, which escapes its words; warn and legalStep are escaped markup
     overlay.innerHTML = _printDialogHtml(c);
-    pageState._issueState.unbind = (PrintBox as any).bind(overlay, _issueHandlers(overlay));
+    pageState._issueState.unbind = PrintBox.bind(overlay, _issueHandlers(overlay));
     document.body.appendChild(overlay);
     ReportPrintBox.refresh(overlay, pageState._issueState!, pageState.reportPaper === 'legal');
     var first = overlay.querySelector('#pb-who') as HTMLElement | null;
@@ -1210,8 +1214,10 @@ export const PageReports = (function () {
 
   /* Write Them Now and Enter It Now in Before You Print: the Term
      Questionnaire on the first student it names. */
-  function _issueWriteNow(e: FvDomEvent) {
-    var a = (e.target.closest ? e.target.closest('[data-issue]') : null) as HTMLElement | null;
+  function _issueWriteNow(e: MouseEvent) {
+    var a = (
+      (e.target as HTMLElement).closest ? (e.target as HTMLElement).closest('[data-issue]') : null
+    ) as HTMLElement | null;
     if (!a) return false;
     var key: 'noComment' | 'noAttendance' = a.dataset.issue === 'write' ? 'noComment' : 'noAttendance';
     var c = pageState._issueState!.counts;
@@ -1361,14 +1367,14 @@ export const PageReports = (function () {
     // Never counts or pages laid out for the other paper (_issuePaper).
     if (!c || pageState._issueState!.counting || c.paper !== pageState.reportPaper) return;
     var who = ReportPrintBox.who(pageState._issueState, c);
-    var found = (_draftsInPrint as any)(ReportPrintBox.ids(pageState._issueState, c, who));
+    var found = _draftsInPrint(ReportPrintBox.ids(pageState._issueState, c, who));
     if (!found) return _issueAndPrint(c, who);
     // The question belongs to this Print dialog, for this class and this report.
     var owner = {
       el: overlay,
       still: function () {
         return (
-          pageState._issueState !== null && pageState._issueState.counts === c && pageState.activeCourse === found.cid
+          pageState._issueState !== null && pageState._issueState.counts === c && pageState.activeCourse === found!.cid
         );
       },
     };
@@ -1497,7 +1503,7 @@ export const PageReports = (function () {
         _putBackOne(before);
       });
   }
-  function _putBackOne(before: any) {
+  function _putBackOne(before: unknown) {
     if (before) pageState.reportConfig!.one = before;
     else delete pageState.reportConfig!.one;
     _saveReportConfig();
@@ -1625,7 +1631,7 @@ export const PageReports = (function () {
   /* The panel and the canvas again after a change of the report only. */
   function _redrawStudio() {
     renderStudioPanels();
-    (renderReportPreview as any)(true);
+    renderReportPreview(true);
   }
   function renderStudioPanelsBare() {
     var palette = document.getElementById('studio-palette');
@@ -1691,9 +1697,9 @@ export const PageReports = (function () {
       return pageState._mounted && key === pageState._classFitKey && pageState.activeTab === 'progress';
     };
     var students = sortStudents(getStudents(pageState.activeCourse), 'lastName');
-    _kept.fit(students, ReportOne.layoutWith(_oneModel()), _classSummary, alive as any, _fitIn as any);
+    _kept.fit(students, ReportOne.layoutWith(_oneModel()), _classSummary, alive as () => boolean, _fitIn);
   }
-  function _fitIn(summary: ReportsFitSummary) {
+  function _fitIn(summary: ReportsFitSummary | null) {
     pageState._classFit = summary;
     // The panel and the fit line are redrawn once the fit is in, and
     // every student's badge in the rail is redrawn from it: a render of
@@ -1707,7 +1713,7 @@ export const PageReports = (function () {
         pageState.previewAuto = false;
         if (longest !== pageState.previewSid) {
           pageState.previewSid = longest;
-          (renderReportPreview as any)(true);
+          renderReportPreview(true);
         }
       }
     }
@@ -1752,7 +1758,7 @@ export const PageReports = (function () {
   }
 
   /* ── Questionnaire delegation (now in report-questionnaire.js) ── */
-  var RQ = ReportQuestionnaire as any; // its handlers are called with the dataset's strings as they are
+  var RQ = ReportQuestionnaire;
   function getTqStudents() {
     return RQ.getTqStudents();
   }
@@ -1814,7 +1820,15 @@ export const PageReports = (function () {
     var action = el.dataset.action as string;
     // One Report's own controls (data-action="one…") go to its panel and page.
     if (/^one[A-Z]/.test(action)) {
-      if ((ReportOnePanel as any).handle(action, el, _oneApi(), e)) return;
+      if (
+        (ReportOnePanel.handle as (a: string, el: HTMLElement, api: ROApi, e: Event) => boolean)(
+          action,
+          el,
+          _oneApi(),
+          e,
+        )
+      )
+        return; // handle takes three: the event is ignored
       if (ReportOnePage.handle(action, el, _oneApi(), e)) return;
     }
     var handlers = {
@@ -1822,25 +1836,25 @@ export const PageReports = (function () {
         switchTab(el.dataset.tab as string);
       },
       tqSetBasis: function () {
-        RQ.tqSetBasis(el.dataset.basis);
+        RQ.tqSetBasis(el.dataset.basis as string);
       },
       tqOpenDeadline: function () {
         if (RQ.deadlineOpen()) RQ.tqCloseDeadline();
         else RQ.tqOpenDeadline();
       },
       tqDeadlineMonth: function () {
-        RQ.tqDeadlineMonth(el.dataset.dir);
+        RQ.tqDeadlineMonth(el.dataset.dir as string);
       },
       tqPickDeadline: function () {
-        RQ.tqPickDeadline(el.dataset.date);
+        RQ.tqPickDeadline(el.dataset.date as string);
       },
       tqAddReportNote: function () {
-        RQ.tqAddReportNote(el.dataset.aid);
+        RQ.tqAddReportNote(el.dataset.aid as string);
       },
       // At a Glance: a piece's title or Open in Grader, and a row that
       // opens to list its pieces.
       tqOpenGrader: function () {
-        RQ.tqOpenGrader(el.dataset.aid);
+        RQ.tqOpenGrader(el.dataset.aid as string);
       },
       // At a Glance's View All Skills, and the drawer's ✕.
       tqOpenSkills: function () {
@@ -1855,31 +1869,31 @@ export const PageReports = (function () {
         RQ.tqOpenObs(el.dataset.filter, el);
       },
       tqOpenObsAt: function () {
-        RQ.tqOpenObsAt(el.dataset.obid, el);
+        RQ.tqOpenObsAt(el.dataset.obid as string, el);
       },
       tqObsFilter: function () {
         RQ.tqObsFilter(el.dataset.filter);
       },
       tqObsMore: function () {
-        RQ.tqObsMore(el.dataset.obid);
+        RQ.tqObsMore(el.dataset.obid as string);
       },
       tqObsShowAll: function () {
         RQ.tqObsShowAll();
       },
       // The class's lines.
       tqLine: function () {
-        RQ.tqLine(el.dataset.do, el);
+        RQ.tqLine(el.dataset.do as string, el);
       },
       // The Sentences card's rows, Other Wording and Browse Sentences.
       tqSentences: function () {
-        RQ.tqSentences(el.dataset.do, el);
+        RQ.tqSentences(el.dataset.do as string, el);
       },
       // Marks changed after approval: Keep as Approved or Use the New Sentence.
       tqStale: function () {
-        RQ.tqStale(el.dataset.do, el.dataset.i);
+        RQ.tqStale(el.dataset.do as string, el.dataset.i as string);
       },
       tqClaim: function () {
-        RQ.tqClaim(el.dataset.do, el.dataset.row);
+        RQ.tqClaim(el.dataset.do as string, el.dataset.row as string);
       },
       toggleStudentPicker: function () {
         toggleStudentPicker(e);
@@ -1946,16 +1960,16 @@ export const PageReports = (function () {
         else RQ.tqApproveNext();
       },
       tqCommentTab: function () {
-        RQ.tqCommentTab(el.dataset.tab);
+        RQ.tqCommentTab(el.dataset.tab as string);
       },
       tqRosterFilter: function () {
-        RQ.tqRosterFilter(el.dataset.filter);
+        RQ.tqRosterFilter(el.dataset.filter as string);
       },
       tqGenerate: function () {
         RQ.tqGenerate();
       },
       tqRate: function () {
-        RQ.tqRate(el.dataset.habit, el.dataset.value);
+        RQ.tqRate(el.dataset.habit as string, el.dataset.value as string);
       },
       tqInfo: function () {
         RQ.tqOpenInfo();
@@ -1981,12 +1995,12 @@ export const PageReports = (function () {
     if (!el || !el.dataset) return;
     // The questionnaire's attendance boxes save when they change.
     if (el.dataset.tqAtt) {
-      RQ.tqSetAttendance(el.dataset.sid);
+      RQ.tqSetAttendance(el.dataset.sid as string);
       return;
     }
     // A support or language goal line ticked.
     if (el.dataset.tqSupport || el.dataset.tqLang) {
-      RQ.tqLineChange(el);
+      RQ.tqLineChange(el as HTMLInputElement);
       return;
     }
     // "Belongs under" for a sentence of the teacher's own.
@@ -1997,18 +2011,19 @@ export const PageReports = (function () {
     var a = el.dataset.action;
     // One Report's own controls (data-action="one…").
     if (a && /^one[A-Z]/.test(a)) {
-      if (ReportOnePanel.change && ReportOnePanel.change(a, el as any, _oneApi())) return;
-      if ((ReportOnePage as any).change) (ReportOnePage as any).change(a, el, _oneApi());
+      if (ReportOnePanel.change && ReportOnePanel.change(a, el as HTMLInputElement, _oneApi())) return;
+      if (ReportOnePage.change)
+        (ReportOnePage.change as (a: string, el: HTMLElement, api: ROApi) => boolean)(a, el, _oneApi()); // change takes none: it never reads them
     }
   }
 
   // The CSP blocks inline on* attributes, so the comment box's typing is heard here.
-  function _handleNarrativeInput(e: FvDomEvent & { target: HTMLInputElement }) {
+  function _handleNarrativeInput(e: FvDomEvent<InputEvent>) {
     if (e.target && e.target.id === 'tq-narrative') RQ.tqNarrativeInput();
-    else if (e.target && e.target.id === 'tq-browse-search') RQ.tqSentences('search', e.target);
-    else if (e.target && e.target.id === 'tq-own-input') RQ.tqSentences('ownInput', e.target);
-    else if (e.target && e.target.id === 'tq-obs-search') RQ.tqObsSearch(e.target.value);
-    else if (e.target && e.target.id === 'wc-search') ReportWc.search(e.target.value);
+    else if (e.target && e.target.id === 'tq-browse-search') RQ.tqSentences('search', e.target as HTMLInputElement);
+    else if (e.target && e.target.id === 'tq-own-input') RQ.tqSentences('ownInput', e.target as HTMLInputElement);
+    else if (e.target && e.target.id === 'tq-obs-search') RQ.tqObsSearch((e.target as HTMLInputElement).value);
+    else if (e.target && e.target.id === 'wc-search') ReportWc.search((e.target as HTMLInputElement).value);
   }
 
   /* Escape on Progress Reports closes the Parts panel opened over the pages
@@ -2268,7 +2283,7 @@ export const PageReports = (function () {
       tabFor: _tabFor,
       tabIdFor: _tabIdFor,
       tabBarHtml: _tabBarHtml,
-      readSaved: function (rc: any) {
+      readSaved: function (rc: RORc | null) {
         return ReportOne.readSaved(rc);
       },
       orderBySheets: _orderBySheets,
