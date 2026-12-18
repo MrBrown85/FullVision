@@ -76,7 +76,7 @@ export const SendWordKeep = (function () {
 
   /** The writing kept as the piece's draft, against the draft's revision as it stands, once more if another
       device saved meanwhile. → Promise of true when kept.*/
-  function keep(S: StudentPageState, send: any, host: StudentSendHost) {
+  function keep(S: StudentPageState, send: StudentSendJob, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var word = send.word;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
@@ -91,9 +91,9 @@ export const SendWordKeep = (function () {
       return D.fetch(S, w).then(function (got: any) {
         if (!got) return false;
         w.rev = got.fromSent ? 0 : got.rev;
-        return D.save(S, w, word.doc, alive).then(function (res: StudentRouteReply) {
+        return D.save(S, w, word!.doc, alive).then(function (res: StudentRouteReply) {
           if (res && res.ok === true) {
-            D.remember({ id: w.id, student: w.student, doc: word.doc, rev: res.rev, dirty: false, saving: false });
+            D.remember({ id: w.id, student: w.student, doc: word!.doc, rev: res.rev, dirty: false, saving: false });
             return true;
           }
           if (res && res.error === 'changed' && ++tries < 2) return attempt();
@@ -105,7 +105,7 @@ export const SendWordKeep = (function () {
   }
   /** Send a PDF, on Check Your Writing: the writing from the Word file goes (the draft is deleted), and the PDF
       chosen is added as pages instead.*/
-  function dropWriting(send: any, host: StudentSendHost) {
+  function dropWriting(send: StudentSendJob, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var S = host.state();
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
@@ -134,7 +134,7 @@ export const SendWordKeep = (function () {
       teacher (Colin, Dec 1 2026), through original-start, the file to its one-time link, and original-finish;
       the edge function checks it is a Word document before it is kept. Quietly: the writing is in either way,
       and nothing of the file stays on this device.*/
-  function handedIn(send: any) {
+  function handedIn(send: StudentSendJob) {
     var file = send.wordFile;
     send.wordFile = null;
     if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();

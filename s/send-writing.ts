@@ -68,7 +68,7 @@ export const SendWriting = (function () {
 
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
       drawn, its draft is asked for, and Check and Send drawn again when it is in.*/
-  function cardHtml(send: any, p: SvPiece) {
+  function cardHtml(send: StudentSendJob, p: SvPiece) {
     if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     if (!send.writingAsked) {
@@ -106,7 +106,7 @@ export const SendWriting = (function () {
   /** Text Editor turned off while the student has writing for this piece: the writing stays their draft, and one
       line says it won't be sent (s/send-ways-held.js). The draft is asked for once, as cardHtml does.
      */
-  function heldHtml(send: any, p: SvPiece) {
+  function heldHtml(send: StudentSendJob, p: SvPiece) {
     if (!writing() || !W.on() || !p || !p.send || !p.send.takes) return '';
     if (!send.writingAsked) {
       send.writingAsked = true;

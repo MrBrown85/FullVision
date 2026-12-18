@@ -43,7 +43,7 @@ export const SendKept = (function () {
     return !!(f && f.on('keepFile'));
   }
 
-  function takes(send: any, reason: string) {
+  function takes(send: StudentSendJob, reason: string) {
     var c = send && send.wordCant;
     var k = (KINDS as any)[reason];
     return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
@@ -51,7 +51,7 @@ export const SendKept = (function () {
 
   /** The card's words after its name, and its second button, for a Pages or .doc file; null for any other.
      @param steps (the copy steps for this device) */
-  function card(send: any, reason: string, steps: string) {
+  function card(send: StudentSendJob, reason: string, steps: string) {
     if (!takes(send, reason)) return null;
     var k = (KINDS as any)[reason];
     return {
@@ -90,7 +90,7 @@ export const SendKept = (function () {
   }
 
   /** Handed in: Sent to Your Teacher.*/
-  function done(send: any) {
+  function done(send: StudentSendJob) {
     send.busy = false;
     send.wordCant = null;
     send.keptMessage = '';
@@ -105,7 +105,7 @@ export const SendKept = (function () {
   /**
    * Not sent: a sentence on the card, which stays.
    **/
-  function refused(send: any, res: any) {
+  function refused(send: StudentSendJob, res: any) {
     var e = (res && typeof res.error === 'string' && res.error) || 'network';
     send.busy = false;
     if (SESSION_OVER.indexOf(e) >= 0 && typeof StudentPage.sessionRefused === 'function') {
@@ -140,7 +140,7 @@ export const SendKept = (function () {
   /**
    * A real card: file-start, the file to its link, file-finish.
    **/
-  function real(send: any, file: any, k: any) {
+  function real(send: StudentSendJob, file: any, k: any) {
     var ask = function (route: string, body: any) {
       return StudentPage.askClass(route, body, send.student);
     };
@@ -180,7 +180,7 @@ export const SendKept = (function () {
   /**
    * Send Just the File pressed.
    **/
-  function go(send: any, host: StudentSendHost) {
+  function go(send: StudentSendJob, host: StudentSendHost) {
     var c = send.wordCant;
     if (send.busy || !c || !takes(send, c.reason)) return Promise.resolve();
     var k = (KINDS as any)[c.reason];

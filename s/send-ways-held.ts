@@ -45,7 +45,7 @@ export const SendWaysHeld = (function () {
 
   /** The send's pages, with those the piece no longer takes moved to `send.held` (and back when it takes them
       again). Only while nothing is going up. → the pages that go.*/
-  function hold(send: any, p: SvPiece) {
+  function hold(send: StudentSendJob, p: SvPiece) {
     var held = send.held || [];
     if (!W.kinds(p) || send.busy) return send.pages;
     var ok = function (pg: any) {
@@ -69,7 +69,7 @@ export const SendWaysHeld = (function () {
   }
 
   /** The held pages, small, under the line that says they won't be sent.*/
-  function heldHtml(send: any) {
+  function heldHtml(send: StudentSendJob) {
     var held = send.held || [];
     if (!held.length) return '';
     var by: Record<string, number> = {};
@@ -105,14 +105,14 @@ export const SendWaysHeld = (function () {
   /**
    * Whether Send is held: the server refused a kind and the read again showed no change.
    **/
-  function blocked(send: any, p: SvPiece) {
+  function blocked(send: StudentSendJob, p: SvPiece) {
     return !!send.blocked && send.blocked === JSON.stringify(W.kinds(p));
   }
 
   /**
    * What the line says once the piece is read again after kind_off.
    **/
-  function afterWords(send: any, p: SvPiece, before: Record<string, boolean> | null) {
+  function afterWords(send: StudentSendJob, p: SvPiece, before: Record<string, boolean> | null) {
     var after = W.kinds(p);
     var off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];
