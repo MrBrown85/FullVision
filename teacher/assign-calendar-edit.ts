@@ -15,6 +15,7 @@
    Undo. Undo steps back through every change made here, one at a time, and
    the line always names the change it will undo. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
+import type { Dates } from './assign-calendar-rules.ts';
 export const AssignCalendarEdit = (function () {
   'use strict';
 
@@ -84,7 +85,7 @@ export const AssignCalendarEdit = (function () {
   /* Saves `to` over `from` for one piece, with Undo; redraws once the save
      has settled too, so a write sent later (signed in) is shown, and the
      next change starts from what is stored then. */
-  function _save(cid: string, piece: CalendarPiece, from: any, to: any, keepA: boolean, text: string) {
+  function _save(cid: string, piece: CalendarPiece, from: any, to: Dates, keepA: boolean, text: string) {
     saveMany(cid, [{ aid: piece.id, title: piece.title, from: from, to: to, keepA: keepA }], text);
   }
 
@@ -97,7 +98,7 @@ export const AssignCalendarEdit = (function () {
   /* also(): what else Undo puts back (No School's records of a day). */
   function saveMany(
     cid: string,
-    entries: { aid: string; title: string; from: any; to: any; keepA: boolean }[],
+    entries: { aid: string; title: string; from: Dates; to: Dates; keepA: boolean }[],
     text: string,
     also?: () => void,
   ) {

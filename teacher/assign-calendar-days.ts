@@ -50,7 +50,7 @@ export const AssignCalendarDays = (function () {
   /* Where a piece goes when day `n` has no school: its due date, and its
      Until day where it takes work, if on that day, to `next`. null when it
      does not move. */
-  function moveOf(p: any, n: number, next: number) {
+  function moveOf(p: CalendarPiece, n: number, next: number) {
     var to = _dates(p);
     if (p.d === n) to.d = next;
     if (p.takes && p.late === 'until' && p.until === n) to.until = next;
@@ -82,7 +82,7 @@ export const AssignCalendarDays = (function () {
   function markOff(cid: string, n: number) {
     var off = _K().noSchool(cid);
     var next = nextSchoolDay(n, off);
-    var moved: { aid: string; from: any; to: any }[] = [];
+    var moved: { aid: string; from: any; to: Dates }[] = [];
     _all(cid).forEach(function (p: CalendarPiece) {
       var to = moveOf(p, n, next);
       if (to) moved.push({ aid: p.id, from: { a: p.noA ? null : p.a, d: p.d, late: p.late, until: p.until }, to: to });
@@ -110,9 +110,9 @@ export const AssignCalendarDays = (function () {
      of `n`). Returns the last entry and what was taken out. */
   function _follow(all: Record<string, any>, skip: string, m: { aid: string; from: Dates; to: Dates }) {
     var last = m;
-    var taken: { day: string; m: any }[] = [];
+    var taken: { day: string; m: AssignModule }[] = [];
     for (var guard = 0; guard < 50; guard++) {
-      var hop: { day: string; m: any } | null = null;
+      var hop: { day: string; m: AssignModule } | null = null;
       Object.keys(all).forEach(function (day) {
         if (day === skip || hop) return;
         var e = _list(all[day]).filter(function (x) {
@@ -136,7 +136,7 @@ export const AssignCalendarDays = (function () {
     var key = String(n);
     var kept = _list(all[key]);
     var back: { aid: string; from: Dates; to: Dates }[] = [];
-    var taken: { day: string; m: any }[] = [];
+    var taken: { day: string; m: AssignModule }[] = [];
     kept.forEach(function (m) {
       var f = _follow(all, key, m);
       if (!S.matches(cid, m.aid, S.diff(m.from, f.last.to, true))) return;
@@ -162,7 +162,7 @@ export const AssignCalendarDays = (function () {
   }
 
   /* "3 Due Dates Moved Back", "1 Until Day Moved", "2 Dates Moved". */
-  function _count(moves: { from: any; to: any }[], verb: string) {
+  function _count(moves: { from: Dates; to: Dates }[], verb: string) {
     var due = moves.every(function (m) {
       return m.from.d !== m.to.d;
     });

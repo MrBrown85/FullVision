@@ -9,6 +9,7 @@
    School Is On This Day (AssignCalendarDays). New Assessment on This Day
    opens the form with that day (AssignCalendarNew). toggleUndated() is the
    foot's No Due Date: every piece with no due date hidden or shown. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarAct = (function () {
   'use strict';
 
@@ -52,7 +53,7 @@ export const AssignCalendarAct = (function () {
     });
   }
 
-  function _module(cid: string, p: any, mid: string) {
+  function _module(cid: string, p: CalendarPiece, mid: string) {
     if ((p.moduleId || '') === mid) return;
     var before = G.AssignList.setField(cid, [p.id], 'module', mid);
     var m = (G.getModules(cid) || []).filter(function (x: AssignModule) {

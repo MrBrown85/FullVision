@@ -99,11 +99,11 @@ export const AssignCalendarActions = (function () {
     var items =
       one('', 'No Module', null) +
       mods
-        .map(function (m: any) {
+        .map(function (m: AssignModule) {
           return one(m.id, m.name || 'Untitled', m.color || '');
         })
         .join('');
-    var now = mods.filter(function (m: any) {
+    var now = mods.filter(function (m: AssignModule) {
       return m.id === p.moduleId;
     })[0];
     return _M().sub(_M().icons().folder, 'Module', G.esc(now ? now.name || 'Untitled' : 'No Module'), items);

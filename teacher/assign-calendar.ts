@@ -157,7 +157,7 @@ export const AssignCalendar = (function () {
      drawn on and is left out on purpose: the date assigned is required
      (the form and Bulk Edit ask for it), and the list still shows it. */
   /* all: every piece, those hidden from the calendar too (No School moves them). */
-  function pieces(cid: string, assessments: any[], all?: boolean) {
+  function pieces(cid: string, assessments: FvAssessment[], all?: boolean) {
     var L = G.AssignCalendarLayout;
     var colors: Record<string, string> = {};
     (G.getModules(cid) || []).forEach(function (m: AssignModule) {
@@ -264,10 +264,10 @@ export const AssignCalendar = (function () {
     });
     var hid = hiddenModules(cid);
     var mods = (G.getModules(cid) || [])
-      .filter(function (m: any) {
+      .filter(function (m: AssignModule) {
         return used[m.id];
       })
-      .map(function (m: any) {
+      .map(function (m: AssignModule) {
         return { id: m.id, name: m.name, color: m.color || '', hidden: hid.indexOf(m.id) >= 0 };
       });
     var loose = shown.some(function (p) {
@@ -279,7 +279,7 @@ export const AssignCalendar = (function () {
   /* The calendar, in #main: the form's place (formHtml, as the cards and
      the List have it), the month's bar, the six weeks and the foot. */
   // html-safe: each part builds its own (see above and assign-calendar-draw.js)
-  function html(cid: string, assessments: any[], formHtml: string) {
+  function html(cid: string, assessments: FvAssessment[], formHtml: string) {
     NoSchoolDays.readDays(cid, cid !== _cid, function () {
       if (cid === _cid && document.querySelector('.acal-page')) G.AssignCalendarEvents.redraw('', true);
     });

@@ -12,6 +12,7 @@
    that does not stop (no due date, or late work taken with no last day)
    is dashed at the last day shown. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
+import type { Placed } from './assign-calendar-layout.ts';
 export const AssignCalendarDraw = (function () {
   'use strict';
 
@@ -241,7 +242,7 @@ export const AssignCalendarDraw = (function () {
      its row in the week of its first late day, kept within the rows shown.
      Its Until handle is on the track's end unless the bar holds that day. */
   // html-safe: built by AssignCalendarBars.trackHtml
-  function _track(ws: number, pieces: any[], v: any, lay: { placed: any[]; rows: number }) {
+  function _track(ws: number, pieces: any[], v: any, lay: { placed: Placed[]; rows: number }) {
     var L = _L();
     var p = v.sel
       ? pieces.filter(function (x) {
@@ -259,7 +260,7 @@ export const AssignCalendarDraw = (function () {
   }
   /* A piece's row in the week of its first late day (the rows kept while
      dragging, if any; never changed here). */
-  function _laneAt(pieces: CalendarPiece[], p: any, v: any) {
+  function _laneAt(pieces: CalendarPiece[], p: CalendarPiece, v: any) {
     var first = _L().dueEndOf(p) + 1;
     var ws = first - _L().weekday(first);
     var memo = Object.assign({}, v.drag ? v.drag.memo : {});
