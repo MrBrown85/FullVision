@@ -236,7 +236,8 @@ export var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * A list of FvReportingTerm, typed loosely: callers elsewhere map and index it
  * without a guard, and their code is left alone.
  **/
-export function getReportingTerms(cid: string): any {
+type LooseTerms = any; // any: callers elsewhere map and index it without a guard, and their code is left alone
+export function getReportingTerms(cid: string): LooseTerms {
   var cc = getCourseConfig(cid) || {};
   var terms: B20TermInput[] = Array.isArray(cc.reportingTerms) ? cc.reportingTerms : [];
   return terms
