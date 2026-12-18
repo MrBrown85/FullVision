@@ -31,7 +31,9 @@ const stored = (page, sid) =>
     return getPointsScore(cid, sid, a.id);
   }, sid);
 
-test('typed points replace the score, clamp like the desktop, and reach the gradebook', async ({ page }) => {
+test('typed points replace the score, a number that cannot be one is refused, and they reach the gradebook', async ({
+  page,
+}) => {
   const card = await openExam(page);
   const sid = await card.getAttribute('data-sid');
   await expect(card.locator('.m-score-tag-label')).toHaveText([
@@ -52,16 +54,21 @@ test('typed points replace the score, clamp like the desktop, and reach the grad
   await expect(field).toHaveValue('72');
   expect(await stored(page, sid)).toBe(72);
 
-  // Out of range clamps to 0 and to twice the maximum, as on the desktop.
+  // Above twice the maximum, or below 0, is a slip: the score stays and a message says why, as on the desktop.
   await field.tap();
   await page.keyboard.type('999');
   await card.locator('.m-overall-label').click();
-  await expect(field).toHaveValue('160');
+  await expect(field).toHaveValue('72');
+  await expect(card.locator('.m-pts-pct')).toHaveText('90%');
+  await expect(page.locator('#m-toast')).toContainText(
+    '999 was not saved. This is out of 80, and extra credit stops at 160.',
+  );
   await field.tap();
   await page.keyboard.type('-5');
   await card.locator('.m-overall-label').click();
-  await expect(field).toHaveValue('0');
-  expect(await stored(page, sid)).toBe(0);
+  await expect(field).toHaveValue('72');
+  await expect(page.locator('#m-toast')).toContainText('-5 was not saved. A score can’t be below 0.');
+  expect(await stored(page, sid)).toBe(72);
 
   // + and − stay.
   await field.tap();

@@ -6,6 +6,7 @@ import { PageAssignments } from './page-assignments.ts';
 import { WritingWork } from '../shared/writing-work.ts';
 import { esc } from '../shared/html.ts';
 import { gradebookTakeBackHtml } from './take-back-ui.ts';
+import { tellRefusedPoints } from '../shared/points-typed.ts';
 
 export type GradebookStatusMark = { sid: string; status: string };
 export type GradebookBulkUndo = {
@@ -2815,13 +2816,13 @@ export const PageGradebook = (function () {
     function commit() {
       if (done) return;
       done = true;
-      // A number box reads a typo ("8..5", "7-", any letter in Safari) as
-      // blank. It isn't one: the saved score stays.
-      if (inp.validity && inp.validity.badInput) {
+      // A typo isn't a blank box, though a number box reads "8..5" as one: the saved score stays.
+      var typo = inp.validity && inp.validity.badInput;
+      if (typo || tellRefusedPoints(cid, sid, inp.value, max, current)) {
         _redrawCompetencyCell(td);
         return;
       }
-      var raw = parsePointsInput(inp.value, max);
+      var raw = parsePointsInput(inp.value, max, current);
       var undo = _pushUndo(cid, sid, aid, isPtsCol ? scoreTagIds(assess, cid) : [td.dataset.tid as string]);
       if (isPtsCol) {
         Grader.setPoints(cid, sid, aid, raw);
@@ -3628,20 +3629,19 @@ export const PageGradebook = (function () {
     td.appendChild(inp);
     inp.focus();
     inp.select();
-    // What the cell opened with. A Scores cell shows one value for the whole
-    // assessment (the average of its competencies), so writing it back
-    // unchanged would flatten each competency's own score and +/−.
+    // What the cell opened with. A Scores cell shows one value for the whole assessment (the average of its
+    // competencies), so writing it back unchanged would flatten each competency's own score and +/−.
     var openedValue = inp.value;
 
     function save() {
       // A number box reads a typo ("8..5", "7-", any letter in Safari) as
-      // blank. It isn't one: the saved score stays.
+      // blank. It isn't one: the saved score stays. So it does for 155 typed for 15.5.
       if (inp.validity && inp.validity.badInput) return;
+      if (isPts && tellRefusedPoints(cid, sid, inp.value, maxPts, currentPts)) return;
       var typed = String(inp.value).trim();
       var val = isPts ? parsePointsInput(typed, maxPts) : Number(typed);
-      // Only a blank box clears: null for points (where 0 is a score), 0 for
-      // levels. Anything else that isn't a score (a typo, 3.5 or 9 as a
-      // proficiency) leaves the saved score alone.
+      // Only a blank box clears: null for points (where 0 is a score), 0 for levels. Anything else that
+      // isn't a score (a typo, 3.5 or 9 as a proficiency) leaves the saved score alone.
       if (typed === '') val = isPts ? null : 0;
       else if (isPts ? val == null || isNaN(val) : !(val! >= 1 && val! <= 4 && Number.isInteger(val))) return;
       var undo = _pushUndo(cid, sid, aid, tagIds);

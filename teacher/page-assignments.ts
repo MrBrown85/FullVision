@@ -227,9 +227,7 @@ export const PageAssignments = (function () {
   var toggleScoreMenu = AssignLevels.toggleScoreMenu;
   /* In assign-ledger.js (moved 2026-11-26). */
   var _CLASS_RESULTS_ICON = AssignLedger._CLASS_RESULTS_ICON;
-  var _pointsOverLimit = AssignLedger._pointsOverLimit;
   var _refreshClassResultsSoon = AssignLedger._refreshClassResultsSoon;
-  var _sayPointsCapped = AssignLedger._sayPointsCapped;
   var commitPointsScore = AssignLedger.commitPointsScore;
   var confirmFillCompletion = AssignLedger.confirmFillCompletion;
   var confirmFillNotSubmitted = AssignLedger.confirmFillNotSubmitted;
@@ -859,7 +857,6 @@ export const PageAssignments = (function () {
     _ledgerStatusOrNoteHtml: _ledgerStatusOrNoteHtml,
     _overallCommentFieldHtml: _overallCommentFieldHtml,
     _returnMarkHtml: _returnMarkHtml,
-    _showFillUndo: _showFillUndo,
     _statusLockAttrs: _statusLockAttrs,
     _workIconHtml: _workIconHtml,
     syncModRow: syncModRow,
@@ -1031,9 +1028,7 @@ export const PageAssignments = (function () {
     _hideChipTip: _hideChipTip,
     _isChecklistOpen: _isChecklistOpen,
     _offerClearUndo: _offerClearUndo,
-    _pointsOverLimit: _pointsOverLimit,
     _refreshGraderChrome: _refreshGraderChrome,
-    _sayPointsCapped: _sayPointsCapped,
     _sixRubricOf: _sixRubricOf,
     _sixScoreNow: _sixScoreNow,
     _tagScoreKeys: _tagScoreKeys,

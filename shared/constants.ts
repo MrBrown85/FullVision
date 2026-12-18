@@ -477,12 +477,12 @@ export function rubricCriterionColumns(
    Schoology allows. The course % can then pass 100. */
 export const POINTS_EXTRA_CREDIT_FACTOR = 2;
 
-/* Points scores take decimals (33.5 / 40). A typed value is kept to two
-   decimal places and held between 0 and twice the assessment's maximum. A
+/* Points scores take decimals (33.5 / 40), kept to two decimal places. A
    typed 0 is a score of 0; a blank box is null, no score. A comma works as
-   the decimal point too. Text that isn't a number (a typo like "abc") is
-   not a blank: it gives back `saved`, the score already there, so a slip
-   never deletes a score. Without `saved` it is null. */
+   the decimal point too. Text that can't be a score (a typo like "abc", a
+   number below 0, or 155 for 15.5, above the extra credit limit) is not a
+   blank: it gives back `saved`, the score already there, so a slip never
+   changes a score. Without `saved` it is null. points-typed.ts says so. */
 /**
  *@returns the number, null, or `saved` as the caller gave it
  */
@@ -490,10 +490,9 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
   var str = String(text == null ? '' : text).trim();
   if (str === '') return null;
   var n = parseFloat(str.replace(',', '.'));
-  if (!isFinite(n)) return saved === undefined ? null : saved;
-  n = Math.max(0, n);
-  if (max > 0) n = Math.min(max * POINTS_EXTRA_CREDIT_FACTOR, n);
-  return Math.round(n * 100) / 100;
+  var fits = isFinite(n) && n >= 0 && !(max > 0 && n > max * POINTS_EXTRA_CREDIT_FACTOR);
+  if (!fits) return saved === undefined ? null : saved;
+  return Math.round(n * 100) / 100 || 0;
 }
 
 /* The % beside a points input, marked "bonus" above the maximum. `digits`

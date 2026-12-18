@@ -10,6 +10,7 @@ import { MGroupMoves } from './grade-group-moves.ts';
 import { MGroupRows } from './grade-group-rows.ts';
 import { QuizPiece } from '../shared/quiz-piece.ts';
 import { RubricChecks } from '../shared/rubric-checks.ts';
+import { tellRefusedPoints } from '../shared/points-typed.ts';
 import { TeamPhone } from './team-phone.ts';
 
 export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kinds: string[] };
@@ -3485,17 +3486,16 @@ export const MGrade = (function () {
       return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value, max)) + '</span>';
     }
 
-    /* Typed points save like the desktop points box: the same clamp
-       (parsePointsInput), blank clears, a typed 0 is a score, a typo ("abc")
-       puts back the saved score, and leaving the field unchanged saves
-       nothing. */
+    /* Typed points save like the desktop points box (parsePointsInput): blank
+       clears, a typed 0 is a score, a typo ("abc", or 155 for 15.5) puts back
+       the saved score, and leaving the field unchanged saves nothing. */
     function commitPointsInput(cid: string, inp: HTMLInputElement) {
       var sid = inp.dataset.sid as string;
       var aid = inp.dataset.aid as string;
       var max = parseFloat(inp.dataset.max as string) || 100;
       var prev = getPointsScore(cid, sid, aid);
-      // Escape puts the saved score back without saving.
-      var raw = inp.dataset.revert ? prev : parsePointsInput(inp.value, max, prev);
+      if (!inp.dataset.revert) tellRefusedPoints(cid, sid, inp.value, max, prev);
+      var raw = inp.dataset.revert ? prev : parsePointsInput(inp.value, max, prev); // Escape puts the saved score back
       delete inp.dataset.revert;
       inp.value = raw != null ? formatPoints(raw) : '';
       _updatePointsPct(sid, aid, raw, max);

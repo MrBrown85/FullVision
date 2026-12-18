@@ -36,17 +36,7 @@ interface AssignGraderNotesHandover {
   _hideChipTip: () => void;
   _isChecklistOpen: (aid: string, sid: string, critId: string) => boolean;
   _offerClearUndo: (cid: string, before: Record<string, FvScoreEntry[]>) => void;
-  _pointsOverLimit: (text: string, max: number) => number | null;
   _refreshGraderChrome: () => void;
-  _sayPointsCapped: (
-    cid: string,
-    sid: string,
-    aid: string,
-    typed: number,
-    saved: number | null,
-    max: number,
-    prev: number | null,
-  ) => void;
   _sixRubricOf: (cid: string, aid: string) => FvRubric | null;
   _sixScoreNow: (cid: string, sid: string, aid: string, crit: FvCriterion) => number;
   _tagScoreKeys: (cid: string, aid: string, tagId: string) => string[];
@@ -121,7 +111,6 @@ interface AssignLedgerHandover {
   _ledgerStatusOrNoteHtml: (aid: string, sid: string, stStatus: string | null) => string;
   _overallCommentFieldHtml: (cid: string, aid: string, st: FvStudent, cls: string) => string;
   _returnMarkHtml: (cid: string, aid: string, sid: string) => string;
-  _showFillUndo: (message: string, undo: () => void) => void;
   _statusLockAttrs: (aid: string, sid: string, key: string) => string;
   _workIconHtml: (cid: string, aid: string, st: FvStudent | null | undefined, known?: GraderWorkSub | null) => string;
   syncModRow: (row: AssignDataEl | null) => void;

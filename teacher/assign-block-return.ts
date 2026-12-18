@@ -75,9 +75,9 @@ export function blockReturnShow(el: AssignReturnEl, cid: string, a: FvAssessment
   return (el._returnsHtml = says);
 }
 
-/** A Return on the page or in the dialog, through here so the Undo of an earlier change ends with it. 45 typed on a
- * 10-point piece is saved as 20 with a toast and Undo; returned with the toast still up, Undo then cleared the score
- * and made the grade a draft again while the student kept the 20 (the review of #2730, Dec 15 2026). An Undo cannot
+/** A Return on the page or in the dialog, through here so the Undo of an earlier change ends with it. A score
+ * set with a toast and Undo, then returned with the toast still up: Undo cleared the score and made the grade a draft
+ * again while the student kept the one returned (the review of #2730, Dec 15 2026). An Undo cannot
  * take a Return back, so the toast closes first, as it does when its time is up.
  **/
 export function returnEndsUndo(cid: string, aid: string, ids: string | string[]) {

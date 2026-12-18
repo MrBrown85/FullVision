@@ -4,6 +4,7 @@
    over what this file uses through configure(). It loads before page-assignments.js. */
 import { CritComment } from './crit-comment.ts';
 import { Grader } from '../shared/grader.ts';
+import { tellRefusedPoints } from '../shared/points-typed.ts';
 import { RubricChecks } from '../shared/rubric-checks.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { graderGrade } from './held-score.ts';
@@ -22,9 +23,7 @@ export const AssignGraderNotes = (function () {
     _isChecklistOpen: AssignGraderNotesHandover['_isChecklistOpen'],
     _offerClearUndo: AssignGraderNotesHandover['_offerClearUndo'],
     _openChecklists: AssignGraderNotesHandover['_openChecklists'],
-    _pointsOverLimit: AssignGraderNotesHandover['_pointsOverLimit'],
     _refreshGraderChrome: AssignGraderNotesHandover['_refreshGraderChrome'],
-    _sayPointsCapped: AssignGraderNotesHandover['_sayPointsCapped'],
     _sixRubricOf: AssignGraderNotesHandover['_sixRubricOf'],
     _sixScoreNow: AssignGraderNotesHandover['_sixScoreNow'],
     _tagScoreKeys: AssignGraderNotesHandover['_tagScoreKeys'],
@@ -46,9 +45,7 @@ export const AssignGraderNotes = (function () {
     if ('_isChecklistOpen' in h) _isChecklistOpen = h._isChecklistOpen;
     if ('_offerClearUndo' in h) _offerClearUndo = h._offerClearUndo;
     if ('_openChecklists' in h) _openChecklists = h._openChecklists;
-    if ('_pointsOverLimit' in h) _pointsOverLimit = h._pointsOverLimit;
     if ('_refreshGraderChrome' in h) _refreshGraderChrome = h._refreshGraderChrome;
-    if ('_sayPointsCapped' in h) _sayPointsCapped = h._sayPointsCapped;
     if ('_sixRubricOf' in h) _sixRubricOf = h._sixRubricOf;
     if ('_sixScoreNow' in h) _sixScoreNow = h._sixScoreNow;
     if ('_tagScoreKeys' in h) _tagScoreKeys = h._tagScoreKeys;
@@ -549,7 +546,7 @@ export const AssignGraderNotes = (function () {
     var cid = pageState.activeCourse;
     var max = parseFloat(inp.dataset.max) || 100;
     var prev = getPointsScore(cid, sid, aid);
-    var over = _pointsOverLimit(inp.value, max);
+    tellRefusedPoints(cid, sid, inp.value, max, prev);
     var raw = parsePointsInput(inp.value, max, prev);
     if (raw === prev) {
       inp.value = raw != null ? formatPoints(raw) : '';
@@ -563,7 +560,6 @@ export const AssignGraderNotes = (function () {
     refreshSidebarGrades(sid);
     var nextId = next && pageState._grader && pageState._grader.overlay.contains(next) ? next.id : '';
     render();
-    if (over != null) _sayPointsCapped(cid, sid, aid, over, raw, max, prev);
     // The redraw replaced the control Tab (or a click) was moving to, such
     // as Overall Comment, so focus would fall to the page: give it to the
     // new one.

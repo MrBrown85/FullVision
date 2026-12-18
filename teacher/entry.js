@@ -16,6 +16,7 @@ import '../shared/loading-screen.ts';
 import '../shared/app-level.ts';
 import '../shared/supabase.ts';
 import '../shared/constants.ts';
+import '../shared/points-typed.ts';
 import '../shared/line-icons-more.ts';
 import '../shared/reporting-term-presets.ts';
 import '../shared/data-utilities.ts';
