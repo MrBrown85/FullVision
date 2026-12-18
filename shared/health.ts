@@ -13,41 +13,41 @@
  *     answers only to the accounts in public.fv_owner
  *     (migrations/2026112603_owner_health.sql, 2026112604_owner_list_in_public.sql).
  * Text from GitHub goes into the page only as textContent. */
-/** A pull request as GitHub lists it (the fields read). */
-interface GhPull {
-  number: number;
-  merged_at: string | null;
-}
-/** A commit as GitHub lists it (the fields read). */
-interface GhCommit {
-  commit: { message?: string; committer: { date: string } };
-}
-/** A workflow run (the fields read). */
-interface GhRun {
-  id: number;
-  status: string;
-  head_sha: string;
-  display_title?: string;
-  html_url: string;
-}
-/** One job of a run (the fields read). */
-interface GhJob {
-  name: string;
-  conclusion: string | null;
-}
-/** What fv_owner_health() answers (the fields read). */
-interface OwnerHealth {
-  teachers: number;
-  teachers_with_students: number;
-  teachers_opened_7d: number;
-  classes: number;
-  classes_opened_7d: number;
-  students: number;
-  weekly?: { week: string; pieces: number; teachers: number }[];
-}
-
 (function () {
   'use strict';
+
+  /** A pull request as GitHub lists it (the fields read). */
+  interface GhPull {
+    number: number;
+    merged_at: string | null;
+  }
+  /** A commit as GitHub lists it (the fields read). */
+  interface GhCommit {
+    commit: { message?: string; committer: { date: string } };
+  }
+  /** A workflow run (the fields read). */
+  interface GhRun {
+    id: number;
+    status: string;
+    head_sha: string;
+    display_title?: string;
+    html_url: string;
+  }
+  /** One job of a run (the fields read). */
+  interface GhJob {
+    name: string;
+    conclusion: string | null;
+  }
+  /** What fv_owner_health() answers (the fields read). */
+  interface OwnerHealth {
+    teachers: number;
+    teachers_with_students: number;
+    teachers_opened_7d: number;
+    classes: number;
+    classes_opened_7d: number;
+    students: number;
+    weekly?: { week: string; pieces: number; teachers: number }[];
+  }
 
   var REPO = 'MrBrown85/FullVision';
   var API = 'https://api.github.com/repos/' + REPO;
