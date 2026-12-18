@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-transcript.js — Check With a Transcript on the student's Your Recording
    (docs/plans/audio-submissions-plan.md, slice A10; artboards 35, 36, 37).
 
@@ -22,6 +23,32 @@
      RecTranscript.leave()       the student leaves the transcript screen: only the ticking stops
      RecTranscript.restore(R)    a recording screen opens: its piece's run and result come back
    The screen is S.screen 'rec-tr', registered here, so s/rec.js is unchanged. */
+/** A finished transcript kept for a piece, and whether it goes with the recording. */
+import type { RecTrPart } from './rec-transcript-run.ts';
+
+export interface RecTrDone {
+  transcript: RecTranscript;
+  lang: string;
+  sig: string;
+  send: boolean;
+}
+
+/** The transcript's run as the screens show it (phase 'made' when it has finished). */
+export interface RecTrView {
+  phase: string;
+  parts?: RecTrPart[];
+  warm?: boolean;
+  fetched?: boolean;
+  downloading?: boolean;
+  index?: number;
+  count?: number;
+  total?: number;
+  loaded?: number;
+  err?: string;
+  again?: boolean;
+  away?: boolean;
+}
+
 export const RecTranscript = (function () {
   'use strict';
   let X = window.RecTranscriptModel;
@@ -43,7 +70,7 @@ export const RecTranscript = (function () {
   }
 
   /** A recording screen opens: what this piece has kept this visit comes back.*/
-  function restore(R: any) {
+  function restore(R: RecScreen) {
     let k = R && kept[R.aid];
     if (!k) return;
     R.tr = k.tr || null;
@@ -60,12 +87,12 @@ export const RecTranscript = (function () {
   }
 
   /** The transcript made for the parts as they are now, or null.*/
-  function mine(R: any) {
+  function mine(R: RecScreen) {
     return R && R.tr && R.rec && R.tr.sig === X.signature(R.rec.parts) ? R.tr : null;
   }
 
   /** The status chip and the button on Your Recording, as one box that is changed in place when a run moves.*/
-  function inner(R: any) {
+  function inner(R: RecScreen) {
     let v = R.trv;
     let running = !!(v && v.phase === 'making');
     let k = kept[R.aid] || {};
@@ -80,7 +107,7 @@ export const RecTranscript = (function () {
   }
 
   /** The button on Your Recording.*/
-  function homeHtml(R: any) {
+  function homeHtml(R: RecScreen) {
     if (!on() || !R.rec.parts.length || (R.uploads || []).length) return '';
     // A recording screen just opened for this piece: what it kept this visit comes back.
     if (R.tr === undefined && R.trv === undefined) restore(R);
@@ -88,24 +115,24 @@ export const RecTranscript = (function () {
   }
 
   /** Draws the status and button again, in place, when the student is on Your Recording.*/
-  function refreshHome(R: any) {
+  function refreshHome(R: RecScreen) {
     if (!R || !S || S.rec !== R || S.screen !== 'rec' || !root) return;
     let box = root.querySelector('[data-trh]');
     // html-safe: this file's own view markup; the words in it go through esc
     if (box) box.innerHTML = inner(R);
   }
 
-  function chip(R: any) {
+  function chip(R: RecScreen) {
     let tr = mine(R);
     return tr && tr.send ? 'Saved · Transcript Goes With It' : '';
   }
 
-  function sendOpts(R: any) {
+  function sendOpts(R: RecScreen) {
     let tr = mine(R);
     return tr && tr.send ? { transcript: tr.transcript } : {};
   }
 
-  function clear(R: any) {
+  function clear(R: RecScreen) {
     if (R) {
       R.tr = null;
       R.trv = null;
@@ -139,7 +166,7 @@ export const RecTranscript = (function () {
   }
 
   /** Back to Your Recording.*/
-  function backToRecording(R: any) {
+  function backToRecording(R: RecScreen) {
     stopTick();
     S.screen = 'rec';
     R.step = 'home';
@@ -147,7 +174,7 @@ export const RecTranscript = (function () {
   }
 
   /** Your Transcript, drawn: only from the transcript screen itself, or a press on its chip.*/
-  function showMade(R: any) {
+  function showMade(R: RecScreen) {
     S.screen = 'rec-tr';
     R.trv = { phase: 'made' };
     slot(R.aid).v = R.trv;
@@ -207,7 +234,7 @@ export const RecTranscript = (function () {
   /**
    * Writes the transcript out, from the making screen.
    **/
-  function start(R: any, lang: string) {
+  function start(R: RecScreen, lang: string) {
     window.RecPlay.stop();
     stopTick();
     let aid = R.aid;
@@ -252,7 +279,7 @@ export const RecTranscript = (function () {
   /**
    * A press on a line: play from there; the line already lit and playing is paused.
    **/
-  function lineTap(R: any, el: Element) {
+  function lineTap(R: RecScreen, el: Element) {
     let at = Number(el.getAttribute('data-at')) || 0;
     let M = window.RecordingModel;
     let src = () => ({ segments: M.segments(R.rec.parts), urlOf: (p: any) => R.urls[p.id] });
@@ -291,7 +318,7 @@ export const RecTranscript = (function () {
   function change(el: any) {
     let R = S && S.rec;
     if (!R || !el || !el.dataset || el.dataset.trs !== 'lang') return;
-    if (mine(R) && mine(R).lang === el.value) return;
+    if (mine(R) && mine(R)!.lang === el.value) return;
     start(R, el.value);
   }
 

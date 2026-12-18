@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-trim.js — silence trimmed for you (artboard 42; docs/plans/audio-submissions-plan.md,
    slice A3). After a take, Listen Back takes off the quiet at its start and
    end that AudioPeaks reported (`lead`, `tail`), says how much in "Trimmed 0:04
@@ -35,7 +36,7 @@ export const RecTrim = (function () {
   }
 
   /** The notice under the voice note.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var t = of(R.take);
     if (!t) return '';
     return (

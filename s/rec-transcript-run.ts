@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-transcript-run.js — writing out a recording on this device only
    (slice A10; shared/transcribe.js is the engine). Nothing here calls a
    server: the engine reads the sound already on this device and the words
@@ -12,6 +13,16 @@
    an object URL the page already holds (Demo Mode's sample parts too).
    A part that comes back from the server has an https address the engine can
    fetch. A part that is neither is left out and said so. */
+/** One part as the transcript engine is given it: its sound is a file or an address (neither when it is missing). */
+export interface RecTrPart {
+  id: string;
+  name: string;
+  keep: number[][];
+  ms: number;
+  blob?: Blob;
+  url?: string;
+}
+
 export const RecTranscriptRun = (function () {
   'use strict';
   var blobs: Record<string, Blob> = {};
@@ -37,7 +48,7 @@ export const RecTranscriptRun = (function () {
   }
 
   /** The parts, each with the sound the engine can read: the Blob, or an address it may fetch.*/
-  function partsFor(R: any) {
+  function partsFor(R: RecScreen) {
     return R.rec.parts.map(function (p: any) {
       var url = (R.urls && R.urls[p.id]) || '';
       var out = { id: p.id, name: p.name || '', keep: p.keep, ms: p.ms };

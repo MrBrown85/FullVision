@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-ready.js — Get Ready, the screen between Record Here and the recording
    (Colin, Dec 4 2026: "add a layer before the audio recorder begins, too,
    because it's too sudden!"; docs/decisions/2026-12-04-record-get-ready.md).
@@ -63,7 +64,7 @@ export const RecReady = (function () {
   /**
    * The Get Ready screen.
    **/
-  function html(R: any, live: any) {
+  function html(R: RecScreen, live: any) {
     let counting = !!live.count;
     return (
       '<div class="sp-rec-live sp-rdy' +
@@ -120,7 +121,7 @@ export const RecReady = (function () {
   /**
    * The microphone's level, 0–1: the rings follow it; sound heard turns the tick on.
    **/
-  function level(R: any, l: number) {
+  function level(R: RecScreen, l: number) {
     let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.lv = Math.min(1, Math.round(l * 25) / 10);
@@ -137,7 +138,7 @@ export const RecReady = (function () {
   }
 
   /** The recorder heard nothing for a while.*/
-  function quiet(R: any) {
+  function quiet(R: RecScreen) {
     let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.quiet = true;
@@ -148,15 +149,15 @@ export const RecReady = (function () {
   /**
    * Start Recording was pressed: 3, 2, 1, then recording.
    **/
-  function start(S: any, R: any) {
+  function start(S: any, R: RecScreen) {
     let live = R.live;
     if (!live || live.state !== 'ready' || live.count) return;
     live.count = 3;
     window.RecStudent.paint('#sp-rdy-go');
     live.countTimer = setInterval(function () {
       if (R.live !== live || live.state !== 'ready') return stop(live);
-      live.count -= 1;
-      if (live.count > 0) return show(live);
+      live.count! -= 1;
+      if (live.count! > 0) return show(live);
       stop(live);
       live.count = 0;
       window.RecFlow.go(S, R, live);

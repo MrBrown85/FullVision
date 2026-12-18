@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-file.js — Choose an Audio File (docs/plans/audio-submissions-plan.md,
    slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
@@ -59,7 +60,7 @@ export const RecFile = (function () {
   }
 
   /** The refusal, in the card of a warning.*/
-  function noticeHtml(R: any) {
+  function noticeHtml(R: RecScreen) {
     var n = R && R.fileNote;
     if (!n) return '';
     var w = window.RecFileKind.words(n.kind, n.size);
@@ -81,7 +82,7 @@ export const RecFile = (function () {
     );
   }
 
-  function refuse(R: any, kind: string, file: File) {
+  function refuse(R: RecScreen, kind: string, file: File) {
     R.fileNote = { kind: kind, size: file.size };
     window.RecStudent.paint('.sp-rec-file-note');
   }
@@ -89,7 +90,7 @@ export const RecFile = (function () {
   /**
    * Reads the file, then sends it up as the next part.
    **/
-  function take(R: any, file: File) {
+  function take(R: RecScreen, file: File) {
     var K = window.RecFileKind;
     var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);

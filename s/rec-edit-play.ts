@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-edit-play.js — playing on Edit a Part: the part's kept ranges only, so
    what is heard is what Done will keep (shared/audio-player.js plays the
    ranges as one timeline). The playhead is a place in the file; the player
@@ -33,7 +34,7 @@ export const RecEditPlay = (function () {
   /**
    * The player for this edit's kept ranges.
    **/
-  function build(R: any, E: any, sync: () => void, tick: () => void) {
+  function build(R: RecScreen, E: any, sync: () => void, tick: () => void) {
     var part = { id: E.id, ms: E.part.ms, keep: E.keep };
     var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments([part]),
@@ -67,7 +68,7 @@ export const RecEditPlay = (function () {
   /**
    * Play or pause. `sync` puts everything where the state is, `tick` only the playhead.
    **/
-  function toggle(R: any, E: any, sync: () => void, tick: () => void) {
+  function toggle(R: RecScreen, E: any, sync: () => void, tick: () => void) {
     if (E.playing && player && E0 === E) {
       player.pause();
       E.playing = false;

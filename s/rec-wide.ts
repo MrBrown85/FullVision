@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-wide.js — Your Recording on a tablet and a computer (artboards 52 and 51;
    docs/plans/audio-submissions-plan.md, slice A3). From 640 px wide, s/rec-home.js
    asks `wide()` and `html(R)` draws the screen here instead of the phone's:
@@ -61,7 +62,7 @@ export const RecWide = (function () {
     return '<span class="sp-rec-chip">' + esc(text) + '</span>';
   }
 
-  function vmClosed(R: any) {
+  function vmClosed(R: RecScreen) {
     if (R.vmClosed != null) return R.vmClosed;
     try {
       R.vmClosed = localStorage.getItem(VM_KEY) === '1';
@@ -86,12 +87,12 @@ export const RecWide = (function () {
   }
 
   /** Paste a Link Instead, when the piece allows a link.*/
-  function linkBtn(R: any) {
+  function linkBtn(R: RecScreen) {
     return window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
   }
 
   /** The tablet's add buttons, and what goes with them.*/
-  function tablet(R: any) {
+  function tablet(R: RecScreen) {
     var n = window.RecRecord.numberOf(R);
     var I = window.RecIcons;
     return (
@@ -108,7 +109,7 @@ export const RecWide = (function () {
   }
 
   /** The computer's right pane: the drop place, the microphone, Record, the link.*/
-  function computer(R: any) {
+  function computer(R: RecScreen) {
     var I = window.RecIcons;
     var n = window.RecRecord.numberOf(R);
     return (
@@ -129,7 +130,7 @@ export const RecWide = (function () {
   }
 
   /** The whole screen, for an open recording.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var U = window.RecUi;
     var H = window.RecHome;
     var rec = R.rec;

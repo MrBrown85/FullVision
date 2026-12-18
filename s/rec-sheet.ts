@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-sheet.js — a part opened (artboard 30): its play button, its sound as
    bars, and what can be done to it: Rename, Edit (Trim and Cut) once the
    editing slice is in, Record It Again, Move Up, Move Down, Delete This Part.
@@ -31,7 +32,7 @@ export const RecSheet = (function () {
     );
   }
 
-  function actions(R: any, p: any, i: number) {
+  function actions(R: RecScreen, p: any, i: number) {
     var rec = R.rec;
     var mine = p.by === rec.me;
     var rows = [action('rec-rename', 'rename', 'Rename')];
@@ -57,7 +58,7 @@ export const RecSheet = (function () {
   }
 
   /** The sheet for the part named in R.sheet, or ''.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var M = window.RecordingModel;
     var rec = R.rec;
     var i = rec.parts.findIndex((x: any) => x.id === R.sheet);

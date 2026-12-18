@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-wide-mic.js — the microphone card on a computer (artboard 51): the
    microphones the computer has (AudioRecorder.mics) and a level meter that
    moves with the sound, so a student can see the microphone works before they
@@ -66,7 +67,7 @@ export const RecWideMic = (function () {
   }
 
   /** Opens the chosen microphone for the meter.*/
-  function start(R: any) {
+  function start(R: RecScreen) {
     var md = navigator.mediaDevices;
     if (cur || starting || !md || !md.getUserMedia) return;
     starting = true;
@@ -98,7 +99,7 @@ export const RecWideMic = (function () {
   /**
    * Puts the computer's microphones in the menu.
    **/
-  function listMics(sel: Element | null, R: any) {
+  function listMics(sel: Element | null, R: RecScreen) {
     var box = sel as HTMLSelectElement | null;
     if (!box) return;
     window.AudioRecorder.mics().then(function (list) {
@@ -112,7 +113,7 @@ export const RecWideMic = (function () {
   /**
    * After the card is drawn: the menu is filled, and the meter starts if the computer has allowed the microphone.
    **/
-  function drawn(root: Element, R: any) {
+  function drawn(root: Element, R: RecScreen) {
     var sel = root.querySelector('[data-mic]');
     listMics(sel, R);
     if (sel) sel.addEventListener('change', onPick(R));
@@ -127,7 +128,7 @@ export const RecWideMic = (function () {
     );
   }
 
-  function onPick(R: any) {
+  function onPick(R: RecScreen) {
     return function (e: Event) {
       R.deviceId = (e.target as HTMLSelectElement).value;
       stop();

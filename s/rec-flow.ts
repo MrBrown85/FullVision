@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-flow.js — what happens between the screens of recording on the student
    page: start, stop, cancel, listen back and keep, and a recording that was
    cut short. Pure plumbing between s/rec.js (the screens), shared/audio-recorder.js
@@ -14,6 +15,9 @@
    TakeSync id, and a take neither the device nor this page holds is brought
    back from there onto the same Recording Stopped screen. */
 export type RecTake = {
+  pending?: false;
+  /** Set on a saved take kept as it is (keepSaved): the trim is not applied to it. */
+  trimOff?: boolean;
   blob: Blob;
   mime: string;
   ms: number;
@@ -24,6 +28,57 @@ export type RecTake = {
   lead?: number;
   tail?: number;
 };
+
+/** A take that was just stopped and is still being saved (Listen Back shows its length until the file is ready). */
+export type RecPending = { pending: true; ms: number };
+
+/** The script card's settings while recording (RecScript.fresh). */
+export interface RecScriptState {
+  on: boolean;
+  size: number;
+  auto: boolean;
+  speed: string;
+}
+
+/** A recording going on, from Record Here until it is stopped or cancelled. */
+export interface RecLive {
+  key: string;
+  handle: (AudioRecHandle & { go?: () => void }) | null;
+  state: 'starting' | 'ready' | 'recording' | 'paused';
+  quiet: boolean;
+  hist: number[];
+  timer: number;
+  lines: string[] | null;
+  script: RecScriptState;
+  /** Get Ready's count (3, 2, 1) and its timer. */
+  count?: number;
+  countTimer?: number;
+  heard?: boolean;
+  lv?: number;
+  quietAsk?: boolean;
+  fresh?: boolean;
+  limitSaid?: Record<string, boolean>;
+  /** The safety copy (s/rec-safety.ts): this take's TakeSync take, its unsent batch and what was sent. */
+  sync?: TakeSyncTake | null;
+  batch?: { blobs: Blob[]; bytes: number; ms?: number };
+  sentMs?: number;
+  seq?: number;
+  gone?: boolean;
+}
+
+/** A take going up as a part (or a file being read), with its progress. */
+export interface RecUpload {
+  id: string;
+  n: number;
+  progress: number;
+  /** Null while a chosen file is still being read (s/rec-file.ts). */
+  take: RecTake | null;
+  replaces: string | null;
+  failed: boolean;
+  what: string;
+  partId?: string;
+  squeeze?: { stage: string; ctl: AbortController | null };
+}
 
 export const RecFlow = (function () {
   'use strict';
@@ -78,7 +133,7 @@ export const RecFlow = (function () {
   /**
    * What a call or a crash left, as the "Recording Stopped" screen.
    **/
-  function toStopped(S: any, R: any, key: string) {
+  function toStopped(S: any, R: RecScreen, key: string) {
     return A()
       .recover(key)
       .then(function (saved) {
@@ -93,7 +148,7 @@ export const RecFlow = (function () {
   /**
    * The first key this student's recording left on the device that no upload is using, or ''.
    **/
-  function leftOver(S: any, R: any) {
+  function leftOver(S: any, R: Pick<RecScreen, 'aid' | 'uploads'>) {
     var mine = (R.uploads || []).map((u: any) => u.take && u.take.key);
     return A()
       .pending()
@@ -105,14 +160,14 @@ export const RecFlow = (function () {
   /**
    * A cut-short recording from an earlier visit, if there is one: shown first. Without one on the device, the safety copy's.
    **/
-  function check(S: any, R: any) {
+  function check(S: any, R: RecScreen) {
     var back = window.RecRecover;
     return leftOver(S, R)
       .then((key: string) => key || (back ? back.restore(S, R) : ''))
       .then((key: string) => (key ? toStopped(S, R, key) : false));
   }
 
-  function interrupted(S: any, R: any, live: any, info: { ms: number; reason: string }) {
+  function interrupted(S: any, R: RecScreen, live: any, info: { ms: number; reason: string }) {
     if (R.live !== live) return;
     clear(live);
     R.live = null;
@@ -125,7 +180,7 @@ export const RecFlow = (function () {
   /**
    * Recording starts on the open microphone: timer running. Called once Get Ready's count is done.
    **/
-  function go(S: any, R: any, live: any) {
+  function go(S: any, R: RecScreen, live: any) {
     if (R.live !== live || live.state !== 'ready' || !live.handle) return;
     if (live.handle.go) live.handle.go(); // a recorder that has no go() is already recording
     live.state = 'recording';
@@ -137,7 +192,7 @@ export const RecFlow = (function () {
   /**
    * The microphone opened (and the student has said yes to it): the Get Ready screen, nothing recording yet.
    **/
-  function started(S: any, R: any, live: any, handle: any) {
+  function started(S: any, R: RecScreen, live: any, handle: any) {
     if (R.live !== live) {
       handle.stop();
       return;
@@ -150,7 +205,7 @@ export const RecFlow = (function () {
   /**
    * The microphone would not open: the screen that says why.
    **/
-  function refused(R: any, live: any, err: any) {
+  function refused(R: RecScreen, live: any, err: any) {
     if (Safe()) Safe().cancel(live);
     clear(live);
     R.live = null;
@@ -162,8 +217,8 @@ export const RecFlow = (function () {
   /**
    * The Record Here screen, and the microphone behind it.
    **/
-  function launch(S: any, R: any) {
-    var live = {
+  function launch(S: any, R: RecScreen) {
+    var live: RecLive = {
       key: '',
       handle: null,
       state: 'starting',
@@ -205,7 +260,7 @@ export const RecFlow = (function () {
    * Opens the microphone and starts. Without `force`, a take left on the device is shown first.
    *
    */
-  function begin(S: any, R: any, force: boolean) {
+  function begin(S: any, R: RecScreen, force: boolean) {
     if (force) return launch(S, R);
     return check(S, R).then((found: boolean) => (found ? undefined : launch(S, R)));
   }
@@ -213,7 +268,7 @@ export const RecFlow = (function () {
   /**
    * Stop: the take is saved, and Listen Back opens.
    **/
-  function stop(S: any, R: any) {
+  function stop(S: any, R: RecScreen) {
     var live = R.live;
     if (!live || !live.handle) return;
     clear(live);
@@ -225,7 +280,7 @@ export const RecFlow = (function () {
     stopping.then(
       function (res: any) {
         if (Safe()) Safe().end(live);
-        var take = takeFrom(res, live.key);
+        var take = takeFrom(res, live!.key);
         R.take = take;
         if (R.step === 'listen') window.RecStudent.paint('#sp-rec-title');
         take.ready.then(function () {
@@ -234,7 +289,7 @@ export const RecFlow = (function () {
       },
       function () {
         if (Safe()) Safe().end(live);
-        toStopped(S, R, live.key);
+        toStopped(S, R, live!.key);
       },
     );
   }
@@ -242,7 +297,7 @@ export const RecFlow = (function () {
   /**
    * Cancel: asks first once there is more than a few seconds.
    **/
-  function cancel(S: any, R: any, yes: boolean) {
+  function cancel(S: any, R: RecScreen, yes: boolean) {
     var live = R.live;
     if (!live) return window.RecStudent.exit();
     if (!yes && live.handle && live.handle.time() > 3000) {
@@ -254,7 +309,7 @@ export const RecFlow = (function () {
     R.live = null;
     if (Safe()) Safe().cancel(live);
     var done = live.handle ? live.handle.stop() : Promise.resolve();
-    Promise.resolve(done).then(() => A().discard(live.key));
+    Promise.resolve(done).then(() => A().discard(live!.key));
     R.replacing = null;
     window.RecStudent.exit();
   }
@@ -278,14 +333,14 @@ export const RecFlow = (function () {
   /**
    * Record It Again, on Listen Back: this take goes, a new one starts.
    **/
-  function again(S: any, R: any) {
+  function again(S: any, R: RecScreen) {
     window.RecPlay.stop();
     drop(R.take);
     R.take = null;
     return begin(S, R, true);
   }
 
-  function meter(R: any, up: any) {
+  function meter(R: RecScreen, up: any) {
     var pct = Math.trunc((up.progress || 0) * 100);
     var bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) (bar as HTMLElement).style.width = pct + '%';
@@ -298,7 +353,7 @@ export const RecFlow = (function () {
   /**
    * Puts one take up as a part. A part recorded again takes the old one's place.
    **/
-  function upload(S: any, R: any, up: any) {
+  function upload(S: any, R: RecScreen, up: any) {
     up.failed = false;
     up.progress = 0;
     var take = up.take;
@@ -342,7 +397,7 @@ export const RecFlow = (function () {
    * Keep This Part: the take goes up while the student carries on.
    *
    */
-  function keep(S: any, R: any, o?: { record?: boolean }) {
+  function keep(S: any, R: RecScreen, o?: { record?: boolean }) {
     var take = R.take;
     if (!take || take.pending) return;
     window.RecPlay.stop();
@@ -368,9 +423,9 @@ export const RecFlow = (function () {
    * The saved bit of a stopped recording, kept as it is.
    *
    */
-  function keepSaved(S: any, R: any, o?: { record?: boolean }) {
+  function keepSaved(S: any, R: RecScreen, o?: { record?: boolean }) {
     R.take = R.saved;
-    R.take.trimOff = true;
+    R.take!.trimOff = true;
     R.saved = null;
     keep(S, R, o);
   }
@@ -378,7 +433,7 @@ export const RecFlow = (function () {
   /**
    * Start This Part Over: what was saved goes.
    **/
-  function startOver(S: any, R: any) {
+  function startOver(S: any, R: RecScreen) {
     window.RecPlay.stop();
     drop(R.saved);
     R.saved = null;

@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-link.js — Paste a Link (docs/plans/audio-submissions-plan.md, slice A3;
    artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
    warning that a OneDrive, Google Drive or private YouTube link often opens
@@ -62,7 +63,7 @@ export const RecLink = (function () {
     return window.RecUi.btn('line', 'rec-link-open', 'link', 'Paste a Link Instead');
   }
 
-  function field(R: any) {
+  function field(R: RecScreen) {
     return (
       '<form class="sp-rec-card sp-rec-link-card" data-form="rec-link" novalidate><label for="sp-rec-link" class="sp-rec-label">Link to Your Recording</label>' +
       '<input id="sp-rec-link" class="sp-rec-link-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
@@ -76,7 +77,7 @@ export const RecLink = (function () {
   }
 
   /** The screen.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var U = window.RecUi;
     var I = window.RecIcons;
     if (R.step === 'linkdone') return done(R);
@@ -96,11 +97,11 @@ export const RecLink = (function () {
   }
 
   /** The finished screen, for a link.*/
-  function done(R: any) {
+  function done(R: RecScreen) {
     var U = window.RecUi;
     var host = '';
     try {
-      host = new URL(R.rec.link.url).hostname;
+      host = new URL(R.rec.link!.url).hostname;
     } catch (e) {
       /* no link to show */
     }
@@ -119,7 +120,7 @@ export const RecLink = (function () {
   /**
    * Opens the screen, from Your Recording (`from` 'home') or from Send Your Work.
    **/
-  function open(R: any, from: string) {
+  function open(R: RecScreen, from: string) {
     R.step = 'link';
     R.linkFrom = from;
     R.linkErr = '';
@@ -128,14 +129,14 @@ export const RecLink = (function () {
   }
 
   /** Back: to where Paste a Link was opened from.*/
-  function back(R: any) {
+  function back(R: RecScreen) {
     if (R.linkFrom === 'send' && R.from === 'send' && !R.rec.parts.length) return window.RecStudent.exit();
     R.step = 'home';
     window.RecStudent.paint('#sp-rec-title');
   }
 
   /** Send Link.*/
-  function send(R: any) {
+  function send(R: RecScreen) {
     var r = window.RecLinkCheck.check(R.linkText || '');
     if (!r.ok) {
       R.linkErr = r.say;
@@ -161,7 +162,7 @@ export const RecLink = (function () {
       if (!S || act.indexOf('rec-link-') !== 0) return;
       if (act === 'rec-link-start') {
         var id = el.getAttribute('data-piece') || '';
-        return window.RecStudent.enter(id, 'send', (R: any) => open(R, 'send'));
+        return window.RecStudent.enter(id, 'send', (R: RecScreen) => open(R, 'send'));
       }
       var R = S.screen === 'rec' && S.rec;
       if (!R) return;

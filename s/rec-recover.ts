@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-recover.js — a take found again, and who it belongs to (docs/plans/audio-submissions-plan.md, "A take is saved
    to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md). The other half of
    s/rec-safety.js, behind the `recordings` flag; nothing here is ever shown beyond the existing Recording Stopped
@@ -103,7 +104,7 @@ export const RecRecover = (function () {
   /**
    *@returns the take's key on the device, or ''
    */
-  function restore(S: any, R: any): Promise<string> {
+  function restore(S: any, R: Pick<RecScreen, 'aid'>): Promise<string> {
     var t = Safe.T();
     var student = S && S.page && S.page.student ? String(S.page.student.id) : '';
     if (!t || !student) return Promise.resolve('');

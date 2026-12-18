@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-home.js — Your Recording on the student page: the cover and status, the
    length bar, the parts in a list (the handle drags, the play button plays, the
    row opens its sheet), Keep Going, Play All and Send; the same list read-only
@@ -54,7 +55,7 @@ export const RecHome = (function () {
   }
 
   /** The cover tile, the piece, the status and where it was last recorded.*/
-  function coverHtml(R: any) {
+  function coverHtml(R: RecScreen) {
     var rec = R.rec;
     var dev =
       rec.lastDevice === 'computer'
@@ -112,7 +113,7 @@ export const RecHome = (function () {
     );
   }
 
-  function rowWords(R: any, p: any, i: number) {
+  function rowWords(R: RecScreen, p: any, i: number) {
     var rec = R.rec;
     var c = M().colour(rec.members, p.by, rec.me);
     var line =
@@ -138,7 +139,7 @@ export const RecHome = (function () {
   /**
    * One part, the way it is shown while it is not being renamed.
    **/
-  function partRow(R: any, p: any, i: number) {
+  function partRow(R: RecScreen, p: any, i: number) {
     var rec = R.rec;
     var name = M().label(p, i + 1);
     var c = M().colour(rec.members, p.by, rec.me);
@@ -180,7 +181,7 @@ export const RecHome = (function () {
   /**
    * A part's name being changed, in its row (artboard 26).
    **/
-  function renameRow(R: any, p: any, i: number) {
+  function renameRow(R: RecScreen, p: any, i: number) {
     var rec = R.rec;
     var c = M().colour(rec.members, p.by, rec.me);
     return (
@@ -256,14 +257,14 @@ export const RecHome = (function () {
     );
   }
 
-  function partList(R: any) {
+  function partList(R: RecScreen) {
     var rec = R.rec;
     var rows = rec.parts.map((p: any, i: number) => (R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i)));
     var ups = (R.uploads || []).map(uploadRow);
     return rows.length + ups.length ? '<ol class="sp-rec-list">' + rows.join('') + ups.join('') + '</ol>' : '';
   }
 
-  function footHtml(R: any) {
+  function footHtml(R: RecScreen) {
     var rec = R.rec;
     var total = M().total(rec.parts);
     var up = (R.uploads || []).filter((u: any) => !u.failed)[0] || (R.uploads || [])[0];
@@ -294,7 +295,7 @@ export const RecHome = (function () {
   }
 
   /** "Was due Fri, Dec 5", in the page's late style, while the piece is late and still open (artboard 24).*/
-  function lateHtml(R: any) {
+  function lateHtml(R: RecScreen) {
     var C = window.RecCard;
     var day = R.rec.window === 'late' && C ? C.dueOf(R.aid) : '';
     if (!day) return '';
@@ -308,7 +309,7 @@ export const RecHome = (function () {
   }
 
   /** The recording while it can change.*/
-  function bodyHtml(R: any) {
+  function bodyHtml(R: RecScreen) {
     var rec = R.rec;
     var n = rec.parts.length + (R.uploads || []).length + 1;
     var total = M().total(rec.parts);
@@ -337,7 +338,7 @@ export const RecHome = (function () {
   }
 
   /** The finished state: the parts as they were sent, and Unsend while it is allowed.*/
-  function sentHtml(R: any) {
+  function sentHtml(R: RecScreen) {
     var rec = R.rec;
     var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '';
     return (
@@ -361,7 +362,7 @@ export const RecHome = (function () {
   }
 
   /** The whole screen.*/
-  function screenHtml(R: any) {
+  function screenHtml(R: RecScreen) {
     var rec = R.rec;
     if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     if (window.RecGroup && window.RecGroup.is(rec))

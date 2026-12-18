@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-glide.js — on Your Recording, a part that changes place glides from
    where it was to where it lands (docs/design.md, Motion: FLIP, about 220 ms,
    transform only, the app's ease, nothing fades; artboard 15: "220 ms for a
@@ -157,7 +158,7 @@ export const RecGlide = (function () {
   /**
    * A part moved: the screen is drawn now in the new order, and the rows glide.
    **/
-  function moved(R: any, id: string, before: string | null) {
+  function moved(R: RecScreen, id: string, before: string | null) {
     if (!R || !R.rec) return;
     var list = document.querySelector('.sp-rec-list');
     // Measured as seen: a drag's lift and a glide under way are where the rows start from.

@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-limit.js — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
    because of its length. Beside the timer: "Up to 5 min"; in the last 20 seconds "20 seconds left"; past the limit the
    timer turns orange: "You reached 5 min. You can keep going.", then "2 min past 5 min. You can keep going."
@@ -17,7 +18,7 @@ export const RecLimit = (function () {
   var SOON = 20000;
   var M = () => window.RecordingModel;
 
-  function of(R: any) {
+  function of(R: RecScreen) {
     var rec = R.rec;
     if (!rec || !rec.targetMs) return null;
     var each = rec.targetPer === 'each';
@@ -69,14 +70,14 @@ export const RecLimit = (function () {
     };
   }
 
-  function now(R: any) {
+  function now(R: RecScreen) {
     var at = R.live && R.live.handle ? R.live.handle.time() : 0;
     var o = of(R);
     return o ? words(o.limit, o.before, at) : null;
   }
 
   /** The line beside the timer and its live region; '' with no limit.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var w = now(R);
     if (!w) return '';
     return (
@@ -89,7 +90,7 @@ export const RecLimit = (function () {
   }
 
   /** Puts the line and the timer's colour where they are now, and says a warning the first time it comes.*/
-  function tick(R: any) {
+  function tick(R: RecScreen) {
     var live = R.live;
     var got = now(R);
     if (!got || !live) return;

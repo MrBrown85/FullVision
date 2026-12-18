@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-group.js — Your Recording for a group of more than two (artboard 55;
    docs/plans/audio-submissions-plan.md, slice G4s). RecHome hands the whole
    screen here when the recording has more than two people, with its own pieces
@@ -92,7 +93,7 @@ export const RecGroup = (function () {
   }
 
   /** All and Mine, and the length of what is shown.*/
-  function filterBar(R: any) {
+  function filterBar(R: RecScreen) {
     var rec = R.rec;
     var mode = R.gfilter === 'mine' ? 'mine' : 'all';
     var mineN = G.mine(rec).length;
@@ -131,7 +132,7 @@ export const RecGroup = (function () {
   /**
    * One part: play, its name and who speaks, the faces.
    **/
-  function row(R: any, x: any, lock: boolean) {
+  function row(R: RecScreen, x: any, lock: boolean) {
     var rec = R.rec;
     var p = x.p;
     var name = M().label(p, x.i + 1);
@@ -178,7 +179,7 @@ export const RecGroup = (function () {
   /**
    * The parts under the filter, then the ones going up.
    **/
-  function list(R: any, h: any, lock: boolean) {
+  function list(R: RecScreen, h: any, lock: boolean) {
     var shown = G.view(R.rec, R.gfilter === 'mine' ? 'mine' : 'all');
     var rows = shown.map((x: any) => (R.renaming === x.p.id ? h.rename(R, x.p, x.i) : row(R, x, lock)));
     var ups = (R.uploads || []).map(h.upload);
@@ -191,7 +192,7 @@ export const RecGroup = (function () {
   /**
    * The sticky foot: Record a Part in place of Play All (Play All is the total beside the filter), and Send.
    **/
-  function foot(R: any, h: any) {
+  function foot(R: RecScreen, h: any) {
     var html = String(h.foot(R));
     return html
       .replace(
@@ -208,7 +209,7 @@ export const RecGroup = (function () {
   /**
    * The recording while it can change.
    **/
-  function openBody(R: any, h: any) {
+  function openBody(R: RecScreen, h: any) {
     var rec = R.rec;
     var said = G.changeWords(rec);
     if (!rec.parts.length && !(R.uploads || []).length) {
@@ -230,7 +231,7 @@ export const RecGroup = (function () {
   /**
    * The recording once sent: the A2 screen with the group's list in place of its own.
    **/
-  function sentBody(R: any, h: any) {
+  function sentBody(R: RecScreen, h: any) {
     var html = String(h.sent(R));
     return html.replace(/<ol class="sp-rec-list">[\s\S]*<\/ol>/, list(R, h, true));
   }
@@ -239,7 +240,7 @@ export const RecGroup = (function () {
    * The whole screen.
    *@param h the pieces of RecHome: open, foot, sent, rename, upload
    */
-  function html(R: any, h: any) {
+  function html(R: RecScreen, h: any) {
     var rec = R.rec;
     var open = h.open(rec);
     queue();
@@ -257,20 +258,20 @@ export const RecGroup = (function () {
   /**
    * The Who's Speaking row of a part's sheet.
    **/
-  function sheetAction(R: any, p: any) {
+  function sheetAction(R: RecScreen, p: any) {
     void p;
     return (
       '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Who’s Speaking</button>'
     );
   }
 
-  function filter(R: any, el: Element) {
+  function filter(R: RecScreen, el: Element) {
     R.gfilter = el.getAttribute('data-filter') === 'mine' ? 'mine' : 'all';
     window.RecStudent.paint('[data-filter="' + R.gfilter + '"]');
   }
 
   /** Play New: just the new parts, in order.*/
-  function playNew(R: any) {
+  function playNew(R: RecScreen) {
     var fresh = G.newParts(R.rec);
     window.RecPlay.toggle('new', () => ({
       segments: M().segments(fresh),
@@ -281,7 +282,7 @@ export const RecGroup = (function () {
   /**
    * A press whose act starts rec-group.
    **/
-  function press(S: any, R: any, act: string, el: Element) {
+  function press(S: any, R: RecScreen, act: string, el: Element) {
     void S;
     if (act === 'rec-group-filter') return filter(R, el);
     if (act === 'rec-group-new') return playNew(R);

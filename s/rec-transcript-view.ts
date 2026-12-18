@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-transcript-view.js — the screens of Check With a Transcript on the
    student page (docs/plans/audio-submissions-plan.md, slice A10; artboards
    35 Check With a Transcript, 36 Making It, 37 Your Transcript). Pure
@@ -255,7 +256,7 @@ export const RecTranscriptView = (function () {
    * Your Transcript (artboard 37).
    *@param tr the kept transcript { transcript, lang, send }
    */
-  function transcript(R: any, tr: any) {
+  function transcript(R: RecScreen, tr: any) {
     let count = { n: 0 };
     let chip = '<span class="sp-trs-only">' + glyph('lock', 13) + esc('This ' + device() + ' Only') + '</span>';
     return (

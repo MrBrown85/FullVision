@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-listen.js — the screens after a take: Listen Back (artboard 12, a voice
    note with 1× and 1.5×, Keep This Part, Record It Again), and what is shown
    when the recording did not finish: Recording Stopped (artboard 7) and Your
@@ -48,7 +49,7 @@ export const RecListen = (function () {
   }
 
   /** Listen Back.*/
-  function listen(R: any) {
+  function listen(R: RecScreen) {
     var take = R.take || { pending: true, ms: 0 };
     var n = window.RecRecord.numberOf(R);
     return (
@@ -66,8 +67,8 @@ export const RecListen = (function () {
   }
 
   /** Recording Stopped: what was saved, and three things to do.*/
-  function stopped(R: any) {
-    var s = R.saved;
+  function stopped(R: RecScreen) {
+    var s = R.saved!;
     var n = window.RecRecord.numberOf(R);
     return (
       U.nav({ title: 'Part ' + n, sub: R.title, center: true }) +
@@ -110,7 +111,7 @@ export const RecListen = (function () {
   }
 
   /** Your Microphone Is Blocked, and its two quieter cousins.*/
-  function mic(R: any) {
+  function mic(R: RecScreen) {
     var why = R.micErr || 'blocked';
     var title =
       why === 'none'

@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-group-who.js — Who's Speaking in This Part? (artboard 56; slice G4s).
    A group often records around one phone, so anyone in the group can tick
    everyone who talks in a part and talk time stays fair. The sheet opens from a
@@ -45,7 +46,7 @@ export const RecGroupWho = (function () {
   /**
    * The sheet for part p, which is number i + 1.
    **/
-  function html(R: any, p: any, i: number) {
+  function html(R: RecScreen, p: any, i: number) {
     var rec = R.rec;
     var name = M().label(p, i + 1);
     var order = R.whoOrder && R.whoOrder.length ? R.whoOrder : G.whoOrder(rec, p);
@@ -73,7 +74,7 @@ export const RecGroupWho = (function () {
   }
 
   /** Opens the sheet from the part's own sheet.*/
-  function open(R: any) {
+  function open(R: RecScreen) {
     var p = R.rec.parts.filter((x: any) => x.id === R.sheet)[0];
     if (!p) return;
     R.sheetAsk = 'who';
@@ -84,7 +85,7 @@ export const RecGroupWho = (function () {
   /**
    * A box ticked or cleared: saved at once, in order, and kept on the screen as it is.
    **/
-  function speaks(R: any, el: Element) {
+  function speaks(R: RecScreen, el: Element) {
     var sheet = el.closest('.sp-rec-who');
     var p = R.rec.parts.filter((x: any) => x.id === R.sheet)[0];
     if (!sheet || !p) return;
@@ -105,14 +106,14 @@ export const RecGroupWho = (function () {
   }
 
   /** Done: closes the sheet, then reads the recording again once every save is in.*/
-  function done(R: any) {
+  function done(R: RecScreen) {
     var wait = R.whoSave || Promise.resolve();
     R.whoOrder = null;
     window.RecActions.closeSheet(R);
     wait.then(() => window.RecStudent.reload(R));
   }
 
-  function press(R: any, act: string, el: Element) {
+  function press(R: RecScreen, act: string, el: Element) {
     if (act === 'rec-group-who') return open(R);
     if (act === 'rec-group-speaks') return speaks(R, el);
     if (act === 'rec-group-who-done') return done(R);

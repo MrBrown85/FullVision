@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-revise.js — Returned for Revision on the student's page (artboard 22; docs/plans/audio-submissions-plan.md,
    slice A4), behind the build flag `recordings`. Opened from the card on Assignments (RecCard, rc-revise).
 
@@ -68,7 +69,7 @@ export const RecRevise = (function () {
    * Record It Again on a part, in the recording screens.
    **/
   function again(H: any, id: string) {
-    window.RecStudent.enter(H.aid, 'revise', function (R: any) {
+    window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
       window.RecFlow.begin(S, Object.assign(R, { replacing: id }), false);
     });
   }
@@ -79,7 +80,7 @@ export const RecRevise = (function () {
   function edit(H: any, id: string) {
     var E = window.RecEdit;
     if (!E) return;
-    window.RecStudent.enter(H.aid, 'revise', function (R: any) {
+    window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
       R.step = 'home';
       R.sheet = id;
       E.open({ aid: H.aid, partId: id });

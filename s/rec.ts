@@ -19,6 +19,51 @@
    Conscription Crisis", whose recording is the preset. */
 import { esc } from '../shared/html.ts';
 import type { StudentPageState } from './student.ts';
+import type { RecLive, RecPending, RecTake, RecUpload } from './rec-flow.ts';
+import type { RecEditState } from './rec-edit.ts';
+import type { RecTrDone, RecTrView } from './rec-transcript.ts';
+
+/** The recording screens' state: one per piece opened, kept at S.rec until the student leaves the recording. */
+export interface RecScreen {
+  aid: string;
+  title: string;
+  /** Where it was opened from: 'send' (Send Your Work) or 'list'. */
+  from: string;
+  /** Which screen of the recording flow is showing ('loading', 'home', 'record', 'listen', 'edit', 'error', ...). */
+  step: string;
+  /** Read by reload(); null only while step is 'loading', before any screen that uses it is drawn. */
+  rec: Recording;
+  /** Each part's address, by part id. */
+  urls: Record<string, string>;
+  uploads: RecUpload[];
+  /** The part whose sheet is open, and the question the sheet is asking ('who', 'delete', ...). */
+  sheet: string;
+  sheetAsk?: string;
+  renaming: string;
+  msg: string;
+  live: RecLive | null;
+  take: RecTake | RecPending | null;
+  /** What a call or a crash left, shown on Recording Stopped. */
+  saved: RecTake | null;
+  /** The part a new recording will replace. */
+  replacing: string | null;
+  micErr: string;
+  edit?: RecEditState | null;
+  tr?: RecTrDone | null;
+  trv?: RecTrView | null;
+  deviceId?: string;
+  /** The Voice Memos tip was closed (s/rec-wide.ts). */
+  vmClosed?: boolean;
+  /** Choose a file: why one was refused. */
+  fileNote?: { kind: string; size: number } | null;
+  linkErr?: string;
+  linkText?: string;
+  linkFrom?: string;
+  /** Who Spoke: the order shown, and the saves in flight. */
+  whoOrder?: string[] | null;
+  whoSave?: Promise<unknown>;
+  gfilter?: 'mine' | 'all';
+}
 
 export const RecStudent = (function () {
   'use strict';
@@ -117,7 +162,7 @@ export const RecStudent = (function () {
   }
 
   /** Reads the recording again, then draws.*/
-  function reload(R: any) {
+  function reload(R: RecScreen) {
     return Promise.all([window.RecData.load(R.aid), window.RecData.urls(R.aid)]).then(
       function (got: any[]) {
         R.rec = got[0];
@@ -136,13 +181,13 @@ export const RecStudent = (function () {
    * Opens the rec screen on a piece. `after(R)` says where it goes once loaded; the default is Your Recording.
    *
    */
-  function enter(id: string, from: string, after?: (R: any) => void) {
+  function enter(id: string, from: string, after?: (R: RecScreen) => void) {
     var R = {
       aid: id,
       title: titleOf(id),
       from: from,
       step: 'loading',
-      rec: null,
+      rec: null!, // read next, by reload(); the screens that use it come after
       urls: {},
       uploads: [],
       sheet: '',
@@ -223,7 +268,7 @@ export const RecStudent = (function () {
   }
 
   /** The finished screen: sent, with Unsend while it can still be taken back.*/
-  function doneHtml(R: any) {
+  function doneHtml(R: RecScreen) {
     var U = window.RecUi;
     var M = window.RecordingModel;
     var rec = R.rec;
@@ -242,7 +287,7 @@ export const RecStudent = (function () {
     );
   }
 
-  function screen(R: any) {
+  function screen(R: RecScreen) {
     var L = window.RecListen;
     if (R.step === 'record') return window.RecRecord.html(R);
     if (R.step === 'listen') return L.listen(R);

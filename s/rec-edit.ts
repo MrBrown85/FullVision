@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-edit.js — Edit a Part on the student page (docs/plans/audio-submissions-plan.md,
    slice A3; artboard 31). Opened from a part's sheet by the person who recorded
    the part, and only by them. An edit is only ever a change to the part's kept
@@ -10,6 +11,28 @@
    playing playhead never redraws the waveform. The pointers and keys are
    s/rec-edit-wave.js, playing is s/rec-edit-play.js, a split is saved by
    s/rec-edit-split.js. */
+/** Edit a Part's working state: what the part keeps now, what it kept at first, and the undo steps. */
+export interface RecEditState {
+  id: string;
+  n: number;
+  part: { id: string; name: string; ms: number; peaks: number[]; mime: string };
+  keep: number[][];
+  orig: number[][];
+  hist: { keep: number[][]; sel: number[] | null; split: number | null }[];
+  /** The playhead, ms. */
+  at: number;
+  /** The selection to cut [from, to], or null. */
+  sel: number[] | null;
+  /** Where Split Here was pressed, or null. */
+  split: number | null;
+  busy: boolean;
+  msg: string;
+  playing: boolean;
+  /** Once Done asked for the split: its key and place, so only the split is asked again (s/rec-edit-split.ts). */
+  splitKey?: string;
+  splitAt?: number;
+}
+
 export const RecEdit = (function () {
   'use strict';
   var S: any = null;
@@ -77,12 +100,12 @@ export const RecEdit = (function () {
   }
 
   /** The screen.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     return window.RecEditView.html(R.edit);
   }
 
   /** Leaves Edit a Part for Your Recording.*/
-  function leave(R: any) {
+  function leave(R: RecScreen) {
     window.RecEditPlay.stop(R.edit);
     R.edit = null;
     R.step = 'home';
@@ -174,8 +197,8 @@ export const RecEdit = (function () {
     else if (b && !on) (b as HTMLElement).focus();
   }
 
-  function done(R: any) {
-    var E = R.edit;
+  function done(R: RecScreen) {
+    var E = R.edit!;
     if (E.busy) return;
     var changed = !Mth().same(E.keep, E.orig) || E.split != null;
     if (!changed) return leave(R);
@@ -197,7 +220,7 @@ export const RecEdit = (function () {
     );
   }
 
-  var ACTS: Record<string, (R: any, E: any) => any> = {
+  var ACTS: Record<string, (R: RecScreen, E: any) => any> = {
     'rec-ed-cancel': R => leave(R),
     'rec-ed-done': R => done(R),
     'rec-ed-menu': () =>
