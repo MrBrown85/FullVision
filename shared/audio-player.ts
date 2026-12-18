@@ -131,7 +131,7 @@ export const AudioPlayer = (function () {
       this.onEnded = () => {
         if (this.isPlaying) this._next();
       };
-      var self = this as any; // any: binds each public method by its name in PUBLIC
+      var self = this as any; // any: binds each public method by its name in PUBLIC; a typed record needs a cast through unknown, which the brief bans
       PUBLIC.split(' ').forEach(name => {
         self[name] = self[name].bind(this);
       });

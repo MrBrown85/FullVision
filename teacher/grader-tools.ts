@@ -372,7 +372,7 @@ export const GraderTools = (function () {
 
   /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
   function toolbarKey(e: KeyboardEvent) {
-    var t = e.target as any; // any: the click may land on a node with no `closest` (the code tests for it); typing it as an element makes that test an error
+    var t = e.target as ClickTarget;
     var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
     if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
       return false;

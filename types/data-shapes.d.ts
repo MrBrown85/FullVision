@@ -50,6 +50,9 @@ interface LocalWriteRecord {
 }
 
 /** Any object whose keys are ids or names and whose values this file does not look into. */
+/** A click's target, which may be a node with no `closest` (a text node, the document): the code tests for it. */
+type ClickTarget = (Omit<HTMLElement, 'closest'> & { closest?: HTMLElement['closest'] }) | null;
+
 type AnyMap = Record<string, any>;
 
 /** A class (an entry of COURSES). */

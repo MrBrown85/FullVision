@@ -358,7 +358,7 @@ export function _gradeRule(
   var out = Object.assign({}, rows);
   var at = new Date().toISOString();
   var changed = false;
-  var quizzes = {} as Record<string, any>; // aid → each student's quiz part (_quizPart), read once
+  var quizzes = {} as Parameters<typeof _quizPart>[0]; // aid → each student's quiz part (_quizPart), read once
   // One cell of work `a`: `b` is the cell as it was, `n` as it is now.
   var cell = function (
     a: FvAssessment,

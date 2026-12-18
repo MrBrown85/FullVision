@@ -58,7 +58,7 @@ export type StickerResolved = import('../types/strict/L1-10').StickerResolved;
 export const AddWorkSplitStickers = (function () {
   'use strict';
 
-  var W = window as any; // any: the window as the scan-label files fill it; typed, its list and read answers disagree with the shapes here in six places
+  var W = window;
   function _defaultList(cid: string) {
     return W.listScanLabels(cid);
   }
@@ -161,7 +161,7 @@ export const AddWorkSplitStickers = (function () {
     });
     var whose: Record<string, string> = {};
     stk.labels.forEach(function (l: StickerLabel) {
-      if (l && listed[l.enrollment_id]) whose[l.code] = l.enrollment_id;
+      if (l && listed[l.enrollment_id as string]) whose[l.code as string] = l.enrollment_id as string;
     });
     var inside: Record<number, string> = {};
     var read: Record<number, boolean> = {};

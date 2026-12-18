@@ -28,32 +28,25 @@ export interface SplitSetupNote {
   set: SplitSetupSet;
 }
 
-/** One sticker code on this class's sheet (listScanLabels). */
-export interface StickerLabel {
-  enrollment_id: string;
-  code: string;
-  retired?: boolean;
-}
+/** One sticker code on this class's sheet (listScanLabels): the server's own row, so its fields are read with a check. */
+export type StickerLabel = import('../../shared/scan-label-read.ts').ScanLabelRow;
 
 /** What listScanLabels answers. */
 export interface StickerListAnswer {
-  refused?: boolean;
+  refused?: string | null;
   error?: unknown;
   data?: { labels?: StickerLabel[] } | null;
 }
 
 /** What reading one page's sticker came to: its code, and the turn it was read at. */
-export interface StickerRead {
-  code: string;
-  turn?: number;
-  upsideDown?: boolean;
-}
+export type StickerRead = import('../../shared/scan-label-pool.ts').ScanFound;
 
 /** One piece as ScanLabelRead.resolve answers it. */
 export interface StickerResolved {
-  code?: string;
-  sid?: string;
-  why?: string;
+  sid: string | null;
+  why: string | null;
+  code: string | null;
+  upsideDown: boolean;
 }
 
 /** The sticker reading's own state on the open page (s.stk). */

@@ -141,7 +141,7 @@ export const AssignFormEachSave = (function () {
     E()
       .pending(s!, a)
       .forEach(function (id: string) {
-        var row = E().rowIn(rows, id, a.rubricId ? 'criterion' : 'tag');
+        var row = E().rowIn(rows!, id, a.rubricId ? 'criterion' : 'tag');
         if (!row) return;
         var want = E().isOn(s!, id);
         var now = isRowForEachStudent(cid, E().piece(cid, aid), row);

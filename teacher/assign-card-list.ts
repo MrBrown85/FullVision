@@ -91,7 +91,7 @@ export const AssignCardList = (function () {
       .map(function (key: string) {
         return scoreKeyInfo(cid, a, key);
       })
-      .filter(Boolean);
+      .filter(Boolean) as GraderTagObj[];
     return tagObjs.length ? tagObjs : [{ id: UNLINKED_TAG_ID, label: 'Overall', text: 'Not linked to a competency' }];
   }
 

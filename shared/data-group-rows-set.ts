@@ -220,12 +220,12 @@ export function withEachStudentRows(srcCid: string, a: FvAssessment, dstCid: str
   };
   var mapped: string[] = [];
   each.forEach(function (id) {
-    var i = from.indexOf(id);
+    var i = from!.indexOf(id);
     if (i < 0) return;
-    var hit = to.find(function (t: string) {
+    var hit = to!.find(function (t: string) {
       return !!name(srcCid, a, id) && name(dstCid, copy, t) === name(srcCid, a, id);
     });
-    if (!hit && from.length === to.length) hit = to[i];
+    if (!hit && from!.length === to!.length) hit = to![i];
     if (hit && mapped.indexOf(hit) < 0) mapped.push(hit);
   });
   if (mapped.length) copy.eachStudent = mapped;

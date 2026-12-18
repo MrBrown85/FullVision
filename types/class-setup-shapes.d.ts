@@ -184,7 +184,7 @@ interface CeCatState {
   typed?: CeCatRow[] | null;
   moving?: { idx: number } | null;
   /** Assessment id → the category it moves to when Save is pressed. */
-  moves?: Record<string, string>;
+  moves?: Record<string, string> | null;
   saving?: Promise<unknown>;
 }
 

@@ -35,7 +35,7 @@ export var CmReflectAnswers = (function () {
   'use strict';
 
   // The other parts of the app this reads, as the page has them.
-  var G = (typeof window !== 'undefined' ? window : globalThis) as any; // any: the page's globals; typed, the questionnaire and response shapes disagree with this file's in eight places
+  var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
 
   var STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];
   var SHOWN = 3; // text answers shown before See All
@@ -106,7 +106,7 @@ export var CmReflectAnswers = (function () {
 
   function _words(q: Partial<RaQuestion>, v: RaValue | null | undefined) {
     var sv = _sv();
-    if (sv && sv.answerText) return sv.answerText(q, v);
+    if (sv && sv.answerText) return sv.answerText(q as RfQuestion, v);
     return v ? _str(v.text) : '';
   }
 
@@ -212,7 +212,7 @@ export var CmReflectAnswers = (function () {
         return { type: 'bars', bars: bars, other: other };
       }
       case 'rating': {
-        var levels = sv && sv.ratingLevels ? sv.ratingLevels(q) : Number(o.levels) || 5;
+        var levels = sv && sv.ratingLevels ? sv.ratingLevels(q as RfQuestion) : Number(o.levels) || 5;
         var names: string[] = [];
         for (var n = levels; n >= 1; n--) {
           var end = n === levels ? _str(o.high) : n === 1 ? _str(o.low) : '';
@@ -222,7 +222,7 @@ export var CmReflectAnswers = (function () {
           type: 'bars',
           bars: _bars(names, rows, function (r) {
             var x = sv && sv.ratingOf ? sv.ratingOf(r.v) : Number(r.v && r.v.num);
-            return x >= 1 && x <= levels ? [levels - x] : [];
+            return x! >= 1 && x! <= levels ? [levels - x!] : [];
           }),
         };
       }
@@ -290,7 +290,7 @@ export var CmReflectAnswers = (function () {
         });
         var max = 0;
         rows.forEach(function (r) {
-          var got: Record<string, string> = sv && sv.likertOf ? sv.likertOf(r.v) : {};
+          var got: Record<string, string> = sv && sv.likertOf ? (sv.likertOf(r.v) as Record<string, string>) : {};
           statements.forEach(function (s, si) {
             var ci = columns.indexOf(_str(got[s]));
             if (ci < 0) return;
@@ -385,7 +385,7 @@ export var CmReflectAnswers = (function () {
     // Demo Mode reads this device each time (G.StudentVoice.loaded does).
     var sv = _sv();
     if (sv && sv.loaded) sv.loaded(cid);
-    return G.Questionnaires.list(cid);
+    return G.Questionnaires.list(cid) as RaForm[];
   }
 
   /* A signed-in class reads its answers once (list_course_responses), and
@@ -431,7 +431,7 @@ export var CmReflectAnswers = (function () {
     var resp: Record<string, Record<string, RaResponse>> = {};
     var num = 0;
     var out = forms.map(function (form) {
-      var all: Record<string, RaResponse> = sv && sv.responses ? sv.responses(cid, form.id) : {};
+      var all: Record<string, RaResponse> = sv && sv.responses ? (sv.responses(cid, form.id) as Record<string, RaResponse>) : {};
       var mine: Record<string, RaResponse> = {};
       students.forEach(function (s) {
         if (all[s.id]) mine[s.id] = all[s.id];

@@ -25,11 +25,10 @@ import { CmPtsEdit } from './cm-pts-edit.ts';
 export const CmPctEdit = (function () {
   'use strict';
 
-  function A(): any {
-    // any: the CmEditActions facade; typed, its category and notice shapes disagree with this file's in several places
+  function A() {
     return window.CmEditActions;
   }
-  function cat(cid: string | null) {
+  function cat(cid: string) {
     return A()._cmCatState(cid);
   }
   /** What the categories were when Edit was pressed.*/
@@ -37,10 +36,10 @@ export const CmPctEdit = (function () {
     cid: string;
     taken: boolean;
     dirty?: boolean;
-    rows?: ReturnType<typeof copy>;
+    rows?: CeCatRow[] | null;
     keeping?: boolean;
-    notice?: ReturnType<typeof copy>;
-    typed?: ReturnType<typeof copy>;
+    notice?: CeNotice | null;
+    typed?: CeCatRow[] | null;
   } | null = null;
   var _round: { cid: string; whole: boolean } | null = null;
   var _busy = false;
@@ -53,7 +52,7 @@ export const CmPctEdit = (function () {
   function byOrder(a: { display_order: number }, b: { display_order: number }) {
     return a.display_order - b.display_order;
   }
-  function copy(x: unknown) {
+  function copy<T>(x: T) {
     return x == null ? null : structuredClone(x);
   }
 
@@ -99,7 +98,7 @@ export const CmPctEdit = (function () {
     if (!s || !s.taken) return;
     var st = cat(s.cid);
     st.rows = s.dirty
-      ? copy(s.rows)
+      ? copy(s.rows)!
       : A()
           ._cmCatRowsFrom(st.opened || [])
           .sort(byOrder);
@@ -151,7 +150,7 @@ export const CmPctEdit = (function () {
     (getCategories(cid) || []).forEach(function (c: { id: string }) {
       saved[c.id] = categoryCalcMode(c);
     });
-    return cat(cid).rows.some(function (r: { id?: string }) {
+    return cat(cid).rows.some(function (r) {
       return r.id && saved[r.id] && saved[r.id] !== categoryCalcMode(r);
     });
   }
@@ -201,7 +200,7 @@ export const CmPctEdit = (function () {
   /* The categories alone (the cmCatSave action; no button sends it since
      Save Categories became Save). */
   function saveCategoryList(cid: string | null) {
-    var st = cat(cid);
+    var st = cat(cid!);
     if (!cid || (!st.dirty && !moves(cid))) return Promise.resolve();
     if (st.dirty && !A()._cmCatCanSave(cid)) {
       if (typeof showSyncToast === 'function' && !A()._cmCatSumOk(cid))
@@ -266,7 +265,7 @@ export const CmPctEdit = (function () {
   function focusSel(when: string) {
     if (_from !== 'pct') return when === 'start' ? '#cm-pts-step-1' : '#cm-pts-edit-btn';
     if (when !== 'start') return '#cm-pct-edit-btn';
-    return cat(CmPtsEdit.selected()).rows.length ? '.cm-cat-name[data-idx="0"]' : '#cm-pct-cancel';
+    return cat(CmPtsEdit.selected()!).rows.length ? '.cm-cat-name[data-idx="0"]' : '#cm-pct-cancel';
   }
 
   return {

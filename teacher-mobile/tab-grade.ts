@@ -3517,7 +3517,7 @@ export const MGrade = (function () {
       var rubric = _rubricViewOn(cid, a) ? _ownRubric(cid, a) : null;
       var six = rubric ? _isSix(rubric) : null;
       var keys = six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid);
-      var items = [];
+      var items: PhoneReaderItem[] = [];
       if (rubric) {
         items = (rubric.criteria || []).map(function (crit: PhoneCriterion) {
           var st = _critState(cid, sid, aid, crit);

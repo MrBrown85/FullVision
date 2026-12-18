@@ -55,7 +55,7 @@ type JsQr = (data: Uint8ClampedArray, width: number, height: number) => unknown;
 type ScanRead = ScanFound | string | null | undefined;
 
 /** A sticker of the class: whose, and whether it is retired. */
-interface ScanLabelRow {
+export interface ScanLabelRow {
   code?: unknown;
   enrollment_id?: unknown;
   retired?: boolean;

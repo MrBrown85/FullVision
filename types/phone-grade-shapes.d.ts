@@ -81,6 +81,16 @@ interface PhoneCriterion {
   levels?: Record<string, string>;
 }
 
+/** One mark in the Full Screen reader's list: a criterion's or a competency's. */
+interface PhoneReaderItem {
+  kind: 'crit' | 'tag';
+  id: string;
+  name: string | undefined;
+  value: number;
+  mod: number;
+  level: number;
+}
+
 /** A criterion found in an assessment's own rubric (_findCriterion). */
 interface PhoneFoundCriterion {
   assessment: FvAssessment | null;

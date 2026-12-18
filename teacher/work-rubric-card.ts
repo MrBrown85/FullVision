@@ -9,7 +9,7 @@ export const WorkRubricCard = (function () {
   'use strict';
 
   // The other modules this reads, loaded before it in app.html.
-  var G = window as any; // any: the other modules this reads; typed, the rubric check list disagrees with FvRubricCheck
+  var G = window;
 
   /* The rubric card: how a piece was scored, beside a card on the Work
      tab or the Work Wall while the pointer rests on it (or it has
@@ -94,7 +94,7 @@ export const WorkRubricCard = (function () {
     return (
       '<span class="wr-checks">' +
       boxes
-        .map(function (check: FvRubricCheck) {
+        .map(function (check) {
           var on = (ticked || []).indexOf(check.id) >= 0;
           return (
             '<span class="wr-check' +

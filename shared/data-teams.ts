@@ -24,8 +24,9 @@
    Signed in, window.TeamRequestsLive answers (shared/data-teams-live.js: list_team_requests,
    answer_team_request, change_groups); in Demo Mode, window.TeamRequestsDemo (shared/data-teams-demo.js). */
 /** A half of the team calls, reached by the name of the call. */
-type TeamCall = (...args: unknown[]) => any; // any: each answer is the one TeamRequestsApi declares for that name, looked up at run time
-type TeamCalls = TeamRequestsApi & Record<string, TeamCall>;
+type TeamCall = (...args: unknown[]) => unknown;
+/** What a call answers, by its name. */
+type TeamAnswer<K extends keyof TeamRequestsApi> = ReturnType<TeamRequestsApi[K]>;
 export const TeamRequests: TeamRequestsApi & { refuse(code: string): Promise<never> } = (function () {
   'use strict';
   'use strict';
@@ -53,19 +54,20 @@ export const TeamRequests: TeamRequestsApi & { refuse(code: string): Promise<nev
     return window.TeamRequestsLive || null;
   }
 
-  function ask(name: string, args: unknown[], offValue?: unknown) {
-    if (!flagOn()) return offValue === undefined ? refuse('off') : Promise.resolve(offValue);
+  function ask<K extends keyof TeamRequestsApi>(name: K, args: unknown[], offValue?: unknown) {
+    if (!flagOn()) return (offValue === undefined ? refuse('off') : Promise.resolve(offValue)) as TeamAnswer<K>;
     var L = live();
-    if (L) return (L as TeamCalls)[name].apply(L, args);
-    if (!_isDemoSession()) return offValue === undefined ? refuse('signed_out') : Promise.resolve(offValue);
-    return (D() as TeamCalls)[name].apply(null, args);
+    if (L) return (L[name] as TeamCall).apply(L, args) as TeamAnswer<K>;
+    if (!_isDemoSession())
+      return (offValue === undefined ? refuse('signed_out') : Promise.resolve(offValue)) as TeamAnswer<K>;
+    return (D()[name] as TeamCall).apply(null, args) as TeamAnswer<K>;
   }
 
-  function now(name: string, args: unknown[], offValue: unknown) {
-    if (!flagOn()) return offValue;
+  function now<K extends keyof TeamRequestsApi>(name: K, args: unknown[], offValue: unknown) {
+    if (!flagOn()) return offValue as TeamAnswer<K>;
     var L = live();
-    if (L) return (L as TeamCalls)[name].apply(L, args);
-    return _isDemoSession() ? (D() as TeamCalls)[name].apply(null, args) : offValue;
+    if (L) return (L[name] as TeamCall).apply(L, args) as TeamAnswer<K>;
+    return (_isDemoSession() ? (D()[name] as TeamCall).apply(null, args) : offValue) as TeamAnswer<K>;
   }
 
   return {
