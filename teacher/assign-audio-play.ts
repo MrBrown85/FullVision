@@ -11,7 +11,7 @@ export type Entry = {
   aid: string;
   sid: string;
   rec: Recording;
-  p: any;
+  p: AudioPlayerApi;
   total: number;
   at: number;
   playing: boolean;

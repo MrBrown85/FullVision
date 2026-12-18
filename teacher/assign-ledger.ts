@@ -665,9 +665,13 @@ export const AssignLedger = (function () {
     var newStatus = current === status ? null : status;
     if (!canSetAssignmentStatus(cid, sid, aid, newStatus)) return;
     var clearedScores = Grader.setStatus(cid, sid, aid, newStatus);
-    var row: any =
-      document.querySelector('.score-row[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]') ||
-      document.querySelector('.rsg-student[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]');
+    var row: HTMLElement | null =
+      document.querySelector<HTMLElement>(
+        '.score-row[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]',
+      ) ||
+      document.querySelector<HTMLElement>(
+        '.rsg-student[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]',
+      );
     if (row) {
       (row.querySelectorAll('.student-status-btn, .ldg-chip') as NodeListOf<HTMLElement>).forEach(function (btn) {
         btn.classList.remove('active-excused', 'active-ns', 'active-late');
@@ -681,22 +685,22 @@ export const AssignLedger = (function () {
         if (on) btn.classList.add('is-on', 'is-' + (newStatus as string).toLowerCase());
         btn.setAttribute('aria-pressed', String(on));
       });
-      if (newStatus === 'EXC') row.querySelector('[data-status="EXC"]').classList.add('active-excused');
-      else if (newStatus === 'NS') row.querySelector('[data-status="NS"]').classList.add('active-ns');
-      else if (newStatus === 'LATE') row.querySelector('[data-status="LATE"]').classList.add('active-late');
+      if (newStatus === 'EXC') row.querySelector('[data-status="EXC"]')!.classList.add('active-excused');
+      else if (newStatus === 'NS') row.querySelector('[data-status="NS"]')!.classList.add('active-ns');
+      else if (newStatus === 'LATE') row.querySelector('[data-status="LATE"]')!.classList.add('active-late');
       // Late doesn't disable scoring — student submitted, just late
       var disableScoring = newStatus && newStatus !== 'LATE';
       if (disableScoring) row.classList.add('has-status');
       else row.classList.remove('has-status');
       if (newStatus === 'LATE') row.classList.add('has-late');
       else row.classList.remove('has-late');
-      var ptsInput = row.querySelector('.gb-pts-input') as any;
-      if (ptsInput) ptsInput.disabled = disableScoring;
+      var ptsInput = row.querySelector('.gb-pts-input') as HTMLInputElement | null;
+      if (ptsInput) ptsInput.disabled = disableScoring as boolean;
       if (clearedScores) {
         (row.querySelectorAll('.score-opt, .rsg-level, .cmp-btn') as NodeListOf<HTMLElement>).forEach(function (el) {
           el.classList.remove('active', 'mixed');
         });
-        row.querySelectorAll('.rsg-criterion-row').forEach(syncModRow);
+        row.querySelectorAll('.rsg-criterion-row').forEach(syncModRow as (el: Element) => void);
       }
       refreshLedgerSummary(row.closest('.ldg-grid'));
       // DIBELS counts leave out Missing and Excused students.
