@@ -39,7 +39,7 @@ export const QuizCardUpdate = (function () {
    * try is not the one that counts (a later identical try under Latest) is changed too, until it is confirmed.
    * @param m QuizResults.model
    */
-  function quizPlan(m: any) {
+  function quizPlan(m: QzResultsModel) {
     const rows = G.QuizResults.confirmRows(m);
     const full = G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows);
     const stale = new Set<string>(),
@@ -51,8 +51,11 @@ export const QuizCardUpdate = (function () {
       (c.replaces ? staleSids : freshSids).add(c.sid);
     });
     const changed = m.students
-      .filter((s: any) => s.sug.tries.length && !s.locked && ((s.confirmed && s.changedSince) || staleSids.has(s.sid)))
-      .map((s: any) => s.sid);
+      .filter(
+        (s: QzResultsStudent) =>
+          s.sug.tries.length && !s.locked && ((s.confirmed && s.changedSince) || staleSids.has(s.sid)),
+      )
+      .map((s: QzResultsStudent) => s.sid);
     const confirm = G.GraderWork.quizConfirmPlan(
       m.cid,
       m.aid,
@@ -75,15 +78,17 @@ export const QuizCardUpdate = (function () {
   }
 
   /** The drafts an Update and Return would return now, among the students who sent it.*/
-  function _drafts(m: any) {
-    const sent = m.students.filter((s: any) => s.sug.tries.length && !s.locked).map((s: any) => s.sid);
+  function _drafts(m: QzResultsModel) {
+    const sent = m.students
+      .filter((s: QzResultsStudent) => s.sug.tries.length && !s.locked)
+      .map((s: QzResultsStudent) => s.sid);
     return _holds(m.cid) ? G.GraderWork.draftsReturned(m.cid, m.aid, sent) : [];
   }
 
   /** Who an Update and Return would return: the drafts waiting, and the returned students whose grade the update
    * makes a draft: a level or score it moves, or the marks it writes (the quiz is in the grade's copy, so a fix's
    * half point back on a level that stays is a change to return too; Corrections, H3).*/
-  function _returning(m: any, sp: any) {
+  function _returning(m: QzResultsModel, sp: any) {
     if (!_holds(m.cid)) return [];
     const out = _drafts(m).slice();
     const returned = (sid: string) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.RETURNED;
@@ -104,10 +109,10 @@ export const QuizCardUpdate = (function () {
   /**
    * One move of an update, in words: "Sam, Data Patterns: Developing to Proficient".
    **/
-  function _move(m: any, c: any) {
-    const who = m.students.find((x: any) => x.sid === c.sid).first;
+  function _move(m: QzResultsModel, c: any) {
+    const who = m.students.find(x => x.sid === c.sid)!.first;
     if (!m.points) {
-      const tag = m.tags.find((t: any) => t.id === c.key);
+      const tag = m.tags.find(t => t.id === c.key)!;
       return who + ', ' + tag.name + ': ' + _word(c.replaces.score, c.replaces.mod) + ' to ' + _word(c.level, c.mod);
     }
     if (G.isCompletionScored(m.a))
@@ -122,7 +127,7 @@ export const QuizCardUpdate = (function () {
   }
 
   /** The unit a card's words use.*/
-  const _unit = (m: any) => (m.points ? ['Score', 'Scores'] : ['Level', 'Levels']);
+  const _unit = (m: QzResultsModel) => (m.points ? ['Score', 'Scores'] : ['Level', 'Levels']);
 
   /* ── What the card draws ───────────────────────────────────── */
 
@@ -166,7 +171,7 @@ export const QuizCardUpdate = (function () {
   function shown(v: any) {
     const f = _f(v.m.aid);
     const ch = G.QuizCardFix.listed(v.m, v.split.changed);
-    return f.only && ch.length ? v.list.filter((s: any) => ch.indexOf(s.sid) >= 0) : v.list;
+    return f.only && ch.length ? v.list.filter((s: QzResultsStudent) => ch.indexOf(s.sid) >= 0) : v.list;
   }
 
   /**

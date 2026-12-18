@@ -24,10 +24,10 @@ export const GraderTranscriptModel = (function () {
   /** The transcript's lines in sections, one per part in play order. A line of a part not in the recording is left out.
      @returns i is the line's place in the flat list */
   function sections(
-    parts: { id: string; name?: string; by?: string }[],
+    parts: RecPart[],
     lines: { at: number; part: string; text: string }[],
-    label: (part: any, n: number) => string,
-    who: (part: any) => string,
+    label: (part: RecPart, n: number) => string,
+    who: (part: RecPart) => string,
   ): { id: string; label: string; who: string; by: string; lines: { i: number; at: number; text: string }[] }[] {
     var flat = flatten(parts, lines);
     return parts
@@ -131,7 +131,7 @@ export const GraderTranscriptModel = (function () {
 
   /** Which of the two transcripts shows: the students' first, else the teacher's; `pick` is the teacher's choice when both exist.
    */
-  function whichShows(students: any, mine: any, pick: string | null) {
+  function whichShows(students: RecTranscript | null, mine: RecTranscript | null, pick: string | null) {
     if (students && mine) return pick === 'mine' ? 'mine' : 'students';
     return students ? 'students' : mine ? 'mine' : 'none';
   }

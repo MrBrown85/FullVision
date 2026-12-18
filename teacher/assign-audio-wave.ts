@@ -9,7 +9,7 @@ export const AssignAudioWave = (function () {
 
   /** The wave's markup, drawn on a loose element so only AudioWave's public calls shape it.
       @param rec a Recording*/
-  function html(rec: any, o: { height: number; bars: number; played?: number; marks?: boolean }) {
+  function html(rec: Recording, o: { height: number; bars: number; played?: number; marks?: boolean }) {
     var M = W.AssignAudioModel;
     var bars = M.barsOf(rec, o.bars);
     var box = document.createElement('div');

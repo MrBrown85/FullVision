@@ -11,6 +11,9 @@
    and the striped late-work part after it line up with the days. An end
    that does not stop (no due date, or late work taken with no last day)
    is dashed at the last day shown. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
+import type { Placed } from './assign-calendar-layout.ts';
+import type { CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendarDraw = (function () {
   'use strict';
 
@@ -106,7 +109,7 @@ export const AssignCalendarDraw = (function () {
 
   /* Its late work in words, for its name and its hover title: the real
      last day, however much of it is drawn. */
-  function lateWords(piece: any) {
+  function lateWords(piece: CalendarPiece) {
     if (piece.d == null || piece.close == null || !(piece.close > _L().dueEndOf(piece))) return '';
     if (piece.close === Infinity) return ', late work, no last day';
     if (piece.late === 'term') return ', late work until the end of term, ' + short(piece.close);
@@ -114,7 +117,7 @@ export const AssignCalendarDraw = (function () {
   }
 
   /* What a bar says to a screen reader: its title and its days. */
-  function label(piece: any) {
+  function label(piece: CalendarPiece) {
     var words = (piece.draft ? 'Draft: ' : '') + (piece.title || 'Untitled') + ', ';
     if (piece.d == null) return words + 'from ' + short(piece.a) + ', no due date';
     if (piece.d < piece.a) words += 'due ' + short(piece.d) + ', before its date assigned ' + short(piece.a);
@@ -187,7 +190,7 @@ export const AssignCalendarDraw = (function () {
      nothing else moves until the drag ends); target, the days it will
      cover. */
   // html-safe: bars and days build their own; the counts are numbers
-  function weekHtml(ws: number, pieces: any[], v: any) {
+  function weekHtml(ws: number, pieces: CalendarPiece[], v: CalendarView) {
     var drag = v.drag || null;
     var lay = _L().weekRows(pieces, ws, {
       open: v.open,
@@ -200,7 +203,7 @@ export const AssignCalendarDraw = (function () {
     var bars =
       ghost +
       lay.placed
-        .map(function (at: { piece: Record<string, unknown>; lane: number; p: number; q: number }) {
+        .map(function (at: { piece: CalendarPiece; lane: number; p: number; q: number }) {
           return G.AssignCalendarBars.html(at, ws, v.grid.end, { sel: v.sel, lift: drag && drag.id });
         })
         .join('') +
@@ -240,7 +243,7 @@ export const AssignCalendarDraw = (function () {
      its row in the week of its first late day, kept within the rows shown.
      Its Until handle is on the track's end unless the bar holds that day. */
   // html-safe: built by AssignCalendarBars.trackHtml
-  function _track(ws: number, pieces: any[], v: any, lay: { placed: any[]; rows: number }) {
+  function _track(ws: number, pieces: any[], v: CalendarView, lay: { placed: Placed[]; rows: number }) {
     var L = _L();
     var p = v.sel
       ? pieces.filter(function (x) {
@@ -258,7 +261,7 @@ export const AssignCalendarDraw = (function () {
   }
   /* A piece's row in the week of its first late day (the rows kept while
      dragging, if any; never changed here). */
-  function _laneAt(pieces: any[], p: any, v: any) {
+  function _laneAt(pieces: CalendarPiece[], p: CalendarPiece, v: CalendarView) {
     var first = _L().dueEndOf(p) + 1;
     var ws = first - _L().weekday(first);
     var memo = Object.assign({}, v.drag ? v.drag.memo : {});
@@ -305,7 +308,7 @@ export const AssignCalendarDraw = (function () {
   /* Each week's markup, in order: a drag draws again only the weeks that
      change. */
   // html-safe: weeks build their own
-  function weeksHtml(pieces: any[], v: any) {
+  function weeksHtml(pieces: CalendarPiece[], v: any) {
     var out = [];
     for (var w = 0; w < 6; w++) {
       var ws = v.grid.start + w * 7;

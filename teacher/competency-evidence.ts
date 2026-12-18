@@ -146,7 +146,7 @@ export const CompetencyEvidence = (function () {
   // html-safe: titles and criterion names are escaped; ids, levels, dates and PROF_COLORS are ours.
   function scoreRowHtml(cid: string, sid: string, sc: FvScoreEntry, assessMap: Record<string, FvAssessment>): string {
     var assess = assessMap[sc.assessmentId as string];
-    var sColor = (PROF_COLORS as Record<number, string>)[sc.level || sc.score] || PROF_COLORS[0];
+    var sColor = (PROF_COLORS as Record<number, string>)[(sc.level || sc.score) as number] || PROF_COLORS[0];
     var href = assess ? '/assignments?course=' + cid + '&open=' + assess.id + '&student=' + sid : '';
     var title = assess ? esc(assess.title) : 'Unknown';
     // A rubric criterion's score names its criterion: two on one competency

@@ -42,7 +42,7 @@ export const MBulletinPinDone = (function () {
   }
 
   /** The bulletins as the bar should see them: a ticked reminder reads as done.*/
-  function mark(items: any[]) {
+  function mark<T extends { id: string }>(items: T[]) {
     const ticked = done();
     return items.map(b => (ticked[b.id] ? Object.assign({}, b, { pin_done: true }) : b));
   }

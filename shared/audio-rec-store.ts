@@ -40,10 +40,14 @@ export const AudioRecStore = (function () {
   /**
    * Runs one request in a transaction; resolves with its result, or `fallback` on any failure.
    **/
-  function run<T>(mode: IDBTransactionMode, make: (s: IDBObjectStore) => IDBRequest, fallback: T): Promise<any> {
+  function run<R>(
+    mode: IDBTransactionMode,
+    make: (s: IDBObjectStore) => IDBRequest,
+    fallback: R | null,
+  ): Promise<R | null> {
     return open().then(function (db) {
       if (!db) return fallback;
-      return new Promise(function (resolve) {
+      return new Promise<R | null>(function (resolve) {
         try {
           var tx = db.transaction(STORE, mode);
           var req = make(tx.objectStore(STORE));
@@ -80,7 +84,7 @@ export const AudioRecStore = (function () {
       .arrayBuffer()
       .then(function (bytes) {
         var row = { key: key, n: n, bytes: bytes, mime: mime, ms: ms, at: at };
-        return run(
+        return run<IDBValidKey>(
           'readwrite',
           function (s) {
             return s.put(row);
@@ -104,7 +108,7 @@ export const AudioRecStore = (function () {
   function pieces(
     key: string,
   ): Promise<{ key: string; n: number; blob: Blob; mime: string; ms: number; at: number }[]> {
-    return run(
+    return run<StoredPiece[]>(
       'readonly',
       function (s) {
         return s.getAll(keyRange(key));
@@ -113,17 +117,17 @@ export const AudioRecStore = (function () {
     ).then(function (rows) {
       return (rows || [])
         .slice()
-        .sort(function (a: any, b: any) {
+        .sort(function (a, b) {
           return a.n - b.n;
         })
-        .map(function (r: any) {
+        .map(function (r) {
           return { key: r.key, n: r.n, blob: new Blob([r.bytes], { type: r.mime }), mime: r.mime, ms: r.ms, at: r.at };
         });
     });
   }
 
   function clear(key: string): Promise<void> {
-    return run(
+    return run<undefined>(
       'readwrite',
       function (s) {
         return s.delete(keyRange(key));
@@ -134,7 +138,7 @@ export const AudioRecStore = (function () {
 
   /** Every key with pieces saved, so a page can offer what a crash left.*/
   function keys(): Promise<string[]> {
-    return run(
+    return run<[string, number][]>(
       'readonly',
       function (s) {
         return s.getAllKeys();
@@ -142,7 +146,7 @@ export const AudioRecStore = (function () {
       [],
     ).then(function (list) {
       var seen = {} as Record<string, boolean>;
-      (list || []).forEach(function (k: any) {
+      (list || []).forEach(function (k) {
         seen[String(k[0])] = true;
       });
       return Object.keys(seen);
@@ -153,3 +157,13 @@ export const AudioRecStore = (function () {
 })();
 
 window.AudioRecStore = AudioRecStore; // bridge until the classic files that read it import it
+
+/** One piece as IndexedDB keeps it. */
+interface StoredPiece {
+  key: string;
+  n: number;
+  bytes: ArrayBuffer;
+  mime: string;
+  ms: number;
+  at: number;
+}

@@ -46,7 +46,7 @@ export const DashRowSize = (function () {
     var period = DC.periodOf({ cid: cid, compSpan: 'term' });
     return (getAssignedAssessments(cid) || []).some(function (a: any) {
       var d = String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
-      if (period.span === 'term' && !(d && d >= period.term.starts_on && d <= period.term.ends_on)) return false;
+      if (period.span === 'term' && !(d && d >= period.term!.starts_on && d <= period.term!.ends_on)) return false;
       return !!(a && ((a.tagIds && a.tagIds.length) || (a.coreCompetencyIds && a.coreCompetencyIds.length)));
     });
   }

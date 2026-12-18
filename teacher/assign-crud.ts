@@ -107,8 +107,8 @@ export const AssignCrud = (function () {
      wording in it starts their next drafts, as a saved rubric's does. */
   function _persistPendingFormRubric(then: () => void) {
     var held = pageState._pendingFormRubric;
-    var dd = document.getElementById('af-rubric') as any;
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var dd = document.getElementById('af-rubric') as HTMLInputElement;
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     if (!held || !dd || dd.value !== held.id || mode !== 'proficiency') return false;
     var cid = pageState.activeCourse;
     pageState._pendingFormRubric = null;
@@ -141,9 +141,9 @@ export const AssignCrud = (function () {
           : (held as import('../types/strict/L2-21').L221HeldRubric).id;
       if (copiedFrom && editing)
         pageState._scoreMoveAfterSave = _scoreMoveMaps(cid, editing, finalId, copiedFrom, sent, result);
-      var box = document.getElementById('af-rubric') as any;
+      var box = document.getElementById('af-rubric') as HTMLInputElement;
       if (box) {
-        var opt = box.querySelector('option[value="' + sent.id + '"]') as any;
+        var opt = box.querySelector('option[value="' + sent.id + '"]') as HTMLInputElement;
         if (opt) opt.value = finalId;
         box.value = finalId;
       }
@@ -210,7 +210,7 @@ export const AssignCrud = (function () {
   /* Cancel, or leaving the form for another page (`then`, after it
      closes): a form with changes asks first. */
   function cancelAssessForm(then?: () => void) {
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     var editing = !!pageState._editingAssessId;
     var dirty = _formChanges().length > 0 || !!pageState._pendingFormRubric || _blankWritten();
     var close = function () {
@@ -237,7 +237,7 @@ export const AssignCrud = (function () {
 
   /* A small dialog: a title, a message and buttons, the last the default. */
   function _formDialog(title: string, message: string, buttons: import('../types/strict/L1-11').L111DialogButton[]) {
-    var trigger = document.activeElement as any;
+    var trigger = document.activeElement as HTMLElement;
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -272,7 +272,7 @@ export const AssignCrud = (function () {
     };
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return close();
-      var b = (e.target as any).closest('[data-i]');
+      var b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (!b) return;
       var def = buttons[Number(b.dataset.i)];
       close();
@@ -292,23 +292,23 @@ export const AssignCrud = (function () {
     var first = danger
       ? overlay.querySelector('.confirm-actions .confirm-cancel')
       : overlay.querySelector('.confirm-actions button:last-child:not([disabled])');
-    if (first) (first as any).focus();
+    if (first) (first as HTMLElement).focus();
   }
 
   function toggleSectionTags(secId: string) {
     var cbs = document.querySelectorAll('.af-tag-cb[data-section="' + secId + '"]');
     var allChecked = Array.from(cbs).every(function (cb) {
-      return (cb as any).checked;
+      return (cb as HTMLInputElement).checked;
     });
     cbs.forEach(function (cb) {
-      (cb as any).checked = !allChecked;
-      (cb.parentElement as any).classList.toggle('checked', !allChecked);
+      (cb as HTMLInputElement).checked = !allChecked;
+      (cb.parentElement as HTMLElement).classList.toggle('checked', !allChecked);
     });
     updateSectionBadge(secId);
   }
   function onTagChange(cb: HTMLInputElement, secId: string | undefined) {
     (cb.parentElement as HTMLElement).classList.toggle('checked', cb.checked);
-    var tc = document.querySelector('.af-tags-container') as any;
+    var tc = document.querySelector('.af-tags-container') as HTMLElement;
     if (tc) tc.style.border = '';
     updateSectionBadge(secId);
   }
@@ -316,7 +316,7 @@ export const AssignCrud = (function () {
     _refreshUntaggedNote();
     var cbs = document.querySelectorAll('.af-tag-cb[data-section="' + secId + '"]');
     var count = Array.from(cbs).filter(function (cb) {
-      return (cb as any).checked;
+      return (cb as HTMLInputElement).checked;
     }).length;
     var group = cbs[0] ? cbs[0].closest('.af-section-group') : null;
     if (!group) return;
@@ -325,7 +325,7 @@ export const AssignCrud = (function () {
       if (badge) {
         badge.textContent = count as any;
       } else {
-        var header = group.querySelector('.af-section-header') as any;
+        var header = group.querySelector('.af-section-header') as HTMLElement;
         var selectAll = header.querySelector('.af-select-all');
         var sec = getSections(pageState.activeCourse).find(function (s: FvSection) {
           return s.id === secId;

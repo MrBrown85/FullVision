@@ -33,8 +33,8 @@ export var QuizCardDraw = (function () {
     return [_unscaled(n - t, dp), _unscaled(n + t, dp)];
   }
 
-  function make(api: any) {
-    var S: any = null;
+  function make(api: QzReaders) {
+    var S: QzForm = null!;
     /* When the quiz closes, as the setting shown says it. */
     function _closesText() {
       var s = S.settings;
@@ -362,10 +362,10 @@ export var QuizCardDraw = (function () {
       var rows = api
         .tags()
         .map(function (t: { id: string; code?: string; name: string }) {
-          var qs = S.qs.filter(function (q: any) {
+          var qs = S.qs.filter(function (q) {
             return q.tag === t.id;
           });
-          var p = qs.reduce(function (a: number, q: any) {
+          var p = qs.reduce(function (a: number, q) {
             var n = api.pts(q);
             return a + (isFinite(n) ? n : 0);
           }, 0);
@@ -392,7 +392,7 @@ export var QuizCardDraw = (function () {
           );
         })
         .join('');
-      var none = S.qs.filter(function (q: any) {
+      var none = S.qs.filter(function (q) {
         return !api.tagOn(q.tag);
       });
       if (none.length) {
@@ -521,7 +521,7 @@ export var QuizCardDraw = (function () {
      A small drawing of its own until the student's screen (slice Q3b). */
     // html-safe: QuestionCards.viewHtml escapes every word
     function _previewHtml() {
-      var parts = S.qs.map(function (q: any, i: number) {
+      var parts = S.qs.map(function (q, i: number) {
         var d: any = {
           kind: q.kind,
           prompt: q.prompt,
@@ -532,7 +532,7 @@ export var QuizCardDraw = (function () {
           long: true,
         };
         if (q.kind === 'choice') {
-          d.choices = q.choices.map(function (c: any) {
+          d.choices = q.choices.map(function (c) {
             return c.text;
           });
           d.multiple = q.multiple;
@@ -564,7 +564,7 @@ export var QuizCardDraw = (function () {
     /* The head's last button, and its end: Remove Quiz, gone once a student has answered (the server keeps it). */
     function _removeHtml() {
       var btn = '<button type="button" class="btn btn-ghost quiz-remove" data-quiz-act="answer" data-value="nothing">';
-      var off = S.qs.some((q: any) => q.answered);
+      var off = S.qs.some(q => q.answered);
       return (
         (off ? '' : btn + (typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.trash : '') + 'Remove Quiz</button>') +
         '</span></div>'
@@ -614,7 +614,7 @@ export var QuizCardDraw = (function () {
         ? _previewHtml()
         : '<ol class="quiz-list" id="quiz-list">' +
           S.qs
-            .map(function (q: any, i: number) {
+            .map(function (q, i: number) {
               return (
                 '<li class="quiz-item" data-k="' +
                 q.k +
@@ -667,7 +667,7 @@ export var QuizCardDraw = (function () {
       settingsHtml: function () {
         return withState(_settingsHtml);
       },
-      numberEditor: function (q: any) {
+      numberEditor: function (q: QzQuestion) {
         return withState(function () {
           return _numberEditor(q);
         });

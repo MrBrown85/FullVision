@@ -20,6 +20,7 @@
    { [id]: { id, aid, description, sent, mime, bytes, status: 'waiting' | 'uploading' | 'ready', file, path, key,
    qids } }, where file is 'photo-queue:<queued id>', 'sample:<address>' or the path once ready, and sent is the
    Description the server has. Trouble shows on the sync dot only (the photo queue's and the outbox's own counts). */
+import type { QuizPayload } from './data-quizzes.ts';
 import { StudentQuizPicture } from '../s/quiz-picture.ts';
 
 export type QuizPictureRecord = {

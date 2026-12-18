@@ -339,7 +339,7 @@ export const StudentMotion = (function () {
 
   if (window.StudentPage) {
     let inner = StudentPage.paint;
-    StudentPage.paint = function (focusSel: any) {
+    StudentPage.paint = function (focusSel) {
       let m = null;
       try {
         m = before();

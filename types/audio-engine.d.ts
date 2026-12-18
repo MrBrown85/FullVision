@@ -2,7 +2,7 @@
 
 /** A kept range of one part's file, placed on the whole timeline (RecordingModel.segments). */
 interface AudioSegment {
-  part: any;
+  part: RecPart;
   from: number;
   to: number;
   offset: number;
@@ -11,7 +11,7 @@ interface AudioSegment {
 type AudioRecErrorCode = 'blocked' | 'none' | 'busy';
 
 interface AudioRecHandle {
-  readonly state: 'starting' | 'recording' | 'paused' | 'stopped';
+  readonly state: 'starting' | 'ready' | 'recording' | 'paused' | 'stopped';
   readonly mime: string;
   /** ms recorded so far, not counting pauses. */
   time(): number;

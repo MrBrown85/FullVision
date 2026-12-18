@@ -320,7 +320,7 @@ interface RsNow {
   ctx: ReportBlockCtx;
   paper: string;
   set: unknown;
-  model: { perStudent: Record<string, unknown>; [k: string]: unknown };
+  model: ROModel | { perStudent: Record<string, unknown>; [k: string]: unknown };
   day: unknown;
 }
 
@@ -377,7 +377,7 @@ interface SqPart {
 interface SqData {
   ok?: boolean;
   token?: string;
-  check?: string;
+  check?: string | null;
   student?: { first_name?: string };
   course: { name: string; block?: string };
   parts: SqPart[];

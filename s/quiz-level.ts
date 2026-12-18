@@ -7,6 +7,7 @@
    and the level through bodyFrom and levelFrom; s/question-kinds.js draws the box and Levels; s/quiz-view.js the
    returned line. Text reaches the HTML only through esc. */
 import { esc, icon16 } from '../shared/html.ts';
+import type { QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizLevel = (function () {
   'use strict';
@@ -16,7 +17,7 @@ export const StudentQuizLevel = (function () {
 
   /** A level's name, "Proficient", or '' before constants.js is in (s/app.js loads it).*/
   const name = (n: number) => {
-    const words = (window as any).scoreLevelText;
+    const words = window.scoreLevelText;
     return words ? words(n, 0) : '';
   };
 
@@ -32,12 +33,12 @@ export const StudentQuizLevel = (function () {
     if (b.long !== false && !levels) return null;
     return { long: b.long !== false, levels: levels };
   }
-  const byLevel = (q: any) => !!(q && q.kind === 'text' && q.body && q.body.levels);
+  const byLevel = (q: QzQuestion) => !!(q && q.kind === 'text' && q.body && q.body.levels);
 
   /**
    * The level a returned answer was given, 1 to 4, or 0.
    **/
-  const levelFrom = (q: any, v: unknown) =>
+  const levelFrom = (q: QzQuestion, v: unknown) =>
     byLevel(q) && typeof v === 'number' && [1, 2, 3, 4].indexOf(v) >= 0 ? v : 0;
 
   /** The question as the shared Text box reads it: one line with Long Answer off.*/

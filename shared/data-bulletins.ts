@@ -76,6 +76,26 @@ export type Bulletin = {
   can_see: number;
   reactions: BulletinReactions;
 };
+/** What the bulletin form holds: the fields a teacher fills in, and the files being added. */
+export type BulletinDraft = {
+  cid?: string;
+  kind?: string;
+  body?: string | null;
+  link_url?: string | null;
+  link_title?: string | null;
+  pinned?: boolean;
+  pinned_until?: string | null;
+  reactions_on?: boolean;
+  assessment_id?: string | null;
+  files?: { pages?: number }[];
+};
+/** The p_bulletin the server takes: only the keys that mean something. */
+export type BulletinPayload = Partial<
+  Pick<
+    Bulletin,
+    'kind' | 'body' | 'link_url' | 'link_title' | 'pinned' | 'pinned_until' | 'assessment_id' | 'reactions_on'
+  >
+>;
 export type BulletinsMeta = { can_see: number; no_card: number; paused: number; page_on: boolean; more: boolean };
 export type BulletinWaiting = {
   key: string;
@@ -185,7 +205,7 @@ export function _bltDay(value: unknown): string {
  * What a draft is missing or has wrong, as one plain sentence, or ''.
  * draft: { kind, body, link_url, link_title, pinned_until, files: [{ pages }] }.
  **/
-export function bulletinDraftProblem(draft: Record<string, any>) {
+export function bulletinDraftProblem(draft: BulletinDraft) {
   var d = draft || {};
   var body = String(d.body == null ? '' : d.body).trim();
   var link = String(d.link_url == null ? '' : d.link_url).trim();
@@ -205,7 +225,7 @@ export function bulletinDraftProblem(draft: Record<string, any>) {
     if (d.kind !== 'reminder') return 'Only a reminder can stay pinned until a date.';
     var day = _bltDay(d.pinned_until);
     if (!day) return 'Choose a date for Stays Pinned Until.';
-    if (day < _bltToday(d.cid)) return 'Stays Pinned Until cannot be before today.';
+    if (day < _bltToday(d.cid!)) return 'Stays Pinned Until cannot be before today.';
   }
   if (!body && !link && !files.length) return 'Write something, add a link or add a file.';
   return '';
@@ -215,11 +235,11 @@ export function bulletinDraftProblem(draft: Record<string, any>) {
  * The p_bulletin the server takes, from a draft. Only the keys that mean
  * something, so a missing one takes the server's default.
  **/
-export function bulletinPayload(draft: Record<string, any>) {
+export function bulletinPayload(draft: BulletinDraft) {
   var d = draft || {};
   var link = bulletinLinkOk(d.link_url);
   var name = String(d.link_title == null ? '' : d.link_title).trim();
-  var out: Record<string, any> = {
+  var out: BulletinPayload = {
     kind: d.kind === 'reminder' ? 'reminder' : 'announcement',
     body: String(d.body == null ? '' : d.body).trim(),
     reactions_on: d.reactions_on === true,
@@ -905,11 +925,11 @@ export function _bltPlace(cid: string, row: any) {
 /**
  * One bulletin's change on this device only, as the server will make it, until its write lands.
  **/
-export function _bltApplyPatch(b: Bulletin, patch: Record<string, any>) {
+export function _bltApplyPatch(b: Bulletin, patch: BulletinPayload) {
   var out = Object.assign({}, b);
-  var any: any = out;
+  var any = out as Record<string, unknown>;
   Object.keys(patch).forEach(function (k) {
-    any[k] = patch[k];
+    any[k] = (patch as Record<string, unknown>)[k];
   });
   if (patch.pinned === false) out.pinned_until = null;
   if ('link_url' in patch && !patch.link_url) out.link_title = null;
@@ -1279,7 +1299,7 @@ export function _bltChange(
  * pinned_until, assessment_id, reactions_on. A bulletin that is only waiting
  * (no server id) is refused: take it back instead.
  **/
-export function editBulletin(cid: string, id: string, patch: Record<string, any>): Promise<BulletinWriteResult> {
+export function editBulletin(cid: string, id: string, patch: BulletinPayload): Promise<BulletinWriteResult> {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   var p = Object.assign({}, patch);
   if (typeof p.body === 'string') p.body = p.body.trim();
@@ -1325,7 +1345,7 @@ export function setBulletinPinned(cid: string, id: string, pinned: boolean): Pro
   var b = getBulletins(cid).filter(function (x) {
     return x.id === id;
   })[0];
-  var patch: Record<string, any> = { pinned: !!pinned };
+  var patch: BulletinPayload = { pinned: !!pinned };
   if (pinned && b && b.kind === 'reminder') patch.pinned_until = null;
   return editBulletin(cid, id, patch);
 }
@@ -1353,7 +1373,7 @@ export function deleteBulletin(cid: string, id: string): Promise<BulletinWriteRe
 
 /** Put a bulletin back at the top of the student pages that have not seen it: every
     such student's, or only those in ids (migration 2026111809).*/
-export function showBulletinAgain(cid: string, id: string, ids: string[] | null): Promise<BulletinWriteResult> {
+export function showBulletinAgain(cid: string, id: string, ids?: string[] | null): Promise<BulletinWriteResult> {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   if (_isDemoSession()) return _bltDemoAgain(cid, id, ids);
   if (!_bltOnServer(cid) || !_isUuid(id)) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });

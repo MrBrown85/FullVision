@@ -27,11 +27,11 @@ export const _qlPending: Record<string, string | null> = {}; // 'aid|sid' → th
 export function quizLaterOn(cid: string) {
   if (!BuildFlags.on('quizCard') || !BuildFlags.on('quizBlocks')) return false;
   if (_quizOnDevice(cid)) return true;
-  return (getAssessments(cid) || []).some((a: any) => a && a.quizLater !== undefined);
+  return (getAssessments(cid) || []).some((a: FvAssessment) => a && a.quizLater !== undefined);
 }
 
 export function _qlPiece(cid: string, aid: string) {
-  return (getAssessments(cid) || []).find((a: any) => a && a.id === aid) || null;
+  return (getAssessments(cid) || []).find((a: FvAssessment) => a && a.id === aid) || null;
 }
 
 /** Every student's day on a piece, { sid: 'YYYY-MM-DD' }, with what this page has sent and not yet heard back. A
@@ -72,7 +72,7 @@ export let _qlWatching = false;
  **/
 export function _qlPut(cid: string, aid: string, sid: string, day: string | null) {
   const list = getAssessments(cid) || [];
-  const a = list.find((x: any) => x && x.id === aid);
+  const a = list.find((x: FvAssessment) => x && x.id === aid);
   if (!a) return;
   const days: Record<string, string> = Object.assign({}, a.quizLater || {});
   if (day) days[sid] = day;
@@ -115,7 +115,7 @@ export function _qlWatch() {
  */
 export function setQuizWriteLater(cid: string, aid: string, sid: string, day: string | null) {
   const list = getAssessments(cid) || [];
-  const a = list.find((x: any) => x && x.id === aid);
+  const a = list.find((x: FvAssessment) => x && x.id === aid);
   // A day is a date, today or later in the class's time zone; null takes it off.
   if (!a || (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < courseToday(cid))))
     return Promise.resolve({ ok: false });
@@ -187,7 +187,7 @@ export function quizLaterWaiting(cid: string, aid: string): string[] {
   const rows: Record<string, any> = {};
   (tries.students || []).forEach((s: any) => (rows[s.enrollment_id] = s));
   return (getStudents(cid) || [])
-    .map((st: any) => st.id)
+    .map((st: FvStudent) => st.id)
     .filter((sid: string) => days[sid] && _qlStillWriting(cid, aid, sid, rows[sid], allowed));
 }
 

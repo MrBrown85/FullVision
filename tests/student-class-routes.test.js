@@ -66,7 +66,7 @@ describe("the student page's class routes", () => {
   });
 
   it('takes in every recording route (recording-routes.ts), through RecDataLive.ROUTES', () => {
-    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, (window as any).RecDataLive?.ROUTES, {');
+    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {');
     expect(Object.keys(RECORDING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     expect(listed.has('rec-list') && listed.has('original-start')).toBe(true);
   });
@@ -92,7 +92,7 @@ describe("the student page's class routes", () => {
     for (const m of take.matchAll(/ask(?:Class)?\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
     // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
     expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
-    expect(app).toContain('(window as any).RecDataLive?.ROUTES');
+    expect(app).toContain('window.RecDataLive?.ROUTES');
     const order = studentPageScripts();
     expect(order.indexOf('s/take-sync.ts')).toBeGreaterThan(-1);
     expect(order.indexOf('s/take-sync-live.ts')).toBeGreaterThan(order.indexOf('s/take-sync.ts'));

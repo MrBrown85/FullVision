@@ -24,6 +24,9 @@
    FullVision; nothing is left stuck. */
 import { esc } from '../shared/html.ts';
 
+/** The four boxes a reflection holds words in. */
+type RflField = 'plan' | 'went' | 'question' | 'follow';
+
 (function () {
   'use strict';
 
@@ -100,7 +103,7 @@ import { esc } from '../shared/html.ts';
     if (!canReflect(v, p)) return;
     S.reflect = {
       id: p.id,
-      student: S.page.student.id,
+      student: S.page!.student.id,
       step: stepFor(p),
       sense: '',
       plan: '',
@@ -161,7 +164,7 @@ import { esc } from '../shared/html.ts';
           : { makes_sense: 'not_sure', question: r.question.trim() },
     } as unknown as FbBody;
     return go(r, 'reflect', body, function () {
-      r.step = 'sent';
+      r!.step = 'sent';
       return '#sp-reflect-title';
     });
   }
@@ -176,8 +179,8 @@ import { esc } from '../shared/html.ts';
       reply: sense === 'yes' ? { sense_now: 'yes' } : { sense_now: 'not_sure', follow_up: r.follow.trim() },
     } as FbBody;
     return go(r, 'reply', body, function () {
-      r.asking = false;
-      r.follow = '';
+      r!.asking = false;
+      r!.follow = '';
       return sense === 'yes' ? '[data-act="reflect-sense-now"][data-value="yes"]' : '#sp-reflect-title';
     });
   }
@@ -503,8 +506,8 @@ import { esc } from '../shared/html.ts';
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
     }
     // What the page holds now decides the step, once something was sent (or answered meanwhile).
-    if (r.step === 'form' && p.reflection) r.step = stepFor(p);
-    var body = r.step === 'answer' ? answerHtml(r, p) : r.step === 'sent' ? sentHtml(r, p, v) : formHtml(r, p, v);
+    if (r!.step === 'form' && p.reflection) r!.step = stepFor(p);
+    var body = r!.step === 'answer' ? answerHtml(r!, p) : r!.step === 'sent' ? sentHtml(r!, p, v) : formHtml(r!, p, v);
     return (
       '<main class="sp-main sp-reflect"><div class="sp-view sp-reflect-view"><section class="sp-feedback">' +
       body +
@@ -538,7 +541,7 @@ import { esc } from '../shared/html.ts';
       return StudentPage.paint('[data-act="reflect-sense"][data-value="' + v + '"]');
     }
     if (act === 'reflect-starter') {
-      var field = attr('data-field');
+      var field = attr('data-field') as RflField;
       var s = STARTERS[field] && STARTERS[field][Number(attr('data-n'))];
       if (!s || !FIELDS[field]) return;
       var had = r[field] || '';
@@ -566,9 +569,9 @@ import { esc } from '../shared/html.ts';
   function onInput(el: HTMLTextAreaElement | null) {
     if (!el || !S || !S.reflect || S.screen !== 'reflect') return;
     var r = S.reflect;
-    var field = null as string | null;
+    var field = null as RflField | null;
     Object.keys(FIELDS).forEach(function (k) {
-      if (FIELDS[k] === el.id) field = k;
+      if (FIELDS[k] === el.id) field = k as RflField;
     });
     if (!field) return;
     r[field] = String(el.value || '').slice(0, LIMIT);

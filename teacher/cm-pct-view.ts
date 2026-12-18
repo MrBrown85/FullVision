@@ -27,7 +27,7 @@ export const CmPctView = (function () {
   'use strict';
 
   function A(): any {
-    return (window as any).CmEditActions;
+    return window.CmEditActions;
   }
   function editing(cid: string | null) {
     return !!cid && CmPtsEdit.editing(cid);

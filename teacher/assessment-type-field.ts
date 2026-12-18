@@ -18,7 +18,7 @@ import { esc } from '../shared/html.ts';
 export const AssessmentTypeField = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var ADD = '__add__';
 

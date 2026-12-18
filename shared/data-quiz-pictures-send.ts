@@ -2,6 +2,7 @@
 /* A picture on a quiz question, sent: the save that keeps it, its start and finish through the photo queue, and its
    Description changed later (Quiz Answers Board, Stage 4, slice T6). The records and reading are
    shared/data-quiz-pictures.js's (QuizPictureStore), which says how it all fits; this file makes window.QuizPictures. */
+import type { QuizPayload } from './data-quizzes.ts';
 import { QuizPictureStore } from './data-quiz-pictures.ts';
 
 export const QuizPictures: typeof QuizPictureStore & {
@@ -272,8 +273,8 @@ export const QuizPictures: typeof QuizPictureStore & {
       const pages = q ? q.pages() : [];
       await Promise.all(
         pages
-          .filter((p: any) => p.batch === batch.key)
-          .map((p: any) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
+          .filter((p: FvQueuedPage) => p.batch === batch.key)
+          .map((p: FvQueuedPage) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
       );
       return { error: { message: 'missing_pages', status: 503 } };
     }

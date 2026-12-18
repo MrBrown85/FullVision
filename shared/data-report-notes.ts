@@ -397,7 +397,7 @@ export function clearScoreEntries(
     var entry: FvScoreEntry = {
       id: sid + ':' + aid + ':' + keys[0],
       assessmentId: aid,
-      tagId: keys[0],
+      tagId: keys[0] as string,
       score: isPointsScored(assessment) ? null : 0,
       date: assessment.date || courseToday(cid),
       type: scoreTypeFor(assessment),

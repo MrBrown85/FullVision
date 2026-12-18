@@ -9,6 +9,7 @@
    School Is On This Day (AssignCalendarDays). New Assessment on This Day
    opens the form with that day (AssignCalendarNew). toggleUndated() is the
    foot's No Due Date: every piece with no due date hidden or shown. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarAct = (function () {
   'use strict';
 
@@ -52,10 +53,10 @@ export const AssignCalendarAct = (function () {
     });
   }
 
-  function _module(cid: string, p: any, mid: string) {
+  function _module(cid: string, p: CalendarPiece, mid: string) {
     if ((p.moduleId || '') === mid) return;
     var before = G.AssignList.setField(cid, [p.id], 'module', mid);
-    var m = (G.getModules(cid) || []).filter(function (x: any) {
+    var m = (G.getModules(cid) || []).filter(function (x: AssignModule) {
       return x.id === mid;
     })[0];
     _E().push(
@@ -65,7 +66,7 @@ export const AssignCalendarAct = (function () {
       },
       // Undo only while it is still in that module.
       function () {
-        var a = (G.getAssessments(cid) || []).find(function (x: any) {
+        var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
           return x && x.id === p.id;
         });
         return !!a && (a.moduleId || '') === mid;
@@ -121,7 +122,7 @@ export const AssignCalendarAct = (function () {
   }
 
   function _title(cid: string, aid: string) {
-    var a = (G.getAssessments(cid) || []).find(function (x: any) {
+    var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     return a ? a.title : '';
@@ -134,7 +135,7 @@ export const AssignCalendarAct = (function () {
   function footHtml(cid: string) {
     var all = G.getAssessments(cid) || [];
     var I = G.AssignCalendarMenu.icons();
-    var undated = all.some(function (a: any) {
+    var undated = all.some(function (a: FvAssessment) {
       return a && !(a.dueDate || a.due_date);
     });
     var off = _K().undatedHidden(cid);
@@ -150,7 +151,7 @@ export const AssignCalendarAct = (function () {
     var ids = _K()
       .hiddenPieces(cid)
       .filter(function (id: string) {
-        return all.some(function (a: any) {
+        return all.some(function (a: FvAssessment) {
           return a && a.id === id;
         });
       });

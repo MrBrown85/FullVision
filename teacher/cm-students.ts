@@ -87,7 +87,7 @@ export const CmStudents = (function () {
     if (!form || form.style.display === 'none') return false;
     cmCancelStudent();
     var btn = document.querySelector('.cm-roster-add');
-    if (btn) (btn as any).focus();
+    if (btn) (btn as HTMLElement).focus();
     return true;
   }
 
@@ -101,12 +101,12 @@ export const CmStudents = (function () {
     if (btn) btn.textContent = 'Save';
     ['cm-add-first', 'cm-add-last', 'cm-add-pref', 'cm-add-num', 'cm-add-dob', 'cm-add-email'].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) (el as any).value = '';
+      if (el) (el as HTMLInputElement).value = '';
     });
     var proEl = document.getElementById('cm-add-pro');
-    if (proEl) (proEl as any).value = '';
+    if (proEl) (proEl as HTMLInputElement).value = '';
     document.querySelectorAll('.cm-desig-check').forEach(function (cb) {
-      (cb as any).checked = false;
+      (cb as HTMLInputElement).checked = false;
     });
   }
 
@@ -114,27 +114,27 @@ export const CmStudents = (function () {
      it open, empty, with the focus in First Name for the next student. */
   function cmSaveStudent(another: boolean) {
     if (!state.cmSelectedCourse) return;
-    var firstName = (((document.getElementById('cm-add-first') as any)?.value || '') as any).trim();
-    var lastName = (((document.getElementById('cm-add-last') as any)?.value || '') as any).trim();
+    var firstName = (((document.getElementById('cm-add-first') as HTMLInputElement)?.value || '') as string).trim();
+    var lastName = (((document.getElementById('cm-add-last') as HTMLInputElement)?.value || '') as string).trim();
     if (!firstName) {
       var el = document.getElementById('cm-add-first');
       if (el) {
         el.style.border = '2px solid var(--score-1)';
-        (el as any).placeholder = 'First name is required';
+        (el as HTMLInputElement).placeholder = 'First name is required';
         el.oninput = function () {
-          (this as any).style.border = '';
+          (this as HTMLElement).style.border = '';
         };
         el.focus();
       }
       return;
     }
-    var preferred = (((document.getElementById('cm-add-pref') as any)?.value || '') as any).trim();
-    var pronouns = (((document.getElementById('cm-add-pro') as any)?.value || '') as any).trim();
-    var studentNumber = (((document.getElementById('cm-add-num') as any)?.value || '') as any).trim();
-    var dateOfBirth = (((document.getElementById('cm-add-dob') as any)?.value || '') as any).trim();
-    var email = (((document.getElementById('cm-add-email') as any)?.value || '') as any).trim();
+    var preferred = (((document.getElementById('cm-add-pref') as HTMLInputElement)?.value || '') as string).trim();
+    var pronouns = (((document.getElementById('cm-add-pro') as HTMLInputElement)?.value || '') as string).trim();
+    var studentNumber = (((document.getElementById('cm-add-num') as HTMLInputElement)?.value || '') as string).trim();
+    var dateOfBirth = (((document.getElementById('cm-add-dob') as HTMLInputElement)?.value || '') as string).trim();
+    var email = (((document.getElementById('cm-add-email') as HTMLInputElement)?.value || '') as string).trim();
     var designations = Array.from(document.querySelectorAll('.cm-desig-check:checked')).map(function (cb) {
-      return (cb as any).value;
+      return (cb as HTMLInputElement).value;
     });
     var students = getStudents(state.cmSelectedCourse);
     var sortName = ((lastName || '') + ' ' + firstName).trim();
@@ -185,7 +185,7 @@ export const CmStudents = (function () {
     }
     if (adding) {
       var addBtn = document.querySelector('.cm-roster-add');
-      if (addBtn) (addBtn as any).focus();
+      if (addBtn) (addBtn as HTMLElement).focus();
       return;
     }
     requestAnimationFrame(function () {
@@ -258,8 +258,10 @@ export const CmStudents = (function () {
         .querySelectorAll('.cm-rs-row input[data-col="g0"], .cm-rs-row input[data-col="g1"]')
         .forEach(function (inp) {
           if (inp === document.activeElement) return;
-          var g = _cmGuardiansFor(cid, (inp as any).dataset.sid)[(inp as any).dataset.col === 'g0' ? 0 : 1];
-          (inp as any).value = (g && g.email) || '';
+          var g = _cmGuardiansFor(cid, (inp as HTMLElement).dataset.sid!)[
+            (inp as HTMLElement).dataset.col === 'g0' ? 0 : 1
+          ];
+          (inp as HTMLInputElement).value = (g && g.email) || '';
         });
       var sum = document.getElementById('cm-rs-summary');
       if (sum) sum.textContent = _cmRosterSummary(cid);
@@ -485,9 +487,10 @@ export const CmStudents = (function () {
     document.querySelectorAll('.cm-rs-row').forEach(function (row) {
       var only = _cmRosterOnlyIds();
       var hit =
-        (!only || only[(row as any).dataset.sid]) &&
-        (!state.cmRosterQuery || (((row as any).dataset.name || '') as any).indexOf(state.cmRosterQuery) >= 0);
-      (row as any).hidden = !hit;
+        (!only || only[(row as HTMLElement).dataset.sid!]) &&
+        (!state.cmRosterQuery ||
+          (((row as HTMLElement).dataset.name || '') as string).indexOf(state.cmRosterQuery) >= 0);
+      (row as HTMLElement).hidden = !hit;
       if (hit) row.classList.toggle('cm-rs-alt', n++ % 2 === 1);
     });
   }
@@ -647,7 +650,7 @@ export const CmStudents = (function () {
     saveStudents(cid, students);
     renderClassManager();
     var add = document.querySelector('.cm-rs-add[data-sid="' + sid + '"]');
-    if (add) (add as any).focus();
+    if (add) (add as HTMLElement).focus();
   }
 
   function cmRosterDesigRemove(sid: string, code: string) {
@@ -709,7 +712,7 @@ export const CmStudents = (function () {
   function _cmCloseRosterPicker() {
     var any = false;
     document.querySelectorAll('.cm-rs-picker').forEach(function (p) {
-      var btn = (p.parentElement as any).querySelector('.cm-rs-add');
+      var btn = (p.parentElement as Element).querySelector('.cm-rs-add');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       p.remove();
       any = true;

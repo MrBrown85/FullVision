@@ -77,7 +77,7 @@ export const AssignDraft = (function () {
   function assign(cid: string, aids: string[]) {
     var list = G.getAssessments(cid) || [];
     var n = 0;
-    list.forEach(function (a: any) {
+    list.forEach(function (a: FvAssessment) {
       if (a && isDraft(a) && aids.indexOf(a.id) >= 0) {
         assignInto(cid, a);
         n++;

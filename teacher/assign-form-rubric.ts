@@ -52,7 +52,7 @@ export const AssignFormRubric = (function () {
      same the handout prints (RubricPrint's rule, CompetencyWording). */
   function _renderRubricView() {
     var view = document.getElementById('af-rubric-view');
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     if (!view || !sel) return;
     var cid = pageState.activeCourse;
     var pending =
@@ -60,7 +60,7 @@ export const AssignFormRubric = (function () {
         ? pageState._pendingFormRubric
         : null;
     var rubric = pending || (sel.value ? getRubricById(cid, sel.value) : null);
-    var picking = !(document.getElementById('af-rubric-pick') as any).hidden;
+    var picking = !(document.getElementById('af-rubric-pick') as HTMLElement).hidden;
     // Pick Another Rubric opens Choose in the chosen rubric's place.
     if (rubric && (pageState._startOpen === 'choose' || pageState._startOpen === 'blank')) {
       // html-safe: _startCardHtml escapes every name, code and title; the grid is RubricBank.gridHtml
@@ -180,7 +180,7 @@ export const AssignFormRubric = (function () {
     if (pageState._startOpen === name) return closeStart();
     pageState._startOpen = name;
     if (name === 'choose') {
-      var sel = document.getElementById('af-rubric') as any;
+      var sel = document.getElementById('af-rubric') as HTMLSelectElement;
       var current = sel && sel.value ? sel.value : null;
       var g = _chooseGroups('');
       var top = g.suggested[0] || g.recent[0] || g.rest[0];
@@ -215,7 +215,7 @@ export const AssignFormRubric = (function () {
       pageState._blank.menu = null;
     }
     _renderRubricView();
-    var back = document.querySelector('.af-rubric-start[data-start="' + was + '"]') as any;
+    var back = document.querySelector('.af-rubric-start[data-start="' + was + '"]') as HTMLElement;
     if (back) back.focus();
     // Opened in the chosen rubric's place: back to Pick Another Rubric.
     else _focusRubricCard(was === 'blank' ? 'editRubricFromForm' : 'chooseRubric');
@@ -223,7 +223,7 @@ export const AssignFormRubric = (function () {
 
   function _chooseGroups(query: string): { suggested: FvRubric[]; recent: FvRubric[]; rest: FvRubric[] } {
     var ticked = Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
-      return (cb as any).value;
+      return (cb as HTMLInputElement).value;
     });
     return window.RubricBank && RubricBank.pickGroups
       ? RubricBank.pickGroups(pageState.activeCourse, query, ticked)
@@ -243,7 +243,7 @@ export const AssignFormRubric = (function () {
     if (name === 'blank') return _blankCardHtml(cid, inPlace);
     if (name !== 'choose') return '';
     var r = pageState._choose.selected ? getRubricById(cid, pageState._choose.selected) : null;
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     var current = sel && sel.value ? sel.value : '';
     var codes = r ? _rubricCodes(cid, r) : [];
     var uses = r && window.RubricBank ? RubricBank.usesOf(cid, r.id) : [];
@@ -356,7 +356,7 @@ export const AssignFormRubric = (function () {
 
   // After the view is drawn: the open start's card joins its button.
   function _afterStartRender() {
-    var card = document.querySelector('#af-rubric-view .af-start-card') as any;
+    var card = document.querySelector('#af-rubric-view .af-start-card') as HTMLElement;
     if (!card) return;
     // Under the starts, the open card is the tab's panel.
     if (card.dataset.inPlace !== 'true' && document.getElementById('af-start-tab-' + card.dataset.start)) {
@@ -399,7 +399,7 @@ export const AssignFormRubric = (function () {
   function _focusRubricCard(action: string) {
     var a = document.activeElement;
     if (a && a !== document.body && document.body.contains(a)) return;
-    var el = document.querySelector('#af-rubric-view [data-action="' + action + '"]') as any;
+    var el = document.querySelector('#af-rubric-view [data-action="' + action + '"]') as HTMLElement;
     if (el) el.focus({ preventScroll: true });
   }
 
@@ -408,7 +408,7 @@ export const AssignFormRubric = (function () {
     else pageState._choose.selected = rid;
     _renderRubricView();
     if (focusRow) {
-      var row = document.querySelector('.af-start-row[data-rid="' + CSS.escape(rid) + '"]') as any;
+      var row = document.querySelector('.af-start-row[data-rid="' + CSS.escape(rid) + '"]') as HTMLElement;
       if (row) row.focus();
     }
   }
@@ -417,7 +417,7 @@ export const AssignFormRubric = (function () {
     var rid = pageState._choose.selected;
     if (!rid) return;
     pageState._startOpen = null;
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     if (sel && sel.value === rid) {
       _renderRubricView();
       _focusRubricCard('chooseRubric');
@@ -434,7 +434,7 @@ export const AssignFormRubric = (function () {
   }
   // Typing in the search narrows the list; the selection stays when it can.
   function _startSearch(e: Event) {
-    var t = e.target as any;
+    var t = e.target as HTMLInputElement;
     if (!t || t.id !== 'af-start-search') return;
     pageState._choose.query = t.value;
     var g = _chooseGroups(pageState._choose.query);
@@ -447,7 +447,7 @@ export const AssignFormRubric = (function () {
       pageState._choose.selected = all[0] ? all[0].id : null;
     var pos = t.selectionStart;
     _renderRubricView();
-    var again = document.getElementById('af-start-search') as any;
+    var again = document.getElementById('af-start-search') as HTMLInputElement;
     if (again) {
       again.focus({ preventScroll: true });
       try {
@@ -478,7 +478,7 @@ export const AssignFormRubric = (function () {
     tabs.forEach(function (t) {
       t.tabIndex = t === next ? 0 : -1;
     });
-    (next as any).focus();
+    (next as HTMLElement).focus();
     _scrollIntoViewIfNeeded(next, { block: 'nearest', inline: 'nearest' });
   }
 

@@ -68,7 +68,7 @@ export function _bltSigningOut() {
 /** The photo queue, told how a bulletin's pages go up and are finished. Signed in only.*/
 export function _bltQueue(): any {
   if (_isDemoSession() || typeof _wireWorkQueue !== 'function') return null;
-  var q = _wireWorkQueue() as any;
+  var q = _wireWorkQueue();
   if (!q || typeof q.addBulletin !== 'function' || typeof q.placeBulletin !== 'function') return null;
   if (!_bltQueueWired) {
     _bltQueueWired = true;
@@ -96,7 +96,7 @@ export function _bltDeadFor(key: string): any {
 }
 
 export function _bltDismissDead(key: string) {
-  var q = window.v2Queue as any;
+  var q = window.v2Queue;
   if (q && typeof q.dismissDeadLetter === 'function' && _bltDeadFor(key)) q.dismissDeadLetter(key);
 }
 
@@ -152,7 +152,7 @@ export function _bltPagesOf(q: any, entry: { key: string }) {
   var key = String(entry.key).toLowerCase();
   var pages = q && typeof q.pages === 'function' ? q.pages() : [];
   return pages
-    .filter(function (p: any) {
+    .filter(function (p: FvQueuedPage) {
       return p.kind === 'bulletin' && p.ids && String(p.ids.key).toLowerCase() === key;
     })
     .sort(function (a: any, b: any) {
@@ -197,7 +197,7 @@ export function _bltSweepOrphans() {
       return Promise.all(
         q
           .pages()
-          .filter(function (p: any) {
+          .filter(function (p: FvQueuedPage) {
             if (p.kind !== 'bulletin' || (p.ids && known[String(p.ids.key).toLowerCase()])) return false;
             return now - (Number(p.queuedAt) || 0) > BULLETIN_ORPHAN_MS;
           })
@@ -395,7 +395,7 @@ export function _bltPlacePages(cid: string, key: string) {
     .then(function () {
       var pages = _bltPagesOf(q, { key: key });
       var paths: string[] = [];
-      server.files.forEach(function (f: any) {
+      server.files.forEach(function (f: BulletinFile) {
         f.paths.forEach(function (p: string) {
           paths.push(p);
         });
@@ -410,7 +410,7 @@ export function _bltPlacePages(cid: string, key: string) {
       }
       if (
         entry.placed &&
-        pages.every(function (p: any) {
+        pages.every(function (p: FvQueuedPage) {
           return !!p.path;
         })
       ) {

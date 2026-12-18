@@ -11,12 +11,12 @@
 export const MGradeLook = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
 
   // The grading screen's class, piece and cards, as renderSwiper last drew them.
   var _cid: string | null = null;
   var _aid: string | null = null;
-  var _units: any[] = [];
+  var _units: PhoneGradeUnit[] = [];
 
   function _esc(s: string) {
     return W.MComponents.esc(s);
@@ -27,7 +27,7 @@ export const MGradeLook = (function () {
 
   /* Who a card is: the student; a pair by its two first names; a bigger
      group by its label ("Group 2"). */
-  function unitName(cid: string, unit: any) {
+  function unitName(cid: string, unit: PhoneGradeUnit) {
     if (!unit.view) return displayName(unit.st);
     var students = getStudents(cid);
     var firsts = unit.view.members.map(function (m: string) {
@@ -43,7 +43,7 @@ export const MGradeLook = (function () {
      that opens the class list, and ⋯. One student's work has a bar that names
      the student already; it takes only ⋯. */
   // html-safe: fixed markup
-  function bar(cid: string, aid: string, units: any[], oneStudent: boolean) {
+  function bar(cid: string, aid: string, units: PhoneGradeUnit[], oneStudent: boolean) {
     _cid = cid;
     _aid = aid;
     _units = units;
@@ -106,7 +106,7 @@ export const MGradeLook = (function () {
      finger is down, and the list stays as it was. The tap that ends a peek is
      not a choice. */
   var PEEK_MS = 450;
-  var _peekTimer: any = null;
+  var _peekTimer: ReturnType<typeof setTimeout> | null = null;
   var _peeked = false;
 
   function _peek(row: Element) {
@@ -135,7 +135,7 @@ export const MGradeLook = (function () {
   }
 
   function _unpeek() {
-    clearTimeout(_peekTimer);
+    clearTimeout(_peekTimer!);
     var el = document.getElementById('m-peek');
     if (el) el.remove();
     if (_peeked)
@@ -148,7 +148,7 @@ export const MGradeLook = (function () {
     var row = e.target instanceof Element ? e.target.closest('.m-roster-row') : null;
     if (!row) return;
     var held = row;
-    clearTimeout(_peekTimer);
+    clearTimeout(_peekTimer!);
     _peekTimer = setTimeout(function () {
       _peek(held);
     }, PEEK_MS);
@@ -179,7 +179,7 @@ export const MGradeLook = (function () {
      on their own; Grade by Competencies or Rubric; Unsubmit. A choice
      closes the sheet. */
   // html-safe: names go through esc; ids are ours; labels are fixed words
-  function _statusHtml(cid: string, a: any, sid: string, single: boolean) {
+  function _statusHtml(cid: string, a: FvAssessment, sid: string, single: boolean) {
     var status = getAssignmentStatus(cid, sid, a.id);
     var may = canSetAssignmentStatus(cid, sid, a.id, 'NS');
     var ids = ' data-sid="' + sid + '" data-aid="' + a.id + '"';
@@ -260,7 +260,7 @@ export const MGradeLook = (function () {
     var html = '<div class="m-group-sheet-title">' + _esc(unitName(cid, unit)) + '</div>';
     if (unit.view) {
       unit.view.members.forEach(function (m: string) {
-        var st = students.find(function (x: any) {
+        var st = students.find(function (x: FvStudent) {
           return x.id === m;
         });
         if (!st || isGradedSeparately(a, m)) return;
@@ -335,9 +335,15 @@ export const MGradeLook = (function () {
      a time: the next one, or leaving the grading screen, sends it at once.
      If the app closes first, the grade is still a draft, in To Return. */
   var HOLD_MS = 7000;
-  var _held: { cid: string; aid: string; sid: string; send: (late: boolean) => void; timer: any } | null = null;
+  var _held: {
+    cid: string;
+    aid: string;
+    sid: string;
+    send: (late: boolean) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
 
-  function hold(cid: string, aid: string, unit: any, send: (late: boolean) => void) {
+  function hold(cid: string, aid: string, unit: PhoneGradeUnit, send: (late: boolean) => void) {
     flush();
     var h = { cid: cid, aid: aid, sid: unit.st.id, send: send, timer: 0 };
     h.timer = setTimeout(function () {
@@ -421,8 +427,8 @@ export const MGradeLook = (function () {
     if (action === 'm-grade-roster') return openRoster();
     if (action === 'm-grade-more') return openMore();
     if (action === 'm-grade-next-student') return W.MGrade.nextStudent();
-    if (action === 'm-grade-next-piece') return W.MGrade.gradeNextPiece(target.getAttribute('data-aid'));
-    if (action === 'm-grade-suggest') return W.MGrade.useSuggestion(target);
+    if (action === 'm-grade-next-piece') return W.MGrade.gradeNextPiece(target.getAttribute('data-aid')!);
+    if (action === 'm-grade-suggest') return W.MGrade.useSuggestion(target as HTMLElement);
     // A choice made in the ⋯ sheet or the class list is done: the sheet goes,
     // and shell.js acts on the tap as it does on the card's own.
     if (

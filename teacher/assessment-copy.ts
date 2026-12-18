@@ -568,7 +568,7 @@ export const AssessmentCopy = (function () {
       if (x.id !== assessmentId) return x;
       var next = Object.assign({}, x, patch);
       Object.keys(patch).forEach(function (k) {
-        if (patch[k] === undefined) delete next[k];
+        if ((patch as Loose<FvAssessment>)[k] === undefined) delete (next as Loose<FvAssessment>)[k];
       });
       return next;
     });

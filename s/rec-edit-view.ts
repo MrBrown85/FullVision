@@ -10,6 +10,7 @@
    now, so the waveform never redraws while playing or while an end is dragged.
    The state `E` is s/rec-edit.js's. */
 import { esc } from '../shared/html.ts';
+import type { RecEditState } from './rec-edit.ts';
 
 export const RecEditView = (function () {
   'use strict';
@@ -80,9 +81,9 @@ export const RecEditView = (function () {
   }
 
   /** The whole screen.*/
-  function html(E: any) {
+  function html(E: RecEditState) {
     var M = window.RecordingModel;
-    var name = M.label(E.part, E.n);
+    var name = M.label(E.part as RecPart, E.n);
     return (
       '<header class="sp-rec-nav sp-rec-ed-nav"><button type="button" class="sp-rec-cancel" data-act="rec-ed-cancel">Cancel</button>' +
       '<h1 class="sp-rec-nav-title sp-rec-ed-title" id="sp-rec-title" tabindex="-1">' +
@@ -127,14 +128,14 @@ export const RecEditView = (function () {
   /**
    * The fraction (0-1) a file time is along the part.
    **/
-  function frac(E: any, t: number) {
+  function frac(E: RecEditState, t: number) {
     return E.part.ms ? Math.min(1, Math.max(0, t / E.part.ms)) : 0;
   }
 
   /**
    * The playhead, and what depends on it only (cheap enough for every frame of playing).
    **/
-  function syncTime(root: Element, E: any) {
+  function syncTime(root: Element, E: RecEditState) {
     var time = part(root, 'time');
     if (time) time.textContent = fmt(E.at);
     var wave = part(root, 'wave');
@@ -147,7 +148,7 @@ export const RecEditView = (function () {
   /**
    * Everything else: the ends, the grey, the selection, the buttons.
    **/
-  function syncAll(root: Element, E: any) {
+  function syncAll(root: Element, E: RecEditState) {
     var Math2 = window.RecEditMath;
     var wave = part(root, 'wave');
     var sp = Math2.span(E.keep);
@@ -159,7 +160,7 @@ export const RecEditView = (function () {
         loop: sel,
         boundaries: E.split == null ? [] : [frac(E, E.split)],
       });
-      wave.querySelectorAll('[data-edge]').forEach(function (h: any) {
+      wave.querySelectorAll<HTMLElement>('[data-edge]').forEach(function (h) {
         var start = h.dataset.edge === 'start';
         h.style.left = frac(E, sp[start ? 0 : 1]) * 100 + '%';
         h.setAttribute('aria-valuetext', fmt(sp[start ? 0 : 1]));

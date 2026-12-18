@@ -68,7 +68,7 @@ export const QuizCardLine = (function () {
    * been read, an empty place: the first ask reads the quiz, then its tries
    * when there is one, and draws the line in place.
    **/
-  function quizLineHtml(cid: string, a: any) {
+  function quizLineHtml(cid: string, a: FvAssessment) {
     if (!_on() || !a || a.isDraft) return '';
     if (!G.QuizData.offered(cid)) {
       // Only a signed-in class whose Student Page is on has a server to ask; any other holds no place.

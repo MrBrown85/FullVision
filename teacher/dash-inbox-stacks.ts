@@ -18,6 +18,7 @@
    nothing fades in. */
 import { DashInbox } from './dash-inbox.ts';
 import { DashInboxQueue } from './dash-inbox-queue.ts';
+import type { InboxItem, InboxQueue, InboxReturn, InboxStack, InboxTop } from './dash-inbox-queue.ts';
 import { DashInboxQuiz } from './dash-inbox-quiz.ts';
 import { TeamHooks } from './team-hooks.ts';
 import { esc } from '../shared/html.ts';
@@ -44,8 +45,8 @@ export const DashInboxStacks = (function () {
     flip: Record<string, { x: number; y: number }> | null;
     opened: string | null;
   } = { cid: '', open: null, row: 0, pages: 0, focus: null, flip: null, opened: null };
-  var _files: Record<string, any> = {};
-  var _queue: any = null;
+  var _files: Record<string, FvWorkFile> = {};
+  var _queue: InboxQueue | null = null;
   var _undo: (() => void) | null = null;
 
   var TICK =
@@ -66,7 +67,7 @@ export const DashInboxStacks = (function () {
     return p.length > 1 ? p[0] + ' ' + p[p.length - 1].charAt(0).toUpperCase() + '.' : p[0] || '';
   }
 
-  function _keep(cid: string, aid: string, sid: string, file: any) {
+  function _keep(cid: string, aid: string, sid: string, file: FvWorkFile) {
     var key = cid + '|' + aid + '|' + sid + '|' + file.id;
     _files[key] = file;
     return key;
@@ -75,7 +76,7 @@ export const DashInboxStacks = (function () {
   /* ── Drawing ───────────────────────────────────────────── */
   /** What a stack's top sheet shows: the page, a paper hand-in, or a lined sheet.
    **/
-  function _sheetInner(cid: string, aid: string, top: any) {
+  function _sheetInner(cid: string, aid: string, top: InboxTop | null) {
     if (top && top.rec) return AssignAudioInbox.sheetHtml(top.rec);
     if (top && top.file)
       return (
@@ -88,7 +89,7 @@ export const DashInboxStacks = (function () {
     return '<span class="dash-inbox-stack-lines" aria-hidden="true"></span>';
   }
 
-  function _stackHtml(cid: string, s: any) {
+  function _stackHtml(cid: string, s: InboxStack) {
     if (s.quiz) return DashInboxQuiz.html(s);
     var layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
     var back = '';
@@ -129,7 +130,7 @@ export const DashInboxStacks = (function () {
     );
   }
 
-  function _pageHtml(cid: string, aid: string, it: any) {
+  function _pageHtml(cid: string, aid: string, it: InboxItem) {
     var label =
       it.name + (it.pages > 1 ? ', ' + it.pages + ' pages' : '') + (it.late ? ', late' : '') + '. Open in the grader.';
     var face = it.file
@@ -162,9 +163,9 @@ export const DashInboxStacks = (function () {
 
   /** The stack opened: its pages, then Not In.
    **/
-  function _spreadHtml(cid: string, s: any) {
+  function _spreadHtml(cid: string, s: InboxStack) {
     var o = DashInboxQueue.open(cid, s.aid);
-    var rc = !!(window as any).DashInboxRollCall;
+    var rc = !!window.DashInboxRollCall;
     var notIn = o.notIn.length
       ? '<div class="dash-inbox-notin"><h3 class="dash-inbox-notin-head">' +
         (rc
@@ -176,7 +177,7 @@ export const DashInboxStacks = (function () {
         o.notIn.length +
         '</span></h3><div class="dash-inbox-notin-chips">' +
         o.notIn
-          .map(function (n: any) {
+          .map(function (n: { sid: string; name: string }) {
             return (
               '<button type="button" class="dash-inbox-notin-chip" data-dash-inbox="' +
               (rc ? 'stack-notin-st' : 'stack-notin') +
@@ -209,7 +210,7 @@ export const DashInboxStacks = (function () {
       CLOSE +
       '</button></div><div class="dash-inbox-spread-body"><ul class="dash-inbox-pages" id="dash-inbox-pages">' +
       o.items
-        .map(function (it: any) {
+        .map(function (it: InboxItem) {
           return _pageHtml(cid, s.aid, it);
         })
         .join('') +
@@ -221,7 +222,7 @@ export const DashInboxStacks = (function () {
 
   /** A graded pile, face down, with its count and Return N.
    **/
-  function _returnHtml(r: any, solid: boolean) {
+  function _returnHtml(r: InboxReturn, solid: boolean) {
     return (
       '<div class="dash-inbox-return"><div class="dash-inbox-return-back" role="img" aria-label="' +
       esc(r.toreturn + ' graded, to return') +
@@ -246,7 +247,7 @@ export const DashInboxStacks = (function () {
   /** The view's header button: Start Grading while work waits, else Return All N
    * when more than one assessment has graded work.
    **/
-  function headerHtml(cid: string, model: any, queue: any) {
+  function headerHtml(cid: string, model: InboxQueue, queue: InboxQueue) {
     var q = queue || DashInboxQueue.build(cid, {});
     if (!q.on) return '';
     if (q.stacks.length)
@@ -260,7 +261,7 @@ export const DashInboxStacks = (function () {
     return '';
   }
 
-  function html(cid: string, model: any, queue: any): string {
+  function html(cid: string, model: InboxQueue, queue: InboxQueue): string {
     _files = {};
     var q = (_queue = queue || DashInboxQueue.build(cid, {}));
     if (_st.cid !== cid) _st = { cid: cid, open: null, row: 0, pages: 0, focus: null, flip: null, opened: null };
@@ -270,14 +271,14 @@ export const DashInboxStacks = (function () {
     // An open stack whose work is all graded is let go.
     if (
       _st.open &&
-      !q.stacks.some(function (s: any) {
+      !q.stacks.some(function (s: InboxStack) {
         return s.aid === _st.open;
       })
     )
       _st.open = null;
     var open = _st.open;
     var cards = q.stacks
-      .map(function (s: any) {
+      .map(function (s: InboxStack) {
         return s.aid === open && !s.quiz ? _spreadHtml(cid, s) : _stackHtml(cid, s);
       })
       .join('');
@@ -287,14 +288,14 @@ export const DashInboxStacks = (function () {
         (solo ? ' is-solo' : '') +
         '">' +
         q.returns
-          .map(function (r: any) {
+          .map(function (r: InboxReturn) {
             return _returnHtml(r, !solo);
           })
           .join('') +
         '</div>'
       : '';
     // The next assignments, in the columns the stacks leave empty (DashComingUp).
-    var skip = q.stacks.concat(q.returns).map(function (x: any) {
+    var skip = (q.stacks as (InboxStack | InboxReturn)[]).concat(q.returns).map(function (x: InboxStack | InboxReturn) {
       return String(x.aid);
     });
     var coming = !open && window.DashComingUp ? DashComingUp.cardsHtml(DashComingUp.cards(cid, skip)) : '';
@@ -530,12 +531,12 @@ export const DashInboxStacks = (function () {
   /** A click on one of the view's controls. el carries data-dash-inbox;
    * ctx is { cid, redraw }. True when it was this view's.
    **/
-  function click(el: Element, ctx: { cid: string; redraw: () => void; redrawTile?: () => void }): boolean {
+  function click(el: HTMLElement, ctx: { cid: string; redraw: () => void; redrawTile?: () => void }): boolean {
     var kind = el.getAttribute('data-dash-inbox') || '';
     var aid = el.getAttribute('data-aid') || '';
     var cid = ctx.cid;
     var RC = window.DashInboxRollCall;
-    var PA = (window as any).PageAssignments;
+    var PA = window.PageAssignments;
     if (kind === 'stack-open') {
       _set(cid, _st.open === aid ? null : aid, ctx.redrawTile || ctx.redraw);
       return true;
@@ -553,7 +554,7 @@ export const DashInboxStacks = (function () {
     if (kind === 'stack-notin-st') {
       var host = el.closest('.dash-inbox-spread') as HTMLElement | null;
       if (!host || !RC || !RC.menuOn) return true;
-      var ids = DashInboxQueue.open(cid, aid).notIn.map(function (n: any) {
+      var ids = DashInboxQueue.open(cid, aid).notIn.map(function (n: { sid: string }) {
         return n.sid;
       });
       RC.menuOn(host, el as HTMLElement, cid, aid, el.getAttribute('data-sid') || '', ids, ctx.redraw);
@@ -569,7 +570,7 @@ export const DashInboxStacks = (function () {
     }
     if (kind === 'stack-return' || kind === 'returnall') {
       var q = DashInboxQueue.build(cid, {});
-      var aids = kind === 'returnall' ? q.returns.map((r: any) => r.aid) : [aid];
+      var aids = kind === 'returnall' ? q.returns.map((r: InboxReturn) => r.aid) : [aid];
       if (PA && PA.askReturn && aids.length) PA.askReturn(cid, aids, el, ctx.redraw);
       return true;
     }

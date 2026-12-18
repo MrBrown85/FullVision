@@ -249,7 +249,7 @@ export const AssignGraderQueue = (function () {
     var field = document.getElementById('af-copy-field');
     if (!field) return;
     field.scrollIntoView({ block: 'center' });
-    var chip = field.querySelector('button.af-copy-chip:not([disabled])') as any;
+    var chip = field.querySelector('button.af-copy-chip:not([disabled])') as HTMLElement;
     if (chip) chip.focus({ preventScroll: true });
   }
 
@@ -418,7 +418,7 @@ export const AssignGraderQueue = (function () {
     _attachBusy[key] = true;
     render();
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got: any) {
+      .then(function (got) {
         if (got.said || (!got.pages.length && !got.writing)) return { result: 'refused', said: got.said };
         return AddWorkFiles.hand(cid, sid, aid, got);
       })
@@ -476,7 +476,7 @@ export const AssignGraderQueue = (function () {
     if (!open) return;
     var wrap = open.closest('.rsg-attach');
     open.remove();
-    var btn = (wrap && wrap.querySelector('.rsg-attach-btn')) as any;
+    var btn = (wrap && wrap.querySelector('.rsg-attach-btn')) as HTMLElement;
     if (btn) {
       btn.setAttribute('aria-expanded', 'false');
       if (refocus) btn.focus({ preventScroll: true });

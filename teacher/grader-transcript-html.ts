@@ -5,6 +5,35 @@
    by class, so this markup stays put under a playing player. */
 import { esc } from '../shared/html.ts';
 
+/** One line of the transcript as the panel draws it. */
+export interface TranscriptLineView {
+  i: number;
+  at: number;
+  text: string;
+  time: string;
+  pins: { at: number; time: string; text: string }[];
+}
+export interface TranscriptSectionView {
+  id: string;
+  label: string;
+  who: string;
+  by: string;
+  soft: string;
+  text: string;
+  lines: TranscriptLineView[];
+}
+/** What the transcript panel shows (made in teacher/grader-transcript.js viewOf). */
+export interface TranscriptView {
+  open: boolean;
+  shows: string;
+  both: boolean;
+  lang: string;
+  langs: typeof GraderTranscriptModel.LANGS;
+  sections: TranscriptSectionView[];
+  running: boolean;
+  run: ReturnType<typeof GraderTranscriptModel.progressView> | null;
+  error: string;
+}
 export const GraderTranscriptHtml = (function () {
   'use strict';
   var I = {
@@ -37,7 +66,7 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** The head: the Transcript control, what kind it is, the lock.*/
-  function head(v: any) {
+  function head(v: TranscriptView) {
     var kind = v.running ? 'none' : v.shows === 'students' ? 'ok' : v.shows === 'mine' ? 'warn' : 'none';
     var words = v.running
       ? v.shows === 'none'
@@ -72,7 +101,7 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** The two rows and the bar while a transcript is being made. @param r the progress as GraderTranscriptModel.progressView */
-  function running(r: any) {
+  function running(r: NonNullable<TranscriptView['run']>) {
     var ready = r.gettingReady === 'done';
     var first = ready
       ? '<span class="gra-tr-dot is-done">' + ico(I.check, 14, 2.6) + '</span>'
@@ -127,7 +156,7 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** The row above the words: which transcript, and making one.*/
-  function tools(v: any) {
+  function tools(v: TranscriptView) {
     var both = v.both
       ? '<div class="seg" role="group" aria-label="Which Transcript">' +
         ['students', 'mine']
@@ -166,9 +195,9 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** One line: its time, its words, the pins that fall in it.*/
-  function line(l: any) {
+  function line(l: TranscriptLineView) {
     var pins = l.pins
-      .map(function (p: any) {
+      .map(function (p) {
         return (
           '<button type="button" class="gra-tr-pin" data-tr="pin" data-at="' +
           p.at +
@@ -199,9 +228,9 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** The words in sections by part, and the side with Comment on These Words.*/
-  function words(v: any) {
+  function words(v: TranscriptView) {
     var secs = v.sections
-      .map(function (sec: any) {
+      .map(function (sec) {
         return (
           '<div class="gra-tr-sec"><span class="gra-tr-sec-head" style="background:' +
           esc(sec.soft) +
@@ -225,12 +254,12 @@ export const GraderTranscriptHtml = (function () {
   }
 
   /** The whole panel.*/
-  function panel(v: any) {
+  function panel(v: TranscriptView) {
     var body = '';
     if (v.open) {
       body =
         '<div class="gra-tr-body" id="gra-tr-body">' +
-        (v.running ? running(v.run) : v.shows === 'none' ? tools(v) : tools(v) + words(v)) +
+        (v.running ? running(v.run!) : v.shows === 'none' ? tools(v) : tools(v) + words(v)) +
         (v.error ? '<p class="gra-tr-error" role="alert">' + esc(v.error) + '</p>' : '') +
         '</div>';
     }

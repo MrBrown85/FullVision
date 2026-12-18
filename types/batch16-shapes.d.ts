@@ -62,7 +62,7 @@ interface ROApi {
   view: () => string;
   ctx: () => ReportBlockCtx;
   paper: () => string;
-  fit: () => ROFit | null;
+  fit: () => ROFit | null | undefined;
   redraw: (sid?: string) => void;
   announce: (text: string) => void;
 }

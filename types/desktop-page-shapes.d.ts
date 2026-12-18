@@ -45,7 +45,7 @@ interface AssignPageState {
   collabGroups: string[][];
   collabGroupCount: number;
   _editingRubric: import('./strict/L1-12.js').RubricEditorDraft | null;
-  _pendingFormRubric: unknown;
+  _pendingFormRubric: AssignHeldRubric | null;
   _scoreMoveAfterSave: unknown;
   _rubricDirty: boolean;
   _rubricBefore: FvRubric | null;
@@ -105,19 +105,11 @@ interface FvCategory {
   id: string;
   name?: string;
   displayOrder?: number;
-  [field: string]: any;
+  weight?: number;
 }
 
 /** A question a student asked that waits for an answer (getQuestionsWaiting). */
-interface FvQuestionRow {
-  enrollment_id: string;
-  assessment_id: string;
-  follow_up?: unknown;
-  follow_up_answer?: unknown;
-  sense_now_at?: string | null;
-  sent_at?: string | null;
-  [field: string]: any;
-}
+type FvQuestionRow = B20ReflectionRow;
 
 /** A proficiency level used as the key of PROF_COLORS, PROF_TINT and PROF_LABELS (0 is none). */
 type ProfLevel = 0 | 1 | 2 | 3 | 4;
@@ -130,7 +122,6 @@ interface FvColumnStats {
   pct: number;
   avg: number;
   mixed?: boolean;
-  [field: string]: any;
 }
 
 // ── page-student ──

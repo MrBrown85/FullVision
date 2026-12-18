@@ -20,6 +20,8 @@
    its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
+import type { RecUpload } from './rec-flow.ts';
 export const RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
@@ -27,7 +29,7 @@ export const RecFileSqueeze = (function () {
     'audio/webm audio/ogg audio/mp4 audio/x-m4a audio/mpeg audio/wav audio/x-wav audio/wave audio/aac audio/flac audio/x-flac'.split(
       ' ',
     );
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   function sqOn() {
     return !!(window.AudioSqueeze && window.AudioSqueeze.supported());
@@ -41,14 +43,14 @@ export const RecFileSqueeze = (function () {
     return K.classify({ name: file.name, type: file.type, size: 1 });
   }
 
-  function sqMark(up: any, stage: string, ctl: AbortController | null) {
+  function sqMark(up: RecUpload, stage: string, ctl: AbortController | null) {
     up.squeeze = { stage: stage, ctl: ctl };
     up.progress = 0;
     window.RecStudent.paint();
   }
 
   /** The bar and percentage, without a repaint.*/
-  function sqMeter(up: any) {
+  function sqMeter(up: RecUpload) {
     var pct = Math.trunc((up.progress || 0) * 100);
     var bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) (bar as HTMLElement).style.width = pct + '%';
@@ -60,7 +62,7 @@ export const RecFileSqueeze = (function () {
   /**
    * Squeezes `blob`; null when the original should go up instead.
    **/
-  function sqRun(up: any, blob: Blob, always: boolean): Promise<any> {
+  function sqRun(up: RecUpload, blob: Blob, always: boolean): Promise<any> {
     var ctl = new AbortController();
     sqMark(up, 'squeeze', ctl);
     return window.AudioSqueeze.squeeze(blob, {
@@ -130,7 +132,7 @@ export const RecFileSqueeze = (function () {
    * message names the refusal: 'big', 'long', 'phone', 'ipad', 'video' or 'unreadable'.
    *@param kind audio | video
    */
-  function sqRead(up: any, file: File, kind: string) {
+  function sqRead(up: RecUpload, file: File, kind: string) {
     var K = window.RecFileKind;
     var Q = window.AudioSqueeze;
     up.what = file.name + ' · ' + K.sizeText(file.size);
@@ -144,7 +146,7 @@ export const RecFileSqueeze = (function () {
   }
 
   /** A take not in Opus, squeezed before it goes up on a larger device; on a phone or tablet it goes up as it is.*/
-  function sqTake(up: any) {
+  function sqTake(up: RecUpload) {
     var t = up.take;
     var Q = window.AudioSqueeze;
     if (!t || !t.blob || !t.key || !sqOn() || Q.isOpus(t.mime) || Q.small()) return Promise.resolve();
@@ -153,16 +155,16 @@ export const RecFileSqueeze = (function () {
     // about the same size and the bigger rule would keep nearly every AAC take as it was).
     return sqRun(up, t.blob, true).then(function (res) {
       if (!res) return;
-      t.blob = res.blob;
-      t.mime = res.mime;
+      t!.blob = res.blob;
+      t!.mime = res.mime;
     });
   }
 
   /** The row of a part being made smaller, then going up (artboard 9).*/
-  function sqRowHtml(u: any) {
+  function sqRowHtml(u: RecUpload) {
     var U = window.RecUi;
     var pct = Math.trunc((u.progress || 0) * 100);
-    var small = u.squeeze.stage === 'squeeze';
+    var small = u.squeeze!.stage === 'squeeze';
     var doing = small ? 'Making It Smaller' : 'Uploading';
     return (
       '<li class="sp-rec-row sp-rec-uploading sp-rec-squeezing" data-up="' +
@@ -206,7 +208,7 @@ export const RecFileSqueeze = (function () {
   /** Send the Original: making it smaller stops, and the file goes up as it is.*/
   function sqStop(id: string) {
     var R = S && S.rec;
-    var up = R && (R.uploads || []).filter((u: any) => u.id === id)[0];
+    var up = R && (R.uploads || []).filter((u: RecUpload) => u.id === id)[0];
     if (up && up.squeeze && up.squeeze.ctl) up.squeeze.ctl.abort();
   }
 

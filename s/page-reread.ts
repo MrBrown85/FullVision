@@ -54,7 +54,7 @@ export const StudentPageReread = (function () {
     const page = S.page;
     asking = true;
     Promise.resolve(SP.askClass('page', {}, page.student && page.student.id)).then(
-      function (res: any) {
+      function (res: StudentRouteReply) {
         asking = false;
         if (state !== S || S.page !== page) return; // signed out, another class, or opened afresh meanwhile
         if (!res || res.ok !== true) {
@@ -75,7 +75,7 @@ export const StudentPageReread = (function () {
   }
 
   /** The new page in place of the old, drawn where the student is.*/
-  function apply(res: any) {
+  function apply(res: StudentRouteReply) {
     let read: any;
     try {
       read = w.StudentData.fromServer(res);
@@ -133,13 +133,13 @@ export const StudentPageReread = (function () {
       render: {},
       click: onClick,
       // A page drawn for the first time (opened, another class) starts its 20 seconds now.
-      drawn: function (root: any, state: any) {
+      drawn: function (root: HTMLElement, state: StudentPageState) {
         if (state && state.page && state.page !== readPage) {
           readPage = state.page;
           at = Date.now();
         }
       },
-      share: function (state: any) {
+      share: function (state: StudentPageState) {
         S = state;
       },
     });

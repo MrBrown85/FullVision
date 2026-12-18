@@ -38,10 +38,92 @@ import { DashInboxModel } from './dash-inbox-model.ts';
 import { DashInboxQuiz } from './dash-inbox-quiz.ts';
 import { GraderQuiz } from '../shared/grader-quiz.ts';
 
+/** One piece's counts in classWorkCounts (shared/grader.ts): only pieces with something to grade, return or wait for. */
+export interface InboxPieceCount {
+  aid: string;
+  tograde: number;
+  toreturn: number;
+  notin: number;
+}
+
+/** classWorkCounts's answer, as the Inbox reads it (the pieces are only there from the real count). */
+export type InboxClassCounts = DashWorkCounts & { notin?: number; pieces?: InboxPieceCount[] };
+
+/** The newest page of a stack's waiting work, for the picture on top (null when there is no page and no paper). */
+export interface InboxTop {
+  sid: string;
+  name: string;
+  file: FvWorkFile | null;
+  paper: boolean;
+  rec?: Recording;
+}
+
+/** One pile in the Inbox: a piece with work to grade (a quiz's pile has `quiz`). */
+export interface InboxStack {
+  aid: string;
+  title: string;
+  tograde: number;
+  notin: number;
+  late: boolean;
+  isNew: boolean;
+  at: string;
+  top: InboxTop | null;
+  quiz?: { sent: number; toAssess: number; waiting: number };
+}
+
+/** A piece with grades not yet returned. */
+export interface InboxReturn {
+  aid: string;
+  title: string;
+  toreturn: number;
+}
+
+/** A piece still taking work with someone not in (`date` is only used to sort, then deleted). */
+export interface InboxTaking {
+  aid: string;
+  title: string;
+  notin: number;
+  date?: string;
+}
+
+/** What build() gives: see the notes at the top of this file. */
+export interface InboxQueue {
+  on: boolean;
+  holds: boolean;
+  toGrade: number;
+  toReturn: number;
+  caughtUp: boolean;
+  stacks: InboxStack[];
+  returns: InboxReturn[];
+  taking: InboxTaking[];
+}
+
+/** One student (or pair or group) to grade, as open() lists them. */
+export interface InboxItem {
+  sid: string;
+  members: string[];
+  name: string;
+  file: FvWorkFile | null;
+  pages: number;
+  paper: boolean;
+  at: string;
+  late: boolean;
+  isNew: boolean;
+  rec: Recording | null;
+}
+
+/** What open() gives. */
+export interface InboxOpen {
+  aid: string;
+  title: string;
+  items: InboxItem[];
+  notIn: { sid: string; name: string }[];
+}
+
 export const DashInboxQueue = (function () {
   'use strict';
 
-  function _at(s: any) {
+  function _at(s: FvWorkSubmission | undefined | null) {
     return String((s && (s.sent_at || s.created_at)) || '');
   }
 
@@ -51,13 +133,13 @@ export const DashInboxQueue = (function () {
 
   /** The pages of a submission, in page order.
    **/
-  function _files(s: any) {
-    return (Array.isArray(s && s.files) ? s.files : [])
-      .filter(function (f: any) {
+  function _files(s: FvWorkSubmission | undefined | null): FvWorkFile[] {
+    return (Array.isArray(s && s.files) ? s!.files! : [])
+      .filter(function (f: FvWorkFile) {
         return !!f;
       })
       .slice()
-      .sort(function (x: any, y: any) {
+      .sort(function (x: FvWorkFile, y: FvWorkFile) {
         return (x.page || 0) - (y.page || 0);
       });
   }
@@ -74,7 +156,7 @@ export const DashInboxQueue = (function () {
 
   /** When the piece stops taking work.
    **/
-  function _takingOpen(cid: string, a: any) {
+  function _takingOpen(cid: string, a: FvAssessment) {
     var win = window._studentWorkWindow;
     if (typeof win !== 'function' || typeof getAssessmentStudentWork !== 'function') return true;
     return !!win(cid, a, getAssessmentStudentWork(cid, a.id)).open;
@@ -82,10 +164,10 @@ export const DashInboxQueue = (function () {
 
   function _buildQueue(
     cid: string,
-    opts: { seen?: string | null; classCounts?: (cid: string, ids: string[]) => any },
-  ): any {
+    opts: { seen?: string | null; classCounts?: (cid: string, ids: string[]) => InboxClassCounts },
+  ): InboxQueue {
     var GW = _gw();
-    var out: any = {
+    var out: InboxQueue = {
       on: false,
       holds: false,
       toGrade: 0,
@@ -104,16 +186,16 @@ export const DashInboxQueue = (function () {
     var ids = students.map(function (s: { id: string }) {
       return s.id;
     });
-    var byId: Record<string, any> = {};
-    students.forEach(function (s: { id: string }) {
+    var byId: Record<string, FvStudent> = {};
+    students.forEach(function (s: FvStudent) {
       byId[s.id] = s;
     });
     var cc = opts && opts.classCounts ? opts.classCounts(cid, ids) : GW.classWorkCounts(cid, ids);
     out.toGrade = cc.tograde;
     out.caughtUp = !(cc.tograde > 0);
 
-    var titles: Record<string, any> = {};
-    (getAssessments(cid) || []).forEach(function (a: any) {
+    var titles: Record<string, FvAssessment> = {};
+    (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (a && a.id) titles[a.id] = a;
     });
     function titleOf(aid: string) {
@@ -122,47 +204,47 @@ export const DashInboxQueue = (function () {
 
     // The newest version of each student's work on each piece, as the
     // readers choose it, read once, and only if a piece has work to grade.
-    var subsOf: Record<string, any[]> | null = null;
+    var subsOf: Record<string, FvWorkSubmission[]> | null = null;
     function subsByPiece() {
       if (subsOf) return subsOf;
-      var newest: Record<string, any> = {};
-      getCourseSubmissions(cid).submissions.forEach(function (s: any) {
-        if (!s || !byId[s.enrollment_id]) return;
+      var newest: Record<string, FvWorkSubmission> = {};
+      getCourseSubmissions(cid).submissions.forEach(function (s: FvWorkSubmission) {
+        if (!s || !byId[s.enrollment_id!]) return;
         var key = s.assessment_id + '|' + s.enrollment_id;
         if (!newest[key] || (s.version || 1) > (newest[key].version || 1)) newest[key] = s;
       });
-      var by: Record<string, any[]> = {};
+      var by: Record<string, FvWorkSubmission[]> = {};
       Object.keys(newest).forEach(function (k) {
         var s = newest[k];
-        (by[s.assessment_id] = by[s.assessment_id] || []).push(s);
+        (by[s.assessment_id!] = by[s.assessment_id!] || []).push(s);
       });
       subsOf = by;
       return by;
     }
 
-    (cc.pieces || []).forEach(function (c: any) {
+    (cc.pieces || []).forEach(function (c: InboxPieceCount) {
       const quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid), seen);
       if (quiz) out.stacks.push(quiz);
       else if (c.tograde > 0) {
-        var subs = (subsByPiece()[c.aid] || []).filter(function (s: any) {
+        var subs = (subsByPiece()[c.aid] || []).filter(function (s: FvWorkSubmission) {
           return GW.workStateOf(cid, c.aid, s.enrollment_id) === 'tograde';
         });
-        subs.sort(function (x: any, y: any) {
+        subs.sort(function (x: FvWorkSubmission, y: FvWorkSubmission) {
           return _later(_at(x), _at(y)) ? -1 : _later(_at(y), _at(x)) ? 1 : 0;
         });
-        var late = subs.some(function (s: any) {
+        var late = subs.some(function (s: FvWorkSubmission) {
           return !!s.is_late;
         });
-        var isNew = subs.some(function (s: any) {
+        var isNew = subs.some(function (s: FvWorkSubmission) {
           return s.sent_by === 'student' && !!seen && _later(String(s.sent_at || ''), seen);
         });
-        var top: any = null;
+        var top: InboxTop | null = null;
         for (var i = 0; i < subs.length && !top; i++) {
           var f = _files(subs[i])[0];
           if (f || subs[i].on_paper)
             top = {
-              sid: subs[i].enrollment_id,
-              name: displayName(byId[subs[i].enrollment_id]),
+              sid: subs[i].enrollment_id!,
+              name: displayName(byId[subs[i].enrollment_id!]),
               file: f || null,
               paper: !f,
             };
@@ -186,7 +268,7 @@ export const DashInboxQueue = (function () {
     DashInboxQuiz.order(out.stacks); // newest work first, and a quiz never ahead of late work
 
     // Pieces still taking work with someone not in: the one dated last first.
-    (cc.pieces || []).forEach(function (c: any) {
+    (cc.pieces || []).forEach(function (c: InboxPieceCount) {
       if (!(c.notin > 0)) return;
       var a = titles[c.aid];
       if (!a || !GW.workOn(cid, a) || !_takingOpen(cid, a)) return;
@@ -197,10 +279,10 @@ export const DashInboxQueue = (function () {
         date: String(a.dateAssigned || a.date || ''),
       });
     });
-    out.taking.sort(function (x: any, y: any) {
-      return x.date < y.date ? 1 : x.date > y.date ? -1 : 0;
+    out.taking.sort(function (x: InboxTaking, y: InboxTaking) {
+      return x.date! < y.date! ? 1 : x.date! > y.date! ? -1 : 0;
     });
-    out.taking.forEach(function (t: any) {
+    out.taking.forEach(function (t: InboxTaking) {
       delete t.date;
     });
     return out;
@@ -208,11 +290,11 @@ export const DashInboxQueue = (function () {
 
   /** One piece, opened: its work to grade and who is not in.
    **/
-  function open(cid: string, aid: string): any {
+  function open(cid: string, aid: string): InboxOpen {
     var GW = _gw();
-    var out: any = { aid: aid, title: '', items: [], notIn: [] };
+    var out: InboxOpen = { aid: aid, title: '', items: [], notIn: [] };
     if (!cid || !aid || !GW) return out;
-    var piece = (getAssessments(cid) || []).filter(function (a: any) {
+    var piece = (getAssessments(cid) || []).filter(function (a: FvAssessment) {
       return a && a.id === aid;
     })[0];
     if (!piece) return out;
@@ -221,7 +303,7 @@ export const DashInboxQueue = (function () {
     var ids = students.map(function (s: { id: string }) {
       return s.id;
     });
-    var byId: Record<string, any> = {};
+    var byId: Record<string, FvStudent> = {};
     students.forEach(function (s: { id: string }) {
       byId[s.id] = s;
     });
@@ -246,10 +328,10 @@ export const DashInboxQueue = (function () {
       members.forEach(function (m: string) {
         done[m] = true;
       });
-      var subs = (getGroupSubmissions(cid, members[0], aid) || []).filter(function (s: any) {
-        return members.indexOf(s.enrollment_id) >= 0;
+      var subs = (getGroupSubmissions(cid, members[0], aid) || []).filter(function (s: FvWorkSubmission) {
+        return members.indexOf(s.enrollment_id!) >= 0;
       });
-      subs.sort(function (x: any, y: any) {
+      subs.sort(function (x: FvWorkSubmission, y: FvWorkSubmission) {
         return (Date.parse(_at(x)) || 0) - (Date.parse(_at(y)) || 0);
       });
       var own = subs[0];
@@ -277,10 +359,10 @@ export const DashInboxQueue = (function () {
         pages: files.length,
         paper: !files.length && !!(own && own.on_paper),
         at: _at(own),
-        late: subs.some(function (s: any) {
+        late: subs.some(function (s: FvWorkSubmission) {
           return !!s.is_late;
         }),
-        isNew: subs.some(function (s: any) {
+        isNew: subs.some(function (s: FvWorkSubmission) {
           return s.sent_by === 'student';
         }),
         rec: window.AssignAudioInbox ? AssignAudioInbox.itemRec(cid, aid, members) : null,
@@ -308,10 +390,10 @@ export const DashInboxQueue = (function () {
   function order(cid: string): { aid: string; studentIds: string[] }[] {
     // A quiz stack opens the quiz's results, not the grader: it is not in the grader's queue.
     return _buildQueue(cid, {})
-      .stacks.filter(function (s: any) {
+      .stacks.filter(function (s: InboxStack) {
         return !s.quiz;
       })
-      .map(function (s: any) {
+      .map(function (s: InboxStack) {
         return { aid: s.aid, studentIds: DashInboxModel.gradeOrder(cid, s.aid) };
       });
   }

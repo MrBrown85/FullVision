@@ -14,9 +14,9 @@ import { esc } from '../shared/html.ts';
 export const ReportWcComment = (function () {
   'use strict';
 
-  var H = null as any;
-  var ui = null as any;
-  function configure(host: object, state: object) {
+  var H: import('../types/strict/L3-26').WcHost = null!;
+  var ui = null;
+  function configure(host: import('../types/strict/L3-26').WcHost, state: object) {
     H = host;
     ui = state;
   }
@@ -120,7 +120,7 @@ export const ReportWcComment = (function () {
     return window.CommentBank;
   };
   var CR = function () {
-    return (window as any).CommentRealiser;
+    return window.CommentRealiser;
   };
   function _cap(t: string | undefined) {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';

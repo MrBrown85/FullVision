@@ -1,0 +1,373 @@
+// The Quiz card on the assessment form: the model teacher/quiz-builder.ts keeps and the files beside it
+// (teacher/quiz-creator*.ts, teacher/quiz-card-*.ts) read and change, and the results screen's model.
+
+/** One choice (or Ordering item, or Matching extra match) of a question. */
+interface QzChoice {
+  id: string;
+  text: string;
+}
+
+/** The spelling and answer rules a Short Answer, Fill in the Blanks, Matching or Ordering key carries. */
+interface QzRules {
+  ignore_caps?: boolean;
+  ignore_spaces?: boolean;
+  ignore_accents?: boolean;
+  others?: string;
+  score?: string;
+  unit_required?: boolean;
+  missing_unit?: string;
+  [rule: string]: unknown;
+}
+
+/** One pair of a Matching question: the item, its match, and what the pair had when saved. */
+interface QzPair {
+  id: string;
+  l: string;
+  m: string;
+  r: string;
+  was?: string;
+}
+
+/** One question as the open form holds it (teacher/quiz-builder.ts _newQ and _fromReply). The kinds' own fields (from
+ *  answers down) are set by each kind's fresh() and fromSaved(), so they are typed as present: read them only for the kind
+ *  that owns them. */
+interface QzQuestion {
+  k: string;
+  id: string | null;
+  kind: string;
+  prompt: string;
+  choices: QzChoice[];
+  multiple: boolean;
+  points: string;
+  tag: string | null;
+  answer: string | boolean | string[] | null;
+  within: string;
+  why: string;
+  answered: boolean;
+  left: boolean;
+  answers?: string[] | null;
+  rules?: QzRules | null;
+  sentence: string;
+  alts: string[];
+  ids: string[];
+  bank?: boolean;
+  saved?: number | string;
+  pairs: QzPair[];
+  decoys: QzChoice[];
+  reuse?: boolean;
+  score?: string;
+  steps?: boolean;
+  unit?: string;
+  fractions?: boolean;
+  unitReq?: boolean;
+  missing?: string;
+  unitWas?: string;
+  fracWas?: boolean;
+  long?: boolean;
+  byLevel?: boolean;
+  levels?: string[] | null;
+  levelsOwn?: boolean;
+  levelsTag?: string | null;
+  levelsReady?: boolean;
+  picture: string | null;
+  alt?: string | null;
+  picBusy?: boolean;
+  picOpen?: boolean;
+  picErr?: string;
+  ps: string | null;
+  ptsWas?: string;
+  key?: QzKey;
+}
+
+/** One passage of the quiz as the form holds it. */
+interface QzPassage {
+  k: string;
+  id: string | null;
+  title: string;
+  text: string;
+  left: boolean;
+}
+
+/** What the Undo bar keeps. */
+interface QzUndo {
+  text: string;
+  qs: QzQuestion[];
+  k: string;
+  unchange?: string;
+  ps?: QzPassage[];
+}
+
+/** The creator's own state on the form (teacher/quiz-creator.ts ui). */
+interface QzUi {
+  menu: string;
+  undo: QzUndo | null;
+  was: { k: string; q: QzQuestion } | null;
+  changed: Record<string, string>;
+  ev: string;
+  set: string;
+  reading: boolean;
+  unread: boolean;
+  pvLv?: boolean;
+  psHide?: Record<string, boolean>;
+  spelling?: string;
+  test?: { k: string; text: string };
+}
+
+/** The quiz's settings (shared/data-quizzes.ts quizDefaults, and what a saved quiz adds). */
+interface QzSettings {
+  shuffle_questions: boolean;
+  shuffle_choices: boolean;
+  tries: number;
+  counts: string;
+  shows: string;
+  add_total: boolean;
+  after_due: string;
+  accept_until: string | null;
+  corrections: string | null;
+  [setting: string]: unknown;
+}
+
+/** The open form's quiz (teacher/quiz-builder.ts _fresh). */
+interface QzForm {
+  cid: string;
+  aid: string | null;
+  isNew: boolean;
+  picked: boolean;
+  existed: boolean;
+  loading: boolean;
+  base: string;
+  settings: QzSettings;
+  qs: QzQuestion[];
+  passages: QzPassage[];
+  psOpen?: string | null;
+  open: string | null;
+  tried: boolean;
+  msg: string;
+  preview: boolean;
+  seq: number;
+  dropOk: boolean;
+  sig: string;
+  note: string;
+  ready: QzReady | null;
+  modeTouched: boolean;
+  maxBefore: string | null;
+  updatedAt: string | null;
+  stale: boolean;
+  fresh: QuizReply | null;
+  ui?: QzUi;
+  firstPass?: boolean;
+  startMode?: string;
+  startDue?: string;
+  startCollab?: string;
+  startTags?: string[];
+  pageCard?: boolean;
+}
+
+/** A right answer as save_quiz takes it: a choice's ids, a True or False, a number, a Short Answer's accepted
+ *  answers, or a blank's or an item's by id. */
+type QzAnswer = string | number | boolean | string[] | Record<string, string | string[]> | null;
+
+/** A question's key as save_quiz takes it. */
+interface QzKey {
+  answer: QzAnswer;
+  tolerance: number | null;
+  why: string | null;
+  rules?: QzRules | null;
+}
+
+/** The kind's own part of a question as save_quiz takes it. */
+interface QzBody {
+  parts?: (string | { id: string })[];
+  bank?: string[];
+  items?: { id: string; text: string }[];
+  reuse?: boolean;
+  long?: boolean;
+  levels?: string[];
+  unit?: string;
+  fractions?: boolean;
+  picture?: string;
+}
+
+/** One question of p_quiz, or of list_quiz's shape for calc.js (teacher/quiz-builder.ts _questionOut). */
+interface QzOut {
+  id?: string | null;
+  kind: string;
+  prompt: string;
+  multiple?: boolean;
+  points: number;
+  tag_id: string | null;
+  key: QzKey;
+  choices?: QzChoice[];
+  body?: QzBody;
+  passage_id?: string | null;
+}
+
+/** p_quiz: what save_quiz takes. */
+interface QzPayload {
+  updated_at: string | null;
+  shuffle_questions: boolean;
+  shuffle_choices: boolean;
+  tries: number;
+  counts: string;
+  shows: string;
+  add_total: boolean;
+  after_due: string;
+  accept_until: string | null;
+  corrections: string | null;
+  questions: QzOut[];
+  passages?: { id: string | null; title: string; text: string }[];
+}
+
+/** The save as read when the form's check passed. */
+interface QzReady {
+  payload: QzPayload;
+  tags: string[];
+}
+
+/** One competency of the piece, as the form ticks it. */
+interface QzTag {
+  id: string;
+  code: string;
+  name: string;
+}
+
+/** What is wrong with a question, beside its field. */
+interface QzProblem {
+  field: string;
+  text: string;
+}
+
+/** The builder's readers, handed to the drawing and each kind's file (teacher/quiz-builder.ts, QuizCreatorDraw.make). */
+interface QzReaders {
+  state: () => QzForm;
+  draw: (focusSel?: string) => void;
+  newQ: (kind?: string) => QzQuestion;
+  shapeFor: (q: QzQuestion) => void;
+  redrawBelow: (k: string, part?: string) => void;
+  accepted: (q: QzQuestion) => string[];
+  kinds: () => { kind: string; label: string }[];
+  tags: () => QzTag[];
+  tagOn: (tag: string | null) => boolean;
+  mode: () => string;
+  collab: () => string;
+  scoringOk: () => boolean;
+  problems: (q: QzQuestion) => QzProblem[];
+  quizProblem: () => string;
+  total: () => number;
+  pts: (q: QzQuestion) => number;
+  limits: () => QuizDataApi['LIMITS'];
+  act: { type: string; copy: string; up: string; down: string; del: string };
+  minForSuggestion: number;
+  due: () => string;
+  untilOk: () => boolean;
+  afterDueRow: () => string;
+  blocked: () => string;
+  canAdd: () => boolean;
+}
+
+/** The board's 16 px icons by name (teacher/quiz-creator-draw.ts). */
+type QzIcons = Record<string, string>;
+
+/** The drawing's shared pieces (teacher/quiz-creator-draw.ts), handed to the kinds' files. */
+interface QzPieces {
+  err: (q: QzQuestion, field: string) => string;
+  bad: (q: QzQuestion, field: string) => string;
+  tag: (id: string | null) => QzTag | null;
+  menu: (id: string, label: string, items: string, where?: string) => string;
+  radio: (qc: string, k: string, v: string, icon: string, label: string, on: boolean) => string;
+  qMenu: (where: string, q: QzQuestion, i: number) => string;
+  mi: (qc: string, k: string, icon: string, label: string, off: boolean, cls?: string) => string;
+}
+
+/** The open results screen (teacher/quiz-results.ts open). */
+interface QzResultsScreen {
+  cid: string;
+  aid: string;
+  view: string;
+  sel: { sid: string; tagId: string | null } | null;
+  changes: Record<string, QuizWant>;
+  tryOf: Record<string, number>;
+  done: QuizDone | null;
+  overlay: HTMLElement;
+  opener: HTMLElement | null;
+  onClose: (() => void) | null;
+  loading: boolean;
+}
+
+/** What the creator hands its keys file (teacher/quiz-creator.ts _wire). */
+interface QzCreatorActions {
+  on: () => boolean;
+  state: () => QzForm;
+  ui: () => QzUi;
+  q: (k: string) => QzQuestion | null;
+  draw: (sel?: string) => void;
+  api: () => QzReaders;
+  open: (k: string) => void;
+  add: (kind: string) => void;
+  copy: (k: string) => void;
+  move: (k: string, d: number) => void;
+  remove: (k: string) => void;
+  undo: () => void;
+  commit: () => string | null;
+  rowSel: (k: string) => string;
+}
+
+/** What calc.js quizSuggestions answers for one student's tries. */
+type QzSuggestions = ReturnType<typeof import('../shared/calc.ts').quizSuggestions>;
+
+/** One competency (or the points) cell of a student's row on the results screen, with what the screen adds. */
+type QzCell = QzSuggestions['competencies'][number] & {
+  held: { level: number; mod: number; outOf?: number | null } | null;
+  suggested: { level: number; mod: number } | null;
+  shown: { level: number; mod: number } | null;
+  changed: boolean;
+  newer: boolean;
+};
+
+/** One student on the results screen (teacher/quiz-results.ts model). */
+interface QzResultsStudent {
+  sid: string;
+  name: string;
+  first: string;
+  status: string | null;
+  locked: boolean;
+  row: { sent: number; tries: QuizTryRow[]; in_progress: boolean; reopened: boolean };
+  sug: QzSuggestions;
+  cells: QzCell[];
+  heldPoints: { value: number | null; outOf: number | null | undefined } | null;
+  confirmed: QuizTryRow | null;
+  changedSince: boolean;
+}
+
+/** One sent try as list_quiz_tries gives it. */
+interface QuizTryRow {
+  attempt_id: string;
+  try: number;
+  sent_at?: string;
+  marked?: { earned: number; possible: number; questions?: Record<string, { earned: number; result: string }> } | null;
+  answers?: { question_id: string; answer?: unknown; given_points?: number | null; note?: string }[];
+  reviews?: { question_id: string }[];
+}
+
+/** What the results screen draws (teacher/quiz-results.ts model). */
+interface QzResultsModel {
+  cid: string;
+  aid: string;
+  a: FvAssessment;
+  points: boolean;
+  quiz: NonNullable<QuizReply['quiz']>;
+  questions: QuizQuestion[];
+  tags: QzTag[];
+  students: QzResultsStudent[];
+  sent: number;
+  toAssess: number;
+}
+
+/** One student's entry of list_quiz_tries. */
+interface QzTriesStudent {
+  enrollment_id: string;
+  sent: number;
+  in_progress: boolean;
+  reopened: boolean;
+  tries: QuizTryRow[];
+}

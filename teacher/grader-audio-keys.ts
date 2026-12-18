@@ -3,11 +3,12 @@
    capture phase so Space plays the recording before the Hand's Space (teacher/grader-pan.js) can claim it. What
    each key does is GraderAudioKeymap's (it never takes a key the grader already uses); a key it does not know goes on
    to the grader as it always did. Nothing happens while the focus is in a field. */
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudioKeys = (function () {
   'use strict';
   var on = false;
 
-  function inField(t: any) {
+  function inField(t: HTMLElement) {
     return !!t && !!t.closest && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
   }
 
@@ -15,13 +16,13 @@ export const GraderAudioKeys = (function () {
     var G = window.GraderAudio;
     var s = G && G.state();
     if (!s || !s.root.isConnected || e.defaultPrevented) return;
-    var t = e.target as any;
-    if (e.key === 'Escape' && s.root.closest('.grader-work').querySelector('.gra-keys')) {
+    var t = e.target as HTMLElement;
+    if (e.key === 'Escape' && s.root.closest('.grader-work')!.querySelector('.gra-keys')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return window.GraderAudioEvents.act('keys');
     }
-    var picker = s.root.querySelector('[data-gra-picker]');
+    var picker = s.root.querySelector<HTMLElement>('[data-gra-picker]');
     var action = window.GraderAudioKeymap.actionFor({
       key: e.key,
       code: e.code,
@@ -53,7 +54,7 @@ export const GraderAudioKeys = (function () {
     if (to) to.focus();
   }
 
-  function run(s: any, action: string) {
+  function run(s: AudioSession, action: string) {
     var E = window.GraderAudioEvents;
     var rates = window.GraderAudioModel;
     if (action.indexOf('part:') === 0) return E.goPartNumber(s, Number(action.slice(5)));

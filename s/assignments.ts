@@ -39,7 +39,7 @@
 
   /* The reply with no grade in it, for when calc.js or constants.js did not
      arrive: what came back still shows as back, with no result. */
-  function withoutGrades(reply: AssignmentsReply): AssignmentsReply {
+  function withoutGrades(reply: SvReplyPage): SvReplyPage {
     return Object.assign({}, reply, {
       assessments: (reply.assessments || []).map(function (a) {
         return Object.assign({}, a, { grade: null, previous: null });

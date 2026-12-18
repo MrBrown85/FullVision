@@ -190,14 +190,15 @@ export const AssignGraderDialog = (function () {
     });
     // Add Work's Choose Files (S6-F2).
     overlay.addEventListener('change', function (e) {
-      if ((e.target as any).classList.contains('grader-work-files')) _graderAddWorkFiles(e.target as HTMLInputElement);
+      if ((e.target as HTMLElement).classList.contains('grader-work-files'))
+        _graderAddWorkFiles(e.target as HTMLInputElement);
     });
     // A click anywhere but the open ⋯ menu closes it.
     overlay.addEventListener('mousedown', function (e) {
       if (
         !pageState._grader ||
         !pageState._grader.menuSid ||
-        (e.target as any).closest('.grader-member-menu, .grader-member-more, .grader-change-one-btn')
+        (e.target as HTMLElement).closest('.grader-member-menu, .grader-member-more, .grader-change-one-btn')
       )
         return;
       pageState._grader.menuSid = null;
@@ -206,20 +207,20 @@ export const AssignGraderDialog = (function () {
     // The Note for the Report: the preview follows each key, the note saves
     // on Enter or leaving the box (and so before Done, a step or closing).
     overlay.addEventListener('input', function (e) {
-      if ((e.target as any).classList.contains('grader-report-note-input'))
+      if ((e.target as HTMLElement).classList.contains('grader-report-note-input'))
         _reportNotePreview(e.target as AssignDataInput);
       // An answer being written is kept while the dialog redraws (S10-F3).
-      if ((e.target as any).classList.contains('grader-reflect-input') && pageState._grader)
-        pageState._grader.reflectDrafts[(e.target as any).dataset.id] = (e.target as any).value;
+      if ((e.target as HTMLElement).classList.contains('grader-reflect-input') && pageState._grader)
+        pageState._grader.reflectDrafts[(e.target as any).dataset.id] = (e.target as HTMLInputElement).value;
     });
     overlay.addEventListener('change', function (e) {
-      if ((e.target as any).classList.contains('grader-report-note-input'))
+      if ((e.target as HTMLElement).classList.contains('grader-report-note-input'))
         _saveReportNote(e.target as AssignDataInput);
     });
     overlay.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || !(e.target as any).classList.contains('grader-report-note-input')) return;
+      if (e.key !== 'Enter' || !(e.target as HTMLElement).classList.contains('grader-report-note-input')) return;
       e.preventDefault();
-      (e.target as any).blur();
+      (e.target as HTMLElement).blur();
     });
     _addDocListener('click', _handleClick);
     _addDocListener('input', _handleInput);
@@ -242,7 +243,7 @@ export const AssignGraderDialog = (function () {
     render();
     // Kept straight after the draw, so the first key is the dialog's; it no
     // longer scrolls, which laid the new dialog out at once (61 ms).
-    (overlay.querySelector('.grader-dialog') as any).focus({ preventScroll: true });
+    (overlay.querySelector('.grader-dialog') as HTMLElement).focus({ preventScroll: true });
     // Points work: the box is ready to type in.
     _focusGraderPoints(aid);
   }

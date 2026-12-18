@@ -8,7 +8,6 @@
 interface PhoneCollabGroup {
   kind: string;
   index: number;
-  [field: string]: any;
 }
 
 /** The group a card stands for: its members' ids, and the link that makes them one card. */
@@ -48,7 +47,10 @@ type PhoneFilterKind = keyof PhoneFilterState;
 interface PhoneListContext {
   cid: string;
   recentCutoff?: Date | null;
-  [field: string]: any;
+  students: FvStudent[];
+  allScores: Record<string, FvScoreEntry[]>;
+  dateCutoffs: Record<string, Date>;
+  term: PhoneReportingTerm | null;
 }
 
 /** One chip of the filter sheet's Category or Module group. */
@@ -61,6 +63,8 @@ interface PhoneFilterOption {
 interface PhoneReportingTerm {
   ordinal: number;
   label: string;
+  starts_on: string;
+  ends_on: string;
 }
 
 /** A level and ± as a criterion or competency row shows them. */
@@ -74,7 +78,7 @@ interface PhoneLevelState {
 interface PhoneCriterion {
   id: string;
   name?: string;
-  [field: string]: any;
+  levels?: Record<string, string>;
 }
 
 /** A criterion found in an assessment's own rubric (_findCriterion). */
@@ -111,11 +115,7 @@ interface PhoneReaderItem {
 }
 
 /** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */
-interface PhoneReturnArea {
-  kind: string;
-  revise?: any;
-  [field: string]: any;
-}
+type PhoneReturnArea = AssignReturnArea;
 
 /** The bar's two halves, and the For Revision button ahead of them. */
 interface PhoneBarParts {
@@ -127,7 +127,6 @@ interface PhoneBarParts {
 /** What Grader.returnForRevision and Grader.cancelRevision answer. */
 interface PhoneRevisionReply {
   result?: string;
-  [field: string]: any;
 }
 
 /** How a grading screen is opened (renderSwiper's `opts`). */

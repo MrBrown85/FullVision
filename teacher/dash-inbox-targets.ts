@@ -22,6 +22,7 @@
    the buttons here (data-dash-inbox="targets-open", "targets-close",
    "target", "target-other"). */
 import { esc } from '../shared/html.ts';
+import type { InboxChoice } from './dash-inbox-drop.ts';
 
 export const DashInboxTargets = (function () {
   'use strict';
@@ -61,7 +62,7 @@ export const DashInboxTargets = (function () {
 
   /** The pieces Add Work for the Class offers, as the tile's own box lists them.
    **/
-  function pieces(cid: string): any[] {
+  function pieces(cid: string): InboxChoice[] {
     var D = _drop();
     return D ? D.choices(cid, MAX_PIECES) : [];
   }

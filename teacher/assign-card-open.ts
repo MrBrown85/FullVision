@@ -122,13 +122,13 @@ export const AssignCardOpen = (function () {
 
   /* The cards' header counts and the bar's To Grade as they are now: what opening or closing a card brings up to date,
      and what grading inside a quiz's card moves (a Confirm, an Update, a Return or an Undo; teacher/quiz-card-grade.js). */
-  function refreshCounts(byId: Record<string, any>, students: any[]) {
+  function refreshCounts(byId: Record<string, any>, students: FvStudent[]) {
     const cid = pageState && pageState.activeCourse;
     if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
     const pieces: Record<string, any> = byId || {};
-    if (!byId) getAssessments(cid).forEach((a: any) => (pieces[a.id] = a));
+    if (!byId) getAssessments(cid).forEach((a: FvAssessment) => (pieces[a.id] = a));
     const list = students || sortStudents(getStudents(cid), 'lastName');
-    const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((st: any) => st.id);
+    const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((st: FvStudent) => st.id);
     _refreshCardCounts(cid, pieces, list, ids);
   }
 

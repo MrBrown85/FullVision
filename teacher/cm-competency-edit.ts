@@ -69,7 +69,7 @@ export const CmCompetencyEdit = (function () {
     if (!card) return;
     var label = card.querySelector('.cm-std-label');
     if (!label) return;
-    var title = val.trim() || (label as any).dataset.fallback || '';
+    var title = val.trim() || (label as HTMLElement).dataset.fallback || '';
     label.textContent = title;
     var menuBtn = card.querySelector('.cm-std-icon-btn');
     if (menuBtn) menuBtn.setAttribute('aria-label', 'More actions for ' + title);
@@ -108,7 +108,7 @@ export const CmCompetencyEdit = (function () {
     if (!focusSel) return;
     requestAnimationFrame(function () {
       var el = document.querySelector('#cm-std-' + entry.sec.id + ' ' + focusSel);
-      if (el) (el as any).focus();
+      if (el) (el as HTMLElement).focus();
     });
   }
 
@@ -200,7 +200,7 @@ export const CmCompetencyEdit = (function () {
     renderClassManager();
     requestAnimationFrame(function () {
       var el = document.querySelector('#cm-std-' + (entry as any).sec.id + ' .cm-levels-input');
-      if (el) (el as any).focus();
+      if (el) (el as HTMLElement).focus();
     });
   }
   function cmLevelsCancel(secId: string) {
@@ -245,8 +245,11 @@ export const CmCompetencyEdit = (function () {
     requestAnimationFrame(function () {
       var el = document.querySelector('#cm-std-' + (entry as any).sec.id + ' .cm-std-wording-input');
       if (el) {
-        (el as any).focus();
-        (el as any).setSelectionRange((el as any).value.length, (el as any).value.length);
+        (el as HTMLElement).focus();
+        (el as HTMLInputElement).setSelectionRange(
+          (el as HTMLInputElement).value.length,
+          (el as HTMLInputElement).value.length,
+        );
       }
     });
   }
@@ -284,8 +287,8 @@ export const CmCompetencyEdit = (function () {
   function _cmCloseStdMenus() {
     var any = false;
     document.querySelectorAll('.cm-std-menu:not([hidden])').forEach(function (m) {
-      (m as any).hidden = true;
-      var btn = (m.parentElement as any).querySelector('[aria-haspopup="menu"]');
+      (m as HTMLElement).hidden = true;
+      var btn = (m.parentElement as Element).querySelector('[aria-haspopup="menu"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       any = true;
     });
@@ -351,9 +354,9 @@ export const CmCompetencyEdit = (function () {
     var card = document.getElementById('cm-std-' + secId);
     var chip = card && card.querySelector('.cm-std-code');
     if (!chip) return;
-    var code = _cmCleanCode(val) || (chip as any).dataset.fallback || '';
+    var code = _cmCleanCode(val) || (chip as HTMLElement).dataset.fallback || '';
     chip.textContent = code;
-    (chip as any).hidden = !code;
+    (chip as HTMLElement).hidden = !code;
   }
 
   function cmUpdateStdCode(secId: string, val: string) {

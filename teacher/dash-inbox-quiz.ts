@@ -7,6 +7,7 @@
    The hooks are in dash-inbox-queue.js (stack) and dash-inbox-stacks.js (html, open, load).
    Nothing here counts or grades: the numbers are GraderWork's; text reaches the HTML only through esc. */
 import { GraderQuiz } from '../shared/grader-quiz.ts';
+import type { InboxQueue, InboxStack } from './dash-inbox-queue.ts';
 import { esc } from '../shared/html.ts';
 
 export const DashInboxQuiz = (function () {
@@ -20,7 +21,12 @@ export const DashInboxQuiz = (function () {
    * an answer waiting. Like every stack: placed by its oldest waiting work (at), and new (the dot) when a student
    * sent a try since the teacher last looked (seen), a quiz try being always the student's own.
    **/
-  function stack(cid: string, c: { aid: string; tograde: number }, title: string, seen: string | null): any {
+  function stack(
+    cid: string,
+    c: { aid: string; tograde: number },
+    title: string,
+    seen: string | null,
+  ): InboxStack | null {
     let quiz = c.tograde > 0 ? GraderQuiz.work(cid, c.aid) : null;
     if (!quiz) return null;
     return {
@@ -40,12 +46,12 @@ export const DashInboxQuiz = (function () {
    * quiz never goes ahead of late work: no stack of work with a late page is put behind a quiz, so a quiz's stacks
    * (many students at once, and newest) do not push late work under "+ N More". A quiz newer than the oldest late
    * stack goes just after it.*/
-  function order(stacks: any[]) {
+  function order(stacks: InboxStack[]) {
     let late = '';
     stacks.forEach(s => {
       if (s.late && !s.quiz && (!late || _later(late, s.at))) late = s.at;
     });
-    const key = (s: any) => (s.quiz && late && !_later(late, s.at) ? late : s.at);
+    const key = (s: InboxStack) => (s.quiz && late && !_later(late, s.at) ? late : s.at);
     stacks.sort((x, y) => {
       const a = key(x);
       const b = key(y);
@@ -89,8 +95,8 @@ export const DashInboxQuiz = (function () {
   /** The stack, drawn like the others in the Inbox. html-safe: fixed markup, numbers, and the title and
    * id through esc.
    * @param s a stack from stack() */
-  function stackHtml(s: any) {
-    let q = s.quiz;
+  function stackHtml(s: InboxStack) {
+    let q = s.quiz!;
     let layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
     let back = '';
     for (let k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
@@ -139,9 +145,9 @@ export const DashInboxQuiz = (function () {
 
   /** The first quiz stack of the class, for Start Grading when only quizzes wait.
    * @param queue a DashInboxQueue.build answer */
-  function firstStack(queue: any) {
+  function firstStack(queue: InboxQueue) {
     return (
-      (queue.stacks || []).filter(function (s: any) {
+      (queue.stacks || []).filter(function (s: InboxStack) {
         return !!s.quiz;
       })[0] || null
     );

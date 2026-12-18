@@ -137,7 +137,7 @@ export const AddWorkSplitMove = (function () {
 
   function view(s: AwsState, at: number, no: number, ctx: AwsCtx) {
     var p = s.m.pieces()[at];
-    if (!p || !(window as any).AddWorkPageView) return false;
+    if (!p || !window.AddWorkPageView) return false;
     var start = Math.max(0, p.nos.indexOf(no));
     var back = s.overlay.querySelector('#aws-name-' + at);
     var key = back ? back.getAttribute('data-key') : null;

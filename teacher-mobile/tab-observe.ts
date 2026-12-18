@@ -59,7 +59,7 @@ export const MObserve = (function () {
 
   /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
   function dayLabel(ymd: string) {
-    return (window as any).MBulletinsModel.dayLabel(ymd + 'T12:00:00');
+    return window.MBulletinsModel.dayLabel(ymd + 'T12:00:00');
   }
 
   /* One observation card, as the desktop feed draws it (shared/obs-card.js):

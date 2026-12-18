@@ -323,7 +323,7 @@ export function _toast(message: string) {
 
 export function _piece(cid: string, aid: string) {
   return (
-    (getAssessments(cid) || []).find(function (a: any) {
+    (getAssessments(cid) || []).find(function (a: FvAssessment) {
       return a && a.id === aid;
     }) || null
   );

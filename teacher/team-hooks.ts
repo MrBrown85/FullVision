@@ -214,7 +214,7 @@ export const TeamHooks = (function () {
   document.addEventListener(
     'click',
     function (e) {
-      var el = (e.target && (e.target as any).closest('[data-team-act]')) as HTMLElement | null;
+      var el = (e.target && (e.target as HTMLElement).closest('[data-team-act]')) as HTMLElement | null;
       if (!el || !on()) return;
       var cid = el.getAttribute('data-cid') || '';
       var aid = el.getAttribute('data-aid') || '';

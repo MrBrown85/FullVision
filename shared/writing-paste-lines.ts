@@ -16,11 +16,11 @@ export const WritingPasteLines = (function () {
     return Array.prototype.slice.call(node.childNodes || []);
   }
 
-  function tagOf(n: any) {
+  function tagOf(n: Element) {
     return String(n.localName || n.nodeName || '').toLowerCase();
   }
 
-  function rowsOf(node: any, out: any[]) {
+  function rowsOf(node: Element, out: Element[]) {
     kids(node).forEach(function (n) {
       if (n.nodeType !== 1) return;
       if (tagOf(n) === 'tr') out.push(n);
@@ -29,13 +29,13 @@ export const WritingPasteLines = (function () {
     return out;
   }
 
-  function cellsOf(tr: any) {
+  function cellsOf(tr: Element) {
     return kids(tr).filter(function (n) {
       return n.nodeType === 1 && /^(td|th)$/.test(tagOf(n));
     });
   }
 
-  function runOf(x: string, marks: any) {
+  function runOf(x: string, marks: import('../types/strict/L0-04').PasteMarks) {
     var r: import('../types/strict/L0-04').WritingRun = { x: x };
     if (marks.b) r.b = true;
     if (marks.i) r.i = true;
@@ -88,7 +88,7 @@ export const WritingPasteLines = (function () {
     this.lastList.items.push(l.lvl ? { c: l.runs, lvl: l.lvl } : { c: l.runs });
   };
 
-  Builder.prototype.add = function (s: string, marks: any) {
+  Builder.prototype.add = function (s: string, marks: import('../types/strict/L0-04').PasteMarks) {
     if (!this.line) this.open();
     if (!this.pre && (!this.line.runs.length || this.line.space)) s = s.replace(/^ +/, '');
     if (!s) return;
@@ -99,7 +99,7 @@ export const WritingPasteLines = (function () {
   /**
    * Source text: folded to single spaces, except inside <pre>, where its lines stay lines.
    **/
-  Builder.prototype.text = function (s: string, marks: any) {
+  Builder.prototype.text = function (s: string, marks: import('../types/strict/L0-04').PasteMarks) {
     var self = this;
     if (!this.pre || this.cell) return this.add(String(s).replace(/[ \t\n\r\f]+/g, ' '), marks);
     String(s)
@@ -167,7 +167,10 @@ export const WritingPasteLines = (function () {
   /**
    * A table: a block of rows, each cell one line; inside a cell, a table is its words.
    **/
-  Builder.prototype.table = function (el: any, cellFn: (cell: any, b: any) => void) {
+  Builder.prototype.table = function (
+    el: Element,
+    cellFn: (cell: Element, b: import('../types/strict/L0-04').PasteBuilder) => void,
+  ) {
     var self = this;
     if (this.cell) {
       rowsOf(el, []).forEach(function (tr) {

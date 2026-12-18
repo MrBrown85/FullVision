@@ -205,7 +205,7 @@ export function _scopeLocalDataToTeacher(uid: string | null | undefined) {
       return key.startsWith('gb-') || key.startsWith('gb_');
     });
     Object.keys(_DATA_KEYS).forEach(function (field) {
-      _cache[field] = {};
+      (_cache as CacheByField)[field] = {};
     });
     bumpGradeData();
   }

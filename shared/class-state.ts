@@ -59,7 +59,7 @@ export function commitClassCopy(cid: string, version: number) {
   Object.keys(_DATA_KEYS).forEach(field => {
     const part = _DATA_KEYS[field];
     if (CACHED_CLASS_COPIES.indexOf(part) < 0) return;
-    const value = _cache[field] && _cache[field][cid];
+    const value = (_cache as CacheByField)[field] && (_cache as CacheByField)[field][cid];
     texts[part] = value === undefined ? undefined : JSON.stringify(value);
   });
   return ClassCopies.commit(cid, { owner: _teacherId || '', version, texts, unsent: _hasUnsentWrites() });

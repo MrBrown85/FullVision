@@ -1,4 +1,6 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
+import type { RecLive } from './rec-flow.ts';
 /* rec-ready.js — Get Ready, the screen between Record Here and the recording
    (Colin, Dec 4 2026: "add a layer before the audio recorder begins, too,
    because it's too sudden!"; docs/decisions/2026-12-04-record-get-ready.md).
@@ -16,6 +18,7 @@
    Once drawn, the rings, the words and the count change in place: the screen
    is not drawn again for them. Motion is in s/rec-live.css and is off with
    Reduce Motion. */
+import type { StudentPageState } from './student.ts';
 export const RecReady = (function () {
   'use strict';
   let U = window.RecUi;
@@ -23,7 +26,7 @@ export const RecReady = (function () {
   let STEP_MS = 1000;
 
   /** Which words show under the rings, from what has been heard.*/
-  function readyLine(live: any) {
+  function readyLine(live: RecLive) {
     if (live.count) return { kind: 'plain', words: 'Get Ready…' };
     if (live.heard) return { kind: 'heard', words: 'We Can Hear You' };
     if (live.quiet) return { kind: 'quiet', words: 'We Can’t Hear You' };
@@ -31,7 +34,7 @@ export const RecReady = (function () {
   }
 
   /** The words and the tick or the crossed-out microphone. Both icons are drawn once; paintStatus shows one.*/
-  function readyLineHtml(live: any) {
+  function readyLineHtml(live: RecLive) {
     let st = readyLine(live);
     return (
       '<span class="sp-rdy-' +
@@ -50,7 +53,7 @@ export const RecReady = (function () {
     );
   }
 
-  function quietBox(live: any) {
+  function quietBox(live: RecLive) {
     return (
       '<div class="sp-rec-warn" id="sp-rec-quiet" role="alert"' +
       (live.quiet && !live.heard ? '' : ' hidden') +
@@ -63,7 +66,7 @@ export const RecReady = (function () {
   /**
    * The Get Ready screen.
    **/
-  function html(R: any, live: any) {
+  function html(R: RecScreen, live: RecLive) {
     let counting = !!live.count;
     return (
       '<div class="sp-rec-live sp-rdy' +
@@ -100,7 +103,7 @@ export const RecReady = (function () {
   }
 
   /** The words and the tick, changed in place.*/
-  function paintStatus(live: any) {
+  function paintStatus(live: RecLive) {
     let st = readyLine(live);
     let line = document.getElementById('sp-rdy-st');
     if (line) {
@@ -120,7 +123,7 @@ export const RecReady = (function () {
   /**
    * The microphone's level, 0–1: the rings follow it; sound heard turns the tick on.
    **/
-  function level(R: any, l: number) {
+  function level(R: RecScreen, l: number) {
     let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.lv = Math.min(1, Math.round(l * 25) / 10);
@@ -137,7 +140,7 @@ export const RecReady = (function () {
   }
 
   /** The recorder heard nothing for a while.*/
-  function quiet(R: any) {
+  function quiet(R: RecScreen) {
     let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.quiet = true;
@@ -148,15 +151,15 @@ export const RecReady = (function () {
   /**
    * Start Recording was pressed: 3, 2, 1, then recording.
    **/
-  function start(S: any, R: any) {
+  function start(S: StudentPageState, R: RecScreen) {
     let live = R.live;
     if (!live || live.state !== 'ready' || live.count) return;
     live.count = 3;
     window.RecStudent.paint('#sp-rdy-go');
     live.countTimer = setInterval(function () {
       if (R.live !== live || live.state !== 'ready') return stop(live);
-      live.count -= 1;
-      if (live.count > 0) return show(live);
+      live.count! -= 1;
+      if (live.count! > 0) return show(live);
       stop(live);
       live.count = 0;
       window.RecFlow.go(S, R, live);
@@ -164,7 +167,7 @@ export const RecReady = (function () {
   }
 
   /** The number in the button, changed in place.*/
-  function show(live: any) {
+  function show(live: RecLive) {
     let n = document.getElementById('sp-rdy-n');
     if (n) {
       n.textContent = String(live.count);
@@ -177,7 +180,7 @@ export const RecReady = (function () {
   }
 
   /** Stops the count (Cancel, the screen left, the microphone lost).*/
-  function stop(live: any) {
+  function stop(live: RecLive) {
     if (!live) return;
     clearInterval(live.countTimer);
     live.countTimer = 0;

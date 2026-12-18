@@ -138,7 +138,7 @@ export const AssignFormRec = (function () {
      `w._dueWas` is the due date the form opened with. */
   function save(cid: string, aid: string, w: AssignFormWorkState) {
     var out = forSave(w);
-    var a = (getAssessments(cid) || []).find((x: any) => x && x.id === aid);
+    var a = (getAssessments(cid) || []).find((x: FvAssessment) => x && x.id === aid);
     var due = a && a.dueDate ? String(a.dueDate).slice(0, 10) : '';
     var queued = typeof _assessmentDispatchQueue !== 'undefined' ? _assessmentDispatchQueue[cid] : null;
     if (w._dueWas && (!due || due < w._dueWas) && queued)

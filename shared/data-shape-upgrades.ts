@@ -197,8 +197,8 @@ export function _migrateRubricScoreKeys<T extends Record<string, KeyedEntry[]>>(
         }
         // The criterion's own entry wins; a note only the old entry holds moves.
         ['critNote', 'critBeyond', 'critOwn'].forEach(function (field) {
-          if ((legacy as KeyedEntry)[field] && !(has as KeyedEntry)[field])
-            (has as KeyedEntry)[field] = (legacy as KeyedEntry)[field];
+          if ((legacy as Loose<KeyedEntry>)[field] && !(has as Loose<KeyedEntry>)[field])
+            (has as Loose<KeyedEntry>)[field] = (legacy as Loose<KeyedEntry>)[field];
         });
       });
       own.forEach(function (e: import('../types/strict/L2-19').KeyedEntry) {
@@ -247,7 +247,7 @@ export function _scoreGuardDrop(
    either list is empty or not loaded: then nothing counts as gone. */
 export function _scoresOfLiveRows(cid: string, prev: Record<string, KeyedEntry[]>) {
   function ids(field: string) {
-    var mine = _cache[field][cid];
+    var mine = (_cache as CacheByField)[field][cid];
     var saved = _readCopy(_DATA_KEYS[field], cid, null);
     if (!Array.isArray(mine) || !mine.length || !Array.isArray(saved) || !saved.length) return null;
     var out: import('../types/strict/L2-19').RowSet = {};

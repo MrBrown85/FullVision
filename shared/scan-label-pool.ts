@@ -20,6 +20,57 @@
  *   ScanLabelPool.started()         a worker was ever started
  *   ScanLabelPool.configure({ worker, workers })  the worker's address (null: none); how many (null: the cores')
  */
+/** Raw pixels, as a canvas gives them. */
+export interface ScanPixels {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+}
+
+/** A page to read: a file, a page with its file or its pixels, or anything a canvas can draw. */
+export interface ScanPage {
+  blob?: Blob;
+  width?: number;
+  height?: number;
+  data?: Uint8ClampedArray;
+}
+export type ScanPicture = Blob | ScanPage;
+
+/** What a look finds: the sticker's code and how the page sat. */
+export interface ScanFound {
+  code: string;
+  upsideDown: boolean;
+  turn: number;
+}
+
+/** What is posted to a worker for one page. */
+export type ScanMessage = { blob: Blob } | { px: ScanPixels };
+
+/** One page waiting for or being read by a worker. */
+export interface ScanJob {
+  id?: number;
+  msg: ScanMessage;
+  picture: ScanPicture;
+  resolve: (found: ScanFound | null) => void;
+  reject: (why: Error) => void;
+  here: () => Promise<ScanFound | null>;
+  stopped: () => Error;
+}
+
+/** One worker and the page it is reading. */
+interface ScanSlot {
+  worker: Worker;
+  job: ScanJob | null;
+}
+
+/** What a worker answers. */
+interface ScanAnswer {
+  id?: number;
+  needPixels?: boolean;
+  failed?: boolean;
+  got?: ScanFound | null;
+}
+
 export const ScanLabelPool = (function () {
   'use strict';
 
@@ -30,9 +81,9 @@ export const ScanLabelPool = (function () {
   var _started = false;
   var _seq = 0;
   var _lanesSet: number | null = null;
-  var _slots: { worker: Worker; job: any }[] = [];
-  var _queue: any[] = [];
-  var _hereLane: Promise<any> = Promise.resolve();
+  var _slots: ScanSlot[] = [];
+  var _queue: ScanJob[] = [];
+  var _hereLane: Promise<unknown> = Promise.resolve();
 
   function usable() {
     return !_noWorker && !!_url && typeof Worker === 'function';
@@ -46,12 +97,18 @@ export const ScanLabelPool = (function () {
   }
 
   /* A page's file, or a copy of its pixels. Anything else (a picture element, a canvas) is read on the page's thread. */
-  function message(picture: any) {
+  function message(picture: ScanPicture | null | undefined): ScanMessage | null {
     if (!picture) return null;
-    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : picture.blob;
+    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : (picture as ScanPage).blob;
     if (typeof Blob !== 'undefined' && blob instanceof Blob) return { blob: blob };
-    if (picture.data && picture.width > 0 && picture.height > 0)
-      return { px: { width: picture.width, height: picture.height, data: picture.data } };
+    if ((picture as ScanPage).data && (picture as ScanPage).width! > 0 && (picture as ScanPage).height! > 0)
+      return {
+        px: {
+          width: (picture as ScanPage).width!,
+          height: (picture as ScanPage).height!,
+          data: (picture as ScanPage).data!,
+        },
+      };
     return null;
   }
 
@@ -92,27 +149,27 @@ export const ScanLabelPool = (function () {
       var slot = usable() ? _freeSlot() : null;
       if (!usable()) return _queue.splice(0).forEach(_here);
       if (!slot) return;
-      var job = _queue.shift();
+      var job = _queue.shift()!;
       slot.job = job;
       slot.worker.postMessage(Object.assign({ id: job.id }, job.msg));
     }
   }
 
-  function send(job: any) {
+  function send(job: ScanJob) {
     job.id = ++_seq;
     _queue.push(job);
     _pump();
   }
 
   /* On the page's own thread, one page at a time. */
-  function _here(job: any) {
+  function _here(job: ScanJob) {
     var run = function () {
       return job.here().then(job.resolve, job.reject);
     };
     _hereLane = _hereLane.then(run, run);
   }
 
-  function _endSlot(slot: { worker: Worker; job: any }) {
+  function _endSlot(slot: ScanSlot) {
     slot.worker.terminate();
     var i = _slots.indexOf(slot);
     if (i >= 0) _slots.splice(i, 1);
@@ -121,20 +178,20 @@ export const ScanLabelPool = (function () {
     return job;
   }
 
-  function _inOrder(jobs: any[]) {
+  function _inOrder(jobs: ScanJob[]) {
     return jobs.sort(function (a, b) {
-      return a.id - b.id;
+      return a.id! - b.id!;
     });
   }
 
   /* A worker could not start (its files could not be fetched) or stopped. */
   function _broken() {
     _noWorker = true;
-    var held = _slots.slice().map(_endSlot).filter(Boolean);
+    var held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
     _inOrder(held.concat(_queue.splice(0))).forEach(_here);
   }
 
-  function _answer(slot: { worker: Worker; job: any }, m: any) {
+  function _answer(slot: ScanSlot, m: ScanAnswer) {
     var job = slot.job;
     if (!job || job.id !== m.id) return;
     if (m.needPixels) return _pixelsHere(slot, job);
@@ -145,9 +202,9 @@ export const ScanLabelPool = (function () {
   }
 
   /* This browser's worker cannot make the file into pixels: the page does, as it always did, and sends them. */
-  function _pixelsHere(slot: { worker: Worker; job: any }, job: any) {
+  function _pixelsHere(slot: ScanSlot, job: ScanJob) {
     (window as any).ScanLabelLook.pixels(job.picture).then(
-      function (px: any) {
+      function (px: ScanPixels) {
         job.msg = { px: { width: px.width, height: px.height, data: px.data } };
         if (slot.job === job) slot.worker.postMessage({ id: job.id, px: job.msg.px });
       },
@@ -160,7 +217,7 @@ export const ScanLabelPool = (function () {
     );
   }
 
-  function abort(job: any) {
+  function abort(job: ScanJob) {
     var q = _queue.indexOf(job);
     if (q >= 0) {
       _queue.splice(q, 1);
@@ -177,7 +234,7 @@ export const ScanLabelPool = (function () {
 
   function configure(opts: { worker?: string | null; workers?: number | null }) {
     if ('worker' in opts) {
-      var held = _slots.slice().map(_endSlot).filter(Boolean);
+      var held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
       _queue = _inOrder(held.concat(_queue));
       _url = opts.worker === undefined ? WORKER_URL : opts.worker || '';
       _noWorker = false;

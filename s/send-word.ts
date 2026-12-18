@@ -18,6 +18,11 @@
 
    send.js calls these at its own steps (this file and send-word-view.js load before it), handing in what it
    owns as `host`: { state(), prepare(), whenReady, pageOf, current, go, pieceOf, pick, addFiles }. */
+import type { WordFail, WordOk } from '../shared/word-writing.ts';
+
+/** What read answers: the file as writing with its pictures made pages, or why it is not writing. */
+type WordRead = WordFail | (WordOk & { pages?: any[]; left?: number });
+
 export const SendWord = (function () {
   'use strict';
   var SW = window.SendWriting;
@@ -36,9 +41,9 @@ export const SendWord = (function () {
   /**
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
-  function split(files: any[], p: SvPiece) {
+  function split(files: File[], p: SvPiece) {
     var WW = window.WordWriting;
-    var isWord = function (f: any) {
+    var isWord = function (f: File) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
     };
     if (!SW.on(p)) return { word: [], rest: files };
@@ -52,7 +57,7 @@ export const SendWord = (function () {
 
   /** The converter, fetched the first time a Word file is chosen. */
   function converter() {
-    var w = window as any;
+    var w = window;
     if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
     if (fetching) return fetching;
     // By import() with its literal path, so a build that follows imports finds it (es-modules-plan, slice 9). A
@@ -70,7 +75,7 @@ export const SendWord = (function () {
       first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
       in place of the writing. Otherwise null, and send.js adds the files as pages.
      */
-  function onFiles(send: any, files: any[], retake: string, host: StudentSendHost) {
+  function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
@@ -89,7 +94,7 @@ export const SendWord = (function () {
 
   /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
       opened. More than one Word file at once is one sentence.*/
-  function choose(send: any, files: any[], host: StudentSendHost) {
+  function choose(send: StudentSendJob, files: File[], host: StudentSendHost) {
     if (files.length > 1) {
       send.message = 'Choose one Word file at a time.';
       StudentPage.paint();
@@ -114,7 +119,7 @@ export const SendWord = (function () {
   /**
    * Replace It, or Keep What I Have.
    **/
-  function answer(send: any, yes: boolean, host: StudentSendHost) {
+  function answer(send: StudentSendJob, yes: boolean, host: StudentSendHost) {
     var ask = send.wordAsk;
     send.wordAsk = null;
     if (ask && yes) return open(send, ask.file, host);
@@ -123,12 +128,12 @@ export const SendWord = (function () {
 
   /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
       draft, so Check Your Writing says Saved.*/
-  function open(send: any, file: any, host: any) {
+  function open(send: StudentSendJob, file: File, host: StudentSendHost) {
     var name = String(file.name || 'Word file');
     send.busy = true;
     send.reading = name;
     StudentPage.paint();
-    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: any) {
+    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: WordRead) {
       if (!res || !host.current(send)) return;
       send.busy = false;
       send.reading = '';
@@ -138,9 +143,9 @@ export const SendWord = (function () {
         return StudentPage.paint('.sp-wd-cant');
       }
       var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
-      var word = { name: name, file: file, saving: true, saved: false, message: '' };
+      var word = { name: name, file: file, saving: true, saved: false, message: '' } as StudentSendWord;
       keys.forEach(function (k) {
-        (word as any)[k] = res[k];
+        (word as any)[k] = res[k as keyof typeof res];
       });
       send.word = word;
       send.step = 'word';
@@ -152,17 +157,17 @@ export const SendWord = (function () {
   /**
    * The writing kept as the draft: Saving…, then Saved, or Not Saved and a sentence.
    **/
-  function saveWord(send: any, host: any) {
+  function saveWord(send: StudentSendJob, host: StudentSendHost) {
     var word = send.word;
-    word.saving = true;
-    word.message = '';
+    word!.saving = true;
+    word!.message = '';
     return StudentPage.whileCurrent(K.keep(host.state(), send, host)).then(function (kept: boolean | undefined) {
       if (!host.current(send) || send.word !== word) return false;
-      word.saving = false;
-      word.saved = !!kept;
+      word!.saving = false;
+      word!.saved = !!kept;
       // Back was pressed while it went in: go back now.
-      if (word.backAfter) return (back(send), !!kept);
-      if (!kept) word.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
+      if (word!.backAfter) return (back(send), !!kept);
+      if (!kept) word!.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
       StudentPage.paint(kept ? undefined : '.sp-wd-msg');
       return !!kept;
     });
@@ -171,13 +176,13 @@ export const SendWord = (function () {
   /**
    * The file read into writing and its pictures made pages.
    **/
-  function read(send: any, file: any, host: any) {
+  function read(send: StudentSendJob, file: File, host: StudentSendHost) {
     var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
-        return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
+        return w.WordWriting ? w.WordWriting.convert(file) : { ok: false as const, reason: 'no_reader' };
       })
-      .then(function (res: any) {
+      .then(function (res: WordFail | WordOk): WordRead | Promise<WordRead> {
         if (!res.ok || !host.current(send)) return res;
         return K.pictures(send, res.pictures, host).then(function (got) {
           return Object.assign(res, { pages: got.pages, left: got.left });
@@ -189,7 +194,7 @@ export const SendWord = (function () {
 
   /** Edit or Send pressed on Check Your Writing: kept first if it was not, then the editor or the send.
    */
-  function use(send: any, then: 'edit' | 'send', host: StudentSendHost) {
+  function use(send: StudentSendJob, then: 'edit' | 'send', host: StudentSendHost) {
     var word = send.word;
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {
@@ -206,7 +211,7 @@ export const SendWord = (function () {
 
   /** The writing kept: its pictures join the pages, and the Word file goes with the send, to be kept for the
       teacher once the writing is in (handedIn).*/
-  function settle(send: any, word: any) {
+  function settle(send: StudentSendJob, word: any) {
     send.pages = send.pages.concat(word.pages);
     send.wordFile = word.file;
     send.word = null;
@@ -215,7 +220,7 @@ export const SendWord = (function () {
 
   /** Back from Check Your Writing: the writing stays as it was saved, with its pictures; if it was not saved,
       nothing is kept.*/
-  function back(send: any) {
+  function back(send: StudentSendJob) {
     var word = send.word;
     if (!word) return;
     if (word.saving) {
@@ -231,7 +236,7 @@ export const SendWord = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: StudentSendHost) {
+  function press(act: string, send: StudentSendJob, host: StudentSendHost) {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
     var from = /^word-from-(docs|word|pages)$/.exec(act);
     if (from) {
@@ -261,7 +266,7 @@ export const SendWord = (function () {
   }
 
   /** Forget what this file held for a send (a new choice, a new send).*/
-  function clear(send: any) {
+  function clear(send: StudentSendJob) {
     if (!send) return;
     send.word = null;
     send.wordCant = null;
@@ -291,8 +296,8 @@ export const SendWord = (function () {
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
-    checkHtml: function (send: any, at: any) {
-      return V.checkHtml(send, at, at.pick);
+    checkHtml: function (send: StudentSendJob | null, at: any) {
+      return V.checkHtml(send!, at, at.pick);
     },
     refusal: V.refusal,
   };

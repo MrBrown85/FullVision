@@ -294,7 +294,7 @@ export function _bltDemoDelete(cid: string, id: string): Promise<BulletinWriteRe
 /**
  * Demo Mode keeps no per-student reminders: a pick of names is taken as done.
  **/
-export function _bltDemoAgain(cid: string, id: string, ids: string[] | null): Promise<BulletinWriteResult> {
+export function _bltDemoAgain(cid: string, id: string, ids?: string[] | null): Promise<BulletinWriteResult> {
   var store = _bltDemoLoad(cid);
   var row = store.bulletins.filter(function (b) {
     return b.id === id;

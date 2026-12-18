@@ -10,8 +10,8 @@ export type Entry = {
   cid: string;
   aid: string;
   sid: string;
-  rec: any;
-  p: any;
+  rec: Recording;
+  p: AudioPlayerApi;
   total: number;
   at: number;
   playing: boolean;
@@ -25,7 +25,7 @@ export const AssignAudioPlay = (function () {
   var M = W.AssignAudioModel;
 
   var entries: Record<string, Entry> = {};
-  var all: { cid: string; aid: string; list: { sid: string; rec: any }[]; i: number } | null = null;
+  var all: { cid: string; aid: string; list: { sid: string; rec: Recording }[]; i: number } | null = null;
   var rate = 1;
 
   function keyOf(cid: string, aid: string, sid: string) {
@@ -40,7 +40,7 @@ export const AssignAudioPlay = (function () {
     return { playing: !!(e && e.playing), at: e ? e.at : 0, rate: rate };
   }
 
-  function entryFor(cid: string, aid: string, sid: string, rec: any): Entry {
+  function entryFor(cid: string, aid: string, sid: string, rec: Recording): Entry {
     var key = keyOf(cid, aid, sid);
     if (entries[key]) return entries[key];
     var rels: (() => void)[] = [];
@@ -164,7 +164,7 @@ export const AssignAudioPlay = (function () {
     if (all && entryOfAll() === e) W.AssignAudioBar.paint(e, all);
   }
 
-  function paintRow(row: any, e: Entry) {
+  function paintRow(row: HTMLElement, e: Entry) {
     var play = row.querySelector('.aa-play');
     var label = e.playing ? 'Pause' : 'Play';
     if (play && play.getAttribute('aria-label') !== label) {
@@ -192,7 +192,7 @@ export const AssignAudioPlay = (function () {
    * Listen to All: the recordings still to grade, in the page's order.
    **/
   function listenAll(cid: string, aid: string) {
-    var order = W.sortStudents(W.getStudents(cid), 'lastName').map(function (s: any) {
+    var order = W.sortStudents(W.getStudents(cid), 'lastName').map(function (s) {
       return s.id;
     });
     var list = M.queue(

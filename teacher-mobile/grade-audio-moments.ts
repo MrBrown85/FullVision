@@ -12,7 +12,7 @@ export const MGradeAudioMoments = (function () {
   var M = window.MGradeAudioModel;
 
   /** The id a criterion's group saves its comments under: a rubric criterion's id, or the competency's.*/
-  function idOf(group: any) {
+  function idOf(group: Element) {
     var c = group.getAttribute('data-critid');
     if (c) return c;
     var t = group.querySelector('[data-tid]');
@@ -20,15 +20,15 @@ export const MGradeAudioMoments = (function () {
   }
 
   /** The card's criterion groups.*/
-  function groupsOf(box: any) {
+  function groupsOf(box: Element): HTMLElement[] {
     var card = box.closest('.m-swiper-card');
-    return card ? Array.from(card.querySelectorAll('.m-crit-group, .m-score-group')) : [];
+    return card ? Array.from(card.querySelectorAll<HTMLElement>('.m-crit-group, .m-score-group')) : [];
   }
 
   /** The criteria the card scores, in its order: [{ id, name, group }].*/
-  function criteriaOn(box: any) {
-    var out: { id: string; name: string; group: any }[] = [];
-    groupsOf(box).forEach(function (g: any) {
+  function criteriaOn(box: Element) {
+    var out: { id: string; name: string; group: HTMLElement }[] = [];
+    groupsOf(box).forEach(function (g) {
       var id = idOf(g);
       var nameEl = g.querySelector('.m-crit-name');
       var seen = out.some(function (c) {
@@ -55,9 +55,9 @@ export const MGradeAudioMoments = (function () {
   /**
    * The moments under each criterion's name, drawn again from the comments.
    **/
-  function paintChips(box: any, comments: any[]) {
+  function paintChips(box: Element, comments: RecComment[]) {
     var by = M.byCriterion(comments);
-    groupsOf(box).forEach(function (g: any) {
+    groupsOf(box).forEach(function (g) {
       var old = g.querySelector('.m-ra-moments');
       if (old) old.remove();
       var list = by[idOf(g)] || [];
@@ -67,7 +67,7 @@ export const MGradeAudioMoments = (function () {
       wrap.className = 'm-ra-moments';
       // html-safe: times are ours; the criterion's name goes through esc
       wrap.innerHTML = list
-        .map(function (c: any) {
+        .map(function (c) {
           var name = String((g.querySelector('.m-crit-name') || {}).textContent || '').trim();
           return (
             '<button type="button" class="m-ra-moment" data-mga="moment" data-id="' +

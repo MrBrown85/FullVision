@@ -121,9 +121,9 @@ export type GradebookPageState = {
   filterStudentIds: string[];
   searchQuery: string;
   searchText: string;
-  _averageStudents: any[] | null;
+  _averageStudents: FvStudent[] | null;
   sortCol: GradebookSort | null;
-  _printShownIds: any;
+  _printShownIds: string[] | null;
   _toReturnOnly: boolean;
   _toGradeOnly: boolean;
   _work: GradebookWork | null;
@@ -1500,8 +1500,7 @@ export const PageGradebook = (function () {
     var sortedStudents = GradebookChrome.sortRows(cid, students, state.sortCol);
 
     // 4-quadrant grid layout
-    var html =
-      '<div' + _headStyle('--gb-head-h', GradebookChrome.headerHeight([]) as any) + ' class="gb-grid gb-grid-comp">';
+    var html = '<div' + _headStyle('--gb-head-h', GradebookChrome.headerHeight([])) + ' class="gb-grid gb-grid-comp">';
 
     // Q1: Corner (Student + Overall labels)
     html +=
@@ -1954,7 +1953,7 @@ export const PageGradebook = (function () {
   /* The header's height on the grid (--gb-head-h) or a title (height), written
      with the HTML; '' when it is set once the draw is on the page
      (GradebookChrome.headerHeight). The drag handle under the headers. */
-  function _headStyle(prop: string, px: number) {
+  function _headStyle(prop: string, px: number | null) {
     return px ? ' style="' + prop + ':' + px + 'px"' : '';
   }
   var HEAD_HANDLE = '<div class="gb-header-resize-handle"></div>';
@@ -1992,7 +1991,7 @@ export const PageGradebook = (function () {
     );
 
     // 4-quadrant grid: corner | col-headers / row-headers | data
-    html += '<div' + _headStyle('--gb-head-h', headH as any) + ' class="gb-grid">';
+    html += '<div' + _headStyle('--gb-head-h', headH) + ' class="gb-grid">';
 
     // Q1: Corner (top-left, fixed)
     html +=
@@ -2027,7 +2026,7 @@ export const PageGradebook = (function () {
       var stripeBottom = isScoreOnly ? 'var(--border)' : stripeColor;
       html +=
         '<div' +
-        _headStyle('height', headH as any) +
+        _headStyle('height', headH) +
         ' class="gb-grid-colhead' +
         typeClass +
         (isScoreOnly ? ' gb-colhead-score-only' : '') +
@@ -4418,7 +4417,7 @@ export const PageGradebook = (function () {
       printGrades: function () {
         // grades-print.js loads the first time Print Grades is pressed (router.js _onDemand).
         Router.withScripts('gradesPrint', function () {
-          if (window.GradesPrint) GradesPrint.open(state.activeCourse, { shownIds: state._printShownIds });
+          if (window.GradesPrint) GradesPrint.open(state.activeCourse, { shownIds: state._printShownIds! });
         });
       },
       stopPropOnly: function () {

@@ -26,7 +26,7 @@ export const MBulletinsModel = (function () {
    * week, else the date ("Fri, Nov 13"). Cards of one day share a heading.
    *
    */
-  function dayLabel(iso: string | null, now: Date) {
+  function dayLabel(iso: string | null, now?: Date) {
     if (!iso) return '';
     var at = new Date(iso);
     if (isNaN(at.getTime())) return '';
@@ -48,7 +48,7 @@ export const MBulletinsModel = (function () {
   }
 
   /** Announcement, Reminder · Until Thu, Nov 19, or Photo of the Board.*/
-  function kindLabel(b: any) {
+  function kindLabel(b: Bulletin) {
     if (b.kind === 'reminder') return b.pinned_until ? 'Reminder · Until ' + dayText(b.pinned_until) : 'Reminder';
     var files = b.files || [];
     if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo of the Board';
@@ -60,7 +60,7 @@ export const MBulletinsModel = (function () {
    * "Seen by 18 of 26 · 8 Not Seen", "Seen by All 26" or "Not Seen Yet".
    * `main` and `rest` split it where the Not Seen part starts.
    **/
-  function seenLine(b: any): { waiting: boolean; text: string; main: string; rest: string } {
+  function seenLine(b: Bulletin): { waiting: boolean; text: string; main: string; rest: string } {
     if (b.waiting) return { waiting: true, text: 'Not Sent Yet', main: 'Not Sent Yet', rest: '' };
     var text = W.bulletinSeenText(b.seen, b.can_see);
     var at = text.indexOf(' · ');
@@ -76,7 +76,7 @@ export const MBulletinsModel = (function () {
    * The feed: one card per bulletin, newest first, as the screen draws it.
    * @param list getBulletins' answer
    */
-  function feedModel(list: any[], now: Date) {
+  function feedModel(list: Bulletin[], now?: Date) {
     // Newest first (board T1): on the phone a pinned reminder is not lifted above a photo just posted.
     var sorted = (list || []).slice().sort(function (a, b) {
       var ta = Date.parse((a.waiting ? a.created_at : a.posted_at || a.created_at) || '') || 0;
@@ -86,10 +86,10 @@ export const MBulletinsModel = (function () {
     });
     return sorted.map(function (b) {
       var files = b.files || [];
-      var photo = files.filter(function (f: any) {
+      var photo = files.filter(function (f) {
         return f.kind === 'photo';
       })[0];
-      var pdfs = files.filter(function (f: any) {
+      var pdfs = files.filter(function (f) {
         return f.kind === 'pdf';
       });
       var time = b.waiting ? b.created_at : b.posted_at || b.created_at;
@@ -105,7 +105,7 @@ export const MBulletinsModel = (function () {
         photo: photo
           ? { id: String(photo.id), ready: photo.status === 'ready' || (photo.paths || []).length > 0 }
           : null,
-        pdfs: pdfs.map(function (f: any) {
+        pdfs: pdfs.map(function (f) {
           return { title: String(f.title || 'PDF'), pages: Number(f.page_count) || 1 };
         }),
         link: b.link_url

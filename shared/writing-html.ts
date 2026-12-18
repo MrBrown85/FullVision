@@ -22,9 +22,9 @@ export const WritingHtml = (function () {
   }
 
   /** One run: its text inside its marks, the link outermost.*/
-  function run(r: any) {
+  function run(r: import('../types/strict/L0-04').WritingRun) {
     var html = esc(r.x);
-    ['u', 'i', 'b'].forEach(function (k) {
+    (['u', 'i', 'b'] as const).forEach(function (k) {
       if (r[k]) html = '<' + TAGS[k] + '>' + html + '</' + TAGS[k] + '>';
     });
     // Highlight, superscript, subscript (writing-marks-rule.js; nothing with the flag writingMarks off).
@@ -41,7 +41,7 @@ export const WritingHtml = (function () {
   /**
    * A list whose items carry levels, as nested lists.
    **/
-  function list(tag: string, items: any[]) {
+  function list(tag: string, items: import('../types/strict/L0-04').WritingItem[]) {
     var html = '<' + tag + '>';
     var depth = 0;
     items.forEach(function (it, n) {
@@ -60,7 +60,7 @@ export const WritingHtml = (function () {
     return html + '</' + tag + '>';
   }
 
-  function table(rows: any[][]) {
+  function table(rows: { c: import('../types/strict/L0-04').WritingRun[] }[][]) {
     var body = rows
       .map(function (row) {
         return (
@@ -78,7 +78,7 @@ export const WritingHtml = (function () {
   }
 
   /** The document as markup, every word escaped.*/
-  function toHTML(doc: any) {
+  function toHTML(doc: import('../types/strict/L0-04').WritingDoc | null | undefined) {
     return ((doc && doc.blocks) || [])
       .map(function (b: import('../types/strict/L0-04').WritingBlock) {
         if (b.t === 'ul' || b.t === 'ol') return list(b.t, b.items || []);

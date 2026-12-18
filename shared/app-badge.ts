@@ -26,9 +26,16 @@
 export const AppBadge = (function () {
   'use strict';
 
+  /** The navigator, with the badge calls some browsers have. */
+  type BadgeNavigator = Navigator & {
+    standalone?: boolean;
+    setAppBadge?(n: number): Promise<void>;
+    clearAppBadge?(): Promise<void>;
+  };
+
   /** @returns the browser's navigator, read each time */
-  function nav(): any {
-    return typeof navigator !== 'undefined' ? navigator : {};
+  function nav(): BadgeNavigator {
+    return typeof navigator !== 'undefined' ? navigator : ({} as BadgeNavigator);
   }
 
   // What the switch says when the phone has notifications off for FullVision.
@@ -82,7 +89,7 @@ export const AppBadge = (function () {
     return !!kept && permission() === 'granted';
   }
 
-  function quietly(p: any) {
+  function quietly(p: Promise<void> | undefined) {
     if (p && typeof p.catch === 'function') {
       p.catch(function () {
         shown = null;
@@ -128,16 +135,16 @@ export const AppBadge = (function () {
   }
 
   // The site's worker (sw.js) once it is running, or null: none here, or not within WORKER_WAIT_MS.
-  function worker() {
+  function worker(): Promise<ServiceWorkerRegistration | null> {
     var sw = nav().serviceWorker;
     if (!sw || !sw.ready || !('PushManager' in window)) return Promise.resolve(null);
-    var late = new Promise(function (done) {
+    var late = new Promise<null>(function (done) {
       setTimeout(function () {
         done(null);
       }, WORKER_WAIT_MS);
     });
     return Promise.race([sw.ready, late]).then(
-      function (reg: any) {
+      function (reg): ServiceWorkerRegistration | null {
         return reg && reg.pushManager ? reg : null;
       },
       function () {
@@ -153,7 +160,7 @@ export const AppBadge = (function () {
     return worker()
       .then(function (reg) {
         if (!reg) return null;
-        return reg.pushManager.getSubscription().then(function (sub: any) {
+        return reg.pushManager.getSubscription().then(function (sub) {
           if (sub && !otherKey(sub)) return sub;
           if (!make) return sub || null;
           var gone = sub ? sub.unsubscribe() : Promise.resolve();
@@ -172,7 +179,7 @@ export const AppBadge = (function () {
 
   /** A subscription made with a key that is not the server's (an old one).
    **/
-  function otherKey(sub: any) {
+  function otherKey(sub: PushSubscription | null) {
     var k = sub && sub.options && sub.options.applicationServerKey;
     if (!k) return false;
     var have = new Uint8Array(k);
@@ -184,7 +191,7 @@ export const AppBadge = (function () {
 
   // Takes this device off push. A promise of the subscription it had (to tell the server), or null. Never rejects.
   function pushUnsubscribe() {
-    return pushSubscription(false).then(function (sub: any) {
+    return pushSubscription(false).then(function (sub) {
       if (!sub) return null;
       return Promise.resolve(sub.unsubscribe()).then(
         function () {
@@ -199,7 +206,7 @@ export const AppBadge = (function () {
 
   /** What the server keeps of a subscription: { endpoint, p256dh, auth }, or null.
    **/
-  function subscriptionOf(sub: any) {
+  function subscriptionOf(sub: PushSubscription | null) {
     var j = sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null;
     var keys = (j && j.keys) || {};
     if (!j || typeof j.endpoint !== 'string' || !keys.p256dh || !keys.auth) return null;

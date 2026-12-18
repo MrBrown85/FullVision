@@ -19,8 +19,8 @@ export const CardShow = (function () {
   // The QR maker (vendor/qrcode.js) loads on first use, as printing loads it (router.js withScripts).
   function open(items: StudentCardItem[], cardOf: (item: StudentCardItem) => string) {
     if (typeof document === 'undefined' || !items || !items.length) return;
-    var R = (window as any).Router;
-    if (R && R.withScripts && typeof (window as any).qrcode !== 'function') {
+    var R = window.Router;
+    if (R && R.withScripts && typeof window.qrcode !== 'function') {
       R.withScripts('qrcode', function () {
         draw0(items, cardOf);
       });

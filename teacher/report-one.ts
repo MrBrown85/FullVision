@@ -338,9 +338,9 @@ export const ReportOne = (function () {
       p.off = swap(p.off);
     });
     ['removed', 'titles', 'lines'].forEach(function (bag) {
-      if (raw[bag] && typeof raw[bag] === 'object') {
-        delete raw[bag]['grade-table'];
-        delete raw[bag]['missing-work'];
+      if ((raw as Loose<RORaw>)[bag] && typeof (raw as Loose<RORaw>)[bag] === 'object') {
+        delete ((raw as Loose<RORaw>)[bag] as Record<string, unknown>)['grade-table'];
+        delete ((raw as Loose<RORaw>)[bag] as Record<string, unknown>)['missing-work'];
       }
     });
     return raw;
@@ -463,7 +463,7 @@ export const ReportOne = (function () {
      screen read it: on the Quick Report unless it chose Build Your Own, or
      built a form before there was a choice; its form, or the starting
      one. modelFor reads this; nothing saves it. */
-  function readSaved(rc: RORc) {
+  function readSaved(rc: RORc | null) {
     var r = Object.assign({}, rc);
     if (r.progressMode !== 'grade' && r.progressMode !== 'build') r.progressMode = r.form ? 'build' : 'grade';
     r.form = S().formFor({ form: (rc && rc.form) as any });

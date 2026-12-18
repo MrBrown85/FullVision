@@ -67,7 +67,7 @@ export const TeamDataLive = (function () {
       return ask('team-start', aid);
     },
     join: function (aid: string, code: string) {
-      return ask('team-join', aid, { code: (window as any).TeamData.cleanCode(code) });
+      return ask('team-join', aid, { code: window.TeamData.cleanCode(code) });
     },
     leave: function (aid: string) {
       return ask('team-leave', aid);

@@ -77,7 +77,7 @@ export const AssignListWork = (function () {
     return ' data-alv-f="' + G.esc(id) + ':' + k + '"';
   }
 
-  function _sendHtml(cid: string, a: any) {
+  function _sendHtml(cid: string, a: FvAssessment) {
     var send = G.getAssessmentStudentWork(cid, a.id).students_send || 'nothing';
     return (
       '<td><select class="alv-cell' +
@@ -96,13 +96,13 @@ export const AssignListWork = (function () {
 
   /* The cell's menu: the choices offered for the piece, its own checked. */
   // html-safe: values and labels through esc; ids are ours
-  function _lateItemsHtml(cid: string, a: any) {
+  function _lateItemsHtml(cid: string, a: FvAssessment) {
     var LW = G.LateWork;
     var now = LW.chosen(cid, a);
-    return LW.CHOICES.filter(function (c: any) {
+    return LW.CHOICES.filter(function (c: import('../shared/late-work.ts').Choice) {
       return LW.offered(cid, a, c);
     })
-      .map(function (c: any) {
+      .map(function (c: import('../shared/late-work.ts').Choice) {
         return (
           '<button type="button" role="menuitemradio" aria-checked="' +
           (c.value === now) +
@@ -122,7 +122,7 @@ export const AssignListWork = (function () {
 
   /* The Late Work cell's inside: the menu button, or the date field. */
   // html-safe: words and labels through esc; ids are ours; dates are YYYY-MM-DD
-  function lateCellHtml(cid: string, a: any) {
+  function lateCellHtml(cid: string, a: FvAssessment) {
     var LW = G.LateWork;
     var out = '';
     // A closed piece shows its setting even with no due date, so the teacher sees why.
@@ -159,7 +159,7 @@ export const AssignListWork = (function () {
 
   /* The row's two cells, Students Send then Late Work. */
   // html-safe: see _sendHtml and lateCellHtml
-  function cellsHtml(cid: string, a: any) {
+  function cellsHtml(cid: string, a: FvAssessment) {
     return _sendHtml(cid, a) + '<td class="alv-late-col" data-alv-late-cell>' + lateCellHtml(cid, a) + '</td>';
   }
 
@@ -214,7 +214,7 @@ export const AssignListWork = (function () {
   }
 
   function _piece(cid: string, id: string) {
-    return (G.getAssessments(cid) || []).find(function (x: any) {
+    return (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === id;
     });
   }

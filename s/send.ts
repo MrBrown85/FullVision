@@ -325,11 +325,11 @@ export interface StudentSendState {
     var p = pieceOf(id);
     if (!p || !p.send || !p.send.takes) return;
     // A real send of this piece still going up, or waiting: its own screen, as it stands.
-    var going = !pageState.S.demo && !replace ? pageState.running[pageState.S.page.student.id + ':' + id] : null;
+    var going = !pageState.S.demo && !replace ? pageState.running[pageState.S.page!.student.id + ':' + id] : null;
     if (going) return show(going);
     if (replace ? !(p.send.sent && p.send.sent.canChange) : !p.send.open) return;
     if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.js)
-    var draft = window.SendNote.kept(pageState.S.page.student.id, id, !!replace);
+    var draft = window.SendNote.kept(pageState.S.page!.student.id, id, !!replace);
     if (draft) return show(draft);
     // Send My Revision (S11-F2): a piece returned for revision, or replacing the revision sent.
     var revision = !!p.revision && (replace ? p.kind === 'sent' : p.kind === 'revise');
@@ -338,7 +338,7 @@ export interface StudentSendState {
     var joins = !replace && p.send.sent && p.send.sent.byTeacher ? p.send.sent.pages : 0;
     pageState.S.send = {
       id: p.id,
-      student: pageState.S.page.student.id,
+      student: pageState.S.page!.student.id,
       replace: !!replace,
       revision: revision,
       real: !pageState.S.demo,
@@ -1468,7 +1468,7 @@ export interface StudentSendState {
   function unsendReal(id: string) {
     pageState.S.sendAsk = { kind: 'unsend', id: id, busy: true };
     StudentPage.paint('#sp-send-ask-title');
-    var student = pageState.S.page.student.id;
+    var student = pageState.S.page!.student.id;
     // Unsend My Revision (S11-W1): the revision's own route; the first version and its grade stay.
     var p = pieceOf(id);
     var revision = !!(p && p.revision && p.revision.state === 'sent');
@@ -1594,7 +1594,7 @@ export interface StudentSendState {
       rec.teacherOnly = true;
       rec.note = '';
     } else {
-      SW.demoUnsent(pageState.S, pageState.S.page.student.id, q.id, rec);
+      SW.demoUnsent(pageState.S, pageState.S.page!.student.id, q.id, rec);
       delete pageState.S.demoSent[q.id];
     }
     unsent(q.id);
@@ -2027,22 +2027,22 @@ export interface StudentSendState {
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
     }
     var body =
-      send.step === 'sent'
-        ? sentHtml(send, p)
-        : send.step === 'notsent'
-          ? notSentHtml(send)
-          : send.step === 'pagefailed'
-            ? failedHtml(send, p)
-            : send.step === 'expired'
-              ? expiredHtml(send, p)
-              : send.step === 'blurry'
-                ? blurryHtml(send, p)
-                : send.step === 'word' && send.word
+      send!.step === 'sent'
+        ? sentHtml(send!, p)
+        : send!.step === 'notsent'
+          ? notSentHtml(send!)
+          : send!.step === 'pagefailed'
+            ? failedHtml(send!, p)
+            : send!.step === 'expired'
+              ? expiredHtml(send!, p)
+              : send!.step === 'blurry'
+                ? blurryHtml(send!, p)
+                : send!.step === 'word' && send!.word
                   ? SWD.checkHtml(send, { late: !!p.send.lateNow, head: head, pick: pickHtml })
-                  : checkHtml(send, p);
+                  : checkHtml(send!, p);
     return (
       '<main class="sp-main sp-send' +
-      (send.step === 'blurry' ? ' sp-send-dark' : '') +
+      (send!.step === 'blurry' ? ' sp-send-dark' : '') +
       '">' +
       body +
       (state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '') +
@@ -2127,7 +2127,7 @@ export interface StudentSendState {
       return StudentPage.paint('#sp-send-title');
     }
     if (act === 'send-blur-cancel') {
-      remove(pageState.S.send.blurryKey);
+      remove(pageState.S.send.blurryKey!);
       pageState.S.send.step = 'check';
       pageState.S.send.blurryKey = '';
       return StudentPage.paint('#sp-send-title');

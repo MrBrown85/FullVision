@@ -9,7 +9,7 @@
 export var QuizCreatorKeys = (function () {
   'use strict';
 
-  let C: any = null; // the creator's actions and state
+  let C: QzCreatorActions = null!; // the creator's actions and state
 
   function _mount() {
     return document.getElementById('quiz-mount');
@@ -52,13 +52,13 @@ export var QuizCreatorKeys = (function () {
   }
 
   function _done() {
-    if (C.state().psOpen) return QuizCreatorPassage.act('psDone', C.state().psOpen, C);
+    if (C.state().psOpen) return QuizCreatorPassage.act('psDone', C.state().psOpen!, C);
     let k = C.commit();
     C.draw(k ? C.rowSel(k) : undefined);
   }
 
   /* A change inside the open question. */
-  function _edit(qc: string, q: any, v: string, el: HTMLElement) {
+  function _edit(qc: string, q: QzQuestion, v: string, el: HTMLElement) {
     let at = '.quiz-edit[data-k="' + q.k + '"] ';
     if (q.kind === 'short' && QuizCreatorShort.edit(qc, q, v, C.draw)) return;
     if (q.kind === 'blanks' && QuizCreatorBlanks.edit(qc, q, v, C.draw)) return;
@@ -78,8 +78,8 @@ export var QuizCreatorKeys = (function () {
     if (qc === 'key' && q.kind === 'choice') {
       let c = q.choices[Number(el.dataset.j)];
       if (!c) return;
-      let others = q.answer.filter((x: string) => x !== c.id);
-      q.answer = !q.multiple ? [c.id] : others.length < q.answer.length ? others : others.concat([c.id]);
+      let others = (q.answer as string[]).filter((x: string) => x !== c.id);
+      q.answer = !q.multiple ? [c.id] : others.length < (q.answer as string[]).length ? others : others.concat([c.id]);
       return C.draw(at + '.quiz-key[data-j="' + el.dataset.j + '"]');
     }
     if (qc === 'tf') {
@@ -88,7 +88,7 @@ export var QuizCreatorKeys = (function () {
     }
     if (qc === 'several' && !q.answered) {
       q.multiple = v === '1';
-      if (!q.multiple) q.answer = q.answer.slice(0, 1);
+      if (!q.multiple) q.answer = (q.answer as string[]).slice(0, 1);
       return C.draw(at + '[data-qc="several"][data-v="' + v + '"]');
     }
     if (qc === 'step') {
@@ -198,7 +198,7 @@ export var QuizCreatorKeys = (function () {
     closeMenu(false);
   }
 
-  function wire(doc: Document, creator: any) {
+  function wire(doc: Document, creator: QzCreatorActions) {
     C = creator;
     doc.addEventListener('click', _onClick);
     doc.addEventListener('focusin', _onFocus);

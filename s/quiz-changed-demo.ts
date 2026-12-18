@@ -20,7 +20,7 @@ export const StudentQuizChangedDemo = (function () {
   function demoVersion(st: any, id: string) {
     return (st.versions && whole(st.versions[id])) || 1;
   }
-  function demoChanged(st: any, last: any) {
+  function demoChanged(st: AssignmentsUiState, last: any) {
     if (!last || last.sentAt) return [];
     return Object.keys(last.answers || {})
       .filter(id => ((last.seen && whole(last.seen[id])) || 1) < demoVersion(st, id))
@@ -29,10 +29,10 @@ export const StudentQuizChangedDemo = (function () {
   /**
    * The `quiz` reply with the sample's words, versions and changed.
    **/
-  function demoReply(st: any, last: any, reply: any) {
-    reply.questions = reply.questions.map((x: any) => demoQuestion(st, x));
+  function demoReply(st: AssignmentsUiState, last: any, reply: StudentRouteReply) {
+    reply.questions = reply.questions!.map((x: any) => demoQuestion(st, x));
     reply.versions = {};
-    reply.questions.forEach((x: any) => (reply.versions[x.id] = demoVersion(st, x.id)));
+    reply.questions.forEach((x: any) => (reply.versions![x.id] = demoVersion(st, x.id)));
     // As the server keeps versions_shown: each question's version when this open try was first shown it.
     if (last && !last.sentAt) last.shown = Object.assign({}, reply.versions, last.shown || {});
     reply.changed = demoChanged(st, last);
@@ -41,7 +41,7 @@ export const StudentQuizChangedDemo = (function () {
   /**
    * A save in Demo Mode keeps the version shown, as quiz_save does.
    **/
-  function demoSave(st: any, last: any, body: any, reply: any) {
+  function demoSave(st: AssignmentsUiState, last: any, body: any, reply: StudentRouteReply) {
     const now = demoVersion(st, body.question_id);
     last.seen = last.seen || {};
     if (body.answer == null) delete last.seen[body.question_id];

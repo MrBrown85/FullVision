@@ -1278,7 +1278,7 @@ export const WorkWall = (function () {
     var aid = box.getAttribute('data-aid');
     var pa = window.PageAssignments;
     if (pa && pa.openGrader && aid) return pa.openGrader(r.cid, aid, r.sid, { studentIds: [r.sid] });
-    WorkViewer.open([{ cid: r.cid, sid: r.sid, aid: aid }], 0, {
+    WorkViewer.open([{ cid: r.cid, sid: r.sid, aid: aid! }], 0, {
       step: 'Piece',
       page: Number((btn as HTMLElement).getAttribute('data-ovw')) || 0,
     });

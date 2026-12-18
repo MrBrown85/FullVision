@@ -13,8 +13,8 @@ export const RecCard = (function () {
   'use strict';
   var S: StudentPageState | null = null;
   var store: {
-    rows: any[] | null;
-    recs: Record<string, any>;
+    rows: RecListRow[] | null;
+    recs: Record<string, Recording>;
     busy: boolean;
     msg: Record<string, string>;
     gen: number;
@@ -24,7 +24,7 @@ export const RecCard = (function () {
   var dues: Record<string, string> = {}; // each piece's due day, kept for Your Recording's "Was due" line
 
   function on() {
-    var w = window as any;
+    var w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecData && w.RecordingModel && w.RecCardModel);
   }
 
@@ -77,13 +77,13 @@ export const RecCard = (function () {
       repaint();
     };
     window.RecData.list()
-      .then(function (rows: any[]) {
+      .then(function (rows: RecListRow[]) {
         store.rows = rows || [];
         var takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
         return Promise.all(
           takes.map(r =>
             window.RecData.load(r.assessmentId).then(
-              (rec: any) => {
+              (rec: Recording) => {
                 store.recs[r.assessmentId] = rec;
               },
               () => {},
@@ -136,14 +136,14 @@ export const RecCard = (function () {
   /**
    * Asks the data module to change something, then reads again.
    **/
-  function change(aid: string, act: () => Promise<any>, failed: string) {
+  function change(aid: string, act: () => Promise<void>, failed: string) {
     store.msg[aid] = '';
     window.RecPlay.stop();
     return act().then(
       function () {
         refresh();
       },
-      function (err: any) {
+      function (err: Error) {
         say(aid, window.RecWords.say(err, failed));
       },
     );
@@ -159,8 +159,8 @@ export const RecCard = (function () {
       window.RecPlay.toggle(key, function () {
         var M = window.RecordingModel;
         if (key.indexOf('all:') === 0)
-          return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: any) => urls[p.id] };
-        var part = rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
+          return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: RecPart) => urls[p.id] };
+        var part = rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });
     });

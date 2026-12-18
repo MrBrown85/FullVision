@@ -10,6 +10,7 @@
    use): nothing lies over the grid and no room is kept for them. Where
    they do not fit on the bar's row they take a line of their own under
    it, lined up with the month's name (assign-calendar-edit.css). */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarSelbar = (function () {
   'use strict';
 
@@ -26,9 +27,9 @@ export const AssignCalendarSelbar = (function () {
      date), each with its icon and words, the one it reads as ticked; and
      the words and icon of its setting now. The bar menu's Late Work
      submenu (AssignCalendarActions) reads the same. */
-  function lateChoices(cid: string, piece: any) {
+  function lateChoices(cid: string, piece: CalendarPiece) {
     var LW = G.LateWork;
-    var a = (G.getAssessments(cid) || []).find(function (x: any) {
+    var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === piece.id;
     });
     var now = a ? LW.chosen(cid, a) : piece.late;
@@ -49,7 +50,7 @@ export const AssignCalendarSelbar = (function () {
   }
 
   // html-safe: words and values through esc; dates are ISO days
-  function _lateHtml(cid: string, piece: any, askUntil: boolean) {
+  function _lateHtml(cid: string, piece: CalendarPiece, askUntil: boolean) {
     var esc = G.esc;
     var now = lateChoices(cid, piece);
     var items = now.list
@@ -97,7 +98,7 @@ export const AssignCalendarSelbar = (function () {
   }
 
   // html-safe: the title and id through esc; dates are ISO days; the rest fixed words
-  function html(cid: string, piece: any, askUntil: boolean, icons: Record<string, string>) {
+  function html(cid: string, piece: CalendarPiece, askUntil: boolean, icons: Record<string, string>) {
     if (!piece) return '';
     // Once the page is drawn, before it is painted.
     if (!_queued && typeof queueMicrotask === 'function') {
@@ -166,13 +167,13 @@ export const AssignCalendarSelbar = (function () {
   /* A typed or picked day in one of the bar's date fields, as a change:
      [kind, delta] for AssignCalendarEdit.change, or null for nothing to do
      (not a whole day). Until with no day yet is set by the caller. */
-  function typed(piece: any, kind: string, value: string) {
+  function typed(piece: CalendarPiece, kind: string, value: string) {
     var n = /^\d{4}-\d{2}-\d{2}$/.test(value) ? G.AssignCalendarLayout.dayOf(value) : null;
     if (n == null) return null;
     if (kind === 'a') return ['a', n - piece.a];
     if (kind === 'd') return piece.d == null ? ['setdue', n - piece.a] : ['d', n - piece.d];
     var from = piece.until != null ? piece.until : piece.close != null && isFinite(piece.close) ? piece.close : piece.d;
-    return ['u', n - from];
+    return ['u', n - from!];
   }
 
   return { html: html, typed: typed, lateChoices: lateChoices, uncover: uncover };

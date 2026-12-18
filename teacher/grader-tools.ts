@@ -114,7 +114,7 @@ export const GraderTools = (function () {
         .map(function (f) {
           return (
             '<button type="button" class="seg-btn"' +
-            (segAttr as any)(fit === f) +
+            segAttr(fit === f) +
             ' data-grader="work-fit" data-fit="' +
             f +
             '" aria-label="' +

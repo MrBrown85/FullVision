@@ -84,7 +84,7 @@ export function _commentBankOn() {
   return typeof BuildFlags !== 'undefined' && BuildFlags.on('commentBank');
 }
 /* A criterion's banked comments as {level, text}, bad rows dropped. */
-export function _criterionCommentsOf(crit: FvCriterion | null | undefined): any {
+export function _criterionCommentsOf(crit: FvCriterion | null | undefined) {
   return ((crit && crit.comments) || [])
     .filter(function (c) {
       return c && Number(c.level) >= 1 && typeof c.text === 'string' && c.text !== '';

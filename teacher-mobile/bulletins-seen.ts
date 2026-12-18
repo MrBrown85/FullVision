@@ -8,16 +8,33 @@
    counted under Page Paused and No Card Yet; Show Who Has Seen It opens the rest. Then Delete This Bulletin. No Unpin here
    (Colin, Dec 6: "i don't want unpin"): the tick on the reminder's bar clears it from this screen, as a student's
    does. */
+/** Who has seen a bulletin: student ids in class-list order (getBulletinSeen's answer). */
+export interface BulletinSeenData {
+  ok: boolean;
+  not_seen: string[];
+  seen: string[];
+  reactions: { got_it: string[]; done: string[]; question: string[] };
+  paused: string[];
+  no_card: string[];
+}
+
+/** The Seen sheet's own state while it is open. */
+export interface BulletinSeenSheet {
+  data: BulletinSeenData | null;
+  again: boolean;
+  open: boolean;
+}
+
 export const MBulletinsSeen = (function () {
   'use strict';
-  const W: any = window;
+  const W = window;
   const esc = (s: string) => W.MComponents.esc(s);
 
   /**
    * The student with this id in the class, or null.
    **/
   function studentIn(cid: string, id: string) {
-    return (W.getStudents(cid) || []).find((s: any) => s.id === id) || null;
+    return (W.getStudents(cid) || []).find((s: FvStudent) => s.id === id) || null;
   }
 
   function nameOf(cid: string, id: string) {
@@ -62,7 +79,7 @@ export const MBulletinsSeen = (function () {
   /**
    * Not Seen Yet, with its two buttons.
    **/
-  function notSeen(cid: string, d: any, again: boolean) {
+  function notSeen(cid: string, d: BulletinSeenData, again: boolean) {
     if (!d.not_seen.length) return '';
     const who = names(cid, d.not_seen);
     return (
@@ -80,8 +97,9 @@ export const MBulletinsSeen = (function () {
   /**
    * Who answered what (the question first), then the students not counted.
    **/
-  function others(cid: string, b: any, d: any) {
-    const words = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
+  function others(cid: string, b: Bulletin, d: BulletinSeenData) {
+    const words: ('question' | 'got_it' | 'done')[] =
+      !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
     return (
       words.map(w => group(cid, W.BULLETIN_REACTION_WORDS[w], d.reactions[w] || [])).join('') +
       group(cid, 'Page Paused', d.paused) +
@@ -92,7 +110,7 @@ export const MBulletinsSeen = (function () {
   /**
    * The whole sheet. html-safe: every word and name goes through esc; the rest is fixed markup.
    *@param b the bulletin*/
-  function html(cid: string, b: any, seen: { data: any; again: boolean; open: boolean }) {
+  function html(cid: string, b: Bulletin, seen: BulletinSeenSheet) {
     const d = seen.data;
     let body;
     if (!d)
@@ -126,13 +144,16 @@ export const MBulletinsSeen = (function () {
      while it reads again. */
   const WAIT = 450;
   const FRESH = 15000;
-  const reads: Map<string, { at: number; data: any; wait: Promise<any> | null }> = new Map();
+  const reads: Map<
+    string,
+    { at: number; data: BulletinSeenData | null; wait: Promise<BulletinSeenData | null> | null }
+  > = new Map();
 
   function read(cid: string, id: string) {
     let r = reads.get(cid + '|' + id);
     if (r && (r.wait || Date.now() - r.at < FRESH)) return r;
-    const me = { at: Date.now(), data: r ? r.data : null, wait: null as Promise<any> | null };
-    me.wait = Promise.resolve(W.getBulletinSeen(cid, id)).then((d: any) => {
+    const me = { at: Date.now(), data: r ? r.data : null, wait: null as Promise<BulletinSeenData | null> | null };
+    me.wait = Promise.resolve(W.getBulletinSeen(cid, id)).then(d => {
       if ((d && d.ok) || !me.data) me.data = d;
       me.at = Date.now();
       me.wait = null;
@@ -145,7 +166,12 @@ export const MBulletinsSeen = (function () {
   /**
    * `show(data)` once the names are in, or with null after WAIT ms; `update(data)` when a read lands after that.
    **/
-  function whenRead(cid: string, id: string, show: (d: any) => void, update: (d: any) => void) {
+  function whenRead(
+    cid: string,
+    id: string,
+    show: (d: BulletinSeenData | null) => void,
+    update: (d: BulletinSeenData | null) => void,
+  ) {
     const r = read(cid, id);
     if (r.data) {
       show(r.data);

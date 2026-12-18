@@ -8,22 +8,23 @@
    Comment label and, when it changes, the playing part. */
 import { esc } from '../shared/html.ts';
 
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudioPlay = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
   var RM = window.RecordingModel;
 
-  function q(sel: string, from: ParentNode): HTMLElement | null {
-    return (from || (G.state() && G.state().root) || document).querySelector(sel) as HTMLElement | null;
+  function q(sel: string, from: ParentNode | null): HTMLElement | null {
+    return (from || (G.state() && G.state()!.root) || document).querySelector(sel) as HTMLElement | null;
   }
 
   /**
    * The address of a part's sound, kept once per part; released with the recording.
    **/
-  function urlFor(s: any, part: any) {
+  function urlFor(s: AudioSession, part: RecPart) {
     if (!s.urls[part.id]) {
-      s.urls[part.id] = window.RecordingData.openPart(s.cid, part).then(function (r: any) {
+      s.urls[part.id] = window.RecordingData.openPart(s.cid, part).then(function (r) {
         s.releases.push(r.release);
         return r.url;
       });
@@ -31,7 +32,7 @@ export const GraderAudioPlay = (function () {
     return s.urls[part.id];
   }
 
-  function makePlayer(s: any) {
+  function makePlayer(s: AudioSession) {
     var p = window.AudioPlayer.create({ segments: s.segs, urlOf: part => urlFor(s, part) });
     var prefs = G.prefs();
     p.rate(prefs.rate);
@@ -46,17 +47,17 @@ export const GraderAudioPlay = (function () {
     return p;
   }
 
-  function silences(s: any) {
+  function silences(s: AudioSession) {
     var by: Record<string, number[][]> = {};
-    s.parts.forEach((p: any) => {
+    s.parts.forEach(p => {
       by[p.id] = M.silencesOf(p);
     });
     return by;
   }
 
-  function open(cid: string, a: any, st: any, rec: any, key: string) {
+  function open(cid: string, a: FvAssessment, st: FvStudent, rec: any, key: string) {
     var segs = RM.segments(rec.parts);
-    var s: import('../types/strict/L1-15').OpenRecording = {
+    var s = {
       key: key,
       cid: cid,
       aid: a.id,
@@ -76,7 +77,7 @@ export const GraderAudioPlay = (function () {
       loop: { a: null, b: null },
       resumed: null as number | null,
       shown: {},
-    };
+    } as Partial<AudioSession> as AudioSession;
     G.loadPrefs();
     if (rec.again) window.GraderAudioAgain.prepare(s);
     s.player = makePlayer(s);
@@ -120,7 +121,7 @@ export const GraderAudioPlay = (function () {
   /**
    * One listener set per work section, for as long as the dialog lasts.
    **/
-  function bind(s: any, work: Element | null) {
+  function bind(s: AudioSession, work: Element | null) {
     if (!work || (work as any)._graBound) return;
     (work as any)._graBound = true;
     window.GraderAudioEvents.bind(work);
@@ -133,20 +134,20 @@ export const GraderAudioPlay = (function () {
     remember(s, s.player.time());
     window.GraderAudioComments.flush(s);
     s.player.destroy();
-    s.releases.forEach((r: any) => r && r());
+    s.releases.forEach(r => r && r());
   }
 
   /**
    * Where the teacher stopped, kept on this device per submission.
    **/
-  function remember(s: any, ms: number) {
+  function remember(s: AudioSession, ms: number) {
     var done = ms >= s.total - 1500;
     G.write('fv-rec-at-' + s.key, done || ms < 1500 ? null : String(Math.round(ms)));
   }
 
   /* ── Painting ─────────────────────────────────────────────── */
 
-  function paintAll(s: any) {
+  function paintAll(s: AudioSession) {
     colourBars(s);
     paintTicks(s);
     paintBar(s);
@@ -162,21 +163,21 @@ export const GraderAudioPlay = (function () {
     if (window.GraderTranscript) window.GraderTranscript.mount(s);
   }
 
-  function setText(s: any, sel: string, text: string) {
+  function setText(s: AudioSession, sel: string, text: string) {
     if (s.shown[sel] === text) return;
     s.shown[sel] = text;
     var el = q(sel, s.root);
     if (el) el.textContent = text;
   }
 
-  function paintTime(s: any, ms: number) {
+  function paintTime(s: AudioSession, ms: number) {
     var now = RM.fmt(ms);
     window.AudioWave.paint(s.root, { played: s.total ? ms / s.total : 0 });
     setText(s, '[data-gra-now]', now);
     setText(s, '[data-gra-comment-label]', 'Comment at ' + now);
     if (window.GraderTranscript) window.GraderTranscript.time(s, ms);
     var at = M.partAt(
-      s.parts.map((p: any) => ({ ms: RM.partMs(p) })),
+      s.parts.map(p => ({ ms: RM.partMs(p) })),
       ms,
     );
     var playing = s.player.playing();
@@ -192,7 +193,7 @@ export const GraderAudioPlay = (function () {
     });
   }
 
-  function onTime(s: any, ms: number) {
+  function onTime(s: AudioSession, ms: number) {
     if (!s.root.isConnected) return dispose();
     paintTime(s, ms);
     paintTransport(s);
@@ -207,7 +208,7 @@ export const GraderAudioPlay = (function () {
   }
 
   /** The play button says what it will do.*/
-  function paintTransport(s: any) {
+  function paintTransport(s: AudioSession) {
     var on = s.player.playing();
     if (s.shown.play === on) return;
     if (s.shown.play && !on) remember(s, s.player.time());
@@ -220,7 +221,7 @@ export const GraderAudioPlay = (function () {
     b.innerHTML = window.GraderAudioHtml.graIcon(window.GraderAudioHtml.I[on ? 'pause' : 'play'], 22);
   }
 
-  function paintResumed(s: any) {
+  function paintResumed(s: AudioSession) {
     var el = q('[data-gra-resumed]', s.root);
     if (!el) return;
     el.hidden = s.resumed == null;
@@ -228,7 +229,7 @@ export const GraderAudioPlay = (function () {
   }
 
   /** The speed, Skip Silence and Voice Boost as they stand.*/
-  function paintBar(s: any) {
+  function paintBar(s: AudioSession) {
     var bar = q('.grader-work-bar', s.root.closest('.grader-work'));
     if (!bar) return;
 
@@ -237,13 +238,13 @@ export const GraderAudioPlay = (function () {
       b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === p.rate));
     });
     ['skip', 'boost'].forEach(k => {
-      var b = (bar as any).querySelector('[data-gra="' + k + '"]');
+      var b = (bar as HTMLElement).querySelector('[data-gra="' + k + '"]');
       if (b) b.setAttribute('aria-checked', String((p as any)[k]));
     });
   }
 
   /** Each person's bars in their own colour (one person keeps the blue).*/
-  function colourBars(s: any) {
+  function colourBars(s: AudioSession) {
     if (s.members.length < 2) return;
     var bars = M.barsOf(s.segs, s.total, s.root.querySelectorAll('.aw-ahead .aw-bar').length);
     ['.aw-ahead', '.aw-played'].forEach(layer => {
@@ -258,12 +259,12 @@ export const GraderAudioPlay = (function () {
   }
 
   /** Where each part starts, under the waveform.*/
-  function paintTicks(s: any) {
+  function paintTicks(s: AudioSession) {
     var box = q('[data-gra-ticks]', s.root);
     if (!box || !s.total) return;
     var marks =
       window.GraderAudioGroup.ticks(s, box) ||
-      [0].concat(s.parts.slice(0, -1).map((p: any) => RM.offsetOf(s.parts, p.id) + RM.partMs(p))).concat([s.total]);
+      [0].concat(s.parts.slice(0, -1).map(p => RM.offsetOf(s.parts, p.id) + RM.partMs(p))).concat([s.total]);
     box.innerHTML = marks
       .map((ms: number, i: number) => {
         var edge = i === 0 ? ' is-first' : i === marks.length - 1 ? ' is-last' : '';
@@ -281,12 +282,12 @@ export const GraderAudioPlay = (function () {
   }
 
   /** The recording ended: the first criterion still without a level takes the focus.*/
-  function onEnd(s: any) {
+  function onEnd(s: AudioSession) {
     paintTransport(s);
     remember(s, s.total);
     var dialog = s.root.closest('.grader-dialog');
     var cards = dialog ? dialog.querySelectorAll('.grdt-crit') : [];
-    var open = Array.prototype.find.call(cards, (c: any) => !c.querySelector('.is-on'));
+    var open = Array.prototype.find.call(cards, (c: Element) => !c.querySelector('.is-on'));
     if (open) open.focus({ preventScroll: false });
   }
 

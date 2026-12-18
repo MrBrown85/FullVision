@@ -23,6 +23,7 @@
    server. */
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
+import type { CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendar = (function () {
   'use strict';
 
@@ -45,7 +46,7 @@ export const AssignCalendar = (function () {
   var _cid: string | null = null;
   var _month = '';
   var _openWeeks: Record<number, boolean> = {};
-  var _view: any = null;
+  var _view: CalendarView | null = null;
   var _shown: any[] = [];
 
   function _write(key: string, value: string | null) {
@@ -99,10 +100,10 @@ export const AssignCalendar = (function () {
   }
 
   /* ── What a bar reads ──────────────────────────────────── */
-  function _dateOf(a: any) {
+  function _dateOf(a: FvAssessment) {
     return String(a.date || a.dateAssigned || a.assigned_at || a.date_assigned || '').slice(0, 10);
   }
-  function _dueOf(a: any) {
+  function _dueOf(a: FvAssessment) {
     return String(a.dueDate || a.due_date || '').slice(0, 10);
   }
   // Whether the class takes student work at all (Bulk Edit's Students Send column asks the same).
@@ -144,7 +145,7 @@ export const AssignCalendar = (function () {
   function _termEnd(cid: string, day: string) {
     if (typeof G.termLastDay === 'function') return G.termLastDay(cid, day);
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
-    var t = terms.filter(function (x: any) {
+    var t = terms.filter(function (x: FvReportingTerm) {
       return x.starts_on <= day && day <= x.ends_on;
     })[0];
     return t ? t.ends_on : '';
@@ -157,10 +158,10 @@ export const AssignCalendar = (function () {
      drawn on and is left out on purpose: the date assigned is required
      (the form and Bulk Edit ask for it), and the list still shows it. */
   /* all: every piece, those hidden from the calendar too (No School moves them). */
-  function pieces(cid: string, assessments: any[], all?: boolean) {
+  function pieces(cid: string, assessments: FvAssessment[], all?: boolean) {
     var L = G.AssignCalendarLayout;
     var colors: Record<string, string> = {};
-    (G.getModules(cid) || []).forEach(function (m: any) {
+    (G.getModules(cid) || []).forEach(function (m: AssignModule) {
       colors[m.id] = m.color || '';
     });
     var K = G.AssignCalendarKeep;
@@ -201,7 +202,7 @@ export const AssignCalendar = (function () {
   function _termEnds(cid: string) {
     var out: Record<number, string> = {};
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
-    terms.forEach(function (t: any, i: number) {
+    terms.forEach(function (t: FvReportingTerm, i: number) {
       var n = G.AssignCalendarLayout.dayOf(t.ends_on);
       var words = (t.label || 'Term ' + (i + 1)) + ' Ends';
       // Two terms that end on one day both say so.
@@ -259,15 +260,15 @@ export const AssignCalendar = (function () {
      in, each hidden or not, and whether a shown piece is in no module. */
   function _footHtml(cid: string, shown: any[]) {
     var used: Record<string, boolean> = {};
-    (G.getAssessments(cid) || []).forEach(function (a: any) {
+    (G.getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (a && a.moduleId) used[a.moduleId] = true;
     });
     var hid = hiddenModules(cid);
     var mods = (G.getModules(cid) || [])
-      .filter(function (m: any) {
+      .filter(function (m: AssignModule) {
         return used[m.id];
       })
-      .map(function (m: any) {
+      .map(function (m: AssignModule) {
         return { id: m.id, name: m.name, color: m.color || '', hidden: hid.indexOf(m.id) >= 0 };
       });
     var loose = shown.some(function (p) {
@@ -279,7 +280,7 @@ export const AssignCalendar = (function () {
   /* The calendar, in #main: the form's place (formHtml, as the cards and
      the List have it), the month's bar, the six weeks and the foot. */
   // html-safe: each part builds its own (see above and assign-calendar-draw.js)
-  function html(cid: string, assessments: any[], formHtml: string) {
+  function html(cid: string, assessments: FvAssessment[], formHtml: string) {
     NoSchoolDays.readDays(cid, cid !== _cid, function () {
       if (cid === _cid && document.querySelector('.acal-page')) G.AssignCalendarEvents.redraw('', true);
     });
@@ -329,7 +330,7 @@ export const AssignCalendar = (function () {
 
   /* Opening the page again starts at the month holding today, with nothing
      selected (assign-calendar-events.js adds the listeners). */
-  function listen(add: (type: string, handler: (e: any) => void, capture?: boolean) => void) {
+  function listen(add: (type: string, handler: (e: MouseEvent) => void, capture?: boolean) => void) {
     _cid = null;
     G.AssignCalendarEdit.reset();
     G.AssignCalendarEvents.listen(add);

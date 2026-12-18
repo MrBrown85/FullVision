@@ -29,6 +29,17 @@
    and shut in about 200 ms; nothing fades. */
 import { esc } from './html.ts';
 
+/** The open follow-up editor. */
+interface FollowUpEditor {
+  cid: string;
+  obId: string;
+  sid: string | null | undefined;
+  fuId: string | null;
+  kind: string | null | undefined;
+  from: HTMLElement | null;
+  phone?: boolean;
+}
+
 export const ObsFollowUps = (function () {
   'use strict';
 
@@ -46,7 +57,7 @@ export const ObsFollowUps = (function () {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>';
   }
   var _open: Record<string, boolean> = {}; // obId → true while its card shows the timeline
-  var _ed: any = null; // the open editor: { cid, obId, fuId, kind, from, phone }
+  var _ed: FollowUpEditor | null = null;
 
   /* ── Pure helpers (exported for tests) ──────────────────── */
 
@@ -470,7 +481,7 @@ export const ObsFollowUps = (function () {
     if (!_ed || !_ed.fuId) return;
     var ed = _ed;
     var go = function () {
-      deleteObservationFollowUp(ed.cid, ed.obId, ed.fuId);
+      deleteObservationFollowUp(ed.cid, ed.obId, ed.fuId!);
       refresh(ed.cid, ed.obId);
     };
     if (ed.phone) {
@@ -527,7 +538,7 @@ export const ObsFollowUps = (function () {
       var k = el.getAttribute('data-fu-kind');
       _ed.kind = _ed.kind === k ? null : k;
       _qa('.obs-fu-chip').forEach(function (c) {
-        var on = c.getAttribute('data-fu-kind') === _ed.kind;
+        var on = c.getAttribute('data-fu-kind') === _ed!.kind;
         c.classList.toggle('on', on);
         c.setAttribute('aria-pressed', String(on));
       });

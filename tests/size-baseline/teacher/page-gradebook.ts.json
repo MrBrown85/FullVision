@@ -1,5 +1,5 @@
 {
-  "lines": 4606,
+  "lines": 4605,
   "functions": {
     "_build": 147,
     "_detailCell": 161,
@@ -11,7 +11,7 @@
     "_scoresRowhead": 80,
     "_showCodeTip": 54,
     "init": 120,
-    "renderDetailedTable": 259,
+    "renderDetailedTable": 258,
     "renderDetailedTable > forEach callback 1": 73,
     "renderDetailedTable > forEach callback 2": 69,
     "renderScoresTable": 136,

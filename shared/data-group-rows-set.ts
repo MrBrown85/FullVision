@@ -102,7 +102,7 @@ export function setRowForEachStudent(cid: string, aid: string, rowId: string, on
   if (on) each.push(rowId);
   var apart: Record<string, string[]> = {};
   Object.keys(_groupRowApartOf(a)).forEach(function (sid) {
-    apart[sid] = _groupRowList(a.apart[sid]).filter(function (id) {
+    apart[sid] = _groupRowList((a.apart as Record<string, string[]>)[sid]).filter(function (id) {
       return id !== rowId;
     });
   });
@@ -305,10 +305,12 @@ export function _groupRowsSendable(config: import('../types/strict/L3-25').Colla
     return Array.isArray(l) ? l.filter(_sendableStudent) : l;
   };
   ['pairs', 'groups'].forEach(function (k) {
-    if (Array.isArray(config[k])) out[k] = config[k].map(members);
+    if (Array.isArray((config as Loose<B20CollabConfig>)[k]))
+      (out as Loose<B20CollabConfig>)[k] = ((config as Loose<B20CollabConfig>)[k] as string[][]).map(members);
   });
   ['excludedStudents', 'gradedSeparately'].forEach(function (k) {
-    if (Array.isArray(config[k])) out[k] = members(config[k]);
+    if (Array.isArray((config as Loose<B20CollabConfig>)[k]))
+      (out as Loose<B20CollabConfig>)[k] = members((config as Loose<B20CollabConfig>)[k]);
   });
   if (config.groupGradeAside && typeof config.groupGradeAside === 'object') {
     var aside: Record<string, any> = {};

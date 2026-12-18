@@ -388,7 +388,7 @@
   var source: HoSource = {
     known: function (id, i) {
       var k = S && S.page ? kept[id] : null;
-      return k && k.student === S.page.student.id && k.pages[i] && k.pages[i].url ? k.pages[i].url : '';
+      return k && k.student === S.page!.student.id && k.pages[i] && k.pages[i].url ? k.pages[i].url : '';
     },
     load: function (piece, id, i) {
       if (!S || !S.page || !id) return Promise.resolve('');
@@ -438,7 +438,7 @@
       if (kept[id] !== k || k.original !== o) return;
       if (isLink(res)) {
         o.state = 'have';
-        o.url = res.url;
+        o.url = res.url as string;
         o.at = Date.now();
         originalBlob(k, id);
       } else if (res && res.ok === true && res.original === false) {
@@ -620,7 +620,7 @@
       if (open && open.out && open.out.state === 'failed') open.out = null;
       if (open) askOriginal(open, S.handout);
       S.handoutMenu = true;
-      show(S.handout, S.page.student.id);
+      show(S.handout, S.page!.student.id);
       // The sheet slides up on the drawing that opens it (page-view.js).
       if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined')
         StudentPageView.slideIn(document as any);

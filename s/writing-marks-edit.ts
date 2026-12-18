@@ -14,6 +14,7 @@
    Keys: Ctrl or ⌘ with . for Superscript and , for Subscript (as in Google Docs), and Ctrl or ⌘ Shift H for
    the last highlight colour (yellow at first), or none when the caret is in a highlight. Each change is said
    aloud through the bar's own polite line (s/writing-symbols.js). */
+import type { WritingBlock, WritingDoc } from '../types/strict/L0-04';
 export type MarkRun = { x: string };
 
 export const WritingMarkEdit = (function () {
@@ -52,7 +53,7 @@ export const WritingMarkEdit = (function () {
       cells.forEach(function (runs) {
         flat.push(
           runs
-            .map(function (r: any) {
+            .map(function (r: import('../types/strict/L0-04').WritingRun) {
               return r.x;
             })
             .join(''),
@@ -66,9 +67,9 @@ export const WritingMarkEdit = (function () {
   }
 
   /** Each line's runs, as arrays the change can replace.*/
-  function lineLists(doc: any) {
+  function lineLists(doc: WritingDoc) {
     var out: { c?: MarkRun[] }[] = [];
-    doc.blocks.forEach(function (b: any) {
+    doc.blocks.forEach(function (b: WritingBlock) {
       if (b.items) out.push.apply(out, b.items);
       else if (b.rows)
         b.rows.forEach(function (row: any[]) {
@@ -81,7 +82,7 @@ export const WritingMarkEdit = (function () {
 
   /** The document with change(run) made to every run (or piece of one) inside [start, end): the runs split
       where the range starts and ends. Pure: unit tested.*/
-  function markRange(doc: any, start: number, end: number, change: (run: any) => void) {
+  function markRange(doc: WritingDoc, start: number, end: number, change: (run: any) => void) {
     var out = JSON.parse(JSON.stringify(doc));
     var at = 0;
     lineLists(out).forEach(function (holder, i) {
@@ -110,7 +111,7 @@ export const WritingMarkEdit = (function () {
   /**
    * fn(run, start, end) for every run, its offsets in the plain text.
    **/
-  function eachRun(doc: any, fn: (r: any, a: number, b: number) => void) {
+  function eachRun(doc: WritingDoc, fn: (r: any, a: number, b: number) => void) {
     var at = 0;
     lineLists(doc).forEach(function (holder, i) {
       if (i > 0) at++;
@@ -125,7 +126,7 @@ export const WritingMarkEdit = (function () {
   /**
    * Whether every run in [start, end) has `key`.
    **/
-  function allHave(doc: any, start: number, end: number, key: string) {
+  function allHave(doc: WritingDoc, start: number, end: number, key: string) {
     var all = true;
     eachRun(doc, function (r, a, b) {
       if (b > start && a < end && !r[key]) all = false;
@@ -136,7 +137,7 @@ export const WritingMarkEdit = (function () {
   /**
    * The highlighted stretch (the run) at offset `at`, or null.
    **/
-  function highlightRun(doc: any, at: number) {
+  function highlightRun(doc: WritingDoc, at: number) {
     var found: any = null;
     eachRun(doc, function (r, a, b) {
       if (!found && r.h && a <= at && at <= b) found = { start: a, end: b };
@@ -146,7 +147,7 @@ export const WritingMarkEdit = (function () {
 
   /** The page put in the rule's shape, `fn` making the new document from it and its range; drawn, selection kept.
    */
-  function change(sheet: any, sel: any, fn: (doc: any, start: number, end: number) => any) {
+  function change(sheet: any, sel: any, fn: (doc: WritingDoc, start: number, end: number) => any) {
     var doc = E.read(sheet);
     var next = fn(doc, offsetIn(doc, sel.a), offsetIn(doc, sel.b));
     E.draw(sheet, next, sel.a);
@@ -242,7 +243,7 @@ export const WritingMarkEdit = (function () {
   /**
    * The keys, from writing-keys.js: true when one was taken.
    **/
-  function key(e: any, sheet: any) {
+  function key(e: any, sheet: HTMLElement) {
     if (!MR.on() || !(e.metaKey || e.ctrlKey) || e.altKey) return false;
     var k = (e.key || '').toLowerCase();
     var said = '';

@@ -298,7 +298,7 @@ export const AssignFormTips = (function () {
       };
     }
     if (kind === 'rubric') {
-      var rid = ((document.getElementById('af-rubric') || {}) as any).value;
+      var rid = ((document.getElementById('af-rubric') || {}) as HTMLInputElement).value;
       var rubric = (
         pageState._pendingFormRubric && (pageState._pendingFormRubric as FvRubric).id === rid
           ? pageState._pendingFormRubric
@@ -626,7 +626,7 @@ export const AssignFormTips = (function () {
     pageState._drawnReturns = {};
     try {
       // html-safe: AssignCalendar.html and AssignList.html escape every title and name; renderAssessmentList is reviewed
-      (document.getElementById('main') as any).innerHTML = AssignCalendar.on()
+      (document.getElementById('main') as HTMLElement).innerHTML = AssignCalendar.on()
         ? AssignCalendar.html(cid, assessments, _newFormHtml(cid))
         : AssignList.on()
           ? AssignList.html(cid, assessments, allAssessments, _newFormHtml(cid))
@@ -637,7 +637,7 @@ export const AssignFormTips = (function () {
     if (keptForm) {
       var freshForm = document.getElementById('new-assess-form');
       if (freshForm) freshForm.replaceWith(keptForm);
-      if (keptFocus && keptFocus.isConnected) (keptFocus as any).focus({ preventScroll: true });
+      if (keptFocus && keptFocus.isConnected) (keptFocus as HTMLElement).focus({ preventScroll: true });
     }
     _afterCardsDrawn(document.getElementById('main') as HTMLElement);
     AssignList.afterDraw(document.getElementById('main') as HTMLElement);

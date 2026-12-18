@@ -59,6 +59,7 @@
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { QzModel, QzQuestion, SaveStatus } from './quiz-model.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -68,6 +69,27 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
+
+/** The quiz open (or last open) on the page. */
+interface QzOpen {
+  aid: string;
+  student: string;
+  title: string;
+  course: string;
+  due: string;
+  mode: string;
+  m: QzModel | null;
+  answers: Record<string, any>;
+  status: SaveStatus;
+  message: string;
+  note: string;
+  busy: boolean;
+  noRetry: boolean;
+  saver: ReturnType<typeof StudentQuizModel.createSaver> | null;
+  scroll: number;
+  back: any;
+  [field: string]: any;
+}
 
 (function () {
   'use strict';
@@ -85,9 +107,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   var DEMO_KEY = 'gb-student-quiz-demo';
   var list: Record<string, any> | null = null; // quiz-list's answer for the student on screen: { student, items: { assessment id: item } }
 
-  var S: any = null; // the page's state (student.js)
-  var Q: any = null; // the quiz open (or last open); see open()
-  var savers: any[] = []; // every saver that may still hold an answer: a quiz left for Assignments keeps saving
+  var S = null as AssignmentsUiState | null; // the page's state (student.js)
+  var Q = null as QzOpen | null; // the quiz open (or last open); see open()
+  var savers: Array<NonNullable<QzOpen['saver']>> = []; // every saver that may still hold an answer: a quiz left for Assignments keeps saving
   var known: Record<string, string> = {}; // aid -> 'part' or 'sent', as far as this tab has seen: the card's button words
   /* What came back (slice Q5b): `quiz-result`'s answer for each returned quiz piece of the class on screen, read by
      M.resultFrom, kept in memory only and let go at every way out (letGo, and a new page state). Asked once for a piece
@@ -490,7 +512,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     if (S && S.demo) return SP.whileCurrent(Promise.resolve(demoAsk(route, body)));
     // Named for its student: a save never reaches another class if the page has moved to one.
     return Promise.resolve(SP.askClass(route, body, student!)).then(
-      function (res: any) {
+      function (res: StudentRouteReply) {
         return res && res.error === 'other_student' ? { ok: false, error: 'not_found' } : res;
       },
       function () {
@@ -515,7 +537,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var v = view();
     return (
       (v &&
-        v.work.filter(function (p: any) {
+        v.work.filter(function (p: SvPiece) {
           return p.id === aid;
         })[0]) ||
       null
@@ -535,10 +557,10 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
      (touch); the server is not asked again. */
   var WAIT_MS = 1000;
 
-  function itemsFrom(res: any): Record<string, any> | null {
+  function itemsFrom(res: StudentRouteReply): Record<string, any> | null {
     if (!res || res.ok !== true || !Array.isArray(res.quizzes)) return null;
     var items: Record<string, any> = {};
-    res.quizzes.forEach(function (r: any) {
+    res.quizzes.forEach(function (r: StudentQuizListRow) {
       if (!r || typeof r.assessment_id !== 'string' || !r.assessment_id) return;
       items[r.assessment_id] = {
         assessment_id: r.assessment_id,
@@ -568,7 +590,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var mineList: { student: string; items: Record<string, any> | null } = { student: student, items: null };
     list = mineList;
     var got = Promise.resolve(SP.askClass('quiz-list', {}, student)).then(
-      function (res: any) {
+      function (res: StudentRouteReply) {
         if (list !== mineList) return;
         if (res && M.SESSION_OVER[String(res.error)]) {
           if (typeof SP.sessionRefused === 'function') SP.sessionRefused({ ok: false, error: String(res.error) });
@@ -601,12 +623,12 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   };
 
   /* The cards' quiz buttons, from the list (assignments.js hands the view over). */
-  SP.quizMarks = function (v: any, state: any) {
+  SP.quizMarks = function (v: SvView, state: AssignmentsUiState) {
     if (!on() || !v || !Array.isArray(v.work) || !list || !list.items) return;
     if (!state || !state.page || !state.page.student || list.student !== state.page.student.id) return;
     var items = list.items;
     var student = list.student;
-    v.work.forEach(function (p: any) {
+    v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
         // A returned quiz: See Your Quiz, only once `quiz-result` has said it is back.
@@ -642,14 +664,14 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
    * `quiz-result` for one returned piece of this class, once. The first 12 are asked at class open; one past that is asked when its Your Feedback opens.
    *@param it its quiz-list entry
    **/
-  function askBack(p: any, it: any, student: string, state: any) {
+  function askBack(p: SvPiece, it: any, student: string, state: AssignmentsUiState) {
     // The page knows the grade is back; the list says nothing more can be answered. Anything else is not asked.
     if (backAsked[p.id] || it.can_answer || it.has_open_try) return;
     if (backCount >= BACK_MAX && !(state && state.feedback === p.id)) return;
     backAsked[p.id] = true;
     backCount += 1;
     var mine = back;
-    ask('quiz-result', { assessment_id: p.id }, student).then(function (res: any) {
+    ask('quiz-result', { assessment_id: p.id }, student).then(function (res: StudentRouteReply) {
       // Another class or sign-out since: nothing of this answer is kept.
       if (mine !== back || !list || list.student !== student) return;
       if (res && M.SESSION_OVER[String(res.error)]) {
@@ -667,7 +689,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   }
 
   /** What this tab has seen of a quiz, and its entry in the list brought up to date.*/
-  function remember(q: any) {
+  function remember(q: QzOpen) {
     if (!q.m) return;
     var n = M.counts(q.m, q.answers);
     known[q.aid] = q.m.sent ? 'sent' : n.done ? 'part' : q.m.tryNumber === 0 && q.m.closed ? 'none' : '';
@@ -682,7 +704,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   /* ── The open quiz ─────────────────────────────────────── */
 
   // Is this quiz still the one on screen, for the student on screen?
-  function live(q: any) {
+  function live(q: QzOpen) {
     return (
       !!S &&
       Q === q &&
@@ -691,7 +713,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     );
   }
 
-  function ctx(q: any) {
+  function ctx(q: QzOpen) {
     return {
       mode: q.mode === 'returned' && StudentQuizPicture.waiting(q.back) ? 'loading' : q.mode,
       course: q.course,
@@ -710,7 +732,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     };
   }
   // "Returned Nov 24", read as Your Feedback reads it.
-  function returnedWords(p: any) {
+  function returnedWords(p: SvPiece) {
     return typeof w.StudentPageView === 'object' && w.StudentPageView.returnedOn ? w.StudentPageView.returnedOn(p) : '';
   }
   // The piece's Your Result and the teacher's comment, as the page's Your Feedback draws them (calc.js's words).
@@ -720,7 +742,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       ? w.StudentPageView.quizTopHtml(p)
       : '';
   }
-  function renderQuiz(state: any) {
+  function renderQuiz(state: AssignmentsUiState) {
     if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Opening your quiz…</p></div>';
     return V.html(Object.assign(ctx(Q), { demo: !!state.demo }));
   }
@@ -728,7 +750,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     SP.paint(focus);
   }
   StudentQuizChanged.use({ ask, live, root: appRoot, paint: SP.paintKeepingCaret, free: SP.whenFree });
-  function refreshNow(q: any) {
+  function refreshNow(q: QzOpen) {
     var r = appRoot();
     if (r && live(q)) V.refresh(r, ctx(q));
   }
@@ -753,7 +775,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     (row as any).focus({ preventScroll: true });
   }
 
-  function stopped(q: any, code: string) {
+  function stopped(q: QzOpen, code: string) {
     q.note =
       code === 'sent'
         ? 'This quiz was sent on another phone.'
@@ -765,14 +787,14 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     load(q, false, false);
   }
 
-  function startSaver(q: any) {
+  function startSaver(q: QzOpen) {
     q.saver = M.createSaver({
       send: (qid: string, answer: any) => StudentQuizChanged.save(q, qid, answer),
       persist: function (pending: Record<string, any>) {
         if (S && S.demo) demoTake(pending);
         else M.keepPending(q.student, q.aid, StudentQuizChanged.stamp(q, pending));
       },
-      onStatus: function (s: any) {
+      onStatus: function (s: SaveStatus) {
         q.status = s;
         if (q.mode === 'take') refreshNow(q);
         sheetWords();
@@ -780,16 +802,16 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       onStop: function (code: string) {
         if (live(q)) stopped(q, code);
       },
-      onSessionOver: function (res: any) {
+      onSessionOver: function (res: StudentRouteReply) {
         if (typeof SP.sessionRefused === 'function') SP.sessionRefused(res);
       },
     });
-    savers.push(q.saver);
+    savers.push(q.saver!);
     // What an earlier page of this tab left waiting (no connection, a closed tab): sent again now.
     if (S && S.demo) return;
     var kept = M.keptPending(q.student, q.aid);
     var mine: Record<string, { value: any }> = {};
-    q.m.questions.forEach(function (qu: any) {
+    q.m!.questions.forEach(function (qu: QzQuestion) {
       var k = kept[qu.id];
       if (!k || typeof k !== 'object') return;
       var v = k.value == null ? undefined : M.answerKept(qu, k.value);
@@ -801,11 +823,11 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     StudentQuizChanged.fromKept(q, kept, mine);
     if (Object.keys(mine).length) {
       q.status = { kind: 'saving', at: 0 };
-      q.saver.load(mine);
+      q.saver!.load(mine);
     }
   }
 
-  function adopt(q: any, res: any, first: boolean) {
+  function adopt(q: QzOpen, res: StudentRouteReply, first: boolean) {
     var m = M.fromReply(res);
     if (!m) return refuse(q, { ok: false, error: 'not_found' });
     if (q.saver) q.saver.stop();
@@ -831,7 +853,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
-  function refuse(q: any, res: any) {
+  function refuse(q: QzOpen, res: StudentRouteReply) {
     var e = String((res && res.error) || 'network');
     if (M.SESSION_OVER[e]) {
       if (typeof SP.sessionRefused === 'function') SP.sessionRefused({ ok: false, error: e });
@@ -859,12 +881,12 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     paint('#sp-quiz-msg');
   }
 
-  function load(q: any, again: boolean, first: boolean) {
+  function load(q: QzOpen, again: boolean, first: boolean) {
     q.busy = again;
     if (again) paint();
     var body: any = { assessment_id: q.aid };
     if (again) body.new_try = true;
-    return ask('quiz', body, q.student).then(function (res: any) {
+    return ask('quiz', body, q.student).then(function (res: StudentRouteReply) {
       if (!live(q)) return;
       q.busy = false;
       if (res?.ok === true) return StudentQuizPicture.ready(res, q.aid).then(() => live(q) && adopt(q, res, first));
@@ -883,7 +905,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var dueWords = due ? 'Due ' + due : '';
     if (returned) dueWords = returnedWords(p);
     var old = Q;
-    var q = {
+    var q: QzOpen = {
       aid: aid,
       student: S.demo ? 'demo' : S.page && S.page.student ? S.page.student.id : '',
       title: p.title,
@@ -924,7 +946,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     paint('[data-act="quiz-open"][data-piece="' + cssId(q.aid) + '"]');
   }
 
-  function sendNow(q: any) {
+  function sendNow(q: QzOpen) {
     if (q.busy || !q.saver) return;
     q.busy = true;
     q.message = '';
@@ -938,20 +960,20 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         paint('#sp-quiz-msg');
         return;
       }
-      return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: any) {
+      return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: StudentRouteReply) {
         if (!live(q)) {
           if (res && res.ok === true) known[q.aid] = 'sent';
           return;
         }
         q.busy = false;
         if (res && res.ok === true) {
-          q.m.sent = true;
-          q.m.canAnswer = false;
-          q.m.sentAt = String(res.sent_at || '');
-          q.m.triesLeft = typeof res.tries_left === 'number' ? res.tries_left : null;
-          q.m.canTryAgain = res.can_try_again === true;
-          q.m.sentTries += 1;
-          q.saver.stop();
+          q.m!.sent = true;
+          q.m!.canAnswer = false;
+          q.m!.sentAt = String(res.sent_at || '');
+          q.m!.triesLeft = typeof res.tries_left === 'number' ? res.tries_left : null;
+          q.m!.canTryAgain = res.can_try_again === true;
+          q.m!.sentTries += 1;
+          q.saver!.stop();
           q.saver = null;
           M.keepPending(q.student, q.aid, {});
           q.mode = 'sent';
@@ -974,7 +996,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: any, qu: any, value: string[], quick: boolean) {
+  function changed(q: QzOpen, qu: QzQuestion, value: string[], quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
@@ -984,7 +1006,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
    **/
-  function pressed(q: any, act: string, el: any) {
+  function pressed(q: QzOpen, act: string, el: HTMLElement) {
     if (act === 'quiz-move') {
       const mv = StudentQuizOrder.press(appRoot(), q.m, q.answers, el);
       return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
@@ -995,7 +1017,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     changed(q, hit.q, hit.value, true);
   }
 
-  function onClick(act: string, el: any) {
+  function onClick(act: string, el: HTMLElement) {
     if (!S) return;
     var attr = function (n: string) {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
@@ -1045,10 +1067,10 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   }
 
   /** Typing keeps the focus: the answer is kept and the count follows it, with no redraw.*/
-  function onInput(el: any) {
+  function onInput(el: HTMLElement) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')) < 0) return;
+    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')!) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {
@@ -1153,7 +1175,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     render: { quiz: renderQuiz },
     click: onClick,
     input: onInput,
-    share: function (state: any) {
+    share: function (state: AssignmentsUiState) {
       // A new state is a sign-out (StudentPage.reset): the last student's answers go with it.
       if (S && state !== S) {
         savers.forEach(function (s) {

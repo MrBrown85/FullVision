@@ -109,7 +109,10 @@ export const RecCardModel = (function () {
    * 'revise' (22), 'returned' (My Learning's Your Feedback has it).
    *@param [fromPartner] parts new from someone else
    */
-  function stateOf(rec: { status: string; window?: string; parts: any[]; link?: any }, fromPartner: number) {
+  function stateOf(
+    rec: { status: string; window?: string; parts: RecPart[]; link?: Recording['link'] },
+    fromPartner: number,
+  ) {
     if (!rec) return 'none';
     if (rec.status === 'returned') return 'returned';
     if (rec.status === 'revise') return 'revise';
@@ -121,7 +124,7 @@ export const RecCardModel = (function () {
   }
 
   /** A teacher's level-click mark: not a comment.*/
-  function isMark(c: any) {
+  function isMark(c: RecComment) {
     if (!c) return false;
     var marked = String(c.id || '').indexOf('mk-') === 0 || c.mark === true;
     return marked && !String(c.text || '').trim();
@@ -130,7 +133,7 @@ export const RecCardModel = (function () {
   /**
    * The comments, in time order, and the marks, apart.
    **/
-  function split(list: any[]): { comments: any[]; marks: any[] } {
+  function split(list: RecComment[]): { comments: RecComment[]; marks: RecComment[] } {
     var all = (list || []).slice().sort(function (a, b) {
       return (a.at || 0) - (b.at || 0);
     });
@@ -140,8 +143,8 @@ export const RecCardModel = (function () {
   /**
    * Where ▶ plays from for a criterion: its mark, else its first comment; null when it has neither.
    **/
-  function momentOf(crit: string, s: { comments: any[]; marks: any[] }) {
-    var at = function (l: any[]) {
+  function momentOf(crit: string, s: { comments: RecComment[]; marks: RecComment[] }) {
+    var at = function (l: RecComment[]) {
       var one = l.filter(c => c.crit === crit)[0];
       return one ? Number(one.at) || 0 : null;
     };
@@ -153,7 +156,7 @@ export const RecCardModel = (function () {
    * The comment under the playhead: the last one at or before the time; null before the first.
    * @param comments in time order
    **/
-  function activeAt(comments: any[], ms: number): any {
+  function activeAt(comments: RecComment[], ms: number) {
     var found = null;
     for (var i = 0; i < comments.length; i++) {
       if (comments[i].at <= ms) found = comments[i];
@@ -165,7 +168,7 @@ export const RecCardModel = (function () {
   /**
    * The comments that fall inside one part.
    **/
-  function onPart(comments: any[], parts: any[], id: string) {
+  function onPart(comments: RecComment[], parts: RecPart[], id: string) {
     var M = window.RecordingModel;
     var from = M.offsetOf(parts, id);
     var part = parts.filter(p => p.id === id)[0];

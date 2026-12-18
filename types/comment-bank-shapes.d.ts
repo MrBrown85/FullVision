@@ -204,7 +204,7 @@ interface CbPicks {
  */
 interface CbCtx {
   _f?: CbFacts | null;
-  _picks: CbPicks;
+  _picks?: CbPicks;
   _p?: CbPronouns | null;
   _who?: CbWho;
   _extra?: CbSentence[];
@@ -214,7 +214,36 @@ interface CbCtx {
   _toks?: Record<string, unknown>;
   _evenSkills?: CbSkill[];
   _highestSkills?: CbSkill[];
-  [slot: string]: any;
+  _bestNote?: boolean;
+  _evenWord?: string;
+  _family?: string;
+  _grade?: string;
+  _habitAlone?: string;
+  _highestSkill?: string;
+  _highestWord?: string;
+  _ieProblem?: string;
+  _nextSkill?: string;
+  _path?: string | null;
+  _rated?: Record<string, number>;
+  _standing?: string;
+  _strengthWord?: string;
+  _strongSkill?: string;
+  _topSkill?: string;
+  closingLine?: string;
+  evenResults?: string;
+  evenSkill?: string;
+  highestSkill?: string;
+  languageGoalLine?: string;
+  lateLine?: string;
+  missingWork?: string;
+  name?: string;
+  picture?: string;
+  pieceComp?: string;
+  pieceSkill?: string;
+  progressSkill?: string;
+  strength?: string;
+  strengths?: string;
+  supportLine?: string;
 }
 
 /** What a sentence asserted and what it was filled from (CommentBank.provenance). */

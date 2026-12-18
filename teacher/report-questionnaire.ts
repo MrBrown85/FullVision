@@ -21,6 +21,26 @@ import { ReportWcLook } from './report-wc-look.ts';
 import { ReportWcParts } from './report-wc-parts.ts';
 import { saveReportConfig, saveTermAttendance } from '../shared/data-term-ratings.ts';
 
+/** The shared next step, worked out once per drawing. */
+interface QnSharedState {
+  key: string;
+  r: ReturnType<typeof CommentBank.sharedNextStep>;
+}
+
+/** The Observations and Skills drawer while it is open. */
+interface QnDrawerState {
+  kind: string;
+  filter: string;
+  q: string;
+  expanded: Record<string, boolean>;
+}
+
+/** The drawer's searchable rows, worked out when it draws. */
+interface QnObsIndex {
+  endsOn: string;
+  list: { ob: FvObservation; day: string; month: string; hay: string }[];
+}
+
 export interface ReportQuestionnaireState {
   _activeCourse: string;
   _renderReports: (() => void) | null;
@@ -43,16 +63,16 @@ export interface ReportQuestionnaireState {
   _strictAlign: boolean;
   _added: { row: QnRow; at: number } | null;
   _addedTimer: number | null;
-  _browse: any;
-  _own: any;
+  _browse: QnBrowse | null;
+  _own: QnOwn | null;
   _lineEdit: string | null;
   _supportMenu: boolean;
   _langMenu: boolean;
-  _shared: any;
-  _drawer: any;
+  _shared: QnSharedState | null;
+  _drawer: QnDrawerState | null;
   _drawerFrom: Element | null;
-  _obsIndex: any;
-  _screen: any;
+  _obsIndex: QnObsIndex | null;
+  _screen: string | null;
 }
 
 export const ReportQuestionnaire = (function () {
@@ -628,7 +648,7 @@ export const ReportQuestionnaire = (function () {
       _rows[key] = rows;
     }
     var prev = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).draftMeta || null;
-    var meta = CommentBank.draftMeta(rows as any, f as any, { approvedAt: at, prev: prev });
+    var meta = CommentBank.draftMeta(rows as any, f, { approvedAt: at, prev: prev });
     (meta as any).teacher_text = teacherText(rows);
     if (prev && Array.isArray(prev.grade_kept)) (meta as any).grade_kept = prev.grade_kept.slice();
     if (prev && prev.habit_choice) (meta as any).habit_choice = prev.habit_choice;
@@ -753,7 +773,7 @@ export const ReportQuestionnaire = (function () {
         else if (x.kind === 'class') rows[at] = _classRow(step, x.after);
         else {
           var s = x.id ? _bankById(x.id) : null;
-          var row = s ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f) as any, step, at === 0) : null;
+          var row = s ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f), step, at === 0) : null;
           // A sentence the teacher wrote stays theirs with the name now.
           rows[at] = row || Object.assign({}, rows[at], x.kind === 'name' ? {} : { edited: false });
           rows[at].text = rows[at].drafted = x.after;
@@ -1067,13 +1087,13 @@ export const ReportQuestionnaire = (function () {
   /* The best piece in the year to date, by the comment's rule (CommentBank.bestPieceOf),
      so At a Glance and the comment name the same piece. f: the facts. */
   function bestPiece(f: QnFacts) {
-    return CommentBank.bestPieceOf(f as any);
+    return CommentBank.bestPieceOf(f);
   }
   /* A piece's mark on a row's source: in a Letter class points work's own
      % (CommentBank.workMark, calc.js), as At a Glance and the comment
      print it, never its level as a %; else its proficiency word. */
   function _pieceMark(cid: string, f: QnFacts, w: QnWork) {
-    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f as any, w as any) : f.levelText(w.v);
+    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f, w) : f.levelText(w.v);
   }
 
   /* Work labelled Missing (status NS), whatever its due date, up to the
@@ -1152,7 +1172,7 @@ export const ReportQuestionnaire = (function () {
         return !a || c.level > a.level ? c : a;
       }, null);
     };
-    var strongest = CommentBank.strongestOf(comps as any)[0] || top(enough) || top(comps);
+    var strongest = CommentBank.strongestOf(comps)[0] || top(enough) || top(comps);
     var move = null as QnComp | null;
     var moved = 0;
     if (f.lastReport)
@@ -1167,7 +1187,7 @@ export const ReportQuestionnaire = (function () {
     return {
       comps: comps,
       strongest: strongest,
-      next: CommentBank.nextStepOf(comps as any),
+      next: CommentBank.nextStepOf(comps),
       change: moved >= 0.05 ? move : null,
     };
   }
@@ -1227,7 +1247,7 @@ export const ReportQuestionnaire = (function () {
       var prev = att[lower === 'absences' ? 'prevAbsences' : 'prevLates'] as number;
       var what = lower === 'absences' ? _plural(prev, 'absence', 'absences') : _plural(prev, 'late', 'lates');
       return `<span class="qn-att-warn">Lower than the ${what} entered for the ${esc(
-        _reportLabel(att[lower + 'PrevTerm']),
+        _reportLabel(att[lower + 'PrevTerm'] as string),
       )} report. Enter the total to date.</span>`;
     }
     var entered = att.absences != null || att.lates != null;
@@ -1480,7 +1500,7 @@ export const ReportQuestionnaire = (function () {
       });
   }
   function _namesOf(student: FvStudent) {
-    return [student.firstName, student.lastName, student.preferredName, _first(student)].filter(Boolean);
+    return [student.firstName, student.lastName, student.preferredName, _first(student)].filter(Boolean) as string[];
   }
 
   /* ── Class warnings (plan PR 5, PR 11c) ──────────────────── */
@@ -1610,7 +1630,7 @@ export const ReportQuestionnaire = (function () {
     return { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId, habitChoice: meta.habit_choice };
   }
   function _bankContext(cid: string, student: FvStudent, f: QnFacts) {
-    return CommentBank.context(f as any, _picksFor(cid, student, f));
+    return CommentBank.context(f, _picksFor(cid, student, f));
   }
 
   /* Generate Comment: a draft from the bank, filled in for the student, in
@@ -1776,8 +1796,8 @@ export const ReportQuestionnaire = (function () {
   function basisChoices(f: QnFacts) {
     var g = f.grade || {};
     var basis = g.basis || 'grade';
-    var ie = basis === 'ie' || (CommentBank.ieOffered(f as any) && g.letter !== 'IE');
-    var goals = CommentBank.goalsOffered(f as any);
+    var ie = basis === 'ie' || (CommentBank.ieOffered(f) && g.letter !== 'IE');
+    var goals = CommentBank.goalsOffered(f);
     if ((basis === 'language_goals' || basis === 'iep_goals') && goals.indexOf(basis) < 0) goals = goals.concat(basis);
     return { ie: ie, goals: goals, basis: basis };
   }
@@ -1801,7 +1821,7 @@ export const ReportQuestionnaire = (function () {
     var m = (f.grade && f.grade.marked) || { mine: 0, all: 0 };
     var they = p.subj === 'they';
     var lines = [];
-    if (c.ie && CommentBank.ieOffered(f as any))
+    if (c.ie && CommentBank.ieOffered(f))
       lines.push(
         'Only ' +
           m.mine +
@@ -2065,7 +2085,7 @@ export const ReportQuestionnaire = (function () {
       var letter = m[1] + (m[2] === '\u2212' ? '-' : m[2] || '');
       if (letter !== String(g.letter)) return true;
     }
-    if (g.pct == null || g.pct === '') return false;
+    if (g.pct == null || (g.pct as number | string) === '') return false;
     var pctRe =
       /(?:[ABCF][+\u2212-]?\s*\(\s*(\d{1,3}(?:\.\d+)?)\s?%\s*\))|(?:\b(?:overall|average)\b[^.%\d]{0,30}(\d{1,3}(?:\.\d+)?)\s?%)|(?:(\d{1,3}(?:\.\d+)?)\s?%\s+overall)/gi;
     var p;
@@ -2163,21 +2183,15 @@ export const ReportQuestionnaire = (function () {
     if (c.kind === 'name') {
       // The row's own words with the name now; a bank sentence is named by
       // the realiser with the student as they are now.
-      var renamed = Object.assign(
-        {},
-        pronounsChanged([rows[i]], _bankContext(pageState._activeCourse, st, f) as any)[0],
-        {
-          text: c.after,
-        },
-      );
+      var renamed = Object.assign({}, pronounsChanged([rows[i]], _bankContext(pageState._activeCourse, st, f))[0], {
+        text: c.after,
+      });
       if (!renamed.edited) renamed.drafted = c.after;
       rows[i] = renamed;
     } else if (!c.after) rows.splice(i, 1);
     else {
       var s = c.id ? _bankById(c.id) : null;
-      var row = s
-        ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f) as any, rows[i].step, i === 0)
-        : null;
+      var row = s ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f), rows[i].step, i === 0) : null;
       rows[i] = row || Object.assign({}, rows[i], { edited: false });
       rows[i].text = rows[i].drafted = c.after;
     }
@@ -2447,7 +2461,7 @@ export const ReportQuestionnaire = (function () {
       return y.step === 'ieDeadline';
     });
     var s = x ? _bankById(x.id) : CommentBank.stepPool(_stepDef('ieDeadline'), ctx, COMMENT_BANK as any)[0];
-    return s ? rowFromSentence(s, ctx as any, 'ieDeadline') : null;
+    return s ? rowFromSentence(s, ctx, 'ieDeadline') : null;
   }
 
   /* The rows written as the comment and saved, without the box (the screen
@@ -2558,15 +2572,15 @@ export const ReportQuestionnaire = (function () {
   function _requiredSourceBare(cid: string, student: FvStudent, f: QnFacts, key: string) {
     var g = f.grade || {};
     var m = g.marked || { mine: 0, all: 0 };
-    var problem = CommentBank.ieProblemOf(f as any);
-    if (CommentBank.reportPath(f as any) !== 'ie')
+    var problem = CommentBank.ieProblemOf(f);
+    if (CommentBank.reportPath(f) !== 'ie')
       return (
         'Required when ' +
         (g.basis === 'iep_goals' ? 'IEP Goals' : 'Language Goals') +
         ' is chosen. Fixed wording; it cannot be reworded.'
       );
     if (key === 'grade') {
-      if (CommentBank.ieSource(f as any) === 'calc') return 'Your gradebook: under 50%, so IE until the course ends';
+      if (CommentBank.ieSource(f) === 'calc') return 'Your gradebook: under 50%, so IE until the course ends';
       var lg = getCourseLetterData(cid, student.id);
       return (
         'You chose IE above' +
@@ -2923,8 +2937,8 @@ export const ReportQuestionnaire = (function () {
      tokens so the realiser can name the student in it when it comes first
      (composeRows). first: filled as the comment's first sentence. */
   function rowFromSentence(s: QnSentence, ctx: QnCtx, step?: string | null, first?: boolean) {
-    var text = CommentBank.fill(s as any, ctx as any, { first: !!first });
-    var at = step || CommentBank.stepOf(s as any);
+    var text = CommentBank.fill(s, ctx, { first: !!first });
+    var at = step || CommentBank.stepOf(s);
     return {
       id: s.id,
       step: at,
@@ -2936,10 +2950,10 @@ export const ReportQuestionnaire = (function () {
         part: s.part,
         step: at,
         text: text,
-        toks: CommentBank.sentenceTokens(s as any, ctx as any),
+        toks: CommentBank.sentenceTokens(s, ctx),
         who: _whoOf(ctx),
       },
-      prov: CommentBank.provenance(s as any, ctx as any),
+      prov: CommentBank.provenance(s, ctx),
       s: s,
       classLine: false,
     } as QnBankRow;
@@ -3166,8 +3180,8 @@ export const ReportQuestionnaire = (function () {
       var exact = COMMENT_BANK.sentences.find(function (s) {
         return (
           !used[s.id] &&
-          CommentBank.fits(s, ctx as any) &&
-          (CommentBank.fill(s, ctx as any) === t || CommentBank.fill(s, ctx as any, { first: true }) === t)
+          CommentBank.fits(s, ctx) &&
+          (CommentBank.fill(s, ctx) === t || CommentBank.fill(s, ctx, { first: true }) === t)
         );
       });
       if (exact) {
@@ -3187,14 +3201,14 @@ export const ReportQuestionnaire = (function () {
       // One that fits the student today first, then one on the comment's
       // own path (IE or not), then the first in the bank.
       var read = null;
-      var b = null as { id: string } | null;
+      var b = null as QnSentence | null;
       var rank = -1;
       var ie = ctx._path === 'ie';
       COMMENT_BANK.sentences.forEach(function (x) {
         if (used[x.id] || rank === 2) return;
         var v = CommentBank.valuesIn(x, t);
         if (!v) return;
-        var k = CommentBank.fits(x, ctx as any) ? 2 : (x.claims || []).indexOf('ie') >= 0 === ie ? 1 : 0;
+        var k = CommentBank.fits(x, ctx) ? 2 : (x.claims || []).indexOf('ie') >= 0 === ie ? 1 : 0;
         if (k > rank) {
           rank = k;
           b = x;
@@ -3206,7 +3220,7 @@ export const ReportQuestionnaire = (function () {
         var br = rowFromSentence(b, ctx);
         br.text = br.drafted = t;
         // A skill chosen among several valid ones is checked as named.
-        br.prov = CommentBank.provenanceAs(b as any, ctx as any, read as any);
+        br.prov = CommentBank.provenanceAs(b, ctx, read as any);
         // Its realiser tokens hold today's values: the text as written.
         delete br.raw.toks;
         return br;
@@ -3219,7 +3233,7 @@ export const ReportQuestionnaire = (function () {
         var row = rowFromSentence(s, ctx);
         row.text = t;
         row.edited = row.drafted == null || t !== row.drafted;
-        if (!CommentBank.fits(s, ctx as any)) row.drafted = null;
+        if (!CommentBank.fits(s, ctx)) row.drafted = null;
         // The record says the teacher did not write this wording: the
         // bank's sentence, which Generate replaces.
         if (row.edited && recorded && !yours(t)) {
@@ -3230,7 +3244,7 @@ export const ReportQuestionnaire = (function () {
       }
       var line = ['closer', 'support', 'lateWork'].find(function (k) {
         var def = _stepDef(k);
-        return String(ctx[def.line as any] || '').trim() === t;
+        return String((ctx as Slots<QnCtx>)[def.line as string] || '').trim() === t;
       });
       if (line) return _classRow(line, t);
       if (!yours(t)) return earlierRow(t, (r as QnPending).i);
@@ -3306,14 +3320,14 @@ export const ReportQuestionnaire = (function () {
       // that read with the old pronouns show on the card (staleFor) with
       // Keep as Approved or Use the New Sentence.
       if (was) _recordPronouns(student, was);
-      _rows[key] = markWords(recoverRows(text, ctx as any, rating.draftMeta), student, f);
+      _rows[key] = markWords(recoverRows(text, ctx, rating.draftMeta), student, f);
       return _rows[key];
     }
     return _applyPronouns(
       student,
       f,
       was,
-      markWords(recoverRows(text, _pronounContext(student, f, was) as any, rating.draftMeta), student, f),
+      markWords(recoverRows(text, _pronounContext(student, f, was), rating.draftMeta), student, f),
     );
   }
 
@@ -3346,7 +3360,7 @@ export const ReportQuestionnaire = (function () {
      with the pronouns, like the best piece). */
   function _writtenToks(r: QnRow, whoWas: QnWho) {
     if (!r.s) return null;
-    var v = CommentBank.valuesIn(r.s as any, r.text);
+    var v = CommentBank.valuesIn(r.s, r.text);
     if (!v) return null;
     var toks = CommentRealiser.tokens(r.s.text, function (k: string) {
       var x = (v as any)[k] == null ? '' : String((v as any)[k]);
@@ -3366,12 +3380,8 @@ export const ReportQuestionnaire = (function () {
       var toks = whoWas ? _writtenToks(r, whoWas) : null;
       if (!toks && r.raw && r.raw.toks) {
         toks = r.raw.toks as any;
-        if (
-          ctxWas &&
-          r.s &&
-          JSON.stringify(CommentBank.sentenceTokens(r.s as any, ctxWas as any)) === JSON.stringify(toks)
-        )
-          toks = CommentBank.sentenceTokens(r.s as any, ctx as any);
+        if (ctxWas && r.s && JSON.stringify(CommentBank.sentenceTokens(r.s, ctxWas)) === JSON.stringify(toks))
+          toks = CommentBank.sentenceTokens(r.s, ctx);
       }
       if (!toks) return r;
       var raw = r.raw || { id: r.id, part: r.s ? r.s.part : null, step: r.step, text: r.text };
@@ -3398,7 +3408,7 @@ export const ReportQuestionnaire = (function () {
   function _pronounContext(student: FvStudent, f: QnFacts, p: QnPronouns, name?: string | null) {
     var g = Object.assign({}, f, { pronouns: Object.assign({}, p, { onFile: true }), pronounsOnFile: true });
     if (name) g.name = name;
-    return CommentBank.context(g as any, _picksFor(pageState._activeCourse, student, f));
+    return CommentBank.context(g, _picksFor(pageState._activeCourse, student, f));
   }
   /* The bank sentences, not edited, that a comment's text holds word for
      word when read with a context's pronouns (a row read with other values
@@ -3446,8 +3456,8 @@ export const ReportQuestionnaire = (function () {
         return nowWords.indexOf(w) < 0;
       });
       if (!_holdsWord(plain, extra)) return;
-      if (cur == null) cur = _bankRowCount(plain, _bankContext(pageState._activeCourse, student, f) as any);
-      var n = _bankRowCount(plain, _pronounContext(student, f, p) as any);
+      if (cur == null) cur = _bankRowCount(plain, _bankContext(pageState._activeCourse, student, f));
+      var n = _bankRowCount(plain, _pronounContext(student, f, p));
       if (n > (cur as number) && n > bestN) {
         best = p;
         bestN = n;
@@ -3513,11 +3523,11 @@ export const ReportQuestionnaire = (function () {
     if (!text) return [];
     var keep = Array.isArray(meta.pronoun_kept) ? meta.pronoun_kept : [];
     var ctxWas = _pronounContext(student, f, was, nameWas);
-    var old = recoverRows(text, ctxWas as any, meta);
+    var old = recoverRows(text, ctxWas, meta);
     var before = old.map(function (r) {
       return r.text;
     });
-    var next = pronounsChanged(old, CommentBank.context(f as any, _picksFor(cid, student, f)) as any, ctxWas as any);
+    var next = pronounsChanged(old, CommentBank.context(f, _picksFor(cid, student, f)), ctxWas);
     composeRows(next);
     var out = [] as QnChange[];
     next.forEach(function (r, i) {
@@ -3609,8 +3619,8 @@ export const ReportQuestionnaire = (function () {
     var termId = getTermId();
     var next = pronounsChanged(
       rows,
-      _bankContext(pageState._activeCourse, student, f) as any,
-      _pronounContext(student, f, was) as any,
+      _bankContext(pageState._activeCourse, student, f),
+      _pronounContext(student, f, was),
     );
     _rows[key] = next;
     var text = composeRows(next);
@@ -3999,28 +4009,23 @@ export const ReportQuestionnaire = (function () {
     });
     return (bank || COMMENT_BANK).sentences
       .filter(function (s) {
-        if (
-          s.id === row.id ||
-          s.part !== ((step as any).part as any as any) ||
-          ((step as any).groups.indexOf(s.group) as any as any as any as any) < 0
-        )
-          return false;
+        if (s.id === row.id || s.part !== (step as any).part || (step as any).groups.indexOf(s.group) < 0) return false;
         if (cell && (s.habit !== cell.habit || s.level !== cell.level)) return false;
         // A sentence of the habits part for families: only its own group's
         // frames (the same slot fits), never a one-habit Habit Ratings frame.
         if (FAMILY_HABIT_GROUPS[(row.s as QnSentence).group as string] && s.group !== (row.s as QnSentence).group)
           return false;
-        if (taken[s.id] || !CommentBank.fits(s, ctx as any) || claims(s) !== same) return false;
+        if (taken[s.id] || !CommentBank.fits(s, ctx) || claims(s) !== same) return false;
         if (
-          ((step as any).prefer as any as any) &&
-          ctx[(step as any).prefer as any as any] &&
-          (s.needs || []).indexOf((step as any).prefer as any as any as any as any) < 0
+          (step as any).prefer &&
+          (ctx as Loose<QnCtx>)[(step as any).prefer] &&
+          (s.needs || []).indexOf((step as any).prefer) < 0
         )
           return false;
         if (
-          ((step as any).never as any as any as any as any) &&
+          (step as any).never &&
           (s.needs || []).some(function (k: string) {
-            return ((step as any).never.indexOf(k) as any as any as any as any) >= 0;
+            return (step as any).never.indexOf(k) >= 0;
           })
         )
           return false;
@@ -4035,7 +4040,7 @@ export const ReportQuestionnaire = (function () {
   /* How many bank sentences of a part fit the student. */
   function _fitCount(part: QnPart, ctx: QnCtx) {
     return COMMENT_BANK.sentences.filter(function (s) {
-      return part.steps.indexOf(CommentBank.stepOf(s) as string) >= 0 && CommentBank.fits(s, ctx as any);
+      return part.steps.indexOf(CommentBank.stepOf(s) as string) >= 0 && CommentBank.fits(s, ctx);
     }).length;
   }
 
@@ -4101,11 +4106,11 @@ export const ReportQuestionnaire = (function () {
           })
         : null;
     if (own) sentence = own;
-    else if (!CommentBank.fits(sentence as any, ctx)) {
-      var alt = alternatives(row, ctx as any, _usage(pageState._activeCourse, st), {})[0];
+    else if (!CommentBank.fits(sentence, ctx)) {
+      var alt = alternatives(row, ctx, _usage(pageState._activeCourse, st), {})[0];
       if (alt) sentence = alt;
     }
-    rows[i] = rowFromSentence(sentence, ctx as any, row.step, i === 0);
+    rows[i] = rowFromSentence(sentence, ctx, row.step, i === 0);
     _writeRows(st);
     // The left column (At a Glance) reads the pick too.
     rerender();
@@ -4129,7 +4134,7 @@ export const ReportQuestionnaire = (function () {
     // A: 13 points short." read as jargon).
     var pts = gap + (gap === 1 ? ' point' : ' points');
     var below = pts + ' below ' + next;
-    if (CommentBank.closeTo(g as any)) return head + '. Close to ' + next + ', ' + pts + ' below it.';
+    if (CommentBank.closeTo(g)) return head + '. Close to ' + next + ', ' + pts + ' below it.';
     if (gap > 2) return head + '. ' + _cap(below) + '.';
     var why = (g.pieces || []).length < 6 ? 'there are fewer than six marked pieces' : 'the marks are going down';
     return head + '. ' + _cap(below) + ', but the comment does not say close because ' + why + '.';
@@ -4234,7 +4239,7 @@ export const ReportQuestionnaire = (function () {
     if (/^(habits|habitsMore|habitsBuild|strongHabits)$/.test(row.step || '')) return _habitsSource(cid, student, f);
     var keys = ((row.prov && row.prov.factKeys) || []).slice();
     var bits = [] as string[];
-    var next = row.step === 'nextStep' ? CommentBank.nextSkillOf(f as any) : null;
+    var next = row.step === 'nextStep' ? CommentBank.nextSkillOf(f) : null;
     // Every competency at the same level: said once, not as a list.
     var comps = keys.filter(function (k) {
       return /^comp:/.test(k);
@@ -4318,10 +4323,10 @@ export const ReportQuestionnaire = (function () {
       order.push(r.step);
       // Keyed by the bank sentence when it is one, so its facts count as
       // said; by the step otherwise.
-      var byId = r.s && !r.edited && CommentBank.stepOf(r.s as any) === r.step;
+      var byId = r.s && !r.edited && CommentBank.stepOf(r.s) === r.step;
       kept[byId ? r.id : r.step] = r.text;
     });
-    var d = CommentBank.draft(ctx as any, {
+    var d = CommentBank.draft(ctx, {
       seed: opts.seed || 1,
       comments: opts.comments,
       exclude: opts.exclude,
@@ -4574,7 +4579,7 @@ export const ReportQuestionnaire = (function () {
       ' in ' +
       pron.poss +
       ' work on time. ' +
-      CommentBank.notHandedInSentence(nh as any)
+      CommentBank.notHandedInSentence(nh)
     );
   }
   /* "+ Close to a C+" on the Grade box, only where the comment already says
@@ -4582,8 +4587,8 @@ export const ReportQuestionnaire = (function () {
      calc.js's band): a letter grade within reach, no sentence about it yet.
      It adds no grade math and prints no figure. */
   function _closeNext(f: QnFacts, rows: QnRow[]) {
-    var c = f.grade && f.grade.mode !== 'proficiency' ? CommentBank.closeTo(f.grade as any) : null;
-    if (!c || CommentBank.reportPath(f as any)) return null;
+    var c = f.grade && f.grade.mode !== 'proficiency' ? CommentBank.closeTo(f.grade) : null;
+    if (!c || CommentBank.reportPath(f)) return null;
     var said = rows.some(function (r) {
       return /\bclose to\b/i.test(r.text || '');
     });
@@ -4684,15 +4689,15 @@ export const ReportQuestionnaire = (function () {
      (the letter and standing word of another grade): the sentence then
      reads as it would print for that case. */
   function _preview(s: QnSentence, ctx: QnCtx, over?: Record<string, unknown> | null) {
-    var first = { first: CommentBank.stepOf(s as any) === 'grade' };
-    if (!over && CommentBank.fits(s as any, ctx as any)) return CommentBank.fill(s as any, ctx as any, first);
+    var first = { first: CommentBank.stepOf(s) === 'grade' };
+    if (!over && CommentBank.fits(s, ctx)) return CommentBank.fill(s, ctx, first);
     var c = over ? Object.assign({}, ctx, over) : ctx;
     var own = Object.prototype.hasOwnProperty;
     var text = String(s.text).replace(/\{(\w+)\}/g, function (m, k) {
-      if (/^(He|he|him|His|his|himself|name)$/.test(k) || (own.call(c, k) && c[k])) return m;
+      if (/^(He|he|him|His|his|himself|name)$/.test(k) || (own.call(c, k) && (c as Slots<QnCtx>)[k])) return m;
       return '…';
     });
-    return CommentBank.fill(Object.assign({}, s, { text: text }) as any, c as any, first);
+    return CommentBank.fill(Object.assign({}, s, { text: text }), c, first);
   }
 
   /* ── Browse Sentences: the cases are in teacher/report-qn-browse-cases.js ── */
@@ -4723,14 +4728,14 @@ export const ReportQuestionnaire = (function () {
       .trim()
       .toLowerCase();
     var inPart = function (s: QnSentence) {
-      return !!p && p.steps.indexOf(CommentBank.stepOf(s as any) as string) >= 0;
+      return !!p && p.steps.indexOf(CommentBank.stepOf(s) as string) >= 0;
     };
     // The course-set sentences for the student's own competencies (Nov 4),
     // each under its competency's name.
     var extra = ((ctx && ctx._extra) || []).filter(inPart);
     var all = bank.sentences.filter(inPart).concat(extra);
     var fit = all.filter(function (s) {
-      return CommentBank.fits(s, ctx as any);
+      return CommentBank.fits(s, ctx);
     });
     var setCases = [] as QnCase[];
     extra.forEach(function (s) {
@@ -4749,10 +4754,10 @@ export const ReportQuestionnaire = (function () {
       .filter(known);
     var rows = [] as QnBrowseRow[];
     all.forEach(function (s, i) {
-      var ids = browseCase(pid, s).map(function (c: string) {
+      var ids = browseCase(pid, s).map(function (c) {
         return known(c) ? c : 'other';
       });
-      var fitsStudent = CommentBank.fits(s, ctx as any);
+      var fitsStudent = CommentBank.fits(s, ctx);
       ids.forEach(function (c: string) {
         // A frame under a case that is not the student's: previewed for
         // that case, and not one that fits.
@@ -4817,13 +4822,13 @@ export const ReportQuestionnaire = (function () {
     return part + '|' + id;
   }
   function _groupOpen(part: string, id: string) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var k = _groupKey(part, id);
     if (b.q.trim()) return b.openQ[k] !== false;
     return !!b.open[k];
   }
   function _initGroups(part: string, own: string[]) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     if (b.init[part]) return;
     b.init[part] = true;
     own.forEach(function (id) {
@@ -4844,7 +4849,7 @@ export const ReportQuestionnaire = (function () {
      Closing the class's sentence, as their rows on the card use them. */
   // html-safe: sentences, class lines, case labels, ids and names esc()'d; counts are numbers
   function _browseRowsHtml(cid: string, student: FvStudent, f: QnFacts, ctx: QnCtx) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var course = _courseName(cid);
     var q = b.q.trim().toLowerCase();
@@ -4887,8 +4892,8 @@ export const ReportQuestionnaire = (function () {
       // The class's ticked lines, under the class's name; the checklist is
       // managed from the Support Line menu on the Sentences card.
       var habits = _habitsOf(cid, student, f);
-      var choice = CommentBank.supportChoice(f as any, habits);
-      var lines = CommentBank.supportChecklist(cid, f.family as any).filter(function (l: QnLine) {
+      var choice = CommentBank.supportChoice(f, habits);
+      var lines = CommentBank.supportChecklist(cid, f.family).filter(function (l: QnLine) {
         return l.on && match(l.text);
       });
       if (!lines.length)
@@ -4969,7 +4974,7 @@ export const ReportQuestionnaire = (function () {
   /* The Fits switch: only the sentences that fit the student, or every
      sentence for the part, each with its count. */
   function _fitsHtml(student: FvStudent, ctx: QnCtx) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var p = PARTS.find(function (x) {
       return x.id === b.part;
@@ -4980,7 +4985,7 @@ export const ReportQuestionnaire = (function () {
       var f = (ctx._f || {}) as QnFacts;
       var n =
         b.part === 'support'
-          ? CommentBank.supportChecklist(pageState._activeCourse, f.family as any).filter(function (l: QnLine) {
+          ? CommentBank.supportChecklist(pageState._activeCourse, f.family).filter(function (l: QnLine) {
               return l.on;
             }).length
           : CommentBank.classSettings(pageState._activeCourse).closing
@@ -4996,7 +5001,7 @@ export const ReportQuestionnaire = (function () {
 
   // html-safe: first name, search text and part labels esc()'d; rows from _browseRowsHtml
   function _browseHtml(cid: string, student: FvStudent, f: QnFacts) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var ctx = _bankContext(cid, student, f);
     var tabs = PARTS.map(function (p) {
@@ -5011,9 +5016,9 @@ export const ReportQuestionnaire = (function () {
       </div>
       <div class="qn-browse-body">
         <div class="seg qn-browse-parts" role="tablist" aria-label="Part">${tabs}</div>
-        <div class="qn-browse-bar">${_fitsHtml(student, ctx as any)}<button type="button" class="btn btn-ghost qn-browse-write" id="tq-browse-write" data-action="tqSentences" data-do="ownOpen" data-where="top" data-mode="write" title="Write a sentence of your own. It goes in your bank, marked Yours.">+ Write Your Own</button></div>
+        <div class="qn-browse-bar">${_fitsHtml(student, ctx)}<button type="button" class="btn btn-ghost qn-browse-write" id="tq-browse-write" data-action="tqSentences" data-do="ownOpen" data-where="top" data-mode="write" title="Write a sentence of your own. It goes in your bank, marked Yours.">+ Write Your Own</button></div>
         ${pageState._own && pageState._own.where === 'top' ? `<div class="qn-browse-ownwrap">${_ownBoxHtml(student)}</div>` : ''}
-        <div class="qn-browse-listwrap"><div class="qn-browse-list" id="tq-browse-list" style="max-height:${sheetHeight()}px">${_browseRowsHtml(cid, student, f, ctx as any)}</div></div>
+        <div class="qn-browse-listwrap"><div class="qn-browse-list" id="tq-browse-list" style="max-height:${sheetHeight()}px">${_browseRowsHtml(cid, student, f, ctx)}</div></div>
       </div>
       <div class="qn-browse-handle" id="tq-browse-handle" role="separator" aria-orientation="horizontal" aria-label="Resize the sentence list" tabindex="0" title="Drag to make the sheet taller or shorter. It stays that size next time."><span class="qn-browse-grip"></span></div>
     </div>`;
@@ -5101,18 +5106,13 @@ export const ReportQuestionnaire = (function () {
     var list = document.getElementById('tq-browse-list');
     if (!st || !list || !pageState._browse) return;
     var f = _facts(st);
-    list.innerHTML = _browseRowsHtml(
-      pageState._activeCourse,
-      st,
-      f,
-      _bankContext(pageState._activeCourse, st, f) as any,
-    );
+    list.innerHTML = _browseRowsHtml(pageState._activeCourse, st, f, _bankContext(pageState._activeCourse, st, f));
   }
 
   /* Use: the sentence in a new row where its step falls, after any row of
      that step. */
   function useSentence(rows: QnRow[], s: QnSentence, ctx: QnCtx) {
-    var step = CommentBank.stepOf(s as any);
+    var step = CommentBank.stepOf(s);
     if (!step) return rows;
     return insertRow(rows, rowFromSentence(s, ctx, step), _stepPos(rows, step));
   }
@@ -5143,8 +5143,8 @@ export const ReportQuestionnaire = (function () {
      student and still sit under another case, previewed for that case
      ("{He} is {gradeWord}" under Emerging): that row does not fit. */
   function _browseRow(s: QnSentence, ctx: QnCtx, caseId: string | undefined) {
-    var b = pageState._browse || {};
-    var part = b.part || (partOf(CommentBank.stepOf(s as any) as string) || {}).id;
+    var b = (pageState._browse || {}) as Partial<QnBrowse>;
+    var part = b.part || (partOf(CommentBank.stepOf(s) as string) || {}).id;
     return (
       browseList(part, ctx, {}).rows.find(function (r) {
         return r.id === s.id && (!caseId || r.case === caseId);
@@ -5165,13 +5165,13 @@ export const ReportQuestionnaire = (function () {
     if (!s) return;
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var b = pageState._browse || {};
+    var b = (pageState._browse || {}) as Partial<QnBrowse>;
     var step = CommentBank.stepOf(s) as string;
-    var hit = _browseRow(s, ctx as any, caseId);
+    var hit = _browseRow(s, ctx, caseId);
     var row;
-    if (hit ? hit.fits : CommentBank.fits(s, ctx)) row = rowFromSentence(s, ctx as any, step);
+    if (hit ? hit.fits : CommentBank.fits(s, ctx)) row = rowFromSentence(s, ctx, step);
     else {
-      row = typedRow(hit ? hit.text : _preview(s, ctx as any));
+      row = typedRow(hit ? hit.text : _preview(s, ctx));
       row.from = s.id;
     }
     var key = _rowKey(st);
@@ -5251,7 +5251,7 @@ export const ReportQuestionnaire = (function () {
         _openBrowse(
           _gapPart(
             rowsNow,
-            _bankContext(pageState._activeCourse, st, _facts(st)) as any,
+            _bankContext(pageState._activeCourse, st, _facts(st)),
             _insertOpts(pageState._activeCourse, st),
           ),
           at,
@@ -5432,7 +5432,7 @@ export const ReportQuestionnaire = (function () {
   }
   function _ownRow(st: FvStudent) {
     if (!pageState._own || pageState._own.where !== 'row') return null;
-    return (_rows[_rowKey(st)] || [])[pageState._own.index] || null;
+    return (_rows[_rowKey(st)] || [])[pageState._own.index!] || null;
   }
   /* Whether the open box is bound already (no picker): to its row's case. */
   function _ownBound(st: FvStudent) {
@@ -5503,7 +5503,7 @@ export const ReportQuestionnaire = (function () {
     var pool = one.length ? one : ok;
     var s =
       pool.find(function (x) {
-        return CommentBank.fits(x, ctx as any);
+        return CommentBank.fits(x, ctx);
       }) || pool[0];
     if (!s) return { step: step };
     var needs = (s.needs || []).filter(function (k: string) {
@@ -5541,19 +5541,21 @@ export const ReportQuestionnaire = (function () {
     if (!pageState._browse) return '';
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var g = browseList(part, ctx as any, { fits: pageState._browse.fits, q: pageState._browse.q }).groups[0];
+    var g = browseList(part, ctx, { fits: pageState._browse.fits, q: pageState._browse.q }).groups[0];
     var ok =
       !!g &&
-      _ownCases(ctx as any, part, true).some(function (c: { key: string; label: string }) {
+      _ownCases(ctx, part, true).some(function (c: { key: string; label: string }) {
         return c.key === g.id;
       });
     return ok ? g.id : '';
   }
   function _ownBind(st: FvStudent, ctx: QnCtx) {
     if (_ownBound(st)) return { row: _ownRow(st) };
-    if (pageState._own.caseKey)
-      return _ownCaseBind(pageState._own.part, pageState._own.caseKey, ctx) || { step: _ownStep(pageState._own.part) };
-    return { step: _ownStep(pageState._own.part) };
+    if (pageState._own!.caseKey)
+      return (
+        _ownCaseBind(pageState._own!.part, pageState._own!.caseKey, ctx) || { step: _ownStep(pageState._own!.part) }
+      );
+    return { step: _ownStep(pageState._own!.part) };
   }
   /* Classmates' names, so a sentence naming one is not saved. */
   function _othersOf(st: FvStudent) {
@@ -5570,7 +5572,7 @@ export const ReportQuestionnaire = (function () {
     if (!pageState._own || !window.PersonalBank) return null;
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var bind = _ownBind(st, ctx as any);
+    var bind = _ownBind(st, ctx);
     if (!(bind as { row?: any; step?: string }).row && !bind.step) return null;
     return PersonalBank.compose(pageState._own.text, bind as any, ctx, f as any, st, {
       others: _othersOf(st),
@@ -5619,7 +5621,7 @@ export const ReportQuestionnaire = (function () {
 
   // html-safe: the sentence, names, part labels, ids and titles esc()'d; gap and row indexes are numbers; the choice buttons are drawn above with esc()
   function _ownBoxHtml(st: FvStudent) {
-    var o = pageState._own;
+    var o = pageState._own!;
     var first = _first(st);
     if (o.where === 'gap') {
       // At a gap: the sentence goes into the comment there, not the bank.
@@ -5639,7 +5641,7 @@ export const ReportQuestionnaire = (function () {
           return `<option value="${esc(p.id)}"${p.id === o.part ? ' selected' : ''}>${esc(p.label)}</option>`;
         })
         .join('');
-      var cases = _ownCases(ctx as any, o.part, o.where === 'top')
+      var cases = _ownCases(ctx, o.part, o.where === 'top')
         .map(function (x: { key: string; label: string }) {
           return `<option value="${esc(x.key)}"${x.key === o.caseKey ? ' selected' : ''}>${esc(x.label)}</option>`;
         })
@@ -5797,7 +5799,7 @@ export const ReportQuestionnaire = (function () {
       var atGap = pageState._own;
       if (!atGap.text.trim()) return;
       pageState._own = null;
-      _insertTyped(st, atGap.gap, atGap.text, atGap.step);
+      _insertTyped(st, atGap.gap!, atGap.text, atGap.step);
       return;
     }
     var c = _ownCompose(st);
@@ -5809,10 +5811,10 @@ export const ReportQuestionnaire = (function () {
     var key = _rowKey(st);
     if (was.where === 'row') {
       var rows = _rows[key] || [];
-      var row = rows[was.index];
+      var row = rows[was.index!];
       var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
       if (was.mode === 'write' && s && row && row.step && !row.edited && CommentBank.fits(s, ctx)) {
-        rows[was.index] = rowFromSentence(s, ctx as any, row.step, was.index === 0);
+        rows[was.index!] = rowFromSentence(s, ctx, row.step, was.index === 0);
         _writeRows(st);
       } else _syncRequired();
       _focusSel(
@@ -5829,8 +5831,8 @@ export const ReportQuestionnaire = (function () {
       if (p) pageState._browse.part = p.id;
       // The new sentence's case opens, so it is seen at once.
       browseCase(pageState._browse.part, s).forEach(function (c: string) {
-        pageState._browse.open[_groupKey(pageState._browse.part, c)] = true;
-        pageState._browse.openQ[_groupKey(pageState._browse.part, c)] = true;
+        pageState._browse!.open[_groupKey(pageState._browse!.part, c)] = true;
+        pageState._browse!.openQ[_groupKey(pageState._browse!.part, c)] = true;
       });
     }
     _syncBrowse();
@@ -5948,9 +5950,9 @@ export const ReportQuestionnaire = (function () {
   /* What a support line fits, in words: the fit for this student, else the
      first skill or habit it names that this class has. */
   function _fitWords(line: QnSupportLine, f: QnFacts, fit: unknown) {
-    if (fit) return CommentBank.fitName(fit as any, f as any);
+    if (fit) return CommentBank.fitName(fit as any, f);
     for (var i = 0; i < line.fits.length; i++) {
-      var n = CommentBank.fitName(line.fits[i] as any, f as any);
+      var n = CommentBank.fitName(line.fits[i] as any, f);
       if (n) return n;
     }
     return '';
@@ -5962,7 +5964,7 @@ export const ReportQuestionnaire = (function () {
     var habits = CommentBank.effectiveHabits(
       (getStudentTermRating(cid, student.id, getTermId()) || {}).habits || f.habits,
     );
-    var lines = CommentBank.supportChecklist(cid, f.family as any);
+    var lines = CommentBank.supportChecklist(cid, f.family);
     var on = lines.filter(function (l: QnSupportLine) {
       return l.on;
     });
@@ -5973,7 +5975,7 @@ export const ReportQuestionnaire = (function () {
     var use = on
       .map(function (l: QnSupportLine) {
         var inUse = !left && !!choice && choice.line.id === l.id;
-        var fit = CommentBank.supportFit(l as any, f as any, habits);
+        var fit = CommentBank.supportFit(l as any, f, habits);
         var words = _fitWords(l, f, fit);
         // In use: what it fits for this student, when it does; else what
         // the line is for.
@@ -6197,7 +6199,7 @@ export const ReportQuestionnaire = (function () {
         picks[termId][st.id] = el && el.dataset.line ? String(el.dataset.line) : null;
         _saveSettings({ supportFor: picks });
         pageState._supportMenu = false;
-        _afterLine(before as any, 'supportLine', false);
+        _afterLine(before, 'supportLine', false);
         _redrawLines(null);
         _focusSel('#tq-support-btn');
         return;
@@ -6220,7 +6222,7 @@ export const ReportQuestionnaire = (function () {
         goalPicks[termId][st.id] = lineId === 'none' ? null : lineId;
         _saveSettings({ languageGoalsFor: goalPicks });
         pageState._langMenu = false;
-        _afterLine(before as any, 'languageGoalLine', false);
+        _afterLine(before, 'languageGoalLine', false);
         _redrawLines(null);
         _focusSel('#tq-lang-btn');
         return;
@@ -6238,7 +6240,7 @@ export const ReportQuestionnaire = (function () {
           languageGoalsChosen: cs.languageGoalsChosen.concat([langId]),
         });
         pageState._lineEdit = null;
-        _afterLine(before as any, 'languageGoalLine', false);
+        _afterLine(before, 'languageGoalLine', false);
         _redrawLines(null);
         _focusSel('#tq-lang-menu .qn-menu-add');
         return;
@@ -6252,7 +6254,7 @@ export const ReportQuestionnaire = (function () {
           supportChosen: cs.supportChosen.concat([id]),
         });
         pageState._lineEdit = null;
-        _afterLine(before as any, 'supportLine', false);
+        _afterLine(before, 'supportLine', false);
         _redrawLines(null);
         _focusSel('#tq-support-menu .qn-menu-add');
         return;
@@ -6266,7 +6268,7 @@ export const ReportQuestionnaire = (function () {
       case 'saveClosing':
         _saveSettings({ closing: _lineValue('closing') });
         pageState._lineEdit = null;
-        _afterLine(before as any, 'closingLine', true);
+        _afterLine(before, 'closingLine', true);
         _redrawLines(null);
         _focusSel('#tq-closing-btn');
         return;
@@ -6284,7 +6286,7 @@ export const ReportQuestionnaire = (function () {
         )
           updateCourse(pageState._activeCourse, { lateWorkPolicy: late || null });
         pageState._lineEdit = null;
-        _afterLine(before as any, 'lateLine', true);
+        _afterLine(before, 'lateLine', true);
         _redrawLines(null);
         _focusSel('#tq-late-btn');
         return;
@@ -6313,12 +6315,18 @@ export const ReportQuestionnaire = (function () {
     var st = _current();
     if (!st || !before) return;
     var after = _bankContext(pageState._activeCourse, st, _facts(st, true));
-    if (before[slot] === after[slot]) return;
+    if ((before as Slots<QnCtx>)[slot] === (after as Slots<CbCtx>)[slot]) return;
     // A line the comment had none of goes in where its part falls, the
     // rest of the comment as it is (Nov 3 sweep: a support line picked
     // for one student showed only after Generate rewrote everything).
-    if (!before[slot] && after[slot] && !everyone && _putLine(st, LINE_STEP[slot], after[slot])) return;
-    _swapLine(before[slot], after[slot], everyone);
+    if (
+      !(before as Slots<QnCtx>)[slot] &&
+      (after as Slots<CbCtx>)[slot] &&
+      !everyone &&
+      _putLine(st, LINE_STEP[slot], (after as Slots<CbCtx>)[slot])
+    )
+      return;
+    _swapLine((before as Slots<QnCtx>)[slot], (after as Slots<CbCtx>)[slot], everyone);
   }
 
   /* The step a student's own class line fills: the support line, used
@@ -6370,7 +6378,7 @@ export const ReportQuestionnaire = (function () {
       });
       if (el.checked) langChosen.push(langId);
       _saveSettings({ languageGoalsChosen: langChosen });
-      _afterLine(was as any, 'languageGoalLine', false);
+      _afterLine(was, 'languageGoalLine', false);
       _redrawLines(null);
       _focusSel('#tq-lang-menu [data-tq-lang="' + langId + '"]');
       return;
@@ -6386,7 +6394,7 @@ export const ReportQuestionnaire = (function () {
     });
     if (el.checked) chosen.push(id);
     _saveSettings({ supportChosen: chosen });
-    _afterLine(before as any, 'supportLine', false);
+    _afterLine(before, 'supportLine', false);
     _redrawLines(null);
     _focusSel('#tq-support-menu [data-tq-support="' + id + '"]');
   }
@@ -6572,7 +6580,7 @@ export const ReportQuestionnaire = (function () {
      (before the newest one shown dated on or before the report's last day),
      and the counts. */
   function _obsView() {
-    var d = pageState._drawer || {};
+    var d = (pageState._drawer || {}) as Partial<QnDrawerState>;
     var q = String(d.q || '')
       .trim()
       .toLowerCase();
@@ -6586,7 +6594,7 @@ export const ReportQuestionnaire = (function () {
       shown[x.ob.id] = true;
       n++;
       months[x.month] = (months[x.month] || 0) + 1;
-      if (!cp && pageState._obsIndex.endsOn && x.day <= pageState._obsIndex.endsOn) cp = x.ob.id;
+      if (!cp && pageState._obsIndex!.endsOn && x.day <= pageState._obsIndex!.endsOn) cp = x.ob.id;
     });
     return {
       shown: shown,
@@ -6638,7 +6646,7 @@ export const ReportQuestionnaire = (function () {
         var rows = g.items
           .map(function (x) {
             var id = x.ob.id;
-            var open = !!pageState._drawer.expanded[id];
+            var open = !!pageState._drawer!.expanded[id];
             return `<div class="qno-item" data-obid="${esc(id)}" data-day="${esc(x.day)}"${v.shown[id] ? '' : ' hidden'}>${
               v.cp === id ? `<div class="qno-checkpoint"><span>${esc(cpLine)}</span></div>` : ''
             }${ObsCard.html(x.ob, ctx, {
@@ -6667,9 +6675,9 @@ export const ReportQuestionnaire = (function () {
         </div>
         <button type="button" class="qno-close" data-action="tqCloseDrawer" title="Close (Esc)" aria-label="Close observations">✕</button>
       </div>
-      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), pageState._drawer.filter || 'all')}</div>
+      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), pageState._drawer!.filter || 'all')}</div>
       <div class="qno-search">
-        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(pageState._drawer.q || '')}" autocomplete="off"></div>
+        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(pageState._drawer!.q || '')}" autocomplete="off"></div>
         <span class="qno-showing" id="tq-obs-showing">${esc(_showingText(v))}</span>
       </div>
       <div class="qno-panel-list" id="tq-obs-list">
@@ -6685,7 +6693,7 @@ export const ReportQuestionnaire = (function () {
     if (!root || !pageState._drawer || pageState._drawer.kind !== 'obs' || !root.querySelectorAll) return;
     var v = _obsView();
     root.querySelectorAll('.qno-seg').forEach(function (b) {
-      var on = b.getAttribute('data-filter') === (pageState._drawer.filter || 'all');
+      var on = b.getAttribute('data-filter') === (pageState._drawer!.filter || 'all');
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });

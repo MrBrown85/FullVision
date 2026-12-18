@@ -14,13 +14,14 @@
    follows the pointer with the CPU slowed. Letting go outside the grid,
    or Escape, changes nothing. Letting go saves through
    AssignCalendarEdit.change (which asks first when a grade can move). */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export type Drag = {
   id: string;
   kind: string;
   x: number;
   y: number;
   pointer: number;
-  piece: any;
+  piece: CalendarPiece;
   on: boolean;
   drawn: boolean;
   day0: number | null;
@@ -55,7 +56,7 @@ export const AssignCalendarDrag = (function () {
     var id = el.dataset.aid || '';
     var piece = _C()
       .state()
-      .pieces.filter(function (p: any) {
+      .pieces.filter(function (p: CalendarPiece) {
         return p.id === id;
       })[0];
     if (!piece) return;
@@ -168,7 +169,7 @@ export const AssignCalendarDrag = (function () {
     var st = _C().state();
     var L = G.AssignCalendarLayout;
     var moved = _moved(d);
-    var pieces = st.pieces.map(function (p: any) {
+    var pieces = st.pieces.map(function (p: CalendarPiece) {
       return p.id === d.id ? moved : p;
     });
     var end = L.endOf(moved);

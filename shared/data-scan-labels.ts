@@ -148,7 +148,7 @@ export function _demoScanLabelCode(taken: Record<string, boolean>) {
 }
 export function _demoStudentsIn(cid: string) {
   var here: Record<string, boolean> = {};
-  (getStudents(cid) || []).forEach(function (st: any) {
+  (getStudents(cid) || []).forEach(function (st: FvStudent) {
     if (st && st.id) here[st.id] = true;
   });
   return here;

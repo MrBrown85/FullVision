@@ -44,7 +44,7 @@ export type State = {
 export const GradebookToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var X_ICON =
     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -68,7 +68,7 @@ export const GradebookToolbar = (function () {
 
   /* ── What the class has to filter by ───────────────────────── */
   function _modules(s: State): { id: string; name: string; color: string }[] {
-    return (G.getModules(s.cid) || []).map(function (u: any) {
+    return (G.getModules(s.cid) || []).map(function (u: AssignModule) {
       return { id: String(u.id), name: String(u.name || ''), color: G.cssColor(u.color) };
     });
   }
@@ -126,7 +126,7 @@ export const GradebookToolbar = (function () {
         out.push(_chip('toggleModuleFilter', ' data-moduleid="' + G.esc(u.id) + '"', u.name));
     });
     c.folders.forEach(function (g) {
-      var on = g.secs.filter(function (k: any) {
+      var on = g.secs.filter(function (k) {
         return f.secs.indexOf(k.id) >= 0;
       });
       if (on.length && on.length === g.secs.length)
@@ -299,7 +299,7 @@ export const GradebookToolbar = (function () {
     return (
       c.folders
         .map(function (g) {
-          var n = g.secs.filter(function (k: any) {
+          var n = g.secs.filter(function (k) {
             return ticked.indexOf(k.id) >= 0;
           }).length;
           var open = !!_openFolders[g.id];

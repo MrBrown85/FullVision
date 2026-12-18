@@ -1116,7 +1116,7 @@ export const MGrade = (function () {
       return kept;
     }
 
-    function _allUnits(cid: string, a: FvAssessment | null) {
+    function _allUnits(cid: string, a: FvAssessment | null): PhoneGradeUnit[] {
       var students = sortStudents(getStudents(cid).slice(), 'alpha');
       var byId = {} as Record<string, FvStudent>;
       students.forEach(function (st: FvStudent) {
@@ -2380,7 +2380,7 @@ export const MGrade = (function () {
       var keys = six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid);
       var items = keys
         .map(function (k: number) {
-          var text = String((crit.levels && crit.levels[k]) || '').trim();
+          var text = String((crit.levels && (crit.levels as Record<string, string>)[k]) || '').trim();
           if (!text) return '';
           return (
             '<div class="m-level-words-item l' +
@@ -2398,7 +2398,7 @@ export const MGrade = (function () {
 
     function _hasLevelWords(crit: PhoneCriterion) {
       return Object.keys(crit.levels || {}).some(function (k) {
-        return !!String(crit.levels[k] || '').trim();
+        return !!String((crit.levels as Record<string, string>)[k] || '').trim();
       });
     }
 

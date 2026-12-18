@@ -36,7 +36,7 @@ export const StudentQuizMatch = (function () {
   function kept(q: any, v: unknown): Record<string, string> | undefined {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
     const said = v as Record<string, unknown>;
-    const matches = (q.choices || []).map((c: any) => c.id);
+    const matches = (q.choices || []).map((c: { id: string; text: string }) => c.id);
     const out: Record<string, string> = {};
     q.body.items.forEach((x: any) => {
       if (matches.indexOf(said[x.id]) >= 0) out[x.id] = said[x.id] as string;
@@ -60,7 +60,8 @@ export const StudentQuizMatch = (function () {
         const id = 'q-' + q.id + '-m' + i;
         const opts = (q.choices || [])
           .map(
-            (c: any) => `<option value="${esc(c.id)}"${said[x.id] === c.id ? ' selected' : ''}>${esc(c.text)}</option>`,
+            (c: { id: string; text: string }) =>
+              `<option value="${esc(c.id)}"${said[x.id] === c.id ? ' selected' : ''}>${esc(c.text)}</option>`,
           )
           .join('');
         return (

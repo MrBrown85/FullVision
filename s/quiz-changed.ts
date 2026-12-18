@@ -26,6 +26,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { StudentQuizModel } from './quiz-model.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { esc } from '../shared/html.ts';
+import type { QzModel } from './quiz-model.ts';
 
 export const StudentQuizChanged = (function () {
   'use strict';
@@ -93,7 +94,7 @@ export const StudentQuizChanged = (function () {
   /**
    * A `quiz` reply's versions and changed, onto the quiz open.
    **/
-  function adopt(q: any, res: any) {
+  function adopt(q: any, res: StudentRouteReply) {
     q.versions = versionsOf(res && res.versions);
     q.changed = on() ? setOf(res && res.changed) : {};
   }
@@ -140,7 +141,7 @@ export const StudentQuizChanged = (function () {
 
   /** A landed save: a question answered again to the version shown leaves the notice at once; a question moved on, or
    * newly changed, has its words fetched again.*/
-  function heard(q: any, qid: string, res: any) {
+  function heard(q: any, qid: string, res: StudentRouteReply) {
     if (!Array.isArray(res.changed)) return;
     const now = setOf(res.changed);
     const was = q.changed || {};
@@ -331,8 +332,8 @@ export const StudentQuizChanged = (function () {
 
   /** Pick Up Where You Left Off: how many questions changed, as a chip ('' for none), and where Carry On goes: the
    * first changed question, else the next one not answered.*/
-  function resume(m: any, changed: Record<string, true> | undefined, next: number) {
-    const at = m.questions.map((x: any, i: number) => (is(changed, x) ? i + 1 : 0)).filter(Boolean);
+  function resume(m: QzModel, changed: Record<string, true> | undefined, next: number) {
+    const at = m.questions.map((x, i: number) => (is(changed, x) ? i + 1 : 0)).filter(Boolean);
     const n = at.length;
     return {
       to: n ? at[0] : next,

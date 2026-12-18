@@ -83,16 +83,17 @@ export const AssignFormEachSave = (function () {
         named.push(name);
       });
     if (!said.length) return null;
-    var title = ((document.getElementById('af-title') || {}) as any).value || before.title || 'This assessment';
+    var title =
+      ((document.getElementById('af-title') || {}) as HTMLInputElement).value || before.title || 'This assessment';
     return {
       title: named.length === 1 ? 'Grade ' + named[0] + ' as a Group?' : 'Grade These Rows as a Group?',
       message: 'On “' + title.trim() + '”, ' + said.join(' ') + ' This changes students’ grades. You can undo it.',
     };
   }
   /* What the members giving their row to the others hold on it: mark, comment, Went Beyond note, checkboxes. */
-  function what(cid: string, a: any, row: string, takes: { from: string }[]) {
+  function what(cid: string, a: FvAssessment, row: string, takes: { from: string }[]) {
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    var crit = ((rubric && rubric.criteria) || []).find(function (c: any) {
+    var crit = ((rubric && rubric.criteria) || []).find(function (c: FvCriterion) {
       return c && c.id === row;
     });
     var checks = ((crit && crit.checks) || []).map(function (k: any) {
@@ -166,7 +167,7 @@ export const AssignFormEachSave = (function () {
 
   /* "Simulation is graded as a group again." for rows where a member took the group's mark, and "Priya and Jordan
      keep their own marks on Simulation." for members set apart. */
-  function undoText(cid: string, a: any, back: { row: string; takes: string[]; apart: string[] }[]) {
+  function undoText(cid: string, a: FvAssessment, back: { row: string; takes: string[]; apart: string[] }[]) {
     var list = back
       .filter(function (b) {
         return b.takes.length;
@@ -189,7 +190,7 @@ export const AssignFormEachSave = (function () {
     cid: string,
     aid: string,
     back: { row: string; takes: string[]; apart: string[] }[],
-    before: any,
+    before: Record<string, FvScoreEntry[]>,
     keys: any,
     redraw: () => void,
   ) {
@@ -219,17 +220,17 @@ export const AssignFormEachSave = (function () {
   }
   /* Undo for a member who took the group's mark on `row`: they had nothing on it, so the comments and checkboxes it
      brought come off too (Grader.undo puts back the level). A comment changed since stays. */
-  function clearCopied(cid: string, aid: string, sid: string, row: string, after: any) {
-    var entryOf = function (scores: any) {
-      return (scores[sid] || []).find(function (e: any) {
+  function clearCopied(cid: string, aid: string, sid: string, row: string, after: Record<string, FvScoreEntry[]>) {
+    var entryOf = function (scores: Record<string, FvScoreEntry[]>) {
+      return (scores[sid] || []).find(function (e) {
         return e && e.assessmentId === aid && e.tagId === row;
       });
     };
-    var was = entryOf(after) || {};
-    var now = entryOf(getScores(cid)) || {};
+    var was: Partial<FvScoreEntry> = entryOf(after) || {};
+    var now: Partial<FvScoreEntry> = entryOf(getScores(cid)) || {};
     var a = E().piece(cid, aid);
     var rubric = a && a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    var crit = ((rubric && rubric.criteria) || []).find(function (c: any) {
+    var crit = ((rubric && rubric.criteria) || []).find(function (c: FvCriterion) {
       return c && c.id === row;
     });
     if (now.critNote && now.critNote === was.critNote) {

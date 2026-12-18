@@ -12,6 +12,9 @@ export interface WritingRun {
   sub?: boolean;
 }
 
+/** The marks a run carries, as the paste cleaner gathers them (a run without its words). */
+export type PasteMarks = Omit<WritingRun, 'x'>;
+
 /** One list item. */
 export interface WritingItem {
   c: WritingRun[];
@@ -46,6 +49,13 @@ export interface PasteBuilder {
   lastList: WritingBlock | null;
   pre: boolean;
   cellRuns(): WritingRun[];
+  text(s: string, marks: PasteMarks): void;
+  br(): void;
+  block(kind: string, isPre: boolean, fn: () => void): void;
+  list(tag: string, fn: () => void): void;
+  listItem(lvl: number | null, fn: () => void): void;
+  wordItem(it: { t: string; lvl: number }, fn: () => void): void;
+  table(el: Element, cellFn: (cell: Element, b: PasteBuilder) => void): void;
   done(trim: boolean): { v: 1; blocks: WritingBlock[] };
 }
 

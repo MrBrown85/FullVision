@@ -72,7 +72,7 @@ export const QuizCardLater = (function () {
   /**
    * "Writes Dec 9" for a student who has not sent it and has a day, else ''.
    **/
-  function word(v: any, s: any) {
+  function word(v: any, s: QzResultsStudent) {
     if (!_on(v) || s.sug.tries.length || s.status === 'NS' || s.status === 'EXC') return '';
     const d = G.QuizLater.day(v.m.cid, v.m.aid, s.sid);
     return d ? G.QuizLater.word(v.m.cid, d) : '';
@@ -80,7 +80,7 @@ export const QuizCardLater = (function () {
 
   /** The Results Screen's Sent figure for a student with a day, in the list's own ink as the card's list has it:
    * "Writes Dec 9", else ''. @param m the results' model (QuizResults.model) @param s its student */
-  function sent(m: any, s: any) {
+  function sent(m: QzResultsModel, s: QzResultsStudent) {
     const w = word({ m: m }, s);
     return w ? '<span class="quiz-later">' + esc(w) + '</span>' : '';
   }
@@ -90,7 +90,7 @@ export const QuizCardLater = (function () {
   /**
    * One way to release the answers: a menu item.
    **/
-  function _item(how: string, s: any, icon: string, words: string) {
+  function _item(how: string, s: QzResultsStudent, icon: string, words: string) {
     return (
       '<button type="button" class="assess-menu-item" role="menuitem" data-ql="release" data-how="' +
       how +
@@ -123,7 +123,7 @@ export const QuizCardLater = (function () {
         '">' +
         who
           .map(
-            (s: any, i: number) =>
+            (s: QzResultsStudent, i: number) =>
               (i ? '<div class="assess-menu-sep" role="separator"></div>' : '') +
               (s.sug.tries.length
                 ? _item('show', s, LINE_ICONS.student, 'Show ' + s.first + '’s Answers')

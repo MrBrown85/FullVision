@@ -19,7 +19,108 @@ interface StudentRouteReply {
   also_present?: any;
   retry_after?: number;
   /** What a route adds that this page reads by name (a page reply's assessments, a `seen` list, the lock, …). */
-  [field: string]: any;
+  questionnaires?: any[];
+  submitted_at?: string;
+  retry_after_s?: number;
+  parts?: any[];
+  context?: Record<string, any>;
+  session_token?: string | null;
+  expires_at?: string | null;
+  enrollment_id?: string;
+  assessments?: any[];
+  files?: any[];
+  reflection?: any;
+  url?: string;
+  pages?: any[];
+  original?: boolean;
+  closed_on?: string;
+  finish_by?: string;
+  late?: boolean;
+  missing?: any[];
+  opens_on?: string;
+  reflect_on_feedback?: boolean;
+  replayed?: boolean;
+  room?: number;
+  send_work?: boolean;
+  sent_at?: string;
+  state?: string;
+  submission_id?: string;
+  tries_left?: number;
+  version?: number;
+  /** The quiz routes: quiz, quiz-save, quiz-result and the list (s/quiz.ts, s/quiz-model.ts, s/quiz-fix.ts). */
+  quiz?: { tries: number; tries_left: number | null; closed: boolean; closes_on: string | null };
+  try?: { number: number; sent: boolean; started_at: string | null; sent_at: string | null; reopened: boolean };
+  questions?: StudentQuizRawQuestion[];
+  answers?: Record<string, unknown>;
+  quizzes?: StudentQuizListRow[];
+  sent_tries?: number;
+  can_answer?: boolean;
+  can_try_again?: boolean;
+  /** Each question's version, and the ids of those changed since the student last saw them. */
+  versions?: Record<string, number>;
+  changed?: string[];
+  corrections?: { back: string; sent?: boolean; closed?: boolean };
+  question_id?: string;
+  saved_at?: string;
+  returned?: boolean;
+  shows?: string;
+  total?: { earned: number; possible: number };
+  /** The answers wait for a classmate (Writes Later). */
+  wait?: boolean;
+  /** A quiz picture's route. */
+  description?: string;
+  /** An original file's route. */
+  upload_url?: string;
+  /** The writing route: the sends so far, and the draft. */
+  sent?: StudentWritingSent[];
+  draft?: { body: import('./strict/L0-04').WritingDoc; rev: number; saved_at?: string } | null;
+  rev?: number;
+  classes?: Array<{
+    enrollment_id: string;
+    student: { first_name: string };
+    course: { name: string; block: string };
+    to_do: number;
+  }>;
+}
+
+/** One question as the quiz routes send it, before the page reads it (s/quiz-model.ts questionFrom). */
+interface StudentQuizRawQuestion {
+  id?: string;
+  number?: number;
+  kind?: string;
+  prompt?: string;
+  points?: number;
+  multiple?: boolean;
+  choices?: { id: string; text: string }[] | null;
+  body?: unknown;
+  passage?: unknown;
+  picture?: unknown;
+  answer?: unknown;
+  accepted?: unknown[];
+  your_answer?: unknown;
+  result?: string;
+  level?: number;
+  note?: string;
+  why?: string;
+  can_fix?: boolean;
+  fix?: { answer?: unknown; why?: string } | null;
+}
+
+/** One row of the quiz list route (s/quiz.ts itemsFrom). */
+interface StudentQuizListRow {
+  assessment_id?: string;
+  tries_left?: number | null;
+  can_answer?: boolean;
+  closed?: boolean;
+  has_open_try?: boolean;
+  writes_on?: string | null;
+  opens_on?: string | null;
+}
+
+/** One send of writing in the writing route's reply. */
+interface StudentWritingSent {
+  body?: import('./strict/L0-04').WritingDoc;
+  comments?: { start: number; end: number; text?: string }[];
 }
 
 /** A class a signed-in student has opened on this device: the Switch Class list. */
@@ -28,7 +129,6 @@ interface StudentClassEntry {
   name: string;
   block: string;
   news?: number;
-  [field: string]: any;
 }
 
 /** One level in a sample grade: a competency's, or a rubric criterion's (then with Went Beyond and the line for one student). */
@@ -101,7 +201,6 @@ interface StudentFormRow {
   id: string;
   state?: string;
   sent_at?: string;
-  [field: string]: any;
 }
 
 /** One sample score row of a demo grade, as the teacher holds it. */
@@ -168,6 +267,8 @@ interface SvRow {
   wasLevel?: number | null;
   /** A line the teacher wrote for this student alone, on pair or group work (s/row-owner.ts). */
   own?: string;
+  /** Whose mark this row is on pair or group work: 'you' or 'group' (s/row-owner.ts). */
+  whose?: string;
 }
 
 /** A rubric box a criterion can tick. */
@@ -303,7 +404,7 @@ interface SvPiece {
   category: { name: string; percent: number | null } | null;
   description: string;
   resources: SvResource[];
-  coreCompetencies: Array<{ id: string; name: string; [field: string]: any }>;
+  coreCompetencies: Array<{ id: string; name: string }>;
   send: SvSend | null;
   updatedAt?: string;
   /** Set by s/quiz.ts on a piece that is a quiz the student answers on the page. */
@@ -322,7 +423,7 @@ interface SvSkill {
   text: string;
   code: string;
   iCan: string[];
-  pieces: Array<{ id: string; title: string; date: string; [field: string]: any }>;
+  pieces: Array<{ id: string; title: string; date: string }>;
   next: { top: boolean; text: string } | null;
 }
 
@@ -355,7 +456,6 @@ interface SvView {
     line: string;
     minutes: number | null;
     state: string;
-    [field: string]: any;
   }>;
   learning: SvLearning | null;
   reflectOn: boolean;
@@ -391,7 +491,7 @@ interface SvUi {
   work?: string;
   workPage?: number;
   marksOff?: boolean;
-  workPages?: { id: string; [field: string]: any } | null;
+  workPages?: { id: string; state: string; pages: Array<{ url: string }>; asked: string | number } | null;
   /** A bulletin's file open full size (s/bulletins-view.ts). */
   bulletinFile?: string;
   bulletinPage?: number;

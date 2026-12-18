@@ -11,6 +11,7 @@
    (read-only). */
 import { esc } from '../shared/html.ts';
 
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudioAgain = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -25,7 +26,7 @@ export const GraderAudioAgain = (function () {
   /**
    * Whether this recording came in more than once, and what changed; null when it did not.
    **/
-  function detect(cid: string, aid: string, sid: string, rec: any) {
+  function detect(cid: string, aid: string, sid: string, rec: Recording) {
     var all = typeof getSubmissionVersions === 'function' ? getSubmissionVersions(cid, sid, aid) : [];
     if (!all || all.length < 2) return null;
     var firstAt = all[0].sent_at || all[0].created_at || '';
@@ -33,7 +34,7 @@ export const GraderAudioAgain = (function () {
     var firstParts =
       rec.first && Array.isArray(rec.first.parts)
         ? rec.first.parts
-        : rec.parts.filter((p: any) => !p.at || !firstAt || p.at <= firstAt);
+        : rec.parts.filter(p => !p.at || !firstAt || p.at <= firstAt);
     var states = M.compare(firstParts, rec.parts);
     if (!firstParts.length || states.every(st => st === 'same')) return null;
     return {
@@ -74,8 +75,8 @@ export const GraderAudioAgain = (function () {
 
   /** The session opens: the earlier comments are moved into the new recording once, and kept as they were
       for the First Time view. @param s the session, with `again` and the comments read from the data */
-  function prepare(s: any) {
-    var again = s.rec.again;
+  function prepare(s: AudioSession) {
+    var again = s.rec.again!;
     s.again = again;
     s.readOnly = again.version === 'first';
     var key = 'fv-rec-earlier-' + again.base;
@@ -88,10 +89,8 @@ export const GraderAudioAgain = (function () {
     if (!saved || saved.nowAt !== again.nowAt) {
       var original = s.comments;
       var now = s.fullParts;
-      var moved = original.map((c: any) =>
-        Object.assign({}, c, { at: M.whereNow(c, again.firstParts, now, RM.partMs).at }),
-      );
-      saved = { nowAt: again.nowAt, original: original, ids: original.map((c: any) => c.id) };
+      var moved = original.map(c => Object.assign({}, c, { at: M.whereNow(c, again.firstParts, now, RM.partMs).at }));
+      saved = { nowAt: again.nowAt, original: original, ids: original.map(c => c.id) };
       G.write(key, JSON.stringify(saved));
       s.comments = moved;
       window.GraderAudioComments.schedule(s);
@@ -103,26 +102,26 @@ export const GraderAudioAgain = (function () {
   /**
    * Where an earlier comment now falls, in words: "In Part 2, Redone".
    **/
-  function stateOf(s: any, c: any) {
+  function stateOf(s: AudioSession, c: RecComment) {
     var now = s.fullParts;
-    var at = M.whereNow({ at: c.at }, s.again.firstParts, now, RM.partMs);
-    var seen = M.compare(s.again.firstParts, now)[at.part];
+    var at = M.whereNow({ at: c.at }, s.again!.firstParts, now, RM.partMs);
+    var seen = M.compare(s.again!.firstParts, now)[at.part];
     return 'In Part ' + (at.part + 1) + ', ' + (seen === 'same' ? 'Same' : 'Redone');
   }
 
   /** The earlier levels outlined on the rubric, and what they are called.*/
-  function decorate(s: any) {
+  function decorate(s: AudioSession) {
     var dialog = s.root.closest('.grader-dialog');
     if (!dialog) return;
-    dialog.querySelectorAll('.gra-outlined').forEach((el: any) => el.remove());
-    dialog.querySelectorAll('.gra-was').forEach((el: any) => el.classList.remove('gra-was'));
+    dialog.querySelectorAll('.gra-outlined').forEach(el => el.remove());
+    dialog.querySelectorAll('.gra-was').forEach(el => el.classList.remove('gra-was'));
     if (!s.again || s.again.version !== 'now') return;
     var r = typeof getRevisionRequest === 'function' ? getRevisionRequest(s.cid, s.sid, s.aid) : null;
     var copy = (r && r.first_grade && r.first_grade.criteria) || null;
     var rubric = s.a.rubricId ? getRubricById(s.cid, s.a.rubricId) : null;
     if (!copy || !rubric) return;
-    (rubric.criteria || []).filter(Boolean).forEach((crit: any) => {
-      var card = dialog.querySelector('.grdt-crit[data-critid="' + crit.id + '"]');
+    (rubric.criteria || []).filter(Boolean).forEach((crit: FvCriterion) => {
+      var card = dialog!.querySelector('.grdt-crit[data-critid="' + crit.id + '"]');
       var was = null;
       rubricCriterionScoreKeys(crit).some((k: string) => {
         was = copy[k] && copy[k].value > 0 ? copy[k].value : null;

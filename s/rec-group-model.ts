@@ -10,18 +10,18 @@ export const RecGroupModel = (function () {
   'use strict';
 
   /** More than two people: a pair keeps the screens it has.*/
-  function is(rec: any) {
+  function is(rec: Recording) {
     return !!(rec && rec.members && rec.members.length > 2);
   }
 
-  function member(rec: any, id: string) {
-    return (rec.members || []).filter((m: any) => m.id === id)[0] || null;
+  function member(rec: Recording, id: string) {
+    return (rec.members || []).filter((m: RecMember) => m.id === id)[0] || null;
   }
 
   /**
    * The student's own name is You; others by full name.
    **/
-  function fullName(rec: any, id: string) {
+  function fullName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.name) : 'Someone';
@@ -30,7 +30,7 @@ export const RecGroupModel = (function () {
   /**
    * You, or the first name.
    **/
-  function firstName(rec: any, id: string) {
+  function firstName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.name).split(' ')[0] : 'Someone';
@@ -47,16 +47,16 @@ export const RecGroupModel = (function () {
   }
 
   /** Parts someone else added that the student has not looked at yet.*/
-  function newParts(rec: any) {
-    return (rec.parts || []).filter((p: any) => p.isNew && p.by !== rec.me);
+  function newParts(rec: Recording) {
+    return (rec.parts || []).filter((p: RecPart) => p.isNew && p.by !== rec.me);
   }
 
   /** The banner's words, or null when nothing is new: { count, title, from }.*/
-  function banner(rec: any) {
+  function banner(rec: Recording) {
     var fresh = newParts(rec);
     if (!fresh.length) return null;
     var seen: string[] = [];
-    fresh.forEach(function (p: any) {
+    fresh.forEach(function (p: RecPart) {
       if (seen.indexOf(p.by) < 0) seen.push(p.by);
     });
     return {
@@ -67,22 +67,22 @@ export const RecGroupModel = (function () {
   }
 
   /** The parts the student recorded.*/
-  function mine(rec: any) {
-    return (rec.parts || []).filter((p: any) => p.by === rec.me);
+  function mine(rec: Recording) {
+    return (rec.parts || []).filter((p: RecPart) => p.by === rec.me);
   }
 
   /**
    * The parts to list for a filter, each with its place in the whole recording (its number).
    *@param mode 'all' | 'mine'
    */
-  function view(rec: any, mode: string) {
+  function view(rec: Recording, mode: string) {
     return (rec.parts || [])
-      .map((p: any, i: number) => ({ p: p, i: i }))
-      .filter((x: any) => mode !== 'mine' || x.p.by === rec.me);
+      .map((p: RecPart, i: number) => ({ p: p, i: i }))
+      .filter(x => mode !== 'mine' || x.p.by === rec.me);
   }
 
   /** Everyone who talks in a part, its recorder first; a part nobody was named in is its recorder's.*/
-  function speakersOf(p: any) {
+  function speakersOf(p: RecPart) {
     var out: string[] = p.by ? [p.by] : [];
     (p.speakers || []).forEach(function (id: string) {
       if (out.indexOf(id) < 0) out.push(id);
@@ -93,7 +93,7 @@ export const RecGroupModel = (function () {
   /**
    * The words under a part's name, without its length: the recorder alone is a name; two who include the recorder are "A and B"; anyone else is "Recorded by A · A, B, C".
    **/
-  function whoLine(rec: any, p: any) {
+  function whoLine(rec: Recording, p: RecPart) {
     var who = speakersOf(p);
     if (who.length <= 1 && (!who[0] || who[0] === p.by)) return fullName(rec, p.by);
     if (who.length === 2 && who.indexOf(p.by) >= 0) return fullName(rec, who[0]) + ' and ' + fullName(rec, who[1]);
@@ -103,7 +103,7 @@ export const RecGroupModel = (function () {
   /**
    * What to put in a person's circle: You, or their initials.
    **/
-  function initials(rec: any, id: string) {
+  function initials(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.initials || '').slice(0, 3) : '?';
@@ -112,8 +112,8 @@ export const RecGroupModel = (function () {
   /**
    * The first people for the header: the student, then the others as listed.
    **/
-  function headFaces(rec: any, n: number) {
-    var ids = (rec.members || []).map((m: any) => m.id);
+  function headFaces(rec: Recording, n: number) {
+    var ids = (rec.members || []).map((m: RecMember) => m.id);
     ids.sort((a: string, b: string) => (b === rec.me ? 1 : 0) - (a === rec.me ? 1 : 0));
     return ids.slice(0, n);
   }
@@ -121,8 +121,8 @@ export const RecGroupModel = (function () {
   /**
    * The order in Who's Speaking: the recorder, then the people already ticked, then the rest, each as the group lists them.
    **/
-  function whoOrder(rec: any, p: any) {
-    var ids = (rec.members || []).map((m: any) => m.id);
+  function whoOrder(rec: Recording, p: RecPart) {
+    var ids = (rec.members || []).map((m: RecMember) => m.id);
     var on = speakersOf(p);
     var rest = ids.filter((id: string) => id !== p.by);
     var ticked = rest.filter((id: string) => on.indexOf(id) >= 0);
@@ -131,9 +131,10 @@ export const RecGroupModel = (function () {
   }
 
   /** The status line when the seam says who changed the recording last: { by, what: 'moved' | 'renamed' | 'unsent', part }.*/
-  function changeWords(rec: any) {
-    var c = rec && rec.lastChange;
-    var verb = c && ({ moved: 'moved', renamed: 'renamed', unsent: 'unsent' } as any)[c.what];
+  function changeWords(rec: Recording) {
+    // lastChange is never set by s/rec-data*.ts or s/rec-shape.ts, so this line never shows (reported, not fixed).
+    var c = rec && (rec as Recording & { lastChange?: { by: string; what: string; part?: string } }).lastChange;
+    var verb = c && ({ moved: 'moved', renamed: 'renamed', unsent: 'unsent' } as Record<string, string>)[c.what];
     if (!c || !verb) return '';
     var what = c.what === 'unsent' ? 'the recording' : c.part ? '“' + c.part + '”' : 'a part';
     return firstName(rec, c.by) + ' ' + verb + ' ' + what;

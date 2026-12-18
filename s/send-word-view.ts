@@ -58,7 +58,7 @@ export const SendWordView = (function () {
   }
 
   /** While a file is being made ready: the Word file's card, or the photos' line.*/
-  function busyHtml(send: any) {
+  function busyHtml(send: StudentSendJob) {
     if (send.reading) {
       return (
         '<section class="sp-wd-file" role="status"><span class="sp-wd-badge" aria-hidden="true">W</span>' +
@@ -100,7 +100,7 @@ export const SendWordView = (function () {
 
   /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
       long, Choose a PDF Instead).*/
-  function cantHtml(send: any, accept: string, pick: Function) {
+  function cantHtml(send: StudentSendJob, accept: string, pick: Function) {
     var c = send.wordCant;
     if (!c) return '';
     var says = CANT[c.reason as keyof typeof CANT] || NOT_WORD;
@@ -159,7 +159,7 @@ export const SendWordView = (function () {
 
   /** What can't become writing, the sheet, and the question: each only while it is up.
    */
-  function extrasHtml(send: any, accept: string, pick: Function) {
+  function extrasHtml(send: StudentSendJob, accept: string, pick: Function) {
     return (
       cantHtml(send, accept, pick) +
       (send.wordFrom ? window.SendWordFrom.html(send.wordFrom) : '') +
@@ -220,7 +220,7 @@ export const SendWordView = (function () {
       esc(count(word.pages.length, 'Picture', 'Pictures') + ' From Your File') +
       '</h2><ol class="sp-wd-pics-row">' +
       word.pages
-        .map(function (pg: any, i: number) {
+        .map(function (pg: StudentSendPage, i: number) {
           return (
             '<li><img class="sp-wd-pic" src="' +
             esc(pg.thumbUrl || pg.url) +
@@ -237,13 +237,13 @@ export const SendWordView = (function () {
   /**
    * Check Your Writing (64).
    **/
-  function checkHtml(send: any, at: { late: boolean; head: Function }, pick: Function) {
+  function checkHtml(send: StudentSendJob, at: { late: boolean; head: Function }, pick: Function) {
     var word = send.word;
-    var off = word.saving ? ' disabled' : '';
+    var off = word!.saving ? ' disabled' : '';
     // Always "All": the words did come across; what didn't has its own line above (64).
-    var all = 'All ' + count(word.words, 'word', 'words') + ' came across.';
+    var all = 'All ' + count(word!.words, 'word', 'words') + ' came across.';
     return (
-      at.head('Check Your Writing', 'From ' + word.name, status(word)) +
+      at.head('Check Your Writing', 'From ' + word!.name, status(word)) +
       '<div class="sp-wd-said">' +
       missed(word, pick) +
       '<details class="sp-wd-more"><summary>' +
@@ -254,13 +254,13 @@ export const SendWordView = (function () {
       changed(word) +
       '</ul></details>' +
       '<p class="sp-wd-teacher">' +
-      esc('Your teacher also gets ' + word.name + '.') +
+      esc('Your teacher also gets ' + word!.name + '.') +
       '</p></div>' +
       '<div class="sp-wr-sheet sp-wd-sheet-words" role="article" aria-label="Your writing from the Word file">' +
-      window.WritingHtml.toHTML(word.doc) +
+      window.WritingHtml.toHTML(word!.doc) +
       '</div>' +
       picturesHtml(word) +
-      (word.message ? '<p class="sp-send-msg sp-msg sp-wd-msg" role="alert">' + esc(word.message) + '</p>' : '') +
+      (word!.message ? '<p class="sp-send-msg sp-msg sp-wd-msg" role="alert">' + esc(word!.message) + '</p>' : '') +
       '<div class="sp-send-foot sp-wd-foot"><button type="button" class="sp-btn sp-btn-line sp-wd-edit" data-act="word-edit"' +
       off +
       '>' +

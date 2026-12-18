@@ -53,7 +53,7 @@ export const MStudentCard = (function () {
 
   /* A piece's result as a short pill: the class's level wording, the score
      out of its points, Complete, Missing or Excused. null with none. */
-  function _result(cid: string, sid: string, a: any) {
+  function _result(cid: string, sid: string, a: FvAssessment) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.status === 'NS') return { text: 'Missing', tone: 'miss' };
     if (cell.status === 'EXC') return { text: 'Excused', tone: 'none' };
@@ -75,7 +75,7 @@ export const MStudentCard = (function () {
      can’t see it yet", and Return. MGrade.studentDrafts is empty in any
      other class. The grade is the piece's cell (assessmentCellValue), as
      the profile's All Work shows it. */
-  function _draftGradeText(cid: string, sid: string, a: any) {
+  function _draftGradeText(cid: string, sid: string, a: FvAssessment) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.kind === 'complete') return cell.mark === 'complete' ? 'Complete' : 'Incomplete';
     if (cell.kind === 'points' || cell.kind === 'level') return W.MStudentDetail.cellText(cell, a);
@@ -83,19 +83,19 @@ export const MStudentCard = (function () {
   }
 
   // html-safe: the title, the grade and the name go through esc; ids are escaped
-  function _toReturnHtml(st: any, cid: string) {
+  function _toReturnHtml(st: FvStudent, cid: string) {
     var drafts = W.MGrade && W.MGrade.studentDrafts ? W.MGrade.studentDrafts(cid, st.id) : [];
     if (!drafts.length) return '';
     var cant = displayNameFirst(st) + ' can’t see it yet';
     return (
       '<div class="m-scard-return"><div class="m-scard-return-head">To Return</div>' +
       drafts
-        .map(function (a: any) {
+        .map(function (a: FvAssessment) {
           var grade = _draftGradeText(cid, st.id, a);
           return (
             '<div class="m-scard-return-row"><div class="m-scard-return-body">' +
             '<div class="m-scard-return-title">' +
-            esc(a.title) +
+            esc(a.title!) +
             '</div>' +
             '<div class="m-scard-return-sub"><span class="m-draft-mark">Draft</span><span class="m-scard-return-text">' +
             esc((grade ? grade + ' · ' : '') + cant) +
@@ -117,28 +117,28 @@ export const MStudentCard = (function () {
   /* The pieces with a result, newest first. */
   function _pieces(cid: string, sid: string) {
     return getAssignedAssessments(cid)
-      .filter(function (a: any) {
+      .filter(function (a: FvAssessment) {
         return typeof assessmentInYearToDate !== 'function' || assessmentInYearToDate(cid, a);
       })
       .slice()
-      .sort(function (a: any, b: any) {
+      .sort(function (a: FvAssessment, b: FvAssessment) {
         return (b.date || '').localeCompare(a.date || '') || samePieceDateOrder(cid, b.id, a.id);
       })
-      .map(function (a: any) {
+      .map(function (a: FvAssessment) {
         return { a: a, r: _result(cid, sid, a) };
       })
-      .filter(function (p: any) {
+      .filter(function (p: { a: FvAssessment; r: ReturnType<typeof _result> }) {
         return p.r;
       });
   }
 
   /* The card. */
   // html-safe: names, titles and results go through esc; ids are escaped; the To Grade box is built (escaped) by grade-photos.js
-  function render(st: any, cid: string) {
+  function render(st: FvStudent, cid: string) {
     var pieces = _pieces(cid, st.id);
     var rows = pieces
       .slice(0, WORK_ROWS)
-      .map(function (p: any) {
+      .map(function (p: { a: FvAssessment; r: ReturnType<typeof _result> }) {
         return (
           '<button type="button" class="m-sc-row" data-action="m-assess-grade" data-sid="' +
           esc(st.id) +
@@ -146,11 +146,11 @@ export const MStudentCard = (function () {
           esc(p.a.id) +
           '">' +
           '<span class="m-sc-row-title">' +
-          esc(p.a.title) +
+          esc(p.a.title!) +
           '</span><span class="m-sc-pill t' +
-          p.r.tone +
+          p.r!.tone +
           '">' +
-          esc(p.r.text) +
+          esc(p.r!.text) +
           '</span>' +
           CHEVRON +
           '</button>'

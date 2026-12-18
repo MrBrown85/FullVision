@@ -1,5 +1,5 @@
 {
-  "lines": 5033,
+  "lines": 5061,
   "functions": {
     "_assessmentFromDetail": 65,
     "_callRpcWithAuthGuard": 80,
@@ -11,7 +11,7 @@
     "_hydrateAssessmentDetails > forEach callback 2": 63,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
     "_initClassData": 55,
-    "_moveCourseDataLocalToCanonical": 161,
+    "_moveCourseDataLocalToCanonical": 164,
     "_rekey": 179,
     "_subscribeCourseSyncCursor": 78,
     "_v2GradebookToCache": 117,

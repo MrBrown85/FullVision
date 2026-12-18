@@ -45,16 +45,16 @@ export const SendWaysHeld = (function () {
 
   /** The send's pages, with those the piece no longer takes moved to `send.held` (and back when it takes them
       again). Only while nothing is going up. → the pages that go.*/
-  function hold(send: any, p: SvPiece) {
+  function hold(send: StudentSendJob, p: SvPiece) {
     var held = send.held || [];
     if (!W.kinds(p) || send.busy) return send.pages;
-    var ok = function (pg: any) {
+    var ok = function (pg: StudentSendPage) {
       return W.takesPage(p, pg.from);
     };
     if (!held.length && send.pages.every(ok)) return send.pages;
     var all = send.pages.concat(held);
     send.pages = all.filter(ok);
-    send.held = all.filter(function (pg: any) {
+    send.held = all.filter(function (pg: StudentSendPage) {
       return !ok(pg);
     });
     return send.pages;
@@ -69,11 +69,11 @@ export const SendWaysHeld = (function () {
   }
 
   /** The held pages, small, under the line that says they won't be sent.*/
-  function heldHtml(send: any) {
+  function heldHtml(send: StudentSendJob) {
     var held = send.held || [];
     if (!held.length) return '';
     var by: Record<string, number> = {};
-    held.forEach(function (pg: any) {
+    held.forEach(function (pg: StudentSendPage) {
       var n = W.needs(W.from(pg))[0];
       by[n] = (by[n] || 0) + 1;
     });
@@ -88,7 +88,7 @@ export const SendWaysHeld = (function () {
       esc(list(what) + ' will not be sent.') +
       '</p><ol class="sp-send-mini sp-send-mini-waiting">' +
       held
-        .map(function (pg: any, i: number) {
+        .map(function (pg: StudentSendPage, i: number) {
           return (
             '<li class="sp-send-page"><img class="sp-send-mini-img" src="' +
             esc(pg.thumbUrl || pg.url) +
@@ -105,14 +105,14 @@ export const SendWaysHeld = (function () {
   /**
    * Whether Send is held: the server refused a kind and the read again showed no change.
    **/
-  function blocked(send: any, p: any) {
+  function blocked(send: StudentSendJob, p: SvPiece) {
     return !!send.blocked && send.blocked === JSON.stringify(W.kinds(p));
   }
 
   /**
    * What the line says once the piece is read again after kind_off.
    **/
-  function afterWords(send: any, p: any, before: Record<string, boolean> | null) {
+  function afterWords(send: StudentSendJob, p: SvPiece, before: Record<string, boolean> | null) {
     var after = W.kinds(p);
     var off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];
@@ -155,13 +155,13 @@ export const SendWaysHeld = (function () {
 
   /** The files chosen, without any the piece does not take; the line says which were left out and what to do
       instead. A PDF chosen inside the Word flow is the Word file's and goes with Text Editor.*/
-  function keep(send: any, files: any[]) {
+  function keep(send: StudentSendJob, files: File[]) {
     var p = W.piece(send);
     if (!p || !W.kinds(p)) return files;
-    var pdf = function (f: any) {
+    var pdf = function (f: File) {
       return /pdf/i.test(String(f.type || '')) || /\.pdf$/i.test(String(f.name || ''));
     };
-    var image = function (f: any) {
+    var image = function (f: File) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
     var word = function (f: any) {

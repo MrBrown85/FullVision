@@ -382,7 +382,7 @@ export const PageStudent = (function () {
       return formatPoints(entry.rawPoints) + '/' + formatPoints(entry.outOf || pieceTotal(assess) || 100);
     }
     var level = entry.level != null ? entry.level : entry.score;
-    return formatScoreLevel(level, entry.mod) || String(level);
+    return formatScoreLevel(level as number, entry.mod) || String(level);
   }
 
   /* A competency's scored entries in the current term, oldest first. */
@@ -991,7 +991,7 @@ export const PageStudent = (function () {
 
   function _overviewTabHtml(ctx: PageStudentCtx) {
     var ov = _overviewModel(ctx);
-    var pic = _ovPicture(ov as any, ctx);
+    var pic = _ovPicture(ov, ctx);
     var first = displayNameFirst(ctx.student);
     return (
       '<div class="stu-ov">' +
@@ -1001,11 +1001,11 @@ export const PageStudent = (function () {
       // The grade, its line over the year and the competencies under it, pointing at each other.
       '<div class="stu-gp"><div class="stu-ov-top">' +
       _ovGradeHtml(ov, window.StudentOverview ? StudentOverview.lineHtml(pic) : '') +
-      _ovMissingTileHtml(ov as any) +
+      _ovMissingTileHtml(ov) +
       '</div>' +
       (window.StudentComps ? StudentComps.html(pic) : '') +
       '</div>' +
-      _ovAllHtml(ov as any, ctx, pic) +
+      _ovAllHtml(ov, ctx, pic) +
       '<p class="stu-ov-foot">Shows grades, feedback and missing work only: no notes, observations, designations or other students.</p>' +
       '</div>'
     );
@@ -1227,7 +1227,7 @@ export const PageStudent = (function () {
      (levelWord: none in a Letter class). A bank competency's wording loads
      the first time, and the page draws again once it is here. */
   state._bankAsked = false;
-  function _compNowHtml(cid: string, tag: CalcSection, sp: number) {
+  function _compNowHtml(cid: string, tag: FvTag, sp: number) {
     if (!(sp > 0) || !window.CompetencyWording) return '';
     var l = CompetencyWording.lines(tag, Math.max(1, Math.min(4, roundLevel(sp))));
     if (!l || (!l.descriptor && !l.next)) return '';
@@ -1728,7 +1728,7 @@ export const PageStudent = (function () {
       ctx.cid +
       '">Open in Gradebook</a></div>' +
       _grCourseHtml(ctx) +
-      _grControlsHtml(ov as any, ctx) +
+      _grControlsHtml(ov, ctx) +
       '<div class="stu-gr-list">' +
       _grGroupsHtml(ov, ctx) +
       '</div><p class="stu-gr-foot">Class averages are off unless you turn them on: a grade compares a student to the criteria, not to classmates.</p></div>'

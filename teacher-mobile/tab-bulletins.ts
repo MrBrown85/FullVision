@@ -26,10 +26,39 @@
    ({ queue: true }), so Post works with no connection; a bulletin waiting
    shows in the feed as Not Sent Yet, and any trouble only on the sync dot.
    In Demo Mode everything stays on the device. */
+import type { BulletinReturned } from '../shared/data-bulletins.ts';
+import type { BulletinSeenData } from './bulletins-seen.ts';
+import type { BulletinDraft } from './bulletins-write.ts';
+
+/** What PhotoShrink.prepare answers for one file. */
+type BulletinShrunk = PsDone | PsRefusal;
+
+/** PhotoShrink.prepare, or a test's own. */
+type BulletinPrepare = (file: File, opts?: PsOpts | null) => Promise<BulletinShrunk>;
+
+/** Post a Photo, while it is open. */
+interface BulletinCamera {
+  cid: string;
+  page: PsPage | null;
+  url: string;
+  busy: boolean;
+  msg: string;
+  caption: string;
+}
+
+/** The Seen sheet, while it is open. */
+interface BulletinSeenState {
+  cid: string;
+  id: string;
+  data: BulletinSeenData | null;
+  again: boolean;
+  open: boolean;
+}
+
 export const MBulletins = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var MC = W.MComponents;
   var REFRESH_MS = 15000;
   var MAX_PAGES = 20;
@@ -43,12 +72,12 @@ export const MBulletins = (function () {
   var _timer = 0;
   var _bound = false;
   var _booted = false;
-  var _drafts: Record<string, any> = {}; // cid → Write a Bulletin's words, kept while the app is open
-  var _cam: any = null; // Post a Photo, while it is open
-  var _seen: any = null; // the Seen sheet, while it is open
-  var _prepare: any = null; // tests pass their own PhotoShrink.prepare
+  var _drafts: Record<string, BulletinDraft> = {}; // cid → Write a Bulletin's words, kept while the app is open
+  var _cam: BulletinCamera | null = null; // Post a Photo, while it is open
+  var _seen: BulletinSeenState | null = null; // the Seen sheet, while it is open
+  var _prepare: BulletinPrepare | null = null; // tests pass their own PhotoShrink.prepare
 
-  function configure(opts: { prepare?: any }) {
+  function configure(opts: { prepare?: BulletinPrepare | null }) {
     if (opts && 'prepare' in opts) _prepare = typeof opts.prepare === 'function' ? opts.prepare : null;
   }
 
@@ -83,7 +112,7 @@ export const MBulletins = (function () {
 
   function _bulletinOf(cid: string, id: string) {
     return (
-      W.getBulletins(cid).filter(function (x: any) {
+      W.getBulletins(cid).filter(function (x) {
         return x.id === id;
       })[0] || null
     );
@@ -149,7 +178,7 @@ export const MBulletins = (function () {
     var cid = _cid;
     var list = _offered(cid) ? W.getBulletins(cid) : [];
     _adoptDeleteRefusals(
-      list.map(function (b: any) {
+      list.map(function (b) {
         return String(b.id);
       }),
     );
@@ -200,8 +229,8 @@ export const MBulletins = (function () {
     }
   }
 
-  function _onChanged(e: any) {
-    var cid = e && e.detail && e.detail.cid;
+  function _onChanged(e: Event) {
+    var cid = e && (e as CustomEvent<{ cid?: string }>).detail && (e as CustomEvent<{ cid?: string }>).detail.cid;
     if (!_cid || (cid && cid !== _cid)) return;
     _drawFeed();
     if (_seen && _seen.cid === _cid) _drawSeen();
@@ -260,13 +289,13 @@ export const MBulletins = (function () {
     var cid = _cid;
     var b = _bulletinOf(cid, id);
     if (!b || b.waiting) return;
-    const seen = (_seen = { cid: cid, id: id, data: null, again: false, open: false });
-    const draw = (d: any) => _seen === seen && ((seen.data = d), _drawSeen());
+    const seen: BulletinSeenState = (_seen = { cid: cid, id: id, data: null, again: false, open: false });
+    const draw = (d: BulletinSeenData | null) => _seen === seen && ((seen.data = d), _drawSeen());
     // The sheet opens with the names in, not a Loading line (bulletins-seen.js whenRead).
     W.MBulletinsSeen.whenRead(
       cid,
       id,
-      (d: any) => {
+      d => {
         if (_seen === seen) W.MBulletinsSeen.present(() => (_seen = null));
         draw(d);
       },
@@ -295,7 +324,7 @@ export const MBulletins = (function () {
   function _observeThese() {
     var d = _seen && _seen.data;
     if (!d || !d.ok || !d.not_seen.length || !W.MObserve) return;
-    var cid = _seen.cid;
+    var cid = _seen!.cid;
     var ids = d.not_seen.slice();
     _seen = null;
     W.MObserve.presentNewObsSheet(cid, ids);
@@ -381,8 +410,8 @@ export const MBulletins = (function () {
       '>Post</button></div>';
   }
 
-  function _onCameraChange(e: any) {
-    var input = e.target;
+  function _onCameraChange(e: Event) {
+    var input = e.target as HTMLInputElement | null;
     if (!_cam || !input || !input.classList || !input.classList.contains('m-addwork-input')) return;
     var file = input.files && input.files[0];
     input.value = '';
@@ -390,7 +419,7 @@ export const MBulletins = (function () {
   }
 
   /** What a refused photo says.*/
-  function _refusal(res: any) {
+  function _refusal(res: PsRefusal) {
     var R = (W.PhotoShrink && W.PhotoShrink.REASONS) || {};
     if (res && res.kind === 'heic' && res.reason === R.NO_DECODER)
       return 'Take the photo here, or save it as a JPEG first.';
@@ -398,7 +427,7 @@ export const MBulletins = (function () {
   }
 
   /** The photo taken: made smaller, its location removed (PhotoShrink.prepare), and shown.*/
-  function takePhoto(file: File | Blob) {
+  function takePhoto(file: File) {
     if (!_cam) return Promise.resolve();
     var cam = _cam;
     var prepare = _prepare || (W.PhotoShrink && W.PhotoShrink.prepare);
@@ -416,14 +445,14 @@ export const MBulletins = (function () {
         return prepare(file, { maxPages: 1 });
       })
       .then(null, function () {
-        return { ok: false };
+        return { ok: false } as PsRefusal;
       })
-      .then(function (res: any) {
+      .then(function (res) {
         if (_cam !== cam) return;
         cam.busy = false;
         var p = res && res.ok && res.pages && res.pages[0];
         if (!p || res.kind === 'pdf') {
-          cam.msg = _refusal(res);
+          cam.msg = _refusal(res as PsRefusal);
         } else {
           if (cam.url) URL.revokeObjectURL(cam.url);
           cam.page = p;
@@ -447,8 +476,8 @@ export const MBulletins = (function () {
     cam.msg = '';
     _drawCamera();
     var draft = { kind: 'announcement', body: cam.caption, reactions_on: false };
-    var files = [{ kind: 'photo', title: 'Photo of the Board', pages: [cam.page] }];
-    return Promise.resolve(W.postBulletin(cam.cid, draft, files, { queue: true })).then(function (out: any) {
+    var files = [{ kind: 'photo', title: 'Photo of the Board', pages: [cam.page!] }];
+    return Promise.resolve(W.postBulletin(cam.cid, draft, files, { queue: true })).then(function (out) {
       if (_cam !== cam) return out;
       if (out && out.ok) {
         closeCamera();
@@ -462,8 +491,11 @@ export const MBulletins = (function () {
     });
   }
 
-  function _onCameraClick(e: any) {
-    var btn = e.target && e.target.closest ? e.target.closest('[data-m-bulletin-cam]') : null;
+  function _onCameraClick(e: Event) {
+    var btn =
+      e.target && (e.target as Element).closest
+        ? (e.target as Element).closest<HTMLButtonElement>('[data-m-bulletin-cam]')
+        : null;
     if (!btn || btn.disabled) return;
     var what = btn.getAttribute('data-m-bulletin-cam');
     if (what === 'close') closeCamera();
@@ -515,14 +547,14 @@ export const MBulletins = (function () {
     return _drafts[cid];
   }
 
-  function _draftEmpty(d: any) {
+  function _draftEmpty(d: BulletinDraft) {
     return !String(d.body || '').trim() && !(d.linkOn && String(d.linkUrl || '').trim()) && !d.files.length;
   }
 
   /**
    * A returned bulletin's words into the box.
    **/
-  function _loadReturned(d: any, e: any) {
+  function _loadReturned(d: BulletinDraft, e: BulletinReturned) {
     var b = e.bulletin || {};
     d.kind = b.kind === 'reminder' ? 'reminder' : 'announcement';
     d.body = String(b.body || '');
@@ -566,7 +598,7 @@ export const MBulletins = (function () {
   /** The bulletins not posted, each offered back. html-safe: their words and sentences go through esc.*/
   function _returnedHtml(cid: string) {
     return _returned(cid)
-      .map(function (e: any) {
+      .map(function (e) {
         var words = String((e.bulletin && e.bulletin.body) || '').trim();
         return (
           '<div class="m-bulletin-returned" role="status"><span>' +
@@ -584,7 +616,7 @@ export const MBulletins = (function () {
 
   function _putBack(key: string, tap: { x: number; y: number } | null) {
     var cid = _cid;
-    var e = _returned(cid).filter(function (x: any) {
+    var e = _returned(cid).filter(function (x) {
       return x.key === key;
     })[0];
     if (!e) return;
@@ -642,7 +674,7 @@ export const MBulletins = (function () {
     if (ed && (!eb || eb.waiting)) return W.MBulletinsEdit.stop(true);
     // Only assessments the server has (a local id is never sent: B1c's _bltAssessmentOk); Demo Mode's are all local.
     var assessments = ((typeof W.getAssessments === 'function' && W.getAssessments(cid)) || []).filter(function (
-      a: any,
+      a: FvAssessment,
     ) {
       return typeof W._bltAssessmentOk !== 'function' || W._bltAssessmentOk(a.id);
     });
@@ -679,9 +711,9 @@ export const MBulletins = (function () {
         return prepare(file, { openPdf: W.PhotoReaders && W.PhotoReaders.openPdf, maxPages: MAX_PAGES });
       })
       .then(null, function () {
-        return { ok: false };
+        return { ok: false } as PsRefusal;
       })
-      .then(function (res: any) {
+      .then(function (res) {
         d.busy = false;
         d.msg = '';
         var R = (W.PhotoShrink && W.PhotoShrink.REASONS) || {};
@@ -693,7 +725,7 @@ export const MBulletins = (function () {
                 ? 'Save it as a PDF first.'
                 : "That file couldn't be used. Choose a photo or a PDF.";
         } else {
-          var have = d.files.reduce(function (n: number, f: any) {
+          var have = d.files.reduce(function (n: number, f) {
             return n + f.pages.length;
           }, 0);
           if (have + res.pages.length > MAX_PAGES) d.msg = 'A bulletin can hold up to ' + MAX_PAGES + ' pages in all.';
@@ -715,7 +747,7 @@ export const MBulletins = (function () {
   }
 
   /** The draft as data-bulletins takes it.*/
-  function _asDraft(d: any) {
+  function _asDraft(d: BulletinDraft) {
     var reminder = d.kind === 'reminder';
     return {
       kind: d.kind,
@@ -738,7 +770,7 @@ export const MBulletins = (function () {
     var draft = _asDraft(d);
     var problem = W.bulletinDraftProblem(
       Object.assign({}, draft, {
-        files: d.files.map(function (f: any) {
+        files: d.files.map(function (f) {
           return { pages: f.pages.length };
         }),
       }),
@@ -748,7 +780,7 @@ export const MBulletins = (function () {
       _drawWrite();
       return Promise.resolve();
     }
-    var files = d.files.map(function (f: any) {
+    var files = d.files.map(function (f) {
       return { kind: f.kind, title: f.title, pages: f.pages };
     });
     if (files.length) {
@@ -760,7 +792,7 @@ export const MBulletins = (function () {
       delete _drafts[cid];
       MC.dismissSheet();
     }
-    return Promise.resolve(W.postBulletin(cid, draft, files, { queue: true })).then(function (out: any) {
+    return Promise.resolve(W.postBulletin(cid, draft, files, { queue: true })).then(function (out) {
       if (files.length) {
         var cur = _draft(cid);
         cur.busy = false;
@@ -901,7 +933,7 @@ export const MBulletins = (function () {
    **/
   function _deleteNow(cid: string, id: string) {
     delete _notes[id];
-    Promise.resolve(W.deleteBulletin(cid, id)).then(function (out: any) {
+    Promise.resolve(W.deleteBulletin(cid, id)).then(function (out) {
       if (out && !out.ok && !out.gone) {
         _notes[id] = out.message || 'It could not be deleted.';
         _dismissDeleteRefusal(id);
@@ -915,7 +947,7 @@ export const MBulletins = (function () {
   function _dismissDeleteRefusal(id: string) {
     var q = W.v2Queue;
     if (!q || typeof q.deadLetter !== 'function' || typeof q.dismissDeadLetter !== 'function') return;
-    (q.deadLetter() || []).forEach(function (e: any) {
+    (q.deadLetter() || []).forEach(function (e) {
       if (e && e.endpoint === 'delete_bulletin' && e.payload && e.payload.p_bulletin_id === id)
         q.dismissDeadLetter(e.id);
     });
@@ -925,7 +957,7 @@ export const MBulletins = (function () {
   function _adoptDeleteRefusals(ids: string[]) {
     var q = W.v2Queue;
     if (!q || typeof q.deadLetter !== 'function') return;
-    (q.deadLetter() || []).forEach(function (e: any) {
+    (q.deadLetter() || []).forEach(function (e) {
       var id = e && e.endpoint === 'delete_bulletin' && e.payload ? String(e.payload.p_bulletin_id || '') : '';
       if (!id || ids.indexOf(id) < 0 || _notes[id]) return;
       _notes[id] =
@@ -958,14 +990,17 @@ export const MBulletins = (function () {
     });
     // A delete answered or given up by the outbox (after a reload too): the card goes, or comes back with its sentence.
     if (W.v2Queue && typeof W.v2Queue.subscribe === 'function') {
-      W.v2Queue.subscribe(function (evt: any) {
+      W.v2Queue.subscribe(function (evt) {
         if (_cid && evt && evt.meta && evt.meta.endpoint === 'delete_bulletin') _drawFeed();
       });
     }
   }
 
-  function _onClick(e: any) {
-    var el = e.target && e.target.closest ? e.target.closest('[data-m-bulletin]') : null;
+  function _onClick(e: MouseEvent) {
+    var el =
+      e.target && (e.target as Element).closest
+        ? (e.target as Element).closest<HTMLButtonElement>('[data-m-bulletin]')
+        : null;
     if (!el || el.disabled) return;
     var what = el.getAttribute('data-m-bulletin');
     if (what === 'photo') return openCamera();
@@ -1021,13 +1056,16 @@ export const MBulletins = (function () {
   }
 
   /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.js).*/
-  function _onBubbleTap(e: any) {
-    var el = e.target && e.target.closest ? e.target.closest('.m-bubbles [data-act]') : null;
+  function _onBubbleTap(e: Event) {
+    var el =
+      e.target && (e.target as Element).closest
+        ? (e.target as Element).closest<HTMLButtonElement>('.m-bubbles [data-act]')
+        : null;
     if (el && !el.disabled && W.MBulletinBubbles.press(el)) e.preventDefault();
   }
 
-  function _onChange(e: any) {
-    var input = e.target;
+  function _onChange(e: Event) {
+    var input = e.target as HTMLInputElement | null;
     if (!input || !input.classList || !input.classList.contains('m-bulletin-file-input')) return;
     var file = input.files && input.files[0];
     input.value = '';

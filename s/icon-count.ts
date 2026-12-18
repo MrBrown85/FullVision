@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* The App Icon Count on the student page (docs/plans/badge-push-plan.md):
    everything new for the student on the home-screen icon, and its switch
    in Settings. shared/app-badge.js puts the number on the icon; this file
@@ -36,7 +36,7 @@
   var SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
-  var S: any = null; // the page's state (student.js)
+  var S: StudentPageState | null = null; // the page's state (student.js)
   var busy = false; // the permission is being asked
 
   /* On unless the student turned it off in this session, or null with
@@ -50,7 +50,7 @@
 
   /** Everything new, from what the page shows; null while no class is open.
    **/
-  function count(state: any) {
+  function count(state: StudentPageState) {
     var page = state && state.page;
     if (!page) return null;
     var n = 0;
@@ -69,7 +69,7 @@
 
   /** The number on the icon, now.
    **/
-  function sync(state: any) {
+  function sync(state: StudentPageState) {
     var AB = w.AppBadge;
     if (!AB) return;
     var on = kept();
@@ -136,10 +136,10 @@
     click: function (act: string) {
       if (act === 'icon-count') flip();
     },
-    drawn: function (root: any, state: any) {
+    drawn: function (root: HTMLElement, state: StudentPageState) {
       sync(state);
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       S = state;
     },
     test: { iconCountOf: count },

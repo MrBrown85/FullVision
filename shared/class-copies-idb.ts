@@ -109,7 +109,7 @@ async function withDb<T>(fn: (d: IDBDatabase) => Promise<T>): Promise<T> {
     try {
       return await fn(d);
     } catch (e) {
-      if (attempt || closedForGood || !e || (e as any).name !== 'InvalidStateError') throw e;
+      if (attempt || closedForGood || !e || (e as { name?: string }).name !== 'InvalidStateError') throw e;
       if (db === d) db = dbP = null;
       quiet(() => d.close());
     }
@@ -152,7 +152,7 @@ function sweepOrphans(d: IDBDatabase) {
     keys.onsuccess = () =>
       (stamps.onsuccess = () => {
         const classes = new Set(stamps.result as string[]);
-        (keys.result as any[]).forEach(k => classes.add(String(k[0])));
+        (keys.result as IDBValidKey[][]).forEach(k => classes.add(String(k[0])));
         classes.forEach(cid => named(cid) || states.has(cid) || removeClass(t, cid));
       });
   }).catch(() => {});

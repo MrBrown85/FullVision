@@ -213,7 +213,7 @@ export const AssignList = (function () {
   /* ── Saving ──────────────────────────────────────────────── */
   /* Changes the pieces `ids` with set(piece) and saves the class's list
      once, as the form's Save Changes does. */
-  function _write(cid: string, ids: string[], set: (a: any) => void) {
+  function _write(cid: string, ids: string[], set: (a: FvAssessment) => void) {
     var list = G.getAssessments(cid);
     var n = 0;
     ids.forEach(function (id) {
@@ -229,7 +229,7 @@ export const AssignList = (function () {
   }
 
   /* One field of a piece, as the form writes it. */
-  function _setField(a: FvAssessment, field: string, value: any) {
+  function _setField(a: FvAssessment, field: string, value: string) {
     if (field === 'title') a.title = value;
     else if (field === 'module') a.moduleId = value || undefined;
     else if (field === 'category') {
@@ -304,7 +304,7 @@ export const AssignList = (function () {
     return '<option value="' + G.esc(value) + '"' + (on ? ' selected' : '') + '>' + G.esc(label) + '</option>';
   }
 
-  function _filtersHtml(cid: string, modules: AssignModule[], terms: any[], shown: number, total: number) {
+  function _filtersHtml(cid: string, modules: AssignModule[], terms: FvReportingTerm[], shown: number, total: number) {
     function chip(key: string, label: string, body: string) {
       return (
         '<label class="alv-fchip' +

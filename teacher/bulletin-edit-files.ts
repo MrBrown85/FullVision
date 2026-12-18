@@ -4,6 +4,7 @@
    (shared/data-bulletin-files.js saveBulletinChanges); Cancel puts it back. New files are the box's own chips, as
    for a new bulletin. */
 import { esc } from '../shared/html.ts';
+import type { Bulletin, BulletinFile } from '../shared/data-bulletins.ts';
 
 export const BulletinEditFiles = (function () {
   'use strict';
@@ -11,8 +12,8 @@ export const BulletinEditFiles = (function () {
   /**
    * The bulletin's files still kept.
    **/
-  function kept(b: any, removed: string[]) {
-    return ((b && b.files) || []).filter(function (f: any) {
+  function kept(b: Bulletin | null, removed: string[]) {
+    return ((b && b.files) || []).filter(function (f: BulletinFile) {
       return removed.indexOf(f.id) < 0;
     });
   }
@@ -20,8 +21,8 @@ export const BulletinEditFiles = (function () {
   /**
    * Their pages, for the 20-page limit.
    **/
-  function pages(b: any, removed: string[]) {
-    return kept(b, removed).reduce(function (n: number, f: any) {
+  function pages(b: Bulletin | null, removed: string[]) {
+    return kept(b, removed).reduce(function (n: number, f: BulletinFile) {
       return n + (Number(f.page_count) || 1);
     }, 0);
   }
@@ -29,9 +30,9 @@ export const BulletinEditFiles = (function () {
   /**
    * The kept files' chips, each with Remove. html-safe: titles go through esc.
    **/
-  function chipsHtml(b: any, removed: string[]) {
+  function chipsHtml(b: Bulletin | null, removed: string[]) {
     return kept(b, removed)
-      .map(function (f: any) {
+      .map(function (f: BulletinFile) {
         const n = Number(f.page_count) || 1;
         return (
           '<div class="bulletin-chip"><span class="bulletin-chip-name">' +

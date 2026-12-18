@@ -38,7 +38,7 @@ export const QuizCardFix = (function () {
    * @param m QuizResults.model
    * @param x one answer of the card
    */
-  function chip(m: any, x: any) {
+  function chip(m: QzResultsModel, x: any) {
     if (!x.fix || !x.fixed) return '';
     const no = x.fixed === 'not_right';
     const word = no ? 'Fix Not Right' : BACK[m.quiz.corrections] || BACK.none;
@@ -62,30 +62,30 @@ export const QuizCardFix = (function () {
   }
 
   /** The students who sent fixes on the try that counts, in the list's order. [] with Corrections off.*/
-  function fixers(m: any) {
+  function fixers(m: QzResultsModel) {
     if (!m.quiz.corrections) return [];
     return m.students
-      .filter((s: any) => {
+      .filter((s: QzResultsStudent) => {
         const at = s.sug.counted && s.sug.counted.attempt_id;
-        const raw = at && (s.row.tries || []).find((t: any) => t.attempt_id === at);
+        const raw = at && (s.row.tries || []).find(t => t.attempt_id === at);
         return !!raw && (raw.fixes || []).length > 0;
       })
-      .map((s: any) => s.sid);
+      .map((s: QzResultsStudent) => s.sid);
   }
 
   /** Who the card's line opens the list on: the changed grades and the students who sent fixes, in the list's order.
    **/
-  function listed(m: any, changed: string[]) {
+  function listed(m: QzResultsModel, changed: string[]) {
     const sent = fixers(m);
     return m.students
-      .map((s: any) => s.sid)
+      .map((s: QzResultsStudent) => s.sid)
       .filter((sid: string) => changed.indexOf(sid) >= 0 || sent.indexOf(sid) >= 0);
   }
 
   /**
    * The card line's words: "2 Sent Fixes", "1 Changed", or both; '' with neither.
    **/
-  function lineWords(m: any, changed: string[]) {
+  function lineWords(m: QzResultsModel, changed: string[]) {
     const sent = fixers(m);
     const other = changed.filter(sid => sent.indexOf(sid) < 0).length;
     return [sent.length ? sent.length + ' Sent Fixes' : '', other ? other + ' Changed' : '']
@@ -95,7 +95,7 @@ export const QuizCardFix = (function () {
 
   /** The list filter's words: "2 Students Sent Fixes" when every one listed sent fixes, else "3 Changed Students".
    **/
-  function onlyWords(m: any, list: string[]) {
+  function onlyWords(m: QzResultsModel, list: string[]) {
     const plural = G.QuizCardGradeDraw.kit.plural;
     const sent = fixers(m);
     return list.length && list.every(sid => sent.indexOf(sid) >= 0)
@@ -105,7 +105,7 @@ export const QuizCardFix = (function () {
 
   /** Beside a student's name: "Changed Since Returned" when their grade is returned and has changed since.
    * @param v the card's read @param s the student shown */
-  function since(v: any, s: any) {
+  function since(v: any, s: QzResultsStudent) {
     if (v.split.changed.indexOf(s.sid) < 0) return '';
     if (G.GradeState.stateOf(v.m.cid, s.sid, v.m.aid) !== G.GradeState.RETURNED) return '';
     return '<span class="quiz-grade-since">Changed Since Returned</span>';

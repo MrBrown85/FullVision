@@ -90,12 +90,12 @@ export const AssignFormChecks = (function () {
   /* Max Points: more than 0 and up to 9999; decimals are kept (the server
      column is numeric). A bad value stops the save at the box. */
   function _formMaxPoints() {
-    var el = document.getElementById('af-maxpoints') as any;
+    var el = document.getElementById('af-maxpoints') as HTMLInputElement;
     var v = Number(String(el ? el.value : '').trim() || NaN);
     return isFinite(v) && v > 0 && v <= 9999 ? v : null;
   }
   function _formMaxPointsOk() {
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     if (mode !== 'points' || _formMaxPoints() != null) return true;
     var el = document.getElementById('af-maxpoints');
     if (el) {
@@ -136,11 +136,11 @@ export const AssignFormChecks = (function () {
   }
   // The Max Points quick pick that matches the box is lit; none when none does.
   function _syncMaxPointsPicks() {
-    var el = document.getElementById('af-maxpoints') as any;
+    var el = document.getElementById('af-maxpoints') as HTMLInputElement;
     if (!el) return;
     var v = Number(el.value);
     document.querySelectorAll('#af-maxpoints-picks .seg-btn').forEach(function (b) {
-      var hit = String(el.value).trim() !== '' && Number((b as any).dataset.value) === v;
+      var hit = String(el.value).trim() !== '' && Number((b as HTMLElement).dataset.value) === v;
       b.classList.toggle('active', hit);
       b.setAttribute('aria-pressed', hit ? 'true' : 'false');
     });
@@ -170,8 +170,10 @@ export const AssignFormChecks = (function () {
         : document.querySelector('.tb-action-btn[data-action="showNewForm"]');
       var menu = back && back.closest('.assess-menu');
       if (menu)
-        back = (menu.parentNode as any).querySelector('[data-action="toggleCardMenu"], [data-action="attachWorkMenu"]');
-      if (back) (back as any).focus({ preventScroll: true });
+        back = (menu.parentNode as HTMLElement).querySelector(
+          '[data-action="toggleCardMenu"], [data-action="attachWorkMenu"]',
+        );
+      if (back) (back as HTMLElement).focus({ preventScroll: true });
     });
   }
 
@@ -185,7 +187,7 @@ export const AssignFormChecks = (function () {
       : form.querySelector('[data-action="saveNewAssess"]:not([data-draft]), [data-action="saveEditAssess"]');
     if (!save) return;
     e.preventDefault();
-    (save as any).click();
+    (save as HTMLElement).click();
   }
 
   /* The Factor applies to every kind of scoring: the stored one while the
@@ -221,7 +223,7 @@ export const AssignFormChecks = (function () {
   }
   // The rubric chosen on the form: one made for it, else a saved one.
   function _formChosenRubric() {
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     var rid = sel ? sel.value : '';
     if (!rid) return null;
     if (pageState._pendingFormRubric && pageState._pendingFormRubric.id === rid) return pageState._pendingFormRubric;
@@ -241,12 +243,12 @@ export const AssignFormChecks = (function () {
     // the teacher's ticks as they are; one that does ticks exactly its own.
     if (rubricTagIds.size) {
       document.querySelectorAll('.af-tag-cb').forEach(function (cb) {
-        var on = rubricTagIds.has((cb as any).value);
-        if ((cb as any).checked === on) return;
-        (cb as any).checked = on;
-        (cb.parentElement as any).classList.toggle('checked', on);
-        if (on) pageState._rubricAutoTags.push((cb as any).value);
-        var secId = (cb as any).dataset.section;
+        var on = rubricTagIds.has((cb as HTMLInputElement).value);
+        if ((cb as HTMLInputElement).checked === on) return;
+        (cb as HTMLInputElement).checked = on;
+        (cb.parentElement as HTMLElement).classList.toggle('checked', on);
+        if (on) pageState._rubricAutoTags.push((cb as HTMLInputElement).value);
+        var secId = (cb as HTMLElement).dataset.section;
         if (secId) updateSectionBadge(secId);
       });
     }

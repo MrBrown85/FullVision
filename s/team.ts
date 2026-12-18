@@ -11,6 +11,17 @@
 
    Demo Mode: #demo-card-team, -team-started, -team-waiting, -team-ok, -team-refused and -team-closed open the
    sample class with Send Work on and TeamData.demo(preset) (app.js asks demoHash). */
+/** The Work Together screen open on the page (`S.team`). */
+interface TeamScreen {
+  aid: string;
+  view: string;
+  st: TeamState | null;
+  code: string;
+  msg: string;
+  parts: number;
+  busy: boolean;
+}
+
 (function () {
   'use strict';
 
@@ -18,7 +29,7 @@
   if (!SP || !SP.addScreens) return;
   var W = window as any;
   var POLL_MS = 3000;
-  var S: any = null; // the page's state (s/student.js)
+  var S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.js)
   var known: Record<string, TeamState> = {}; // what TeamData last said, by piece
   var notes: Record<string, string> = {}; // a refusal to show under the block, by piece
   var asked: Record<string, boolean> = {};
@@ -27,17 +38,17 @@
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.
    **/
-  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: any) => void) {
+  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: Event) => void) {
     var settled = p.then(
-      function (v: any) {
+      function (v: SvView) {
         return { v: v };
       },
-      function (e: any) {
+      function (e: Event) {
         return { e: e, failed: true };
       },
     );
-    SP.whileCurrent(settled).then(function (r: any) {
-      return r.failed ? bad(r.e) : good(r.v);
+    SP.whileCurrent(settled).then(function (r: { v?: SvView; e?: Event; failed?: boolean }) {
+      return r.failed ? bad(r.e!) : good(r.v);
     });
   }
 
@@ -82,7 +93,7 @@
   /**
    * The Work Together block for the piece on Send Your Work, or ''.
    **/
-  function blockHtml(send: any, p: any) {
+  function blockHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !send || !p || send.revision || send.replace) return '';
     var st = known[p.id];
     if (!st) {
@@ -96,8 +107,8 @@
 
   function enter(aid: string, view: string, st: TeamState | null) {
     stopPoll();
-    S.team = { aid: aid, view: view, st: st, code: '', msg: '', parts: 0, busy: false };
-    S.screen = 'team';
+    S!.team = { aid: aid, view: view, st: st, code: '', msg: '', parts: 0, busy: false };
+    S!.screen = 'team';
     notes[aid] = '';
     paint(view === 'join' ? '#sp-tm-code' : '#sp-tm-title');
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
@@ -108,8 +119,8 @@
   /** The send screen again, as the student left it. */
   function leaveScreen() {
     stopPoll();
-    S.team = null;
-    S.screen = S.send ? 'send' : 'assignments';
+    S!.team = null;
+    S!.screen = S!.send ? 'send' : 'assignments';
     paint('#sp-send-title');
   }
 
@@ -131,7 +142,7 @@
       known[aid] = st;
       var here = S && (S.screen === 'send' || (S.screen === 'team' && S.team && S.team.aid === aid));
       if (!here) return;
-      if (st.state === 'none') return S.screen === 'team' ? leaveScreen() : paint('');
+      if (st.state === 'none') return S!.screen === 'team' ? leaveScreen() : paint('');
       enter(aid, 'group', st);
     };
   }
@@ -216,7 +227,7 @@
   }
 
   function joinNow() {
-    var T = S.team;
+    var T = S!.team;
     if (!T || T.busy || !W.TeamModel.complete(T.code)) return;
     T.busy = true;
     T.msg = '';
@@ -260,7 +271,7 @@
     submit: function (name: string) {
       if (name === 'team-join') joinNow();
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       // A new state is a sign-out (Log Out, another tab, another card): the last student's groups are nobody's now.
       if (state !== S) {
         stopPoll();

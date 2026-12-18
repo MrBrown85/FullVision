@@ -19,7 +19,7 @@ export const WritingReturned = (function () {
   var StudentPage = (window as any).StudentPage;
   var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
 
-  var S: any = null;
+  var S = null as AssignmentsUiState | null;
 
   // Demo Mode's sample: the writing Cece sent with her lab photo, and the comments given on it.
   var DEMO = {
@@ -86,8 +86,8 @@ export const WritingReturned = (function () {
    * The newest version sent of piece `id`, with the comments given: a promise of { body, comments } or null.
    **/
   function ask(id: string, student: string) {
-    if (S.demo) return Promise.resolve(demoOf(id));
-    return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: any) {
+    if (S!.demo) return Promise.resolve(demoOf(id));
+    return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: StudentRouteReply) {
       var sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
       if (!sent || !sent.body) return null;
       return {
@@ -122,7 +122,7 @@ export const WritingReturned = (function () {
   /**
    * The writing's place on See Your Work, filled once it is drawn (drawn); '' when the piece has none.
    **/
-  function html(ui: any, p: any) {
+  function html(ui: any, p: SvPiece) {
     // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
     var w = (ui && ui.workWriting) || (S && S.workWriting);
     if (!on() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
@@ -194,14 +194,14 @@ export const WritingReturned = (function () {
     StudentPage.addScreens({
       file: 'writing-returned',
       render: {},
-      click: function (act: string, el: any) {
+      click: function (act: string, el: HTMLElement) {
         if (!S) return;
         if (act === 'card-done' || act === 'class-open' || act === 'card-add') S.workWriting = null;
         else if (/^(work|work-retry|feedback)$/.test(act) && S.work) load(S.work); // feedback: it may open on Your Work
         void el;
       },
       drawn: drawn,
-      share: function (state: any) {
+      share: function (state: StudentPageState) {
         S = state;
       },
     });

@@ -39,7 +39,6 @@ interface AssignReturnArea {
   given?: { returnedAt?: string | null } | null;
   revise?: boolean;
   revision?: GraderRevision | null;
-  [field: string]: any;
 }
 
 /** One stop's piece of the page: an element that remembers what it drew (assign-returns.js _seedReturns, _refreshReturns). */

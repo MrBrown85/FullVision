@@ -28,6 +28,9 @@
 export const SegGlide = (function () {
   'use strict';
 
+  /** A track with the pill sliding in it. */
+  type GlideTrack = HTMLElement & { _fvGlide?: HTMLElement | null };
+
   var MS = 220;
   // The slider buttons, by the class each kind uses.
   var KINDS = [
@@ -84,7 +87,7 @@ export const SegGlide = (function () {
   /**
    * The slider a button sits in, or null.
    **/
-  function trackOf(el: any): HTMLElement | null {
+  function trackOf(el: Element | null | undefined): HTMLElement | null {
     var btn = el && el.closest ? el.closest(BTN) : null;
     var track = btn && btn.parentElement;
     return track && !track.matches(SKIP) && _buttons(track).length > 1 ? track : null;
@@ -140,7 +143,7 @@ export const SegGlide = (function () {
    * (currentCSSZoom; offsetWidth is rounded to a whole pixel), else the rect's width over the track's.
    **/
   function _place(track: HTMLElement, box: DOMRect, from: { left: number; width: number }, to: DOMRect) {
-    const own = (track as any).currentCSSZoom;
+    const own = (track as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom;
     const z = typeof own === 'number' && own > 0 ? own : (track.offsetWidth && box.width / track.offsetWidth) || 1;
     const x = (left: number) => (left - box.left) / z - track.clientLeft + track.scrollLeft;
     return {
@@ -158,7 +161,7 @@ export const SegGlide = (function () {
     if (!track.animate || !from.width || !to.width || !motionOK()) return;
     var on = lit(track);
     if (!on) return;
-    var t = track as any;
+    var t = track as GlideTrack;
     if (t._fvGlide) t._fvGlide.remove();
     var cs = _litStyle(track, on);
     const at = _place(track, track.getBoundingClientRect(), from, to);
@@ -248,8 +251,8 @@ export const SegGlide = (function () {
     if (!w) return;
     var track = _find(w);
     var on = track && lit(track);
-    var t = track as any;
-    if (track && t._fvGlide) {
+    var t = track as GlideTrack | null;
+    if (track && t!._fvGlide) {
       _was = null;
       return;
     }
@@ -273,9 +276,9 @@ export const SegGlide = (function () {
       var k = (e as KeyboardEvent).key;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' '].indexOf(k) < 0) return;
     }
-    var track = trackOf(e.target);
+    var track = trackOf(e.target as Element | null);
     var on = track && lit(track);
-    if (!track || !on || (track as any)._fvGlide) return;
+    if (!track || !on || (track as GlideTrack)._fvGlide) return;
     var litBtn = on;
     var btn = KINDS.filter(function (k) {
       return litBtn.classList.contains(k);

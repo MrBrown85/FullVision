@@ -7,6 +7,7 @@
 
    GraderTranscriptRun.make(s, lang, onProgress) → Promise<RecTranscript>; rejects with an Error whose
    message is a plain sentence for the screen and whose `code` is the engine's (or 'audio'). */
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderTranscriptRun = (function () {
   'use strict';
 
@@ -19,9 +20,9 @@ export const GraderTranscriptRun = (function () {
 
   /** The sound of one part as a Blob. A part's address that is only an object URL cannot be read here: the
       sentence says so plainly.*/
-  function blobOf(cid: string, part: any): Promise<Blob> {
+  function blobOf(cid: string, part: RecPart): Promise<Blob> {
     return window.RecordingData.openPart(cid, part).then(
-      function (opened: any) {
+      function (opened) {
         var got = opened.blob
           ? Promise.resolve(opened.blob)
           : fetch(opened.url).then(function (res) {
@@ -56,11 +57,11 @@ export const GraderTranscriptRun = (function () {
   /**
    * @param s the open recording
    **/
-  function make(s: any, lang: string, onProgress: (p: any) => void) {
+  function make(s: AudioSession, lang: string, onProgress: (p: TranscribeProgress) => void) {
     if (!can()) return Promise.reject(problem('unsupported'));
     var parts = s.fullParts || s.parts;
     return Promise.all(
-      parts.map(function (p: any) {
+      parts.map(function (p: RecPart) {
         return blobOf(s.cid, p).then(function (blob) {
           return { id: p.id, name: p.name, blob: blob, keep: p.keep, ms: p.ms };
         });
@@ -74,7 +75,7 @@ export const GraderTranscriptRun = (function () {
     if (window.Transcriber) window.Transcriber.cancel();
   }
 
-  function save(s: any, t: any) {
+  function save(s: AudioSession, t: RecTranscript) {
     return window.RecordingData.saveTranscript(s.cid, s.aid, s.sid, t);
   }
 

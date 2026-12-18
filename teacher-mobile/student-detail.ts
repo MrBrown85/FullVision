@@ -50,7 +50,7 @@ export const MStudentDetail = (function () {
         timelineHtml +=
           '<div class="m-sec-tl-item">' +
           '<div class="m-sec-tl-dot" style="background:' +
-          MC.profBg(s.level || s.score) +
+          MC.profBg((s.level || s.score) as number) +
           '">' +
           (s.level ? formatScoreLevel(s.level, s.mod) : s.score) +
           '</div>' +

@@ -18,6 +18,19 @@
    server's rule, run on the device for Demo Mode's sample (s/row-owner-demo.js). */
 import { esc } from '../shared/html.ts';
 
+/** A row of a piece's rubric or competencies: its id, and whose mark it is once marked. */
+interface RowOwnerRow {
+  id?: string;
+  name?: string;
+  whose?: string;
+}
+/** A piece of work in the view: its rubric rows or, without a rubric, its competencies. */
+interface RowOwnerPiece {
+  id: string;
+  rubric?: { rows: RowOwnerRow[] } | null;
+  competencies?: RowOwnerRow[];
+}
+
 export const RowOwner = (function () {
   'use strict';
 
@@ -57,19 +70,19 @@ export const RowOwner = (function () {
   /** Marks each row of every piece the reply gives an owner: row.whose 'you' or 'group'. A piece none of whose rows
    *  is in its list is left unmarked. Returns the view.
    * */
-  function mark<V>(view: V, reply: any): V {
-    var v = view as any;
+  function mark<V>(view: V, reply: unknown): V {
+    var v = view as V & { work?: RowOwnerPiece[] };
     if (!v || !Array.isArray(v.work) || !isObject(reply)) return view;
     var owners: Record<string, Record<string, boolean>> = {};
     list(reply.assessments).forEach(function (a) {
       var mine = mineOf(a);
       if (mine && typeof a.id === 'string') owners[a.id] = mine;
     });
-    v.work.forEach(function (p: any) {
+    v.work.forEach(function (p) {
       var mine = p && owners[p.id];
       if (!mine) return;
       var rows = list(p.rubric ? p.rubric.rows : p.competencies);
-      var key = function (row: any) {
+      var key = function (row: RowOwnerRow) {
         return String((row && row.id) || '').toLowerCase();
       };
       if (
@@ -87,7 +100,7 @@ export const RowOwner = (function () {
 
   /** The line under a row saying whose mark it is, or '' for a row not marked.
    * */
-  function lineHtml(row: (Record<string, any> & { whose?: string }) | null | undefined): string {
+  function lineHtml(row: { whose?: string } | null | undefined): string {
     var whose = row && row.whose;
     if (whose !== 'you' && whose !== 'group') return '';
     return (

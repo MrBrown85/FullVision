@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-wide.js — Your Recording on a tablet and a computer (artboards 52 and 51;
    docs/plans/audio-submissions-plan.md, slice A3). From 640 px wide, s/rec-home.js
    asks `wide()` and `html(R)` draws the screen here instead of the phone's:
@@ -19,9 +20,10 @@
    thing on every size. The microphone list and the meter are s/rec-wide-mic.js. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecWide = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var TABLET = '(min-width: 640px)';
   var DESKTOP = '(min-width: 1024px)';
   var VM_KEY = 'fv-rec-voice-memos-closed';
@@ -40,7 +42,7 @@ export const RecWide = (function () {
   }
 
   /** A part's small waveform, in its row (s/rec-home.js asks; the phone's CSS hides it).*/
-  function wave(p: any) {
+  function wave(p: RecPart) {
     return (
       '<span class="sp-rec-wave-small sp-rec-mini-wave" data-pbars="part:' +
       esc(p.id) +
@@ -51,17 +53,17 @@ export const RecWide = (function () {
   }
 
   /** The status chip, with how much of the length is used when there is one.*/
-  function chip(rec: any) {
+  function chip(rec: Recording) {
     var M = window.RecordingModel;
-    var text = (STATUS as any)[rec.status] || STATUS.draft;
+    var text = (STATUS as Record<string, string>)[rec.status] || STATUS.draft;
     if (rec.targetMs) {
-      var used = rec.targetPer === 'each' ? rec.parts.filter((p: any) => p.by === rec.me) : rec.parts;
+      var used = rec.targetPer === 'each' ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
       text += ' · ' + M.fmt(M.total(used)) + ' of ' + Math.round(rec.targetMs / 60000) + ' Min';
     }
     return '<span class="sp-rec-chip">' + esc(text) + '</span>';
   }
 
-  function vmClosed(R: any) {
+  function vmClosed(R: RecScreen) {
     if (R.vmClosed != null) return R.vmClosed;
     try {
       R.vmClosed = localStorage.getItem(VM_KEY) === '1';
@@ -86,12 +88,12 @@ export const RecWide = (function () {
   }
 
   /** Paste a Link Instead, when the piece allows a link.*/
-  function linkBtn(R: any) {
+  function linkBtn(R: RecScreen) {
     return window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
   }
 
   /** The tablet's add buttons, and what goes with them.*/
-  function tablet(R: any) {
+  function tablet(R: RecScreen) {
     var n = window.RecRecord.numberOf(R);
     var I = window.RecIcons;
     return (
@@ -108,7 +110,7 @@ export const RecWide = (function () {
   }
 
   /** The computer's right pane: the drop place, the microphone, Record, the link.*/
-  function computer(R: any) {
+  function computer(R: RecScreen) {
     var I = window.RecIcons;
     var n = window.RecRecord.numberOf(R);
     return (
@@ -129,7 +131,7 @@ export const RecWide = (function () {
   }
 
   /** The whole screen, for an open recording.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var U = window.RecUi;
     var H = window.RecHome;
     var rec = R.rec;
@@ -162,7 +164,7 @@ export const RecWide = (function () {
   }
 
   /** @returns the recording on its own screen, drawn wide and open, or null */
-  function here(): any {
+  function here() {
     var R = S && S.screen === 'rec' && S.rec;
     return R && R.step === 'home' && R.rec && window.RecHome.open(R.rec) && wide() ? R : null;
   }
@@ -200,7 +202,7 @@ export const RecWide = (function () {
       over(false);
       var list = Array.prototype.slice.call((e.dataTransfer as DataTransfer).files || []);
       if (R.rec.window === 'closed') return;
-      list.forEach(f => window.RecFile.take(R, f));
+      list.forEach(f => window.RecFile.take(R!, f));
     });
   }
 
@@ -215,7 +217,7 @@ export const RecWide = (function () {
       if (R.rec.window === 'closed' || R.sheet || R.renaming || !window.RecStudent.on()) return;
       e.preventDefault();
       window.RecWideMic.stop();
-      window.RecFlow.begin(S, R, false);
+      window.RecFlow.begin(S!, R, false);
     });
   }
 

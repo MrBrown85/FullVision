@@ -392,7 +392,7 @@ export function _trackPendingSync(promise: any) {
   });
 }
 
-export function _trackWriteSync(name: string, promise: any) {
+export function _trackWriteSync(name: string, promise: Promise<unknown>) {
   if (/^(get|list)_/i.test(name || '')) return promise;
   return _trackPendingSync(promise);
 }
@@ -577,8 +577,11 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       } catch (e) {
         /* ignore */
       }
-    } else if (_cache[field] && Object.prototype.hasOwnProperty.call(_cache[field], localId)) {
-      userEdits[field] = _cache[field][localId];
+    } else if (
+      (_cache as CacheByField)[field] &&
+      Object.prototype.hasOwnProperty.call((_cache as CacheByField)[field], localId)
+    ) {
+      userEdits[field] = (_cache as CacheByField)[field][localId];
     }
   });
   // 2. Clear cache for BOTH the local id (no longer valid) and the canonical
@@ -587,7 +590,7 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
   //    COURSES itself, so clearing it here deleted the class just created.
   Object.keys(_cache).forEach(function (field) {
     if (field === 'courses' || field === 'config') return;
-    var bucket = _cache[field];
+    var bucket = (_cache as CacheByField)[field];
     if (!bucket || typeof bucket !== 'object' || Array.isArray(bucket)) return;
     delete bucket[localId];
     delete bucket[canonicalId];
@@ -699,8 +702,8 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
     'withdrawn',
     'gradeReturns',
   ].forEach(function (field) {
-    if (userEdits[field] !== undefined && _cache[field]) {
-      _cache[field][canonicalId] = userEdits[field];
+    if (userEdits[field] !== undefined && (_cache as CacheByField)[field]) {
+      (_cache as CacheByField)[field][canonicalId] = userEdits[field];
       var dataKey = _DATA_KEYS[field];
       if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify(userEdits[field]));
     }
@@ -728,7 +731,11 @@ export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
 export let _courseSyncChannel = null;
 export let _courseSyncCourseId: string | null = null;
-export let _courseSyncState: Record<string, any> = {};
+export interface CourseSyncState {
+  gradebookUpdatedAt?: string | null;
+  studentRecordsUpdatedAt?: string | null;
+}
+export let _courseSyncState: Record<string, CourseSyncState> = {};
 
 export function _isGradebookField(field: string) {
   return ['students', 'categories', 'assessments', 'scores', 'withdrawn', 'gradeReturns'].indexOf(field) >= 0;
@@ -750,7 +757,15 @@ export function _isStudentRecordField(field: string) {
   );
 }
 
-export var _refreshState: Record<string, any> = {}; // cid → { kind, running, snapshot, skipped }
+/** One class's server-change refresh: what changed, whether a pass runs, and what it saw while it ran. */
+export interface RefreshState {
+  kind?: string | null;
+  running?: Promise<void> | null;
+  snapshot?: Record<string, number> | null;
+  skipped?: boolean;
+  records?: boolean;
+}
+export var _refreshState: Record<string, RefreshState> = {}; // cid → { kind, running, snapshot, skipped }
 
 /* A course changed on the server (another device, another tab, or our own
    writes landing). Refresh it once it's safe: see _localWrites above. */
@@ -762,7 +777,7 @@ export function _handleExternalCourseUpdate(cid: string, kind: string) {
   return st.running;
 }
 
-export async function _runCourseRefresh(cid: string, st: any) {
+export async function _runCourseRefresh(cid: string, st: RefreshState) {
   try {
     // Runs until a pass applies everything. A field skipped because of a
     // newer local edit is fetched again, after the next pause: each pass
@@ -1475,9 +1490,9 @@ export function courseToday(cid: any) {
 /* Fill a course field from this device's saved copy, or a default, without
    writing localStorage or the server baseline. */
 export function _keepOrDefaultField(cid: string, field: string, fallback: any) {
-  if (_cache[field][cid] !== undefined) return;
+  if ((_cache as CacheByField)[field][cid] !== undefined) return;
   var key = _DATA_KEYS[field];
-  _cache[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
+  (_cache as CacheByField)[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
   if (field === 'courseConfigs') _noteSettingsRead(cid);
 }
 
@@ -1488,7 +1503,7 @@ export function _keepOrDefaultField(cid: string, field: string, fallback: any) {
    this one. Not the storage as it is at the time of the save: another tab
    writes its own changes there, and this page's older values would look
    like changes. Good only while the cache still holds that same object. */
-export var _settingsRead: Record<string, any> = {}; // cid → { of, copy }
+export var _settingsRead: Record<string, { of: Record<string, unknown>; copy: Record<string, unknown> }> = {}; // cid → { of, copy }
 export function _noteSettingsRead(cid: string) {
   var value = _cache.courseConfigs[cid];
   if (_plainObject(value)) _settingsRead[cid] = { of: value, copy: _cloneValue(value) };
@@ -1498,7 +1513,7 @@ export function _noteSettingsRead(cid: string) {
 export function _persistLoadedField(cid: string, field: string, value: any) {
   if (_refreshMustSkip(cid, field)) return;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
-  _cache[field][cid] = value;
+  (_cache as CacheByField)[field][cid] = value;
   if (field === 'scores') _gradeScoresLoaded(cid); // Draft and Returned: the rows are from before this load
   if (field === 'rubrics') _noteRubricsSet(cid);
   var key = _DATA_KEYS[field];
@@ -1588,14 +1603,14 @@ export function _forgetServerState(cid: string) {
    the saved copy as another tab may have left it; the group check starts
    from it too. The save guard still reads the saved copy. Forgotten with
    the baseline. In memory only. */
-export var _keptText: Record<string, any> = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
+export var _keptText: Record<string, string> = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
 /* 'gb-scores-<cid>' → true while this tab's memory of a class's scores may
    hold a change its kept text does not: a whole-list save has started, a
    group copy has changed memory before its save, a write to storage
    failed, or old rubric keys were moved. It goes when a text is next kept.
    While it is set the Draft and Returned rule compares the whole class with
    the saved copy (_gradeBefore). In memory only. */
-export var _scoresApart: Record<string, any> = {};
+export var _scoresApart: Record<string, boolean> = {};
 
 export function _keepText(key: string, text: string | null) {
   if (key.indexOf('gb-scores-') !== 0 && key.indexOf('gb-statuses-') !== 0) return;
@@ -1652,7 +1667,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
     var aid = w.row.p_assessment_id;
     var cell = function (blob: Record<string, FvScoreEntry[]>) {
       var out: Record<string, any> = {};
-      ((blob && blob[sid]) || []).forEach(function (e: any) {
+      ((blob && blob[sid]) || []).forEach(function (e) {
         if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e) as string] = e;
       });
       return out;
@@ -1677,7 +1692,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
    rejected, then taken off again), the save sends nothing for it, and that
    retry would put the mark back. A save that leaves such a cell as the
    server has it dismisses the rejected write. */
-export var _rejectedStatusWrites: Record<string, any> = {}; // dead-letter entry id → { cid, row: its payload }
+export var _rejectedStatusWrites: Record<string, { cid: string; row: Record<string, unknown> }> = {}; // dead-letter entry id → { cid, row: its payload }
 
 export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next: Record<string, string>) {
   var q = window.v2Queue;
@@ -1750,12 +1765,17 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
   if (row.match) {
     prev = _cloneValue(
       value.find(
-        (r: any) => r && r[(row as NonNullable<typeof row>).match as string] === (row as NonNullable<typeof row>).id,
+        (r: FvScoreEntry) =>
+          r &&
+          (r as Loose<FvScoreEntry>)[(row as NonNullable<typeof row>).match as string] ===
+            (row as NonNullable<typeof row>).id,
       ),
     );
   } else if (row.field === 'scores') {
     prev = _cloneValue(
-      (value[row.sid as string] || []).filter((e: any) => e && e.assessmentId === (row as NonNullable<typeof row>).aid),
+      (value[row.sid as string] || []).filter(
+        (e: FvScoreEntry) => e && e.assessmentId === (row as NonNullable<typeof row>).aid,
+      ),
     );
   } else {
     prev = value[row.sid + ':' + row.aid];
@@ -1783,9 +1803,9 @@ export function _revertBaselineRow(undo: Record<string, any>, name: string, para
   }
   if (undo.field === 'scores') {
     var entries = (value[row.sid as string] || []).filter(
-      (e: any) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
+      (e: FvScoreEntry) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
     );
-    (undo.prev || []).forEach(function (e: any) {
+    (undo.prev || []).forEach(function (e: FvScoreEntry) {
       entries.push(Object.assign(_cloneValue(e), { assessmentId: (row as NonNullable<typeof row>).aid }));
     });
     if (entries.length) value[row.sid as string] = entries;
@@ -1815,7 +1835,9 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
     creates.forEach(function (rec) {
       var field = rec.kind === 'student' ? 'students' : rec.kind === 'assessment' ? 'assessments' : null;
       if (!field || !_hasServerState(field, rec.cid)) return;
-      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter((r: any) => !r || r.id !== rec.localId);
+      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter(
+        (r: FvScoreEntry) => !r || r.id !== rec.localId,
+      );
     });
   });
   if (!_outboxRefused) {
@@ -1829,7 +1851,7 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
    the local id, and a write with a local id is never sent. Every score and
    status save moves them onto the server id first, so they are sent then;
    that also catches a click on a page rendered before the swap. */
-export var _idRekeys: Record<string, any> = {}; // cid → { localId: serverId }
+export var _idRekeys: Record<string, Record<string, string>> = {}; // cid → { localId: serverId }
 
 export function _applyIdRekeysToScores(cid: string, scores: Record<string, any>) {
   var map = _idRekeys[cid];
@@ -2154,7 +2176,7 @@ export function _applyKnownRekeys(endpoint: string, params: Record<string, any>)
 export function _rewriteQueuedIds(kind: string, localId: string, serverId: string) {
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry: FvScoreEntry) {
+  q.rewrite(function (entry: QueueEntry) {
     var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k, value) {
       return k === kind && value === localId ? serverId : value;
     });
@@ -2174,7 +2196,8 @@ export function _rewriteQueuedIds(kind: string, localId: string, serverId: strin
 /* ── Rewriting the local copies ─────────────────────────────────────────── */
 
 export function _readFieldForRekey(field: string, cid: string) {
-  if (_cache[field] && _cache[field][cid] !== undefined) return _cache[field][cid];
+  if ((_cache as CacheByField)[field] && (_cache as CacheByField)[field][cid] !== undefined)
+    return (_cache as CacheByField)[field][cid];
   var dataKey = _DATA_KEYS[field];
   if (!dataKey) return undefined;
   var raw = _readCopy(dataKey, cid, undefined);
@@ -2190,7 +2213,7 @@ export function _rekeyField(field: string, cid: string, transform: (...args: any
   var wrote = false;
   if (value !== undefined && transform(value)) {
     if (_GRADE_FIELDS.has(field)) bumpGradeData();
-    _cache[field][cid] = value;
+    (_cache as CacheByField)[field][cid] = value;
     if (field === 'rubrics') _noteRubricsSet(cid);
     if (field === 'assessments') _assessmentsRekeyed++; // an id changed in place: _assessmentInClass
     // A re-key from another tab: it wrote the shared copy already.
@@ -2282,8 +2305,8 @@ export function _rekeyScoreEntries(
   var changed = false;
   Object.keys(scores || {}).forEach(function (sid) {
     (Array.isArray(scores[sid]) ? scores[sid] : []).forEach(function (e) {
-      if (e && e[prop] === localId) {
-        e[prop] = serverId;
+      if (e && (e as Loose<FvScoreEntry>)[prop] === localId) {
+        (e as Loose<FvScoreEntry>)[prop] = serverId;
         changed = true;
       }
     });
@@ -2349,7 +2372,7 @@ export function _rekeyAssessmentRefs(cid: string, localId: string, serverId: str
   _rekeyField('dibels', cid, function (dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
-  _rekeyField('observations', cid, function (obs: FvObservation) {
+  _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
     var changed = false;
     Object.keys(obs || {}).forEach(function (sid) {
       (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2370,7 +2393,7 @@ export function _rekeyAssessmentRefs(cid: string, localId: string, serverId: str
 export function _rekeyAssessmentReference(cid: string, kind: string, localId: string, serverId: string) {
   var assessments = structuredClone(getAssessments(cid) || []);
   var changed = false;
-  assessments.forEach(function (a: any) {
+  assessments.forEach(function (a: FvAssessment) {
     if (!a) return;
     if (kind === 'tag' && Array.isArray(a.tagIds) && a.tagIds.indexOf(localId) >= 0) {
       a.tagIds = a.tagIds.map(function (id: string) {
@@ -2398,7 +2421,7 @@ export function _rekeyAssessmentReference(cid: string, kind: string, localId: st
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
-export function _rekey(cid: any, kind: any, localId: any, serverId: string, extra?: any) {
+export function _rekey(cid: string, kind: string, localId: string, serverId: string, extra?: any) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
   if (_LEARNING_MAP_KINDS[kind]) {
@@ -2459,7 +2482,7 @@ export function _rekey(cid: any, kind: any, localId: any, serverId: string, extr
             });
             changed = true;
           }
-          ((r && r.criteria) || []).forEach(function (c: any) {
+          ((r && r.criteria) || []).forEach(function (c: FvCriterion) {
             if (c && Array.isArray(c.tagIds) && c.tagIds.indexOf(localId) >= 0) {
               c.tagIds = c.tagIds.map(function (id: string) {
                 return id === localId ? serverId : id;
@@ -2477,7 +2500,7 @@ export function _rekey(cid: any, kind: any, localId: any, serverId: string, extr
       // without them. Send the rubric again now the link has an id.
       if (rubricLinksMoved && !(extra && extra.remote)) _resendRubricLinks(cid);
       _rekeyAssessmentReference(cid, 'tag', localId, serverId);
-      _rekeyField('observations', cid, function (obs: FvObservation) {
+      _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
         var changed = false;
         Object.keys(obs || {}).forEach(function (sid) {
           (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2541,7 +2564,7 @@ export function _rekey(cid: any, kind: any, localId: any, serverId: string, extr
     });
     _rekeyAssessmentReference(cid, 'category', localId, serverId);
   } else if (kind === 'observation') {
-    _rekeyField('observations', cid, function (obs: FvObservation) {
+    _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
       var changed = false;
       Object.keys(obs || {}).forEach(function (sid) {
         if (_rekeyRowId(obs[sid], localId, serverId)) changed = true;
@@ -2739,7 +2762,7 @@ export function _onRestoreLanded(payload: Record<string, any>, data: Record<stri
   });
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry: FvScoreEntry) {
+  q.rewrite(function (entry: QueueEntry) {
     var changed = false;
     var next = Object.assign({}, entry.payload);
     Object.keys(next).forEach(function (name) {
@@ -2783,7 +2806,7 @@ export function _prunePendingCreates(q: any) {
   });
   if (changed) _writeIdmap(map);
   if (typeof q.rewrite === 'function') {
-    q.rewrite(function (entry: FvScoreEntry) {
+    q.rewrite(function (entry: QueueEntry) {
       if (!Array.isArray(entry.blocked_on) || !entry.blocked_on.length) return null;
       return { payload: entry.payload, blockedOn: _blockedLocalIds(entry.endpoint, entry.payload) };
     });
@@ -2945,7 +2968,7 @@ export function _scoreEntryFromCanonical(
   reportNote?: any,
   criterionOwn?: any,
 ) {
-  var entry: Record<string, any> = {
+  var entry: FvScoreEntry = {
     // Deterministic, so loading the same server data twice writes the same
     // localStorage string: a changing value here made every load look like an
     // edit to other tabs, which then reloaded too.
@@ -3272,7 +3295,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
 export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
   payload = payload || {};
   var categories = (payload.categories || [])
-    .map(function (c: any) {
+    .map(function (c: FvCategoryRow) {
       return {
         id: c.id,
         name: c.name || '',
@@ -3288,7 +3311,7 @@ export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
     return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
   });
 
-  var assessments = (payload.assessments || []).map(function (a: any) {
+  var assessments = (payload.assessments || []).map(function (a: FvAssessmentRow) {
     var categoryId = a.category_id || null;
     var maxPts = a.max_points != null ? Number(a.max_points) : null;
     var sMode = a.score_mode || 'proficiency';
@@ -3519,7 +3542,7 @@ export async function _doInitData(cid: string) {
    This used to write an empty class over localStorage and the server
    baseline, so one failed request blanked the class and the next save
    diffed against "the server has nothing". */
-export var _loadError: Record<string, any> = {}; // cid → { at, message }
+export var _loadError: Record<string, { at: number; message: string }> = {}; // cid → { at, message }
 export function _courseLoadFailed(cid: string, error: any) {
   var message = (error && (error.message || error.details)) || String(error || 'unknown error');
   // A class deleted on another device is removed when the class list loads,
@@ -3603,7 +3626,7 @@ export function _loadCourseFromLS(cid: string) {
   if (_noCopyToOpen(cid)) return; // kept in the cache with no usable copy: not drawn (data-class-bundle.js)
   _cache.students[cid] = _readCopy('students', cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
-  _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, []));
+  _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, [])) as FvAssessment[];
   _cache.scores[cid] = _readCopy('scores', cid, {}, true);
   _cache.overrides[cid] = _readCopy('overrides', cid, {});
   _cache.notes[cid] = _readCopy('notes', cid, {});
@@ -3748,7 +3771,7 @@ export const _PROF_FIELDS = [
 
 /* Helper: write to cache + sync */
 export function _saveCourseField(field: string, cid: string, value: any) {
-  _cache[field][cid] = value;
+  (_cache as CacheByField)[field][cid] = value;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
   if (field === 'rubrics') _noteRubricsSet(cid);
   delete _returnedSets[cid]; // Draft and Returned: the returned set is built again
@@ -3927,7 +3950,7 @@ export var _rubricKeyedScores = new WeakMap();
 // Counts up each time a class's rubrics are set (cache, save, load, re-key),
 // so a scores object moved under one set of rubrics is looked at again under
 // the next, and never otherwise.
-export var _rubricsRev: Record<string, any> = {};
+export var _rubricsRev: Record<string, number> = {};
 export function _noteRubricsSet(cid: string) {
   _rubricsRev[cid] = (_rubricsRev[cid] || 0) + 1;
 }
@@ -4228,7 +4251,9 @@ export function _isSessionExpiredRpcError(err: any) {
   );
 }
 
-export function _handledSessionExpiredError(sourceError: any) {
+export function _handledSessionExpiredError(
+  sourceError: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
+) {
   return {
     message: 'session_expired',
     status: 401,
@@ -4355,8 +4380,11 @@ export async function _callRpcWithAuthGuard(name: string, params: Record<string,
 /* A write RPC the server doesn't have means a migration never reached
    production, and every call to it is silently lost. Report it once per name
    so it shows up in Sentry instead of hiding. */
-export var _reportedMissingRpcs: Record<string, any> = {};
-export function _reportMissingRpc(name: string, error: any) {
+export var _reportedMissingRpcs: Record<string, boolean> = {};
+export function _reportMissingRpc(
+  name: string,
+  error: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
+) {
   if (_reportedMissingRpcs[name]) return;
   _reportedMissingRpcs[name] = true;
   console.error('Server is missing RPC ' + name + ' — this write was not saved:', error);
@@ -4657,7 +4685,7 @@ export var _studentsTodayScope: { cid: string; later: Record<string, boolean> } 
 export function withStudentsToday(cid: string, fn: (...args: any[]) => any) {
   var today = courseToday(cid);
   var later: Record<string, any> = {};
-  (getAssessments(cid) || []).forEach(function (a: any) {
+  (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
     var d = a && a.date ? String(a.date).slice(0, 10) : '';
     if (a && a.id && ((d && d > today) || a.isDraft)) later[a.id] = true;
   });

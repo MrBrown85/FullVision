@@ -15,10 +15,10 @@ export const KeptFileDemo = {
    **/
   nameOf: function (cid: string, id: string) {
     if (id !== 'demo-sub-' + DEMO_KEPT_STUDENT + '-kept') return '';
-    var a = (typeof getAssessments === 'function' ? getAssessments(cid) || [] : []).filter(function (x: any) {
+    var a = (typeof getAssessments === 'function' ? getAssessments(cid) || [] : []).filter(function (x: FvAssessment) {
       return x.id === DEMO_KEPT_PIECE;
     })[0];
-    var s = (typeof getStudents === 'function' ? getStudents(cid) || [] : []).filter(function (x: any) {
+    var s = (typeof getStudents === 'function' ? getStudents(cid) || [] : []).filter(function (x: FvStudent) {
       return x.id === DEMO_KEPT_STUDENT;
     })[0];
     var who = s ? [s.firstName, s.lastName].filter(Boolean).join(' ') : '';
@@ -31,7 +31,7 @@ export function seedDemoKeptFile(cid: string) {
   if (!flags || !flags.on('keepFile') || !cid || typeof peekStudentWork !== 'function') return false;
   if (typeof saveDemoStudentWork !== 'function' || typeof getStudents !== 'function') return false;
   if (
-    !getStudents(cid).some(function (s: any) {
+    !getStudents(cid).some(function (s: FvStudent) {
       return s.id === DEMO_KEPT_STUDENT;
     })
   )

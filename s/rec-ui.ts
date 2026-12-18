@@ -87,7 +87,7 @@ export const RecUi = (function () {
     };
     return (
       '<button type="button" class="sp-btn ' +
-      (cls as any)[kind] +
+      (cls as Record<string, string>)[kind] +
       ' sp-rec-btn" data-act="' +
       act +
       '"' +
@@ -173,10 +173,10 @@ export const RecUi = (function () {
   /**
    * Who made a part, in the student's words: You, Your Partner, or a first name.
    **/
-  function who(rec: any, id: string) {
+  function who(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     if (rec.members.length === 2) return 'Your Partner';
-    var m = rec.members.filter((x: any) => x.id === id)[0];
+    var m = rec.members.filter(x => x.id === id)[0];
     return m ? String(m.name).split(' ')[0] : 'Someone';
   }
 

@@ -72,6 +72,37 @@ export type QuizQuestion = {
   archived_at: string | null;
   key: QuizKey;
   body?: Record<string, any> | null;
+  passage_id?: string | null;
+  for_everyone?: string | null;
+};
+/** A question as save_quiz takes it. */
+export type QuizPayloadQuestion = {
+  id?: string | null;
+  kind: string;
+  prompt: string;
+  choices?: { id: string; text: string }[] | null;
+  multiple?: boolean | null;
+  points: number;
+  tag_id: string | null;
+  key: Pick<QuizKey, 'answer' | 'tolerance' | 'why' | 'rules'>;
+  body?: Record<string, any> | null;
+  passage_id?: string | null;
+};
+/** A quiz as save_quiz takes it: its settings, updated_at as last read, and its questions. */
+export type QuizPayload = {
+  updated_at: string | null;
+  shuffle_questions: boolean;
+  shuffle_choices: boolean;
+  tries: number;
+  counts: string;
+  shows: string;
+  add_total: boolean;
+  after_due: string;
+  accept_until: string | null;
+  corrections?: string | null;
+  questions: QuizPayloadQuestion[];
+  /** A passage not yet saved has no id (the server makes one). */
+  passages?: { id: string | null; title: string; text: string }[];
 };
 export type QuizReply = {
   quiz: Record<string, any> | null;
@@ -212,7 +243,7 @@ export function _quizSorted(ids: string[]) {
  * piece's competencies. Demo Mode refuses by it, so Demo Mode never keeps a
  * quiz the server would not.
  **/
-export function quizPayloadProblem(p: any, tagIds: string[]): { message: string; detail: string } | null {
+export function quizPayloadProblem(p: QuizPayload, tagIds: string[]): { message: string; detail: string } | null {
   var bad = function (d: string) {
     return { message: 'bad_quiz', detail: d };
   };
@@ -245,7 +276,8 @@ export function quizPayloadProblem(p: any, tagIds: string[]): { message: string;
   if (p.counts !== 'best' && p.counts !== 'latest') return bad('counts');
   if (['grade', 'right', 'answers'].indexOf(p.shows) < 0) return bad('shows');
   if (['keep', 'stop', 'until', 'term'].indexOf(p.after_due) < 0) return bad('after_due');
-  if ('corrections' in p && [null, 'none', 'half', 'all'].indexOf(p.corrections) < 0) return bad('corrections');
+  if ('corrections' in p && [null, 'none', 'half', 'all'].indexOf(p.corrections as string | null) < 0)
+    return bad('corrections');
   var dated = typeof p.accept_until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.accept_until);
   if (p.after_due === 'until' ? !dated : p.accept_until !== null) return bad('accept_until');
   if (!Array.isArray(p.questions)) return bad('questions');
@@ -368,7 +400,7 @@ export function _quizDemoReply(cid: string, aid: string): QuizReply {
 export function _quizDemoSave(
   cid: string,
   aid: string,
-  payload: any,
+  payload: QuizPayload | null,
   tagIds: string[],
 ): { ok: boolean; error?: { message: string; detail: string; code?: string }; quiz?: QuizReply } {
   var store = _quizDemoLoad(cid);
@@ -432,7 +464,7 @@ export function _quizNextStamp(before: string | null) {
  * Demo Mode's sample quiz (shared/seed-data.js): written once, never over a
  * class whose quizzes were written before. False when it was not written.
  **/
-export function saveDemoQuizSeed(cid: string, aid: string, payload: any, tagIds: string[]) {
+export function saveDemoQuizSeed(cid: string, aid: string, payload: QuizPayload, tagIds: string[]) {
   if (!_isDemoSession() || !cid || !aid) return false;
   var store = _quizDemoLoad(cid);
   if (store.seeded || Object.keys(store.quizzes).length) return false;
@@ -453,7 +485,15 @@ export function saveDemoQuizSeed(cid: string, aid: string, payload: any, tagIds:
 export function _quizUnsentKey(cid: string) {
   return 'gb-quiz-unsent-' + cid;
 }
-export type QuizUnsent = { aid: string; payload: any; message: string; at: string; stale?: boolean; held?: boolean };
+export type QuizUnsent = {
+  aid: string;
+  /** null: the form's save of an emptied piece (_quizWhenTagsReady passes it on as it is). */
+  payload: QuizPayload | null;
+  message: string;
+  at: string;
+  stale?: boolean;
+  held?: boolean;
+};
 export function _quizUnsentLoad(cid: string): Record<string, QuizUnsent> {
   var kept = _safeParseLS(_quizUnsentKey(cid), null);
   return _plainObject(kept) ? kept : {};
@@ -552,7 +592,7 @@ export function quizDropUnsent(cid: string, aid: string) {
 }
 
 /* A refused save kept for the next time the form opens. */
-export function _quizKeepUnsent(cid: string, aid: string, payload: any, error: any) {
+export function _quizKeepUnsent(cid: string, aid: string, payload: QuizPayload, error: any) {
   var all = _quizUnsentLoad(cid);
   all[_newEntryId()] = {
     aid: aid,
@@ -642,7 +682,7 @@ export function _quizTagsMoved() {
   });
 }
 /* The payload's competencies as the server knows them, or null while one still has an id made on this device. */
-export function _quizWire(payload: any) {
+export function _quizWire(payload: QuizPayload) {
   var out = JSON.parse(JSON.stringify(payload));
   var ready = true;
   out.questions.forEach(function (q: any) {
@@ -654,7 +694,7 @@ export function _quizWire(payload: any) {
   return ready ? out : null;
 }
 /* Resolves with the wire payload once every competency it names has a server id. */
-export function _quizWhenTagsReady(payload: any): Promise<any> {
+export function _quizWhenTagsReady(payload: QuizPayload): Promise<any> {
   return new Promise(function (resolve) {
     var check = function () {
       var wire = _quizWire(payload);
@@ -783,7 +823,7 @@ export var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it ag
 export function saveQuiz(
   cid: string,
   aid: string,
-  payload: any,
+  payload: QuizPayload | null,
   tagIds: string[],
 ): { ok: boolean; error?: { message: string; detail: string; code?: string }; quiz?: QuizReply } {
   if (!cid || !aid) return { ok: false };
@@ -978,12 +1018,15 @@ export function copyQuiz(
           }
           return out;
         });
-        var problem = quizPayloadProblem(_quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload)), tags);
+        var problem = quizPayloadProblem(
+          _quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload as QuizPayload)),
+          tags,
+        );
         if (problem) {
           console.warn('The quiz was not copied:', problem);
           return { copied: false, unmatched: 0, notOffered: false };
         }
-        var res = saveQuiz(dstCid, dstAid, payload, tags);
+        var res = saveQuiz(dstCid, dstAid, payload as QuizPayload, tags);
         return { copied: !!(res && res.ok), unmatched: unmatched, notOffered: false };
       });
     })

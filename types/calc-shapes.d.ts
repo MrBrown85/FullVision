@@ -6,46 +6,229 @@
 /** A piece of work, as getAssessments gives it. */
 interface CalcAssessment {
   id: string;
-  [field: string]: any;
+  assigned_at?: string;
+  categoryId?: string | null;
+  category_id?: string | null;
+  created?: string;
+  created_at?: string;
+  date?: string;
+  dateAssigned?: string;
+  date_assigned?: string;
+  dueDate?: string;
+  name?: string;
+  rubricId?: string;
+  rubric_id?: string;
+  title?: string;
 }
 
 /** Work being made on the assessment form: the live values, with no id until it is saved. */
 interface CalcAssessmentDraft {
   id?: string | null;
-  [field: string]: any;
+  categoryId?: string | null;
+  category_id?: string | null;
+  rubric?: CalcRubric | null;
+  rubricId?: string;
+  rubric_id?: string;
+  title?: string;
+  weight?: number | string | null;
+  scoreMode?: string;
+  maxPoints?: number | null;
 }
 
 /** A competency, folder or section of the learning map. */
 interface CalcSection {
   id: string;
-  [field: string]: any;
+  name?: string;
+  shortName?: string;
+  subject?: string;
+  color?: string;
+  tags: FvTag[];
 }
 
 /** A student in a class list. */
 interface CalcStudent {
   id: string;
-  [field: string]: any;
+  preferred?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 /** One score row or counted entry: what a student earned on one piece of work. */
-interface CalcEntry {
-  [field: string]: any;
+interface CalcEntry extends FvScoreEntry {
+  criterionId?: string;
+  categoryId?: string | null;
+  category_id?: string | null;
+  wholeRubric?: boolean;
+  rubricAverage?: number;
+}
+
+/** A column of the class grid or a printed sheet: one piece of work, read as points or as a level. */
+interface CalcColumn {
+  assessment: CalcAssessment;
+  measure?: string;
+  tagIds?: string[];
+}
+
+/** classColumnAverage's answer: the mean level, or for points work the mean points and the percent. */
+interface CalcColumnAverage {
+  avg: number;
+  pct?: number | null;
+  count?: number;
+  mixed?: boolean;
+}
+
+/** classColumnSpread's answer: every counted value and where they fall. */
+interface CalcSpread {
+  points?: boolean;
+  mixed?: boolean;
+  low: number;
+  high: number;
+  lowPct: number;
+  highPct: number;
+  median: number;
+  medianPct: number;
+  count: number;
+}
+
+/** One student's counted value on a column (classColumnSpread). */
+interface CalcCounted {
+  sid: string;
+  value: number;
+  possible: number;
+  pct?: number;
+}
+
+/** One boundary of a grading scale: the lowest percent of a proficiency band. */
+interface CalcBoundary {
+  min: number;
+  proficiency: string;
+}
+
+/** A change to how a folder counts (previewFolderCountChange). */
+interface CalcFolderChange {
+  groupId?: string;
+  on?: boolean;
 }
 
 /** A rubric, or one of its criteria or levels. */
 interface CalcRubric {
-  [field: string]: any;
+  criteria?: CalcRubric[];
+  displayOrder?: number;
+  id?: string;
+  label?: string;
+  levelValues?: Record<string, number | string | null> | null;
+  name?: string;
+  tagIds?: string[];
+  weight?: number | string | null;
 }
 
-/** A quiz question, its answer, its settings or a mark made from them. */
-interface CalcQuizPart {
-  [field: string]: any;
+/** A quiz question as list_quiz returns it (its key beside it when the teacher reads it). */
+interface CalcQuizQuestion {
+  id: string;
+  kind: string;
+  points?: number | string | null;
+  body?: CalcQuizBody;
+  for_everyone?: string | null;
+  tag_id?: string | null;
+  archived_at?: string | null;
+  key?: CalcQuizKey;
+}
+
+/** A question's body: the four level descriptors, the blanks, the match items, the unit. */
+interface CalcQuizBody {
+  levels?: unknown[];
+  parts?: { id?: string | number }[];
+  items?: { id: string | number }[];
+  unit?: string;
+}
+
+/** A question's key: its right answer, accepted answers, tolerance and marking rules. */
+interface CalcQuizKey {
+  answer?: any;
+  accepted?: unknown[];
+  tolerance?: number | string | null;
+  rules?: CalcQuizRules;
+}
+
+/** The marking switches on a key (Spelling, Unit Required, Others, Scoring). */
+interface CalcQuizRules {
+  ignore_spaces?: boolean;
+  ignore_caps?: boolean;
+  ignore_accents?: boolean;
+  unit_required?: boolean;
+  missing_unit?: string;
+  others?: string;
+  score?: string;
+}
+
+/** What a student answered to one question. */
+interface CalcQuizAnswer {
+  question_id: string;
+  answer?: any;
+  given_points?: number | null;
+  given_level?: number | null;
+}
+
+/** The teacher's review of one answer (Doesn't Count, Change Points, Count As Right). */
+interface CalcQuizReview {
+  question_id: string;
+  reason?: string | null;
+  points?: number | null;
+}
+
+/** A fix a student sent for an answer after the quiz came back. */
+interface CalcQuizFix {
+  question_id: string;
+  answer?: any;
+}
+
+/** One try a student sent: its answers, the teacher's reviews and the fixes. */
+interface CalcQuizTry {
+  attempt_id?: string;
+  try: number;
+  sent_at?: string | null;
+  answers?: CalcQuizAnswer[];
+  reviews?: CalcQuizReview[];
+  fixes?: CalcQuizFix[];
+}
+
+/** One answer's mark (_quizMarkAnswer): points earned and how it went. */
+interface CalcQuizMark {
+  earned: number;
+  result: string;
+  level?: number;
+}
+
+/** A quiz's settings as quizSuggestions reads them. */
+interface CalcQuizSettings {
+  tagIds?: string[];
+  scoring?: string;
+  tries?: number;
+  counts?: string;
+  back?: string | null;
+  maxPoints?: number;
+}
+
+/** One competency's suggestion from a quiz (_quizCompetencies, filled in by _quizCompetencyByLevel). */
+interface CalcQuizCompetency {
+  tagId: string;
+  questions: number;
+  earned: number;
+  possible: number;
+  state: string;
+  level: number;
+  levels?: number[];
+  fromPoints?: boolean;
 }
 
 /** A class's grading scale. */
-interface CalcScale {
-  [field: string]: any;
-}
+interface CalcScale {}
 
 /** A grade level or number a caller may have nothing for (a blank cell, no evidence yet). */
 type CalcNumberish = number | string | null | undefined;
+
+/** One row of getGroupedSections: a folder of competencies and the competencies in it. */
+interface CalcGroupedRow {
+  group: FvCompetencyGroup;
+  sections: CalcSection[];
+}

@@ -17,6 +17,7 @@
 import { ClassCopies } from '../shared/class-copies.ts';
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
+import type { Dates } from './assign-calendar-rules.ts';
 export const AssignCalendarKeep = (function () {
   'use strict';
 
@@ -61,7 +62,7 @@ export const AssignCalendarKeep = (function () {
   }
 
   /* ── No School days ────────────────────────────────────── */
-  function noSchool(cid: string): Record<string, { aid: string; from: any; to: any }[]> {
+  function noSchool(cid: string): Record<string, { aid: string; from: Dates; to: Dates }[]> {
     var v = ClassCopies.parsed('assign-cal-noschool', cid, null);
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   }
@@ -69,7 +70,7 @@ export const AssignCalendarKeep = (function () {
   /**
    *@param moved null: School Is On
    */
-  function setNoSchool(cid: string, day: number, moved: { aid: string; from: any; to: any }[] | null) {
+  function setNoSchool(cid: string, day: number, moved: { aid: string; from: Dates; to: Dates }[] | null) {
     var all = noSchool(cid);
     if (moved) all[String(day)] = moved;
     else delete all[String(day)];

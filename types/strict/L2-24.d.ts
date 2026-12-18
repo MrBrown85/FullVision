@@ -51,7 +51,7 @@ export interface WcEnvClaim {
 export interface WcEnv extends WcBoxesEnv {
   student: FvStudent;
   ctx: CbCtx;
-  claims: WcEnvClaim[];
+  claims: (WcEnvClaim & QnClaim)[];
   lastIds: string[];
   dupe(ri: number): number;
   justAdded(row: QnRow): boolean;

@@ -27,7 +27,7 @@ type Boost = {
   set: (value: boolean, els: HTMLMediaElement[]) => boolean;
   close: () => void;
 };
-export type Segment = { part: any; from: number; to: number; offset: number };
+export type Segment = { part: RecPart; from: number; to: number; offset: number };
 
 export const AudioPlayer = (function () {
   var DRIFT = 150;
@@ -142,16 +142,16 @@ export const AudioPlayer = (function () {
         try {
           fn(...args);
         } catch (e) {
-          var S = (window as any).Sentry;
+          var S = window.Sentry;
           if (S && S.captureException) S.captureException(e);
         }
       });
     }
 
-    _fail(code: string, cause: any) {
+    _fail(code: string, cause: { words?: string; code?: string } | null | undefined) {
       var words = code === 'decode' ? 'This device cannot play this recording.' : 'The recording could not be loaded.';
       if (cause && cause.words) words = cause.words; // a part too long for this device (AudioSqueeze.toWav)
-      var err = new Error(words) as Error & { code?: string; cause?: any };
+      var err = new Error(words) as Error & { code?: string; cause?: { words?: string; code?: string } | null };
       err.code = code;
       err.cause = cause;
       this.isPlaying = false;

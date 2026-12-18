@@ -35,8 +35,37 @@
    Selected or dragged, a cut piece keeps its row and its drawn days; its
    late work runs on to its real end as a thin track along its row
    (track()), with its Until handle at that end. */
-export type Piece = { id: string; a: number; d: number | null; close: number | null; cut?: number };
-export type Placed = { piece: any; lane: number; p: number; q: number };
+import type { Dates } from './assign-calendar-rules.ts';
+/** A piece as the calendar draws it (made in assign-calendar.js `pieces`). */
+export type CalendarPiece = {
+  id: string;
+  title: string;
+  draft: boolean;
+  moduleId: string;
+  color: string | null;
+  a: number;
+  noA: boolean;
+  d: number | null;
+  close: number | null;
+  late: string;
+  until: number | null;
+  takes: boolean;
+};
+/** What the calendar draws from, made each draw (assign-calendar.js html). */
+export type CalendarView = {
+  grid: { first: number; last: number; start: number; end: number };
+  today: number | null;
+  ends: Record<number, string>;
+  openWeeks: Record<number, boolean>;
+  icons: Record<string, string>;
+  sel: string | null;
+  off: Record<string, { aid: string; from: Dates; to: Dates }[]>;
+  target?: number[] | null;
+  drag?: { id: string; from: Piece; memo: Record<string, number> } | null;
+  open?: boolean;
+};
+export type Piece = CalendarPiece & { cut?: number };
+export type Placed = { piece: Piece; lane: number; p: number; q: number };
 
 export const AssignCalendarLayout = (function () {
   'use strict';

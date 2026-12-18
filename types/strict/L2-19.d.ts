@@ -52,11 +52,7 @@ export type GroupEntry = FvScoreEntry & { tagId: string };
 export type GroupScores = Record<string, GroupEntry[]>;
 
 /** The two group-row keys, and the group grade set aside, as collab_config carries them. */
-export interface CollabKeys {
-  groupGradeAside?: unknown;
-  eachStudent?: unknown;
-  apart?: Record<string, unknown>;
-}
+export type CollabKeys = B20CollabConfig;
 
 /** A rubric row that carries the competencies it feeds (the rubric rows that _rubricLegacyKeyIndex keeps). */
 export type FeedingCriterion = FvCriterion & { tagIds: string[] };

@@ -22,6 +22,16 @@ export type ReadCriterion = { id: string; name?: string; displayOrder?: number; 
 
 export type RowAsSent = { row: ReadCriterion; checks: ReadCheck[] | null };
 
+/** A new criterion's or checkbox's record kept until its id is read back (fv-idmap-v1). */
+export interface PendingRubricRec extends NewRowRecord {
+  cid: string;
+  localId: string;
+  entryId?: string;
+  queued?: boolean;
+  sent?: SentCriterion[] | null;
+  _serverRubricId?: string;
+}
+
 export type NewRowRecord = { kind: string; index?: number; critIndex?: number; level?: number };
 
 /**
@@ -126,8 +136,8 @@ export function _rubricSaveRecord(
   cid: string,
   rubric: { id?: string; criteria?: ReadCriterion[] },
 ): Record<string, any> | null {
-  const rows: { kind: string; id: string; at: Record<string, any> }[] = [];
-  const add = (kind: string, id: string | undefined, at: Record<string, any>) => {
+  const rows: { kind: string; id: string; at: Record<string, string | number | undefined> }[] = [];
+  const add = (kind: string, id: string | undefined, at: Record<string, string | number | undefined>) => {
     if (id && !_savedId(kind, id)) rows.push({ kind: kind, id: id, at: at });
   };
   add('rubric', rubric.id, {});
@@ -176,7 +186,7 @@ const readingBack: Record<string, Promise<void>> = {};
  **/
 export function _resolveRubricCriteria(
   entryId: string,
-  recs: Array<Record<string, any>>,
+  recs: PendingRubricRec[],
   sent?: { p_criteria?: SentCriterion[] } | null | undefined,
 ): Promise<void> {
   if (sent && Array.isArray(sent.p_criteria)) keepSent(recs, sent.p_criteria);
@@ -192,7 +202,7 @@ export function _resolveRubricCriteria(
  * What the save sent, as much as the match reads, and its rubric's server id, kept on each record (fv-idmap-v1),
  * so a read made after a reload, or tried again, matches against them too.
  **/
-function keepSent(recs: Array<Record<string, any>>, rows: SentCriterion[]) {
+function keepSent(recs: PendingRubricRec[], rows: SentCriterion[]) {
   const check = (k: SentCheck) => ({
     id: k.id || null,
     level: k.level,
@@ -221,10 +231,10 @@ function keepSent(recs: Array<Record<string, any>>, rows: SentCriterion[]) {
  * the row, it would take them all. It goes out naming the row by the server's id, or as a new row when which one
  * it became is not certain; the save that removed the row comes after it and takes the row off again.
  **/
-function releaseRubricSaves(rec: Record<string, any>, serverId: string | null) {
+function releaseRubricSaves(rec: PendingRubricRec, serverId: string | null) {
   const q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite((entry: Record<string, any>) => {
+  q.rewrite((entry: QueueEntry) => {
     if (entry.endpoint !== 'upsert_rubric' || (entry.blocked_on || []).indexOf(rec.localId) < 0) return null;
     const visit = (kind: string, id: string) => (kind === rec.kind && id === rec.localId ? serverId : id);
     const payload = _mapIdParams(entry.endpoint, entry.payload, visit).payload;
@@ -232,17 +242,17 @@ function releaseRubricSaves(rec: Record<string, any>, serverId: string | null) {
   });
 }
 
-function readBack(recs: Array<Record<string, any>>): Promise<void> {
+function readBack(recs: PendingRubricRec[]): Promise<void> {
   const cid = recs[0].cid;
   const q = window.v2Queue;
-  const drop = (rec: Record<string, any>, opts?: Record<string, any>) => {
+  const drop = (rec: PendingRubricRec, opts?: QueueSendOptions) => {
     _unregisterPendingCreate(rec);
     if (q && typeof q.dropBlockedOn === 'function') q.dropBlockedOn(rec.localId, opts || {});
   };
   return Promise.resolve()
     .then(() => _loadCanonicalRubrics(cid))
     .then(canonical => {
-      const rubric = (canonical || []).find((r: any) => r && r.id === recs[0]._serverRubricId);
+      const rubric = (canonical || []).find(r => r && r.id === recs[0]._serverRubricId);
       const sentRows: SentCriterion[] | undefined = Array.isArray(recs[0].sent) ? recs[0].sent : undefined;
       const pairs = rubric ? rubricRowsAsSent(sentRows, rubric.criteria) : null;
       const onDevice = [getRubrics(cid), _readCopy('rubrics', cid, [])];
@@ -286,14 +296,14 @@ function readBack(recs: Array<Record<string, any>>): Promise<void> {
    read fails (a dropped connection): the writes that wait on the row stay in
    the outbox, held, instead of going to the failed list, which a page load
    would empty with them in it. */
-const _readBacksOwed: Record<string, any>[] = [];
+const _readBacksOwed: PendingRubricRec[] = [];
 let _readBackUnsubscribe: (() => void) | null = null;
 
 /**
  * For a record whose entry has left the outbox (_prunePendingCreates).
  *@returns keep the record: its id will be read back
  */
-export function _readBackOwed(q: NonNullable<Window['v2Queue']>, rec: Record<string, any>): boolean {
+export function _readBackOwed(q: NonNullable<Window['v2Queue']>, rec: PendingRubricRec): boolean {
   if ((rec.kind !== 'criterion' && rec.kind !== 'check') || !rec.queued) return false;
   if (typeof q.subscribe !== 'function' || typeof q.deadLetter !== 'function') return false;
   // Its create is on the failed list: the server refused it, and there is no row.
@@ -313,10 +323,10 @@ function _readBackNow() {
   if (_readBackUnsubscribe) _readBackUnsubscribe();
   _readBackUnsubscribe = null;
   // One read for each save: its rows are matched against what that save sent (rec.sent), all together.
-  const bySave: Record<string, Record<string, any>[]> = {};
+  const bySave: Record<string, PendingRubricRec[]> = {};
   recs.forEach(rec => {
     if (!_pendingCreateFor(rec.kind, rec.localId)) return; // another tab's read got there first
-    (bySave[rec.entryId] = bySave[rec.entryId] || []).push(rec);
+    (bySave[rec.entryId!] = bySave[rec.entryId!] || []).push(rec);
   });
   Object.keys(bySave).forEach(entryId => _resolveRubricCriteria(entryId, bySave[entryId]));
 }

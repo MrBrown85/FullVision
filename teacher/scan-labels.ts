@@ -51,7 +51,7 @@ export var ScanLabels = (function () {
   var STYLE_ID = 'scan-labels-page';
   var ACTIVE = 'scan-labels-active';
 
-  var _s: any = null;
+  var _s: import('../types/strict/L1-17').ScanLabelsState | null = null;
   // The app's globals this screen uses (vendor/qrcode.js, teacher/ui.js), which this check does not see.
   var G: any = typeof window !== 'undefined' ? window : globalThis;
 
@@ -89,7 +89,7 @@ export var ScanLabels = (function () {
   }
 
   /* The class as a sticker says it: "Socials 10 · C". */
-  function shortClass(course: any) {
+  function shortClass(course: FvCourse | null | undefined) {
     if (!course) return '';
     var name = String(course.name || '').trim();
     var block = typeof normalizeCourseBlock === 'function' ? normalizeCourseBlock(course.block) : '';
@@ -413,7 +413,7 @@ export var ScanLabels = (function () {
 
   function _click(e: Event) {
     var s = _s;
-    var t: any = e.target && (e.target as Element).closest('[data-sl]');
+    var t = e.target && (e.target as Element).closest<HTMLButtonElement>('[data-sl]');
     if (!s || !t) return false;
     if (t.disabled) return true;
     var what = t.dataset.sl;
@@ -423,7 +423,7 @@ export var ScanLabels = (function () {
       _print(
         s,
         s.students.filter(function (st: FvStudent) {
-          return st.id === t.dataset.sid && s.codes[st.id];
+          return st.id === t!.dataset.sid && s!.codes[st.id];
         }),
       );
     }
@@ -440,7 +440,7 @@ export var ScanLabels = (function () {
       else delete s.chosen[t.value];
       // The preview follows the student just ticked.
       var withCode = s.students.filter(function (st: FvStudent) {
-        return s.codes[st.id];
+        return s!.codes[st.id];
       });
       var at = withCode.findIndex(function (st: FvStudent) {
         return st.id === t.value;
@@ -453,7 +453,7 @@ export var ScanLabels = (function () {
   /* What each choice in the box does (One Print Box, print-box-bind.js). */
   var _handlers = {
     menu: function () {
-      var s = _s as any;
+      var s = _s!;
       return {
         items: [
           { value: 'all', label: 'All Students · ' + s.students.length },
@@ -544,7 +544,8 @@ export var ScanLabels = (function () {
     if (s.unbind) s.unbind();
     s.overlay.remove();
     if (quiet) return;
-    if (s.opener && s.opener.isConnected && typeof s.opener.focus === 'function') s.opener.focus();
+    if (s.opener && s.opener.isConnected && typeof (s.opener as HTMLElement).focus === 'function')
+      (s.opener as HTMLElement).focus();
   }
 
   return {

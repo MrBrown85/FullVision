@@ -13,12 +13,13 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
 
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudio = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
   var M = window.GraderAudioModel;
   var BARS = 140;
-  var S: any = null; // the recording open: ids, parts, player, root, comments, pins
+  var S: AudioSession | null = null; // the recording open: ids, parts, player, root, comments, pins
   var prefs: { rate: number; skip: boolean; boost: boolean } = { rate: 1, skip: false, boost: false };
 
   function flagOn() {
@@ -92,9 +93,9 @@ export const GraderAudio = (function () {
   /**
    * The criteria of the piece's rubric.
    **/
-  function critsOf(cid: string, a: any): { id: string; name: string }[] {
+  function critsOf(cid: string, a: FvAssessment): { id: string; name: string }[] {
     var rubric = a && a.rubricId && typeof getRubricById === 'function' ? getRubricById(cid, a.rubricId) : null;
-    return ((rubric && rubric.criteria) || []).map(function (c: any) {
+    return ((rubric && rubric.criteria) || []).map(function (c: FvCriterion) {
       return { id: String(c.id), name: String(c.name || '') };
     });
   }
@@ -102,10 +103,10 @@ export const GraderAudio = (function () {
   /* ── The pane ─────────────────────────────────────────────── */
 
   /** The part strip's rows and the talk time, from the recording.*/
-  function peopleOf(rec: any) {
+  function peopleOf(rec: Recording) {
     var RM = window.RecordingModel;
     var time = RM.talkTime(rec.parts, rec.members);
-    return rec.members.map(function (m: any, i: number) {
+    return rec.members.map(function (m, i: number) {
       return { name: m.name, solid: RM.colour(rec.members, m.id, null).solid, time: RM.fmt(time[i].ms) };
     });
   }
@@ -113,7 +114,7 @@ export const GraderAudio = (function () {
   /**
    *@param [states] how each part stands against the first time (a recording sent again)
    */
-  function stripRows(rec: any, states: string[]) {
+  function stripRows(rec: Recording, states: string[]) {
     var RM = window.RecordingModel;
     var rows = M.strip(rec.parts, rec.members, RM.partMs, RM.label);
     return rows.map(function (r, i) {
@@ -215,9 +216,9 @@ export const GraderAudio = (function () {
   /**
    * A part the teacher has not seen: kept per submission, so the banner says what was added since.
    **/
-  function newParts(key: string, rec: any) {
+  function newParts(key: string, rec: Recording) {
     var k = 'fv-rec-seen-' + key;
-    var ids = rec.parts.map((p: any) => p.id);
+    var ids = rec.parts.map(p => p.id);
     var seen: any = null;
     try {
       seen = JSON.parse(read(k) || 'null');
@@ -282,7 +283,7 @@ export const GraderAudio = (function () {
     state: function () {
       return S;
     },
-    setState: function (s: any) {
+    setState: function (s: AudioSession | null) {
       S = s;
     },
   };

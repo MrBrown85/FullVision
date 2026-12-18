@@ -23,6 +23,7 @@
    with the caret where it was; the status, the count and the toolbar's
    pressed marks change in place, without a paint. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { StudentWriting } from './student.ts';
 
 (function () {
   'use strict';
@@ -30,14 +31,14 @@ import { BuildFlags } from '../shared/build-flags.ts';
   var E = window.WritingEdit;
   var V = window.WritingView;
   var D = window.WritingDrafts;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var IDLE_MS = 1500; // a save this long after typing stops
   var MOST_MS = 5000; // and at least this often while it goes on
   var RETRY_MS = 5000;
   var SHOW_COUNT = V.SHOW_COUNT;
 
-  var S: any = null;
-  var root: any = null;
+  var S = null as AssignmentsUiState | null;
+  var root: HTMLElement | null = null;
   var sheet: any = null; // the page, kept across paints
   var at: any = null; // the caret, as WritingEdit.caret gives it
   var timer = 0;
@@ -52,7 +53,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /**
    * The editor for piece `p` of the send on screen.
    **/
-  function open(send: any, p: any) {
+  function open(send: StudentSendJob, p: SvPiece) {
     if (!on() || !S || !send) return;
     S.writing = {
       id: send.id,
@@ -101,30 +102,30 @@ import { BuildFlags } from '../shared/build-flags.ts';
     });
   }
 
-  function current(w: any) {
+  function current(w: StudentWriting | undefined | null) {
     return !!S && S.writing === w && S.screen === 'writing';
   }
 
   function back() {
-    var w = S.writing;
+    var w = S!.writing;
     if (!w) return;
     takeFromPage(w);
     if (w.dirty) save(w);
     D.remember(w);
-    S.writing = null;
+    S!.writing = null;
     sheet = null;
-    S.screen = 'send';
+    S!.screen = 'send';
     StudentPage.paint('[data-act="writing-open"]');
   }
 
   /* ── Saving ──────────────────────────────────────────────────── */
 
   /** The page read into the writing, if it is on screen.*/
-  function takeFromPage(w: any) {
+  function takeFromPage(w: StudentWriting) {
     if (sheet && current(w)) w.doc = E.read(sheet);
   }
 
-  function schedule(w: any) {
+  function schedule(w: StudentWriting) {
     var now = Date.now();
     if (!firstUnsaved) firstUnsaved = now;
     clearTimeout(timer);
@@ -135,7 +136,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   }
 
   /** The draft to the server against the revision it last answered.*/
-  function save(w: any) {
+  function save(w: StudentWriting) {
     clearTimeout(timer);
     firstUnsaved = 0;
     takeFromPage(w);
@@ -181,7 +182,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /**
    * Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question.
    **/
-  function otherDevice(w: any, draft: any) {
+  function otherDevice(w: StudentWriting, draft: any) {
     var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
@@ -203,7 +204,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /**
    * The status, changed in place.
    **/
-  function status(w: any, s: string) {
+  function status(w: StudentWriting, s: string) {
     w.status = s;
     var el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
     if (el) el.textContent = V.statusWords(w);
@@ -211,7 +212,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /**
    * The sheet put back in its place after a paint, with the caret where it was.
    **/
-  function drawn(el: any, state: any) {
+  function drawn(el: HTMLElement, state: any) {
     var w = state.writing;
     var slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
     if (!slot) return;
@@ -266,7 +267,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /* ── Typing, pasting, the toolbar ────────────────────────────── */
 
   /** Something changed on the page.*/
-  function changed(w: any) {
+  function changed(w: StudentWriting) {
     w.dirty = true;
     w.message = '';
     var msg = root && root.querySelector('.sp-wr-msg');
@@ -321,7 +322,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
       } else if (w.real && !w.dirty && !w.saving && !w.other) {
         // Back to this tab: a draft saved on another device meanwhile is taken.
         D.fetch(S, w).then(function (got: import('../types/strict/L1-09').WritingFetched | null) {
-          if (got && current(w) && got.rev > w.rev && !w.dirty && !w.saving) useOther(w, got);
+          if (got && current(w) && got.rev > w!.rev && !w!.dirty && !w!.saving) useOther(w, got);
         });
       }
     });
@@ -346,7 +347,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 
   /* ── Presses ─────────────────────────────────────────────────── */
 
-  function onClick(act: string, el: any) {
+  function onClick(act: string, el: HTMLElement) {
     if (!S) return;
     if (act === 'writing-open' && S.screen === 'send' && S.send) return window.SendWriting.open(S.send);
     var w = S.writing;
@@ -369,15 +370,15 @@ import { BuildFlags } from '../shared/build-flags.ts';
 
   (window as any).Writing = {
     open: open,
-    repaintSend: function (send: any) {
+    repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paint();
     },
     on: on,
     draftOf: D.draftOf,
-    sent: function (send: any) {
+    sent: function (send: StudentSendJob) {
       D.sent(S, send);
     },
-    prefetch: function (send: any) {
+    prefetch: function (send: StudentSendJob) {
       return on() ? D.prefetch(S, send) : Promise.resolve(null);
     },
   };
@@ -387,7 +388,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
     render: { writing: V.render },
     click: onClick,
     drawn: drawn,
-    share: function (state: any, el: any) {
+    share: function (state, el) {
       // A new state is a sign-out (Log Out, another tab, another card): the editor empties and
       // nothing of the last student's writing stays on this device.
       if (state !== S) {

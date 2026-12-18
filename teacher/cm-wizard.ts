@@ -411,16 +411,16 @@ export const CmWizard = (function () {
      name left as the one the courses give follows the courses. */
   function _cwReadDetails() {
     var nameEl = document.getElementById('cm-new-name');
-    if (!nameEl || typeof (nameEl as any).value !== 'string') return;
-    var typed = (nameEl as any).value;
+    if (!nameEl || typeof (nameEl as HTMLInputElement).value !== 'string') return;
+    var typed = (nameEl as HTMLInputElement).value;
     state.cwStep2Name = typed === _cwDefaultName() ? null : typed;
     if (document.getElementById('cm-new-block')) state.cwStep2Block = readBlockPicker('cm-new-block');
     var span = document.querySelector('#cm-cg-span .cm-seg-btn.active');
-    if (span && (span as any).dataset) state.cwStep2Span = (span as any).dataset.val || 'full';
+    if (span && (span as HTMLElement).dataset) state.cwStep2Span = (span as HTMLElement).dataset.val || 'full';
     var grade = document.getElementById('cm-new-grade');
-    if (grade) state.cwStep2Grade = (grade as any).value || '';
+    if (grade) state.cwStep2Grade = (grade as HTMLInputElement).value || '';
     var decay = document.getElementById('cm-cg-decay-slider');
-    if (decay) state.cwStep2Decay = (decay as any).value || '65';
+    if (decay) state.cwStep2Decay = (decay as HTMLInputElement).value || '65';
   }
 
   function renderCwDetails() {
@@ -669,13 +669,13 @@ export const CmWizard = (function () {
     var list = document.querySelector('.cw-course-list');
     if (!list) return;
     list.querySelectorAll('[data-find]').forEach(function (row) {
-      (row as any).hidden = !!q && (row as any).dataset.find.indexOf(q) < 0;
+      (row as HTMLElement).hidden = !!q && (row as HTMLElement).dataset.find!.indexOf(q) < 0;
     });
     list.querySelectorAll('.cw-course-group').forEach(function (g) {
-      (g as any).hidden = !g.querySelector('[data-find]:not([hidden])');
+      (g as HTMLElement).hidden = !g.querySelector('[data-find]:not([hidden])');
     });
     list.querySelectorAll('.cw-course-sep').forEach(function (s) {
-      (s as any).hidden = !!q;
+      (s as HTMLElement).hidden = !!q;
     });
     var none = document.getElementById('cw-find-none');
     if (none) none.hidden = !q || !!list.querySelector('[data-find]:not([hidden])');
@@ -774,7 +774,7 @@ export const CmWizard = (function () {
   // Create Class is on once the class has a name and its terms have no problem.
   function cwSyncCreate() {
     var next = document.querySelector('[data-action="cwFinishCreate"]');
-    if (next) (next as any).disabled = !cwGetPreName().trim() || !!CmTermsStart.error();
+    if (next) (next as HTMLButtonElement).disabled = !cwGetPreName().trim() || !!CmTermsStart.error();
   }
 
   // This Class Runs: Your Class and Reporting Terms follow it.
@@ -821,9 +821,9 @@ export const CmWizard = (function () {
         var el = document.getElementById('cm-new-name');
         if (el) {
           el.style.border = '2px solid var(--score-1)';
-          (el as any).placeholder = 'Class name is required';
+          (el as HTMLInputElement).placeholder = 'Class name is required';
           el.oninput = function () {
-            (this as any).style.border = '';
+            (this as HTMLElement).style.border = '';
           };
           el.focus();
         }
@@ -833,7 +833,7 @@ export const CmWizard = (function () {
 
     var finishBtn = document.querySelector('[data-action="cwFinishCreate"]');
     if (finishBtn) {
-      (finishBtn as any).disabled = true;
+      (finishBtn as HTMLButtonElement).disabled = true;
       finishBtn.textContent = 'Creating…';
     }
 

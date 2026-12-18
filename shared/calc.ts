@@ -122,7 +122,7 @@ export function withReturnedOnly(fn: () => any) {
   return result;
 }
 
-export var _scaleOverride: { cid: string; scale: any } | null = null; // a draft scale for one class, while withGradingScale (teacher/calc-scale.js) runs
+export var _scaleOverride: { cid: string; scale: CalcScale } | null = null; // a draft scale for one class, while withGradingScale (teacher/calc-scale.js) runs
 export function _scaleOf(cid: string) {
   return _scaleOverride && _scaleOverride.cid === cid ? _scaleOverride.scale : getGradingScale(cid);
 }
@@ -290,7 +290,7 @@ export function setActiveTerm(cid: string, ordinal: number | string | null | und
     return null;
   }
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
-  var term = terms.find(function (t: CalcEntry) {
+  var term = terms.find(function (t: ReportTerm) {
     return Number(t.ordinal) === Number(ordinal);
   });
   if (!term) {
@@ -752,7 +752,7 @@ export function _overallStandsAlone(entries: CalcEntry[] | null | undefined, ass
 }
 
 export function _holdsPoints(e: CalcEntry) {
-  return e.score != null && e.score !== '';
+  return e.score != null && (e.score as number | '' | null) !== '';
 }
 
 /* The one entry that holds a points or Complete/Incomplete piece's score.
@@ -816,7 +816,7 @@ export function pointsOwnTotal(cid: string, sid: string, assessment: CalcAssessm
 
 // An entry's own total, when it is a number above 0; null otherwise.
 export function _ownOutOf(entry: CalcEntry | null | undefined) {
-  var n = entry && entry.outOf != null && entry.outOf !== '' ? Number(entry.outOf) : NaN;
+  var n = entry && entry.outOf != null && (entry.outOf as number | string | null) !== '' ? Number(entry.outOf) : NaN;
   return isFinite(n) && n > 0 ? n : null;
 }
 
@@ -859,7 +859,8 @@ export function pointsToProf(
 
 /* A quiz's sums, on paper, and a question's points as a number. */
 export const _quizSum = (l: any[], f: (x: any) => number) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
-export const _quizWorth = (q: any) => (quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0);
+export const _quizWorth = (q: CalcQuizQuestion) =>
+  quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0;
 
 /* Text Assessed by Level (slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md). Each rule Colin reviews is one
    name here, so it changes in one place:
@@ -881,7 +882,7 @@ export const QUIZ_LEVEL_RULES = Object.freeze({
   offered: { scoring: ['competencies'], notIn: ['letter'] },
 });
 /** A Text question assessed by level: four descriptors (body.levels, 2026120506).*/
-export function quizByLevel(q: any) {
+export function quizByLevel(q: CalcQuizQuestion) {
   return !!q && q.kind === 'text' && !!q.body && Array.isArray(q.body.levels) && q.body.levels.length === 4;
 }
 /** Whether By Level is offered: the piece's scoring ('competencies', 'points', ...) and the class's grading style
@@ -898,9 +899,9 @@ export function quizLevelAverage(levels: number[]) {
 }
 /** A level-assessed answer's mark: its level once the teacher gave one (result level, earned 0), waiting until then,
    and a blank one as the blank rule says. @param a the answer, or none */
-export function _quizMarkLevel(a: any) {
+export function _quizMarkLevel(a: CalcQuizAnswer | null | undefined) {
   const blank = _quizBlank(a);
-  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a.given_level) || null;
+  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a!.given_level) || null;
   if (lv && lv >= 1 && lv <= 4) return { earned: 0, result: 'level', level: lv };
   return { earned: 0, result: blank ? 'wrong' : 'waiting' };
 }
@@ -909,7 +910,7 @@ export function _quizMarkLevel(a: any) {
    while any of its questions waits. Sets c.state, c.level, c.levels (each given level) and c.fromPoints (whether the
    points questions are a piece), which quizCompetencyEvidence reads.
   @param mine its points questions */
-export function _quizCompetencyByLevel(c: any, mine: any[], lv: any[], s: any, scale: any) {
+export function _quizCompetencyByLevel(c: CalcQuizCompetency, mine: any[], lv: any[], s: any, scale: CalcScale) {
   const counted = s.counted;
   const marks = counted ? mine.concat(lv).map(q => counted.questions[q.id]) : [];
   c.questions = mine.length + lv.length;
@@ -928,7 +929,7 @@ export function _quizCompetencyByLevel(c: any, mine: any[], lv: any[], s: any, s
    they are a piece, and each level given (T8). A competency with no level-assessed question is its points alone, as
    before; one whose only evidence is levels has no points. @param c one of quizSuggestions' competencies
   */
-export function quizCompetencyEvidence(c: any): {
+export function quizCompetencyEvidence(c: CalcQuizCompetency): {
   points: { earned: number; possible: number } | null;
   levels: number[];
 } {
@@ -951,7 +952,7 @@ export function quizGivenPoints(n: number, worth: string | undefined) {
 
 /** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces (each run one space,
    the ends trimmed by quizAnswerText) and accents ignored when they say so.*/
-export function quizSpelled(s: string, rules: any) {
+export function quizSpelled(s: string, rules: CalcQuizRules) {
   let x = String(s).normalize('NFC');
   if (rules.ignore_spaces) x = quizAnswerText(x.replace(/\s+/g, ' '));
   if (rules.ignore_caps) x = x.toLowerCase();
@@ -963,7 +964,11 @@ export function quizSpelled(s: string, rules: any) {
    key's Spelling reads them, out of how many it has, and the ids of those it does. An answer the teacher counted as
    right (the key's accepted answers, each a whole answer) fills every blank when each blank reads as that one's, an
    empty blank as empty.*/
-export function quizBlanksRight(q: any, ans: any, k: any): { right: number; of: number; ids: string[] } {
+export function quizBlanksRight(
+  q: CalcQuizQuestion,
+  ans: any,
+  k: CalcQuizKey,
+): { right: number; of: number; ids: string[] } {
   const parts = ((q.body && q.body.parts) || []) as any[];
   const ids = parts.filter(p => p && p.id).map(p => String(p.id));
   const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
@@ -978,7 +983,11 @@ export function quizBlanksRight(q: any, ans: any, k: any): { right: number; of: 
 /** Matching (2026120506): of its items, how many the answer matches as the key does, out of how many it has, and their
    ids. An Extra Match is never an item's, so it is never right. An answer the teacher counted as right (one of the
    key's accepted answers) matches every item when it is that answer exactly.*/
-export function quizMatchRight(q: any, ans: any, k: any): { right: number; of: number; ids: string[] } {
+export function quizMatchRight(
+  q: CalcQuizQuestion,
+  ans: any,
+  k: CalcQuizKey,
+): { right: number; of: number; ids: string[] } {
   const ids = ((q.body && q.body.items) || []).map((x: any) => String(x.id)) as string[];
   const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
   const same = (x: any, id: string) => !!said[id] && said[id] === (x || {})[id];
@@ -992,7 +1001,11 @@ export function quizMatchRight(q: any, ans: any, k: any): { right: number; of: n
    Only the right order has them all. An answer the teacher counted as right (one of the key's accepted answers) has
    them all when it is that order exactly. With the ids of the items whose right neighbour follows them.
   */
-export function quizOrderRight(q: any, ans: string[], k: any): { right: number; of: number; ids: string[] } {
+export function quizOrderRight(
+  q: CalcQuizQuestion,
+  ans: string[],
+  k: CalcQuizKey,
+): { right: number; of: number; ids: string[] } {
   const key = (Array.isArray(k.answer) ? k.answer.map(String) : []) as string[];
   const said = (Array.isArray(ans) ? ans : []) as unknown[];
   const firsts = key.slice(0, -1);
@@ -1008,13 +1021,13 @@ export function quizOrderRight(q: any, ans: string[], k: any): { right: number; 
    Required, a right number must be typed with the key's unit (capitals, spaces and a closing full stop ignored); one
    with no unit or another unit is Wrong or waits To Assess, as Missing Unit says. Without it the unit is not marked.
    An answer that is not a number the question takes is wrong.*/
-export function quizNumberResult(q: any, ans: any, k: any) {
+export function quizNumberResult(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
   const read = (x: any) =>
     typeof x === 'number' ? (isFinite(x) ? { value: x, unit: '' } : null) : quizNumberRead(x, q.body);
   const said = read(ans);
   const rules = k.rules || {};
-  const unit = rules.unit_required === true && !!q.body.unit;
-  const sameUnit = (u: string) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
+  const unit = rules.unit_required === true && !!q.body!.unit;
+  const sameUnit = (u: string | undefined) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
   const near = (want: number, within: number) => !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
   const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((x: any) => {
     const w = read(x);
@@ -1022,14 +1035,14 @@ export function quizNumberResult(q: any, ans: any, k: any) {
   });
   if (counted) return 'right';
   if (typeof k.answer !== 'number' || !near(k.answer, Number(k.tolerance) || 0)) return 'wrong';
-  return sameUnit(q.body.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
+  return sameUnit(q.body!.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
 }
 
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
   */
-export function _quizRightAnswer(q: any, ans: any, k: any) {
+export function _quizRightAnswer(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
   const sorted = (x: any) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
   const same = (want: any, within: number) => {
     if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
@@ -1060,7 +1073,12 @@ export function _quizRightAnswer(q: any, ans: any, k: any) {
    With a Unit is marked by quizNumberResult, and one To Assess is given points by hand as a Short Answer is. Points
    never go above what the question is worth now.
   @param a the answer, or none @param v the teacher's review of it, or none*/
-export function _quizMarkAnswer(q: any, a: any, v: any, k: any) {
+export function _quizMarkAnswer(
+  q: CalcQuizQuestion,
+  a: CalcQuizAnswer | null | undefined,
+  v: CalcQuizReview | null | undefined,
+  k: CalcQuizKey,
+) {
   const worth = _quizWorth(q);
   const r = (earned: number, result: string) => ({ earned, result });
   const given = (p: number) => {
@@ -1071,10 +1089,10 @@ export function _quizMarkAnswer(q: any, a: any, v: any, k: any) {
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
   // Text Assessed by Level: its level, never points; no points override applies to it.
   if (quizByLevel(q)) return _quizMarkLevel(a);
-  if (why === 'changed' && v.points != null) return given(v.points);
+  if (why === 'changed' && v!.points != null) return given(v!.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
   if (['text', 'short', 'number'].indexOf(q.kind) >= 0 && a && a.given_points != null) return given(a.given_points);
-  if (why === 'answer' && v.points != null) return given(v.points);
+  if (why === 'answer' && v!.points != null) return given(v!.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
   const withUnit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
@@ -1093,7 +1111,8 @@ export function _quizMarkAnswer(q: any, a: any, v: any, k: any) {
  * Test an Answer: right, waiting or wrong, as a Short Answer's key marks it.
  **/
 export function quizShortResult(key: any, a: string) {
-  return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
+  return _quizMarkAnswer({ kind: 'short', points: 1 } as CalcQuizQuestion, { answer: a } as CalcQuizAnswer, null, key)
+    .result;
 }
 
 /* Corrections' Points Back (quiz.corrections, 2026120802): what share of the points a Not Right answer missed a right
@@ -1110,7 +1129,15 @@ export const QUIZ_POINTS_BACK = { none: 0, half: 0.5, all: 1 } as Record<string,
    what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null when no
    fix applies.
   @param a the answer*/
-export function _quizFixed(q: any, mark: any, fix: any, a: any, v: any, k: any, back: any) {
+export function _quizFixed(
+  q: CalcQuizQuestion,
+  mark: CalcQuizMark,
+  fix: CalcQuizFix | null | undefined,
+  a: CalcQuizAnswer | null | undefined,
+  v: CalcQuizReview | null | undefined,
+  k: CalcQuizKey,
+  back: any,
+) {
   const share = QUIZ_POINTS_BACK[back];
   const why = v ? v.reason : null;
   const worth = _quizWorth(q);
@@ -1124,7 +1151,7 @@ export function _quizFixed(q: any, mark: any, fix: any, a: any, v: any, k: any, 
 }
 
 /** An answer left blank: none, or nothing in it once trimmed by quizAnswerText.*/
-export function _quizBlank(a: any) {
+export function _quizBlank(a: CalcQuizAnswer | null | undefined) {
   const x = a ? a.answer : null;
   return x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length);
 }
@@ -1133,14 +1160,21 @@ export function _quizBlank(a: any) {
    every question that does not count for this student. Complete/Incomplete marks no answer, so none waits. With
    Corrections on (back), a fix the student sent moves its answer's mark (_quizFixed), and `fixed` says how each went.
   @param [levels] whether a level-assessed answer waits (not on Points scoring) */
-export function _quizMarkTry(qs: any[], key: any, t: any, complete: boolean, back: any, levels: boolean) {
+export function _quizMarkTry(
+  qs: any[],
+  key: string,
+  t: CalcQuizTry,
+  complete: boolean,
+  back: string | null | undefined,
+  levels: boolean,
+) {
   const by = {} as Record<string, any>;
   const said = {} as Record<string, any>;
   const got = {} as Record<string, any>;
   const fixes = {} as Record<string, any>;
   const fixed = {} as Record<string, string>;
-  (t.answers || []).forEach((a: any) => (by[a.question_id] = a));
-  (t.reviews || []).forEach((v: any) => (said[v.question_id] = v));
+  (t.answers || []).forEach((a: CalcQuizAnswer) => (by[a.question_id] = a));
+  (t.reviews || []).forEach((v: CalcQuizReview) => (said[v.question_id] = v));
   (t.fixes || []).forEach((f: any) => (fixes[f.question_id] = f));
   qs.forEach(q => {
     const k = (key && key[q.id]) || q.key || {};
@@ -1161,7 +1195,7 @@ export function _quizMarkTry(qs: any[], key: any, t: any, complete: boolean, bac
   } as any;
   m.earned = _quizSum(live, q => got[q.id].earned);
   // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
-  const waits = (q: any) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
+  const waits = (q: CalcQuizQuestion) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
   m.waiting = complete ? 0 : live.filter(waits).length;
   m.blank = live.filter(q => _quizBlank(by[q.id])).length;
   return m;
@@ -1171,9 +1205,15 @@ export function _quizMarkTry(qs: any[], key: any, t: any, complete: boolean, bac
    questions (decision 4); a 0-point question carries no evidence and counts toward none. Points and Complete/
    Incomplete: every competency reads the total's level. s is { counted, held, last, state, total, complete }.
    */
-export function _quizCompetencies(qs: any[], set: any, s: any, scale: any) {
+export function _quizCompetencies(
+  qs: CalcQuizQuestion[],
+  set: CalcQuizSettings,
+  s: any,
+  scale: CalcScale,
+): CalcQuizCompetency[] {
   const counted = s.counted;
-  const counts = (q: any) => (counted ? counted.questions[q.id].result !== 'out' : q.for_everyone !== 'dropped');
+  const counts = (q: CalcQuizQuestion) =>
+    counted ? counted.questions[q.id].result !== 'out' : q.for_everyone !== 'dropped';
   return (set.tagIds || []).map((tagId: string) => {
     const mine = qs.filter(q => q.tag_id === tagId && _quizWorth(q) > 0 && counts(q));
     const earned = counted ? _quizSum(mine, q => counted.questions[q.id].earned) : 0;
@@ -1565,7 +1605,11 @@ export function getAssessmentOverallScore(cid: string, studentId: string, assess
     })
     .map(function (entry: CalcEntry) {
       // A proficiency level counts with its + or − (3+ = 3.33).
-      var raw = isPointsScored(assessment) ? entry.score : entry.score > 0 ? scoreModValue(entry) : entry.score;
+      var raw = isPointsScored(assessment)
+        ? entry.score
+        : (entry.score as number) > 0
+          ? scoreModValue(entry)
+          : entry.score;
       return _normalizeAssessmentEntryValue(cid, assessment, raw, points ? _ownOutOf(entry) : null);
     })
     .filter(function (value: number | null) {
@@ -1767,7 +1811,7 @@ export var COLUMN_STATUS_RULES: Record<string, Record<string, string>> = {
    the mean of their scores on them). `col.measure: 'level'` reads points
    work as a proficiency, as the printed sheet can. Returns { value } (a
    level), or { earned, possible } for points work read as points. */
-export function columnCountedValue(cid: string, sid: string, col: CalcEntry) {
+export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
   var a = col.assessment;
   if (!a || isDibelsScored(a)) return null;
   var status = _scoreRead.status(cid, sid, a.id);
@@ -1816,7 +1860,7 @@ export function columnCountedValue(cid: string, sid: string, col: CalcEntry) {
    piece's total is not the class's % (classColumnAverageText then gives the
    pooled %); everything else
    returns { avg (a level), count }. Null when nobody counts. */
-export function classColumnAverage(cid: string, students: CalcStudent[], col: CalcEntry) {
+export function classColumnAverage(cid: string, students: CalcStudent[], col: CalcColumn) {
   var asPoints = col.assessment && isPointsScored(col.assessment) && col.measure !== 'level';
   var total = 0;
   var possible = 0;
@@ -1923,7 +1967,7 @@ export function assessmentCourseWorth(cid: string, assessment: CalcAssessmentDra
   var category: { id: string; name?: string; weight?: number } | null = null;
   if (categories.length) {
     category =
-      categories.find(function (c: CalcEntry) {
+      categories.find(function (c: FvCategory) {
         return c.id === categoryId;
       }) || null;
     if (!category) return { kind: 'uncategorized' };
@@ -2018,7 +2062,7 @@ export function formatShare(share: number, approx: boolean) {
 
 // A category's Calculation (shared/data.js categoryCalcMode); points when
 // the data layer isn't loaded.
-export function _categoryMode(category: CalcEntry) {
+export function _categoryMode(category: FvCategory) {
   return typeof categoryCalcMode === 'function' ? categoryCalcMode(category) : 'points';
 }
 
@@ -2271,7 +2315,7 @@ export function categoryCourseShares(cid: string, studentId: string) {
   var assessments = _scopedAssessments(cid);
   var rows: any[] = [];
   var weightSum = 0;
-  (getCategories(cid) || []).forEach(function (category: CalcEntry) {
+  (getCategories(cid) || []).forEach(function (category: FvCategory) {
     var pct = getAssessmentGroupPercentage(
       cid,
       studentId,
@@ -2450,7 +2494,7 @@ export function getCourseLetterData(cid: string, studentId: string): any {
     var weightTotal = 0;
     var pctSum = 0;
     var pctWeight = 0;
-    categories.forEach(function (category: CalcEntry) {
+    categories.forEach(function (category: FvCategory) {
       var weight = Number(category.weight || 0);
       var avg = getCategoryAverage(cid, studentId, category.id);
       if (avg != null) {
@@ -2539,7 +2583,7 @@ export function _calcGroup(
     case 'mode': {
       // Counted by whole level, so a 3+ and a 3 are both a 3. The result is
       // the most recent score at the most common level, keeping its + or −.
-      const levelOf = (s: CalcEntry) => (s.level != null ? Number(s.level) : Math.round(s.score));
+      const levelOf = (s: CalcEntry) => (s.level != null ? Number(s.level) : Math.round(s.score as number));
       const freq: Record<string, any> = {};
       valid.forEach(s => {
         const w = (assessmentWeights && assessmentWeights[s.assessmentId]) || 1;
@@ -2582,7 +2626,7 @@ export function getRecentScoreLimit(cid: string) {
 export function _lastScoredEntries(scores: CalcEntry[], n: number) {
   var valid = scores
     .filter(function (s) {
-      return s.score > 0;
+      return (s.score as number) > 0;
     })
     .sort(function (a, b) {
       return (a.date || '').localeCompare(b.date || '');
@@ -2659,7 +2703,7 @@ export function _rubricWholeIndex(cid: string) {
   var index: Record<string, any> = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
   rubrics.forEach(function (rubric: CalcRubric) {
-    if (rubric && rubric.id && (rubric.tagIds || []).length) index[rubric.id] = rubric.tagIds.slice();
+    if (rubric && rubric.id && (rubric.tagIds || []).length) index[rubric.id] = (rubric.tagIds as string[]).slice();
   });
   _criterionIndexCache[key] = index;
   return index;
@@ -2968,7 +3012,7 @@ export function getCountedTagScores(cid: string, studentId: string, tagId: strin
   var hit = _countedScoresCache[cacheKey];
   if (hit && hit.scores === scores && hit.categories === categories) return hit.counted;
   var byId: Record<string, any> = {};
-  categories.forEach(function (c: CalcEntry) {
+  categories.forEach(function (c: FvCategory) {
     if (c && !Object.prototype.hasOwnProperty.call(byId, c.id)) byId[c.id] = c;
   });
   var assessMap = _getAssessMap(cid);
@@ -3072,9 +3116,7 @@ export function sectionOverrideInView(cid: string, studentId: string, sectionId:
 export function getSectionProficiencyRaw(cid: string, studentId: string, sectionId: string): number {
   const section = _getSectionById(cid, sectionId);
   if (!section) return 0;
-  const profs = section.tags
-    .map((t: CalcEntry) => getTagProficiency(cid, studentId, t.id))
-    .filter((p: number) => p > 0);
+  const profs = section.tags.map((t: FvTag) => getTagProficiency(cid, studentId, t.id)).filter((p: number) => p > 0);
   if (profs.length === 0) return 0;
   return profs.reduce((a: number, b: number) => a + b, 0) / profs.length;
 }
@@ -3138,7 +3180,7 @@ export function setSectionOverride(
  */
 export function getGroupProficiency(cid: string, studentId: string, groupId: string): number {
   const grouped = getGroupedSections(cid);
-  const gi = grouped.groups.find((g: CalcSection) => g.group.id === groupId);
+  const gi = grouped.groups.find((g: CalcGroupedRow) => g.group.id === groupId);
   if (!gi || gi.sections.length === 0) return 0;
   const profs = gi.sections
     .map((s: CalcSection) => getSectionProficiency(cid, studentId, s.id))
@@ -3170,19 +3212,19 @@ export function getFoldersCountAsOne(cid: string) {
 /* Whether a folder is averaged first in the overall: the class counts
    folders as one and the folder's own "Counts as One"
    (competency_group.counts_as_one) is on. Both default on. */
-export function folderCountsAsOne(cid: string, groupOrId: CalcSection | string) {
+export function folderCountsAsOne(cid: string, groupOrId: FvCompetencyGroup | string) {
   if (!getFoldersCountAsOne(cid)) return false;
   var group = groupOrId;
   if (typeof groupOrId === 'string') {
     group = (typeof getCompetencyGroupById === 'function' && getCompetencyGroupById(cid, groupOrId)) || null;
   }
-  return !group || (group as CalcSection).countsAsOne !== false;
+  return !group || (group as FvCompetencyGroup).countsAsOne !== false;
 }
 
 /* The note a teacher view shows beside a folder's average when that
    folder isn't counted as one, so its average isn't read as part of the
    overall. Empty when it is. */
-export function folderAverageNote(cid: string, groupOrId: CalcSection | string) {
+export function folderAverageNote(cid: string, groupOrId: FvCompetencyGroup | string) {
   return folderCountsAsOne(cid, groupOrId) ? '' : 'Each competency counts on its own.';
 }
 
@@ -3227,15 +3269,15 @@ export function rollUpSectionLevels(cid: string, levelOf: (sec: CalcSection) => 
   var grouped = getGroupedSections(cid);
   // The roll-up of the competencies `keep` lets through.
   var rollUp = function (keep: (sec: CalcSection) => boolean) {
-    var groups = grouped.groups.map(function (gi: CalcSection) {
+    var groups = grouped.groups.map(function (gi: CalcGroupedRow) {
       return { group: gi.group, sections: gi.sections.filter(keep) };
     });
-    var hasGroups = groups.some(function (g: CalcSection) {
+    var hasGroups = groups.some(function (g: CalcGroupedRow) {
       return g.sections.length > 0;
     });
     if (!hasGroups || !getFoldersCountAsOne(cid)) return mean(getSections(cid).filter(keep).map(levelOf));
     var values: number[] = [];
-    groups.forEach(function (gi: CalcSection) {
+    groups.forEach(function (gi: CalcGroupedRow) {
       if (!gi.sections.length) return;
       if (folderCountsAsOne(cid, gi.group)) values.push(mean(gi.sections.map(levelOf)));
       else
@@ -3286,7 +3328,7 @@ export function getSectionTrend(cid: string, studentId: string, sectionId: strin
   if (!section) return 'flat';
   // Compare the two most recent scored evidence entries for the section.
   const allScores: Score[] = [];
-  section.tags.forEach((tag: CalcEntry) => {
+  section.tags.forEach((tag: FvTag) => {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(s => allScores.push(s));
@@ -3335,7 +3377,7 @@ export function sectionCountedEvidence(cid: string, studentId: string, sectionId
   var section = _getSectionById(cid, sectionId);
   if (!section) return [];
   var out: Score[] = [];
-  section.tags.forEach(function (tag: CalcEntry) {
+  section.tags.forEach(function (tag: FvTag) {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(function (s) {
@@ -3367,7 +3409,7 @@ export function getSectionEvidenceCount(cid: string, studentId: string, sectionI
   const section = _getSectionById(cid, sectionId);
   if (!section) return 0;
   let count = 0;
-  section.tags.forEach((tag: CalcEntry) => {
+  section.tags.forEach((tag: FvTag) => {
     count += getTagScores(cid, studentId, tag.id).filter(_isScoredEvidence).length;
   });
   return count;
@@ -3385,7 +3427,7 @@ export function getFocusAreas(
   maxItems: number,
 ): Array<{ tag: object; prof: number; section: object }> {
   const tags = getAllTags(cid);
-  const scored = tags.map((t: CalcEntry) => ({
+  const scored = tags.map((t: FvTag) => ({
     tag: t,
     prof: getTagProficiency(cid, studentId, t.id),
     section: getSectionForTag(cid, t.id),
@@ -3407,7 +3449,7 @@ export function getFocusAreas(
 export function getCompletionPct(cid: string, studentId: string): number {
   const tags = getAllTags(cid);
   if (tags.length === 0) return 0;
-  const covered = tags.filter((t: CalcEntry) => {
+  const covered = tags.filter((t: FvTag) => {
     const scores = getTagScores(cid, studentId, t.id);
     return scores.some(_isScoredEvidence);
   }).length;
@@ -3481,7 +3523,7 @@ export function getSectionGrowthData(
 
   // Collect all scored evidence across all tags in this section.
   const allScores: any[] = [];
-  section.tags.forEach((tag: CalcEntry) => {
+  section.tags.forEach((tag: FvTag) => {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(s => allScores.push({ ...s, _tagId: tag.id }));
@@ -3508,7 +3550,7 @@ export function getSectionGrowthData(
   // (getTagScores), and this sort keeps it.
   allScores.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const runningByTag = new Map<string, Score[]>(
-    section.tags.map((t: CalcEntry) => [t.id, [] as Score[]] as [string, Score[]]),
+    section.tags.map((t: FvTag) => [t.id, [] as Score[]] as [string, Score[]]),
   );
   let ri = 0;
 
@@ -3522,7 +3564,7 @@ export function getSectionGrowthData(
     }
     // Calc each tag's proficiency from its accumulated scores
     const tagProfs: number[] = [];
-    section.tags.forEach((tag: CalcEntry) => {
+    section.tags.forEach((tag: FvTag) => {
       const tagScores = runningByTag.get(tag.id);
       if (tagScores && tagScores.length > 0) {
         tagProfs.push(calcProficiency(tagScores, method, dw, opts));
@@ -3902,7 +3944,7 @@ export var REPORTING_BASIS_NOTE = {
 };
 
 /* The report's id for a term ('term-2'), from an id or an ordinal. */
-export function _reportTermId(term: CalcEntry | string | null | undefined) {
+export function _reportTermId(term: ReportTerm | string | null | undefined) {
   if (term == null || term === '') return null;
   var m = String(term).match(/(\d+)$/);
   return m ? 'term-' + Number(m[1]) : null;
@@ -4063,7 +4105,7 @@ export function _classGradeMeans(cid: string, studentIds: string[]) {
 }
 
 /* "Report 2": a reporting term by the number the Reports page gives it. */
-export function reportName(term: CalcEntry | null | undefined) {
+export function reportName(term: ReportTerm | null | undefined) {
   return term ? 'Report ' + Number(term.ordinal) : '';
 }
 
@@ -4302,7 +4344,7 @@ export function competencyMonthlyAverages(cid: string, studentIds: string[], whi
   var thisMonth = today.slice(0, 7);
   var sections = [];
   if (which && which.groupId) {
-    var gi = getGroupedSections(cid).groups.find(function (g: CalcSection) {
+    var gi = getGroupedSections(cid).groups.find(function (g: CalcGroupedRow) {
       return g.group.id === which.groupId;
     });
     sections = gi ? gi.sections : [];
@@ -4312,7 +4354,7 @@ export function competencyMonthlyAverages(cid: string, studentIds: string[], whi
   }
   var tagIds: any[] = [];
   sections.forEach(function (s: CalcSection) {
-    (s.tags || []).forEach(function (t: CalcEntry) {
+    (s.tags || []).forEach(function (t: FvTag) {
       if (tagIds.indexOf(t.id) < 0) tagIds.push(t.id);
     });
   });
@@ -4375,7 +4417,7 @@ export function levelMoveText(cid: string, first: any, last: any) {
 /* A classColumnAverage result as the class reads it: a level through
    formatLevel, points work as "7.4/10 \u00B7 74%", Complete/Incomplete work as
    its %. "\u2014" when nobody counts. */
-export function classColumnAverageText(cid: string, assessment: CalcAssessment, res: CalcEntry) {
+export function classColumnAverageText(cid: string, assessment: CalcAssessment, res: CalcColumnAverage) {
   if (!res) return '\u2014';
   if (res.pct != null) {
     if (isCompletionScored(assessment) || res.mixed) return _wholePercent(res.pct) + '%';
@@ -4577,7 +4619,7 @@ export function previewCompetencyRemoval(cid: string, sectionIds: string[]) {
    example. `change` is { on } for the class, or { groupId, on } for one
    folder's Counts as One. Runs the class's own math with the change and
    puts the saved value back. */
-export function previewFolderCountChange(cid: string, change: CalcEntry) {
+export function previewFolderCountChange(cid: string, change: CalcFolderChange) {
   change = change || {};
   var cc = getCourseConfig(cid);
   var group = change.groupId ? getCompetencyGroupById(cid, change.groupId) : null;
@@ -4691,7 +4733,7 @@ export function medianOf(list: number[]) {
    median, lowest and highest. A level column gives { value } per student (a
    level, 0 for a Letter class's Missing); points work read as points gives
    { value: earned, possible, pct }. Null when nobody counts. */
-export function classColumnSpread(cid: string, students: CalcStudent[], col: CalcEntry) {
+export function classColumnSpread(cid: string, students: CalcStudent[], col: CalcColumn) {
   const pctOf = (v: any) => v.pct;
   var a = col && col.assessment;
   if (!a) return null;
@@ -4739,7 +4781,7 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
 
 // A counted value's band, 1–4: a level rounded, or points through the
 // class's Points to Proficiency table. A Letter class's Missing (0) is 1.
-export function _spreadBand(cid: string, v: CalcEntry, asPoints: boolean) {
+export function _spreadBand(cid: string, v: CalcCounted, asPoints: boolean) {
   var level = asPoints ? pointsToProf(v.value, v.possible, _scaleOf(cid)) : roundLevel(v.value);
   return Math.max(1, Math.min(4, level || 1));
 }
@@ -4747,7 +4789,7 @@ export function _spreadBand(cid: string, v: CalcEntry, asPoints: boolean) {
 /* How many counted students sit at each level on one column, from the
    rounded level of what they count for (classColumnSpread). { counts: {1..4},
    ids: {1..4: [sid]}, scored }. */
-export function classColumnLevelCounts(cid: string, students: CalcStudent[], col: CalcEntry) {
+export function classColumnLevelCounts(cid: string, students: CalcStudent[], col: CalcColumn) {
   var counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
   var ids: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [] };
   var spread = classColumnSpread(cid, students, col);
@@ -4970,7 +5012,7 @@ export function pointsBands(cid: string, students: CalcStudent[], assessment: Ca
     bands[at].byLevel[_spreadBand(cid, v, true)].push(v.sid);
   });
   var starts: Record<string, number> = {};
-  ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (b: CalcEntry) {
+  ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (b: CalcBoundary) {
     var p = Math.ceil((Number(b.min) / 100) * max - 1e-9);
     if (starts[b.proficiency] == null || p < starts[b.proficiency]) starts[b.proficiency] = p;
   });
@@ -5096,7 +5138,7 @@ export function assessmentCourseShare(cid: string, assessment: CalcAssessment) {
   var catOf = function (x: CalcAssessment) {
     return x.categoryId || x.category_id || null;
   };
-  var categories = (getCategories(cid) || []).filter(function (c: CalcEntry) {
+  var categories = (getCategories(cid) || []).filter(function (c: FvCategory) {
     return (
       Number(c.weight || 0) > 0 &&
       counted.some(function (x: CalcAssessment) {
@@ -5121,7 +5163,7 @@ export function assessmentCourseShare(cid: string, assessment: CalcAssessment) {
   if (categories.length) {
     var weightSum = 0;
     var mine = 0;
-    categories.forEach(function (c: CalcEntry) {
+    categories.forEach(function (c: FvCategory) {
       weightSum += Number(c.weight || 0);
       if (c.id === cat) mine = Number(c.weight || 0);
     });
@@ -5174,7 +5216,7 @@ export function classSpreadFigureText(
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
    Letter class, "1.0–4.0" in a Proficiency or Both class, "18–50/50" for
    points. */
-export function classSpreadRangeText(cid: string, assessment: CalcAssessment, spread: CalcEntry) {
+export function classSpreadRangeText(cid: string, assessment: CalcAssessment, spread: CalcSpread) {
   if (!spread) return '—';
   if (spread.points && spread.mixed) return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
   if (spread.points)

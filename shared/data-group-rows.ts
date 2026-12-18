@@ -30,7 +30,7 @@ export function _groupRowList(v: unknown): string[] {
 }
 export function _groupRowApartOf(
   a: FvAssessment | B20CollabSource | import('../types/strict/L2-19').CollabKeys | null | undefined,
-): Record<string, unknown> {
+): Record<string, string[]> {
   return a && a.apart && typeof a.apart === 'object' && !Array.isArray(a.apart) ? a.apart : {};
 }
 
@@ -257,7 +257,7 @@ export function _ownGroupRowsHeld(cid: string, aid: string, sid: string) {
 }
 
 /* An entry with no level, under `tid`, for member `m`: it carries `fields` (a line of their own, a comment). */
-export function _groupBareEntry(cid: string, a: FvAssessment, m: string, tid: string, fields: FvScoreEntry) {
+export function _groupBareEntry(cid: string, a: FvAssessment, m: string, tid: string, fields: Partial<FvScoreEntry>) {
   var entry = Object.assign(
     {
       id: m + ':' + a.id + ':' + tid,
@@ -438,7 +438,7 @@ export function _groupAsideEntries(
   var noted = mine.find(function (e) {
     return !!e.note;
   });
-  if (noted && !entries.some((e: any) => !!e.note)) {
+  if (noted && !entries.some((e: FvScoreEntry) => !!e.note)) {
     var bare = { assessmentId: noted.assessmentId, tagId: noted.tagId, score: 0, date: noted.date, type: noted.type };
     entries.push(Object.assign(bare, { note: noted.note, created: noted.created }));
   }

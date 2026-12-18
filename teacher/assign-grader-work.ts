@@ -91,7 +91,7 @@ export const AssignGraderWork = (function () {
       'reflectHtml',
       'revisionHtml',
     ].forEach(function (k) {
-      pageState._grader[k] = null;
+      (pageState._grader as Loose<GraderState>)[k] = null;
     });
     _graderReleasePage(pageState._grader);
   }
@@ -293,11 +293,11 @@ export const AssignGraderWork = (function () {
     return (
       '<div class="seg seg-sm grader-work-versions" role="group" aria-label="Version">' +
       '<button type="button" class="seg-btn"' +
-      (segAttr as any)(!first) +
+      segAttr(!first) +
       ' data-grader="work-version" data-version="new">' +
       esc('New' + (newDay ? ' · ' + newDay : '')) +
       '</button><button type="button" class="seg-btn"' +
-      (segAttr as any)(first) +
+      segAttr(first) +
       ' data-grader="work-version" data-version="first">' +
       esc('First' + (firstDay ? ' · ' + firstDay : '')) +
       '</button></div>'
@@ -676,7 +676,7 @@ export const AssignGraderWork = (function () {
     render();
     var said = '';
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got: any) {
+      .then(function (got) {
         said = got.said;
         if (said || (!got.pages.length && !got.writing)) return { result: 'refused' };
         return AddWorkFiles.hand(cid, sid, aid, got);

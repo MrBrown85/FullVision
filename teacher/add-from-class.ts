@@ -17,10 +17,25 @@
    changed: title, dates, category, module, competencies, rubric, Core
    Competencies, scoring, Factor and description, matched by name in this
    class. A Draft's copy is a Draft. Scores are never copied. */
+/** One piece of another class, as the Add From Another Class dialog lists it. */
+export interface AddFromRow {
+  id: string;
+  title: string;
+  date: string;
+  categoryId: string;
+  category: string;
+  moduleId: string;
+  module: string;
+  scoring: string;
+  isDraft: boolean;
+  state: string;
+  sameTitle: boolean;
+}
+
 export const AddFromClass = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var LAST_KEY = 'fv-add-from-';
   var SCORING = {
     rubric: 'Rubric',
@@ -45,7 +60,7 @@ export const AddFromClass = (function () {
   }
 
   /* How a piece is scored, in the List view's words. */
-  function scoringLabel(cid: string, a: any) {
+  function scoringLabel(cid: string, a: FvAssessment) {
     var kind = G.AssignList.scoringOf(cid, a);
     if (kind === 'points') return G.formatPoints(Number(a.maxPoints || a.max_points) || 100) + ' Points';
     return SCORING[kind as keyof typeof SCORING] || SCORING.competencies;
@@ -59,16 +74,16 @@ export const AddFromClass = (function () {
   function rowsFor(srcCid: string, dstCid: string) {
     var haveGroup: Record<string, boolean> = {};
     var haveTitle: Record<string, boolean> = {};
-    (G.getAssessments(dstCid) || []).forEach(function (x: any) {
+    (G.getAssessments(dstCid) || []).forEach(function (x: FvAssessment) {
       if (x.copyGroup) haveGroup[x.copyGroup] = true;
       if (_norm(x.title)) haveTitle[_norm(x.title)] = true;
     });
     var cats = _byId(G.getCategories(srcCid));
     var mods = _byId(G.getModules(srcCid));
     return (G.getAssessments(srcCid) || [])
-      .map(function (a: any) {
-        var cat = cats[a.categoryId || a.category_id];
-        var mod = mods[a.moduleId];
+      .map(function (a: FvAssessment) {
+        var cat = cats[(a.categoryId || a.category_id)!];
+        var mod = mods[a.moduleId!];
         var here = !!(a.copyGroup && haveGroup[a.copyGroup]);
         var refused = !here && !G.AssessmentCopy.offersScoreMode(dstCid, a);
         return {
@@ -85,14 +100,14 @@ export const AddFromClass = (function () {
           sameTitle: !here && !!haveTitle[_norm(a.title)],
         };
       })
-      .sort(function (x: any, y: any) {
+      .sort(function (x: AddFromRow, y: AddFromRow) {
         return y.date.localeCompare(x.date) || x.title.localeCompare(y.title);
       });
   }
 
   /* The rows Search, Category and Module leave. f: { q, cat, mod }; '' is
      every category or module, '-' the pieces with none. */
-  function filterRows(rows: any[], f: { q?: string; cat?: string; mod?: string }) {
+  function filterRows(rows: AddFromRow[], f: { q?: string; cat?: string; mod?: string }) {
     var q = _norm(f && f.q);
     var cat = (f && f.cat) || '';
     var mod = (f && f.mod) || '';
@@ -105,7 +120,7 @@ export const AddFromClass = (function () {
   }
 
   /* Select All ticks a row that can be added and isn't a likely repeat. */
-  function _allTicks(r: any) {
+  function _allTicks(r: AddFromRow) {
     return r.state === 'ok' && !r.sameTitle;
   }
 
@@ -134,11 +149,12 @@ export const AddFromClass = (function () {
 
   /* One <select> of the categories or modules the rows use, with "No …"
      when some rows have none. '' when there is nothing to choose between. */
-  function _options(rows: any[], field: 'category' | 'module', all: string, none: string, value: string) {
+  function _options(rows: AddFromRow[], field: 'category' | 'module', all: string, none: string, value: string) {
     var names: Record<string, string> = {};
     var bare = false;
     rows.forEach(function (r) {
-      if (r[field + 'Id']) names[r[field + 'Id']] = r[field];
+      if (r[(field + 'Id') as 'categoryId' | 'moduleId'])
+        names[r[(field + 'Id') as 'categoryId' | 'moduleId']] = r[field];
       else bare = true;
     });
     var ids = Object.keys(names).sort(function (a, b) {
@@ -166,7 +182,7 @@ export const AddFromClass = (function () {
     );
   }
 
-  function _rowHtml(r: any, on: boolean) {
+  function _rowHtml(r: AddFromRow, on: boolean) {
     var off = r.state !== 'ok';
     var chip = '';
     if (r.state === 'here') chip = '<span class="afrom-chip">Already Here</span>';
@@ -216,8 +232,8 @@ export const AddFromClass = (function () {
     var here = G.AssessmentCopy.className(cid);
     var trigger = document.activeElement as HTMLElement | null;
     var src = _startClass(cid, classes);
-    var rows: any[] = [];
-    var shown: any[] = [];
+    var rows: AddFromRow[] = [];
+    var shown: AddFromRow[] = [];
     var loading = true;
     var filters = { q: '', cat: '', mod: '' };
     var sel: Set<string> = new Set();

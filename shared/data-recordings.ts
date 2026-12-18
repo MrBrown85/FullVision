@@ -21,17 +21,31 @@
    every 30 seconds unless forced, the screens drawn again when what came back changed;
    nothing with the recordings flag off, nothing in Demo Mode, and a failure only on the
    sync dot. */
+/** One student's (or group's) recording on one piece, as Demo Mode keeps it. */
+interface DemoRecItem {
+  aid: string;
+  sid: string;
+  rec: { [K in keyof Recording]?: unknown } | null; // seed-recordings.ts builds them loosely
+  comments: RecComment[];
+  transcript: RecTranscript | null;
+}
+interface DemoRecStore {
+  v: number;
+  items: DemoRecItem[];
+}
+
 export const RecordingData = (function () {
   var KEY = 'gb-student-recordings-';
   var SAMPLE = '/assets/sample-audio/part-';
-  var cache: Record<string, any> = {};
+  var cache: Record<string, { raw: string | null; value: DemoRecStore }> = {};
 
   function demo() {
     return typeof _isDemoSession === 'function' && _isDemoSession();
   }
-  var wrapped = { src: null as any, api: null as any };
-  function live() {
-    var L = (window as any).RecordingDataLive || null;
+  type RecLive = Loose<Partial<typeof RecordingDataLive>>;
+  var wrapped: { src: RecLive | null; api: RecLive | null } = { src: null, api: null };
+  function live(): RecLive | null {
+    var L = window.RecordingDataLive || null;
     var Shape = window.RecordingShape;
     if (!L || !Shape) return L;
     if (wrapped.src !== L) wrapped = { src: L, api: Shape.wrap(L) };
@@ -41,13 +55,13 @@ export const RecordingData = (function () {
   var reads: Record<string, { at: number; running: Promise<any> | null }> = {};
 
   function sync(cid: string, opts: { force?: boolean }) {
-    var BF = (window as any).BuildFlags;
-    if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live().refresh) return Promise.resolve();
+    var BF = window.BuildFlags;
+    if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live()!.refresh) return Promise.resolve();
     var st = reads[cid] || (reads[cid] = { at: 0, running: null });
     if (st.running) return st.running;
     if (!(opts && opts.force) && st.at && Date.now() - st.at < SYNC_MS) return Promise.resolve();
     st.running = Promise.resolve()
-      .then(() => live().refresh(cid))
+      .then(() => live()!.refresh!(cid) as Promise<unknown>)
       .then(
         function (res: any) {
           st.at = Date.now();
@@ -71,7 +85,7 @@ export const RecordingData = (function () {
       raw = null;
     }
     if (cache[cid] && cache[cid].raw === raw) return cache[cid].value;
-    var value = { v: 1, items: [] };
+    var value: DemoRecStore = { v: 1, items: [] };
     try {
       var parsed = raw ? JSON.parse(raw) : null;
       if (parsed && Array.isArray(parsed.items)) value = parsed;
@@ -82,7 +96,7 @@ export const RecordingData = (function () {
     return value;
   }
 
-  function write(cid: string, value: any) {
+  function write(cid: string, value: DemoRecStore) {
     var raw = JSON.stringify(value);
     try {
       localStorage.setItem(KEY + cid, raw);
@@ -94,7 +108,7 @@ export const RecordingData = (function () {
 
   function item(cid: string, aid: string, sid: string) {
     return (
-      read(cid).items.filter(function (i: any) {
+      read(cid).items.filter(function (i: DemoRecItem) {
         return i.aid === aid && i.sid === sid;
       })[0] || null
     );
@@ -118,7 +132,7 @@ export const RecordingData = (function () {
     return Promise.resolve(l[name].apply(l, args));
   }
 
-  function put(items: any[], cid: string, aid: string, sid: string, fields: any) {
+  function put(items: DemoRecItem[], cid: string, aid: string, sid: string, fields: Partial<DemoRecItem>) {
     var i = item(cid, aid, sid);
     if (!i) {
       i = { aid: aid, sid: sid, rec: null, comments: [], transcript: null };
@@ -170,13 +184,13 @@ export const RecordingData = (function () {
   var api = {
     /** The sent recording of one student for one piece, or null. */
     of: function (cid: string, aid: string, sid: string) {
-      if (!demo()) return live() && live().of ? live().of(cid, aid, sid) : null;
+      if (!demo()) return live() && live()!.of ? live()!.of!(cid, aid, sid) : null;
       var i = item(cid, aid, sid);
       return i && i.rec ? copy(i.rec) : null;
     },
     refresh: function (cid: string) {
       if (demo()) return Promise.resolve();
-      return Promise.resolve(live() && live().refresh ? live().refresh(cid) : undefined);
+      return Promise.resolve(live() && live()!.refresh ? live()!.refresh!(cid) : undefined);
     },
     /** { url, release } for a part's sound: an object URL, as the live half gives one. */
     openPart: function (cid: string, part: any) {
@@ -193,7 +207,7 @@ export const RecordingData = (function () {
       var i = item(cid, aid, sid);
       return i ? copy(i.comments || []) : [];
     },
-    saveComments: function (cid: string, aid: string, sid: string, list: any[]) {
+    saveComments: function (cid: string, aid: string, sid: string, list: RecComment[]) {
       if (!demo()) return liveWrite('saveComments', [cid, aid, sid, list]);
       var v = read(cid);
       put(v.items, cid, aid, sid, { comments: copy(list || []) });
@@ -218,8 +232,8 @@ export const RecordingData = (function () {
     minutes: function (cid: string, aid: string) {
       if (!demo()) return viaLive('minutes', 0)(cid, aid);
       var recs = read(cid)
-        .items.filter((i: any) => i.aid === aid && i.rec)
-        .map((i: any) => i.rec);
+        .items.filter((i: DemoRecItem) => i.aid === aid && i.rec)
+        .map((i: DemoRecItem) => i.rec);
       return window.RecordingModel.minutesToGrade(recs);
     },
     /** What the piece asks for, from its Student Work answers. */
@@ -259,8 +273,8 @@ export const RecordingData = (function () {
       return {};
     },
     /** Demo Mode's seed writes through this. */
-    _seed: function (cid: string, items: any[]) {
-      write(cid, { v: 1, items: copy(items) });
+    _seed: function (cid: string, items: Partial<DemoRecItem>[]) {
+      write(cid, { v: 1, items: copy(items) as DemoRecItem[] });
     },
     _has: function (cid: string) {
       try {

@@ -10,7 +10,7 @@ import { esc } from '../shared/html.ts';
 export const ReportWcDraw = (function () {
   'use strict';
 
-  var host = null as any;
+  var host: import('../types/strict/L1-17').WcDrawHost = null!;
   function configure(h: import('../types/strict/L1-17').WcDrawHost) {
     host = h;
   }
@@ -60,7 +60,7 @@ export const ReportWcDraw = (function () {
       : '';
     // A sentence already kept says so; Add to My Bank is offered only for one that is not.
     var bank =
-      l.yours && (window as any).PersonalBank && !l.classLine
+      l.yours && window.PersonalBank && !l.classLine
         ? l.inBank
           ? chip('In My Bank', 'own', 'This sentence is in your bank, for other students it fits.')
           : `<button type="button" class="wc-btn" data-action="tqSentences" data-do="ownAdd" data-row="${l.ri}" title="Adds this sentence to your bank, for other students it fits.">Add to My Bank</button>`

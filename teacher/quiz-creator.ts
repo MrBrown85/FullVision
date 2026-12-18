@@ -17,36 +17,36 @@ import { QuizCardDraw } from './quiz-card-draw.ts';
 export var QuizCreator = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
+  let api: QzReaders = null!; // the builder's readers
   let wired: Document | null = null;
   let asked: WeakSet<object> = new WeakSet(); // the quizzes, as opened, whose tries were asked for
 
   function _on() {
-    let flags = (window as any).BuildFlags;
+    let flags = window.BuildFlags;
     return !!flags && flags.on('quizCreator2');
   }
   function _S() {
-    return api ? api.state() : null;
+    return (api ? api.state() : null)!;
   }
   /* The creator's state on the builder's model. */
-  function ui() {
+  function ui(): QzUi {
     let S = _S();
     if (!S) return { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
     if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
-    return S.ui;
+    return S.ui!;
   }
   function _q(k: string) {
-    return _S().qs.find((x: any) => x.k === k) || null;
+    return _S().qs.find(x => x.k === k) || null;
   }
   function _ix(k: string) {
-    return _S().qs.findIndex((x: any) => x.k === k);
+    return _S().qs.findIndex(x => x.k === k);
   }
   function _draw(sel?: string) {
     api.draw(sel);
   }
   function _tries() {
     let S = _S();
-    let T = (window as any).QuizTries;
+    let T = window.QuizTries;
     return S && S.aid && T ? T.get(S.cid, S.aid) : null;
   }
 
@@ -65,9 +65,9 @@ export var QuizCreator = (function () {
     let U = ui();
     if (!S || !S.picked) return;
     if (!S.open) U.was = null;
-    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)) };
+    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)!) };
     let T = window.QuizTries;
-    let answered = S.qs.some((x: any) => x.answered);
+    let answered = S.qs.some(x => x.answered);
     if (answered && T && S.aid && !asked.has(S)) {
       asked.add(S);
       U.reading = true;
@@ -80,7 +80,7 @@ export var QuizCreator = (function () {
 
   /* ── A changed key, and how many scores it moves ─────────────────────── */
 
-  function _keyOf(x: any) {
+  function _keyOf(x: QzQuestion) {
     return JSON.stringify([
       x.kind,
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
@@ -96,7 +96,7 @@ export var QuizCreator = (function () {
   }
   /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering, Text: T2 to T4, T8). The
    builder asks this too.*/
-  const _own = (x: any) =>
+  const _own = (x: QzQuestion) =>
     (
       ({
         blanks: QuizCreatorBlanks,
@@ -106,15 +106,16 @@ export var QuizCreator = (function () {
       }) as any
     )[x.kind];
   /* What a score is read from: the key and what the question is worth. */
-  function _scoredBy(x: any) {
+  function _scoredBy(x: QzQuestion) {
     return _keyOf(x) + '|' + api.pts(x);
   }
   /* A card question in list_quiz's shape, for calc.js. */
   function _asSaved(x: any) {
     let key = { answer: x.answer, tolerance: null as number | null, rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
-    if (_own(x)) return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} });
-    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
+    if (_own(x))
+      return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} as QzKey });
+    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key } as QzOut;
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;
@@ -125,12 +126,12 @@ export var QuizCreator = (function () {
   /* Students whose quiz total moves from was to now, read from the results
      screen's own model of each (teacher/quiz-results.js, calc.js's marking);
      null while their tries are not read. */
-  function _moved(was: any, now: any) {
+  function _moved(was: QzQuestion, now: QzQuestion) {
     let S = _S();
     let R = (window as any).QuizResults;
     if (!R || !now.id || ui().reading || ui().unread) return null;
     let saved = (qs: any[]) => qs.map(_asSaved).filter(x => !!x.id);
-    let before = R.model(S.cid, S.aid, null, saved(S.qs.map((x: any) => (x.k === now.k ? was : x))));
+    let before = R.model(S.cid, S.aid, null, saved(S.qs.map(x => (x.k === now.k ? was : x))));
     let after = R.model(S.cid, S.aid, null, saved(S.qs));
     if (!before || !after) return null;
     let had: Record<string, number> = {};
@@ -227,8 +228,8 @@ export var QuizCreator = (function () {
     Object.assign(c, { k: 'n' + S.seq, id: null, answered: false, left: false });
     if (c.kind === 'choice') {
       let map: Record<string, string> = {};
-      c.choices.forEach((ch: any) => (ch.id = map[ch.id] = window.QuizData.newId()));
-      c.answer = c.answer.map((id: string) => map[id]);
+      c.choices.forEach(ch => (ch.id = map[ch.id] = window.QuizData.newId()));
+      c.answer = (c.answer as string[]).map((id: string) => map[id]);
     }
     S.qs.splice(_ix(k) + 1, 0, c);
     _keep('Question ' + (_ix(k) + 1) + ' copied.', prev, c.k);
@@ -274,7 +275,7 @@ export var QuizCreator = (function () {
   }
 
   return {
-    bind: function (readers: any) {
+    bind: function (readers: QzReaders) {
       api = readers;
       _wire();
     },
