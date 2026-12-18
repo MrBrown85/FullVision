@@ -1,4 +1,5 @@
-// @ts-check
+import type { InboxTop } from './dash-inbox-queue.ts';
+import type { InboxStack } from './dash-inbox-queue.ts'; // @ts-check
 /* assign-audio-inbox.js — a recording in the Dashboard Inbox (slice A6, artboard 46). A To Grade stack whose
    top work is a recording draws a dark sheet with a play button and the recording's waveform in place of a
    photo, and "About 24 Min" under its name. Clicking it opens the grader as HTMLElement stack does; the Inbox's
@@ -22,7 +23,7 @@ export const AssignAudioInbox = (function () {
 
   /** A stack's top item: its newest work, when that is a recording, else what the queue chose.
      @param subs the work to grade, newest first*/
-  function top(cid: string, aid: string, subs: any[], top: any) {
+  function top(cid: string, aid: string, subs: any[], top: InboxTop | null) {
     var first = subs && subs[0];
     var rec = first ? recOf(cid, aid, first.enrollment_id) : null;
     if (!rec) return top;
@@ -58,7 +59,7 @@ export const AssignAudioInbox = (function () {
    * "About 24 Min" under a recording stack's name; '' for any other stack.
    *@param s a stack from DashInboxQueue.build
    */
-  function minHtml(cid: string, s: any) {
+  function minHtml(cid: string, s: InboxStack) {
     if (!s || !s.top || !s.top.rec) return '';
     var t = W.AssignAudioModel.minutesText(W.RecordingData.minutes(cid, s.aid));
     return t ? '<span class="aa-min">About ' + W.esc(t) + '</span>' : '';

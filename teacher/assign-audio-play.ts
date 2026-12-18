@@ -46,7 +46,7 @@ export const AssignAudioPlay = (function () {
     var rels: (() => void)[] = [];
     var p = W.AudioPlayer.create({
       segments: W.RecordingModel.segments(rec.parts),
-      urlOf: function (part: any) {
+      urlOf: function (part) {
         return W.RecordingData.openPart(cid, part).then(function (o: any) {
           rels.push(o.release);
           return o.url;
