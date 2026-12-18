@@ -16,6 +16,11 @@
 export const WritingRule = (function () {
   'use strict';
 
+  type WritingRun = import('../types/strict/L0-04').WritingRun;
+  type WritingBlock = import('../types/strict/L0-04').WritingBlock;
+  /** A piece of a document as it arrives, before the rule has looked at it. */
+  type Loose = Record<string, unknown>;
+
   var M = window.WritingModel;
   var L = M.LIMITS;
   // Highlight, superscript and subscript, behind the build flag writingMarks (writing-marks-rule.js).
@@ -32,7 +37,7 @@ export const WritingRule = (function () {
     same: function () {
       return true;
     },
-    copy: function (from: any, run: any) {
+    copy: function (from: unknown, run: WritingRun) {
       return run;
     },
   };
@@ -48,7 +53,7 @@ export const WritingRule = (function () {
     table: ['t', 'rows'],
   };
 
-  function onlyKeys(o: any, keys: string[]) {
+  function onlyKeys<T = Loose>(o: unknown, keys: string[]): o is T {
     return (
       !!o &&
       typeof o === 'object' &&
@@ -60,11 +65,11 @@ export const WritingRule = (function () {
   }
 
   /** What the database says of one line's runs, or null.*/
-  function checkRuns(runs: any) {
+  function checkRuns(runs: unknown): string | null {
     if (!Array.isArray(runs) || runs.length > L.runs) return "a line's runs must be a list of at most 2000";
     for (var i = 0; i < runs.length; i++) {
-      var r = runs[i];
-      if (!onlyKeys(r, MR().runKeys()) || typeof r.x !== 'string') return 'a run must be {x, b, i, u, a}';
+      var r: unknown = runs[i];
+      if (!onlyKeys<WritingRun>(r, MR().runKeys()) || typeof r.x !== 'string') return 'a run must be {x, b, i, u, a}';
       if (MR().on() && MR().check(r)) return MR().check(r);
       if (('b' in r && r.b !== true) || ('i' in r && r.i !== true) || ('u' in r && r.u !== true))
         return 'b, i and u must be true';
@@ -72,14 +77,17 @@ export const WritingRule = (function () {
       var n = M.cpLength(r.x);
       if (n < 1 || n > L.chars || M.CONTROL.test(r.x))
         return "a run's text must be 1 to 60000 characters with no control character";
-      if ('a' in r && (M.cpLength(r.a) < 1 || M.cpLength(r.a) > L.link || !M.LINK.test(r.a)))
+      if (
+        'a' in r &&
+        (M.cpLength(r.a as string) < 1 || M.cpLength(r.a as string) > L.link || !M.LINK.test(r.a as string))
+      )
         return "a link's address breaks the rule";
     }
     return null;
   }
 
-  function checkBlock(b: any) {
-    var t = b && typeof b === 'object' && typeof b.t === 'string' ? b.t : null;
+  function checkBlock(b: unknown): string | null {
+    var t = b && typeof b === 'object' && typeof (b as Loose).t === 'string' ? ((b as Loose).t as string) : null;
     if (!t || !LINE_KEYS[t]) return 'a block is a paragraph, a heading, a list or a table';
     if (!onlyKeys(b, LINE_KEYS[t])) return 'a block has a key the rule does not know';
     if (t === 'p' || t === 'h1' || t === 'h2') return checkRuns(b.c);
@@ -88,8 +96,8 @@ export const WritingRule = (function () {
         return 'a list has 1 to 1000 items';
       for (var i = 0; i < b.items.length; i++) {
         var it = b.items[i];
-        if (!onlyKeys(it, ['c', 'lvl'])) return 'a list item is {c, lvl}';
-        if ('lvl' in it && [0, 1, 2, 3].indexOf(it.lvl) < 0) return 'a list item level is 0 to 3';
+        if (!onlyKeys<import('../types/strict/L0-04').WritingItem>(it, ['c', 'lvl'])) return 'a list item is {c, lvl}';
+        if ('lvl' in it && [0, 1, 2, 3].indexOf(it.lvl as number) < 0) return 'a list item level is 0 to 3';
         var e = checkRuns(it.c);
         if (e) return e;
       }
@@ -112,7 +120,7 @@ export const WritingRule = (function () {
   }
 
   /** null when the database accepts doc as writing; else what it would say.*/
-  function validate(doc: any) {
+  function validate(doc: unknown) {
     if (!onlyKeys(doc, ['v', 'blocks']) || doc.v !== 1 || !Array.isArray(doc.blocks) || doc.blocks.length > L.blocks)
       return 'writing must be {v: 1, blocks: a list of at most 5000}';
     for (var i = 0; i < doc.blocks.length; i++) {
@@ -132,19 +140,19 @@ export const WritingRule = (function () {
       });
   }
 
-  function sameMarks(r: Record<string, string | boolean>, s: Record<string, string | boolean>) {
+  function sameMarks(r: WritingRun, s: WritingRun) {
     return !!r.b === !!s.b && !!r.i === !!s.i && !!r.u === !!s.u && (r.a || '') === (s.a || '') && MR().same(r, s);
   }
 
   /** One line's runs as the rule wants them: cleaned, joined where the marks match, none empty.*/
-  function normalizeRuns(runs: any) {
-    var out: any[] = [];
-    (Array.isArray(runs) ? runs : []).forEach(function (r) {
+  function normalizeRuns(runs: unknown) {
+    var out: WritingRun[] = [];
+    (Array.isArray(runs) ? runs : []).forEach(function (r: Partial<WritingRun> | null) {
       if (!r || typeof r.x !== 'string') return;
-      var run: Record<string, string | boolean> = { x: cleanText(r.x) };
+      var run: WritingRun & Record<string, string | boolean | undefined> = { x: cleanText(r.x) };
       if (!run.x) return;
       M.MARKS.forEach(function (k) {
-        if (r[k]) run[k] = true;
+        if ((r as Record<string, unknown>)[k]) run[k] = true;
       });
       if (typeof r.a === 'string' && M.LINK.test(r.a) && M.cpLength(r.a) <= L.link) run.a = r.a;
       MR().copy(r, run);
@@ -206,9 +214,9 @@ export const WritingRule = (function () {
   }
 
   /** Any document as the rule wants it (the 5,000-block and 60,000-character limits aside).*/
-  function normalize(doc: any) {
+  function normalize(doc: unknown) {
     var blocks: import('../types/strict/L0-04').WritingBlock[] = [];
-    (doc && Array.isArray(doc.blocks) ? doc.blocks : []).forEach(function (
+    (doc && Array.isArray((doc as Loose).blocks) ? ((doc as Loose).blocks as WritingBlock[]) : []).forEach(function (
       b: import('../types/strict/L0-04').WritingBlock,
     ) {
       var t = b && b.t;
@@ -231,13 +239,24 @@ export const WritingRule = (function () {
 
   /** The teacher's pinned comments as public._writing_comment_list stores them: {list} sorted by start,
    * end, id, each text trimmed; or {error} for what the database would refuse.*/
-  function checkComments(list: any, chars: number) {
+  interface RuleComment {
+    id: string;
+    start: number;
+    end: number;
+    text: string;
+  }
+
+  function checkComments(list: unknown, chars: number) {
     if (!Array.isArray(list) || list.length > 300) return { error: 'comments must be a list of at most 300' };
     var ids: Record<string, boolean> = {};
     var out = [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      if (!onlyKeys(c, ['id', 'start', 'end', 'text']) || typeof c.id !== 'string' || typeof c.text !== 'string')
+      if (
+        !onlyKeys<RuleComment>(c, ['id', 'start', 'end', 'text']) ||
+        typeof c.id !== 'string' ||
+        typeof c.text !== 'string'
+      )
         return { error: 'a comment is {id, start, end, text}' };
       var idLen = M.cpLength(c.id);
       if (idLen < 1 || idLen > 64 || !offset(c.start) || !offset(c.end))
