@@ -27,9 +27,9 @@ export const QuizCardFix = (function () {
   const BACK = { none: 'Fixed', half: 'Half Back', all: 'All Back' } as Record<string, string>;
 
   /** The fixes one try's student sent, by question. @param raw a try as list_quiz_tries gives it */
-  function byQuestion(raw: any) {
-    const out: Record<string, any> = {};
-    ((raw && raw.fixes) || []).forEach((f: any) => (out[f.question_id] = f));
+  function byQuestion(raw: QuizTryRow | null) {
+    const out: Record<string, QzFixSent> = {};
+    ((raw && raw.fixes) || []).forEach(f => (out[f.question_id] = f));
     return out;
   }
 
@@ -38,7 +38,7 @@ export const QuizCardFix = (function () {
    * @param m QuizResults.model
    * @param x one answer of the card
    */
-  function chip(m: QzResultsModel, x: any) {
+  function chip(m: QzResultsModel, x: QzCardAnswer) {
     if (!x.fix || !x.fixed) return '';
     const no = x.fixed === 'not_right';
     const word = no ? 'Fix Not Right' : BACK[m.quiz.corrections] || BACK.none;
@@ -47,7 +47,7 @@ export const QuizCardFix = (function () {
 
   /** Under the answer, for every fix sent: Fixed To (in words, coloured by how it went) and What Went Wrong.
    * @param x one answer of the card */
-  function lines(x: any) {
+  function lines(x: QzCardAnswer) {
     if (!x.fix) return '';
     const how = x.fixed === 'back' ? ' is-ok' : x.fixed === 'not_right' ? ' is-no' : '';
     return (
@@ -105,14 +105,14 @@ export const QuizCardFix = (function () {
 
   /** Beside a student's name: "Changed Since Returned" when their grade is returned and has changed since.
    * @param v the card's read @param s the student shown */
-  function since(v: any, s: QzResultsStudent) {
+  function since(v: QzCardView, s: QzResultsStudent) {
     if (v.split.changed.indexOf(s.sid) < 0) return '';
     if (G.GradeState.stateOf(v.m.cid, s.sid, v.m.aid) !== G.GradeState.RETURNED) return '';
     return '<span class="quiz-grade-since">Changed Since Returned</span>';
   }
 
   /** Show Answers to Everyone, on the card's bar while students may still send fixes.*/
-  function endButton(v: any) {
+  function endButton(v: QzCardView) {
     const m = v.m;
     if (!m.quiz.corrections || m.quiz.fixes_closed_at || m.a.isDraft || !m.sent) return '';
     return G.QuizCardGradeDraw.kit.btn('quiz-grade-btn', 'data-qfix="end"', 'accept', 'Show Answers to Everyone');

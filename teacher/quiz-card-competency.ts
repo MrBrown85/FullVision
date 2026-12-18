@@ -18,7 +18,7 @@ export const QuizCardCompetency = (function () {
     const { t } = G.QuizCardKit.shownTry(s);
     if (!t) return 0;
     const qs = G.QuizCardKit.keyOrder(m);
-    const waits = (q: any) => (t.questions[q.id] || {}).result === 'waiting';
+    const waits = (q: QuizQuestion) => (t.questions[q.id] || {}).result === 'waiting';
     const at = qs.findIndex(q => q.tag_id === tagId && waits(q));
     return (at >= 0 ? at : qs.findIndex(waits)) + 1;
   }
@@ -26,7 +26,7 @@ export const QuizCardCompetency = (function () {
   /**
    * One cell: the level as a button to its student, or what keeps it from one.
    **/
-  function _cell(m: QzResultsModel, s: QzResultsStudent, c: any) {
+  function _cell(m: QzResultsModel, s: QzResultsStudent, c: QzCell) {
     const who = 'data-qq="student" data-sid="' + esc(s.sid) + '"';
     const fig = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (c.state === 'waiting') {
@@ -88,11 +88,11 @@ export const QuizCardCompetency = (function () {
   }
 
   /** The card's body for By Competency. @param v what teacher/quiz-card-grade.js reads */
-  function panel(v: any) {
+  function panel(v: QzCardView) {
     const m = v.m;
     return (
       '<div class="quiz-panel quiz-panel-flush quiz-grade-table"><table class="quiz-rt"><caption class="sr-only">Levels by competency</caption><thead><tr><th scope="col">Student</th>' +
-      m.tags.map((t: any) => '<th scope="col">' + esc(t.name) + '</th>').join('') +
+      m.tags.map(t => '<th scope="col">' + esc(t.name) + '</th>').join('') +
       '<th scope="col">Total</th></tr></thead><tbody>' +
       v.list.map((s: QzResultsStudent) => _row(m, s)).join('') +
       '</tbody></table></div>'

@@ -22,7 +22,7 @@ export const QuizCardLater = (function () {
   const CHEVRON = SVG + '<path d="M4 6l4 4 4-4"/></svg>';
 
   /** @param v the card's view (QuizCardGrade.read) */
-  const _on = (v: any) => !!G.QuizLater && G.QuizLater.on(v.m.cid) && !v.m.a.isDraft;
+  const _on = (v: { m: QzResultsModel }) => !!G.QuizLater && G.QuizLater.on(v.m.cid) && !v.m.a.isDraft;
 
   /** The day after the class's today, 'YYYY-MM-DD'.*/
   function _tomorrow(cid: string) {
@@ -33,7 +33,7 @@ export const QuizCardLater = (function () {
   }
 
   /** The third segment of a not-sent student's status row.*/
-  function button(v: any) {
+  function button(v: QzCardView) {
     if (!_on(v)) return '';
     const s = v.s;
     const on = !!G.QuizLater.day(v.m.cid, v.m.aid, s.sid) && s.status !== 'NS' && s.status !== 'EXC';
@@ -51,7 +51,7 @@ export const QuizCardLater = (function () {
   }
 
   /** "On <day>" after the status row, while the student has a day.*/
-  function day(v: any) {
+  function day(v: QzCardView) {
     if (!_on(v)) return '';
     const s = v.s;
     const d = G.QuizLater.day(v.m.cid, v.m.aid, s.sid);
@@ -72,7 +72,7 @@ export const QuizCardLater = (function () {
   /**
    * "Writes Dec 9" for a student who has not sent it and has a day, else ''.
    **/
-  function word(v: any, s: QzResultsStudent) {
+  function word(v: { m: QzResultsModel }, s: QzResultsStudent) {
     if (!_on(v) || s.sug.tries.length || s.status === 'NS' || s.status === 'EXC') return '';
     const d = G.QuizLater.day(v.m.cid, v.m.aid, s.sid);
     return d ? G.QuizLater.word(v.m.cid, d) : '';
@@ -107,13 +107,13 @@ export const QuizCardLater = (function () {
    * "Answers Wait for Ethan" on the card's bar, while a classmate is still writing it. It opens a menu with what
    * releases the answers, for each: Show Ethan's Answers (a try to confirm), or Mark Ethan Missing; Excuse Ethan; Take
    * Ethan's Day Off.*/
-  function chip(v: any) {
+  function chip(v: QzCardView) {
     if (!_on(v)) return '';
     const who = G.QuizLater.waiting(v.m.cid, v.m.aid)
-      .map((sid: string) => v.m.students.find((x: any) => x.sid === sid))
-      .filter(Boolean);
+      .map((sid: string) => v.m.students.find(x => x.sid === sid))
+      .filter(Boolean) as QzResultsStudent[];
     if (!who.length) return '';
-    const first = who.map((x: any) => x.first);
+    const first = who.map(x => x.first);
     const names = first.length > 1 ? first.slice(0, -1).join(', ') + ' and ' + first[first.length - 1] : first[0];
     const words = esc('Answers Wait for ' + names);
     const open = _menu === v.m.aid;

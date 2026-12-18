@@ -12,7 +12,7 @@ export const QuizCardObserve = (function () {
   const G = window;
 
   /** Record one observation for each student. Answers how many were kept.*/
-  function record(cid: string, a: any, q: any, sids: string[], text: string) {
+  function record(cid: string, a: FvAssessment, q: QuizQuestion, sids: string[], text: string) {
     const link = q.tag_id ? { competencyId: q.tag_id, level: null } : null;
     const ac = { assessmentId: a.id, assessmentTitle: a.title || '' };
     return sids.filter(sid => G.addQuickOb(cid, sid, text, [], 'note', null, Object.assign({}, ac), link) !== false)
@@ -38,7 +38,7 @@ export const QuizCardObserve = (function () {
 
   /** Open the dialog. The focus goes back to `link` as it closes: Safari gives a clicked button no focus to go back
    * to.*/
-  function open(cid: string, a: any, q: any, sids: string[], text: string, done: (n: number) => void, link: Element) {
+  function open(cid: string, a: FvAssessment, q: QuizQuestion, sids: string[], text: string, done: (n: number) => void, link: Element) {
     const back = FocusBack.from(link);
     const n = sids.length;
     const overlay = document.createElement('div');

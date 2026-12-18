@@ -10,7 +10,7 @@ export const QuizCardUndo = (function () {
   /**
    * Keep what Confirm or an Update did on the card, for its Undo; null for none.
    **/
-  function keep(m: QzResultsModel, done: any) {
+  function keep(m: QzResultsModel, done: QuizDone | null) {
     if (done)
       done.drafts = G.GradeState.draftsIn(
         m.cid,
@@ -23,17 +23,17 @@ export const QuizCardUndo = (function () {
   /**
    * What the Undo would take back, while every draft it left is still a draft.
    **/
-  function of(m: QzResultsModel, done: any) {
+  function of(m: QzResultsModel, done: QuizDone | null) {
     const kept = (sid: string) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.DRAFT;
-    return done && done.drafts.every(kept) ? done : null;
+    return done && done.drafts!.every(kept) ? done : null;
   }
 
   /** The words by the Undo: what an Update said, or "3 levels confirmed."*/
-  function text(v: any) {
+  function text(v: QzCardView) {
     const unit = v.kind === 'levels' ? ['level', 'levels'] : ['score', 'scores'];
     return (
-      v.undo.said ||
-      G.QuizCardGradeDraw.kit.plural(v.undo.set, unit[0], unit[1]) + ' ' + (v.undo.word || 'confirmed') + '.'
+      v.undo!.said ||
+      G.QuizCardGradeDraw.kit.plural(v.undo!.set, unit[0], unit[1]) + ' ' + (v.undo!.word || 'confirmed') + '.'
     );
   }
 
