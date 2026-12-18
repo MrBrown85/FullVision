@@ -90,7 +90,7 @@ export const SendWays = (function () {
     var v = S && send && typeof StudentPage.viewOf === 'function' ? StudentPage.viewOf(S) : null;
     return (
       (v &&
-        (v.work || []).filter(function (x: any) {
+        (v.work || []).filter(function (x) {
           return x.id === send.id;
         })[0]) ||
       null

@@ -19,6 +19,7 @@
    send.js calls these at its own steps (this file loads before it); it
    keeps nothing of its own but the send it drew last. */
 import { esc } from '../shared/html.ts';
+import type { StudentPageState } from './student.ts';
 
 export const SendWriting = (function () {
   'use strict';
@@ -180,7 +181,7 @@ export const SendWriting = (function () {
   /**
    * Demo Mode's Unsend: the writing sent back as the draft, unless there is a newer draft.
    **/
-  function demoUnsent(S: any, student: string, id: string, rec: any) {
+  function demoUnsent(S: StudentPageState, student: string, id: string, rec: any) {
     if (!rec || !rec.writing) return;
     S.demoWriting = S.demoWriting || {};
     var key = student + ':' + id;

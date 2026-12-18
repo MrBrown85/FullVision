@@ -92,7 +92,7 @@ export const WritingReturned = (function () {
       if (!sent || !sent.body) return null;
       return {
         body: sent.body,
-        comments: (Array.isArray(sent.comments) ? sent.comments : []).map(function (c: any, i: number) {
+        comments: (Array.isArray(sent.comments) ? sent.comments : []).map(function (c, i: number) {
           return { id: 'c' + (i + 1), start: c.start, end: c.end, text: String(c.text || '') };
         }),
       };
@@ -106,7 +106,7 @@ export const WritingReturned = (function () {
     var student = S.page.student.id;
     var mine = (S.workWriting = { id: id, state: 'loading' });
     StudentPage.whileCurrent(ask(id, student)).then(
-      function (got: any) {
+      function (got) {
         if (!S || S.workWriting !== mine) return;
         S.workWriting = got
           ? { id: id, state: 'ready', body: got.body, comments: got.comments }

@@ -159,7 +159,7 @@ export const WritingMarkEdit = (function () {
   /**
    * Superscript or Subscript, on or off for the selected words. → the words to say, or ''.
    **/
-  function raise(sheet: any, key: string) {
+  function raise(sheet: HTMLElement, key: string) {
     var sel = selection(sheet);
     if (!sel) return '';
     var name = key === 'sup' ? 'Superscript' : 'Subscript';
@@ -182,7 +182,7 @@ export const WritingMarkEdit = (function () {
   /**
    * A highlight colour on the selected words, or none ('' takes it off). → the words to say.
    **/
-  function highlight(sheet: any, code: string) {
+  function highlight(sheet: HTMLElement, code: string) {
     var sel = selection(sheet);
     if (!sel) return '';
     if (code) last = code;
@@ -243,7 +243,7 @@ export const WritingMarkEdit = (function () {
   /**
    * The keys, from writing-keys.js: true when one was taken.
    **/
-  function key(e: any, sheet: HTMLElement) {
+  function key(e: KeyboardEvent, sheet: HTMLElement) {
     if (!MR.on() || !(e.metaKey || e.ctrlKey) || e.altKey) return false;
     var k = (e.key || '').toLowerCase();
     var said = '';

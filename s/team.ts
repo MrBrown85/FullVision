@@ -62,7 +62,7 @@ interface TeamScreen {
 
   function titleOf(aid: string) {
     var v = S && SP.viewOf ? SP.viewOf(S) : null;
-    var p = v && v.work.filter((x: any) => x.id === aid)[0];
+    var p = v && v.work.filter(x => x.id === aid)[0];
     return (p && p.title) || '';
   }
 

@@ -62,7 +62,7 @@ export const WritingEdit = (function () {
   }
 
   /** The caret as {line, offset}, or null when it is not on the page.*/
-  function caret(sheet: any) {
+  function caret(sheet: HTMLElement) {
     var sel = sheet.ownerDocument.getSelection();
     if (!sel || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0);
@@ -138,7 +138,7 @@ export const WritingEdit = (function () {
    * The page drawn from `doc`, the caret kept (or put at `at`).
    *
    */
-  function draw(sheet: any, doc: WritingDoc, at?: any) {
+  function draw(sheet: HTMLElement, doc: WritingDoc, at?: any) {
     var keep = at || caret(sheet);
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     sheet.innerHTML = window.WritingHtml.toHTML(doc) || '<p><br></p>';
@@ -146,7 +146,7 @@ export const WritingEdit = (function () {
   }
 
   /** Read and drawn again: what the browser made, put in the rule's shape.*/
-  function tidy(sheet: any) {
+  function tidy(sheet: HTMLElement) {
     var doc = read(sheet);
     draw(sheet, doc);
     return doc;
@@ -314,7 +314,7 @@ export const WritingEdit = (function () {
   }
 
   /** A paste as a document: the copied page's markup, or its plain text. @param data (a DataTransfer) */
-  function pasted(data: any) {
+  function pasted(data: DataTransfer | null) {
     var html = data && data.getData ? data.getData('text/html') : '';
     var text = data && data.getData ? data.getData('text/plain') : '';
     return html ? window.WritingPaste.fromHTML(html) : window.WritingPaste.fromText(text || '');

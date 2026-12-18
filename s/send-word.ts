@@ -106,7 +106,7 @@ export const SendWord = (function () {
     send.reading = name;
     send.message = '';
     StudentPage.paint();
-    return StudentPage.whileCurrent(K.started(host.state(), send)).then(function (had: any) {
+    return StudentPage.whileCurrent(K.started(host.state(), send)).then(function (had) {
       if (!host.current(send)) return;
       if (!had.yes) return open(send, file, host);
       send.busy = false;
