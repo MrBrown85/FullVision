@@ -137,7 +137,7 @@ export var QuizCreatorSide = (function () {
     );
   }
 
-  function _tries(s: any) {
+  function _tries(s: QzSettings) {
     const many = s.tries !== 1;
     return (
       _seg(
@@ -165,7 +165,7 @@ export var QuizCreatorSide = (function () {
         : '')
     );
   }
-  function _shownOnReturn(s: any) {
+  function _shownOnReturn(s: QzSettings) {
     return (
       '<div class="qz-line"><span class="qz-line-name">Grade</span><span class="qz-line-fixed">Always</span></div>' +
       _switchLine('addTotal', 'Total Points', s.add_total, 'data-quiz-act="toggle" data-quiz-set="add_total"') +
@@ -179,7 +179,7 @@ export var QuizCreatorSide = (function () {
   /** Corrections: the switch, and while it is on, Points Back; once the teacher pressed Show Answers to Everyone on the
    * card, the day they did (it is never undone: a student may have seen the answers).*/
   // html-safe: fixed labels, the day through esc
-  function _corrections(s: any, shown: string) {
+  function _corrections(s: QzSettings, shown: string) {
     const back = BACKS[s.corrections!] ? s.corrections : '';
     const opts = [
       ['none', 'None'],
@@ -240,7 +240,7 @@ export var QuizCreatorSide = (function () {
         : '')
     );
   }
-  function _afterValue(s: any) {
+  function _afterValue(s: QzSettings) {
     if (!api.due()) return 'Open, No Due Date';
     if (s.after_due === 'until') return s.accept_until ? 'Open Until ' + formatShortDate(s.accept_until) : 'Open Until';
     if (s.after_due === 'term') return 'Open Until the Term Ends';
@@ -317,7 +317,7 @@ export var QuizCreatorSide = (function () {
    * @param s the settings
    * @param qc fixes (the switch), back (Points Back) or sees
    **/
-  function correct(s: any, qc: string, v: string) {
+  function correct(s: QzSettings, qc: string, v: string) {
     if (qc === 'fixes') s.corrections = s.corrections ? null : 'half';
     if (qc === 'back' && BACKS[v]) s.corrections = v;
     if (qc === 'sees' && s.shows === 'grade') s.corrections = null;

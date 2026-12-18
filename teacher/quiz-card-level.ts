@@ -32,7 +32,7 @@ export const QuizCardLevel = (function () {
 
   /** What a competency's suggestion is made of (calc.js quizCompetencyEvidence): "3 / 4", "3 / 4 · Developing", or
    * "Developing" alone where levels are its only evidence.*/
-  function evidence(c: any) {
+  function evidence(c: QzCell) {
     const e = G.quizCompetencyEvidence(c);
     const words = e.levels.map((n: number) => G.scoreLevelText(n, 0));
     const points = e.points ? [G.QuizCardGradeDraw.kit.outOf(e.points.earned, e.points.possible)] : [];

@@ -21,13 +21,13 @@ export var QuizCreatorPassage = (function () {
   function psBind(readers: QzReaders) {
     api = readers;
   }
-  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
+  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find(p => p.k === k)) || null;
   /**
    * The questions under a passage, each with its place.
    **/
-  const kids = (S: QzForm, p: any): [any, number][] =>
-    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter((x: any) => x[0].ps === p.k);
-  const named = (p: any) => quizTrim(p.title) || 'New Passage';
+  const kids = (S: QzForm, p: QzPassage): [any, number][] =>
+    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter(x => x[0].ps === p.k);
+  const named = (p: QzPassage) => quizTrim(p.title) || 'New Passage';
 
   /* ── Read and saved ──────────────────────────────────────────────────── */
 
@@ -155,7 +155,7 @@ export var QuizCreatorPassage = (function () {
    * A press on a passage's control (data-qc starting ps).
    *@param C the creator
    */
-  function psAct(qc: string, k: string, C: any) {
+  function psAct(qc: string, k: string, C: QzCreatorActions) {
     if (qc === 'psNew') return _new(C);
     const S = C.state();
     const U = C.ui();
@@ -188,7 +188,7 @@ export var QuizCreatorPassage = (function () {
     if (qc === 'psRemove') {
       // Its questions stay, under no passage.
       S.qs.forEach((q: QzQuestion) => q.ps === k && (q.ps = null));
-      S.passages = S.passages.filter((x: any) => x !== p);
+      S.passages = S.passages.filter(x => x !== p);
       if (S.psOpen === k) S.psOpen = null;
       U.undo = Object.assign(prev, { text: 'Passage removed. Its questions stay.', k: '' });
       return C.draw('.qz-undo button');
@@ -196,7 +196,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add a Question Under This Passage: a new question after the last under it, open.*/
-  function _addUnder(S: QzForm, p: any, C: any) {
+  function _addUnder(S: QzForm, p: QzPassage, C: any) {
     if (S.qs.length >= api.limits().questions) return C.draw();
     psClose(S);
     const q = api.newQ();

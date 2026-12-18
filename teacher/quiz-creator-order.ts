@@ -21,7 +21,7 @@ export const QuizCreatorOrder = (function () {
 
   const L = () => K.api.limits();
   const newItem = () => ({ id: window.QuizData.newId(), text: '' });
-  const ids = (q: QzQuestion) => JSON.stringify(q.choices.map((c: any) => c.id).sort());
+  const ids = (q: QzQuestion) => JSON.stringify(q.choices.map(c => c.id).sort());
 
   /* Made right for Ordering: at least two items (a choice question's choices are kept as items), Partial Credit unless
      All or Nothing was picked. */
@@ -40,7 +40,7 @@ export const QuizCreatorOrder = (function () {
   /* What is wrong, beside the items. */
   function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     const say = (text: string) => list.push({ field: 'items', text: text });
-    const words = q.choices.map((c: any) => quizTrim(c.text));
+    const words = q.choices.map(c => quizTrim(c.text));
     if (words.some((t: string) => !t)) say('Write each item, or remove the empty one.');
     else if (words.some((t: string) => [...t].length > L().choice)) say('An item can be up to 300 characters.');
     else if (words.some((t: string, i: number) => words.indexOf(t) !== i))
@@ -52,9 +52,9 @@ export const QuizCreatorOrder = (function () {
   /* As save_quiz takes it, into the question given, which it returns (a card question as calc.js reads it, for the
      Undo bar). */
   function toSave(q: QzQuestion, into: QzOut) {
-    into.choices = q.choices.map((c: any) => ({ id: c.id, text: quizTrim(c.text) }));
+    into.choices = q.choices.map(c => ({ id: c.id, text: quizTrim(c.text) }));
     Object.assign(into.key, {
-      answer: into.choices.map((c: any) => c.id),
+      answer: into.choices.map(c => c.id),
       why: null,
       rules: { score: q.steps ? 'steps' : 'all' },
     });
@@ -97,7 +97,7 @@ export const QuizCreatorOrder = (function () {
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-o-${k}">Right Order</span>` +
       `<ol class="qz-ans-list" aria-labelledby="qz-o-${k}">` +
-      q.choices.map((c: any, j: number) => _row(q, c, j)).join('') +
+      q.choices.map((c, j: number) => _row(q, c, j)).join('') +
       `</ol>${add}${K.P.err(q, 'items')}</div><div class="qz-line qz-score">` +
       `<span class="qz-line-name" id="qz-sc-${k}">Scoring</span>` +
       `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-sc-${k}">${scoring}</div></div>`
@@ -155,7 +155,7 @@ export const QuizCreatorOrder = (function () {
     const mixed = quizTryChoices({ id: q.k, kind: 'order', choices: q.choices }, { seed: 'preview' }) || [];
     const rows = mixed
       .map(
-        (c: any) =>
+        c =>
           `<li><span class="qz-pv-grip">${ICON16_GRIP}</span><span class="qz-pv-ord-t">${esc(quizTrim(c.text) || ' ')}</span>` +
           `<span class="qz-pv-mv">${K.I.up}</span><span class="qz-pv-mv">${K.I.down}</span></li>`,
       )
@@ -166,11 +166,11 @@ export const QuizCreatorOrder = (function () {
   /** What the key is, for the Undo bar's "the key changed": the items' ids and words in order, and Scoring.
    **/
   function keyOf(q: QzQuestion) {
-    return [q.choices.map((c: any) => [c.id, quizTrim(c.text)]), !!q.steps];
+    return [q.choices.map(c => [c.id, quizTrim(c.text)]), !!q.steps];
   }
 
   /** Something written in it.*/
-  const written = (q: QzQuestion) => q.choices.some((c: any) => quizTrim(c.text));
+  const written = (q: QzQuestion) => q.choices.some(c => quizTrim(c.text));
 
   return {
     bind: bind,

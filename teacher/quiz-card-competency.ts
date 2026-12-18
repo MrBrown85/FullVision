@@ -80,7 +80,7 @@ export const QuizCardCompetency = (function () {
     return (
       '<tr>' +
       name +
-      s.cells.map((c: any) => '<td>' + _cell(m, s, c) + '</td>').join('') +
+      s.cells.map(c => '<td>' + _cell(m, s, c) + '</td>').join('') +
       '<td class="quiz-fig">' +
       esc(total) +
       '</td></tr>'

@@ -36,7 +36,7 @@ export const QuizCardLine = (function () {
   /**
    * Draw a card's line again, where its card is still on the page.
    **/
-  function _fill(cid: string, a: any) {
+  function _fill(cid: string, a: FvAssessment) {
     const slot = document.querySelector('[data-quiz-line="' + CSS.escape(a.id) + '"]');
     if (slot) slot.outerHTML = quizLineHtml(cid, a) || _quizSlotHtml(a.id);
   }
@@ -47,7 +47,7 @@ export const QuizCardLine = (function () {
    * cards wait on it. A no, or no answer, leaves the place empty; the next
    * time the card is drawn it asks again.
    **/
-  function _askThenFill(cid: string, a: any) {
+  function _askThenFill(cid: string, a: FvAssessment) {
     const wait = cid + '|' + a.id;
     if (_waiting[wait]) return;
     _waiting[wait] = true;

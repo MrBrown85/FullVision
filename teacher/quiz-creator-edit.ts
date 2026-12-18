@@ -120,7 +120,7 @@ export var QuizCreatorEdit = (function () {
       '>Multiple Answers</button></div></div><ul class="qz-choices" role="group" aria-labelledby="qz-c-' +
       q.k +
       '">' +
-      q.choices.map((c: any, j: number) => _choiceRow(q, c, j)).join('') +
+      q.choices.map((c, j: number) => _choiceRow(q, c, j)).join('') +
       '</ul>' +
       (!_locked(q) && q.choices.length < L.choicesMax
         ? '<button type="button" class="qz-quiet" data-quiz-act="addChoice" data-k="' +

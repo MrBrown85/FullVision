@@ -419,7 +419,7 @@ export var QuizBuilder = (function () {
     if (!_trim(q.prompt)) out.push({ field: 'prompt', text: 'Write the question.' });
     if (q.kind === 'choice') {
       if (
-        q.choices.some(function (c: any) {
+        q.choices.some(function (c) {
           return !_trim(c.text);
         })
       ) {
@@ -648,7 +648,7 @@ export var QuizBuilder = (function () {
       q.answered ||
       (q.kind === 'choice' &&
         ((q.answer as string[]).length > 0 ||
-          q.choices.some(function (c: any) {
+          q.choices.some(function (c) {
             return _trim(c.text);
           }))) ||
       (q.kind === 'true_false' && q.answer != null) ||
@@ -1138,7 +1138,7 @@ export var QuizBuilder = (function () {
       else {
         S.loading = true;
         setTimeout(_busy, 0);
-        d.load(cid, assess.id).then(function (reply: any) {
+        d.load(cid, assess.id).then(function (reply) {
           if (!S || S.aid !== assess.id) return;
           S.loading = false;
           _busy();

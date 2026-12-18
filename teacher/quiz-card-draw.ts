@@ -180,7 +180,7 @@ export var QuizCardDraw = (function () {
     }
 
     // html-safe: the typed numbers are esc'd; the range line is built from them
-    function _numberEditor(q: any) {
+    function _numberEditor(q: QzQuestion) {
       var a = String(q.answer).trim();
       var w = String(q.within).trim();
       var r = range(a, w);
@@ -244,7 +244,7 @@ export var QuizCardDraw = (function () {
 
     /* An open question. */
     // html-safe: every typed word goes through esc; the shared pieces escape their own
-    function _editHtml(q: any, i: number) {
+    function _editHtml(q: QzQuestion, i: number) {
       var L = api.limits();
       var num = i + 1;
       var last = i === S.qs.length - 1;
@@ -315,7 +315,7 @@ export var QuizCardDraw = (function () {
 
     /* A closed question: one button that opens it. */
     // html-safe: prompt and competency through esc
-    function _rowHtml(q: any, i: number) {
+    function _rowHtml(q: QzQuestion, i: number) {
       var num = i + 1;
       var tag = api.tagOn(q.tag)
         ? api.tags().find(function (t: { id: string; code?: string; name: string }) {

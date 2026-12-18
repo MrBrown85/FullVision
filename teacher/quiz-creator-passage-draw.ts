@@ -149,7 +149,7 @@ export var QuizCreatorPassageDraw = (function () {
   }
 
   /** One passage: its row and the questions under it, or the open passage.*/
-  function _group(S: QzForm, p: any, drawQ: (q: QzQuestion, i: number) => string) {
+  function _group(S: QzForm, p: QzPassage, drawQ: (q: QzQuestion, i: number) => string) {
     const under = M.kids(S, p);
     const open = S.psOpen === p.k;
     const inner = open ? '' : under.map(([q, i]) => drawQ(q, i)).join('');

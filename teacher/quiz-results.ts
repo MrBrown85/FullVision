@@ -211,7 +211,7 @@ export var QuizResults = (function () {
       .map(function (s: QzResultsStudent) {
         var waiting = s.sug.waiting > 0 ? 1 : 0;
         var levels = s.cells
-          .filter(function (c: any) {
+          .filter(function (c) {
             return c.state === 'level' && !waiting;
           })
           .map(function (c: any) {
@@ -403,7 +403,7 @@ export var QuizResults = (function () {
             '</td>';
         } else {
           cells = s.cells
-            .map(function (c: any) {
+            .map(function (c) {
               return '<td>' + _cellHtml(m, s, c) + '</td>';
             })
             .join('');
@@ -812,7 +812,7 @@ export var QuizResults = (function () {
     });
     var c =
       s &&
-      s.cells.find(function (x: any) {
+      s.cells.find(function (x) {
         return x.tagId === R.sel!.tagId;
       });
     if (!c || c.state !== 'level' || c.held) return '';
@@ -1064,7 +1064,7 @@ export var QuizResults = (function () {
       });
       var c =
         s &&
-        s.cells.find(function (x: any) {
+        s.cells.find(function (x) {
           return x.tagId === R.sel!.tagId;
         });
       if (!s || !c || !c.suggested) return;
