@@ -37,7 +37,7 @@ export const RecRecord = (function () {
     return R.rec.parts.length + (R.uploads || []).length + 1;
   }
 
-  function waveHtml(live: any, n: number) {
+  function waveHtml(live: RecLive, n: number) {
     var h = live.hist.slice(-n);
     var out = '';
     for (var i = 0; i < n; i++)
@@ -47,7 +47,7 @@ export const RecRecord = (function () {
   }
 
   /** The words that tell what is happening: a dot and a word, never colour alone.*/
-  function status(live: any) {
+  function status(live: RecLive) {
     return (
       '<span class="sp-rec-dot"></span><span data-rstatus>' +
       (live.state === 'paused' ? 'Paused' : 'Recording') +
@@ -55,7 +55,7 @@ export const RecRecord = (function () {
     );
   }
 
-  function quiet(live: any) {
+  function quiet(live: RecLive) {
     return (
       '<div class="sp-rec-warn" id="sp-rec-quiet" role="alert"' +
       (live.quiet ? '' : ' hidden') +
@@ -113,7 +113,7 @@ export const RecRecord = (function () {
   /**
    * The screen with its script showing (artboard 11).
    **/
-  function withScript(R: RecScreen, live: any) {
+  function withScript(R: RecScreen, live: RecLive) {
     var title =
       '<span class="sp-rec-dot"></span><span class="sp-rec-nav-title sp-rec-num" id="sp-rec-title" tabindex="-1">' +
       esc('Part ' + numberOf(R)) +
@@ -130,7 +130,7 @@ export const RecRecord = (function () {
       quiet(live) +
       ask() +
       '<div class="sp-rec-prompter">' +
-      window.RecScript.html(live, live.lines) +
+      window.RecScript.html(live, live.lines!) +
       '</div>' +
       controls(false, live.state === 'paused')
     );

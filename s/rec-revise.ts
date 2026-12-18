@@ -69,7 +69,7 @@ export const RecRevise = (function () {
   }
 
   /** Send Again.*/
-  function send(H: any) {
+  function send(H: RecReviseState) {
     window.RecPlay.stop();
     if (window.RecordingModel.uploading(H.rec.parts)) {
       H.msg = window.RecWords.say({ code: 'uploading' });
@@ -84,7 +84,7 @@ export const RecRevise = (function () {
   /**
    * Record It Again on a part, in the recording screens.
    **/
-  function again(H: any, id: string) {
+  function again(H: RecReviseState, id: string) {
     window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
       window.RecFlow.begin(S!, Object.assign(R, { replacing: id }), false);
     });
@@ -93,7 +93,7 @@ export const RecRevise = (function () {
   /**
    * Edit a Part, in A3's screens.
    **/
-  function edit(H: any, id: string) {
+  function edit(H: RecReviseState, id: string) {
     var E = window.RecEdit;
     if (!E) return;
     window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {

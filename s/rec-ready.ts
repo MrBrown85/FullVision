@@ -26,7 +26,7 @@ export const RecReady = (function () {
   let STEP_MS = 1000;
 
   /** Which words show under the rings, from what has been heard.*/
-  function readyLine(live: any) {
+  function readyLine(live: RecLive) {
     if (live.count) return { kind: 'plain', words: 'Get Ready…' };
     if (live.heard) return { kind: 'heard', words: 'We Can Hear You' };
     if (live.quiet) return { kind: 'quiet', words: 'We Can’t Hear You' };
@@ -34,7 +34,7 @@ export const RecReady = (function () {
   }
 
   /** The words and the tick or the crossed-out microphone. Both icons are drawn once; paintStatus shows one.*/
-  function readyLineHtml(live: any) {
+  function readyLineHtml(live: RecLive) {
     let st = readyLine(live);
     return (
       '<span class="sp-rdy-' +
@@ -53,7 +53,7 @@ export const RecReady = (function () {
     );
   }
 
-  function quietBox(live: any) {
+  function quietBox(live: RecLive) {
     return (
       '<div class="sp-rec-warn" id="sp-rec-quiet" role="alert"' +
       (live.quiet && !live.heard ? '' : ' hidden') +

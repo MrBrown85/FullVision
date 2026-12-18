@@ -7,6 +7,7 @@
    player's job), never by drawing again. */
 import { esc } from '../shared/html.ts';
 
+import type { RecHearState } from './rec-feedback-play.ts';
 export const RecHearView = (function () {
   'use strict';
   var BARS = 64;
@@ -77,7 +78,7 @@ export const RecHearView = (function () {
   }
 
   /** The play button, the time and the speed.*/
-  function controls(H: any) {
+  function controls(H: RecHearState) {
     return (
       '<div class="sp-rcl-controls"><button type="button" class="sp-rcl-play" data-act="rcl-toggle" data-rcl-play aria-label="Play">' +
       '<span class="sp-rec-play-on">' +
@@ -93,7 +94,7 @@ export const RecHearView = (function () {
   /**
    * One comment: its time, its criterion, the teacher's words.
    **/
-  function comment(H: any, c: any) {
+  function comment(H: RecHearState, c: any) {
     var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
     return (
       '<button type="button" class="sp-rcl-comment" data-act="rcl-comment" data-id="' +
@@ -113,7 +114,7 @@ export const RecHearView = (function () {
   /**
    * The screen.
    **/
-  function html(H: any, reflect: boolean): string {
+  function html(H: RecHearState, reflect: boolean): string {
     return (
       '<main class="sp-main sp-rec sp-rcl"><button type="button" class="sp-rcl-back" data-act="rcl-back">' +
       U.icon('back', 20, 2.2) +

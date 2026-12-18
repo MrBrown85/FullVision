@@ -35,7 +35,7 @@ export const RecEditPlay = (function () {
   /**
    * The player for this edit's kept ranges.
    **/
-  function build(R: RecScreen, E: any, sync: () => void, tick: () => void) {
+  function build(R: RecScreen, E: RecEditState, sync: () => void, tick: () => void) {
     var part = { id: E.id, ms: E.part.ms, keep: E.keep } as RecPart;
     var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments([part]),
@@ -69,7 +69,7 @@ export const RecEditPlay = (function () {
   /**
    * Play or pause. `sync` puts everything where the state is, `tick` only the playhead.
    **/
-  function toggle(R: RecScreen, E: any, sync: () => void, tick: () => void) {
+  function toggle(R: RecScreen, E: RecEditState, sync: () => void, tick: () => void) {
     if (E.playing && player && E0 === E) {
       player.pause();
       E.playing = false;
@@ -89,7 +89,7 @@ export const RecEditPlay = (function () {
   }
 
   /** The playhead was moved by hand: a player that has been built follows.*/
-  function seek(E: any) {
+  function seek(E: RecEditState) {
     if (player && E0 === E) player.seek(window.RecEditMath.toKept(E.keep, E.at));
   }
 

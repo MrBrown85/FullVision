@@ -63,7 +63,7 @@ export const RecScript = (function () {
   /**
    * The script card and its controls.
    **/
-  function html(live: any, lines: string[]) {
+  function html(live: RecLive, lines: string[]) {
     var sc = live.script;
     var speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
     return (

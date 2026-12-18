@@ -9,6 +9,7 @@ import type { RecScreen } from './rec.ts';
    markup. Everything typed or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
 
+import type { RecUpload } from './rec-flow.ts';
 export const RecHome = (function () {
   'use strict';
   var U = window.RecUi;
@@ -210,7 +211,7 @@ export const RecHome = (function () {
   }
 
   /** A part going up (artboard 9).*/
-  function uploadRow(u: any) {
+  function uploadRow(u: RecUpload) {
     if (u.squeeze && !u.failed && window.RecFileSqueeze) return window.RecFileSqueeze.rowHtml(u);
     var pct = Math.trunc((u.progress || 0) * 100);
     var failed = !!u.failed;

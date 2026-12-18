@@ -75,33 +75,33 @@ export const RecSafety = (function () {
   }
 
   /** What is batched goes to TakeSync as one piece.*/
-  function send(live: any) {
+  function send(live: RecLive) {
     var b = live.batch;
     if (!live.sync || live.gone || !b || !b.blobs.length) return;
     var blob = new Blob(b.blobs, { type: b.blobs[0].type || live.sync.mime });
-    var ms = Math.max(0, (b.ms || 0) - live.sentMs);
+    var ms = Math.max(0, (b.ms || 0) - live.sentMs!);
     live.sentMs = b.ms || live.sentMs;
     live.batch = { blobs: [], bytes: 0 };
     var t = T();
-    if (t) calm(() => t.push(live.sync, live.seq++, blob, ms));
+    if (t) calm(() => t.push(live.sync, live.seq!++, blob, ms));
   }
 
   /**
    * The recorder's piece, on the device: batched, and sent once about 10 seconds are.
    **/
-  function piece(live: any, blob: Blob, ms: number) {
+  function piece(live: RecLive, blob: Blob, ms: number) {
     if (!live.sync || live.gone) return;
-    var b = live.batch;
+    var b = live.batch!;
     if (b.blobs.length && b.bytes + blob.size > BATCH_BYTES) send(live);
-    b = live.batch;
+    b = live.batch!;
     b.blobs.push(blob);
     b.bytes += blob.size;
     b.ms = ms;
-    if (ms - live.sentMs >= BATCH_MS) send(live);
+    if (ms - live.sentMs! >= BATCH_MS) send(live);
   }
 
   /** The take stopped (Stop, a call, sign-out): its last pieces go, and TakeSync tries now.*/
-  function end(live: any) {
+  function end(live: RecLive) {
     send(live);
     open = open.filter(l => l !== live);
     var t = T();

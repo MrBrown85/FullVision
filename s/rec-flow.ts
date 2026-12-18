@@ -280,7 +280,7 @@ export const RecFlow = (function () {
     window.RecStudent.paint('#sp-rec-title');
     stopping.then(
       function (res) {
-        if (Safe()) Safe().end(live);
+        if (Safe()) Safe().end(live!);
         var take = takeFrom(res, live!.key);
         R.take = take;
         if (R.step === 'listen') window.RecStudent.paint('#sp-rec-title');
@@ -289,7 +289,7 @@ export const RecFlow = (function () {
         });
       },
       function () {
-        if (Safe()) Safe().end(live);
+        if (Safe()) Safe().end(live!);
         toStopped(S, R, live!.key);
       },
     );

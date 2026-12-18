@@ -45,7 +45,7 @@ export const RecEdit = (function () {
     return R && R.step === 'edit' && R.edit ? R : null;
   }
 
-  function snapshot(E: any) {
+  function snapshot(E: RecEditState) {
     return { keep: E.keep.map((r: number[]) => r.slice()), sel: E.sel && E.sel.slice(), split: E.split };
   }
 
@@ -53,7 +53,7 @@ export const RecEdit = (function () {
    * Remembers how things were, so Undo can bring them back.
    *
    */
-  function remember(E: any, snap: any) {
+  function remember(E: RecEditState, snap: any) {
     E.hist.push(snap || snapshot(E));
     if (E.hist.length > MAX_STEPS) E.hist.shift();
   }
@@ -130,7 +130,7 @@ export const RecEdit = (function () {
     return window.RecEditMath;
   };
 
-  function placeEnd(E: any, start: boolean) {
+  function placeEnd(E: RecEditState, start: boolean) {
     var sp = Mth().span(E.keep);
     if (start ? E.at > sp[1] - Mth().MIN : E.at < sp[0] + Mth().MIN)
       return start
@@ -140,7 +140,7 @@ export const RecEdit = (function () {
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
   }
 
-  function cutSelection(E: any) {
+  function cutSelection(E: RecEditState) {
     if (!E.sel || E.sel[1] - E.sel[0] < 100)
       return 'Drag across the waveform to select what to cut, then press Cut Selection.';
     var next = Mth().cutOut(E.keep, E.part.ms, E.sel[0], E.sel[1]);
@@ -150,13 +150,13 @@ export const RecEdit = (function () {
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
   }
 
-  function splitHere(E: any) {
+  function splitHere(E: RecEditState) {
     if (!Mth().splittable(E.keep, E.at))
       return 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.';
     E.split = E.at;
   }
 
-  function select(E: any, from: boolean) {
+  function select(E: RecEditState, from: boolean) {
     var s = E.sel;
     E.sel = from ? [E.at, s && s[1] > E.at ? s[1] : E.at] : [s && s[0] < E.at ? s[0] : E.at, E.at];
   }
@@ -178,7 +178,7 @@ export const RecEdit = (function () {
   /**
    * Moves the playhead, to `ms` in the file.
    **/
-  function seek(E: any, ms: number) {
+  function seek(E: RecEditState, ms: number) {
     E.at = Math.max(0, Math.min(E.part.ms, Math.round(ms)));
     window.RecEditPlay.seek(E);
     if (root) window.RecEditView.syncTime(root, E);
@@ -221,7 +221,7 @@ export const RecEdit = (function () {
     );
   }
 
-  var ACTS: Record<string, (R: RecScreen, E: any) => any> = {
+  var ACTS: Record<string, (R: RecScreen, E: RecEditState) => any> = {
     'rec-ed-cancel': R => leave(R),
     'rec-ed-done': R => done(R),
     'rec-ed-menu': () =>
