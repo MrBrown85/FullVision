@@ -28,27 +28,6 @@
    fingerprint of the device; every take and every call to a half carries it, so `elsewhere` (a piece landed in the
    last 60 seconds) is said only to ANOTHER device: the same phone reopening after the app dropped gets its own take
    back at once (Colin, Dec 1 2026). */
-import type { DeviceStore, DeviceTakeRow } from './take-sync-device.ts';
-
-/** What the half's read gives: the pieces of a take, in order. */
-interface TsRead {
-  mime: string;
-  ms: number;
-  pieces: Blob[];
-}
-
-/** What one TakeSync keeps: who is signed in, the queue and the device it works through. */
-interface TsCtx {
-  student: string;
-  /** Demo or live, when a spec or the page has said; null to go by the address. */
-  forced: boolean | null;
-  carrying: Promise<void> | null;
-  devId: string;
-  readonly deviceId: string;
-  device: ReturnType<typeof window.TakeSyncDevice.make>;
-  engine: ReturnType<typeof window.TakeSyncQueue.create>;
-}
-
 (function () {
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEVICE_KEY = 'fv-take-device';
@@ -137,9 +116,7 @@ interface TsCtx {
   /**
    * Waits for a carry in progress, asks the half, and turns a failure into one of the seam's codes.
    **/
-  function tsAsk<T>(c: TsCtx, aid: string, call: 'list', shape: (r: TakeSyncUnfinished | null) => T): Promise<T | null>;
-  function tsAsk<T>(c: TsCtx, aid: string, call: 'read', shape: (r: TsRead | null) => T): Promise<T | null>;
-  function tsAsk(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => unknown) {
+  function tsAsk<T>(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => T): Promise<T | null> {
     return (c.carrying || Promise.resolve()).then(function () {
       var h = tsHalf(c);
       if (!h) return null;
@@ -261,3 +238,24 @@ interface TsCtx {
 
 // A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
 export {};
+
+import type { DeviceStore, DeviceTakeRow } from './take-sync-device.ts';
+
+/** What the half's read gives: the pieces of a take, in order. */
+interface TsRead {
+  mime: string;
+  ms: number;
+  pieces: Blob[];
+}
+
+/** What one TakeSync keeps: who is signed in, the queue and the device it works through. */
+interface TsCtx {
+  student: string;
+  /** Demo or live, when a spec or the page has said; null to go by the address. */
+  forced: boolean | null;
+  carrying: Promise<void> | null;
+  devId: string;
+  readonly deviceId: string;
+  device: ReturnType<typeof window.TakeSyncDevice.make>;
+  engine: ReturnType<typeof window.TakeSyncQueue.create>;
+}
