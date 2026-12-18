@@ -255,9 +255,9 @@ export const PageDashboard = (function () {
     list: { students: FvStudent[]; shownSort: string },
     allStudents: FvStudent[],
     flags: Record<string, boolean>,
-    sections: any,
-    assessments: any,
-    allScores: any,
+    sections: FvSection[],
+    assessments: FvAssessment[],
+    allScores: Record<string, FvScoreEntry[]>,
   ) {
     var html = '';
     if (allStudents.length)
