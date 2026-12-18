@@ -39,13 +39,9 @@ export const QuizCardUpdate = (function () {
    * try is not the one that counts (a later identical try under Latest) is changed too, until it is confirmed.
    * @param m QuizResults.model
    */
-  /** What GraderWork works out for these rows (shared/grader.ts quizConfirmPlan). */
-  const _plan = (m: QzResultsModel, rows: QuizConfirmRow[]) =>
-    G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows) as QuizPlan;
-
   function quizPlan(m: QzResultsModel): QzPlanSplit {
     const rows = G.QuizResults.confirmRows(m);
-    const full = _plan(m, rows);
+    const full = G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows) as QuizPlan;
     const stale = new Set<string>(),
       fresh = new Set<string>(),
       staleSids = new Set<string>(),
@@ -60,16 +56,18 @@ export const QuizCardUpdate = (function () {
           s.sug.tries.length && !s.locked && ((s.confirmed && s.changedSince) || staleSids.has(s.sid)),
       )
       .map((s: QzResultsStudent) => s.sid);
-    const confirm = _plan(
-      m,
+    const confirm = G.GraderWork.quizConfirmPlan(
+      m.cid,
+      m.aid,
       rows
         .filter(r => !((r.prior || staleSids.has(r.sid)) && !freshSids.has(r.sid)))
         .map(r => _cut(r, stale)),
-    );
-    const update = _plan(
-      m,
+    ) as QuizPlan;
+    const update = G.GraderWork.quizConfirmPlan(
+      m.cid,
+      m.aid,
       rows.filter(r => staleSids.has(r.sid) || changed.indexOf(r.sid) >= 0).map(r => _cut(r, fresh)),
-    );
+    ) as QuizPlan;
     return { confirm: confirm, update: update, changed: changed };
   }
 
