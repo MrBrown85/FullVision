@@ -392,7 +392,7 @@ export function _trackPendingSync(promise: any) {
   });
 }
 
-export function _trackWriteSync(name: string, promise: any) {
+export function _trackWriteSync(name: string, promise: Promise<unknown>) {
   if (/^(get|list)_/i.test(name || '')) return promise;
   return _trackPendingSync(promise);
 }
@@ -1762,7 +1762,8 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
   if (row.match) {
     prev = _cloneValue(
       value.find(
-        (r: any) => r && r[(row as NonNullable<typeof row>).match as string] === (row as NonNullable<typeof row>).id,
+        (r: FvScoreEntry) =>
+          r && r[(row as NonNullable<typeof row>).match as string] === (row as NonNullable<typeof row>).id,
       ),
     );
   } else if (row.field === 'scores') {
@@ -1799,7 +1800,7 @@ export function _revertBaselineRow(undo: Record<string, any>, name: string, para
     var entries = (value[row.sid as string] || []).filter(
       (e: FvScoreEntry) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
     );
-    (undo.prev || []).forEach(function (e: any) {
+    (undo.prev || []).forEach(function (e: FvScoreEntry) {
       entries.push(Object.assign(_cloneValue(e), { assessmentId: (row as NonNullable<typeof row>).aid }));
     });
     if (entries.length) value[row.sid as string] = entries;
@@ -1829,7 +1830,9 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
     creates.forEach(function (rec) {
       var field = rec.kind === 'student' ? 'students' : rec.kind === 'assessment' ? 'assessments' : null;
       if (!field || !_hasServerState(field, rec.cid)) return;
-      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter((r: any) => !r || r.id !== rec.localId);
+      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter(
+        (r: FvScoreEntry) => !r || r.id !== rec.localId,
+      );
     });
   });
   if (!_outboxRefused) {
@@ -2412,7 +2415,7 @@ export function _rekeyAssessmentReference(cid: string, kind: string, localId: st
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
-export function _rekey(cid: string, kind: any, localId: any, serverId: string, extra?: any) {
+export function _rekey(cid: string, kind: string, localId: string, serverId: string, extra?: any) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
   if (_LEARNING_MAP_KINDS[kind]) {
@@ -2473,7 +2476,7 @@ export function _rekey(cid: string, kind: any, localId: any, serverId: string, e
             });
             changed = true;
           }
-          ((r && r.criteria) || []).forEach(function (c: any) {
+          ((r && r.criteria) || []).forEach(function (c: FvCriterion) {
             if (c && Array.isArray(c.tagIds) && c.tagIds.indexOf(localId) >= 0) {
               c.tagIds = c.tagIds.map(function (id: string) {
                 return id === localId ? serverId : id;
@@ -3286,7 +3289,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
 export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
   payload = payload || {};
   var categories = (payload.categories || [])
-    .map(function (c: any) {
+    .map(function (c: FvCriterion) {
       return {
         id: c.id,
         name: c.name || '',
@@ -4242,7 +4245,9 @@ export function _isSessionExpiredRpcError(err: any) {
   );
 }
 
-export function _handledSessionExpiredError(sourceError: any) {
+export function _handledSessionExpiredError(
+  sourceError: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
+) {
   return {
     message: 'session_expired',
     status: 401,
@@ -4370,7 +4375,10 @@ export async function _callRpcWithAuthGuard(name: string, params: Record<string,
    production, and every call to it is silently lost. Report it once per name
    so it shows up in Sentry instead of hiding. */
 export var _reportedMissingRpcs: Record<string, boolean> = {};
-export function _reportMissingRpc(name: string, error: any) {
+export function _reportMissingRpc(
+  name: string,
+  error: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
+) {
   if (_reportedMissingRpcs[name]) return;
   _reportedMissingRpcs[name] = true;
   console.error('Server is missing RPC ' + name + ' — this write was not saved:', error);
