@@ -14,6 +14,7 @@
    AssignCalendarSave, and puts a line under the top bar naming it, with
    Undo. Undo steps back through every change made here, one at a time, and
    the line always names the change it will undo. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarEdit = (function () {
   'use strict';
 
@@ -83,7 +84,7 @@ export const AssignCalendarEdit = (function () {
   /* Saves `to` over `from` for one piece, with Undo; redraws once the save
      has settled too, so a write sent later (signed in) is shown, and the
      next change starts from what is stored then. */
-  function _save(cid: string, piece: any, from: any, to: any, keepA: boolean, text: string) {
+  function _save(cid: string, piece: CalendarPiece, from: any, to: any, keepA: boolean, text: string) {
     saveMany(cid, [{ aid: piece.id, title: piece.title, from: from, to: to, keepA: keepA }], text);
   }
 
@@ -130,7 +131,7 @@ export const AssignCalendarEdit = (function () {
   /* Moves `kind` of the piece by `delta` days and saves it. Asks first when
      the date assigned crosses a term's end (GradeChange); Cancel changes
      nothing. after(): called once it is saved (or not), to draw again. */
-  function change(cid: string, piece: any, kind: string, delta: number, after: () => void) {
+  function change(cid: string, piece: CalendarPiece, kind: string, delta: number, after: () => void) {
     var R = G.AssignCalendarRules;
     var to = R.apply(piece, kind, delta);
     if (R.same(piece, to)) return after();
@@ -161,7 +162,7 @@ export const AssignCalendarEdit = (function () {
   /* Late Work picked in the selection bar: its words and choices are
      shared/late-work.js's; it is saved with the piece's dates, as a drag
      is. Until with no day yet waits for one (its field shows). */
-  function setLate(cid: string, piece: any, value: string, until: string) {
+  function setLate(cid: string, piece: CalendarPiece, value: string, until: string) {
     var dayN = value === 'until' ? (until ? _L().dayOf(until) : piece.late === 'until' ? piece.until : null) : null;
     if (value === 'until' && dayN == null) {
       _askUntil = true;

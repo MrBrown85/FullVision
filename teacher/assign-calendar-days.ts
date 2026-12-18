@@ -19,6 +19,7 @@
    saved, redrawn and undone as a drag is (AssignCalendarEdit.saveMany).
    Only due dates and Until days move: a date assigned never does, so no
    grade moves and GradeChange is not asked. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarDays = (function () {
   'use strict';
 
@@ -41,7 +42,7 @@ export const AssignCalendarDays = (function () {
     return d;
   }
 
-  function _dates(p: any) {
+  function _dates(p: CalendarPiece) {
     return { a: p.a, d: p.d, late: p.late, until: p.until };
   }
 
@@ -81,7 +82,7 @@ export const AssignCalendarDays = (function () {
     var off = _K().noSchool(cid);
     var next = nextSchoolDay(n, off);
     var moved: { aid: string; from: any; to: any }[] = [];
-    _all(cid).forEach(function (p: any) {
+    _all(cid).forEach(function (p: CalendarPiece) {
       var to = moveOf(p, n, next);
       if (to) moved.push({ aid: p.id, from: { a: p.noA ? null : p.a, d: p.d, late: p.late, until: p.until }, to: to });
     });

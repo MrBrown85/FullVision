@@ -4,6 +4,7 @@
    foot's hidden pieces and No Due Date, and what each item does: every
    one a change on the line, with Undo (AssignCalendarEdit.push), except
    Open, Duplicate and Delete…, which are the card menu's own actions. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarActions = (function () {
   'use strict';
 
@@ -20,7 +21,7 @@ export const AssignCalendarActions = (function () {
   }
   function _piece(aid: string) {
     return (
-      _st().pieces.filter(function (p: any) {
+      _st().pieces.filter(function (p: CalendarPiece) {
         return p.id === aid;
       })[0] || null
     );
@@ -40,7 +41,7 @@ export const AssignCalendarActions = (function () {
   /* The heading: the module's colour, the title, its days in words
      ("Oct 30 to Nov 6, late until Nov 13"). */
   // html-safe: the title through esc; the days are dates in words; the colour is numbers
-  function _head(p: any) {
+  function _head(p: CalendarPiece) {
     var D = G.AssignCalendarDraw;
     var days =
       p.d == null
@@ -64,7 +65,7 @@ export const AssignCalendarActions = (function () {
   }
 
   // html-safe: choices' words through esc; values are ours
-  function _lateSub(cid: string, p: any) {
+  function _lateSub(cid: string, p: CalendarPiece) {
     // The same choices, words and icons as the selection bar's (shared/late-work.js).
     var now = G.AssignCalendarSelbar.lateChoices(cid, p);
     var items = now.list
@@ -82,7 +83,7 @@ export const AssignCalendarActions = (function () {
   }
 
   // html-safe: module names through esc; ids through esc; colours are numbers
-  function _moduleSub(cid: string, p: any) {
+  function _moduleSub(cid: string, p: CalendarPiece) {
     var mods = G.getModules(cid) || [];
     if (!mods.length) return '';
     var D = G.AssignCalendarDraw;

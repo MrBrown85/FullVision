@@ -11,6 +11,7 @@
    and the striped late-work part after it line up with the days. An end
    that does not stop (no due date, or late work taken with no last day)
    is dashed at the last day shown. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarDraw = (function () {
   'use strict';
 
@@ -106,7 +107,7 @@ export const AssignCalendarDraw = (function () {
 
   /* Its late work in words, for its name and its hover title: the real
      last day, however much of it is drawn. */
-  function lateWords(piece: any) {
+  function lateWords(piece: CalendarPiece) {
     if (piece.d == null || piece.close == null || !(piece.close > _L().dueEndOf(piece))) return '';
     if (piece.close === Infinity) return ', late work, no last day';
     if (piece.late === 'term') return ', late work until the end of term, ' + short(piece.close);
@@ -114,7 +115,7 @@ export const AssignCalendarDraw = (function () {
   }
 
   /* What a bar says to a screen reader: its title and its days. */
-  function label(piece: any) {
+  function label(piece: CalendarPiece) {
     var words = (piece.draft ? 'Draft: ' : '') + (piece.title || 'Untitled') + ', ';
     if (piece.d == null) return words + 'from ' + short(piece.a) + ', no due date';
     if (piece.d < piece.a) words += 'due ' + short(piece.d) + ', before its date assigned ' + short(piece.a);
@@ -200,7 +201,7 @@ export const AssignCalendarDraw = (function () {
     var bars =
       ghost +
       lay.placed
-        .map(function (at: { piece: Record<string, unknown>; lane: number; p: number; q: number }) {
+        .map(function (at: { piece: CalendarPiece; lane: number; p: number; q: number }) {
           return G.AssignCalendarBars.html(at, ws, v.grid.end, { sel: v.sel, lift: drag && drag.id });
         })
         .join('') +

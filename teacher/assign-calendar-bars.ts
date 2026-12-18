@@ -14,6 +14,7 @@
 
    While a piece is dragged its old place stays as a dashed outline
    (ghost), and the piece itself is drawn lifted. */
+import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarBars = (function () {
   'use strict';
 
@@ -39,7 +40,7 @@ export const AssignCalendarBars = (function () {
   }
 
   /* The handles a selected piece shows in this week: [kind, day, words]. */
-  function handles(piece: any, p: number, q: number, gridEnd: number) {
+  function handles(piece: CalendarPiece, p: number, q: number, gridEnd: number) {
     var day = _D().short;
     var out = [];
     var here = function (n: number | null) {
@@ -52,13 +53,13 @@ export const AssignCalendarBars = (function () {
     }
     if (here(piece.d)) out.push(['d', piece.d, 'Due ' + day(piece.d)]);
     var close = piece.close;
-    if (piece.takes && here(close) && close > Math.max(piece.d, piece.a))
-      out.push(['u', close, (piece.late === 'term' ? 'End of Term ' : 'Until ') + day(close)]);
+    if (piece.takes && here(close) && close! > Math.max(piece.d, piece.a))
+      out.push(['u', close!, (piece.late === 'term' ? 'End of Term ' : 'Until ') + day(close!)]);
     return out;
   }
 
   // html-safe: the words are fixed words and dates; the id through esc
-  function _handleHtml(piece: any, h: any[], p: number, ws: number) {
+  function _handleHtml(piece: CalendarPiece, h: any[], p: number, ws: number) {
     var esc = G.esc;
     // On the week's own edge a handle sits just inside it, where it can be grabbed.
     var edge = (h[0] === 'a' && h[1] === ws) || (h[0] !== 'a' && h[1] === ws + 6) ? ' is-edge' : '';
@@ -86,7 +87,7 @@ export const AssignCalendarBars = (function () {
 
   /* Where a piece sits on the week's grid, the columns it repeats, its
      colour, and its colour as a line on light and dark days (inkOf). */
-  function _place(at: { piece: any; lane: number; p: number; q: number }, ws: number) {
+  function _place(at: { piece: CalendarPiece; lane: number; p: number; q: number }, ws: number) {
     var rgb = _D().rgbOf(at.piece.color);
     return (
       'grid-column:' +
@@ -160,7 +161,7 @@ export const AssignCalendarBars = (function () {
   /* The bar itself: a button that selects the piece. */
   // html-safe: the title and id through esc; the rest numbers and fixed words
   function _button(
-    at: { piece: any; lane: number; p: number; q: number },
+    at: { piece: CalendarPiece; lane: number; p: number; q: number },
     ws: number,
     bits: any[],
     shape: string,
@@ -199,7 +200,7 @@ export const AssignCalendarBars = (function () {
      id, the dragged piece's id, and whether this is its old place). */
   // html-safe: the id through esc; the bar, handles and style build their own
   function html(
-    at: { piece: any; lane: number; p: number; q: number },
+    at: { piece: CalendarPiece; lane: number; p: number; q: number },
     ws: number,
     gridEnd: number,
     v: { sel?: string | null; lift?: string | null; ghost?: boolean },
@@ -233,7 +234,7 @@ export const AssignCalendarBars = (function () {
      shares the row and never pushing it; it takes no clicks. With hdl, the
      Until handle on its last day. */
   // html-safe: the id through esc; the handle and style build their own
-  function trackHtml(piece: any, lane: number, tr: number[], ws: number, gridEnd: number, hdl: boolean) {
+  function trackHtml(piece: CalendarPiece, lane: number, tr: number[], ws: number, gridEnd: number, hdl: boolean) {
     var at = { piece: piece, lane: lane, p: tr[0], q: tr[1] };
     var u = hdl
       ? handles(piece, tr[0], tr[1], gridEnd)
