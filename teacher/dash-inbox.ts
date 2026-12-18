@@ -76,7 +76,7 @@ export const DashInbox = (function () {
   var _drawn: string | null = null;
   var _ringTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function configure(o: { read?: any; write?: any }) {
+  function configure(o: { read?: (k: string) => string | null; write?: (k: string, v: string | null) => void }) {
     if (o && typeof o.read === 'function') _cfg.read = o.read;
     if (o && typeof o.write === 'function') _cfg.write = o.write;
   }
@@ -333,18 +333,18 @@ export const DashInbox = (function () {
     if (!tile.classList.contains('is-quiet')) return;
     var head = tile.querySelector('.dash-inbox-head') as HTMLElement | null;
     if (!head) return;
-    var chips = Array.prototype.slice.call(head.querySelectorAll('.dash-inbox-chip'));
+    var chips: HTMLElement[] = Array.prototype.slice.call(head.querySelectorAll('.dash-inbox-chip'));
     var box = head.querySelector('.dash-inbox-chips');
     var row = head as HTMLElement;
     var tight = () => row.scrollWidth > row.clientWidth + 0.5;
     // Room first for whole titles; short of it the longer title is cut to about nine letters, then the other, and only
     // then is the last chip left out (the empty box still takes a gap, so it goes too).
-    var longest = chips.slice().sort((a: any, b: any) => b.textContent.length - a.textContent.length);
+    var longest = chips.slice().sort((a, b) => (b.textContent as string).length - (a.textContent as string).length);
     var set = function (left: number) {
       chips.forEach((c: HTMLElement) => c.classList.remove('is-short'));
       longest.forEach((c: HTMLElement) => chips.indexOf(c) < left && tight() && c.classList.add('is-short'));
     };
-    chips.concat(box).forEach((c: any) => c && c.classList.remove('is-cut'));
+    (chips as (Element | null)[]).concat(box).forEach(c => c && c.classList.remove('is-cut'));
     var shown = chips.length;
     for (set(shown); shown && tight(); set(shown)) chips[--shown].classList.add('is-cut');
     if (!shown && box) box.classList.add('is-cut');
@@ -493,7 +493,7 @@ export const DashInbox = (function () {
   /* A click on the tile, or on the top bar's To Grade cell. ctx: { cid,
      redraw }. True when it was the Inbox's. */
   function click(e: MouseEvent, ctx: { cid: string; redraw: () => void; redrawTile?: () => void }) {
-    var t = e.target as any;
+    var t = e.target as HTMLElement | null;
     if (!t || !t.closest) return false;
     var cell = t.closest('[data-dash-inbox-jump]');
     if (cell) {
@@ -511,10 +511,10 @@ export const DashInbox = (function () {
       if (S && S.start && S.start(ctx.cid, after)) return true;
       return jump();
     }
-    var el = t.closest('[data-dash-inbox]');
+    var el = t.closest('[data-dash-inbox]') as HTMLElement | null;
     if (!el || !document.getElementById('dash-inbox')) return false;
     var cid = ctx.cid;
-    var aid = el.getAttribute('data-aid');
+    var aid = el.getAttribute('data-aid') as string;
     // A dialog from the tile closed: draw again if the Dashboard is still the page shown.
     var redraw = function () {
       if (document.querySelector('#main .dash-glance')) ctx.redraw();

@@ -78,7 +78,7 @@ export const ObsToolbar = (function () {
   var _last: State | null = null;
   var _open = false;
   var _searchTimer: ReturnType<typeof setTimeout> | null = null;
-  var _listeners: { type: string; fn: (e: any) => void }[] = [];
+  var _listeners: { type: string; fn: (e: Event) => void }[] = [];
 
   /* ── What the filters offer ────────────────────────────────── */
   function _types() {
@@ -406,11 +406,11 @@ export const ObsToolbar = (function () {
     });
     var panel = document.querySelector('.obp-panel');
     if (!panel) return;
-    var cur: Record<string, any> = { t: f.tags, y: f.types, c: f.contexts, d: f.date };
+    var cur: Record<string, string | string[] | null | undefined> = { t: f.tags, y: f.types, c: f.contexts, d: f.date };
     panel.querySelectorAll('.obp-row').forEach(function (r) {
       var row = r as HTMLElement;
       var c = cur[row.dataset.grp || ''];
-      var on = Array.isArray(c) ? c.indexOf(row.dataset.value) >= 0 : c === row.dataset.value;
+      var on = Array.isArray(c) ? c.indexOf(row.dataset.value as string) >= 0 : c === row.dataset.value;
       row.classList.toggle('is-on', on);
       row.setAttribute('aria-checked', String(on));
     });
@@ -564,7 +564,7 @@ export const ObsToolbar = (function () {
       ['change', change],
     ].forEach(function (l) {
       var type = l[0] as string;
-      var fn = l[1] as (e: any) => void;
+      var fn = l[1] as (e: Event) => void;
       document.addEventListener(type, fn);
       _listeners.push({ type: type, fn: fn });
     });

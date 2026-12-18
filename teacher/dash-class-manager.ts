@@ -25,7 +25,7 @@ import { closeColorPop } from './ui.ts';
 import { loadCurriculumIndex } from '../shared/data-curriculum-index.ts';
 
 export interface CmState {
-  _listeners: Array<{ type: string; handler: (e: any) => void; options?: boolean | AddEventListenerOptions }>;
+  _listeners: Array<{ type: string; handler: (e: Event) => void; options?: boolean | AddEventListenerOptions }>;
   _activeCourse: string | null;
   _onRender: (() => void) | null;
   _onCourseChange: ((cid: string) => void) | null;
@@ -75,11 +75,11 @@ export interface CmState {
   cwStep2Grading: string | undefined;
   cwStep2Calc: string | undefined;
   cwStep2Decay: string;
-  _cmCategoryState: Record<string, any>;
+  _cmCategoryState: Record<string, CeCatState>;
   _cmCatDragId: string | null;
   cmCompSelect: boolean;
   cmCompSelected: Record<string, boolean>;
-  cmCompReview: Record<string, any> | null;
+  cmCompReview: import('../types/strict/L1-13').CmReview | null;
   _cmCrosswalk: object | null;
   _cmKeepFocusSel: string | null;
 }
@@ -669,13 +669,13 @@ export const DashClassManager = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(
+  function _addDocListener<E>(
     type: string,
-    handler: (e: any) => void,
+    handler: (e: E) => void,
     options?: boolean | AddEventListenerOptions | undefined,
   ) {
-    document.addEventListener(type, handler, options);
-    state._listeners.push({ type: type, handler: handler, options: options });
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    state._listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
   function _removeAllListeners() {
     closeColorPop();

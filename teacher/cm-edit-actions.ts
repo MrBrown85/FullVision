@@ -13,6 +13,7 @@ import {
   previewFolderCountChange,
 } from '../shared/calc.ts';
 import { normalizeCourseBlock } from '../shared/data-courses-terms.ts';
+import type { DragEv } from '../types/strict/L0-06';
 
 export const CmEditActions = (function () {
   'use strict';
@@ -730,24 +731,24 @@ export const CmEditActions = (function () {
   }
 
   function _initCmCatDrag() {
-    _addDocListener('dragstart', function (e) {
-      var row = e.target.closest && e.target.closest('.cm-cat-row[data-cat-drag]');
+    _addDocListener('dragstart', function (e: DragEv) {
+      var row = e.target.closest && e.target.closest<HTMLElement>('.cm-cat-row[data-cat-drag]');
       if (!row) return;
-      state._cmCatDragId = row.dataset.catDrag;
+      state._cmCatDragId = row.dataset.catDrag as string;
       row.classList.add('dragging');
       e.dataTransfer.effectAllowed = 'move';
     });
-    _addDocListener('dragover', function (e) {
+    _addDocListener('dragover', function (e: DragEv) {
       if (!state._cmCatDragId) return;
-      var row = e.target.closest && e.target.closest('.cm-cat-row[data-cat-drag]');
+      var row = e.target.closest && e.target.closest<HTMLElement>('.cm-cat-row[data-cat-drag]');
       if (row && row.dataset.catDrag !== state._cmCatDragId) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
       }
     });
-    _addDocListener('drop', function (e) {
+    _addDocListener('drop', function (e: DragEv) {
       if (!state._cmCatDragId || !state.cmSelectedCourse) return;
-      var row = e.target.closest && e.target.closest('.cm-cat-row[data-cat-drag]');
+      var row = e.target.closest && e.target.closest<HTMLElement>('.cm-cat-row[data-cat-drag]');
       if (!row) return;
       e.preventDefault();
       var st = _cmCatState(state.cmSelectedCourse);
@@ -755,7 +756,7 @@ export const CmEditActions = (function () {
         return r.id === state._cmCatDragId;
       });
       var toIdx = st.rows.findIndex(function (r) {
-        return r.id === row.dataset.catDrag;
+        return r.id === row!.dataset.catDrag;
       });
       if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) {
         state._cmCatDragId = null;
