@@ -193,7 +193,7 @@ export const BulletinsFormat = (function () {
    * ArrowUp wrap; Home and End go to the ends), or null when the key is not
    * one of those or focus is not in a menu.
    **/
-  function menuStep(from: Element | null, key: string): any {
+  function menuStep(from: Element | null, key: string) {
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(key) < 0) return null;
     var menu = from && from.closest ? from.closest('.bulletin-menu') : null;
     if (!menu) return null;

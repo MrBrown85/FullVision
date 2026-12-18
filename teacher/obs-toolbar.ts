@@ -61,7 +61,7 @@ export type Actions = {
 export const ObsToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var X_ICON =
     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -233,7 +233,7 @@ export const ObsToolbar = (function () {
   // html-safe: section labels go through esc; rows are built by _row
   function _tagRows(s: State) {
     return G.ObsCapture.tagMenuItems(s.cid)
-      .map(function (item: any) {
+      .map(function (item) {
         return item.type === 'section'
           ? '<div class="assess-filter-head obp-section" data-section>' + G.esc(_title(item.label)) + '</div>'
           : _row('t', item.key, s.f.tags.indexOf(item.key) >= 0, item.label, item.color);

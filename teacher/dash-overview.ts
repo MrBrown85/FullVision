@@ -40,7 +40,7 @@ export const DashOverview = (function () {
     function option(show: string, label: string, pressed: boolean, extra: string, badge: string) {
       return (
         '<button type="button" class="seg-btn"' +
-        (segAttr as any)(pressed) +
+        segAttr(pressed) +
         ' data-action="dashShow" data-show="' +
         show +
         '"' +

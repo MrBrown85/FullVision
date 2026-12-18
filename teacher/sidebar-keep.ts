@@ -29,7 +29,7 @@ export const SidebarKeep = (function () {
 
   /** Rows match by student, the rest by id (keep-dom.js does the patching).
    **/
-  var KEEP: any = {
+  var KEEP = {
     key: function (n: Node) {
       if (n.nodeType !== 1) return '';
       var el = n as Element;

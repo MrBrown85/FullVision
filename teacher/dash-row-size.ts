@@ -27,7 +27,7 @@ export const DashRowSize = (function () {
   // The tile is notes from 580 px across inside its padding and border (dash-bulletins.css, the container's width).
   var NOTES_FROM = 580 + 42;
 
-  function _F(): any {
+  function _F() {
     return window.DashRowFit;
   }
 

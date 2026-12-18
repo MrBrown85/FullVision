@@ -53,7 +53,7 @@ export var ScanLabels = (function () {
 
   var _s: import('../types/strict/L1-17').ScanLabelsState | null = null;
   // The app's globals this screen uses (vendor/qrcode.js, teacher/ui.js), which this check does not see.
-  var G: any = typeof window !== 'undefined' ? window : globalThis;
+  var G = typeof window !== 'undefined' ? window : globalThis;
 
   /* ── The sheet (pure) ── */
 
