@@ -50,7 +50,7 @@
 
   /** Everything new, from what the page shows; null while no class is open.
    **/
-  function count(state: any) {
+  function count(state: StudentPageState) {
     var page = state && state.page;
     if (!page) return null;
     var n = 0;
@@ -69,7 +69,7 @@
 
   /** The number on the icon, now.
    **/
-  function sync(state: any) {
+  function sync(state: StudentPageState) {
     var AB = w.AppBadge;
     if (!AB) return;
     var on = kept();
@@ -136,10 +136,10 @@
     click: function (act: string) {
       if (act === 'icon-count') flip();
     },
-    drawn: function (root: any, state: any) {
+    drawn: function (root: HTMLElement, state: StudentPageState) {
       sync(state);
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       S = state;
     },
     test: { iconCountOf: count },

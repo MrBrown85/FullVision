@@ -119,7 +119,7 @@ export const SendKept = (function () {
   /**
    * Demo Mode: kept on this device, as Demo Mode's sends are; nothing is sent.
    **/
-  function demo(send: any, host: any, kind: string) {
+  function demo(send: StudentSendJob, host: any, kind: string) {
     var S = host.state();
     var p = host.pieceOf(send.id);
     var due = p && p.dueDate ? String(p.dueDate).slice(0, 10) : '';
@@ -153,7 +153,7 @@ export const SendKept = (function () {
       request_id: send.keptRequest,
       note: String(send.note || '').slice(0, 1000) || null,
     })
-      .then(function (r: any) {
+      .then(function (r: StudentRouteReply) {
         if (!r || r.ok !== true) return r;
         if (r.state === 'sent') return r;
         if (typeof r.upload_url !== 'string' || !/^https:\/\//.test(r.upload_url)) return null;
@@ -171,7 +171,7 @@ export const SendKept = (function () {
       .then(null, function () {
         return null;
       })
-      .then(function (r: any) {
+      .then(function (r: StudentRouteReply) {
         if (r && r.ok === true) return done(send);
         refused(send, r);
       });
@@ -195,7 +195,7 @@ export const SendKept = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: StudentSendHost) {
+  function press(act: string, send: StudentSendJob, host: StudentSendHost) {
     if (act !== 'word-keep-send' || !on()) return false;
     go(send, host);
     return true;

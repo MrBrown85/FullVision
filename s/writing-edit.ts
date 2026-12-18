@@ -19,7 +19,7 @@ export const WritingEdit = (function () {
   var Rule = window.WritingRule;
   var LINES = 'p,h1,h2,li,td';
 
-  function linesOf(el: any) {
+  function linesOf(el: HTMLElement) {
     return Array.prototype.slice.call(el.querySelectorAll(LINES));
   }
 

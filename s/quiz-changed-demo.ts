@@ -29,7 +29,7 @@ export const StudentQuizChangedDemo = (function () {
   /**
    * The `quiz` reply with the sample's words, versions and changed.
    **/
-  function demoReply(st: AssignmentsUiState, last: any, reply: any) {
+  function demoReply(st: AssignmentsUiState, last: any, reply: StudentRouteReply) {
     reply.questions = reply.questions.map((x: any) => demoQuestion(st, x));
     reply.versions = {};
     reply.questions.forEach((x: any) => (reply.versions[x.id] = demoVersion(st, x.id)));
@@ -41,7 +41,7 @@ export const StudentQuizChangedDemo = (function () {
   /**
    * A save in Demo Mode keeps the version shown, as quiz_save does.
    **/
-  function demoSave(st: AssignmentsUiState, last: any, body: any, reply: any) {
+  function demoSave(st: AssignmentsUiState, last: any, body: any, reply: StudentRouteReply) {
     const now = demoVersion(st, body.question_id);
     last.seen = last.seen || {};
     if (body.answer == null) delete last.seen[body.question_id];

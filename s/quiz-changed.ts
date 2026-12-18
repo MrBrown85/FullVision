@@ -94,7 +94,7 @@ export const StudentQuizChanged = (function () {
   /**
    * A `quiz` reply's versions and changed, onto the quiz open.
    **/
-  function adopt(q: any, res: any) {
+  function adopt(q: any, res: StudentRouteReply) {
     q.versions = versionsOf(res && res.versions);
     q.changed = on() ? setOf(res && res.changed) : {};
   }
@@ -141,7 +141,7 @@ export const StudentQuizChanged = (function () {
 
   /** A landed save: a question answered again to the version shown leaves the notice at once; a question moved on, or
    * newly changed, has its words fetched again.*/
-  function heard(q: any, qid: string, res: any) {
+  function heard(q: any, qid: string, res: StudentRouteReply) {
     if (!Array.isArray(res.changed)) return;
     const now = setOf(res.changed);
     const was = q.changed || {};

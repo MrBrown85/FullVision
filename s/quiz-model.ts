@@ -32,8 +32,8 @@ export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline'; at: nu
 export type SaverEnv = {
   send: (qid: string, answer: any) => Promise<any>;
   onStatus?: (s: SaveStatus) => void;
-  onStop?: (code: string, res: any) => void;
-  onSessionOver?: (res: any) => void;
+  onStop?: (code: string, res: StudentRouteReply) => void;
+  onSessionOver?: (res: StudentRouteReply) => void;
   persist?: (pending: Record<string, any>) => void;
   set?: (fn: () => void, ms: number) => any;
   clear?: (id: number) => void;
@@ -158,7 +158,7 @@ export var StudentQuizModel = (function () {
    * The `quiz` route's answer, or null when it is not one this screen can draw (it says what the
    * contract says, with every question one the page knows how to draw).
    **/
-  function fromReply(res: any): QzModel | null {
+  function fromReply(res: StudentRouteReply): QzModel | null {
     if (!res || res.ok !== true || !Array.isArray(res.questions)) return null;
     var questions = [];
     for (var i = 0; i < res.questions.length; i++) {
@@ -528,7 +528,7 @@ export var StudentQuizModel = (function () {
   }
 
   function resultFrom(
-    res: any,
+    res: StudentRouteReply,
   ): { shows: string; total: { earned: number; possible: number } | null; questions: any[]; wait: boolean } | null {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
     var shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';

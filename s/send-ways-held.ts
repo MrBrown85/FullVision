@@ -105,14 +105,14 @@ export const SendWaysHeld = (function () {
   /**
    * Whether Send is held: the server refused a kind and the read again showed no change.
    **/
-  function blocked(send: any, p: any) {
+  function blocked(send: any, p: SvPiece) {
     return !!send.blocked && send.blocked === JSON.stringify(W.kinds(p));
   }
 
   /**
    * What the line says once the piece is read again after kind_off.
    **/
-  function afterWords(send: any, p: any, before: Record<string, boolean> | null) {
+  function afterWords(send: any, p: SvPiece, before: Record<string, boolean> | null) {
     var after = W.kinds(p);
     var off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];

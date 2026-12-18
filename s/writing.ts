@@ -53,7 +53,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * The editor for piece `p` of the send on screen.
    **/
-  function open(send: any, p: any) {
+  function open(send: StudentSendJob, p: SvPiece) {
     if (!on() || !S || !send) return;
     S.writing = {
       id: send.id,
@@ -212,7 +212,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * The sheet put back in its place after a paint, with the caret where it was.
    **/
-  function drawn(el: any, state: any) {
+  function drawn(el: HTMLElement, state: any) {
     var w = state.writing;
     var slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
     if (!slot) return;
@@ -347,7 +347,7 @@ import type { StudentWriting } from './student.ts';
 
   /* ── Presses ─────────────────────────────────────────────────── */
 
-  function onClick(act: string, el: any) {
+  function onClick(act: string, el: HTMLElement) {
     if (!S) return;
     if (act === 'writing-open' && S.screen === 'send' && S.send) return window.SendWriting.open(S.send);
     var w = S.writing;
@@ -370,15 +370,15 @@ import type { StudentWriting } from './student.ts';
 
   (window as any).Writing = {
     open: open,
-    repaintSend: function (send: any) {
+    repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paint();
     },
     on: on,
     draftOf: D.draftOf,
-    sent: function (send: any) {
+    sent: function (send: StudentSendJob) {
       D.sent(S, send);
     },
-    prefetch: function (send: any) {
+    prefetch: function (send: StudentSendJob) {
       return on() ? D.prefetch(S, send) : Promise.resolve(null);
     },
   };

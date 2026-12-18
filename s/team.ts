@@ -38,16 +38,16 @@ interface TeamScreen {
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.
    **/
-  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: any) => void) {
+  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: Event) => void) {
     var settled = p.then(
-      function (v: any) {
+      function (v: SvView) {
         return { v: v };
       },
-      function (e: any) {
+      function (e: Event) {
         return { e: e, failed: true };
       },
     );
-    SP.whileCurrent(settled).then(function (r: any) {
+    SP.whileCurrent(settled).then(function (r: StudentRouteReply) {
       return r.failed ? bad(r.e) : good(r.v);
     });
   }
@@ -93,7 +93,7 @@ interface TeamScreen {
   /**
    * The Work Together block for the piece on Send Your Work, or ''.
    **/
-  function blockHtml(send: any, p: any) {
+  function blockHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !send || !p || send.revision || send.replace) return '';
     var st = known[p.id];
     if (!st) {
@@ -271,7 +271,7 @@ interface TeamScreen {
     submit: function (name: string) {
       if (name === 'team-join') joinNow();
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       // A new state is a sign-out (Log Out, another tab, another card): the last student's groups are nobody's now.
       if (state !== S) {
         stopPoll();

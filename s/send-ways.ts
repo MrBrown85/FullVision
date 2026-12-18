@@ -267,7 +267,7 @@ export const SendWays = (function () {
         f.fvFrom = from;
       });
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       S = state;
     },
   });

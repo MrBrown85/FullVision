@@ -14,7 +14,7 @@ export const WritingKeys = (function () {
   /**
    * The page's own keys and pastes.
    **/
-  function listen(el: any, h: { writing: Function; changed: Function; say: Function; tool: Function }) {
+  function listen(el: HTMLElement, h: { writing: Function; changed: Function; say: Function; tool: Function }) {
     el.addEventListener('input', function () {
       if (h.writing()) h.changed(h.writing());
     });

@@ -52,7 +52,7 @@ export const WritingMarkEdit = (function () {
       cells.forEach(function (runs) {
         flat.push(
           runs
-            .map(function (r: any) {
+            .map(function (r: StudentRouteReply) {
               return r.x;
             })
             .join(''),

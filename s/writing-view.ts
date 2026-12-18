@@ -122,7 +122,7 @@ export const WritingView = (function () {
     return n >= SHOW_COUNT ? n.toLocaleString('en-CA') + ' of ' + M.LIMITS.chars.toLocaleString('en-CA') : '';
   }
 
-  function renderWriting(state: any) {
+  function renderWriting(state: StudentPageState) {
     var w = state.writing;
     if (!w)
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';

@@ -512,7 +512,7 @@ interface QzOpen {
     if (S && S.demo) return SP.whileCurrent(Promise.resolve(demoAsk(route, body)));
     // Named for its student: a save never reaches another class if the page has moved to one.
     return Promise.resolve(SP.askClass(route, body, student!)).then(
-      function (res: any) {
+      function (res: StudentRouteReply) {
         return res && res.error === 'other_student' ? { ok: false, error: 'not_found' } : res;
       },
       function () {
@@ -557,10 +557,10 @@ interface QzOpen {
      (touch); the server is not asked again. */
   var WAIT_MS = 1000;
 
-  function itemsFrom(res: any): Record<string, any> | null {
+  function itemsFrom(res: StudentRouteReply): Record<string, any> | null {
     if (!res || res.ok !== true || !Array.isArray(res.quizzes)) return null;
     var items: Record<string, any> = {};
-    res.quizzes.forEach(function (r: any) {
+    res.quizzes.forEach(function (r: StudentRouteReply) {
       if (!r || typeof r.assessment_id !== 'string' || !r.assessment_id) return;
       items[r.assessment_id] = {
         assessment_id: r.assessment_id,
@@ -590,7 +590,7 @@ interface QzOpen {
     var mineList: { student: string; items: Record<string, any> | null } = { student: student, items: null };
     list = mineList;
     var got = Promise.resolve(SP.askClass('quiz-list', {}, student)).then(
-      function (res: any) {
+      function (res: StudentRouteReply) {
         if (list !== mineList) return;
         if (res && M.SESSION_OVER[String(res.error)]) {
           if (typeof SP.sessionRefused === 'function') SP.sessionRefused({ ok: false, error: String(res.error) });
@@ -623,7 +623,7 @@ interface QzOpen {
   };
 
   /* The cards' quiz buttons, from the list (assignments.js hands the view over). */
-  SP.quizMarks = function (v: any, state: AssignmentsUiState) {
+  SP.quizMarks = function (v: SvView, state: AssignmentsUiState) {
     if (!on() || !v || !Array.isArray(v.work) || !list || !list.items) return;
     if (!state || !state.page || !state.page.student || list.student !== state.page.student.id) return;
     var items = list.items;
@@ -671,7 +671,7 @@ interface QzOpen {
     backAsked[p.id] = true;
     backCount += 1;
     var mine = back;
-    ask('quiz-result', { assessment_id: p.id }, student).then(function (res: any) {
+    ask('quiz-result', { assessment_id: p.id }, student).then(function (res: StudentRouteReply) {
       // Another class or sign-out since: nothing of this answer is kept.
       if (mine !== back || !list || list.student !== student) return;
       if (res && M.SESSION_OVER[String(res.error)]) {
@@ -802,7 +802,7 @@ interface QzOpen {
       onStop: function (code: string) {
         if (live(q)) stopped(q, code);
       },
-      onSessionOver: function (res: any) {
+      onSessionOver: function (res: StudentRouteReply) {
         if (typeof SP.sessionRefused === 'function') SP.sessionRefused(res);
       },
     });
@@ -827,7 +827,7 @@ interface QzOpen {
     }
   }
 
-  function adopt(q: QzOpen, res: any, first: boolean) {
+  function adopt(q: QzOpen, res: StudentRouteReply, first: boolean) {
     var m = M.fromReply(res);
     if (!m) return refuse(q, { ok: false, error: 'not_found' });
     if (q.saver) q.saver.stop();
@@ -853,7 +853,7 @@ interface QzOpen {
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
-  function refuse(q: QzOpen, res: any) {
+  function refuse(q: QzOpen, res: StudentRouteReply) {
     var e = String((res && res.error) || 'network');
     if (M.SESSION_OVER[e]) {
       if (typeof SP.sessionRefused === 'function') SP.sessionRefused({ ok: false, error: e });
@@ -886,7 +886,7 @@ interface QzOpen {
     if (again) paint();
     var body: any = { assessment_id: q.aid };
     if (again) body.new_try = true;
-    return ask('quiz', body, q.student).then(function (res: any) {
+    return ask('quiz', body, q.student).then(function (res: StudentRouteReply) {
       if (!live(q)) return;
       q.busy = false;
       if (res?.ok === true) return StudentQuizPicture.ready(res, q.aid).then(() => live(q) && adopt(q, res, first));
@@ -960,7 +960,7 @@ interface QzOpen {
         paint('#sp-quiz-msg');
         return;
       }
-      return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: any) {
+      return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: StudentRouteReply) {
         if (!live(q)) {
           if (res && res.ok === true) known[q.aid] = 'sent';
           return;

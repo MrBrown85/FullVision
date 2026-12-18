@@ -1038,7 +1038,7 @@ export interface StudentAppState {
   }
 
   /* The sample card, or, while a card is being added, the second sample
-     class's card: any code opens it. */
+     class's card: HTMLElement code opens it. */
   function demoCard() {
     if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
     if (!pageState.adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher

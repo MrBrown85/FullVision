@@ -31,7 +31,7 @@ export const WritingDrafts = (function () {
           : { doc: M.empty(), rev: 0 };
       return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
-    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res: any) {
+    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res: StudentRouteReply) {
       if (!res || res.ok !== true) return null;
       var sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
@@ -99,7 +99,7 @@ export const WritingDrafts = (function () {
   /**
    * The draft for a send, asked for when Check and Send opens, so its card shows.
    **/
-  function prefetch(S: AssignmentsUiState | null, send: any) {
+  function prefetch(S: AssignmentsUiState | null, send: StudentSendJob) {
     if (!send) return Promise.resolve(null);
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return fetch(S, w).then(function (got: Awaited<ReturnType<typeof fetch>>) {
@@ -114,7 +114,7 @@ export const WritingDrafts = (function () {
   /**
    * Sent: the draft is the server's now (or Demo Mode's sent work).
    **/
-  function sent(S: any, send: any) {
+  function sent(S: any, send: StudentSendJob) {
     delete drafts[keyOf(send)];
     if (S && S.demoWriting) delete S.demoWriting[keyOf(send)];
   }

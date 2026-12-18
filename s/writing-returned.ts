@@ -87,7 +87,7 @@ export const WritingReturned = (function () {
    **/
   function ask(id: string, student: string) {
     if (S!.demo) return Promise.resolve(demoOf(id));
-    return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: any) {
+    return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: StudentRouteReply) {
       var sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
       if (!sent || !sent.body) return null;
       return {
@@ -194,14 +194,14 @@ export const WritingReturned = (function () {
     StudentPage.addScreens({
       file: 'writing-returned',
       render: {},
-      click: function (act: string, el: any) {
+      click: function (act: string, el: HTMLElement) {
         if (!S) return;
         if (act === 'card-done' || act === 'class-open' || act === 'card-add') S.workWriting = null;
         else if (/^(work|work-retry|feedback)$/.test(act) && S.work) load(S.work); // feedback: it may open on Your Work
         void el;
       },
       drawn: drawn,
-      share: function (state: any) {
+      share: function (state: StudentPageState) {
         S = state;
       },
     });

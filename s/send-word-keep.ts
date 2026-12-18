@@ -15,7 +15,7 @@ export const SendWordKeep = (function () {
 
   /** The file's pictures as pages, while the send has room: {pages, left}. A picture the browser can't draw,
       or too small to read, is left out.*/
-  function pictures(send: any, list: any[], host: any) {
+  function pictures(send: StudentSendJob, list: any[], host: any) {
     var prepare = host.prepare();
     var room = send.room - send.pages.length;
     var pages: any[] = [];
@@ -30,7 +30,7 @@ export const SendWordKeep = (function () {
         var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
         var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
         return Promise.resolve(prepare(f, { maxPages: 1 })).then(
-          function (res: any) {
+          function (res: StudentRouteReply) {
             if (!res || !res.ok || res.pages.length !== 1) left++;
             else pages.push(host.pageOf(send, res.pages[0], 'word'));
           },
@@ -47,7 +47,7 @@ export const SendWordKeep = (function () {
 
   /** The writing's last save from the editor, if one is still going in: a Word file is read against the
       draft as saved. → Promise, once it is in (or after ten seconds).*/
-  function settled(send: any) {
+  function settled(send: StudentSendJob) {
     var D = window.WritingDrafts;
     var waited = 0;
     return new Promise(function (done) {
@@ -62,7 +62,7 @@ export const SendWordKeep = (function () {
 
   /** Whether the student has writing for this piece that a Word file would take the place of: { yes, savedAt }.
    */
-  function started(S: StudentPageState, send: any) {
+  function started(S: StudentPageState, send: StudentSendJob) {
     var D = window.WritingDrafts;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return settled(send).then(function () {
@@ -91,7 +91,7 @@ export const SendWordKeep = (function () {
       return D.fetch(S, w).then(function (got: any) {
         if (!got) return false;
         w.rev = got.fromSent ? 0 : got.rev;
-        return D.save(S, w, word.doc, alive).then(function (res: any) {
+        return D.save(S, w, word.doc, alive).then(function (res: StudentRouteReply) {
           if (res && res.ok === true) {
             D.remember({ id: w.id, student: w.student, doc: word.doc, rev: res.rev, dirty: false, saving: false });
             return true;
@@ -142,7 +142,7 @@ export const SendWordKeep = (function () {
       return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
     };
     return ask('original-start', { bytes: file.size })
-      .then(function (r: any) {
+      .then(function (r: StudentRouteReply) {
         if (!r || r.ok !== true || typeof r.upload_url !== 'string' || !/^https:\/\//.test(r.upload_url)) return null;
         return fetch(r.upload_url, {
           method: 'PUT',

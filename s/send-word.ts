@@ -128,7 +128,7 @@ export const SendWord = (function () {
     send.busy = true;
     send.reading = name;
     StudentPage.paint();
-    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: any) {
+    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: StudentRouteReply) {
       if (!res || !host.current(send)) return;
       send.busy = false;
       send.reading = '';
@@ -171,13 +171,13 @@ export const SendWord = (function () {
   /**
    * The file read into writing and its pictures made pages.
    **/
-  function read(send: any, file: any, host: StudentSendHost) {
+  function read(send: StudentSendJob, file: any, host: StudentSendHost) {
     var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
         return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
       })
-      .then(function (res: any) {
+      .then(function (res: StudentRouteReply) {
         if (!res.ok || !host.current(send)) return res;
         return K.pictures(send, res.pictures, host).then(function (got) {
           return Object.assign(res, { pages: got.pages, left: got.left });
