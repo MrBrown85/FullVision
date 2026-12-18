@@ -175,6 +175,9 @@ interface CalcQuizReview {
   question_id: string;
   reason?: string | null;
   points?: number | null;
+  note?: string | null;
+  note_only_me?: boolean;
+  updated_at?: string | null;
 }
 
 /** A fix a student sent for an answer after the quiz came back. */
