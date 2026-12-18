@@ -49,13 +49,14 @@ export interface RecTrView {
   away?: boolean;
 }
 
+import type { StudentPageState } from './student.ts';
 export const RecTranscript = (function () {
   'use strict';
   let X = window.RecTranscriptModel;
   let V = window.RecTranscriptView;
   let Run = window.RecTranscriptRun;
   let RETRY = ['download', 'failed', 'space', 'not-available'];
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var root: HTMLElement | null = null;
   let timer = 0;
   let kept: Record<string, any> = {};
@@ -148,7 +149,7 @@ export const RecTranscript = (function () {
   /** The lit line, from where the recording is playing. */
   function tick() {
     let R = S && S.rec;
-    let tr = mine(R);
+    let tr = mine(R!);
     if (!S || S.screen !== 'rec-tr' || !R || !tr || !root) return stopTick();
     let P = window.RecPlay;
     let playing = P.playingKey() === 'all';
@@ -168,14 +169,14 @@ export const RecTranscript = (function () {
   /** Back to Your Recording.*/
   function backToRecording(R: RecScreen) {
     stopTick();
-    S.screen = 'rec';
+    S!.screen = 'rec';
     R.step = 'home';
     window.RecStudent.paint('.sp-trh-btn');
   }
 
   /** Your Transcript, drawn: only from the transcript screen itself, or a press on its chip.*/
   function showMade(R: RecScreen) {
-    S.screen = 'rec-tr';
+    S!.screen = 'rec-tr';
     R.trv = { phase: 'made' };
     slot(R.aid).v = R.trv;
     slot(R.aid).unseen = false;
@@ -189,8 +190,8 @@ export const RecTranscript = (function () {
   function moved(aid: string, v: any) {
     let R = cur(aid);
     if (!R || R.trv !== v || !root) return;
-    if (S.screen === 'rec-tr') V.update(root, v, v.parts, R.title);
-    else if (S.screen === 'rec') V.chipUpdate(root, v);
+    if (S!.screen === 'rec-tr') V.update(root, v, v.parts, R.title);
+    else if (S!.screen === 'rec') V.chipUpdate(root, v);
   }
 
   /**
@@ -202,33 +203,33 @@ export const RecTranscript = (function () {
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
     k.v = { phase: 'made' };
     let R = cur(aid);
-    let here = !!R && R.trv === v && S.screen === 'rec-tr';
+    let here = !!R && R.trv === v && S!.screen === 'rec-tr';
     if (R) {
       R.tr = k.tr;
       R.trv = k.v;
     }
     if (here) return showMade(R as any);
     k.unseen = true;
-    refreshHome(R);
+    refreshHome(R!);
   }
 
   function failedRun(aid: string, v: any, err: any) {
     let k = slot(aid);
     if (k.v !== v) return;
     let R = cur(aid);
-    let here = !!R && R.trv === v && S.screen === 'rec-tr';
+    let here = !!R && R.trv === v && S!.screen === 'rec-tr';
     if (err && err.code === 'cancelled') {
       k.v = null;
       if (R) R.trv = null;
       if (here && R) return mine(R) ? showMade(R) : backToRecording(R);
-      return refreshHome(R);
+      return refreshHome(R!);
     }
     v.phase = 'failed';
     v.err = (err && err.message) || engine().message('failed');
     v.again = RETRY.indexOf(err && err.code) >= 0;
     v.away = !here;
     if (here) window.RecStudent.paint('#sp-rec-title');
-    else refreshHome(R);
+    else refreshHome(R!);
   }
 
   /**
@@ -253,7 +254,7 @@ export const RecTranscript = (function () {
     R.trv = v;
     slot(aid).v = v;
     slot(aid).unseen = false;
-    S.screen = 'rec-tr';
+    S!.screen = 'rec-tr';
     window.RecStudent.paint('#sp-rec-title');
     if (!heard.length) return failedRun(aid, v, Object.assign(new Error(engine().message('audio')), { code: 'audio' }));
     Promise.resolve(engine().ready()).then(function (w: boolean) {
@@ -296,7 +297,7 @@ export const RecTranscript = (function () {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
       'rec-tr-open': () => {
         if (R.trv && R.trv.phase === 'making') {
-          S.screen = 'rec-tr';
+          S!.screen = 'rec-tr';
           return window.RecStudent.paint('#sp-rec-title');
         }
         return mine(R) ? showMade(R) : start(R, classLang());

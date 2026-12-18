@@ -13,9 +13,10 @@ import type { RecScreen } from './rec.ts';
    screen a recording does, with Unsend. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecLink = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var WORDS = {
     locked: 'This recording has already been sent. Unsend it to send a link.',
     bad_link: window.RecLinkCheck.SAY.bad,

@@ -7,9 +7,25 @@ import type { RecScreen } from './rec.ts';
    the take takes its place; leaving them comes back here. Edit opens Edit a Part (RecEdit, slice A3) once that
    exists. Send Again sends the recording as it stands and goes back to Assignments, where the card says
    Sent. A partner's part is theirs to redo. */
+/** Fix and Send Again: a piece returned for revision, with the teacher's comments (S.rcr). */
+export interface RecReviseState {
+  aid: string;
+  title: string;
+  rec: Recording;
+  urls: Record<string, string>;
+  criteria: RecCriterion[];
+  comments: RecComment[];
+  sendBy: string;
+  now: number;
+  zone: string;
+  msg: string;
+  sheet?: string;
+}
+
+import type { StudentPageState } from './student.ts';
 export const RecRevise = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   const on = window.RecUi.on;
 
@@ -25,7 +41,7 @@ export const RecRevise = (function () {
       var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
       var s = window.RecCardModel.split(got[2].comments);
       window.RecPlay.stop();
-      S.rcr = {
+      S!.rcr = {
         aid: aid,
         title: (piece && piece.title) || rec.title || 'Your Recording',
         rec: rec,
@@ -37,7 +53,7 @@ export const RecRevise = (function () {
         zone: window.RecCard.zone(),
         msg: '',
       };
-      S.screen = 'rec-revise';
+      S!.screen = 'rec-revise';
       StudentPage.paint('#sp-rcr-title');
       if (window.scrollTo) window.scrollTo(0, 0);
     });
@@ -46,8 +62,8 @@ export const RecRevise = (function () {
   /** Back to Assignments, and the card is read again. */
   function leave() {
     window.RecPlay.stop();
-    S.rcr = null;
-    S.screen = 'assignments';
+    S!.rcr = null;
+    S!.screen = 'assignments';
     window.RecCard.refresh();
     StudentPage.paint('.sp-segment-on');
   }
@@ -70,7 +86,7 @@ export const RecRevise = (function () {
    **/
   function again(H: any, id: string) {
     window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
-      window.RecFlow.begin(S, Object.assign(R, { replacing: id }), false);
+      window.RecFlow.begin(S!, Object.assign(R, { replacing: id }), false);
     });
   }
 
@@ -88,9 +104,9 @@ export const RecRevise = (function () {
   }
 
   function play(key: string) {
-    var H = S.rcr;
-    var part = H.rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
-    if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H.urls));
+    var H = S!.rcr;
+    var part = H!.rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
+    if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H!.urls));
   }
 
   function click(act: string, el: Element) {

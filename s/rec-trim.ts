@@ -13,9 +13,11 @@ import type { RecScreen } from './rec.ts';
    s/rec-flow.js calls `apply` once a part is up. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
+import type { RecTake } from './rec-flow.ts';
 export const RecTrim = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   /** What would be trimmed from a take, or null: { keep, gone }.*/
   function of(take: any) {
@@ -69,7 +71,7 @@ export const RecTrim = (function () {
       var R = S && S.screen === 'rec' && S.rec;
       if (act !== 'rec-trim-undo' || !R || !R.take) return;
       window.RecPlay.stop();
-      R.take.trimOff = true;
+      (R.take as RecTake).trimOff = true;
       window.RecStudent.paint('#sp-rec-title');
     },
     share: function (state) {

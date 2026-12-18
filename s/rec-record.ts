@@ -14,12 +14,13 @@ import type { RecScreen } from './rec.ts';
 import { esc } from '../shared/html.ts';
 import type { RecLive } from './rec-flow.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecRecord = (function () {
   'use strict';
   var U = window.RecUi;
   var BARS = 60;
 
-  function keyOf(S: any, R: RecScreen) {
+  function keyOf(S: StudentPageState, R: RecScreen) {
     return 'fvrec:' + S.page.student.id + ':' + R.aid;
   }
 

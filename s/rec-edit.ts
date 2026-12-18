@@ -33,9 +33,10 @@ export interface RecEditState {
   splitAt?: number;
 }
 
+import type { StudentPageState } from './student.ts';
 export const RecEdit = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var root: Element | null = null;
   var MAX_STEPS = 60;
 

@@ -12,6 +12,7 @@ import type { RecScreen } from './rec.ts';
 import { esc } from '../shared/html.ts';
 import type { RecLive } from './rec-flow.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecScript = (function () {
   'use strict';
   var U = window.RecUi;
@@ -24,14 +25,14 @@ export const RecScript = (function () {
   /**
    * A send-shaped key for the writing already kept for this piece.
    **/
-  function keyOf(S: any, R: RecScreen) {
+  function keyOf(S: StudentPageState, R: RecScreen) {
     return { id: R.aid, student: S.page.student.id, real: !S.demo, revision: false };
   }
 
   /**
    * The script's lines, or null when this piece has no writing.
    **/
-  function linesOf(S: any, R: RecScreen) {
+  function linesOf(S: StudentPageState, R: RecScreen) {
     var W = (window as any).Writing;
     var M = window.WritingModel;
     var d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
@@ -46,7 +47,7 @@ export const RecScript = (function () {
   /**
    * Asks for the writing, then calls back with its lines once (or null).
    **/
-  function prefetch(S: any, R: RecScreen, done: (lines: string[] | null) => void) {
+  function prefetch(S: StudentPageState, R: RecScreen, done: (lines: string[] | null) => void) {
     var W = (window as any).Writing;
     if (!W || !W.on()) return done(null);
     Promise.resolve(W.prefetch(keyOf(S, R))).then(

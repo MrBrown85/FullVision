@@ -67,7 +67,7 @@ export interface RecScreen {
 
 export const RecStudent = (function () {
   'use strict';
-  var S: any = null; // the page's state (s/student.js)
+  var S: StudentPageState | null = null; // the page's state (s/student.js)
   var cache: any[] | null = null; // RecData.list(): which pieces take a recording
   var asking = false;
   var failed = false; // the list could not be read: asked again every five seconds until it is
@@ -156,7 +156,7 @@ export const RecStudent = (function () {
 
   /** The piece's own words.*/
   function titleOf(id: string) {
-    var v = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
+    var v = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
     var p = v && v.work.filter(x => x.id === id)[0];
     return (p && p.title) || (entry(id) && entry(id).title) || 'Your Recording';
   }
@@ -199,15 +199,15 @@ export const RecStudent = (function () {
       replacing: null,
       micErr: '',
     };
-    S.rec = R;
-    S.screen = 'rec';
+    S!.rec = R;
+    S!.screen = 'rec';
     paint('#sp-rec-title');
     if (window.scrollTo) window.scrollTo(0, 0);
     reload(R).then(function () {
-      if (S.rec !== R || R.step === 'error') return;
+      if (S!.rec !== R || R.step === 'error') return;
       if (after) return after(R);
-      window.RecFlow.check(S, R).then(function (found: boolean) {
-        if (found || S.rec !== R) return;
+      window.RecFlow.check(S!, R).then(function (found: boolean) {
+        if (found || S!.rec !== R) return;
         R.step = 'home';
         paint('#sp-rec-title');
       });
@@ -237,8 +237,8 @@ export const RecStudent = (function () {
     }
     var back = window.RecRecover;
     // A take the device kept, or else one the safety copy brings back (s/rec-recover.js).
-    window.RecFlow.leftOver(S, { aid: id, uploads: [] })
-      .then((key: string) => key || (back ? back.restore(S, { aid: id }) : ''))
+    window.RecFlow.leftOver(S!, { aid: id, uploads: [] })
+      .then((key: string) => key || (back ? back.restore(S!, { aid: id }) : ''))
       .then(function (key: string) {
         if (key) return enter(id, 'list');
         through = id;
@@ -258,11 +258,11 @@ export const RecStudent = (function () {
     var R = S && S.rec;
     window.RecPlay.stop();
     window.RecScript.stop();
-    if (R && R.live) window.RecFlow.cancel(S, R, true);
-    var back = R && R.from === 'send' && S.send && !list;
-    S.rec = null;
+    if (R && R.live) window.RecFlow.cancel(S!, R, true);
+    var back = R && R.from === 'send' && S!.send && !list;
+    S!.rec = null;
     cache = null;
-    S.screen = back ? 'send' : 'assignments';
+    S!.screen = back ? 'send' : 'assignments';
     paint(back ? '#sp-send-title' : '.sp-segment-on');
     warm();
   }
@@ -342,7 +342,7 @@ export const RecStudent = (function () {
   /** Record Here, from Send Your Work.*/
   function start(id: string) {
     enter(id, 'send', function (R) {
-      window.RecFlow.begin(S, R, false);
+      window.RecFlow.begin(S!, R, false);
     });
   }
 
@@ -350,15 +350,15 @@ export const RecStudent = (function () {
   function drawn(root: Element) {
     var R = S && S.rec;
     if (window.RecGlide) window.RecGlide.drawn(root);
-    if (on() && window.RecRecover) window.RecRecover.seen(S);
+    if (on() && window.RecRecover) window.RecRecover.seen(S!);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
-    if (!R || S.screen !== 'rec') return window.RecScript.stop();
+    if (!R || S!.screen !== 'rec') return window.RecScript.stop();
     window.RecRecord.drawn(R);
     if (R.step === 'home' && R.rec) {
       window.RecDrag.wire(
         root,
-        (id, before) => window.RecActions.moveTo(R, id, before),
-        (id, dir) => window.RecActions.step(R, id, dir),
+        (id, before) => window.RecActions.moveTo(R!, id, before),
+        (id, dir) => window.RecActions.step(R!, id, dir),
       );
     }
   }

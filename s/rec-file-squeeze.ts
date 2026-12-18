@@ -20,6 +20,7 @@
    its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
@@ -27,7 +28,7 @@ export const RecFileSqueeze = (function () {
     'audio/webm audio/ogg audio/mp4 audio/x-m4a audio/mpeg audio/wav audio/x-wav audio/wave audio/aac audio/flac audio/x-flac'.split(
       ' ',
     );
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   function sqOn() {
     return !!(window.AudioSqueeze && window.AudioSqueeze.supported());

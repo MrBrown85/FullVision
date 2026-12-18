@@ -94,6 +94,10 @@ export interface StudentPageState {
   otherOn?: any;
   demoParts?: any;
   demoContext?: any;
+  /** The recording screens' state (s/rec.ts), Listen to Your Work (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
+  rec?: import('./rec.ts').RecScreen | null;
+  rch?: import('./rec-feedback-play.ts').RecHearState | null;
+  rcr?: import('./rec-revise.ts').RecReviseState | null;
 }
 export var StudentPage = (function () {
   'use strict';

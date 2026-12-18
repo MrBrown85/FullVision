@@ -8,9 +8,29 @@
    playhead, the time, the lit comment, is changed in place, never by drawing the screen again. A teacher's
    level-click mark is not shown here as a comment (RecCardModel.split); it is that criterion's ▶ moment.
    Back goes to Your Feedback, which is still open under it. */
+/** Listen to Your Work: a returned piece's recording with the teacher's comments (S.rch). */
+export interface RecHearState {
+  aid: string;
+  rec: Recording;
+  urls: Record<string, string>;
+  criteria: RecCriterion[];
+  comments: RecComment[];
+  marks: RecComment[];
+  wave: { peaks: number[]; spans: { n: number; by: string }[] };
+  total: number;
+  rate: number;
+  player: AudioPlayerApi | null;
+  piece: SvPiece | null | undefined;
+  /** The element the screen is drawn in, and the listeners to take off when it is left. */
+  root?: HTMLElement;
+  offs?: (() => void)[];
+  msg?: string;
+}
+
+import type { StudentPageState } from './student.ts';
 export const RecHear = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var RATES = [1, 1.5, 2];
 
   const on = window.RecUi.on;
@@ -149,7 +169,7 @@ export const RecHear = (function () {
     Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got: any[]) {
       var s = window.RecCardModel.split(got[1].comments);
       window.RecPlay.stop();
-      S.rch = {
+      S!.rch = {
         aid: aid,
         rec: rec,
         urls: got[0],
@@ -162,18 +182,18 @@ export const RecHear = (function () {
         player: null,
         piece: piece,
       };
-      S.screen = 'rec-listen';
+      S!.screen = 'rec-listen';
       StudentPage.paint('#sp-rcl-title');
       if (window.scrollTo) window.scrollTo(0, 0);
-      if (at !== null) playFrom(S.rch, at);
+      if (at !== null) playFrom(S!.rch, at);
     });
   }
 
   /** Back to Your Feedback, which is still open. */
   function back() {
     release(S && S.rch);
-    S.rch = null;
-    S.screen = 'assignments';
+    S!.rch = null;
+    S!.screen = 'assignments';
     StudentPage.paint('.sp-fb-back');
   }
 
@@ -186,7 +206,7 @@ export const RecHear = (function () {
 
   /** Does the page offer Reflect on Feedback on this piece?*/
   function canReflect(H: any) {
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
+    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
     var p = H.piece;
     return !!(view && view.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }

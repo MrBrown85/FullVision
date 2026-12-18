@@ -16,9 +16,10 @@ import type { RecScreen } from './rec.ts';
    Send Your Work; all three end in `take`. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecFile = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var seq = 0;
 
   /**
@@ -125,7 +126,7 @@ export const RecFile = (function () {
           ready: Promise.resolve(),
         };
         window.RecStudent.paint();
-        return window.RecFlow.upload(S, R, up);
+        return window.RecFlow.upload(S!, R, up);
       },
       function (err: any) {
         R.uploads = (R.uploads || []).filter(u => u !== up);

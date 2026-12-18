@@ -10,9 +10,10 @@
    A press on a moment opens Listen to Your Work (s/rec-feedback-play.js) and plays from there. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecFeedback = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var fbs: Record<string, { gen: number; criteria: any[]; split: { comments: any[]; marks: any[] } }> = {};
   var asking: Record<string, boolean> = {};
   var HEADPHONES =
@@ -93,7 +94,7 @@ export const RecFeedback = (function () {
   function decorate(root: Element) {
     var aid = S && S.feedback;
     var f = aid && recOf(aid) ? feedbackOf(aid) : null;
-    if (!f || S.screen !== 'assignments') return;
+    if (!f || S!.screen !== 'assignments') return;
     var found = f;
     var rows = root.querySelectorAll('.sp-fb-row, .sp-fb-criterion');
     rows.forEach(function (row) {

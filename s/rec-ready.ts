@@ -18,6 +18,7 @@ import type { RecLive } from './rec-flow.ts';
    Once drawn, the rings, the words and the count change in place: the screen
    is not drawn again for them. Motion is in s/rec-live.css and is off with
    Reduce Motion. */
+import type { StudentPageState } from './student.ts';
 export const RecReady = (function () {
   'use strict';
   let U = window.RecUi;
@@ -150,7 +151,7 @@ export const RecReady = (function () {
   /**
    * Start Recording was pressed: 3, 2, 1, then recording.
    **/
-  function start(S: any, R: RecScreen) {
+  function start(S: StudentPageState, R: RecScreen) {
     let live = R.live;
     if (!live || live.state !== 'ready' || live.count) return;
     live.count = 3;

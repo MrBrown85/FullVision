@@ -11,6 +11,7 @@ import type { RecScreen } from './rec.ts';
    seen(S)        each draw: a student signed in is told to TakeSync, and carry() runs once per sign-in.
    signOut(S)     the page's state is replaced (a sign-out): see s/rec-safety.js. Resolves once its pieces are handed
                   over; s/rec.js then wipes AudioRecorder's own copies, which the server has or TakeSync keeps. */
+import type { StudentPageState } from './student.ts';
 export const RecRecover = (function () {
   'use strict';
   var Safe = window.RecSafety;
@@ -104,7 +105,7 @@ export const RecRecover = (function () {
   /**
    *@returns the take's key on the device, or ''
    */
-  function restore(S: any, R: Pick<RecScreen, 'aid'>): Promise<string> {
+  function restore(S: StudentPageState, R: Pick<RecScreen, 'aid'>): Promise<string> {
     var t = Safe.T();
     var student = S && S.page && S.page.student ? String(S.page.student.id) : '';
     if (!t || !student) return Promise.resolve('');
@@ -135,7 +136,7 @@ export const RecRecover = (function () {
   }
 
   /** After each draw: who is signed in, told to TakeSync once.*/
-  function seen(S: any) {
+  function seen(S: StudentPageState) {
     var t = Safe.T();
     var who = Safe.who;
     if (!t || !S || !S.page || !S.page.student) return;

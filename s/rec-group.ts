@@ -13,6 +13,7 @@ import type { RecScreen } from './rec.ts';
    Everything typed or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecGroup = (function () {
   'use strict';
   var U = window.RecUi;
@@ -282,7 +283,7 @@ export const RecGroup = (function () {
   /**
    * A press whose act starts rec-group.
    **/
-  function press(S: any, R: RecScreen, act: string, el: Element) {
+  function press(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     void S;
     if (act === 'rec-group-filter') return filter(R, el);
     if (act === 'rec-group-new') return playNew(R);

@@ -20,9 +20,10 @@ import type { RecScreen } from './rec.ts';
    thing on every size. The microphone list and the meter are s/rec-wide-mic.js. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecWide = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var TABLET = '(min-width: 640px)';
   var DESKTOP = '(min-width: 1024px)';
   var VM_KEY = 'fv-rec-voice-memos-closed';
@@ -216,7 +217,7 @@ export const RecWide = (function () {
       if (R.rec.window === 'closed' || R.sheet || R.renaming || !window.RecStudent.on()) return;
       e.preventDefault();
       window.RecWideMic.stop();
-      window.RecFlow.begin(S, R, false);
+      window.RecFlow.begin(S!, R, false);
     });
   }
 

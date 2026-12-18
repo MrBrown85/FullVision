@@ -56,3 +56,5 @@ type RecSettings = {
 };
 
 declare function seedDemoRecordings(cid: string): boolean;
+/** One criterion a returned recording is read against (RecData.feedback). */
+type RecCriterion = { id: string; name: string; level: number; modifier?: string };

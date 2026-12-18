@@ -7,6 +7,7 @@ import type { RecTake } from './rec-flow.ts';
    speed or the script's size. Each asks s/rec-data.js, then draws the screen
    again from what it answers. A refusal is said in plain words on the screen
    (`R.msg`), never lost. */
+import type { StudentPageState } from './student.ts';
 export const RecActions = (function () {
   'use strict';
   /**
@@ -106,7 +107,7 @@ export const RecActions = (function () {
   /**
    * Record It Again on a saved part: the new take takes its place.
    **/
-  function redo(S: any, R: RecScreen) {
+  function redo(S: StudentPageState, R: RecScreen) {
     R.replacing = R.sheet;
     R.sheet = '';
     window.RecFlow.begin(S, R, false);
@@ -158,7 +159,7 @@ export const RecActions = (function () {
   /**
    * A failed upload: again, or let go of it.
    **/
-  function upload(S: any, R: RecScreen, id: string, again: boolean) {
+  function upload(S: StudentPageState, R: RecScreen, id: string, again: boolean) {
     var up = (R.uploads || []).filter(u => u.id === id)[0];
     if (!up) return;
     if (again) {

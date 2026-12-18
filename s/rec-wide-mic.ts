@@ -11,6 +11,7 @@ import type { RecScreen } from './rec.ts';
    stream is closed when the screen is left, and before a recording starts so
    the two never hold the device together. The bars change in place, the
    screen is not drawn again. */
+import type { StudentPageState } from './student.ts';
 export const RecWideMic = (function () {
   'use strict';
   var SEGMENTS = 20;
@@ -136,7 +137,7 @@ export const RecWideMic = (function () {
     };
   }
 
-  var S: any = null;
+  var S: StudentPageState | null = null;
   StudentPage.addScreens({
     file: 'rec-wide-mic',
     click: function (act: string) {
