@@ -19,4 +19,4 @@ Result on 2026-12-18, PostgreSQL 17 (Postgres.app):
 - **Undo:** `mark-newer-wins-undo.sql` puts every function of `public` and `fv_private` back to the baseline's md5 and grants, twice in a row, and the file applies again after it. On a database without the file it changes nothing.
 - **Security rule tests:** `npm run test:db` on the rebuilt baseline with the file: every test passed, `mark_change` included (`tests/db/table-owners.mjs`).
 
-On `gradebook-prod`: `mark-newer-wins-live-fingerprints.sql` (expected no rows) and `mark-newer-wins-live-counts.sql` (expected 0) go first, then the file, then `mark-newer-wins-live-postcheck.sql` (every row `ok`). Apply it before the app's change is released.
+Applied to `gradebook-prod` on 2026-12-18 (migration `mark_newer_wins`): fingerprints matched with no row, counts 0 marks dated in the future, the file's last check passed, and every postcheck row `ok`.
