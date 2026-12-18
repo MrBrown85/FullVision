@@ -110,7 +110,7 @@ export const AssignCalendarMenuEvents = (function () {
     if (item.dataset.action === 'deleteAssess') G.AssignCalendarForm.watchDelete(aid);
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, capture?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClickFirst, true);
     add('click', _onClick);
     add('contextmenu', _onContext);

@@ -13,6 +13,13 @@ interface AssignPageListener {
 }
 
 /** What the Assignments page holds while it is open (teacher/page-assignments.ts's `pageState`). */
+/** The Assignments page's way to listen on the document: what its pieces' listen(add) calls. */
+type AssignDocListen = <K extends keyof DocumentEventMap>(
+  type: K,
+  handler: (e: DocumentEventMap[K]) => void,
+  options?: boolean,
+) => void;
+
 interface AssignPageState {
   _listeners: AssignPageListener[];
   activeCourse: string;

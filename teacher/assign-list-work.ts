@@ -344,7 +344,7 @@ export const AssignListWork = (function () {
     }, 0);
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, options?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick);
     add('keydown', _onKeydown);
     add('focusout', _onFocusOut);

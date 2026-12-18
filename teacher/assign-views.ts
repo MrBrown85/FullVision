@@ -352,7 +352,7 @@ export const AssignViews = (function () {
     if (next) next.focus();
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, options?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick);
     add('keydown', _onKeydown);
   }

@@ -154,7 +154,7 @@ export const AssignCalendarEvents = (function () {
       : '';
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, capture?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick);
     add('change', _onChange);
     add('keydown', _onKeydown);

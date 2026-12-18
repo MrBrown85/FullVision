@@ -206,7 +206,7 @@ export const AssignDraft = (function () {
     if (G.PageAssignments) G.PageAssignments.render();
   }
 
-  function listen(add: (type: string, fn: (e: Event) => void, opts?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClick, true);
   }
 

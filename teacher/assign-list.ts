@@ -1040,7 +1040,7 @@ export const AssignList = (function () {
   /* Its listeners, on the page's document while the Assignments page is
      open: PageAssignments adds them with its own and takes them off with
      its own. Each acts only inside the List or on the switch. */
-  function listen(add: (type: string, handler: (e: any) => void, options?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     G.AssignViews.listen(add);
     G.AssignListWork.listen(add);
     G.AssignListBulk.listen(add);

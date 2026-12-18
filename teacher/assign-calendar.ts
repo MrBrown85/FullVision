@@ -330,7 +330,7 @@ export const AssignCalendar = (function () {
 
   /* Opening the page again starts at the month holding today, with nothing
      selected (assign-calendar-events.js adds the listeners). */
-  function listen(add: (type: string, handler: (e: MouseEvent) => void, capture?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     _cid = null;
     G.AssignCalendarEdit.reset();
     G.AssignCalendarEvents.listen(add);
