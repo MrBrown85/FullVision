@@ -28,6 +28,6 @@ export function tellRefusedPoints(cid: string, sid: string, text: unknown, max: 
   if (!said) return false;
   const phone = window.MComponents;
   if (phone && phone.showToast) phone.showToast(said, { low: true, duration: SHOWN_MS });
-  else if (typeof showSyncToast === 'function') showSyncToast(said, 'info', SHOWN_MS);
+  else showSyncToast(said, 'info', SHOWN_MS);
   return true;
 }
