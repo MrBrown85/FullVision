@@ -180,7 +180,7 @@ export const GraderRowActs = (function () {
     if (chip)
       chip.classList.toggle(
         'has-comment',
-        boxes.some(function (el: any) {
+        boxes.some(function (el: HTMLInputElement) {
           return !!el.value.trim();
         }),
       );

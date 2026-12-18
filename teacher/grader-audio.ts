@@ -95,7 +95,7 @@ export const GraderAudio = (function () {
    **/
   function critsOf(cid: string, a: FvAssessment): { id: string; name: string }[] {
     var rubric = a && a.rubricId && typeof getRubricById === 'function' ? getRubricById(cid, a.rubricId) : null;
-    return ((rubric && rubric.criteria) || []).map(function (c: any) {
+    return ((rubric && rubric.criteria) || []).map(function (c: FvCriterion) {
       return { id: String(c.id), name: String(c.name || '') };
     });
   }
@@ -103,7 +103,7 @@ export const GraderAudio = (function () {
   /* ── The pane ─────────────────────────────────────────────── */
 
   /** The part strip's rows and the talk time, from the recording.*/
-  function peopleOf(rec: any) {
+  function peopleOf(rec: Recording) {
     var RM = window.RecordingModel;
     var time = RM.talkTime(rec.parts, rec.members);
     return rec.members.map(function (m: any, i: number) {
@@ -114,7 +114,7 @@ export const GraderAudio = (function () {
   /**
    *@param [states] how each part stands against the first time (a recording sent again)
    */
-  function stripRows(rec: any, states: string[]) {
+  function stripRows(rec: Recording, states: string[]) {
     var RM = window.RecordingModel;
     var rows = M.strip(rec.parts, rec.members, RM.partMs, RM.label);
     return rows.map(function (r, i) {
@@ -216,7 +216,7 @@ export const GraderAudio = (function () {
   /**
    * A part the teacher has not seen: kept per submission, so the banner says what was added since.
    **/
-  function newParts(key: string, rec: any) {
+  function newParts(key: string, rec: Recording) {
     var k = 'fv-rec-seen-' + key;
     var ids = rec.parts.map((p: any) => p.id);
     var seen: any = null;

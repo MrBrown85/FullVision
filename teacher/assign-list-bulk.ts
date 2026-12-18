@@ -43,10 +43,10 @@ export const AssignListBulk = (function () {
   // The bar's open date field: 'due' or 'until'.
   var _field: string | null = null;
 
-  function dateOf(a: any) {
+  function dateOf(a: FvAssessment) {
     return String(a.date || a.dateAssigned || a.assigned_at || a.date_assigned || '').slice(0, 10);
   }
-  function dueOf(a: any) {
+  function dueOf(a: FvAssessment) {
     return String(a.dueDate || a.due_date || '').slice(0, 10);
   }
   function shift(day: string, n: number) {
@@ -105,7 +105,7 @@ export const AssignListBulk = (function () {
     if (!_field) return '';
     var min = '';
     if (_field === 'until')
-      _lateRows(cid).forEach(function (a: any) {
+      _lateRows(cid).forEach(function (a: FvAssessment) {
         if (dueOf(a) > min) min = dueOf(a);
       });
     return (
@@ -131,16 +131,16 @@ export const AssignListBulk = (function () {
           'late-menu',
           LW.icon('late'),
           'Late Work…',
-          LW.CHOICES.filter(function (c: any) {
+          LW.CHOICES.filter(function (c: FvCriterion) {
             // Until End of Term only when a ticked row's due date is in a term.
             return (
               c.value !== 'term' ||
-              _lateRows(cid).some(function (a: any) {
+              _lateRows(cid).some(function (a: FvAssessment) {
                 return !!LW.termEnd(cid, a);
               })
             );
           })
-            .map(function (c: any) {
+            .map(function (c: FvCategory) {
               return _item('late', c.value, LW.icon(c), c.label);
             })
             .join(''),
@@ -167,13 +167,13 @@ export const AssignListBulk = (function () {
 
   /* The ticked rows Late Work applies to: they take work and have a due date. */
   function _lateRows(cid: string) {
-    return _pieces(cid, _ids).filter(function (a: any) {
+    return _pieces(cid, _ids).filter(function (a: FvAssessment) {
       return G.LateWork.applies(cid, a);
     });
   }
 
   function setLate(cid: string, value: string, day?: string) {
-    var ids = _lateRows(cid).map(function (a: any) {
+    var ids = _lateRows(cid).map(function (a: FvAssessment) {
       return a.id;
     });
     var before = G.LateWork.set(cid, ids, value, day);
@@ -197,7 +197,7 @@ export const AssignListBulk = (function () {
   }
 
   /* Each piece's three dates and Late Work as stored, for moveAssessmentDates. */
-  function _now(cid: string, a: any) {
+  function _now(cid: string, a: FvAssessment) {
     var w = G.getAssessmentStudentWork(cid, a.id, true);
     return { dateAssigned: dateOf(a), dueDate: dueOf(a) || null, afterDue: w.after_due, acceptUntil: w.accept_until };
   }
@@ -226,7 +226,7 @@ export const AssignListBulk = (function () {
     var pieces = _pieces(cid, _ids);
     var before: Record<string, any> = {};
     var to: Record<string, any> = {};
-    pieces.forEach(function (a: any) {
+    pieces.forEach(function (a: FvAssessment) {
       before[a.id] = _now(cid, a);
       to[a.id] = { dueDate: day };
     });
@@ -243,7 +243,7 @@ export const AssignListBulk = (function () {
     var before: Record<string, any> = {};
     var to: Record<string, any> = {};
     var assigned: Record<string, string> = {};
-    pieces.forEach(function (a: any) {
+    pieces.forEach(function (a: FvAssessment) {
       var now = _now(cid, a);
       before[a.id] = now;
       to[a.id] = { dateAssigned: shift(now.dateAssigned, n), dueDate: now.dueDate ? shift(now.dueDate, n) : null };

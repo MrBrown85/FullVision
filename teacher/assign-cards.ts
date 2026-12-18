@@ -75,7 +75,7 @@ export const AssignCards = (function () {
     clearTimeout(pageState._searchTimer as number | undefined); // null is a no-op
     pageState._searchTimer = setTimeout(function () {
       render();
-      var inp = document.querySelector('.assess-search-input') as any;
+      var inp = document.querySelector('.assess-search-input') as HTMLInputElement;
       if (inp) {
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);

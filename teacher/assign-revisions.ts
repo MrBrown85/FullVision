@@ -218,7 +218,7 @@ export const AssignRevisions = (function () {
     back.innerHTML = _revisionSheetHtml(cid, a, st);
     g.overlay.appendChild(back);
     var sheet = back.querySelector('.grader-sheet') as any;
-    var fix = sheet.querySelector('.grader-sheet-fix') as any;
+    var fix = sheet.querySelector('.grader-sheet-fix') as HTMLInputElement;
     var busy = false;
     var fields = function (): HTMLInputElement[] {
       return Array.prototype.slice.call(sheet.querySelectorAll('button, textarea, input, select'));
@@ -236,10 +236,10 @@ export const AssignRevisions = (function () {
     var send = function () {
       if (busy) return;
       var text = fix.value; // may be empty: the feedback can be in the work itself
-      var crit = sheet.querySelector('.grader-sheet-crit') as any;
+      var crit = sheet.querySelector('.grader-sheet-crit') as HTMLInputElement;
       var request = {
         what_to_fix: text.slice(0, 2000),
-        revise_by: (sheet.querySelector('.grader-sheet-by') as any).value || null,
+        revise_by: (sheet.querySelector('.grader-sheet-by') as HTMLInputElement).value || null,
         criterion_ids: crit && crit.value ? [crit.value] : [],
       };
       var was = fields().map(function (el) {
@@ -311,7 +311,7 @@ export const AssignRevisions = (function () {
     back.addEventListener('mousedown', function (e) {
       e.stopPropagation();
     });
-    (fix as any).focus();
+    (fix as HTMLElement).focus();
   }
 
   /* The Revision card above the scoring, once the revision is in: what was

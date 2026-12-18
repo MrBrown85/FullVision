@@ -25,7 +25,7 @@ export const WritingCommentsView = (function () {
     return on.box.closest('.grader-work-pages');
   }
 
-  function savedHtml(c: any, n: number, lit: boolean) {
+  function savedHtml(c: FvCriterion, n: number, lit: boolean) {
     var add = lit && !window.WritingComments.inBank(c.text);
     return (
       '<div class="wc-card' +
@@ -138,7 +138,7 @@ export const WritingCommentsView = (function () {
     col.style.left = sheet.offsetLeft + sheet.offsetWidth + window.WritingComments.GAP + 'px';
     var top0 = pages.getBoundingClientRect().top;
     var y = 0;
-    Array.prototype.forEach.call(col.children, function (card: any) {
+    Array.prototype.forEach.call(col.children, function (card: HTMLElement) {
       var id = card.getAttribute('data-id') || card.getAttribute('data-editing') || '';
       var m = window.WritingMarks.firstMark(on.box, id);
       var top = Math.max(y, m ? m.getBoundingClientRect().top - top0 - 10 : y);
@@ -238,13 +238,13 @@ export const WritingCommentsView = (function () {
   function hover(on: any, at: any) {
     var pages = on && pagesOf(on);
     if (!pages) return;
-    pages.querySelectorAll('.wc-hover').forEach(function (el: any) {
+    pages.querySelectorAll('.wc-hover').forEach(function (el: HTMLElement) {
       el.remove();
     });
     if (!at) return;
     var pb = pages.getBoundingClientRect();
     var rects = window.WritingMarks.rangeOf(on.box, at.start, at.end).getClientRects();
-    Array.prototype.forEach.call(rects, function (r: any) {
+    Array.prototype.forEach.call(rects, function (r: DOMRect) {
       var el = document.createElement('div');
       el.className = 'wc-hover';
       el.setAttribute('aria-hidden', 'true');

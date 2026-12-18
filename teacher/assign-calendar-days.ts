@@ -65,7 +65,7 @@ export const AssignCalendarDays = (function () {
     return G.AssignCalendar.pieces(cid, G.getAssessments(cid) || [], true);
   }
   /* A day's record, as kept: a list of { aid, from, to }, or [] for bad data. */
-  function _list(v: any) {
+  function _list(v: string) {
     return Array.isArray(v)
       ? v.filter(function (m) {
           return m && typeof m.aid === 'string' && m.from && m.to;

@@ -72,7 +72,7 @@ export const AssignFocus = (function () {
     }
     var picked = null;
     rows.forEach(function (r) {
-      var on = (r as any).dataset.sid === pageState.focusStudentId;
+      var on = (r as HTMLElement).dataset.sid === pageState.focusStudentId;
       r.classList.toggle('selected', on);
       if (on) picked = r;
     });
@@ -168,7 +168,7 @@ export const AssignFocus = (function () {
   /* A box being typed in saves when the teacher leaves it. A step leaves it first, while its student is
      still the one on the page, so what is in it is saved for them and not lost with the redraw. */
   function _finishField() {
-    var el = document.activeElement as any;
+    var el = document.activeElement as HTMLElement;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.blur) el.blur();
   }
 
@@ -190,7 +190,7 @@ export const AssignFocus = (function () {
   /* The grading control that has focus (a criterion or competency card, a
      points box), so the next student's view can focus the same one. */
   function _graderFocusMemo(): import('../types/strict/L0-06').FocusMemo | null {
-    var el = document.activeElement as any;
+    var el = document.activeElement as HTMLElement;
     var cls = el && el.classList;
     if (!cls) return null;
     var aid = _graderAid(el);

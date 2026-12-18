@@ -176,7 +176,7 @@ export const AssignCopyClassView = (function () {
     var cid = pageState.activeCourse;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     if (!tags.length || !window.CompetencyWording) return;
@@ -218,7 +218,7 @@ export const AssignCopyClassView = (function () {
     var hasRubric = !!(document.getElementById('af-rubric') || ({} as any)).value;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     var onCompetencies = mode === 'competencies' || (mode === 'proficiency' && !hasRubric);
@@ -261,7 +261,7 @@ export const AssignCopyClassView = (function () {
     var cid = pageState.activeCourse;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     if (!tags.length || !window.CompetencyWording || !window.RubricDraft) return;

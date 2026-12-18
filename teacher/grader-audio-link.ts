@@ -153,7 +153,7 @@ export const GraderAudioLink = (function () {
   }
 
   function onInput(e: Event) {
-    var t = e.target as any;
+    var t = e.target as HTMLInputElement;
     if (!L || !L.root.isConnected || !t.dataset || !t.dataset.graText) return;
     L.comments = M.edit(L.comments, t.dataset.graText, { text: t.value });
     window.GraderAudioComments.schedule(L);

@@ -20,7 +20,7 @@ export const GraderAudioGroup = (function () {
     return !!s && !!s.root && s.root.classList.contains('is-group');
   }
 
-  function on(rec: any) {
+  function on(rec: Recording) {
     return !!rec && GM.isGroup(rec.parts, rec.members);
   }
 
@@ -64,7 +64,7 @@ export const GraderAudioGroup = (function () {
   }
 
   /** The header line, who is speaking in the part, and All N Parts with its list (shut).*/
-  function headHtml(rec: any) {
+  function headHtml(rec: Recording) {
     var parts = rec.parts;
     var list = GM.partList(parts, rec.members, 0, RM.fmt, RM.partMs, RM.label);
     return (
@@ -113,7 +113,7 @@ export const GraderAudioGroup = (function () {
   }
 
   /** Who Spoke: a row a member, in the group's order.*/
-  function whoHtml(rec: any) {
+  function whoHtml(rec: Recording) {
     var rows = GM.whoRows(rec.parts, rec.members, RM.fmt, RM.talkTime);
     return (
       '<section class="gra-who" aria-label="Who Spoke"><h2 class="gra-who-h">Who Spoke</h2><ul class="gra-who-list">' +
@@ -168,7 +168,7 @@ export const GraderAudioGroup = (function () {
   }
 
   function onClick(e: Event, root: HTMLElement) {
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     if (!t || !t.closest) return;
     var all = root.querySelector('.gra-all') as HTMLElement | null;
     if (t.closest('[data-gra-group="parts"]')) return setOpen(root, !all || !!all.hidden);
@@ -224,7 +224,7 @@ export const GraderAudioGroup = (function () {
   /**
    * The line under the rubric: "One grade for all 8." and who has not recorded.
    **/
-  function hint(card: HTMLElement | null, rec: any, view: GraderGroupView) {
+  function hint(card: HTMLElement | null, rec: Recording, view: GraderGroupView) {
     var el = card && card.querySelector('.grader-members-hint');
     if (!el) return;
     var rows = GM.whoRows(rec.parts, rec.members, RM.fmt, RM.talkTime);

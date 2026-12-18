@@ -24,7 +24,7 @@ export const GraderAudioPlay = (function () {
    **/
   function urlFor(s: AudioSession, part: RecPart) {
     if (!s.urls[part.id]) {
-      s.urls[part.id] = window.RecordingData.openPart(s.cid, part).then(function (r: any) {
+      s.urls[part.id] = window.RecordingData.openPart(s.cid, part).then(function (r) {
         s.releases.push(r.release);
         return r.url;
       });
@@ -238,7 +238,7 @@ export const GraderAudioPlay = (function () {
       b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === p.rate));
     });
     ['skip', 'boost'].forEach(k => {
-      var b = (bar as any).querySelector('[data-gra="' + k + '"]');
+      var b = (bar as HTMLElement).querySelector('[data-gra="' + k + '"]');
       if (b) b.setAttribute('aria-checked', String((p as any)[k]));
     });
   }
@@ -287,7 +287,7 @@ export const GraderAudioPlay = (function () {
     remember(s, s.total);
     var dialog = s.root.closest('.grader-dialog');
     var cards = dialog ? dialog.querySelectorAll('.grdt-crit') : [];
-    var open = Array.prototype.find.call(cards, (c: any) => !c.querySelector('.is-on'));
+    var open = Array.prototype.find.call(cards, (c: FvCriterion) => !c.querySelector('.is-on'));
     if (open) open.focus({ preventScroll: false });
   }
 

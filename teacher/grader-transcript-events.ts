@@ -57,7 +57,7 @@ export const GraderTranscriptEvents = (function () {
   function onClick(e: Event) {
     var box = e.currentTarget as HTMLElement;
     var s = open(box);
-    var t = (e.target && (e.target as any).closest ? e.target : null) as HTMLElement | null;
+    var t = (e.target && (e.target as HTMLElement).closest ? e.target : null) as HTMLElement | null;
     var el = t && (t.closest('[data-tr]') as HTMLElement | null);
     if (!s || !el) return;
     var what = el.dataset.tr;
@@ -87,7 +87,7 @@ export const GraderTranscriptEvents = (function () {
   }
 
   function onChange(e: Event) {
-    var t = e.target as HTMLSelectElement;
+    var t = e.target as HTMLInputElement;
     var s = open(e.currentTarget as Element);
     if (s && t.matches && t.matches('[data-tr-lang]')) window.GraderTranscript.setLang(s, t.value);
   }

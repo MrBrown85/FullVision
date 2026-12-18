@@ -597,7 +597,7 @@ export const AssignGraderNotes = (function () {
   function closeGrader() {
     if (!pageState._grader) return;
     // A field being typed in saves on blur, so finish it before closing.
-    var active = document.activeElement as any;
+    var active = document.activeElement as HTMLElement;
     if (active && pageState._grader.overlay.contains(active) && active.blur) active.blur();
     var g = pageState._grader;
     _graderReleasePage(g);

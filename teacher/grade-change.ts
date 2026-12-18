@@ -86,7 +86,7 @@ export const GradeChange = (function () {
 
   /* What one change does, in a sentence. `one` is the piece when there is
      one, else null and `n` pieces; `after` is the piece as it will be. */
-  function _sentence(cid: string, one: FvAssessment, n: number, field: string, value: any, after?: FvAssessment) {
+  function _sentence(cid: string, one: FvAssessment, n: number, field: string, value: string, after?: FvAssessment) {
     var name = one ? _quoted(one) : _assessmentCount(n);
     if (field === 'factor') {
       var msg = name + ' will count ' + G.formatFactor(value) + ' as much as work at Factor 1×.';
@@ -119,7 +119,7 @@ export const GradeChange = (function () {
 
   /* The question before setting one field on `pieces` (the List), or null
      when no grade moves. `bulk`: the ticked rows, asked about together. */
-  function question(cid: string, pieces: any[], field: string, value: any, bulk: boolean) {
+  function question(cid: string, pieces: any[], field: string, value: string, bulk: boolean) {
     var hit = pieces.filter(function (a) {
       return moves(cid, a, field, value);
     });

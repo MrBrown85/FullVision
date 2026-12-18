@@ -120,7 +120,7 @@ export const RubricWords = (function () {
     document.addEventListener(
       'click',
       function (e) {
-        var t = e.target as any;
+        var t = e.target as HTMLElement;
         var b = t && t.closest && t.closest('[data-rw="toggle"], [data-rw="grader"]');
         if (!b) return;
         e.stopPropagation();

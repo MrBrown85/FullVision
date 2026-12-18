@@ -213,7 +213,7 @@ export const AssignList = (function () {
   /* ── Saving ──────────────────────────────────────────────── */
   /* Changes the pieces `ids` with set(piece) and saves the class's list
      once, as the form's Save Changes does. */
-  function _write(cid: string, ids: string[], set: (a: any) => void) {
+  function _write(cid: string, ids: string[], set: (a: FvAssessment) => void) {
     var list = G.getAssessments(cid);
     var n = 0;
     ids.forEach(function (id) {

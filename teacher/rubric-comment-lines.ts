@@ -35,7 +35,7 @@ export const RubricCommentLines = (function () {
     },
   };
 
-  function _entriesAt(c: any, lv: number) {
+  function _entriesAt(c: FvCriterion, lv: number) {
     return ((c && c.comments) || []).filter(function (x: any) {
       return x && Number(x.level) === Number(lv);
     });
@@ -138,7 +138,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* A level cell's comments, under its description (and its checkboxes). */
-  function cell(b: any, cid: string, c: any, i: number, lv: number) {
+  function cell(b: any, cid: string, c: FvCriterion, i: number, lv: number) {
     if (!on()) return '';
     var uses = _usesFor(b, cid, c);
     var open = b.cmOpen === c.id;
@@ -305,7 +305,7 @@ export const RubricCommentLines = (function () {
     _fit(t as HTMLTextAreaElement);
   }
   /* Typing in the last line adds the next empty line, without a redraw. */
-  function _growAfter(b: any, t: HTMLElement, last: boolean, value: string, total: number) {
+  function _growAfter(b: HTMLElement, t: HTMLElement, last: boolean, value: string, total: number) {
     if (!last || !value || total >= LIMITS.count()) return;
     var wrap = t.closest('.af-cm-wrap');
     if (!wrap) return;
@@ -323,7 +323,7 @@ export const RubricCommentLines = (function () {
   }
 
   function _onClick(e: Event) {
-    var tg = e.target as any;
+    var tg = e.target as HTMLElement;
     var el = tg && tg.closest ? tg.closest('[data-cm="open"]') : null;
     var b = _api && _api.get();
     if (!el || !b || !el.closest('.af-ge-card')) return;

@@ -437,7 +437,7 @@ export const GradebookStudentMenu = (function () {
           var first = choices(openSub(subOf(on)))[0];
           if (first) first.focus();
         } else if ((key === 'ArrowLeft' || key === 'Escape') && box !== menu) {
-          var line = menu.querySelector('[data-ctx="sub:' + box.dataset.sub + '"]') as any;
+          var line = menu.querySelector('[data-ctx="sub:' + box.dataset.sub + '"]') as HTMLElement;
           openSub(null);
           line.focus();
         } else if ((key === 'Enter' || key === ' ') && i >= 0) on.click();

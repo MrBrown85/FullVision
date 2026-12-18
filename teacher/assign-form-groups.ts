@@ -107,7 +107,7 @@ export const AssignFormGroups = (function () {
     if (!inner) return mount.remove();
     // html-safe: built by html(), which escapes its words
     mount.innerHTML = inner;
-    var to = (focusSel ? document.querySelector(focusSel) : null) as any;
+    var to = (focusSel ? document.querySelector(focusSel) : null) as HTMLElement;
     if (to) to.focus({ preventScroll: true });
   }
 
@@ -140,7 +140,7 @@ export const AssignFormGroups = (function () {
 
   var FOCUS: Record<string, string> = { on: '#af-own-on', perm: '#af-own-perm', max: '#af-own-max' };
   document.addEventListener('change', function (e) {
-    var el = e.target as any;
+    var el = e.target as HTMLInputElement;
     var field = el && el.dataset ? el.dataset.own : '';
     if (!field || !win.AssignFormWork) return;
     var value = field === 'max' ? String(el.value) : el.checked ? 'yes' : 'no';

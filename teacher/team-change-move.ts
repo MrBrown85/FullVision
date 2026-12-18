@@ -150,7 +150,7 @@ export const TeamChangeMove = (function () {
     h: any,
   ) {
     dlg.el.addEventListener('click', function (e) {
-      var btn = (e.target as any).closest('[data-team]') as HTMLElement | null;
+      var btn = (e.target as HTMLElement).closest('[data-team]') as HTMLElement | null;
       if (!btn) return void closeMenu();
       var kind = btn.getAttribute('data-team');
       if (kind !== 'move') closeMenu();
@@ -196,7 +196,7 @@ export const TeamChangeMove = (function () {
   function dragWire(el: HTMLElement, S: any, draw: () => void) {
     var drag = '';
     el.addEventListener('dragstart', function (e) {
-      var m = (e.target as any).nodeType === 1 ? teamClosest(e, '[data-team-sid]') : null; // dragged text is the browser's
+      var m = (e.target as HTMLElement).nodeType === 1 ? teamClosest(e, '[data-team-sid]') : null; // dragged text is the browser's
       if (!m || !e.dataTransfer) return;
       drag = m.getAttribute('data-team-sid') || '';
       e.dataTransfer.effectAllowed = 'move';

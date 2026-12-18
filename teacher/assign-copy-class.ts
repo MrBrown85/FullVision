@@ -186,7 +186,7 @@ export const AssignCopyClass = (function () {
       var held = RubricLibrary.cloneRubric(from as string, cid, r);
       if (!_sameCurriculum(cid, from as string)) {
         held.tagIds = [];
-        held.criteria = (held.criteria as any[]).map(function (c) {
+        held.criteria = (held.criteria as HTMLElement[]).map(function (c) {
           return Object.assign({}, c, { tagIds: [] });
         });
       }
@@ -225,7 +225,7 @@ export const AssignCopyClass = (function () {
   }
   // The form's rubric list, rebuilt when a rubric is copied in from the picker.
   function _refreshRubricOptions() {
-    var dd = document.getElementById('af-rubric') as any;
+    var dd = document.getElementById('af-rubric') as HTMLInputElement;
     if (!dd) return;
     var keep = dd.value;
     dd.innerHTML =
@@ -238,7 +238,7 @@ export const AssignCopyClass = (function () {
     dd.value = keep;
   }
   function _useRubricInForm(rid: string, confirmed?: boolean) {
-    var dd = document.getElementById('af-rubric') as any;
+    var dd = document.getElementById('af-rubric') as HTMLInputElement;
     if (!dd) return;
     if ((dd.value || '') !== (rid || '') && confirmed !== true) {
       _askBeforeScoredChange('rubric', function () {
@@ -272,7 +272,7 @@ export const AssignCopyClass = (function () {
      also use asks first: Edit a Copy for this assessment (the default,
      Colin 2026-11-02) or edit it for all of them. */
   function editRubricFromForm() {
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     if (!sel || !sel.value) return;
     var cid = pageState.activeCourse;
     if (pageState._pendingFormRubric && pageState._pendingFormRubric.id === sel.value) {

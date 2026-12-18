@@ -92,7 +92,7 @@
 
   /** The waveform is a slider: arrows move 5 seconds, Home and End go to the ends, Space plays.*/
   function onKey(e: KeyboardEvent) {
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     if (!t || !t.classList || !t.classList.contains('aa-wave')) return;
     var i = idsOf(t);
     var now = W.AssignAudioPlay.stateOf(i.cid, i.aid, i.sid).at;

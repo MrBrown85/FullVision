@@ -90,7 +90,7 @@ export const GraderAudioComments = (function () {
     var list = s.comments;
     if (!list.length) return graSection('Comments on the Recording', '');
     if (!s.again) return graSection('Comments on the Recording', list.map(c => graRowHtml(s, c)).join(''));
-    var isEarlier = (c: any) => s.earlier!.indexOf(c.id) >= 0;
+    var isEarlier = (c: FvCriterion) => s.earlier!.indexOf(c.id) >= 0;
     var old = list
       .filter(isEarlier)
       .map(c => graRowHtml(s, c))

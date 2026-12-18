@@ -8,7 +8,7 @@ export const GraderAudioKeys = (function () {
   'use strict';
   var on = false;
 
-  function inField(t: any) {
+  function inField(t: HTMLElement) {
     return !!t && !!t.closest && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
   }
 
@@ -16,7 +16,7 @@ export const GraderAudioKeys = (function () {
     var G = window.GraderAudio;
     var s = G && G.state();
     if (!s || !s.root.isConnected || e.defaultPrevented) return;
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     if (e.key === 'Escape' && s.root.closest('.grader-work')!.querySelector('.gra-keys')) {
       e.preventDefault();
       e.stopImmediatePropagation();

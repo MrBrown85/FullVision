@@ -126,9 +126,9 @@ export const AssignCardOpen = (function () {
     const cid = pageState && pageState.activeCourse;
     if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
     const pieces: Record<string, any> = byId || {};
-    if (!byId) getAssessments(cid).forEach((a: any) => (pieces[a.id] = a));
+    if (!byId) getAssessments(cid).forEach((a: FvAssessment) => (pieces[a.id] = a));
     const list = students || sortStudents(getStudents(cid), 'lastName');
-    const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((st: any) => st.id);
+    const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((st: FvStudent) => st.id);
     _refreshCardCounts(cid, pieces, list, ids);
   }
 

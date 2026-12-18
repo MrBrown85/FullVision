@@ -16,7 +16,7 @@ import { esc } from '../shared/html.ts';
 export type ChangeState = {
   cid: string;
   aid: string;
-  a: any;
+  a: FvAssessment;
   students: any[];
   before: string[][];
   cols: string[][];
@@ -56,7 +56,7 @@ export const TeamChangeDialog = (function () {
     return ids.slice().sort().join(',');
   }
 
-  function build(cid: string, aid: string, a: any): ChangeState | null {
+  function build(cid: string, aid: string, a: FvAssessment): ChangeState | null {
     var out = [] as string[];
     var students = sortStudents(getStudents(cid) || [], 'lastName').filter(function (s) {
       return (a.excludedStudents || []).indexOf(s.id) < 0;
@@ -102,7 +102,7 @@ export const TeamChangeDialog = (function () {
     return g.slice();
   }
 
-  function modeOf(a: any) {
+  function modeOf(a: FvAssessment) {
     return a.collaboration === 'pair' ? 'pair' : a.collaboration === 'group' ? 'group' : 'individual';
   }
 

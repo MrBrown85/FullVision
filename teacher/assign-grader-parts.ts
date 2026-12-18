@@ -394,7 +394,7 @@ export const AssignGraderParts = (function () {
      group's name, a card of its members (each with their own Missing |
      Excused | Late and a ⋯ menu with Grade Separately), and the grading
      controls of the member the group's grade is copied from. A member
-     graded separately gets their own view, as any student. ← → step group
+     graded separately gets their own view, as HTMLElement student. ← → step group
      by group, each group followed by its members graded separately, then
      the students in no group. */
   var _GRADER_MORE_ICON =

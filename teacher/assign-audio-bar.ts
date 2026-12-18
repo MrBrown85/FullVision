@@ -44,18 +44,18 @@ export const AssignAudioBar = (function () {
    * Text is written only when it changed, so a frame that changes nothing costs no layout.
    **/
   function setText(el: Element, sel: string, text: string) {
-    var n = el.querySelector(sel) as any;
+    var n = el.querySelector(sel) as HTMLElement;
     if (n.textContent !== text) n.textContent = text;
   }
 
   function paint(
-    e: { playing: boolean; at: number; total: number; rec: any; limit: number | null },
+    e: { playing: boolean; at: number; total: number; rec: Recording; limit: number | null },
     all: { list: any[]; i: number },
   ) {
     var el = document.getElementById(ID);
     if (!el) return;
     var M = W.AssignAudioModel;
-    var play = el.querySelector('.aa-bar-play') as any;
+    var play = el.querySelector('.aa-bar-play') as HTMLElement;
     var label = e.playing ? 'Pause' : 'Play';
     if (play.getAttribute('aria-label') !== label) {
       play.setAttribute('aria-label', label);

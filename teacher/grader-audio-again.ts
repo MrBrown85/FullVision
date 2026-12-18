@@ -26,7 +26,7 @@ export const GraderAudioAgain = (function () {
   /**
    * Whether this recording came in more than once, and what changed; null when it did not.
    **/
-  function detect(cid: string, aid: string, sid: string, rec: any) {
+  function detect(cid: string, aid: string, sid: string, rec: Recording) {
     var all = typeof getSubmissionVersions === 'function' ? getSubmissionVersions(cid, sid, aid) : [];
     if (!all || all.length < 2) return null;
     var firstAt = all[0].sent_at || all[0].created_at || '';
@@ -120,7 +120,7 @@ export const GraderAudioAgain = (function () {
     var copy = (r && r.first_grade && r.first_grade.criteria) || null;
     var rubric = s.a.rubricId ? getRubricById(s.cid, s.a.rubricId) : null;
     if (!copy || !rubric) return;
-    (rubric.criteria || []).filter(Boolean).forEach((crit: any) => {
+    (rubric.criteria || []).filter(Boolean).forEach((crit: FvCriterion) => {
       var card = dialog!.querySelector('.grdt-crit[data-critid="' + crit.id + '"]');
       var was = null;
       rubricCriterionScoreKeys(crit).some((k: string) => {

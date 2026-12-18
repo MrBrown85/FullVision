@@ -174,7 +174,7 @@ export const GraderAudioEvents = (function () {
 
   function onClick(e: Event) {
     var s = G.state();
-    var t = (e.target && (e.target as any).closest ? e.target : null) as HTMLElement | null;
+    var t = (e.target && (e.target as HTMLElement).closest ? e.target : null) as HTMLElement | null;
     if (!s || !t) return;
     var pin = t.closest('[data-pin-id]');
     if (pin) return seekComment(s, (pin as HTMLElement).dataset.pinId || '');

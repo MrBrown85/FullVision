@@ -1,7 +1,7 @@
 // @ts-check
 /* assign-audio-inbox.js — a recording in the Dashboard Inbox (slice A6, artboard 46). A To Grade stack whose
    top work is a recording draws a dark sheet with a play button and the recording's waveform in place of a
-   photo, and "About 24 Min" under its name. Clicking it opens the grader as any stack does; the Inbox's
+   photo, and "About 24 Min" under its name. Clicking it opens the grader as HTMLElement stack does; the Inbox's
    other stacks and the Return stacks are untouched. Behind the 'recordings' flag: with it off every
    function here hands back what it was given, or ''. The hooks are in dash-inbox-queue.js (top, itemRec)
    and dash-inbox-stacks.js (sheetHtml, minHtml). */
@@ -44,7 +44,7 @@ export const AssignAudioInbox = (function () {
   }
 
   /** The dark sheet: a play button over the waveform.*/
-  function sheetHtml(rec: any) {
+  function sheetHtml(rec: Recording) {
     return (
       '<span class="aa-sheet" aria-hidden="true"><span class="aa-sheet-play">' +
       W.AssignAudio.ICON.play +

@@ -134,7 +134,7 @@ export const AssignCalendarAct = (function () {
   function footHtml(cid: string) {
     var all = G.getAssessments(cid) || [];
     var I = G.AssignCalendarMenu.icons();
-    var undated = all.some(function (a: any) {
+    var undated = all.some(function (a: FvAssessment) {
       return a && !(a.dueDate || a.due_date);
     });
     var off = _K().undatedHidden(cid);
@@ -150,7 +150,7 @@ export const AssignCalendarAct = (function () {
     var ids = _K()
       .hiddenPieces(cid)
       .filter(function (id: string) {
-        return all.some(function (a: any) {
+        return all.some(function (a: FvAssessment) {
           return a && a.id === id;
         });
       });

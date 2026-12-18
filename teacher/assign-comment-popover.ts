@@ -174,7 +174,7 @@ export const AssignCommentPopover = (function () {
     }
     overlay.querySelector('.comment-popover-body').innerHTML = _commentEntriesHtml(cid, sid, aid);
     overlay.style.display = 'flex';
-    var input = overlay.querySelector('.comment-entry-input') as any;
+    var input = overlay.querySelector('.comment-entry-input') as HTMLInputElement;
     if (input) {
       // Enter saves, Shift+Enter starts a new line, Escape cancels the edit
       // without closing the dialog.
@@ -205,7 +205,7 @@ export const AssignCommentPopover = (function () {
     if (!pageState._commentPopoverState || !pageState._commentEditId) return;
     var cid = pageState._commentPopoverState.cid,
       sid = pageState._commentPopoverState.sid;
-    var input = document.querySelector('#comment-popover-overlay .comment-entry-input') as any;
+    var input = document.querySelector('#comment-popover-overlay .comment-entry-input') as HTMLInputElement;
     var text = input ? input.value.trim() : '';
     if (!text) {
       if (input) input.focus();
@@ -252,7 +252,7 @@ export const AssignCommentPopover = (function () {
     var cid = pageState.activeCourse;
     var count = _assignmentCommentCount(cid, sid, aid);
     document.querySelectorAll('.comment-btn').forEach(function (btn) {
-      if ((btn as any).dataset.sid === sid && (btn as any).dataset.aid === aid)
+      if ((btn as HTMLElement).dataset.sid === sid && (btn as HTMLElement).dataset.aid === aid)
         // html-safe: count is a number
         btn.innerHTML = count > 0 ? 'Comment <span class="comment-count">' + count + '</span>' : 'Comment';
     });

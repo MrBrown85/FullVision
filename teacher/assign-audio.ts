@@ -94,7 +94,7 @@ export const AssignAudio = (function () {
   }
 
   /** The chips of the parts, as buttons that go to the part.*/
-  function chipsHtml(rec: any) {
+  function chipsHtml(rec: Recording) {
     return M.partChips(rec)
       .map(function (c, i: number) {
         return (
@@ -129,7 +129,12 @@ export const AssignAudio = (function () {
   }
 
   /** The player's controls and waveform for one recording.@param limit the piece's Maximum Length */
-  function playerHtml(rec: any, ids: string, s: { playing: boolean; at: number; rate: number }, limit: number | null) {
+  function playerHtml(
+    rec: Recording,
+    ids: string,
+    s: { playing: boolean; at: number; rate: number },
+    limit: number | null,
+  ) {
     var total = window.RecordingModel.total(rec.parts);
     var wave = window.AssignAudioWave.html(rec, {
       height: 38,

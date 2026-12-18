@@ -99,10 +99,10 @@ export const AssignCalendar = (function () {
   }
 
   /* ── What a bar reads ──────────────────────────────────── */
-  function _dateOf(a: any) {
+  function _dateOf(a: FvAssessment) {
     return String(a.date || a.dateAssigned || a.assigned_at || a.date_assigned || '').slice(0, 10);
   }
-  function _dueOf(a: any) {
+  function _dueOf(a: FvAssessment) {
     return String(a.dueDate || a.due_date || '').slice(0, 10);
   }
   // Whether the class takes student work at all (Bulk Edit's Students Send column asks the same).
@@ -259,7 +259,7 @@ export const AssignCalendar = (function () {
      in, each hidden or not, and whether a shown piece is in no module. */
   function _footHtml(cid: string, shown: any[]) {
     var used: Record<string, boolean> = {};
-    (G.getAssessments(cid) || []).forEach(function (a: any) {
+    (G.getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (a && a.moduleId) used[a.moduleId] = true;
     });
     var hid = hiddenModules(cid);
@@ -329,7 +329,7 @@ export const AssignCalendar = (function () {
 
   /* Opening the page again starts at the month holding today, with nothing
      selected (assign-calendar-events.js adds the listeners). */
-  function listen(add: (type: string, handler: (e: any) => void, capture?: boolean) => void) {
+  function listen(add: (type: string, handler: (e: MouseEvent) => void, capture?: boolean) => void) {
     _cid = null;
     G.AssignCalendarEdit.reset();
     G.AssignCalendarEvents.listen(add);

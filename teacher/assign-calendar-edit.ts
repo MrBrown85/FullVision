@@ -67,7 +67,7 @@ export const AssignCalendarEdit = (function () {
 
   /* ── Changing a piece ─────────────────────────────────────── */
   function _assessment(cid: string, aid: string) {
-    return (G.getAssessments(cid) || []).find(function (a: any) {
+    return (G.getAssessments(cid) || []).find(function (a: FvAssessment) {
       return a && a.id === aid;
     });
   }

@@ -26,7 +26,7 @@ export const AssignCalendarActions = (function () {
     );
   }
   function _assessment(cid: string, aid: string) {
-    return (G.getAssessments(cid) || []).find(function (a: any) {
+    return (G.getAssessments(cid) || []).find(function (a: FvAssessment) {
       return a && a.id === aid;
     });
   }
@@ -68,7 +68,7 @@ export const AssignCalendarActions = (function () {
     // The same choices, words and icons as the selection bar's (shared/late-work.js).
     var now = G.AssignCalendarSelbar.lateChoices(cid, p);
     var items = now.list
-      .map(function (c: any) {
+      .map(function (c: FvCriterion) {
         return _M()
           .item(
             'data-acal-m="late" data-v="' + G.esc(c.value) + '" aria-checked="' + c.on + '"',

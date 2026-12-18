@@ -509,8 +509,8 @@ export const AssignBlankRubric = (function () {
   /* An open ··· menu or competency picker is scrolled clear of the form's
      sticky footer, which would otherwise sit over its lower part. */
   function _blankClearFooter() {
-    var pop = document.querySelector('.af-ge-card .af-ge-menu, .af-ge-card .af-ge-picker') as any;
-    var foot = document.querySelector('#new-assess-form > .af-actions') as any;
+    var pop = document.querySelector('.af-ge-card .af-ge-menu, .af-ge-card .af-ge-picker') as HTMLElement;
+    var foot = document.querySelector('#new-assess-form > .af-actions') as HTMLElement;
     if (!pop || !foot) return;
     var overBy = function () {
       return pop.getBoundingClientRect().bottom - (foot.getBoundingClientRect().top - 8);
@@ -570,7 +570,7 @@ export const AssignBlankRubric = (function () {
 
   // Redraw the editor and put the cursor back where it was.
   function _blankRender(focusSel?: string | null) {
-    var a = document.activeElement as any;
+    var a = document.activeElement as HTMLElement;
     var keep =
       focusSel ||
       (window.RubricCommentLines && RubricCommentLines.keep(a)) ||
@@ -590,7 +590,9 @@ export const AssignBlankRubric = (function () {
     var inModal = pageState._blank && pageState._blank.host === 'modal';
     if (inModal) _renderRubricModal();
     else _renderRubricView();
-    var back = (keep ? document.querySelector((inModal ? '#rubric-modal ' : '') + '.af-ge-card ' + keep) : null) as any;
+    var back = (
+      keep ? document.querySelector((inModal ? '#rubric-modal ' : '') + '.af-ge-card ' + keep) : null
+    ) as HTMLInputElement;
     if (back) back.focus({ preventScroll: true });
     // A text box drawn again keeps its cursor at the end of what was typed.
     if (back && back.type === 'text' && typeof back.setSelectionRange === 'function')
@@ -889,7 +891,7 @@ export const AssignBlankRubric = (function () {
 
   /* Save Rubric (or Create with a touched blank open): hold the rubric on
      the form. Without a name, Save asks for one; Create names it after the
-     assessment. On scored work a new rubric asks first, as any rubric change
+     assessment. On scored work a new rubric asks first, as HTMLElement rubric change
      does; `then` runs once it is held. */
   function _blankSave(auto: boolean, then?: () => void) {
     if (!pageState._blank) return false;
@@ -897,7 +899,7 @@ export const AssignBlankRubric = (function () {
     var name = String(d.name || '').trim();
     if (!name) {
       if (!auto) {
-        var input = document.getElementById('af-ge-name') as any;
+        var input = document.getElementById('af-ge-name') as HTMLInputElement;
         if (input) {
           input.classList.add('is-invalid');
           input.placeholder = 'Name this rubric to save it';
@@ -924,7 +926,7 @@ export const AssignBlankRubric = (function () {
     };
     // A rubric made on this form, opened again from Edit Rubric, is already
     // this assessment's rubric.
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     if (sel && sel.value === held.id) hold();
     else _askBeforeScoredChange('rubric', hold);
     return true;

@@ -380,15 +380,15 @@ export const AssignFormCard = (function () {
 
   /** Before a save: true (and the keyboard on the box) while the close date is before the due date.*/
   function holdSave(w: AssignFormWorkState | null) {
-    var due = ((document.getElementById('af-due') || {}) as any).value || '';
+    var due = ((document.getElementById('af-due') || {}) as HTMLInputElement).value || '';
     if (!w || !document.getElementById('af-accept-until') || !earlyDay(w, due)) return false;
-    (document.getElementById('af-accept-until') as any).focus();
+    (document.getElementById('af-accept-until') as HTMLElement).focus();
     return true;
   }
 
   /* The length typed into the stepper: digits are minutes, nothing (or 0) is No Limit. */
   document.addEventListener('change', function (e) {
-    var el = e.target as any;
+    var el = e.target as HTMLInputElement;
     if (!el || !el.matches || !el.matches('[data-sw-num="minutes"]')) return;
     win.AssignFormWork._setFormWork('rec_typed', String(el.value));
   });
