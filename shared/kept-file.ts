@@ -45,8 +45,8 @@ export const KeptFile = (function () {
   }
 
   /** The grader's line for what came in, or ''.*/
-  function words(sub: any) {
-    var k = kindOf(sub);
+  function words(sub: GraderWorkSub | PhoneWorkAnswer | null | undefined) {
+    var k = kindOf(sub as GraderWorkSub);
     return k ? KINDS[k].what : '';
   }
 

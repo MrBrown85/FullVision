@@ -193,7 +193,7 @@ class IdbStore {
   }
 
   /* Another tab committed: its writes as they are, when this copy is at the version before; else read everything. */
-  heard(m: any) {
+  heard(m: { type?: string; va?: number; vb?: number; writes?: OutboxWrite[] } | null | undefined) {
     if (!m || m.type !== 'store' || typeof m.va !== 'number') return;
     if (m.va <= this.lastSeen) return; // already in this tab's copy
     if (m.vb !== this.lastSeen || !Array.isArray(m.writes)) return this.resync();

@@ -226,7 +226,7 @@ export function reportDeviceOnlyCounts(now: number = Date.now()) {
     const day = dayOf(now);
     if (note.day === day) return false;
     const since: Record<string, number> = {};
-    keysOf(note.since).forEach(k => (since[k] = Number((note.since as any)[k]) || 0));
+    keysOf(note.since).forEach(k => (since[k] = Number((note.since as Record<string, number>)[k]) || 0));
     const text = deviceOnlyReport(deviceOnlyCounts(), since);
     sentry.captureMessage(text, { level: 'info', fingerprint: ['device-only-count'] });
     handed = { day: day, since: since, looks: 0, waiting: false };

@@ -166,7 +166,7 @@ export const RubricComments = (function () {
     });
     var hereDate = here && here.date ? String(here.date) : '';
     if (!hereDate) return null;
-    var best: any = null;
+    var best = null as { date: string; text: string; title: string } | null;
     assessments.forEach(function (a: CalcAssessment) {
       if (!a || a.id === aid || !a.rubricId || !a.date) return;
       var date = String(a.date);

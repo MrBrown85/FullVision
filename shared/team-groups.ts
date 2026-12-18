@@ -117,7 +117,7 @@
     return out;
   }
 
-  ((typeof window !== 'undefined' ? window : globalThis) as any).TeamGroups = {
+  ((typeof window !== 'undefined' ? window : globalThis) as typeof window).TeamGroups = {
     plan: plan,
     joinedParts: joinedParts,
   };

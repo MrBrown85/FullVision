@@ -79,14 +79,14 @@ export const PhotoReaders = (function () {
     return import(/* @vite-ignore */ LIBRARY_URL);
   }
 
-  var _load: (url: string) => Promise<any> = _importLibrary;
+  var _load: (url: string) => Promise<Partial<PdfLib> & { default?: PdfLib }> = _importLibrary;
   var _canvas: (w: number, h: number) => HTMLCanvasElement = function (w, h): HTMLCanvasElement {
     var el = document.createElement('canvas');
     el.width = w;
     el.height = h;
     return el;
   };
-  var _lib: Promise<any> | null = null; // Promise of the library, once asked for
+  var _lib: Promise<PdfLib> | null = null; // Promise of the library, once asked for
 
   /* Swap how the library is fetched or how a canvas is made (tests). */
   function configure(opts: { load?: typeof _load | null; canvas?: typeof _canvas }) {
@@ -112,7 +112,7 @@ export const PhotoReaders = (function () {
           throw new Error('pdf.js did not load');
         }
         if (!lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = WORKER_URL;
-        return lib;
+        return lib as PdfLib;
       })
       .catch(function (err) {
         _lib = null;
