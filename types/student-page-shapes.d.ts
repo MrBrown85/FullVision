@@ -49,7 +49,9 @@ interface StudentRouteReply {
   version?: number;
   /** The quiz routes: quiz, quiz-save, quiz-result and the list (s/quiz.ts, s/quiz-model.ts, s/quiz-fix.ts). */
   quiz?: { tries: number; tries_left: number | null; closed: boolean; closes_on: string | null };
-  try?: { number: number; sent: boolean; started_at: string | null; sent_at: string | null; reopened: boolean };
+  /** The quiz route's try; quiz-send answers with just the try's number. */
+  try?:
+    { number: number; sent: boolean; started_at: string | null; sent_at: string | null; reopened: boolean } | number;
   questions?: StudentQuizRawQuestion[];
   answers?: Record<string, unknown>;
   quizzes?: StudentQuizListRow[];
@@ -98,12 +100,12 @@ interface StudentQuizRawQuestion {
   answer?: unknown;
   accepted?: unknown[];
   your_answer?: unknown;
-  result?: string;
+  result?: string | null;
   level?: number;
-  note?: string;
-  why?: string;
+  note?: string | null;
+  why?: string | null;
   can_fix?: boolean;
-  fix?: { answer?: unknown; why?: string } | null;
+  fix?: { answer?: unknown; why?: string | null } | null;
 }
 
 /** One row of the quiz list route (s/quiz.ts itemsFrom). */
@@ -193,6 +195,13 @@ interface StudentRouteBody {
   enrollment_id?: string;
   assessment_ids?: string[];
   questionnaire_id?: string;
+  /** The quiz routes (s/quiz.ts). */
+  new_try?: boolean;
+  question_id?: string;
+  answer?: unknown;
+  version?: number;
+  picture_id?: string;
+  fixes?: unknown;
   [field: string]: unknown;
 }
 

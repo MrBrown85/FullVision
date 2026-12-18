@@ -8,6 +8,7 @@
      and nothing of right or wrong (the board's PhoneHeld). The returned view says so above them (held, called by
      s/quiz-view.js). Nothing here knows a right answer or works out a grade. Text reaches the HTML only through esc. */
 import { esc } from '../shared/html.ts';
+import type { QzBack } from './quiz-model.ts';
 
 export const StudentQuizLater = (function () {
   'use strict';
@@ -31,7 +32,7 @@ export const StudentQuizLater = (function () {
    * come it gets "Opens <day>" (quizOpensOn) in place of a button. True when it is not open yet.
    * @param p a card of the view @param it its quiz-list entry
    */
-  function mark(p: SvPiece, it: any) {
+  function mark(p: SvPiece, it: StudentQuizListRow | null | undefined) {
     if (!it) return false;
     if (demoDays && demoDays.aid === p.id) it = Object.assign({}, it, demoDays);
     const writes = day(it.writes_on);
@@ -57,7 +58,7 @@ export const StudentQuizLater = (function () {
 
   /** Above the student's own answers while the answers wait: when they will see which were right. '' otherwise.
    * @param b the returned view (StudentQuizModel.resultFrom) */
-  function held(b: any) {
+  function held(b: QzBack | null | undefined) {
     if (!b || !b.wait) return '';
     const what = b.shows === 'answers' ? 'which were right, and the right answers,' : 'which were right';
     return (
@@ -71,17 +72,17 @@ export const StudentQuizLater = (function () {
 
   /** Demo Mode's sample given back while a classmate still writes it: as quiz_result answers then, wait and each question
    * with the student's own answer alone. @param out the returned view*/
-  function demo(out: any, wait: boolean) {
+  function demo(out: StudentRouteReply, wait: boolean): StudentRouteReply {
     if (!wait || !out.questions) return out;
     const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
     return Object.assign({}, out, {
       wait: true,
-      questions: out.questions.map(function (q: any) {
-        const one: Record<string, any> = {};
+      questions: out.questions.map(function (q) {
+        const one: Record<string, unknown> = {};
         keep.forEach(function (k) {
-          one[k] = q[k];
+          one[k] = (q as Record<string, unknown>)[k];
         });
-        return one;
+        return one as StudentQuizRawQuestion;
       }),
     });
   }
