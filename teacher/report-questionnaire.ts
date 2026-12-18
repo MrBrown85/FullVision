@@ -134,7 +134,7 @@ export const ReportQuestionnaire = (function () {
     if (fresh || !pageState._factsCache || pageState._factsCache.key !== key) {
       pageState._factsCache = {
         key: key,
-        f: (CommentBank as any).facts(pageState._activeCourse, student, getTermId()),
+        f: CommentBank.facts(pageState._activeCourse, student, getTermId()),
       };
     }
     return pageState._factsCache.f;
@@ -427,7 +427,7 @@ export const ReportQuestionnaire = (function () {
   function _noteForBank(st: FvStudent, current: boolean) {
     if (!window.PersonalBank) return;
     var termId = getTermId();
-    var f = current ? _facts(st) : (CommentBank as any).facts(pageState._activeCourse, st, termId);
+    var f = current ? _facts(st) : CommentBank.facts(pageState._activeCourse, st, termId);
     var others = [] as string[];
     (getStudents(pageState._activeCourse) as FvStudent[]).forEach(function (s) {
       if (s.id === st.id) return;
@@ -435,7 +435,7 @@ export const ReportQuestionnaire = (function () {
         if (others.indexOf(n) < 0) others.push(n);
       });
     });
-    var items = PersonalBank.fromRows(_rowsFor(st, f) as any, _bankContext(pageState._activeCourse, st, f), f, st, {
+    var items = PersonalBank.fromRows(_rowsFor(st, f), _bankContext(pageState._activeCourse, st, f), f, st, {
       others: others,
     });
     PersonalBank.noteApproved(pageState._activeCourse, termId, st.id, displayNameWithLast(st), items);
@@ -589,7 +589,7 @@ export const ReportQuestionnaire = (function () {
     var f =
       cid === pageState._activeCourse && termId === getTermId() && cur && cur.id === student.id
         ? _facts(student)
-        : (CommentBank as any).facts(cid, student, termId);
+        : CommentBank.facts(cid, student, termId);
     var v = (
       marks ? CommentBank.staleness(meta, f, _picksFor(cid, student, f, termId), { text: text }) : null
     ) as QnStale | null;
@@ -648,7 +648,7 @@ export const ReportQuestionnaire = (function () {
       _rows[key] = rows;
     }
     var prev = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).draftMeta || null;
-    var meta = CommentBank.draftMeta(rows as any, f, { approvedAt: at, prev: prev });
+    var meta = CommentBank.draftMeta(rows, f, { approvedAt: at, prev: prev });
     (meta as any).teacher_text = teacherText(rows);
     if (prev && Array.isArray(prev.grade_kept)) (meta as any).grade_kept = prev.grade_kept.slice();
     if (prev && prev.habit_choice) (meta as any).habit_choice = prev.habit_choice;
@@ -694,7 +694,7 @@ export const ReportQuestionnaire = (function () {
     if (marks && stale.hasGrade) {
       grade =
         'The grade is now ' +
-        (headerGrade as any)(cid, student.id, _facts(student), getTermId()).big +
+        headerGrade(cid, student.id, _facts(student), getTermId()).big +
         '.' +
         (stale.gradeChanged ? '' : ' The grade sentence still holds.');
     }
@@ -742,7 +742,7 @@ export const ReportQuestionnaire = (function () {
       });
     } else if (what === 'keep') {
       upsertTermRating(pageState._activeCourse, st.id, termId, {
-        draftMeta: CommentBank.keepApproved(r.draftMeta, c as any, stale as any, _facts(st, true)),
+        draftMeta: CommentBank.keepApproved(r.draftMeta, c, stale, _facts(st, true)),
       });
     } else if (what === 'use') {
       var text = plainComment(r.narrative || '');
@@ -802,14 +802,14 @@ export const ReportQuestionnaire = (function () {
     }).length;
     ReportToolbar.setReady(ready, students.length);
     var cur = _current();
-    var why = {} as Record<string, unknown>;
+    var why = {} as Record<string, string>;
     students.forEach(function (s) {
       why[s.id] = ReportWcLook.reason(s);
     });
     var looks = students.filter(function (s) {
       return !!why[s.id];
     }).length;
-    var annotate: { (sid: string): { sub: unknown; mark: string; hidden: unknown }; top?: () => string } = function (
+    var annotate: { (sid: string): { sub: string; mark: string; hidden: boolean | undefined }; top?: () => string } = function (
       sid: string,
     ) {
       var ok = _approved(sid);
@@ -830,7 +830,7 @@ export const ReportQuestionnaire = (function () {
       };
       return `<div class="seg qn-roster-filter" role="group" aria-label="Show Students">${btn('all', 'All ' + students.length, !pageState._notReadyOnly)}${btn('not-ready', 'Needs a Look ' + looks, pageState._notReadyOnly)}</div>`;
     };
-    if (typeof setSidebarAnnotator === 'function') setSidebarAnnotator(annotate as any);
+    if (typeof setSidebarAnnotator === 'function') setSidebarAnnotator(annotate);
     document.querySelectorAll('#gb-sidebar .student-row[data-sid]').forEach(function (row) {
       row.classList.toggle('selected', !!cur && cur.id === row.getAttribute('data-sid'));
     });
@@ -1032,16 +1032,16 @@ export const ReportQuestionnaire = (function () {
      so its rows follow the comment (a row added, changed or taken out).
      steps: the attendance sentence instead (CommentBank.ATTENDANCE_STEPS),
      after the Attendance card changes. */
-  function _redrawHabits(st: FvStudent, steps?: string[]) {
+  function _redrawHabits(st: FvStudent, steps?: Record<string, boolean>) {
     var termId = getTermId();
     var key = pageState._activeCourse + '|' + st.id + '|' + termId;
     var last = _lastDraft[key];
     var el = _box();
     if (!last || !el || String(el.dataset.sid) !== String(st.id) || _approved(st.id)) return;
-    var d = CommentBank.redrawHabits(_bankContext(pageState._activeCourse, st, _facts(st)), last as any, {
+    var d = CommentBank.redrawHabits(_bankContext(pageState._activeCourse, st, _facts(st)), last, {
       comments: _classmateComments(pageState._activeCourse, st.id, termId),
       exclude: lastTermIds(pageState._activeCourse, st.id, termId),
-      steps: steps as any,
+      steps: steps,
     });
     if (!d) return;
     var text = el.value;
@@ -1303,7 +1303,7 @@ export const ReportQuestionnaire = (function () {
     // The comment's attendance sentence follows the totals, as the habits
     // sentence follows a rating: added once a total is entered, taken out
     // once both are cleared (the States mockup's "Attendance entered").
-    _redrawHabits(st, CommentBank.ATTENDANCE_STEPS as any);
+    _redrawHabits(st, CommentBank.ATTENDANCE_STEPS);
   }
 
   /* ── Where This Information Comes From ───────────────────── */
@@ -1578,7 +1578,7 @@ export const ReportQuestionnaire = (function () {
     });
     var other = plainComment((getStudentTermRating(cid, w.student.id, getTermId()) || {}).narrative || '');
     var gradeOf = function (s: FvStudent) {
-      var h = (headerGrade as any)(cid, s.id, _facts(s, true), getTermId());
+      var h = headerGrade(cid, s.id, _facts(s, true), getTermId());
       return h && h.big ? h.big : '';
     };
     var g1 = gradeOf(student);
@@ -1695,7 +1695,7 @@ export const ReportQuestionnaire = (function () {
           .map(function (r) {
             return r.step;
           })
-          .filter(Boolean)
+          .filter(Boolean) as string[]
       : undefined;
     var d = CommentBank.draft(_bankContext(pageState._activeCourse, st, f), {
       seed: CommentBank.seedFor(st.id + '|' + termId) + n,
@@ -1705,18 +1705,18 @@ export const ReportQuestionnaire = (function () {
       // Last term's approved sentences are left out (its draft_meta).
       exclude: lastTermIds(pageState._activeCourse, st.id, termId),
       kept: kept,
-      order: order as any,
+      order: order,
     });
     if (!d.text) return;
     _lastDraft[key] = d;
-    _lastSeed[key] = d.seed;
+    _lastSeed[key] = d.seed as number; // draft always sets it
     _adoptDraft(key, d, true);
     if (!_ordered[key])
       _original[key] = d.sentences
         .map(function (x: QnRaw) {
           return x.step;
         })
-        .filter(Boolean);
+        .filter(Boolean) as string[];
     _writeRows(st);
     // Each press replaces the draft: Undo brings the last one back (⌘ Z
     // still works in the box too).
@@ -1978,7 +1978,7 @@ export const ReportQuestionnaire = (function () {
       if (String(x.text || '').trim()) at.push(i);
     });
     // A sentence kept as approved before stays kept (as metaFor keeps it).
-    var meta = CommentBank.draftMeta(rows as any, f, { prev: r.draftMeta || null });
+    var meta = CommentBank.draftMeta(rows, f, { prev: r.draftMeta || null });
     var key = _rowKey(st);
     var picks = _picksFor(pageState._activeCourse, st, f, termId);
     var sig =
@@ -2460,7 +2460,7 @@ export const ReportQuestionnaire = (function () {
     var x = (d.sentences || []).find(function (y: QnRaw) {
       return y.step === 'ieDeadline';
     });
-    var s = x ? _bankById(x.id) : CommentBank.stepPool(_stepDef('ieDeadline'), ctx, COMMENT_BANK as any)[0];
+    var s = x ? _bankById(x.id) : CommentBank.stepPool(_stepDef('ieDeadline'), ctx, COMMENT_BANK as CbBank)[0];
     return s ? rowFromSentence(s, ctx, 'ieDeadline') : null;
   }
 
@@ -2626,7 +2626,7 @@ export const ReportQuestionnaire = (function () {
     var picked = _pickedDeadline(f);
     var date = p.key === 'ieDeadline';
     var flag = date && !picked;
-    var source = p.source || (_requiredSource as any)(cid, student, f, p.key);
+    var source = p.source || _requiredSource(cid, student, f, p.key);
     // The source reads as the box's tooltip. A part with no sentence shows
     // one button in its place, never grey text; only the deadline, while
     // none is picked that can stand, says in a line what to pick.
@@ -3220,7 +3220,7 @@ export const ReportQuestionnaire = (function () {
         var br = rowFromSentence(b, ctx);
         br.text = br.drafted = t;
         // A skill chosen among several valid ones is checked as named.
-        br.prov = CommentBank.provenanceAs(b, ctx, read as any);
+        br.prov = CommentBank.provenanceAs(b, ctx, read);
         // Its realiser tokens hold today's values: the text as written.
         delete br.raw.toks;
         return br;
@@ -3707,7 +3707,7 @@ export const ReportQuestionnaire = (function () {
      first and pronouns follow; a sentence the teacher edited, or a class
      line, is used as written. The rows' texts follow what was written. */
   function composeRows(rows: QnRow[]) {
-    var r = (CommentBank as any).realise(
+    var r = CommentBank.realise(
       rows.map(function (row) {
         return row.edited || row.kept || !row.raw
           ? { id: row.id, text: row.text }
@@ -3969,8 +3969,7 @@ export const ReportQuestionnaire = (function () {
 
   /* How many classmates have each bank sentence this report. */
   function _usage(cid: string, student: FvStudent) {
-    return (CommentBank as any).classUsage(
-      COMMENT_BANK,
+    return CommentBank.classUsage(      COMMENT_BANK as CbBank,
       _classmateComments(cid, student.id, getTermId()),
       cid,
       student.id,
@@ -4312,7 +4311,7 @@ export const ReportQuestionnaire = (function () {
      id, s, classLine, text }. */
   function insertChoices(rows: QnRow[], ctx: QnCtx, opts: QnInsertOpts | undefined) {
     opts = opts || {};
-    var path = opts.path !== undefined ? opts.path : CommentBank.reportPath((ctx._f || {}) as any);
+    var path = opts.path !== undefined ? opts.path : CommentBank.reportPath((ctx._f || {}) as CbFacts);
     var has = {} as Record<string, boolean>;
     var kept = {} as Record<string, string>;
     var order = [] as string[];
@@ -4332,7 +4331,7 @@ export const ReportQuestionnaire = (function () {
       exclude: opts.exclude,
       kept: kept,
       order: order,
-      bank: opts.bank as any,
+      bank: opts.bank as CbBank | undefined,
       quiet: true,
     });
     var out = [] as QnChoice[];
@@ -4348,10 +4347,10 @@ export const ReportQuestionnaire = (function () {
       });
       if (at < 0) return;
       var x = d.sentences[at];
-      if (_isRequired(x.step, path)) return;
+      if (_isRequired(x.step as string, path)) return;
       var s = x.classLine ? null : _bankById(x.id);
       if (!x.classLine && !s) return;
-      out.push({ step: x.step, part: p.id, label: p.label, id: x.id, s: s, classLine: !!x.classLine, text: x.text });
+      out.push({ step: x.step as string, part: p.id, label: p.label, id: x.id, s: s, classLine: !!x.classLine, text: x.text });
     });
     return out;
   }
@@ -4374,7 +4373,7 @@ export const ReportQuestionnaire = (function () {
      Hard Right Now, Good At, and the goal from the Goal Check-In. An
      answer marked To You Only (teacher_only) is never offered. Quoting a
      plan waits for Reflect on Feedback (S10). */
-  var WORDS = [
+  var WORDS: { key: string; from: 'about' | 'checkin'; item: string; label: string }[] = [
     { key: 'better', from: 'about', item: 'goal', label: 'Wants to Get Better At' },
     { key: 'hard', from: 'about', item: 'hard', label: 'Hard Right Now' },
     { key: 'good', from: 'about', item: 'goodAt', label: 'Good At' },
@@ -4403,7 +4402,7 @@ export const ReportQuestionnaire = (function () {
     if (!prof) return [];
     var out = [] as QnWordsAnswer[];
     WORDS.forEach(function (w) {
-      var it = prof[w.from] && prof[w.from][w.item];
+      var it = prof[w.from] && prof[w.from]![w.item];
       if (!it || (it.q && it.q.teacher_only)) return;
       // Its first paragraph, as Generate reads the goal (CommentBank.facts): a plan below it is not quoted.
       var text = _answer(it)
@@ -4605,7 +4604,7 @@ export const ReportQuestionnaire = (function () {
     });
     if (!c || at < 0) return;
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var text = CommentBank.fill({ text: '{He} [is|are] close to ' + CommentBank.aOrAn(c.letter) + '.' } as any, ctx);
+    var text = CommentBank.fill({ text: '{He} [is|are] close to ' + CommentBank.aOrAn(c.letter) + '.' } as CbSentence, ctx);
     var row = Object.assign(typedRow(text), { step: 'grade', id: 'close:' + c.letter, derived: true, edited: false });
     _rows[key] = insertRow(rows, row, at + 1);
     _markAdded(st, row);
@@ -5509,7 +5508,7 @@ export const ReportQuestionnaire = (function () {
     var needs = (s.needs || []).filter(function (k: string) {
       return CASE_NEEDS.indexOf(k) >= 0;
     });
-    return { step: CommentBank.stepOf(s), when: Object.assign({}, s.when || {}), needs: needs, group: s.group };
+    return { step: CommentBank.stepOf(s) as string, when: Object.assign({}, s.when || {}), needs: needs, group: s.group };
   }
   function _ownGeneral(bind: QnBind | null) {
     return !bind || (!Object.keys(bind.when || {}).length && !(bind.needs || []).length);
@@ -5573,8 +5572,8 @@ export const ReportQuestionnaire = (function () {
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
     var bind = _ownBind(st, ctx);
-    if (!(bind as { row?: any; step?: string }).row && !bind.step) return null;
-    return PersonalBank.compose(pageState._own.text, bind as any, ctx, f as any, st, {
+    if (!(bind as { row?: CpRow | null; step?: string }).row && !bind.step) return null;
+    return PersonalBank.compose(pageState._own.text, bind, ctx, f, st, {
       others: _othersOf(st),
     });
   }
@@ -5949,10 +5948,10 @@ export const ReportQuestionnaire = (function () {
 
   /* What a support line fits, in words: the fit for this student, else the
      first skill or habit it names that this class has. */
-  function _fitWords(line: QnSupportLine, f: QnFacts, fit: unknown) {
-    if (fit) return CommentBank.fitName(fit as any, f);
+  function _fitWords(line: QnSupportLine, f: QnFacts, fit: string | null) {
+    if (fit) return CommentBank.fitName(fit, f);
     for (var i = 0; i < line.fits.length; i++) {
-      var n = CommentBank.fitName(line.fits[i] as any, f);
+      var n = CommentBank.fitName(line.fits[i], f);
       if (n) return n;
     }
     return '';
@@ -5975,7 +5974,7 @@ export const ReportQuestionnaire = (function () {
     var use = on
       .map(function (l: QnSupportLine) {
         var inUse = !left && !!choice && choice.line.id === l.id;
-        var fit = CommentBank.supportFit(l as any, f, habits);
+        var fit = CommentBank.supportFit(l, f, habits);
         var words = _fitWords(l, f, fit);
         // In use: what it fits for this student, when it does; else what
         // the line is for.
@@ -6016,7 +6015,7 @@ export const ReportQuestionnaire = (function () {
     var first = _first(student);
     var ctx = _bankContext(cid, student, f);
     var filled = function (text: string) {
-      return CommentBank.fill({ text: text } as any, ctx);
+      return CommentBank.fill({ text: text } as CbSentence, ctx); // a sentence made of its words alone
     };
     var lines = CommentBank.languageGoalsChecklist(cid);
     var on = lines.filter(function (l: QnLine) {
@@ -6145,11 +6144,11 @@ export const ReportQuestionnaire = (function () {
               return r.step;
             })
             .filter(Boolean)
-        : undefined) as any,
+        : undefined) as string[] | undefined,
     });
     if (!d.text) return;
     _lastDraft[key] = d;
-    _lastSeed[key] = d.seed;
+    _lastSeed[key] = d.seed as number; // draft always sets it
     _adoptDraft(key, d);
     var text = composeRows(_rows[key]);
     upsertTermRating(
@@ -6560,8 +6559,8 @@ export const ReportQuestionnaire = (function () {
   pageState._obsIndex = null; // { list: [{ ob, day, month, hay }], endsOn }
 
   /* What a row is searched by: its text, tags, linked work, context and type. */
-  function _obsHay(ob: FvObservation, ctx: unknown) {
-    var p = ObsCard.parts(ob, ctx as any);
+  function _obsHay(ob: FvObservation, ctx: OcContext) {
+    var p = ObsCard.parts(ob, ctx);
     var type =
       ob.sentiment && (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment]
         ? (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment].label
