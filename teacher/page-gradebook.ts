@@ -69,7 +69,8 @@ export type GradebookParts = {
   html: string;
   toolbar: string | null;
   frame: string | null;
-  [more: string]: any;
+  /** _part() files a part under its name: a list of the parts' html or the one html. */
+  [part: string]: unknown;
 };
 export type GradebookSort = { key: string; by?: string; dir: string };
 export type GradebookScoresT = { assessments: FvAssessment[]; sections: CalcSection[] };
@@ -111,7 +112,7 @@ export type GradebookDetailT = {
 };
 export type GradebookCellKey = { scores: boolean; aid: string; sid: string; tid: string };
 export type GradebookPageState = {
-  _listeners: { type: string; handler: (e: any) => void; options?: boolean | AddEventListenerOptions }[];
+  _listeners: { type: string; handler: (e: Event) => void; options?: boolean | AddEventListenerOptions }[];
   activeCourse: string;
   viewMode: string;
   _scoreMode: { assessmentId: string; studentIdx: number } | null;
@@ -159,9 +160,9 @@ export const PageGradebook = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    state._listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    state._listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -1986,8 +1987,8 @@ export const PageGradebook = (function () {
     });
     var headH = GradebookChrome.headerHeight(
       sortedAssess.map(function (a, i) {
-        return { name: a.title, meta: metas[i].text };
-      }) as any,
+        return { name: a.title as string, meta: metas[i].text };
+      }),
     );
 
     // 4-quadrant grid: corner | col-headers / row-headers | data
@@ -2484,7 +2485,7 @@ export const PageGradebook = (function () {
     }) as FvAssessment;
     var trs = data.querySelectorAll('tr');
     if (!a || trs.length !== d.sids.length + 1 || heads.children.length !== d.sids.length + 1) return null;
-    var show = GradebookToolbar.showHtml(_showState() as any);
+    var show = GradebookToolbar.showHtml(_showState());
     var button = _returnDraftsButton(cid, a);
     GradebookChrome.recountPiece(state._drafts, state._work, cid, a, d.ids);
     (d.t as GradebookDetailT).scores = getScores(cid);
@@ -2518,13 +2519,13 @@ export const PageGradebook = (function () {
     var statsHead = _statsHead(cid, d.view);
     if (statsHead !== d.statsHead) _put(heads.lastElementChild as HTMLElement, (d.statsHead = statsHead));
     // The counts on Show follow in place; an option that comes or goes redraws the bar's Show.
-    if (GradebookToolbar.showHtml(_showState() as any) !== show) {
-      if (!GradebookToolbar.syncShow(_showState() as any)) {
+    if (GradebookToolbar.showHtml(_showState()) !== show) {
+      if (!GradebookToolbar.syncShow(_showState())) {
         var bar = document.querySelector('#main > .gb-toolbar');
         if (bar)
           GradebookChrome.swapHtml(
             bar.querySelector('.atb-show'),
-            GradebookToolbar.showHtml(_showState() as any),
+            GradebookToolbar.showHtml(_showState()),
             bar.querySelector('.atb-chips, .atb-end'),
           );
       }
@@ -3568,7 +3569,7 @@ export const PageGradebook = (function () {
   function _redraw() {
     clearProfCache();
     var b = _build();
-    if (GradebookChrome.patch(state._drawn as any, b as any) < 0) return _paint(b);
+    if (GradebookChrome.patch(state._drawn as GbcDraw | null, b as GbcDraw) < 0) return _paint(b);
     state._drawn = b;
     if (window.ClassResults && ClassResults.isOpen()) ClassResults.refresh();
   }
@@ -4312,15 +4313,15 @@ export const PageGradebook = (function () {
     // A click on a slanted column title opens its menu, after the
     // double-click time so a double-click (Score Mode) doesn't also open it.
     if (_inSlantedHeads(e.target)) {
-      var hit = _slantedColAt(e.clientX, e.clientY);
+      var hit: { el: Element } | null = _slantedColAt(e.clientX, e.clientY);
       // A click on a title is that title's column.
       var onLabel = e.target.closest('.gb-grid-colhead-label') as HTMLElement | null;
-      if (onLabel) hit = { el: onLabel.closest('.gb-grid-colhead') as HTMLElement } as any;
+      if (onLabel) hit = { el: onLabel.closest('.gb-grid-colhead') as HTMLElement };
       clearTimeout(state._headClickTimer);
       if (hit && e.detail <= 1) {
         var at = { clientX: e.clientX, clientY: e.clientY };
         state._headClickTimer = setTimeout(function () {
-          if ((hit as any).el.isConnected && !_graderOpen()) showHeaderContextMenu(at, (hit as any).el);
+          if (hit!.el.isConnected && !_graderOpen()) showHeaderContextMenu(at, hit!.el as HTMLElement);
         }, 260);
       }
       return;
