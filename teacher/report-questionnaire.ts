@@ -1093,7 +1093,7 @@ export const ReportQuestionnaire = (function () {
      % (CommentBank.workMark, calc.js), as At a Glance and the comment
      print it, never its level as a %; else its proficiency word. */
   function _pieceMark(cid: string, f: QnFacts, w: QnWork) {
-    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f, w as any) : f.levelText(w.v);
+    return courseGradeMode(cid) === 'letter' ? CommentBank.workMark(f, w) : f.levelText(w.v);
   }
 
   /* Work labelled Missing (status NS), whatever its due date, up to the
