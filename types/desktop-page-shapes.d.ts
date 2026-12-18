@@ -8,7 +8,7 @@
 /** A document listener the Assignments page added, so destroy() can remove it. */
 interface AssignPageListener {
   type: string;
-  handler: (e: any) => void;
+  handler: (e: Event) => void;
   options?: boolean | AddEventListenerOptions;
 }
 
@@ -61,9 +61,9 @@ interface AssignPageState {
   _afIcanSeq: number;
   _afHoverTimer: ReturnType<typeof setTimeout> | null;
   _keepingForm: boolean;
-  _formWork: unknown;
+  _formWork: AssignFormWorkState | null;
   _formSeedDue: string;
-  _formRes: { busy?: boolean; [field: string]: unknown } | null;
+  _formRes: AssignFormRes | null;
   _categoryTried: boolean;
   _formStart: unknown;
   _startOpen: string | null;
