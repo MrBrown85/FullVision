@@ -486,7 +486,7 @@ export const ObsFollowUps = (function () {
   function _deleteFollowUp() {
     if (!_ed || !_ed.fuId) return;
     var ed = _ed;
-    var from = document.activeElement as HTMLElement | null;
+    const from = document.activeElement as HTMLElement | null;
     var go = function () {
       deleteObservationFollowUp(ed.cid, ed.obId, ed.fuId!);
       refresh(ed.cid, ed.obId);

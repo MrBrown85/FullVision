@@ -107,7 +107,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
       return;
     }
     busy = true;
-    var asked = AB.turnOn();
+    const asked = AB.turnOn();
     redraw();
     asked.then(
       function (said: string) {

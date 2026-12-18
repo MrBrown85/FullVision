@@ -222,7 +222,7 @@
   }
 
   // The state, as student.js hands it over.
-  var S: StudentPageState | null = null;
+  let S: StudentPageState | null = null;
 
   StudentPage.addScreens({
     file: 'assignments',

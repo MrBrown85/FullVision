@@ -202,7 +202,7 @@ export const SendWord = (function () {
       settle(send, word);
       if (then === 'edit') {
         StudentPage.paint();
-        var piece = host.pieceOf(send.id);
+        const piece = host.pieceOf(send.id);
         if (!piece) return; // it has left the page: nothing to edit
         return (window as any).Writing.open(send, piece);
       }
@@ -257,7 +257,7 @@ export const SendWord = (function () {
       send.wordFrom = null;
       send.wordCant = null;
       var writing = (window as any).Writing;
-      var gone = host.pieceOf(send.id);
+      const gone = host.pieceOf(send.id);
       if (gone) writing.open(send, gone);
       else StudentPage.paint(); // it has left the page: nothing to open
       return true;

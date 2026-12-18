@@ -558,7 +558,7 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
         delete all[keys[i]];
         continue;
       }
-      var why = _quizDeadError(dead);
+      const why = _quizDeadError(dead);
       e.message = quizRefusalText(why);
       e.stale = _quizIsStale(why);
     }

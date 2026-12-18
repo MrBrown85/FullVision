@@ -241,12 +241,12 @@ export function _canonicalLearningMapToCache(cid: string, payload: Partial<FvLea
   var subjects: FvSubject[] = [];
   var sections: FvSection[] = [];
   // A class has no subject of its own: the colour is its first linked curriculum course's subject.
-  var linked = CURRICULUM_INDEX && course.curriculumTags && CURRICULUM_INDEX[course.curriculumTags[0]];
-  var courseColour = (SUBJECT_COLOURS as Record<string, string>)[(linked && linked.subject) || ''] || '#6366f1';
+  const linked = CURRICULUM_INDEX && course.curriculumTags && CURRICULUM_INDEX[course.curriculumTags[0]];
+  const courseColour = (SUBJECT_COLOURS as Record<string, string>)[(linked && linked.subject) || ''] || '#6366f1';
 
   (payload.subjects || []).forEach(function (subject: FvSubject, subjectIdx: number) {
     if (!subject || !subject.id) return;
-    var subjectColor = subject.color || courseColour;
+    const subjectColor = subject.color || courseColour;
     subjects.push({
       id: subject.id,
       name: subject.name || course.name || 'Learning Outcomes',
