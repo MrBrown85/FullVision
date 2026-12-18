@@ -33,7 +33,7 @@ export const MGroupMoves = (function () {
 
   /* What Back to Group Grade replaces: the whole grade; on a split piece only the group's rows (and the Overall
      Comment, which is the group's), named. */
-  function _replaced(cid: string, a: FvAssessment, st: FvStudent, group: any) {
+  function _replaced(cid: string, a: FvAssessment, st: FvStudent, group: PhoneCollabGroup) {
     var who = collabGroupLabel(group);
     var rows = groupRowIds(cid, a);
     var mine = (rows || []).filter(function (r: string) {
@@ -166,7 +166,7 @@ export const MGroupMoves = (function () {
       );
     }, 240);
   }
-  function _back(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: any) {
+  function _back(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: ReturnType<typeof B.held>) {
     if (!W.Grader.apartOnRow(cid, a.id, st.id, row, false)) return _refused(cid, a);
     MC.haptic();
     _redraw(cid, a.id);
@@ -178,7 +178,7 @@ export const MGroupMoves = (function () {
     });
   }
   /* Undo: apart on the row again with what they held. Said plainly when it can't be done. */
-  function _undoBack(cid: string, aid: string, st: FvStudent, row: string, mine: any) {
+  function _undoBack(cid: string, aid: string, st: FvStudent, row: string, mine: ReturnType<typeof B.held>) {
     var a = R._a(cid, aid);
     if (!B.restore(cid, aid, st.id, row, mine)) {
       if (a && R.blocked(cid, a)) return _refused(cid, a);
