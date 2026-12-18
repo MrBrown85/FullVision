@@ -74,7 +74,7 @@ export type PageStudentOverview = {
   missing: FvAssessment[];
   assigned: FvAssessment[];
   marked: FvAssessment[];
-  handedIn: FvAssessment[];
+  handedIn: number;
   cellOf: Record<string, ReturnType<typeof assessmentCellValue>>;
   statusOf: (a: FvAssessment) => string;
   dueOf: (a: FvAssessment) => string;
@@ -127,9 +127,9 @@ export const PageStudent = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    state._listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    state._listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -555,7 +555,7 @@ export const PageStudent = (function () {
       missing: o.missing,
       assigned: o.assigned,
       marked: o.marked,
-      handedIn: o.handedIn as any,
+      handedIn: o.handedIn,
       cellOf: cellOf,
       statusOf: o.statusOf,
       dueOf: o.dueOf,
@@ -1174,7 +1174,7 @@ export const PageStudent = (function () {
       '</button>' +
       _compNowHtml(cid, tag, sp) +
       _compWhereHtml(ctx, entries) +
-      CompetencyEvidence.drawerHtml(cid, state.studentId, sec as any, tag, drawerId, {
+      CompetencyEvidence.drawerHtml(cid, state.studentId, sec as FvSection, tag, drawerId, {
         later: !open,
         ev: ev,
         map: ctx.assessMap,

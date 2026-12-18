@@ -181,7 +181,7 @@ export var CmStudentPage = (function () {
       _rerender();
       if (_stillHere(cid)) _focus(focusId);
     };
-    var asked = saveReturnSettings(cid, change) as Promise<any> & { now?: { ok?: boolean } };
+    var asked = saveReturnSettings(cid, change) as Promise<{ ok?: boolean } | null> & { now?: { ok?: boolean } };
     if (asked.now) {
       done(asked.now);
       return;
@@ -249,7 +249,9 @@ export var CmStudentPage = (function () {
         _make(cid, row, change, focusId);
       });
     };
-    var asked = draftsWaitingToReturn(cid) as Promise<any> & { now?: { count?: number | null } };
+    var asked = draftsWaitingToReturn(cid) as Promise<{ count?: number | null } | null> & {
+      now?: { count?: number | null };
+    };
     if (asked.now) {
       counted(asked.now);
       return;
@@ -697,7 +699,7 @@ export var CmStudentPage = (function () {
     var sid = (select && select.value) || _previewFor[cid];
     if (!sid) return;
     _previewFor[cid] = sid;
-    (PreviewStudent as any).open(cid, sid, el, 'sp-preview-open');
+    PreviewStudent.open(cid, sid, el, 'sp-preview-open');
   }
 
   /* ── Reflections ────────────────────────────────────────────── */

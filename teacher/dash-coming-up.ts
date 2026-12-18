@@ -36,13 +36,13 @@ export const DashComingUp = (function () {
     });
   }
 
-  function _due(a: any) {
+  function _due(a: FvAssessment | null | undefined) {
     return String((a && (a.dueDate || a.due_date)) || '').slice(0, 10);
   }
 
   /** The pieces due today or later, nearest first (the order they were made breaks a tie).
    **/
-  function _next(cid: string, pieces: any[], keep: (a: any) => boolean, limit: number) {
+  function _next(cid: string, pieces: FvAssessment[], keep: (a: FvAssessment) => boolean, limit: number) {
     var today = typeof courseToday === 'function' ? courseToday(cid) : '';
     return pieces
       .map(function (a, i) {

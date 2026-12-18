@@ -583,8 +583,8 @@ interface ExAnswerJson {
 /** A document listener the page added, kept so destroy() can take it off. */
 interface ObListener {
   type: string;
-  /** The handlers read different event kinds (click, input, key, a custom event), so each is typed by its own. */
-  handler: (e: any) => void;
+  /** The handlers read different event kinds (click, input, key, a custom event); each is typed by its own where it is added. */
+  handler: (e: Event) => void;
   options?: boolean | AddEventListenerOptions;
 }
 

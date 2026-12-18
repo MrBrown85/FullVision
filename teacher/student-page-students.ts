@@ -187,8 +187,7 @@ export var StudentPageStudents = (function () {
   }
 
   function _classShows(cid: string) {
-    if (typeof StudentView !== 'undefined' && (StudentView as any).learningOn)
-      return (StudentView as any).learningOn(cid) === true;
+    if (typeof StudentView !== 'undefined' && StudentView.learningOn) return StudentView.learningOn(cid) === true;
     return typeof getCourseFeedbackOptions === 'function' && getCourseFeedbackOptions(cid).show_my_learning === true;
   }
 
@@ -1012,7 +1011,7 @@ export var StudentPageStudents = (function () {
         return true;
       case 'spStudentPreview':
         if (data.student && typeof PreviewStudent !== 'undefined') {
-          (PreviewStudent as any).open(cid, data.student, el, 'sps-preview');
+          PreviewStudent.open(cid, data.student, el, 'sps-preview');
         }
         return true;
       case 'spStudentGrade':

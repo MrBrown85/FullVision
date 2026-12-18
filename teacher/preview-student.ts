@@ -541,7 +541,7 @@ export const PreviewStudent = (function () {
     sid: string,
     trigger: Element | null | undefined,
     returnFocusId: string | undefined,
-    opts: { tab?: string; learning?: boolean; ui?: SvUi } | undefined,
+    opts?: { tab?: string; learning?: boolean; ui?: SvUi },
   ) {
     if (!cid || !sid || !_student(cid, sid)) return false;
     close();

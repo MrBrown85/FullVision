@@ -51,7 +51,7 @@ export type State = {
 export type Actions = {
   search: (text: string) => void;
   toggle: (kind: 'tag' | 'type' | 'context', value: string) => void;
-  pick: (key: string, value: string) => void;
+  pick: (key: string, value: 'week' | 'term' | 'custom' | null) => void;
   range: (which: 'from' | 'to', value: string) => void;
   drop: (kind: string) => void;
   clear: () => void;
@@ -488,7 +488,7 @@ export const ObsToolbar = (function () {
       if (el.dataset.show === 'concerns' || _last.f.concerns) _api.concerns();
     } else if (action === 'obsRow') {
       var grp = el.dataset.grp || '';
-      if (grp === 'd') _api.pick('date', value);
+      if (grp === 'd') _api.pick('date', value as 'week' | 'term' | 'custom');
       else _api.toggle(grp === 't' ? 'tag' : grp === 'y' ? 'type' : 'context', value);
       if (grp === 'd' && value === 'custom' && _last.f.date === 'custom') {
         var from = document.getElementById('filter-date-from');
