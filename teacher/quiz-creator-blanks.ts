@@ -14,7 +14,7 @@ import { quizBlankIds } from '../shared/quiz-blanks.ts';
 export const QuizCreatorBlanks = (function () {
   'use strict';
 
-  let K: { api: any; I: any; P: any } = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
+  let K: { api: QzReaders; I: QzIcons; P: QzPieces } = { api: null!, I: {}, P: null! }; // the builder's readers, the board's icons, the drawing's shared pieces
 
   const PART_MAX = 1000;
   const SENTENCE_MAX = 4000;
@@ -22,7 +22,7 @@ export const QuizCreatorBlanks = (function () {
   const BRACKETS = /\[([^\]]*)\]/g;
   const WORD = /[\p{L}\p{N}'’-]/u;
 
-  function bind(kit: { api: any; I: any; P: any }) {
+  function bind(kit: { api: QzReaders; I: QzIcons; P: QzPieces }) {
     K = kit;
   }
 
@@ -43,25 +43,25 @@ export const QuizCreatorBlanks = (function () {
   /**
    * Each blank's word, trimmed.
    **/
-  const _words = (q: any): string[] =>
+  const _words = (q: QzQuestion): string[] =>
     _pieces(q.sentence).flatMap(p => (p.word === undefined ? [] : [quizTrim(p.word)]));
 
   /**
    * A blank's answers: its word, then Also Accept split at commas, each trimmed and once.
    **/
-  function _accepts(q: any, i: number) {
+  function _accepts(q: QzQuestion, i: number) {
     const all = [_words(q)[i]].concat(String(q.alts[i] || '').split(',')).map(quizTrim);
     return all.filter((a, j) => a && all.indexOf(a) === j);
   }
 
   /* A new one: no sentence yet, Spelling as Short Answer's first, no Word Bank. */
-  function fresh(q: any) {
+  function fresh(q: QzQuestion) {
     Object.assign(q, { sentence: '', alts: [], ids: [], bank: false });
     q.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
   }
 
   /* From list_quiz's question: the sentence with each blank's first answer in brackets, the rest as Also Accept. */
-  function fromSaved(q: any, r: any) {
+  function fromSaved(q: QzQuestion, r: any) {
     const key = (r.key && r.key.answer) || {};
     const body = r.body || {};
     q.ids = quizBlankIds(body);
@@ -81,7 +81,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* The sentence changed: each blank keeps its id and Also Accept, found by its word, then by its place among those
      left; a new blank gets a new id. */
-  function _resentence(q: any, sentence: string) {
+  function _resentence(q: QzQuestion, sentence: string) {
     const was = _words(q);
     q.sentence = sentence;
     const now = _words(q);
@@ -104,7 +104,7 @@ export const QuizCreatorBlanks = (function () {
   }
 
   /* What is wrong, beside the field it is about. */
-  function problems(q: any, list: { field: string; text: string }[]) {
+  function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     const words = _words(q);
     const say = (field: string, text: string) => list.push({ field: field, text: text });
     if (!words.length) say('sentence', 'Make a blank: put its answer in brackets, like [photosynthesis].');
@@ -132,14 +132,14 @@ export const QuizCreatorBlanks = (function () {
 
   /* As save_quiz takes it: the body, the key's answer and its rules, into the question given, which it returns (a card
      question as calc.js reads it, for the Undo bar's count of scores that change). */
-  function toSave(q: any, into: any) {
+  function toSave(q: QzQuestion, into: QzOut) {
     const words = _words(q);
     into.body = {
       parts: _pieces(q.sentence)
         .filter(p => p.word !== undefined || p.text)
-        .map(p => (p.word === undefined ? p.text : { id: q.ids[p.i as number] })),
+        .map(p => (p.word === undefined ? p.text! : { id: q.ids[p.i as number] })),
     };
-    if (q.bank) into.body.bank = words.filter(Boolean).sort(_bankOrder);
+    if (q.bank) into.body!.bank = words.filter(Boolean).sort(_bankOrder);
     const answer: Record<string, string[]> = {};
     words.forEach((w, i) => (answer[q.ids[i]] = _accepts(q, i)));
     Object.assign(into.key, { answer: answer, why: null, rules: q.rules });
@@ -147,7 +147,7 @@ export const QuizCreatorBlanks = (function () {
   }
 
   /** "1 Point per Blank", "0.67 Points per Blank".*/
-  function _per(q: any) {
+  function _per(q: QzQuestion) {
     const n = _words(q).length;
     const each = formatPoints((K.api.pts(q) || 0) / Math.max(1, n));
     return each + (each === '1' ? ' Point' : ' Points') + ' per Blank';
@@ -155,7 +155,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* The Blanks list: each blank's number, word and Also Accept, and the share of the points each earns. */
   // html-safe: the words and Also Accept through esc
-  function _list(q: any) {
+  function _list(q: QzQuestion) {
     const k = q.k;
     const words = _words(q);
     if (!words.length) return '';
@@ -177,7 +177,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* The open Fill in the Blanks, below its question. */
   // html-safe: the sentence through esc
-  function body(q: any) {
+  function body(q: QzQuestion) {
     const k = q.k;
     return (
       `<div class="qz-fld"><span class="qz-sub"><span class="qz-label" id="qz-s-${k}">Sentence</span>` +
@@ -195,7 +195,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* Make a Blank: brackets round what is selected in the Sentence, or the word the cursor is in. Nothing when that
      is nothing, or already has a bracket in it. */
-  function _make(q: any, draw: (sel?: string) => void) {
+  function _make(q: QzQuestion, draw: (sel?: string) => void) {
     const sel = '.quiz-edit[data-k="' + q.k + '"] .qz-sentence';
     const box = document.querySelector(sel) as HTMLTextAreaElement | null;
     if (!box) return;
@@ -216,7 +216,7 @@ export const QuizCreatorBlanks = (function () {
   }
 
   /* A click on one of its own controls; false when it is not one. */
-  function edit(qc: string, q: any, v: string, draw: (sel?: string) => void) {
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
     if (qc === 'makeBlank') _make(q, draw);
     else if (qc === 'bank') {
       q.bank = !q.bank;
@@ -228,7 +228,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* Typing (the builder's input): the Sentence redraws the Blanks list under it, so the box keeps the focus; Also
      Accept is kept; Points changes the share each blank earns. */
-  function typed(q: any, f: string, v: string, el: HTMLElement) {
+  function typed(q: QzQuestion, f: string, v: string, el: HTMLElement) {
     if (f === 'alt') q.alts[Number(el.dataset.j)] = v;
     if (f === 'sentence') {
       _resentence(q, v);
@@ -240,7 +240,7 @@ export const QuizCreatorBlanks = (function () {
 
   /* Preview as a Student: the Word Bank and the sentence with a box in each blank, every box the same width. */
   // html-safe: the sentence and the words through esc
-  function preview(q: any) {
+  function preview(q: QzQuestion) {
     const words = _words(q);
     const bank =
       q.bank && words.some(Boolean)
@@ -259,12 +259,12 @@ export const QuizCreatorBlanks = (function () {
   }
 
   /** What the key is, for the Undo bar's "the key changed".*/
-  function keyOf(q: any) {
+  function keyOf(q: QzQuestion) {
     return [_words(q).map((w, i) => _accepts(q, i)), q.ids.slice(0, _words(q).length), q.rules, !!q.bank];
   }
 
   /** Something written in it.*/
-  const written = (q: any) => !!quizTrim(q.sentence);
+  const written = (q: QzQuestion) => !!quizTrim(q.sentence);
 
   return {
     bind: bind,

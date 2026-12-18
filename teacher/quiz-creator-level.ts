@@ -23,24 +23,24 @@ export const QuizCreatorLevel = (function () {
   const NAMES = [1, 2, 3, 4].map(n => scoreLevelText(n, 0));
 
   /** The builder's readers, the board's icons and the drawing's pieces. */
-  const bind = (kit: { api: any; I: any; P: any }) => void ({ api, I, P } = kit);
+  const bind = (kit: { api: QzReaders; I: QzIcons; P: QzPieces }) => void ({ api, I, P } = kit);
   const _flag = () => BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
   /** Assessed by level.*/
-  const on = (q: any) => q.kind === 'text' && !!q.byLevel;
+  const on = (q: QzQuestion) => q.kind === 'text' && !!q.byLevel;
   /** Whether Assessed By is drawn: offered here, or the question is by level already. @param {any} q */
   /** By Level offered on this quiz: Competencies scoring, outside a Letter class (calc.js quizLevelOffered). */
   const _here = () => quizLevelOffered(api.mode(), courseGradeMode(api.state().cid));
-  const _offered = (q: any) => _flag() && q.kind === 'text' && (on(q) || _here());
+  const _offered = (q: QzQuestion) => _flag() && q.kind === 'text' && (on(q) || _here());
 
   /* Made right for a Text question: Long Answer on (as every Text answer's box is now), by points. */
-  function fresh(q: any) {
+  function fresh(q: QzQuestion) {
     if (typeof q.long !== 'boolean') q.long = true;
     if (typeof q.byLevel !== 'boolean') q.byLevel = false;
     if (!Array.isArray(q.levels)) q.levels = null;
   }
 
   /* From list_quiz's question: its body. Saved descriptors are the teacher's, kept as they are. */
-  function fromSaved(q: any, r: any) {
+  function fromSaved(q: QzQuestion, r: any) {
     const b = r.body || {};
     q.long = b.long !== false;
     q.byLevel = Array.isArray(b.levels) && b.levels.length === 4;
@@ -57,7 +57,7 @@ export const QuizCreatorLevel = (function () {
     return { levels: got.map(x => [...W.sentence(x.text)].slice(0, MAX).join('')), ready: got.every(x => x.ready) };
   }
   /* Until the teacher types one, the descriptors follow the competency, and fill again once the bank has loaded. */
-  function _follow(q: any) {
+  function _follow(q: QzQuestion) {
     if (!on(q) || (q.levelsOwn && q.levels) || (q.levelsTag === q.tag && q.levelsReady)) return;
     const w = _wording(q.tag);
     Object.assign(q, { levels: w.levels, levelsTag: q.tag, levelsReady: w.ready, levelsOwn: false });
@@ -65,7 +65,7 @@ export const QuizCreatorLevel = (function () {
   }
 
   /* What is wrong, beside the descriptors, or beside the Competency menu. */
-  function problems(q: any, list: { field: string; text: string }[]) {
+  function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     if (on(q) && (q.levels || []).some((d: string) => !quizTrim(d) || [...quizTrim(d)].length > MAX))
       list.push({ field: 'levels', text: 'Write each level’s descriptor, up to 300 characters.' });
     // A level is evidence for a competency: with none, it would feed nothing.
@@ -81,28 +81,28 @@ export const QuizCreatorLevel = (function () {
 
   /* As save_quiz takes it, into the question given, which it returns (a card question as calc.js reads it, for the
      Undo bar). By Level it is worth no points. */
-  function toSave(q: any, into: any) {
+  function toSave(q: QzQuestion, into: QzOut) {
     _follow(q);
     const body = {} as { long?: boolean; levels?: string[] };
     if (q.long === false) body.long = false;
-    if (on(q)) body.levels = q.levels.map((d: string) => quizTrim(d));
+    if (on(q)) body.levels = q.levels!.map((d: string) => quizTrim(d));
     if (body.long === false || body.levels) into.body = body;
     if (on(q)) into.points = 0;
     return into;
   }
-  const written = (q: any) => on(q);
+  const written = (q: QzQuestion) => on(q);
   /** What the key is, for the Undo bar's "the key changed": By Level and its descriptors.*/
-  const keyOf = (q: any) => [on(q), on(q) ? q.levels : null];
+  const keyOf = (q: QzQuestion) => [on(q), on(q) ? q.levels : null];
 
   /* Typing (the builder's input): a descriptor is the teacher's from the first key. */
-  function typed(q: any, f: string, v: string, el: HTMLElement) {
+  function typed(q: QzQuestion, f: string, v: string, el: HTMLElement) {
     if (f !== 'desc' || !on(q)) return;
-    q.levels[Number(el.dataset.j)] = v;
+    q.levels![Number(el.dataset.j)] = v;
     q.levelsOwn = true;
   }
 
   /* A click on one of its own controls; false when it is not one. */
-  function edit(qc: string, q: any, v: string, draw: (sel?: string) => void) {
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
     const at = '.quiz-edit[data-k="' + q.k + '"] ';
     if (qc === 'long') q.long = !q.long;
     else if (qc === 'assess' && (v === 'points' || v === 'level')) {
@@ -125,7 +125,7 @@ export const QuizCreatorLevel = (function () {
 
   /* Long Answer, and By Level the Descriptors. '' with the switch off. */
   // html-safe: descriptors through esc; level names fixed
-  function body(q: any) {
+  function body(q: QzQuestion) {
     if (!_flag()) return '';
     _follow(q);
     const k = q.k;
@@ -134,8 +134,8 @@ export const QuizCreatorLevel = (function () {
       `<button type="button" class="qz-switch" role="switch" aria-checked="${q.long !== false}" ` +
       `aria-labelledby="qz-long-${k}" data-qc="long" data-k="${k}"><span></span></button></div></div>`;
     if (!on(q)) return long;
-    const rows = q.levels
-      .map(
+    const rows = q
+      .levels!.map(
         (d: string, j: number) =>
           `<li class="qz-desc-row">${_chip(j)}<textarea class="qz-field qz-desc" rows="1" maxlength="${MAX}" ` +
           `data-quiz-f="desc" data-k="${k}" data-j="${j}" aria-label="${NAMES[j]} descriptor"` +
@@ -153,7 +153,7 @@ export const QuizCreatorLevel = (function () {
 
   /* Assessed By, Points or Level, in the foot beside the Competency menu. '' where it is not offered. */
   // html-safe: fixed words
-  function assessedBy(q: any) {
+  function assessedBy(q: QzQuestion) {
     if (!_offered(q)) return '';
     const seg = (v: string, label: string) =>
       QuizCreatorEdit.seg('assess', q.k, v, (v === 'level') === on(q)) + '>' + label + '</button>';
@@ -168,7 +168,7 @@ export const QuizCreatorLevel = (function () {
 
   /* Preview as a Student: the answer box, tall with Long Answer, and By Level the Levels the student can open. */
   // html-safe: descriptors through esc
-  function preview(q: any) {
+  function preview(q: QzQuestion) {
     const box =
       '<div class="qz-pv-line"><div class="qz-pv-box' + (q.long !== false ? ' is-tall' : '') + '"></div></div>';
     if (!on(q)) return box;
@@ -176,7 +176,7 @@ export const QuizCreatorLevel = (function () {
     const open = !!QuizCreator.ui().pvLv;
     const list = open
       ? '<ul class="qz-pv-descs">' +
-        q.levels.map((d: string, j: number) => '<li>' + _chip(j) + '<span>' + esc(d) + '</span></li>').join('') +
+        q.levels!.map((d: string, j: number) => '<li>' + _chip(j) + '<span>' + esc(d) + '</span></li>').join('') +
         '</ul>'
       : '';
     return (

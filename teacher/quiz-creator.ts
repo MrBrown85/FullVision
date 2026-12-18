@@ -113,8 +113,9 @@ export var QuizCreator = (function () {
   function _asSaved(x: any) {
     let key = { answer: x.answer, tolerance: null as number | null, rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
-    if (_own(x)) return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} });
-    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
+    if (_own(x))
+      return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} as QzKey });
+    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key } as QzOut;
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;

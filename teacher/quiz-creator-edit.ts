@@ -24,13 +24,13 @@ export var QuizCreatorEdit = (function () {
   function _ui() {
     return QuizCreator.ui();
   }
-  function _locked(q: any) {
+  function _locked(q: QzQuestion) {
     return !!q.answered;
   }
 
   /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures; with Fractions Accepted its forms
      (teacher/quiz-creator-number.js). */
-  function _rangeWords(q: any) {
+  function _rangeWords(q: QzQuestion) {
     if (QuizCreatorNumber.rangeWords(q)) return QuizCreatorNumber.rangeWords(q);
     let r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
     if (!r) return '';
@@ -75,10 +75,10 @@ export var QuizCreatorEdit = (function () {
 
   /* One right-answer mark beside a choice: a round mark, or a square one for Multiple Answers. */
   // html-safe: choice words through esc; ids are this device's UUIDs
-  function _choiceRow(q: any, c: any, j: number) {
+  function _choiceRow(q: QzQuestion, c: any, j: number) {
     let L = api.limits();
     let letter = String.fromCharCode(65 + j);
-    let right = q.answer.indexOf(c.id) >= 0;
+    let right = (q.answer as string[]).indexOf(c.id) >= 0;
     let cantRm = _locked(q) || q.choices.length <= L.choicesMin;
     let key = q.multiple ? ' is-box" role="checkbox' : '" role="radio';
     let mark = esc('Right answer: ' + (c.text.trim() || 'Choice ' + letter));
@@ -103,7 +103,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   // html-safe: fixed words, and the choices through _choiceRow
-  function _choices(q: any) {
+  function _choices(q: QzQuestion) {
     let L = api.limits();
     let off = _locked(q) ? ' disabled' : '';
     return (
@@ -135,7 +135,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   // html-safe: fixed words
-  function _trueFalse(q: any) {
+  function _trueFalse(q: QzQuestion) {
     let opt = function (w: string) {
       let on = q.answer === (w === 'True');
       return (
@@ -164,7 +164,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The bar: Question N, the type menu (off once answered), Type and Choices Locked, ⋯. */
   // html-safe: kinds' names through esc
-  function _bar(q: any, i: number) {
+  function _bar(q: QzQuestion, i: number) {
     let U = _ui();
     let kind = api.kinds().find(x => x.kind === q.kind) || { label: 'Question' };
     let items = api
@@ -202,7 +202,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The Competency menu. */
   // html-safe: competency names through esc
-  function _tagField(q: any) {
+  function _tagField(q: QzQuestion) {
     let tag = P.tag(q.tag);
     let k = q.k;
     let items =
@@ -222,7 +222,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The Points stepper: a point at a time, from 0 to the most a question may be worth. */
   // html-safe: the typed points through esc
-  function _points(q: any) {
+  function _points(q: QzQuestion) {
     let k = q.k;
     let p = api.pts(q);
     let step = (d: string, label: string, off: boolean) =>
@@ -238,7 +238,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   /* The foot: the Competency menu, the Points stepper and Done. */
-  function _foot(q: any) {
+  function _foot(q: QzQuestion) {
     return (
       `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
@@ -248,7 +248,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The open question. */
   // html-safe: every typed word through esc
-  function editor(q: any, i: number) {
+  function editor(q: QzQuestion, i: number) {
     let L = api.limits();
     // The kinds with their own editor, none with an Explanation.
     let kit = q.kind === 'short' ? QuizCreatorShort : QuizCreator.own(q);

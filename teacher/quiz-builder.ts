@@ -91,8 +91,8 @@ export var QuizBuilder = (function () {
   }
   /** A Short Answer's accepted answers as saved: trimmed, each once, the empty ones left out.
    **/
-  function _accepted(q: any): string[] {
-    let all = q.answers.map(_trim) as string[];
+  function _accepted(q: QzQuestion): string[] {
+    let all = q.answers!.map(_trim) as string[];
     return all.filter((a, i) => a && all.indexOf(a) === i);
   }
 
@@ -145,7 +145,7 @@ export var QuizBuilder = (function () {
       why: '',
       answered: false,
       left: false,
-    };
+    } as Partial<QzQuestion> as QzQuestion;
     _shapeFor(q);
     return q;
   }
@@ -154,7 +154,7 @@ export var QuizBuilder = (function () {
   const _own = (q: QzQuestion) => QuizCreator.own(q);
 
   /* A question's fields made right for its kind; what still fits is kept. */
-  function _shapeFor(q: any) {
+  function _shapeFor(q: QzQuestion) {
     if (q.kind === 'choice') {
       if (!Array.isArray(q.choices) || q.choices.length < 2) {
         q.choices = (q.choices || [])
@@ -207,7 +207,7 @@ export var QuizBuilder = (function () {
         why: key.why || '',
         answered: r.answered === true,
         left: false,
-      };
+      } as Partial<QzQuestion> as QzQuestion;
       if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
       QuizCreatorPicture.fromSaved(q, r, S.cid); // a picture on any kind (T6)
       return q;
@@ -234,7 +234,7 @@ export var QuizBuilder = (function () {
     return {
       quiz: quiz,
       passages: p.passages || [],
-      questions: (p.questions || []).map(function (q: any) {
+      questions: (p.questions || []).map(function (q: QzQuestion) {
         return Object.assign({}, q, { key: q.key || {} });
       }),
     };
@@ -247,11 +247,22 @@ export var QuizBuilder = (function () {
       picked: S.picked,
       settings: S.picked ? S.settings : null,
       qs: S.picked
-        ? S.qs.map(function (q: any) {
-            let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
+        ? S.qs.map(function (q: QzQuestion) {
+            let key: (QzQuestion[keyof QzQuestion] | (string | null)[])[] = [
+              q.answer,
+              q.within,
+              q.why,
+              q.answers,
+              q.rules,
+              q.sentence,
+              q.alts,
+              q.bank,
+              q.pairs,
+              q.decoys,
+            ];
             key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing, q.ps);
             key.push(q.byLevel, q.long, q.levels, QuizCreatorPicture.stateOf(q));
-            return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
+            return ([q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag] as typeof key).concat(key);
           })
         : null,
       passages: S.picked ? QuizCreatorPassage.state(S) : null,
@@ -402,7 +413,7 @@ export var QuizBuilder = (function () {
 
   var NUM_RE = /^-?(\d+(\.\d+)?|\.\d+)$/;
 
-  function _problems(q: any): { field: string; text: string }[] {
+  function _problems(q: QzQuestion): { field: string; text: string }[] {
     var L = _data().LIMITS;
     var out = [];
     if (!_trim(q.prompt)) out.push({ field: 'prompt', text: 'Write the question.' });
@@ -414,7 +425,7 @@ export var QuizBuilder = (function () {
       ) {
         out.push({ field: 'choices', text: 'Write each choice, or remove the empty one.' });
       }
-      if (!q.answer.length) {
+      if (!(q.answer as string[]).length) {
         out.push({
           field: 'answer',
           text: q.multiple ? 'Choose the right answers.' : 'Choose the right answer.',
@@ -631,12 +642,12 @@ export var QuizBuilder = (function () {
     _draw('.quiz-edit[data-k="' + q.k + '"] .quiz-prompt');
   }
 
-  function _written(q: any) {
+  function _written(q: QzQuestion) {
     return (
       !!_trim(q.prompt) ||
       q.answered ||
       (q.kind === 'choice' &&
-        (q.answer.length > 0 ||
+        ((q.answer as string[]).length > 0 ||
           q.choices.some(function (c: any) {
             return _trim(c.text);
           }))) ||
@@ -1322,13 +1333,13 @@ export var QuizBuilder = (function () {
   /**
    * One question of p_quiz.
    **/
-  function _questionOut(q: any, tags: string[]) {
+  function _questionOut(q: QzQuestion, tags: string[]) {
     var out: QzOut = {
       kind: q.kind,
       prompt: _trim(q.prompt),
       multiple: q.kind === 'choice' && !!q.multiple,
       points: _pts(q),
-      tag_id: tags.indexOf(q.tag) >= 0 ? q.tag : null,
+      tag_id: tags.indexOf(q.tag!) >= 0 ? q.tag : null,
       key: { answer: null, tolerance: null, why: q.kind === 'text' ? null : _trim(q.why) || null },
     };
     if (q.id) out.id = q.id;

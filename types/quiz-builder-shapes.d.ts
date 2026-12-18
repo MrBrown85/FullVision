@@ -25,11 +25,12 @@ interface QzPair {
   l: string;
   m: string;
   r: string;
-  was: string;
+  was?: string;
 }
 
-/** One question as the open form holds it (teacher/quiz-builder.ts _newQ and _fromReply). The kinds' own fields are
- *  set by each kind's fresh() and fromSaved(). */
+/** One question as the open form holds it (teacher/quiz-builder.ts _newQ and _fromReply). The kinds' own fields (from
+ *  answers down) are set by each kind's fresh() and fromSaved(), so they are typed as present: read them only for the kind
+ *  that owns them. */
 interface QzQuestion {
   k: string;
   id: string | null;
@@ -46,13 +47,13 @@ interface QzQuestion {
   left: boolean;
   answers?: string[] | null;
   rules?: QzRules | null;
-  sentence?: string;
-  alts?: string[];
-  ids?: string[];
+  sentence: string;
+  alts: string[];
+  ids: string[];
   bank?: boolean;
   saved?: number | string;
-  pairs?: QzPair[];
-  decoys?: QzChoice[];
+  pairs: QzPair[];
+  decoys: QzChoice[];
   reuse?: boolean;
   score?: string;
   steps?: boolean;
@@ -68,12 +69,14 @@ interface QzQuestion {
   levelsOwn?: boolean;
   levelsTag?: string | null;
   levelsReady?: boolean;
-  picture?: string | null;
+  picture: string | null;
   alt?: string | null;
   picBusy?: boolean;
   picOpen?: boolean;
   picErr?: string;
-  ps?: string | null;
+  ps: string | null;
+  ptsWas?: string;
+  key?: QzKey;
 }
 
 /** One passage of the quiz as the form holds it. */
@@ -196,7 +199,7 @@ interface QzOut {
   key: QzKey;
   choices?: QzChoice[];
   body?: QzBody;
-  passage_id?: string;
+  passage_id?: string | null;
 }
 
 /** p_quiz: what save_quiz takes. */

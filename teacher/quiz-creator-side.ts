@@ -33,7 +33,7 @@ export var QuizCreatorSide = (function () {
   } as Record<string, string>;
   const TRIES = { 1: 'One', 2: 'Two', 0: 'Unlimited' };
 
-  function _worth(q: any) {
+  function _worth(q: QzQuestion) {
     const n = api.pts(q);
     return isFinite(n) ? n : 0;
   }
@@ -41,13 +41,14 @@ export var QuizCreatorSide = (function () {
     return qs.reduce((a, q) => a + _worth(q), 0);
   }
   function _matches(v: string) {
-    return (q: any) => (v === 'none' ? !api.tagOn(q.tag) : q.tag === v && (_worth(q) > 0 || QuizCreatorLevel.on(q)));
+    return (q: QzQuestion) =>
+      v === 'none' ? !api.tagOn(q.tag) : q.tag === v && (_worth(q) > 0 || QuizCreatorLevel.on(q));
   }
 
   /* ── Evidence by Competency ──────────────────────────────────────────── */
 
   // html-safe: competency names through esc
-  function _evRow(S: any, U: any, v: string, name: string, qs: any[], need: number) {
+  function _evRow(S: QzForm, U: QzUi, v: string, name: string, qs: any[], need: number) {
     const on = U.ev === v;
     const n = qs.length;
     const p = _sum(qs);
@@ -83,7 +84,7 @@ export var QuizCreatorSide = (function () {
   }
 
   /* Whether a question shows in the list: all of them, or only those of the competency picked in the table. */
-  function shown(S: QzForm, U: QzUi, q: any) {
+  function shown(S: QzForm, U: QzUi, q: QzQuestion) {
     /* A competency's list keeps its 0-point questions (the table counts only those worth points). */
     return !U.ev || q.k === S.open || (U.ev === 'none' ? _matches('none')(q) : q.tag === U.ev);
   }
@@ -103,7 +104,7 @@ export var QuizCreatorSide = (function () {
   /* ── Quiz Settings ───────────────────────────────────────────────────── */
 
   // html-safe: fixed names, values through esc
-  function _row(U: any, key: string, name: string, value: string, body: () => string, must?: boolean) {
+  function _row(U: QzUi, key: string, name: string, value: string, body: () => string, must?: boolean) {
     const open = U.set === key || !!must;
     return (
       `<div class="qz-set${open ? ' is-open' : ''}"><button type="button" class="qz-set-row" data-qc="set" ` +
@@ -179,7 +180,7 @@ export var QuizCreatorSide = (function () {
    * card, the day they did (it is never undone: a student may have seen the answers).*/
   // html-safe: fixed labels, the day through esc
   function _corrections(s: any, shown: string) {
-    const back = BACKS[s.corrections] ? s.corrections : '';
+    const back = BACKS[s.corrections!] ? s.corrections : '';
     const opts = [
       ['none', 'None'],
       ['half', 'Half'],
@@ -211,7 +212,7 @@ export var QuizCreatorSide = (function () {
   }
 
   // html-safe: dates through esc
-  function _after(S: any) {
+  function _after(S: QzForm) {
     const s = S.settings;
     const until = s.accept_until ? formatShortDate(s.accept_until) : '';
     const opts = [
@@ -249,10 +250,10 @@ export var QuizCreatorSide = (function () {
   /**
    * The Corrections row: Off, or its Points Back, and Answers Shown once fixing has ended.
    **/
-  function _correctionsRow(S: any, U: any) {
+  function _correctionsRow(S: QzForm, U: QzUi) {
     const s = S.settings;
     const shown = S.aid ? QuizFixData.closed(S.cid, S.aid) : '';
-    const value = (BACKS[s.corrections] || 'Off') + (shown ? ', Answers Shown' : '');
+    const value = (BACKS[s.corrections!] || 'Off') + (shown ? ', Answers Shown' : '');
     return _row(U, 'fix', 'Corrections', value, () => _corrections(s, shown));
   }
 

@@ -22,7 +22,7 @@ export const QuizCreatorPicture = (() => {
   const PIC = StudentQuizPicture.ICONS.picture;
   const X = StudentQuizPicture.ICONS.close;
 
-  function bind(o: { api: any; I: any }) {
+  function bind(o: { api: QzReaders; I: QzIcons }) {
     api = o.api;
     I = o.I;
     wire();
@@ -36,24 +36,24 @@ export const QuizCreatorPicture = (() => {
   /**
    * A saved question's picture into the card's model.
    **/
-  function fromSaved(q: any, r: any, cid: string) {
+  function fromSaved(q: QzQuestion, r: any, cid: string) {
     q.picture = StudentQuizPicture.from(r);
     q.alt = q.picture && window.QuizPictures ? store().description(cid, q.picture) : null;
   }
   /**
    * The picture into p_quiz's question, beside the kind's own body.
    **/
-  function toSave(q: any, out: QzOut) {
+  function toSave(q: QzQuestion, out: QzOut) {
     if (q.picture) out.body = Object.assign({}, out.body || {}, { picture: q.picture });
   }
   /** What a change to the picture is compared by.*/
-  function stateOf(q: any) {
+  function stateOf(q: QzQuestion) {
     return [q.picture || null, q.alt == null ? null : quizTrim(q.alt)];
   }
   /**
    * A picture with no Description waits: the save is held until it is written.
    **/
-  function problems(q: any, out: any[]) {
+  function problems(q: QzQuestion, out: any[]) {
     if (q.picture && q.alt != null && !quizTrim(q.alt)) {
       out.push({ field: 'alt', text: 'Write a Description for Screen Readers.' });
     }
@@ -88,19 +88,19 @@ export const QuizCreatorPicture = (() => {
   /* ── Drawing ─────────────────────────────────────────────────────────── */
 
   /** Add Picture, on the open question's bar while it has none.*/
-  function addButton(q: any) {
+  function addButton(q: QzQuestion) {
     if (!on() || q.picture || q.picOpen) return '';
     return `<button type="button" class="qz-quiet qz-pic-add" data-qpic="add" data-k="${q.k}">${PIC}Add Picture</button>`;
   }
 
-  const fileInput = (q: any) =>
+  const fileInput = (q: QzQuestion) =>
     `<input type="file" class="qz-pic-file" data-qpic-file data-k="${q.k}" accept="${ACCEPT}" hidden tabindex="-1">`;
-  const errLine = (q: any) =>
+  const errLine = (q: QzQuestion) =>
     q.picErr ? `<p class="quiz-err" id="quiz-err-${q.k}-picture" role="alert">${esc(q.picErr)}</p>` : '';
 
   /** Paste, Drop or Choose a Picture.*/
   // html-safe: fixed words; the refusal through esc
-  function dropZone(q: any) {
+  function dropZone(q: QzQuestion) {
     return (
       `<div class="qz-pic-drop" data-qpic-drop data-k="${q.k}"${q.picBusy ? ' aria-busy="true"' : ''}>` +
       `<span class="qz-pic-drop-ic">${PIC}</span><span class="qz-pic-drop-t">Paste, Drop or Choose a Picture</span>` +
@@ -115,7 +115,7 @@ export const QuizCreatorPicture = (() => {
 
   /** The picture, its Description, Replace and Remove.*/
   // html-safe: the Description through esc; the picture through StudentQuizPicture.figure
-  function panel(q: any) {
+  function panel(q: QzQuestion) {
     const S = api.state();
     const alt = q.alt == null ? '' : q.alt;
     const need = q.alt != null && !quizTrim(alt);
@@ -140,13 +140,13 @@ export const QuizCreatorPicture = (() => {
   }
 
   /** Under the question's words in the open editor.*/
-  function block(q: any) {
+  function block(q: QzQuestion) {
     if (!q.picture) return on() && q.picOpen ? dropZone(q) : '';
     return window.QuizPictures ? panel(q) : '';
   }
 
   /** In Preview as a Student: the picture, with View Full Size.*/
-  function preview(q: any) {
+  function preview(q: QzQuestion) {
     const S = api.state();
     return q.picture ? StudentQuizPicture.figure(q.picture, { aid: S.aid || '', cid: S.cid, alt: q.alt || '' }) : '';
   }

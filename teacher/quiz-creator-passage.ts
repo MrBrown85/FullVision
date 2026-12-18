@@ -21,12 +21,12 @@ export var QuizCreatorPassage = (function () {
   function psBind(readers: QzReaders) {
     api = readers;
   }
-  const of = (S: any, k: string | null) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
+  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
   /**
    * The questions under a passage, each with its place.
    **/
-  const kids = (S: any, p: any): [any, number][] =>
-    S.qs.map((q: any, i: number) => [q, i]).filter((x: any) => x[0].ps === p.k);
+  const kids = (S: QzForm, p: any): [any, number][] =>
+    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter((x: any) => x[0].ps === p.k);
   const named = (p: any) => quizTrim(p.title) || 'New Passage';
 
   /* ── Read and saved ──────────────────────────────────────────────────── */
@@ -62,8 +62,8 @@ export var QuizCreatorPassage = (function () {
       title: quizTrim(p.title),
       text: quizTrim(p.text),
     }));
-    S.qs.forEach((q: any, i: number) => {
-      const p = of(S, q.ps);
+    S.qs.forEach((q: QzQuestion, i: number) => {
+      const p = of(S, q.ps as string | null);
       if (p) out.questions[i].passage_id = p.id;
     });
     return out;
@@ -88,9 +88,9 @@ export var QuizCreatorPassage = (function () {
 
   /** The list as it reads: each question under no passage on its own, each passage's questions as one.
    **/
-  function units(S: any): { ps: string | null; at: number[] }[] {
+  function units(S: QzForm): { ps: string | null; at: number[] }[] {
     const out: { ps: string | null; at: number[] }[] = [];
-    S.qs.forEach((q: any, i: number) => {
+    S.qs.forEach((q: QzQuestion, i: number) => {
       const last = out[out.length - 1];
       if (q.ps && last && last.ps === q.ps) last.at.push(i);
       else out.push({ ps: q.ps || null, at: [i] });
@@ -118,7 +118,7 @@ export var QuizCreatorPassage = (function () {
       q,
     );
   }
-  function _moveUnit(S: any, at: number, d: number, go: boolean | undefined, q: any) {
+  function _moveUnit(S: QzForm, at: number, d: number, go: boolean | undefined, q: QzQuestion) {
     const all = units(S);
     const to = at + d;
     if (at < 0 || to < 0 || to >= all.length) return -1;
@@ -131,7 +131,7 @@ export var QuizCreatorPassage = (function () {
   /* ── Acting ──────────────────────────────────────────────────────────── */
 
   /** The open passage closes; its problems show from now on.*/
-  function psClose(S: any) {
+  function psClose(S: QzForm) {
     const p = of(S, S.psOpen);
     if (p) p.left = true;
     S.psOpen = null;
@@ -187,7 +187,7 @@ export var QuizCreatorPassage = (function () {
     }
     if (qc === 'psRemove') {
       // Its questions stay, under no passage.
-      S.qs.forEach((q: any) => q.ps === k && (q.ps = null));
+      S.qs.forEach((q: QzQuestion) => q.ps === k && (q.ps = null));
       S.passages = S.passages.filter((x: any) => x !== p);
       if (S.psOpen === k) S.psOpen = null;
       U.undo = Object.assign(prev, { text: 'Passage removed. Its questions stay.', k: '' });
@@ -196,7 +196,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add a Question Under This Passage: a new question after the last under it, open.*/
-  function _addUnder(S: any, p: any, C: any) {
+  function _addUnder(S: QzForm, p: any, C: any) {
     if (S.qs.length >= api.limits().questions) return C.draw();
     psClose(S);
     const q = api.newQ();

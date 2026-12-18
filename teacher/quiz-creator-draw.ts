@@ -90,21 +90,21 @@ export var QuizCreatorDraw = (function () {
   /* ── Validation, beside what is wrong (as today's card) ──────────────── */
 
   /* What is wrong with one field, once problems show: after a save was tried, or once the question was left. */
-  function _problem(q: any, field: string) {
+  function _problem(q: QzQuestion, field: string) {
     return S.tried || q.left ? api.problems(q).find(x => x.field === field) : null;
   }
-  function _err(q: any, field: string) {
+  function _err(q: QzQuestion, field: string) {
     let p = _problem(q, field);
     return p ? '<p class="quiz-err" id="quiz-err-' + q.k + '-' + field + '">' + esc(p.text) + '</p>' : '';
   }
-  function _bad(q: any, field: string) {
+  function _bad(q: QzQuestion, field: string) {
     if (!_problem(q, field)) return '';
     return ' aria-invalid="true" aria-describedby="quiz-err-' + q.k + '-' + field + '"';
   }
 
   /* ── Menus ───────────────────────────────────────────────────────────── */
 
-  function _menu(id: string, label: string, items: string, where: string) {
+  function _menu(id: string, label: string, items: string, where?: string) {
     if (U.menu !== id) return '';
     return '<div class="qz-menu' + (where || '') + '" role="menu" aria-label="' + esc(label) + '">' + items + '</div>';
   }
@@ -145,7 +145,7 @@ export var QuizCreatorDraw = (function () {
     );
   }
   /* A question's ⋯ (where: 'row' or 'edit'): Copy, Move Up, Move Down, Remove. */
-  function _qMenu(where: string, q: any, i: number) {
+  function _qMenu(where: string, q: QzQuestion, i: number) {
     let id = where + ':' + q.k;
     let full = S.qs.length >= api.limits().questions;
     let items =
@@ -174,7 +174,7 @@ export var QuizCreatorDraw = (function () {
   function _tag(id: string | null) {
     return api.tagOn(id) ? api.tags().find(t => t.id === id) || null : null;
   }
-  function _row(q: any, i: number) {
+  function _row(q: QzQuestion, i: number) {
     let tag = _tag(q.tag);
     let first = api.problems(q)[0];
     let pts = api.pts(q);
@@ -274,7 +274,7 @@ export var QuizCreatorDraw = (function () {
     if (S.preview) return QuizCreatorEdit.preview(S);
     let full = S.qs.length >= api.limits().questions;
     // A passage's questions under its row (teacher/quiz-creator-passage.js).
-    let list = QuizCreatorPassageDraw.list(S, function (q: any, i: number) {
+    let list = QuizCreatorPassageDraw.list(S, function (q: QzQuestion, i: number) {
       if (!QuizCreatorSide.shown(S, U, q)) return '';
       let open = q.k === S.open;
       return (

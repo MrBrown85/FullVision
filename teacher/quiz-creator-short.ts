@@ -27,13 +27,13 @@ export var QuizCreatorShort = (function () {
     wrong: ['is-none', 'Wrong'],
   };
 
-  function bind(kit: { api: any; I: any; P: any }) {
+  function bind(kit: { api: QzReaders; I: QzIcons; P: QzPieces }) {
     ({ api, I, P } = kit);
   }
 
   /* A new Short Answer: one accepted answer to write, and Spelling and Other Answers as the board sets them first
      (Fill in the Blanks takes the same Spelling, with no Other Answers). */
-  function fresh(q: any) {
+  function fresh(q: QzQuestion) {
     q.answers = [''];
     q.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: 'assess' };
   }
@@ -55,13 +55,13 @@ export var QuizCreatorShort = (function () {
   }
 
   /* The Spelling row, its three switches shown when it is open (Fill in the Blanks has it too). */
-  function spelling(q: any) {
+  function spelling(q: QzQuestion) {
     let k = q.k;
     let open = QuizCreator.ui().spelling === k;
     let switches = SPELLING.map(
       x =>
         `<div class="qz-line"><span class="qz-line-name" id="qz-${x[0]}-${k}">${x[1]}</span><button type="button" ` +
-        `class="qz-switch" role="switch" aria-checked="${!!q.rules[x[0]]}" aria-labelledby="qz-${x[0]}-${k}" ` +
+        `class="qz-switch" role="switch" aria-checked="${!!q.rules![x[0]]}" aria-labelledby="qz-${x[0]}-${k}" ` +
         `data-qc="spell" data-k="${k}" data-v="${x[0]}"><span></span></button></div>`,
     ).join('');
     return (
@@ -74,31 +74,31 @@ export var QuizCreatorShort = (function () {
 
   /* The open Short Answer, below its question. */
   // html-safe: the accepted answers and the tested answer through esc
-  function body(q: any) {
+  function body(q: QzQuestion) {
     let L = api.limits();
     let k = q.k;
     let U = QuizCreator.ui();
     let tried = U.test && U.test.k === k ? U.test.text : '';
     let chip = _result(q, tried);
-    let rows = q.answers
-      .map(
+    let rows = q
+      .answers!.map(
         (a: string, j: number) =>
           `<li class="qz-ans-row"><input type="text" class="qz-field" maxlength="${L.short}" data-quiz-f="accepted" ` +
           `data-k="${k}" data-j="${j}" value="${esc(a)}" aria-label="Accepted answer ${j + 1}"` +
           `${j === 0 ? P.bad(q, 'answers') : ''}><button type="button" class="qz-icon" data-qc="rmAnswer" ` +
           `data-k="${k}" data-v="${j}" aria-label="Remove accepted answer ${j + 1}"` +
-          `${q.answers.length <= 1 ? ' disabled' : ''}>${I.trash}</button></li>`,
+          `${q.answers!.length <= 1 ? ' disabled' : ''}>${I.trash}</button></li>`,
       )
       .join('');
     let add =
-      q.answers.length < L.shortAnswers
+      q.answers!.length < L.shortAnswers
         ? `<button type="button" class="qz-quiet qz-ans-add" data-qc="addAnswer" data-k="${k}">${I.plus}Add Accepted Answer</button>`
         : '';
     let others = [
       ['wrong', 'Wrong'],
       ['assess', 'To Assess'],
     ]
-      .map(x => QuizCreatorEdit.seg('others', k, x[0], q.rules.others === x[0]) + '>' + x[1] + '</button>')
+      .map(x => QuizCreatorEdit.seg('others', k, x[0], q.rules!.others === x[0]) + '>' + x[1] + '</button>')
       .join('');
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-a-${k}">Accepted Answers</span>` +
@@ -114,23 +114,23 @@ export var QuizCreatorShort = (function () {
   }
 
   /* A click on one of a Short Answer's own controls; false when it is not one. */
-  function edit(qc: string, q: any, v: string, draw: (sel?: string) => void) {
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
     let at = '.quiz-edit[data-k="' + q.k + '"] ';
     if (qc === 'addAnswer') {
-      q.answers.push('');
+      q.answers!.push('');
       draw(at + '.qz-ans-row:last-child .qz-field');
     } else if (qc === 'rmAnswer') {
-      q.answers.splice(Number(v), 1);
+      q.answers!.splice(Number(v), 1);
       draw(at + '.qz-ans-row:nth-child(' + Math.max(1, Number(v)) + ') .qz-field');
     } else if (qc === 'spelling') {
       let U = QuizCreator.ui();
       U.spelling = U.spelling === q.k ? '' : q.k;
       draw(at + '[data-qc="spelling"]');
     } else if (qc === 'spell') {
-      q.rules[v] = !q.rules[v];
+      q.rules![v] = !q.rules![v];
       draw(at + '[data-qc="spell"][data-v="' + v + '"]');
     } else if (qc === 'others') {
-      q.rules.others = v;
+      q.rules!.others = v;
       draw(at + '[data-qc="others"][data-v="' + v + '"]');
     } else return false;
     return true;
