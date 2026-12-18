@@ -53,6 +53,7 @@ export type GridRow = {
   counts: Record<number, number>;
   ids: Record<number, string[]>;
   avg: number | null;
+  percent: number; // the mean of the percents those levels count as
   count: number;
   id?: string;
   kind?: string;
@@ -1877,8 +1878,9 @@ export var COLUMN_STATUS_RULES: Record<string, Record<string, string>> = {
    `col.assessment` is the assessment. `col.tagIds` narrows it to one
    competency, or a rubric criterion's competencies (each student's value is
    the mean of their scores on them). `col.measure: 'level'` reads points
-   work as a proficiency, as the printed sheet can. Returns { value } (a
-   level), or { earned, possible } for points work read as points. */
+   work as a proficiency, as the printed sheet can. Returns { value, percent }
+   (a level and the % the student's cell shows for it), or
+   { earned, possible } for points work read as points. */
 export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
   var a = col.assessment;
   if (!a || isDibelsScored(a)) return null;
@@ -1888,7 +1890,7 @@ export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
     if (pointsRule === 'out') return null;
     if (col.measure === 'level') {
       var level = pointsRule === 'zero' ? 0 : getAssessmentOverallScore(cid, sid, a.id);
-      return level == null ? null : { value: level };
+      return level == null ? null : { value: level, percent: levelToPercent(cid, level) };
     }
     return _assessmentPoints(cid, sid, a);
   }
@@ -1896,7 +1898,7 @@ export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
     courseGradeMode(cid) === 'letter' ? COLUMN_STATUS_RULES.letterProficiency : COLUMN_STATUS_RULES.proficiency;
   var profRule = rules[status];
   if (profRule === 'out') return null;
-  if (profRule === 'zero') return { value: 0 };
+  if (profRule === 'zero') return { value: 0, percent: 0 };
   if (col.tagIds && col.tagIds.length) {
     var entries = _scoreRead.scores(cid)[sid] || [];
     var vals: number[] = [];
@@ -1909,15 +1911,11 @@ export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
       if (entry && entry.score > 0) vals.push(scoreModValue(entry));
     });
     if (!vals.length) return null;
-    return {
-      value:
-        vals.reduce(function (x, y) {
-          return x + y;
-        }, 0) / vals.length,
-    };
+    const mean = vals.reduce((x, y) => x + y, 0) / vals.length;
+    return { value: mean, percent: levelToPercent(cid, mean) };
   }
   var cell = assessmentCellValue(cid, sid, a);
-  return cell.kind === 'level' ? { value: cell.value } : null;
+  return cell.kind === 'level' ? { value: cell.value, percent: cell.percent as number } : null;
 }
 
 /* The Class Average of one column: the mean of what each student counts
@@ -1926,16 +1924,18 @@ export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
    pooled (all earned over all possible, each student's own total counted),
    and mixed says some student's total is not the piece's, so avg over the
    piece's total is not the class's % (classColumnAverageText then gives the
-   pooled %); everything else
-   returns { avg (a level), count }. Null when nobody counts. */
+   pooled %); everything else returns { avg (a level), percent, count }.
+   percent is the mean of the students' own percents, never avg's: levels
+   aren't evenly spaced in percent. Null when nobody counts. */
 export function classColumnAverage(cid: string, students: CalcStudent[], col: CalcColumn) {
   var asPoints = col.assessment && isPointsScored(col.assessment) && col.measure !== 'level';
   var total = 0;
   var possible = 0;
+  let percents = 0;
   var count = 0;
   let mixed = false;
   (students || []).forEach(function (s) {
-    var v = columnCountedValue(cid, s.id, col) as { earned: number; possible: number; value: number } | null;
+    var v = columnCountedValue(cid, s.id, col) as CalcCountedColumn | null;
     if (!v) return;
     if (asPoints) {
       total += v.earned;
@@ -1943,11 +1943,12 @@ export function classColumnAverage(cid: string, students: CalcStudent[], col: Ca
       if (_onPaper(v.possible) !== _onPaper(pieceTotal(col.assessment) || 100)) mixed = true;
     } else {
       total += v.value;
+      percents += v.percent;
     }
     count++;
   });
   if (!count) return null;
-  if (!asPoints) return { avg: total / count, count: count };
+  if (!asPoints) return { avg: total / count, percent: percents / count, count: count };
   const res: CalcColumnAverage = { avg: total / count, pct: (total / possible) * 100, count: count };
   if (mixed) res.mixed = true;
   return res;
@@ -4371,8 +4372,9 @@ export function nextStepLevel(cid: string, sid: string, sectionId: string) {
    section (`which.sectionId`) or a group of sections (`which.groupId`),
    banded by its rounded level the way the cards colour it. Returns
    { bands: [{ level, label, ids }] Emerging first, values: { sid: level },
-   avg: the mean level (0 when nobody is scored) }. Students not yet scored
-   on it are left out. */
+   avg: the mean level, percent: the mean of those levels' percents (each 0
+   when nobody is scored), text: that average as the class reads it }.
+   Students not yet scored on it are left out. */
 export function competencyDistribution(
   cid: string,
   studentIds: string[],
@@ -4387,6 +4389,7 @@ export function competencyDistribution(
   });
   var values: Record<string, number> = {};
   var total = 0;
+  let percents = 0;
   var count = 0;
   (studentIds || []).forEach(function (sid) {
     var v =
@@ -4398,9 +4401,13 @@ export function competencyDistribution(
     bands[level - 1].ids.push(sid);
     values[sid] = v;
     total += v;
+    percents += levelToPercent(cid, v);
     count++;
   });
-  return { bands: bands, values: values, avg: count ? total / count : 0 };
+  const avg = count ? total / count : 0;
+  const percent = count ? percents / count : 0;
+  const text = count ? formatColumnAverageLevel(cid, avg, percent) : '\u2014';
+  return { bands: bands, values: values, avg: avg, percent: percent, text: text };
 }
 
 /* ── A competency month by month (the dashboard's Change view) ──────────
@@ -4519,20 +4526,21 @@ export function classColumnAverageText(
       '%'
     );
   }
-  return formatColumnAverageLevel(cid, res.avg);
+  return formatColumnAverageLevel(cid, res.avg, res.percent as number);
 }
 
-/* A Class Average that is a level (classColumnAverage's avg), as `as` asks
-   (formatLevelAs's 'percent' or 'proficiency'), or as the class shows it
-   (formatLevel) when `as` is left out. Call it only when someone counted.
+/* A Class Average that is a level (classColumnAverage's avg, with its
+   percent), as `as` asks ('percent' or 'proficiency'), or as the class shows
+   it when `as` is left out. Call it only when someone counted.
    In a Letter class Missing counts as 0 in every column, so a column whose
    counted students are all Missing averages 0 and reads "0%", not the "—"
    of a column nobody counts in (Nov 3 bug sweep). It says 0% where the
    column prints proficiency figures too (the CSV, the printed sheet), as
    the screen does: a Letter class has no 0.0 level (Colin, 2026-11-03). */
-export function formatColumnAverageLevel(cid: string, avg: number, as?: string) {
-  if (!(avg > 0) && courseGradeMode(cid) === 'letter') return '0%';
-  return as ? formatLevelAs(cid, avg, as) : formatLevel(cid, avg);
+export function formatColumnAverageLevel(cid: string, avg: number, percent: number, as?: string) {
+  if (!(avg > 0)) return courseGradeMode(cid) === 'letter' ? '0%' : '\u2014';
+  if (as === 'percent') return _wholePercent(percent) + '%';
+  return as ? _figureText(avg) : _levelAtPercent(cid, avg, percent);
 }
 
 /* How many students sit at each grade, best first: by letter grade (A to F)
@@ -4825,18 +4833,18 @@ export function medianOf(list: number[]) {
 }
 
 /* What each counted student has in one column, lowest first, with the
-   median, lowest and highest. A level column gives { value } per student (a
-   level, 0 for a Letter class's Missing); points work read as points gives
-   { value: earned, possible, pct }. Null when nobody counts. */
+   median, lowest and highest, of the values and of the percents. A level
+   column gives { value, pct } per student (a level, 0 for a Letter class's
+   Missing); points work read as points gives { value: earned, possible, pct }.
+   Null when nobody counts. */
 export function classColumnSpread(cid: string, students: CalcStudent[], col: CalcColumn) {
-  const pctOf = (v: CalcCounted) => v.pct as number;
   var a = col && col.assessment;
   if (!a) return null;
   var asPoints = isPointsScored(a) && col.measure !== 'level';
   var values: CalcCounted[] = [];
   let mixed = false;
   (students || []).forEach(function (s) {
-    var v = columnCountedValue(cid, s.id, col) as { earned: number; possible: number; value: number } | null;
+    var v = columnCountedValue(cid, s.id, col) as CalcCountedColumn | null;
     if (!v) return;
     if (asPoints && _onPaper(v.possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
     if (asPoints)
@@ -4846,31 +4854,26 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
         possible: v.possible,
         pct: v.possible > 0 ? (v.earned / v.possible) * 100 : 0,
       });
-    else values.push({ sid: s.id, value: v.value });
+    else values.push({ sid: s.id, value: v.value, pct: v.percent });
   });
   if (!values.length) return null;
   values.sort(function (x, y) {
     return x.value - y.value;
   });
-  const res = {
+  const pcts = values.map(v => v.pct);
+  const res: CalcSpread = {
     values: values,
-    median: medianOf(
-      values.map(function (v) {
-        return v.value;
-      }),
-    ) as number,
+    median: medianOf(values.map(v => v.value)) as number,
     low: values[0].value,
     high: values[values.length - 1].value,
+    medianPct: medianOf(pcts) as number,
+    lowPct: Math.min(...pcts),
+    highPct: Math.max(...pcts),
     count: values.length,
     points: asPoints,
-  } as CalcSpread;
+  };
   // Some student's total is not the piece's: points then read as each one's % (classSpreadFigureText).
-  if (mixed) {
-    res.mixed = true;
-    res.lowPct = Math.min.apply(null, values.map(pctOf));
-    res.highPct = Math.max.apply(null, values.map(pctOf));
-    res.medianPct = medianOf(values.map(pctOf)) as number;
-  }
+  if (mixed) res.mixed = true;
   return res;
 }
 
@@ -4909,10 +4912,11 @@ export function levelBands(cid: string) {
 
 // One row of a results grid from each student's level on it (null: not
 // scored), banded by the rounded level.
-export function _gridRow(students: CalcStudent[], levelOf: (sid: string) => number | null): GridRow {
+export function _gridRow(cid: string, students: CalcStudent[], levelOf: (sid: string) => number | null): GridRow {
   var counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
   var ids: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [] };
   var total = 0;
+  let percents = 0;
   var n = 0;
   (students || []).forEach(function (s) {
     var v = levelOf(s.id);
@@ -4921,9 +4925,10 @@ export function _gridRow(students: CalcStudent[], levelOf: (sid: string) => numb
     counts[band]++;
     ids[band].push(s.id);
     total += v;
+    percents += levelToPercent(cid, v);
     n++;
   });
-  return { counts: counts, ids: ids, avg: n ? total / n : null, count: n };
+  return { counts: counts, ids: ids, avg: n ? total / n : null, percent: n ? percents / n : 0, count: n };
 }
 
 /* A rubric assessment's results by criterion: one row per criterion in the
@@ -4941,7 +4946,7 @@ export function classRubricGrid(cid: string, students: CalcStudent[], assessment
         return c && c.id;
       })
       .map(function (c: CalcRubric) {
-        var row = _gridRow(students, function (sid: string) {
+        var row = _gridRow(cid, students, function (sid: string) {
           return rubricCriterionLevel(cid, sid, assessment, c);
         });
         row.id = c.id;
@@ -4976,7 +4981,7 @@ export function classCompetencyGrid(cid: string, students: CalcStudent[], assess
   return {
     rows: keys.map(function (key: string) {
       var crit = critById[key];
-      var row = _gridRow(students, function (sid: string) {
+      var row = _gridRow(cid, students, function (sid: string) {
         if (out(sid)) return null;
         if (crit) return rubricCriterionLevel(cid, sid, assessment, crit);
         if (rubric) {
@@ -5292,20 +5297,6 @@ export function assessmentCourseShare(cid: string, assessment: CalcAssessment) {
   return Math.round(catShare * (own / total) * 100);
 }
 
-/* A figure from classColumnSpread as the class reads it: points as
-   "38/50", a level through formatColumnAverageLevel ("86%", "3.0",
-   "3.0 · 75%"). */
-export function classSpreadText(
-  cid: string,
-  assessment: CalcAssessment,
-  value: number | null | undefined,
-  points?: boolean,
-) {
-  if (value == null) return '—';
-  if (points) return formatPoints(_oneDecimal(value)) + '/' + formatPoints(pieceTotal(assessment) || 100);
-  return formatColumnAverageLevel(cid, value);
-}
-
 /* A Class Average short enough for a narrow row: points work as its pooled %, the rest as classColumnAverageText. */
 export function classColumnAverageShortText(
   cid: string,
@@ -5324,17 +5315,20 @@ export function classPointsAverageText(assessment: FvAssessment, stats: CalcColu
   return formatPoints(_oneDecimal(stats.avg)) + '/' + formatPoints(pieceTotal(assessment) || 100);
 }
 
-/* The median, lowest or highest (`which`) of a points spread as the class reads it: "38/50", or its % ("76%")
-   when some student's total is not the piece's, since points out of different totals cannot be lined up. */
+/* The median, lowest or highest (`which`) of a classColumnSpread as the class reads it: a level through
+   formatColumnAverageLevel ("86%", "3.0", "3.0 · 75%"); points as "38/50", or their % ("76%") when some student's
+   total is not the piece's, since points out of different totals cannot be lined up. */
 export function classSpreadFigureText(
   cid: string,
-  assessment: FvAssessment,
+  assessment: CalcAssessment,
   spread: CalcSpread | null | undefined,
   which: 'median' | 'low' | 'high',
 ) {
   if (!spread) return '—';
-  if (spread.mixed) return _wholePercent(spread[(which + 'Pct') as 'lowPct' | 'highPct' | 'medianPct'] as number) + '%';
-  return classSpreadText(cid, assessment, spread[which], true);
+  const pct = spread[`${which}Pct`];
+  if (!spread.points) return formatColumnAverageLevel(cid, spread[which], pct);
+  if (spread.mixed) return _wholePercent(pct) + '%';
+  return formatPoints(_oneDecimal(spread[which])) + '/' + formatPoints(pieceTotal(assessment) || 100);
 }
 
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
@@ -5342,8 +5336,8 @@ export function classSpreadFigureText(
    points. */
 export function classSpreadRangeText(cid: string, assessment: CalcAssessment, spread: CalcSpread | null | undefined) {
   if (!spread) return '—';
-  if (spread.points && spread.mixed)
-    return _wholePercent(spread.lowPct as number) + '–' + _wholePercent(spread.highPct as number) + '%';
+  if (spread.points ? spread.mixed : courseGradeMode(cid) === 'letter')
+    return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
   if (spread.points)
     return (
       formatPoints(_oneDecimal(spread.low)) +
@@ -5351,10 +5345,6 @@ export function classSpreadRangeText(cid: string, assessment: CalcAssessment, sp
       formatPoints(_oneDecimal(spread.high)) +
       '/' +
       formatPoints(pieceTotal(assessment) || 100)
-    );
-  if (courseGradeMode(cid) === 'letter')
-    return (
-      formatColumnAverageLevel(cid, spread.low).replace('%', '') + '–' + formatColumnAverageLevel(cid, spread.high)
     );
   return levelFigure(spread.low, '0.0') + '–' + levelFigure(spread.high);
 }
@@ -5376,7 +5366,6 @@ export const Calc = {
   pointsBands,
   completionCounts,
   dibelsClassResults,
-  classSpreadText,
   classSpreadFigureText,
   classPointsAverageText,
   classColumnAverageShortText,
@@ -5635,7 +5624,6 @@ Object.assign(window, {
   completionCounts,
   dibelsClassResults,
   assessmentCourseShare,
-  classSpreadText,
   classColumnAverageShortText,
   classPointsAverageText,
   classSpreadFigureText,

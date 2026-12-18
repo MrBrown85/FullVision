@@ -1,5 +1,5 @@
 {
-  "lines": 4604,
+  "lines": 4598,
   "functions": {
     "_build": 147,
     "_detailCell": 161,
@@ -20,6 +20,6 @@
     "showHeaderContextMenu": 109,
     "showPointsInput": 88,
     "showScoreContextMenu": 82,
-    "startCellEdit": 170
+    "startCellEdit": 169
   }
 }

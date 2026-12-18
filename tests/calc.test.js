@@ -491,7 +491,7 @@ describe('calc-level-boundary', () => {
     });
 
     it('a results grid row’s counts by level', () => {
-      const row = _gridRow([{ id: ME }], () => HALF);
+      const row = _gridRow(CID, [{ id: ME }], () => HALF);
       expect(row.counts[3]).toBe(1);
       expect(row.ids[3]).toEqual([ME]);
     });
@@ -664,7 +664,7 @@ describe('calc-level-boundary', () => {
       seedStyle('proficiency');
       const a = { id: 'q', scoreMode: 'points', maxPoints: 20 };
       expect(classColumnAverageText(CID, a, { avg: LOW, pct: 5.75, count: 1 })).toBe('1.2/20 · 6%');
-      expect(classSpreadText(CID, a, LOW, true)).toBe('1.2/20');
+      expect(classSpreadFigureText(CID, a, { median: LOW, points: true }, 'median')).toBe('1.2/20');
       expect(classSpreadRangeText(CID, a, { low: LOW, high: LOW, points: true })).toBe('1.2–1.2/20');
     });
 
@@ -821,7 +821,7 @@ describe('calc-level-boundary', () => {
     expect(levelCode(v)).toBe(PROF_CODES[said.whole]);
     expect(nearestScoreLevel(v)).toEqual(said.near);
     expect(renderGrowthSparkline([{ prof: v, date: '2026-10-01' }])).toContain(PROF_COLORS[said.whole]);
-    expect(_gridRow([{ id: ME }], () => v).counts[Math.max(1, Math.min(4, said.whole))]).toBe(1);
+    expect(_gridRow(CID, [{ id: ME }], () => v).counts[Math.max(1, Math.min(4, said.whole))]).toBe(1);
   }
 
   describe('the property: the printed figure and every reading of it agree', () => {

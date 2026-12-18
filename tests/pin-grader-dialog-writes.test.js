@@ -567,19 +567,17 @@ describe('pin: the grader dialog’s writes', () => {
       expect(session.since()).toEqual([score(AVA, QUIZ, null)]);
     });
 
-    it('a score over twice the maximum is saved at the limit; Undo puts back the score before', () => {
+    it('a score over twice the maximum, or below 0, saves nothing: the box shows the score before', () => {
       open(QUIZ, AVA);
       typeAndLeave(pointsBox(), '7.5');
       session.since();
 
-      typeAndLeave(pointsBox(), '25');
-      expect(points()).toBe(20);
-      expect(session.since()).toEqual([score(AVA, QUIZ, 20)]);
-      expect(toastText()).toBe('25 is more than twice the 10-point maximum, so it was saved as 20.');
-
-      executeUndo();
-      expect(points()).toBe(7.5);
-      expect(session.since()).toEqual([score(AVA, QUIZ, 7.5)]);
+      for (const typed of ['25', '-3']) {
+        typeAndLeave(pointsBox(), typed);
+        expect(points()).toBe(7.5);
+        expect(pointsBox().value).toBe('7.5');
+      }
+      expect(session.since()).toEqual([]);
     });
 
     it('a score typed after an Overall Comment fills the comment’s entry and sends the comment again', () => {

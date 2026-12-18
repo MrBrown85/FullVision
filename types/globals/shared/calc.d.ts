@@ -201,7 +201,6 @@ declare var pointsBands: typeof import('../../../shared/calc.ts').pointsBands;
 declare var completionCounts: typeof import('../../../shared/calc.ts').completionCounts;
 declare var dibelsClassResults: typeof import('../../../shared/calc.ts').dibelsClassResults;
 declare var assessmentCourseShare: typeof import('../../../shared/calc.ts').assessmentCourseShare;
-declare var classSpreadText: typeof import('../../../shared/calc.ts').classSpreadText;
 declare var classColumnAverageShortText: typeof import('../../../shared/calc.ts').classColumnAverageShortText;
 declare var classPointsAverageText: typeof import('../../../shared/calc.ts').classPointsAverageText;
 declare var classSpreadFigureText: typeof import('../../../shared/calc.ts').classSpreadFigureText;

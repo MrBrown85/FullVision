@@ -159,7 +159,12 @@ const scoreCalls = (page, from) =>
       (window.__e2eRpcLog || [])
         .slice(n)
         .filter(c => /score/.test(c.name))
-        .map(c => [c.name, c.params]),
+        // A mark's age (shared/change-age.ts) depends on the run's timing.
+        .map(c => {
+          const params = Object.assign({}, c.params);
+          delete params.p_made_ms_ago;
+          return [c.name, params];
+        }),
     from,
   );
 const logLength = page => page.evaluate(() => (window.__e2eRpcLog || []).length);

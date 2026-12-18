@@ -1,5 +1,7 @@
 # Campbell River Schools in Dates From (2026-12-04)
 
+The default school in point 1 is superseded by `2026-12-18-no-default-school.md`.
+
 Colin asked for them. Adds to `DECISIONS.md`, "Reporting periods" 8.
 
 1. **Dates From lists schools by district:** Surrey Schools, then Campbell River Schools. Grandview Heights stays the default.

@@ -961,18 +961,15 @@ describe('pin-assignments-page-writes', () => {
         expect(session.sent()).toEqual([score(BEN, QUIZ, 9)]);
       });
 
-      it('a score over twice the maximum is saved at the limit; the toast’s Undo is setPointsScore with the score before', () => {
+      it('a score over twice the maximum, or below 0, saves nothing: the box shows the score before', () => {
         open(QUIZ, POINTS);
         typeAndLeave(pointsBox(QUIZ, AVA), '45');
-        expect(writers.since()).toEqual([['setPointsScore', CID, AVA, QUIZ, 20]]);
-        expect(toastText()).toBe('45 is more than twice the 10-point maximum, so it was saved as 20.');
-        expect(drew(QUIZ)).toBe(false);
-
-        executeUndo();
-        expect(writers.since()).toEqual([['setPointsScore', CID, AVA, QUIZ, 7], sidebar(AVA)]);
+        expect(pointsBox(QUIZ, AVA).value).toBe('7');
+        typeAndLeave(pointsBox(QUIZ, AVA), '-3');
+        expect(pointsBox(QUIZ, AVA).value).toBe('7');
         expect(getPointsScore(CID, AVA, QUIZ)).toBe(7);
-        expect(session.sent()).toEqual([score(AVA, QUIZ, 20), score(AVA, QUIZ, 7)]);
-        expect(drew(QUIZ)).toBe(true);
+        expect(writers.since()).toEqual([]);
+        expect(session.sent()).toEqual([]);
       });
 
       it('L in a score box saves the number typed, then Late; N on an empty box is Missing', () => {
@@ -1406,11 +1403,9 @@ describe('pin-assignments-page-writes', () => {
         typeAndLeave(at('.grdp-input'), '');
         expect(writers.since()).toEqual([['setPointsScore', CID, AVA, QUIZ, null], sidebar(AVA)]);
 
-        // Over the limit: saved at twice the maximum; Undo passes the score before.
+        // Over the limit: nothing is saved.
         typeAndLeave(at('.grdp-input'), '25');
-        expect(writers.since()).toEqual([['setPointsScore', CID, AVA, QUIZ, 20], sidebar(AVA)]);
-        executeUndo();
-        expect(writers.since()).toEqual([['setPointsScore', CID, AVA, QUIZ, null], sidebar(AVA)]);
+        expect(writers.since()).toEqual([]);
       });
 
       it('the Note for the Report is saveScoreReportNote with the text as typed; data.js tidies it', () => {

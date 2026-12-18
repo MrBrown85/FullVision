@@ -15,6 +15,7 @@ import '../shared/app-level.ts';
 import '../shared/supabase.ts';
 import '../shared/sign-in.ts';
 import '../shared/constants.ts';
+import '../shared/points-typed.ts';
 import '../shared/data-utilities.ts';
 import '../shared/data-report-notes.ts';
 import '../shared/data-scoring.ts';

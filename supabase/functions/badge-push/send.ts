@@ -17,7 +17,13 @@
 export type Phone = { endpoint: string; p256dh: string; auth: string };
 export type Outcome = 'sent' | 'gone' | 'failed';
 export type Vapid = { subject: string; publicKey: string; privateKey: string };
-type Details = { method: string; headers: Record<string, string | number>; body: Uint8Array | null; endpoint: string };
+// body: a Node Buffer, which is always backed by a plain ArrayBuffer (never a SharedArrayBuffer), as fetch requires.
+type Details = {
+  method: string;
+  headers: Record<string, string | number>;
+  body: Uint8Array<ArrayBuffer> | null;
+  endpoint: string;
+};
 export type WebPushLib = {
   generateRequestDetails: (
     subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
@@ -27,7 +33,7 @@ export type WebPushLib = {
 };
 type Fetch = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: Uint8Array | null; signal: AbortSignal },
+  init: { method: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer> | null; signal: AbortSignal },
 ) => Promise<{ status: number; body?: { cancel?: () => Promise<void> } | null }>;
 
 // A push is worth an hour: a phone that is off longer gets the next one instead.

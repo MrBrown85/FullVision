@@ -720,10 +720,12 @@ describe('pin: the phone Grade tab’s writes', () => {
       expect(session.sent()).toEqual([score(AVA, QUIZ, 7.5)]);
     });
 
-    it('over twice the maximum saves the limit; a typo keeps the score; unchanged saves nothing; blank clears', () => {
+    it('a number over twice the maximum or below 0, or a typo, keeps the score; unchanged saves nothing; blank clears', () => {
       open(QUIZ);
+      typeAndLeave(points(AVA, QUIZ), '20');
       typeAndLeave(points(AVA, QUIZ), '25');
-      expect(getPointsScore(CID, AVA, QUIZ)).toBe(20);
+      expect(points(AVA, QUIZ).value).toBe('20');
+      typeAndLeave(points(AVA, QUIZ), '-3');
       typeAndLeave(points(AVA, QUIZ), 'abc');
       typeAndLeave(points(AVA, QUIZ), '20');
       expect(getPointsScore(CID, AVA, QUIZ)).toBe(20);

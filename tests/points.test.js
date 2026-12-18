@@ -107,11 +107,15 @@ describe('points-decimals', () => {
       expect(parsePointsInput('33,5', 40)).toBe(33.5);
     });
 
-    it('rounds to two places and holds the value between 0 and twice the maximum', () => {
+    it('rounds to two places; a number below 0 or above twice the maximum gives back the saved score', () => {
       expect(parsePointsInput('7.126', 10)).toBe(7.13);
       expect(parsePointsInput('45', 40)).toBe(45);
-      expect(parsePointsInput('95', 40)).toBe(80);
-      expect(parsePointsInput('-2', 40)).toBe(0);
+      expect(parsePointsInput('80', 40, 33.5)).toBe(80);
+      expect(parsePointsInput('95', 40, 33.5)).toBe(33.5);
+      expect(parsePointsInput('-2', 40, 33.5)).toBe(33.5);
+      expect(parsePointsInput('95', 40)).toBeNull();
+      expect(parsePointsInput('-2', 40)).toBeNull();
+      expect(Object.is(parsePointsInput('-0', 40), 0)).toBe(true);
     });
 
     it('reads blank input as no score, and a typed 0 as 0', () => {
@@ -221,7 +225,7 @@ describe('points-level-by-table', () => {
       expect(assessmentCellValue(CID, SID, test72).level).toBe(2);
       expect(getTagProficiency(CID, SID, 't1')).toBe(2);
       expect(levelWord(CID, g.prof)).toBe('Developing');
-      expect(columnCountedValue(CID, SID, { assessment: test72, measure: 'level' })).toEqual({ value: 2 });
+      expect(columnCountedValue(CID, SID, { assessment: test72, measure: 'level' })).toEqual({ value: 2, percent: 50 });
     });
 
     it("follows the class's own table, however it was saved", () => {

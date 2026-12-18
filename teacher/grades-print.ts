@@ -539,7 +539,7 @@ export const GradesPrint = (function () {
     // one column rule, the same as the gradebook's Class Average.
     var level = classColumnAverage(cid, students, { assessment: a, measure: 'level' });
     if (!level) return '—';
-    return formatColumnAverageLevel(cid, level.avg, (as === 'points' ? null : as) as string | undefined);
+    return formatColumnAverageLevel(cid, level.avg, level.percent as number, as === 'points' ? undefined : as);
   }
 
   /* ── Geometry and pagination ───────────────────────────── */

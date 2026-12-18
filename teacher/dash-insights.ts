@@ -697,7 +697,7 @@ export const DashInsights = (function () {
       esc(classGradeSummary(cid, allIds).text || '—') +
       '</td>';
     dists.forEach(function (d) {
-      html += '<td class="dash-sg-cell">' + esc(formatLevel(cid, d.avg)) + '</td>';
+      html += '<td class="dash-sg-cell">' + esc(d.text) + '</td>';
     });
     html += '<td></td></tr></tfoot></table></div>';
     if (prof) {

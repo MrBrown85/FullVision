@@ -133,7 +133,7 @@ export const ClassResults = (function () {
   function _avgPercent(cid: string, a: FvAssessment, avg: CrAvg) {
     if (!avg) return 0;
     if (avg.pct != null) return Math.max(0, Math.min(100, avg.pct));
-    return levelBarPercent(cid, avg.avg);
+    return courseGradeMode(cid) === 'proficiency' ? levelBarPercent(cid, avg.avg) : (avg.percent as number);
   }
 
   /* ── Small pieces of markup ──────────────────────────────── */
@@ -330,7 +330,7 @@ export const ClassResults = (function () {
               ['Highest', classSpreadFigureText(cid, a, spread, 'high')],
             ]
           : [
-              ['Median', classSpreadText(cid, a, spread.median)],
+              ['Median', classSpreadFigureText(cid, a, spread, 'median')],
               ['Range', classSpreadRangeText(cid, a, spread)],
             ];
         html +=
@@ -570,7 +570,7 @@ export const ClassResults = (function () {
         esc(classColumnAverageText(cid, a, avg)),
         avg ? (PROF_COLORS as Record<number, string>)[lvl] : '',
       ) +
-      _stat('Median', esc(spread ? classSpreadText(cid, a, spread.median) : '—')) +
+      _stat('Median', esc(classSpreadFigureText(cid, a, spread, 'median'))) +
       _stat('Range', esc(classSpreadRangeText(cid, a, spread))) +
       _stat('Scored', esc(st.scored + ' of ' + st.total)) +
       '</div>' +
@@ -950,7 +950,7 @@ export const ClassResults = (function () {
         '<strong class="cr-gavg" role="cell" style="color:' +
         (avgLevel ? 'var(--score-' + avgLevel + '-text)' : 'var(--text-3)') +
         '">' +
-        esc(r.avg ? formatColumnAverageLevel(cid, r.avg) : '—') +
+        esc(r.avg ? formatColumnAverageLevel(cid, r.avg, r.percent) : '—') +
         '</strong>';
     });
     return html + '</div></section>';

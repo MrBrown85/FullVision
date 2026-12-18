@@ -116,7 +116,7 @@ describe('the piece’s total for everyone, in calc.js', () => {
     expect(pointsPossibleFor(CID, ALAN, piece())).toBe(11);
     expect(studentPointsReading(CID, ADA, piece(), 12).text).toBe('12 / 12 · 100%');
     expect(assessmentCellValue(CID, ADA, piece())).toMatchObject({ kind: 'points', value: 12, level: 4, outOf: null });
-    expect(classSpreadText(CID, piece(), 11, true)).toBe('11/12');
+    expect(classSpreadFigureText(CID, piece(), { median: 11, points: true }, 'median')).toBe('11/12');
   });
 
   it('with nothing dropped, the Out of; Complete/Incomplete is always 1; a drop of the whole total is ignored', () => {

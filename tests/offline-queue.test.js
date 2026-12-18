@@ -16,6 +16,15 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
+/* What the outbox meant to send. Mark saves also carry their age (shared/change-age.ts, tests/outbox-made-ago.test.js),
+   which depends on the test's timing. */
+const noAge = payload => {
+  if (!payload || typeof payload !== 'object' || !('p_made_ms_ago' in payload)) return payload;
+  const rest = Object.assign({}, payload);
+  delete rest.p_made_ms_ago;
+  return rest;
+};
+
 // Load the offline queue module once — it self-installs window.v2Queue
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
@@ -52,7 +61,7 @@ describe('v2Queue (offline write queue)', () => {
     };
     globalThis.getSupabase = () => ({
       rpc(name, payload) {
-        calls.push({ name: name, payload: payload });
+        calls.push({ name: name, payload: noAge(payload) });
         return Promise.resolve({ data: 'ok', error: null });
       },
     });
@@ -248,7 +257,7 @@ describe('v2Queue (offline write queue)', () => {
       var n = 0;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           n++;
           if (n < 3) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
           return Promise.resolve({ data: 'saved', error: null });
@@ -264,7 +273,7 @@ describe('v2Queue (offline write queue)', () => {
       setOnline(true);
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           return Promise.resolve({ data: null, error: { code: '23514', message: 'violates check constraint' } });
         },
       });
@@ -279,7 +288,7 @@ describe('v2Queue (offline write queue)', () => {
       var release = null;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           if (name !== 'import_json_restore') return Promise.resolve({ data: 'ok', error: null });
           return new Promise(function (resolve) {
             release = function () {
@@ -318,7 +327,7 @@ describe('v2Queue (offline write queue)', () => {
       var release = [];
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           return new Promise(function (resolve) {
             release.push(function () {
               resolve({ data: 'ok', error: null });
@@ -352,7 +361,7 @@ describe('v2Queue (offline write queue)', () => {
       setOnline(true);
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           return Promise.resolve({ data: null, error: { code: 'P0002', message: 'category not found' } });
         },
       });
@@ -638,7 +647,7 @@ describe('v2Queue (offline write queue)', () => {
       var release;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           if (payload.p_value === 1) {
             return new Promise(function (resolve) {
               release = function () {
@@ -694,7 +703,7 @@ describe('v2Queue (offline write queue)', () => {
       var expired = true;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           if (expired) return Promise.resolve({ data: null, error: { status: 401, message: 'JWT expired' } });
           return Promise.resolve({ data: 'ok', error: null });
         },
@@ -722,7 +731,7 @@ describe('v2Queue (offline write queue)', () => {
       var n = 0;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push({ name: name, payload: payload });
+          calls.push({ name: name, payload: noAge(payload) });
           n++;
           if (n === 1) return Promise.resolve({ data: null, error: { code: 'P0001', message: 'rejected' } });
           return Promise.resolve({ data: 'ok', error: null });

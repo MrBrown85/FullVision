@@ -2,8 +2,9 @@
 /* shared/reporting-term-presets.js — BC secondary schools' reporting
    periods, offered as one-click presets in Class Settings
    (docs/DECISIONS.md, "Reporting periods"). Schools are grouped by
-   district: Surrey (SD36) and Campbell River (SD72). Grandview Heights is
-   the default.
+   district: Surrey (SD36) and Campbell River (SD72). None is the default:
+   a class has no school until the teacher picks one
+   (docs/decisions/2026-12-18-no-default-school.md).
 
    Surrey: every date comes from the school's published calendar on
    surreyschools.ca (read 2026-10-17) or the district's 2026-27 calendar.
@@ -45,7 +46,6 @@ export type ReportingTermRow = { ordinal?: number | string; starts_on?: string; 
 
 export var REPORTING_TERM_PRESETS = {
   schoolYear: '2026-2027',
-  defaultSchool: 'grandviewheights',
   // In menu order. `termRule` is the line under a class's terms when they
   // are one of the district's schools' dates.
   districts: [
@@ -231,9 +231,8 @@ export function reportingTermDistrict(id: string) {
 }
 
 /** The schools with published presets for the preset school year: by
- * district in menu order, the default first in its district, then by name. */
+ * district in menu order, then by name. */
 export function reportingTermSchools() {
-  var def = REPORTING_TERM_PRESETS.defaultSchool;
   const order = REPORTING_TERM_PRESETS.districts.map(function (d) {
     return d.id;
   });
@@ -243,8 +242,6 @@ export function reportingTermSchools() {
       const da = order.indexOf(a.district);
       const db = order.indexOf(b.district);
       if (da !== db) return da - db;
-      if (a.id === def) return -1;
-      if (b.id === def) return 1;
       return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
     })
     .map(function (s) {
@@ -277,8 +274,8 @@ export function reportingTermSchoolGroups() {
     });
 }
 
-/** A school's terms as editor rows (ordinals 1..n), or null when the school
- * is unknown or the presets are for a different school year than `date`
+/** A school's terms as editor rows (ordinals 1..n), or null when no school is
+ * given, it is unknown, or the presets are for a different school year than `date`
  * (default today) falls in.
  * */
 export function reportingTermPreset(schoolId: string | null | undefined, date: string) {
@@ -286,7 +283,7 @@ export function reportingTermPreset(schoolId: string | null | undefined, date: s
   var year = reportingSchoolYear(date || new Date().toLocaleDateString('en-CA'));
   if (year && year !== REPORTING_TERM_PRESETS.schoolYear) return null;
   var school = REPORTING_TERM_PRESETS.schools.find(function (s) {
-    return s.id === (schoolId || REPORTING_TERM_PRESETS.defaultSchool);
+    return s.id === schoolId;
   });
   if (!school) return null;
   return school.terms.map(function (t, i) {

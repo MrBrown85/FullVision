@@ -33,6 +33,19 @@ const SAVES = {
   update_course: () => saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 })),
   set_student_note: () => window.v2.setStudentNote(ENR, 'Needs large print'),
 };
+// Marks (migrations/2026121801): the one-cell saves, which take no idempotency key.
+const MARKS = [
+  'upsert_score',
+  'upsert_tag_score',
+  'upsert_rubric_score',
+  'clear_score',
+  'set_score_status',
+  'save_score_comment',
+  'set_rubric_check',
+  'clear_row_scores',
+  'clear_column_scores',
+];
+const AID = 'e0000000-0000-4000-8000-000000000300';
 const T0 = new Date('2026-12-16T17:00:00Z').getTime();
 
 let s;
@@ -62,7 +75,7 @@ describe('the saves that take an age', () => {
     const RETURNS = ['return_grades', 'return_work', 'return_for_revision', 'take_back_return'];
     // Recently Deleted (migrations/2026121716): restore was made with the age; delete took it there.
     STEP_2.push('delete_assessment', 'restore_assessment');
-    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.concat(STEP_2, RETURNS).sort());
+    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.concat(STEP_2, RETURNS, MARKS).sort());
     SIX.concat(STEP_2).forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
   });
 
@@ -106,6 +119,47 @@ describe('the saves that take an age', () => {
     s.fake.calls.forEach(c => {
       if (!FV_AGED_RPCS[c.name]) expect('p_made_ms_ago' in c.params, c.name).toBe(false);
     });
+  });
+});
+
+describe('a mark (2026121801)', () => {
+  it('saved offline on a laptop goes with how long ago it was made', async () => {
+    setOnline(false);
+    _writeRpc('upsert_score', { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 3 });
+    _writeRpc('set_score_status', { p_enrollment_id: ENR, p_assessment_id: AID, p_status: 'LATE' });
+    await settle();
+    vi.setSystemTime(T0 + 7_200_000);
+    setOnline(true);
+    await s.sendAll();
+    expect(s.callsTo('upsert_score').map(p => p.p_made_ms_ago)).toEqual([7_200_000]);
+    expect(s.callsTo('set_score_status').map(p => p.p_made_ms_ago)).toEqual([7_200_000]);
+  });
+
+  it('a clear made just after a slow level of the same cell is placed after it', async () => {
+    // Two endpoints, one cell: they share the slot, so the clear is never placed before the level it followed.
+    const placed = [];
+    s.fake.on('upsert_score', p => {
+      vi.setSystemTime(Date.now() + 1_500);
+      placed.push(['level', Date.now() - p.p_made_ms_ago]);
+      vi.setSystemTime(Date.now() + 10);
+      return { data: null, error: null };
+    });
+    s.fake.on('clear_score', p => {
+      vi.setSystemTime(Date.now() + 10);
+      placed.push(['clear', Date.now() - p.p_made_ms_ago]);
+      vi.setSystemTime(Date.now() + 10);
+      return { data: null, error: null };
+    });
+    setOnline(false);
+    _writeRpc('upsert_score', { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 3 });
+    vi.setSystemTime(T0 + 200);
+    _writeRpc('clear_score', { p_enrollment_id: ENR, p_assessment_id: AID });
+    await settle();
+    setOnline(true);
+    await s.sendAll();
+    await s.sendAll();
+    expect(placed.map(p => p[0])).toEqual(['level', 'clear']);
+    expect(placed[1][1]).toBeGreaterThanOrEqual(placed[0][1]);
   });
 });
 

@@ -50,7 +50,7 @@ shots:
 2. Score the work the way the assessment is set up:
 
 - For levels or a rubric, choose **Emerging**, **Developing**, **Proficient** or **Extending** for each competency or criterion. The − and + buttons inside the chosen level (point at it to see them) add a minus or a plus.
-- For points, type the points earned under **Score**. Points above the total, up to twice the total, count as extra credit.
+- For points, type the points earned under **Score**. Points above the total, up to twice the total, count as extra credit. A higher number is not saved, and a message says so.
 - For Complete/Incomplete work, choose **Complete** or **Incomplete**. Choosing the same mark again clears it.
 
 ![The grader open on one student for an assessment scored on two competencies](img/score-a-student-from-the-gradebook.jpg 'The grader for one student. Each competency takes a level.')

@@ -22,6 +22,15 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
+/* What the outbox meant to send. Mark saves also carry their age (shared/change-age.ts, tests/outbox-made-ago.test.js),
+   which depends on the test's timing. */
+const noAge = payload => {
+  if (!payload || typeof payload !== 'object' || !('p_made_ms_ago' in payload)) return payload;
+  const rest = Object.assign({}, payload);
+  delete rest.p_made_ms_ago;
+  return rest;
+};
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const QUEUE_KEY = 'fv-sync-queue-v1';
@@ -90,7 +99,7 @@ describe('the outbox loses no write', () => {
       var afterRace = null;
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           // What the queue holds once the first tab's write has committed: its transaction came before this send's.
           if (calls.length > 1) {
             if (afterRace === null) afterRace = stored();
@@ -127,7 +136,7 @@ describe('the outbox loses no write', () => {
       };
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           return Promise.resolve({ data: 'ok', error: null });
         },
       });
@@ -158,7 +167,7 @@ describe('the outbox loses no write', () => {
       };
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           if (calls.length > 1) return Promise.resolve({ data: 'ok', error: null });
           // Armed as the answer arrives: the next read of the queue is the one that takes this write out.
           return {
@@ -187,7 +196,7 @@ describe('the outbox loses no write', () => {
       };
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           return Promise.resolve({ data: 'ok', error: null });
         },
       });
