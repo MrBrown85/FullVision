@@ -1,8 +1,8 @@
 // @ts-check
 /* cm-terms-start.js — Where a class's reporting terms start: the generic
    layouts Start With offers (4 Terms, 3 Terms, 2 Semesters; moved from
-   teacher/cm-terms.js), the default school's terms a new class gets, and
-   the New Class wizard's draft.
+   teacher/cm-terms.js) and the New Class wizard's draft. A new class starts
+   with none (docs/decisions/2026-12-18-no-default-school.md).
 
    The draft (Colin, 2026-11-27: "just reuse this"): Change on the wizard's
    Reporting Terms row draws Class Settings' own Reporting Terms section
@@ -58,16 +58,6 @@ export const CmTermsStart = (function () {
     });
   }
 
-  /* A new class starts with the default Surrey secondary school's terms
-     for the current school year, when the presets cover it: all four for a
-     full-year class, or one semester's two, keeping their numbers. */
-  function defaultTerms(span: string) {
-    if (typeof reportingTermPreset !== 'function') return [];
-    var full = reportingTermPreset(null, courseToday(null));
-    if (!full) return [];
-    return termsInSpan(full, span || 'full', semesterTwoStart(full));
-  }
-
   /* ── The New Class wizard's draft ── */
   var _host: CmTermsStartHost | null = null;
   /* What the section showed when Edit Dates or Create New first opened the
@@ -98,6 +88,7 @@ export const CmTermsStart = (function () {
         return !!_host && _host.state.cmMode === 'create';
       },
       saved: _saved,
+      span: _span,
       redraw: function () {
         if (_host) _host.redraw();
       },
@@ -108,10 +99,10 @@ export const CmTermsStart = (function () {
     });
   }
 
-  // Where the draft stands: what Create New or the editor opened from, else the school's terms.
+  // Where the draft stands: what Create New or the editor opened from, else no terms.
   function _saved() {
     if (_held) return normalizeTermOrdinals(_held);
-    return _snap ? normalizeTermOrdinals(_snap.st.rows) : defaultTerms(_span());
+    return _snap ? normalizeTermOrdinals(_snap.st.rows) : [];
   }
 
   function _opening(isNew?: boolean) {
@@ -216,7 +207,7 @@ export const CmTermsStart = (function () {
   // The closed row's words: whose dates, and how many terms.
   function summary() {
     var rows = terms();
-    if (!rows.length) return 'None';
+    if (!rows.length) return 'None yet. Pick your school or add your own dates.';
     var n = rows.length + (rows.length === 1 ? ' term' : ' terms');
     var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(rows) : null;
     if (match) return match.school.name + ', ' + n;
@@ -261,7 +252,7 @@ export const CmTermsStart = (function () {
     _refresh(true);
   }
 
-  // A new wizard starts from the school's terms, with nothing picked.
+  // A new wizard starts with no terms and nothing picked.
   function reset() {
     _snap = null;
     _held = null;
@@ -273,7 +264,6 @@ export const CmTermsStart = (function () {
     KEY: KEY,
     LAYOUTS: LAYOUTS,
     layoutRows: layoutRows,
-    defaultTerms: defaultTerms,
     configure: configure,
     terms: terms,
     error: error,

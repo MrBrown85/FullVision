@@ -70,7 +70,8 @@ export const CmTerms = (function () {
         rows: saved.map(function (t) {
           return { ordinal: t.ordinal, label: t.label, starts_on: t.starts_on, ends_on: t.ends_on };
         }),
-        span: 'full',
+        // The class being made has This Class Runs chosen before it has terms.
+        span: _draft && cid === _draft.key ? _draft.span() : 'full',
         dirty: false,
       };
       var template = _cmTermTemplate(cid, _cmTermState[cid].rows);
@@ -373,8 +374,8 @@ export const CmTerms = (function () {
   // (shared/reporting-term-presets.js), or another of the teacher's
   // classes ('class:<id>'), per class: what the teacher just picked, else
   // the school whose dates the class has, else 'own' for the class's own
-  // dates, else Grandview Heights. Cancel, Save and leaving the tab drop
-  // the pick.
+  // dates, else null: no school. Cancel, Save and leaving the tab drop the
+  // pick.
   var _cmTermSchool: Record<string, string> = {};
 
   function _cmTermSchoolId(cid: string | null | undefined): string | null {
@@ -383,8 +384,7 @@ export const CmTerms = (function () {
     var match =
       typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(normalizeTermOrdinals(rows)) : null;
     if (match) return match.school.id;
-    if (rows.length) return 'own';
-    return typeof REPORTING_TERM_PRESETS !== 'undefined' ? REPORTING_TERM_PRESETS.defaultSchool : null;
+    return rows.length ? 'own' : null;
   }
 
   function _cmTermSignature(terms: CtTerm[]) {
@@ -462,14 +462,14 @@ export const CmTerms = (function () {
         '<option value="' + esc(value) + '"' + (value === chosen ? ' selected' : '') + '>' + esc(label) + '</option>'
       );
     };
-    var html = '<div class="cm-term-school">';
-    html +=
-      '<label class="cm-term-school-label" for="cm-term-school-' +
+    var html =
+      '<div class="cm-term-school"><label class="cm-term-school-label" for="cm-term-school-' +
       cid +
       '">Dates From</label>' +
       '<select class="cm-input cm-term-school-select" id="cm-term-school-' +
       cid +
       '" data-action-change="cmTermSchool">';
+    if (!chosen) html += '<option value="" selected>Choose a School' + (own.length ? ' or Class' : '') + '</option>';
     if (chosen === 'own') html += opt('own', 'Your Own Dates');
     if (own.length) {
       html +=
@@ -945,14 +945,14 @@ export const CmTerms = (function () {
     var cid = cmSelectedCourse;
     if (id) _cmTermSchool[cid] = id;
     else delete _cmTermSchool[cid];
+    // New Class with no terms yet has nothing to replace: the pick fills them, or Create Class would drop it.
+    var show = id && _isDraft(cid) && !_cmTermRows(cid).rows.length ? cmTermSchoolPreset : renderClassManager;
+    if (!id || id.indexOf('class:') !== 0) return show();
     renderClassManager();
-    // Another class's dates: read them fresh from the server before they
-    // can be used, then show them again.
-    if (id && id.indexOf('class:') === 0) {
-      _cmTermLoadClass(id.slice(6)).then(function () {
-        if (_cmTermSchool[cid] === id) renderClassManager();
-      });
-    }
+    // Another class's dates: read them fresh from the server before they can be used, then show them again.
+    _cmTermLoadClass(id.slice(6)).then(function () {
+      if (_cmTermSchool[cid] === id) show();
+    });
   }
 
   function cmTermSchoolPreset() {

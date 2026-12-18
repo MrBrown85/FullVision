@@ -2,8 +2,8 @@
  * New Class › Reporting Terms (Colin, 2026-11-27: "just reuse this"). Change
  * on the row draws Class Settings' own Reporting Terms section for the class
  * being made (teacher/cm-terms-start.ts), and Create Class saves exactly the
- * terms it holds: the default school's, another school's, a semester's,
- * the teacher's own, another class's, or none. A row with a problem keeps
+ * terms it holds: none to start, then a school's, a semester's, the
+ * teacher's own, or another class's. A row with a problem keeps
  * Create Class off.
  */
 import './setup.js';
@@ -27,6 +27,13 @@ function setSpan(span) {
   act('cmCreateToggle', { group: 'cm-cg-span', val: span });
 }
 const school = id => reportingTermPreset(id, '2026-11-27');
+const NONE = 'None yet. Pick your school or add your own dates.';
+// Opens the row and takes a school's dates, as a teacher does: no class starts with a school.
+function useSchool(id) {
+  if (!main.innerHTML.includes('id="cm-term-school-new-class"')) act('cwOpenRow', { row: 'terms' });
+  pickDates(id);
+  act('cmTermSchoolPreset');
+}
 
 async function startWizard() {
   DashClassManager.resetState();
@@ -86,35 +93,37 @@ afterEach(() => {
 });
 
 describe('New Class › Reporting Terms', () => {
-  it('starts on Grandview Heights, and Create Class saves its terms', async () => {
+  it('starts with no school and no terms, and Create Class makes the class without them', async () => {
     await startWizard();
     typeName('Default 8');
     redraw();
-    expect(termsRow()).toBe('Grandview Heights Secondary, 4 terms');
-    expect(main.innerHTML).not.toContain('Change them in Reporting Terms');
+    expect(termsRow()).toBe(NONE);
+    expect(main.innerHTML).not.toContain('Grandview Heights');
     expect(createOff()).toBe(false);
+    act('cwOpenRow', { row: 'terms' });
+    expect(main.innerHTML).toContain('<option value="" selected>Choose a School</option>');
+    expect(main.innerHTML).not.toContain('data-action="cmTermSchoolPreset"');
+    expect(main.innerHTML).not.toContain('cm-term-tile');
     const cid = await create('Default 8');
-    expect(bare(getReportingTerms(cid))).toEqual(bare(school('grandviewheights')));
+    expect(getReportingTerms(cid)).toEqual([]);
   });
 
-  it("Change opens Class Settings' section: tiles, Dates From and Create New, with no span, Save or Also Use In", async () => {
+  it("Change opens Class Settings' section: Dates From and Create New, with no span, Save or Also Use In", async () => {
     saveCourses({ other: { id: 'other', name: 'Other' } });
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
     const html = main.innerHTML;
-    expect(html).toContain('cm-term-tile');
     expect(html).toContain('id="cm-term-school-new-class"');
     expect(html).toContain('data-action="cmTermNew"');
-    expect(html).toContain('data-action="cmTermEdit"');
     expect(html).not.toContain('data-action="cmTermSpan"');
-    act('cmTermEdit');
+    useSchool('grandviewheights');
     expect(main.innerHTML).toContain('data-action="cmTermAdd"');
     expect(main.innerHTML).not.toContain('data-action="cmTermSave"');
     expect(main.innerHTML).not.toContain('data-action="cmTermAlso"');
     expect(main.innerHTML).not.toContain('data-action="cmTermSpan"');
   });
 
-  it("saves another school's terms when the teacher picks it", async () => {
+  it("saves a school's terms when the teacher picks it", async () => {
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
     pickDates('fraserheights');
@@ -126,11 +135,38 @@ describe('New Class › Reporting Terms', () => {
 
   it("a Semester 2 class saves the school's Terms 3 and 4, keeping their numbers", async () => {
     await startWizard();
+    // This Class Runs is chosen first; the school picked after it is cut to the semester.
     setSpan('s2');
+    expect(CmTermsStart.summary()).toBe(NONE);
+    useSchool('grandviewheights');
     expect(CmTermsStart.summary()).toBe('Grandview Heights Secondary, 2 terms');
     const cid = await create('Spring 8');
     expect(getReportingTerms(cid).map(t => t.ordinal)).toEqual([3, 4]);
     expect(bare(getReportingTerms(cid))).toEqual(bare(school('grandviewheights').slice(2)));
+  });
+
+  it('picking a school fills the dates at once, so Create Class keeps them; changing it later asks first', async () => {
+    await startWizard();
+    act('cwOpenRow', { row: 'terms' });
+    pickDates('fraserheights');
+    expect(termsRow()).toBe('Fraser Heights Secondary, 4 terms');
+    // There are dates to replace now, so another pick waits for the button.
+    pickDates('earlmarriott');
+    expect(termsRow()).toBe('Fraser Heights Secondary, 4 terms');
+    expect(main.innerHTML).toContain('Replace With This School’s Dates');
+    const cid = await create('Picked 8');
+    expect(bare(getReportingTerms(cid))).toEqual(bare(school('fraserheights')));
+  });
+
+  it('picking another class fills its dates once they are read', async () => {
+    const own = CmTermsStart.layoutRows(null, 'trimesters');
+    saveCourses({ other: { id: 'other', name: 'Art 9' } });
+    saveReportingTerms('other', own);
+    await startWizard();
+    act('cwOpenRow', { row: 'terms' });
+    pickDates('class:other');
+    await new Promise(r => setTimeout(r, 20));
+    expect(termsRow()).toBe('Same as Art 9, 3 terms');
   });
 
   it("This Class Runs cuts a picked school's terms again", async () => {
@@ -165,6 +201,7 @@ describe('New Class › Reporting Terms', () => {
   it('editing a school’s date makes them the teacher’s own dates', async () => {
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     CmTerms.cmTermLive(1, 'ends_on', '2027-01-20');
     const cid = await create('Edited 8');
@@ -189,9 +226,10 @@ describe('New Class › Reporting Terms', () => {
     await startWizard();
     typeName('None 8');
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     [0, 0, 0, 0].forEach(i => act('cmTermDelete', { idx: String(i) }));
-    expect(termsRow()).toBe('None');
+    expect(termsRow()).toBe(NONE);
     expect(createOff()).toBe(false);
     const cid = await create('None 8');
     expect(cid).toBeTruthy();
@@ -202,6 +240,7 @@ describe('New Class › Reporting Terms', () => {
     await startWizard();
     typeName('Broken 8');
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     CmTerms.cmTermLive(1, 'ends_on', '2026-01-01');
     expect(CmTermsStart.error()).toMatch(/ends before it starts/);
@@ -215,7 +254,7 @@ describe('New Class › Reporting Terms', () => {
     expect(createOff()).toBe(false);
   });
 
-  it('a new wizard starts again from the school’s terms', async () => {
+  it('a new wizard starts again with no school', async () => {
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
     pickDates('fraserheights');
@@ -223,7 +262,7 @@ describe('New Class › Reporting Terms', () => {
     setSpan('s1');
     act('cmCancelCreate');
     await startWizard();
-    expect(termsRow()).toBe('Grandview Heights Secondary, 4 terms');
+    expect(termsRow()).toBe(NONE);
   });
   it('Edit Dates leaves out the section’s own Reporting Terms heading; Class Settings keeps it', async () => {
     const heading = '<label class="cm-label">Reporting Terms</label>';
@@ -234,6 +273,7 @@ describe('New Class › Reporting Terms', () => {
     delete CmTerms._cmTermEditing.real;
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     expect(main.innerHTML).toContain('data-action="cmTermAdd"');
     expect(main.innerHTML).not.toContain(heading);
@@ -242,12 +282,12 @@ describe('New Class › Reporting Terms', () => {
   it('Cancel goes back to what Edit Dates opened from', async () => {
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     act('cmTermDelete', { idx: '0' });
     expect(termsRow()).toBe('Grandview Heights Secondary, 3 terms');
     act('cmTermCancel');
     expect(termsRow()).toBe('Grandview Heights Secondary, 4 terms');
-    expect(main.innerHTML).toContain('data-action="cmTermEdit"');
   });
 
   it('Cancel after Create New goes back to the school picked before it, not the default school', async () => {
@@ -271,6 +311,7 @@ describe('New Class › Reporting Terms', () => {
       );
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermNew');
     expect(first()[2]).toBe('Grandview Heights Secondary’s Dates');
     expect(main.innerHTML).not.toContain('This Class’s Dates');
@@ -321,6 +362,7 @@ describe('New Class › Reporting Terms', () => {
   it('Cancel puts back the dates for the span chosen since the editor opened', async () => {
     await startWizard();
     act('cwOpenRow', { row: 'terms' });
+    useSchool('grandviewheights');
     act('cmTermEdit');
     act('cmTermDelete', { idx: '0' });
     setSpan('s1');
