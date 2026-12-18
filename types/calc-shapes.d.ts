@@ -139,7 +139,7 @@ interface CalcQuizQuestion {
 
 /** A question's body: the four level descriptors, the blanks, the match items, the unit. */
 interface CalcQuizBody {
-  levels?: unknown[];
+  levels?: unknown[] | null;
   parts?: (string | { id: string })[];
   items?: { id: string; text: string }[];
   unit?: string;

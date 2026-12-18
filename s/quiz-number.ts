@@ -54,7 +54,7 @@ export const StudentQuizNumber = (function () {
   function body(q: { id: string; prompt?: string; body?: unknown }, v: unknown) {
     const id = 'q-' + q.id;
     const said = typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '';
-    const read = quizNumberReadBack(said, q.body);
+    const read = quizNumberReadBack(said, q.body as QzNumberBody | null | undefined);
     const unit = (q.body as QzNumberBody).unit
       ? `<span class="sp-quiz-unit" id="${esc(id)}-u">${esc((q.body as QzNumberBody).unit)}</span>`
       : '';
