@@ -373,10 +373,10 @@ export const GradebookStudentMenu = (function () {
     /* One list open at a time, beside its line: to the left when the window
        has no room on the right, and never past the window's foot. */
     function openSub(key: string | null) {
-      menu.querySelectorAll('.gb-ctx-sub').forEach(function (sub: any) {
+      menu.querySelectorAll<HTMLElement>('.gb-ctx-sub').forEach(function (sub: HTMLElement) {
         sub.hidden = sub.dataset.sub !== key;
       });
-      menu.querySelectorAll('.gb-ctx-parent').forEach(function (p: any) {
+      menu.querySelectorAll<HTMLElement>('.gb-ctx-parent').forEach(function (p: HTMLElement) {
         var on = p.dataset.ctx === 'sub:' + key;
         p.classList.toggle('is-open', on);
         p.setAttribute('aria-expanded', on ? 'true' : 'false');

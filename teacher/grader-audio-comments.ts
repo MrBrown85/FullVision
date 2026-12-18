@@ -9,7 +9,7 @@
    GraderAudioModel.mark): the criterion card shows ▶ and the time, and the chip jumps there. */
 import { esc } from '../shared/html.ts';
 
-import type { AudioSession } from './grader-audio-model.ts';
+import type { AudioSession, CommentSaver } from './grader-audio-model.ts';
 export const GraderAudioComments = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -26,20 +26,20 @@ export const GraderAudioComments = (function () {
   /** The list saved. RecordingData holds a live save that fails and tries it again (the sync dot shows it); a save
       it refuses outright leaves the list unsaved here, so the next change or letting the recording go sends it again.
      */
-  function save(s: AudioSession) {
+  function save(s: CommentSaver) {
     s.dirty = false;
     var list = s.comments;
     window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(list)).then(null, function () {
       if (s.comments === list) s.dirty = true;
     });
   }
-  function schedule(s: AudioSession) {
+  function schedule(s: CommentSaver) {
     s.dirty = true;
     clearTimeout(s.saveTimer);
     s.saveTimer = setTimeout(() => save(s), SAVE_MS);
   }
   /** The recording is let go: what is typed is saved at once.*/
-  function flush(s: AudioSession) {
+  function flush(s: CommentSaver) {
     clearTimeout(s.saveTimer);
     if (s.dirty) save(s);
   }
@@ -207,8 +207,8 @@ export const GraderAudioComments = (function () {
     var dialog = s.root.closest('.grader-dialog');
     if (!dialog) return;
     dialog.querySelectorAll('.gra-moment').forEach(el => el.remove());
-    dialog.querySelectorAll('.grdt-crit[data-critid]').forEach((card: any) => {
-      var at = M.momentFor(s.comments, card.dataset.critid);
+    dialog.querySelectorAll<HTMLElement>('.grdt-crit[data-critid]').forEach((card: HTMLElement) => {
+      var at = M.momentFor(s.comments, card.dataset.critid as string);
       var head = card.querySelector('.grdr-head') || card;
       if (at == null || !head) return;
       var time = RM.fmt(at);

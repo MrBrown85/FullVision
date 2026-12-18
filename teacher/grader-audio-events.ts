@@ -13,7 +13,7 @@ export const GraderAudioEvents = (function () {
   var PREVIEW = 3000;
   var docBound = false;
 
-  function act(name: string, arg?: any) {
+  function act(name: string, arg?: string | number) {
     var s = G.state();
     if (!s) return;
     var P = window.GraderAudioPlay;
@@ -22,20 +22,20 @@ export const GraderAudioEvents = (function () {
     if (name === 'play') p.toggle();
     else if (name === 'back' || name === 'forward')
       jump(s, Math.max(0, Math.min(s.total, p.time() + (name === 'back' ? -STEP : STEP))));
-    else if (name === 'part') goPart(s, arg);
-    else if (name === 'part-play') bannerPlay(s, arg);
-    else if (name === 'rate') setRate(s, arg);
+    else if (name === 'part') goPart(s, arg as string);
+    else if (name === 'part-play') bannerPlay(s, arg as string);
+    else if (name === 'rate') setRate(s, arg as string | number);
     else if (name === 'skip' || name === 'boost') toggle(s, name);
-    else if (name === 'version') version(s, arg);
+    else if (name === 'version') version(s, arg as string);
     else if (name === 'changed') playChanged(s);
     else if (name === 'loop') loop(s);
     else if (name === 'loop-off') clearLoop(s);
     else if (name === 'keys') toggleKeys(s);
     else if (name === 'comment') C.begin(s);
-    else if (name === 'pick') C.pick(s, arg);
+    else if (name === 'pick') C.pick(s, arg as string);
     else if (name === 'close-picker') C.closePicker(s);
-    else if (name === 'seek') seekComment(s, arg);
-    else if (name === 'delete') C.remove(s, arg);
+    else if (name === 'seek') seekComment(s, arg as string);
+    else if (name === 'delete') C.remove(s, arg as string);
     P.paintTransport(s);
   }
 
@@ -96,7 +96,7 @@ export const GraderAudioEvents = (function () {
     goPart(s, id);
   }
 
-  function setRate(s: AudioSession, rate: number) {
+  function setRate(s: AudioSession, rate: number | string) {
     var r = M.RATES.indexOf(Number(rate)) >= 0 ? Number(rate) : 1;
     G.setPrefs({ rate: r });
     s.player.rate(r);
@@ -218,7 +218,7 @@ export const GraderAudioEvents = (function () {
   function onOut(e: Event) {
     var s = G.state();
     if (!s || !s.hover) return;
-    var to = (e as any).relatedTarget;
+    var to = (e as MouseEvent).relatedTarget as Node | null;
     if (to && s.hover.contains && s.hover.contains(to)) return;
     s.hover = null;
     clearTimeout(s.hoverTimer);
@@ -235,27 +235,27 @@ export const GraderAudioEvents = (function () {
   /** The ▶ chip on a criterion card jumps to its moment.*/
   function onChipOrMark(e: Event) {
     var s = G.state();
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     if (!s || !s.root.isConnected || !t || !t.closest) return;
-    var chip = t.closest('.gra-moment');
+    var chip = t.closest<HTMLElement>('.gra-moment');
     if (chip) {
       e.preventDefault();
       e.stopPropagation();
       jump(s, Number(chip.dataset.at), true);
       return;
     }
-    var lv = t.closest('[data-action="graderLevel"]');
+    var lv = t.closest<HTMLElement>('[data-action="graderLevel"]');
     if (lv && !t.closest('.grdt-check, .grdt-stepper'))
-      window.GraderAudioComments.markLater(s, lv.dataset.critid, lv.dataset.level);
+      window.GraderAudioComments.markLater(s, lv.dataset.critid as string, lv.dataset.level as string);
   }
 
   /** 1–4 on a focused criterion card marks the moment as a click on its level does.*/
   function onKeyMark(e: KeyboardEvent) {
     var s = G.state();
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     if (!s || !s.root.isConnected || !t || !t.classList || !t.classList.contains('grdt-crit')) return;
     if (['1', '2', '3', '4', '5', '6'].indexOf(e.key) >= 0 && !e.metaKey && !e.ctrlKey && !e.altKey)
-      window.GraderAudioComments.markLater(s, t.dataset.critid, e.key);
+      window.GraderAudioComments.markLater(s, t.dataset.critid as string, e.key);
   }
 
   return { act: act, bind: bind, goPartNumber: goPartNumber };

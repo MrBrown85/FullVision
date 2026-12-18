@@ -27,7 +27,7 @@ export const GraderAudioGroup = (function () {
   /**
    * The id whose colour a part's bars wear: its first speaker in the group layout, else who recorded it.
    **/
-  function colourOf(s: AudioSession, part: any) {
+  function colourOf(s: AudioSession, part: RecPart | null) {
     return isOn(s) ? GM.colourId(part) : part && part.by;
   }
 
@@ -39,7 +39,7 @@ export const GraderAudioGroup = (function () {
   /**
    * One row of All Parts.
    **/
-  function rowHtml(row: any, solid: string) {
+  function rowHtml(row: ReturnType<typeof GM.partList>[number], solid: string) {
     return (
       '<button type="button" class="gra-ap' +
       (row.playing ? ' is-playing' : '') +
@@ -81,7 +81,7 @@ export const GraderAudioGroup = (function () {
     );
   }
 
-  function whoRowHtml(row: any, c: any) {
+  function whoRowHtml(row: ReturnType<typeof GM.whoRows>[number], c: ReturnType<typeof RM.colour>) {
     var note = GM.whoNote(row);
     return (
       '<li class="gra-who-row' +
@@ -139,10 +139,10 @@ export const GraderAudioGroup = (function () {
       else el.removeAttribute('aria-current');
     });
     var who = playing ? GM.speakingAt(s.parts, at) : [];
-    s.root.querySelectorAll('.gra-who-row').forEach((el: any) => {
-      var now = who.indexOf(el.dataset.who) >= 0;
+    s.root.querySelectorAll<HTMLElement>('.gra-who-row').forEach((el: HTMLElement) => {
+      var now = who.indexOf(el.dataset.who as string) >= 0;
       el.classList.toggle('is-speaking', now);
-      var note = el.querySelector('.gra-note-t');
+      var note = el.querySelector<HTMLElement>('.gra-note-t')!;
       var words = note.dataset.base + (now ? ' · Speaking' : '');
       if (note.textContent !== words) note.textContent = words;
     });
@@ -212,7 +212,7 @@ export const GraderAudioGroup = (function () {
   /** The pane drew: listen once on the card's header.*/
   function decorate(s: AudioSession) {
     if (!isOn(s)) return;
-    var root = s.root as any;
+    var root = s.root as HTMLElement & { _ggBound?: boolean };
     if (root._ggBound) return;
     root._ggBound = true;
     root.addEventListener('click', (e: Event) => onClick(e, root));

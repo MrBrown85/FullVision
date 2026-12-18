@@ -141,7 +141,7 @@ export const GraderAudio = (function () {
    * The pane for a recording: the card, as markup that does not change while it plays.
    **/
   function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent) {
-    var rec: any = viewOf(cid, a.id, st.id);
+    var rec = viewOf(cid, a.id, st.id);
     if (!rec) return '';
     if (!rec.parts.length) return window.GraderAudioLink.graPaneHtml(cid, a, st, rec);
     var RM = window.RecordingModel;
@@ -219,7 +219,7 @@ export const GraderAudio = (function () {
   function newParts(key: string, rec: Recording) {
     var k = 'fv-rec-seen-' + key;
     var ids = rec.parts.map(p => p.id);
-    var seen: any = null;
+    var seen: unknown = null;
     try {
       seen = JSON.parse(read(k) || 'null');
     } catch (e) {
@@ -229,7 +229,7 @@ export const GraderAudio = (function () {
       write(k, JSON.stringify(ids));
       return null;
     }
-    var at = ids.findIndex((id: string) => seen.indexOf(id) < 0);
+    var at = ids.findIndex((id: string) => (seen as string[]).indexOf(id) < 0);
     if (at < 0) return null;
     return { id: ids[at], words: 'Part ' + (at + 1) + ' was added after you started grading.' };
   }
@@ -275,7 +275,7 @@ export const GraderAudio = (function () {
     prefs: function () {
       return prefs;
     },
-    setPrefs: function (p: any) {
+    setPrefs: function (p: Partial<typeof prefs>) {
       Object.assign(prefs, p);
       savePrefs();
     },

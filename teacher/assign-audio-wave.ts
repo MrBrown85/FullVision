@@ -20,7 +20,7 @@ export const AssignAudioWave = (function () {
       }),
       { height: o.height },
     );
-    box.querySelectorAll('.aw-bar').forEach(function (el: any, i: number) {
+    box.querySelectorAll<HTMLElement>('.aw-bar').forEach(function (el: HTMLElement, i: number) {
       var c = W.RecordingModel.colour(rec.members, bars[i] && bars[i].who, null).solid;
       el.style.setProperty('--aw-played-c', c);
       el.style.setProperty('--aw-ahead-c', M.tint(c));
