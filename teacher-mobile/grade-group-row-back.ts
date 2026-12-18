@@ -15,7 +15,7 @@ export const MGroupRowBack = (function () {
   var R = W.MGroupRows;
 
   // The two text fields the group's mark brings, with the words the question uses for them.
-  var TEXTS = [
+  var TEXTS: ['critNote' | 'critBeyond', string][] = [
     ['critNote', 'comment'],
     ['critBeyond', 'Went Beyond note'],
   ];
@@ -104,7 +104,7 @@ export const MGroupRowBack = (function () {
     var crit = ((rubric && rubric.criteria) || []).some(function (c: FvCriterion) {
       return c && c.id === row;
     });
-    var was = mine.entry || {};
+    var was: Partial<FvScoreEntry> = mine.entry || {};
     // Their own comment and Went Beyond note first, each written through the Grader, '' when they had none, so the
     // server is told (as the desktop's Undo does, G3).
     TEXTS.forEach(function (t) {

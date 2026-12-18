@@ -113,6 +113,7 @@ interface QuizConfirmRow {
 
 /** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
 interface QuizWant {
+  level?: number;
   score?: number | null;
   mod?: number;
   sugg?: number | null;
