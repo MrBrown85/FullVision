@@ -304,5 +304,6 @@ export type SignInClient = {
       data: { subscription: { unsubscribe(): void } };
     };
   };
-  rpc(name: string, args: object): Promise<{ error?: unknown; data?: any }>;
+  /** bootstrap_teacher answers with the teacher's row; deleted_at is set when they asked to close the account. */
+  rpc(name: string, args: object): Promise<{ error?: unknown; data?: { deleted_at?: string | null } | null }>;
 };

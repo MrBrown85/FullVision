@@ -12,16 +12,40 @@
    they do each other, and gives the page one name. */
 import { DeadLeftovers } from './dead-leftovers.ts';
 import { noteDeviceOnlyLayout } from './device-only-count.ts';
+import type { Bag, Json } from './device-only-held.ts';
 
 export type RecordField = 'goalDates' | 'coreSelf';
 
+/** One of the two reads the class load makes (window.v2.listCourseGoalDates, listCourseCoreSelfAssessments). */
+type RecordsRead = (cid: string) => Promise<RpcResult<'list_course_goal_dates' | 'list_course_core_self_assessments'>>;
+
+/** The class's parts as this device kept them (shared/data.ts hands over its whole `userEdits`); a part the class
+ * never had is absent. Each is keyed by student, then by what the part is kept under. */
+export interface ReplayHeld {
+  goals?: Record<string, Record<string, unknown>>;
+  reflections?: Record<string, Record<string, unknown>>;
+  coreSelf?: Record<string, Record<string, Record<string, import('../types/strict/L5-29').CoreSelfEntry>>>;
+  flags?: Record<string, boolean>;
+  termRatings?: Record<string, Record<string, ReplayRating>>;
+  reportConfig?: Record<string, unknown> | null;
+}
+
+/** A term rating as far as replay reads it; the rest goes to the server as it is. */
+interface ReplayRating {
+  modified?: string | null;
+  absences?: number | null;
+  lates?: number | null;
+  [field: string]: unknown;
+}
+
+/** The window.v2 calls replay makes. */
+interface ReplayApi extends Pick<V2Api, 'saveCoreSelfAssessment' | 'saveTermRating' | 'saveTermAttendance'> {
+  saveGoal(sid: string, sec: string, text: unknown): unknown;
+  saveReflection(sid: string, sec: string, text: unknown, confidence: unknown): unknown;
+}
+
 /**@param depth how far below the student one entry is */
-async function _readStudentRecords(
-  cid: string,
-  field: RecordField,
-  read: ((cid: string) => Promise<any>) | undefined,
-  depth: number,
-) {
+async function _readStudentRecords(cid: string, field: RecordField, read: RecordsRead | undefined, depth: number) {
   try {
     const res = read && (await read(cid));
     if (!res || res.error) return;
@@ -42,17 +66,17 @@ async function _readStudentRecords(
    that the answer lacks (never sent, refused, or under a student's old local id) is moved to
    gb-core-self-held-<class> or gb-goal-dates-held-<class>. Shown nowhere and never sent; counted each day
    (shared/device-only-held.js). Nothing is deleted. */
-function _setAsideServerLacks(cid: string, field: RecordField, server: Record<string, any>, depth: number) {
+function _setAsideServerLacks(cid: string, field: RecordField, server: Bag, depth: number) {
   const key = (field === 'coreSelf' ? 'gb-core-self-held-' : 'gb-goal-dates-held-') + cid;
   if (_refreshMustSkip(cid, field) || localStorage.getItem(key) !== null) return;
   /**
    *@returns what `theirs` lacks
    */
-  const lacks = (mine: any, theirs: any, left: number): any => {
+  const lacks = (mine: Json | undefined, theirs: Json | undefined, left: number): Json | undefined => {
     if (!left) return theirs === undefined ? mine : undefined;
-    const out: Record<string, any> = {};
+    const out: Bag = {};
     Object.keys(mine || {}).forEach(k => {
-      const v = lacks(mine[k], (theirs || {})[k], left - 1);
+      const v = lacks((mine as Bag)[k], ((theirs || {}) as Bag)[k], left - 1);
       if (v !== undefined) out[k] = v;
     });
     return Object.keys(out).length ? out : undefined;
@@ -87,22 +111,29 @@ export const StudentRecordsSync = {
    * each behind its student's (and its section's) own save (shared/data.js, _moveCourseDataLocalToCanonical).
    * Level overrides and observations are not sent here.
    *@param held the class's parts, as this device kept them */
-  replay(cid: string, held: Record<string, any>) {
+  replay(cid: string, held: ReplayHeld) {
     if (!_writesEnabled() || !window.v2) return;
     try {
-      const v2 = window.v2 as Record<string, (...args: any[]) => any>;
-      const each = (map: any, fn: (a: string, b: string, value: any) => void) =>
-        Object.keys(map || {}).forEach(a => Object.keys(map[a] || {}).forEach(b => fn(a, b, map[a][b])));
+      const v2 = window.v2 as V2Api & ReplayApi;
+      const each = <V>(
+        map: Record<string, Record<string, V>> | undefined,
+        fn: (a: string, b: string, value: V) => void,
+      ) => Object.keys(map || {}).forEach(a => Object.keys(map![a] || {}).forEach(b => fn(a, b, map![a][b])));
       each(held.goals, (sid, sec, text) => text && v2.saveGoal(sid, sec, text));
-      each(held.reflections, (sid, sec, r) => r && v2.saveReflection(sid, sec, r.text, r.confidence || null));
+      each(
+        held.reflections,
+        (sid, sec, r) =>
+          r &&
+          v2.saveReflection(sid, sec, (r as { text: string }).text, (r as { confidence?: number }).confidence || null),
+      );
       each(held.coreSelf, (sid, term, cores) =>
         Object.keys(cores || {}).forEach(core => {
           const e = cores[core] || {};
-          v2.saveCoreSelfAssessment(sid, core, term, e.level, e.text, e.goal);
+          v2.saveCoreSelfAssessment(sid, core, term, e.level, e.text!, e.goal!);
         }),
       );
       Object.keys(held.flags || {}).forEach(
-        sid => held.flags[sid] && _isSendableId(sid) && setEnrollmentFlag(sid, true),
+        sid => held.flags![sid] && _isSendableId(sid) && setEnrollmentFlag(sid, true),
       );
       each(held.termRatings, (sid, termId, rating) => {
         const t = _termNumber(termId);
@@ -110,7 +141,7 @@ export const StudentRecordsSync = {
         const patch = _termRatingPatch(rating);
         if (Object.keys(patch).length) v2.saveTermRating(sid, t, patch, { madeAt: rating.modified });
         if (rating.absences != null || rating.lates != null)
-          v2.saveTermAttendance(sid, t, rating.absences, rating.lates);
+          v2.saveTermAttendance(sid, t, rating.absences as number | null, rating.lates as number | null);
       });
       if (held.reportConfig) saveReportConfig(cid, held.reportConfig);
     } catch (e) {

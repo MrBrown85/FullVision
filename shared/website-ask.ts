@@ -21,6 +21,17 @@
        returnTo  where the keyboard goes back to when it closes
      Returns the question's element, or null when the address was not one.
    One question at a time: asking again replaces it. Nothing is sent. */
+interface AskOpts {
+  host?: HTMLElement | null;
+  url?: unknown;
+  cls?: string;
+  backdrop?: boolean;
+  cancelFirst?: boolean;
+  focus?: string;
+  place?: string;
+  returnTo?: (Element & Partial<HTMLElement>) | null;
+  onClose?: () => void;
+}
 export const WebsiteAsk = (function () {
   'use strict';
 
@@ -48,7 +59,7 @@ export const WebsiteAsk = (function () {
     if (openNow) openNow.close();
   }
 
-  function open(opts: any) {
+  function open(opts: AskOpts | null | undefined) {
     var o = opts || {};
     var u = webAddress(o.url);
     var host = o.host || (typeof document !== 'undefined' ? document.body : null);

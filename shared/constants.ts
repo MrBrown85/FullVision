@@ -33,7 +33,7 @@ export interface LearningSection {
 
 export interface Rubric {
   id: string;
-  criteria?: any[];
+  criteria?: FvCriterion[];
 }
 
 /**
@@ -49,7 +49,8 @@ export type AssessmentFields = {
   tag_ids?: string[];
   rubricId?: string | null;
   rubric_id?: string | null;
-  [field: string]: any;
+  /** What the quiz's questions dropped for everyone are worth (shared/quiz-piece.ts). */
+  quizDroppedPoints?: number | null;
 };
 
 /**
@@ -248,10 +249,10 @@ export function formatScoreLevel(level: number, mod: unknown): string {
 /**
  * @param level a level; a caller may pass null (the check is `level > 0`)
  **/
-export function scoreLevelText(level: any, mod?: unknown): string {
-  if (!(level > 0) || !PROF_LABELS[level]) return '';
-  var m = normalizeScoreMod(level, mod);
-  return PROF_LABELS[level] + (m ? ' ' + scoreModSuffix(m) : '');
+export function scoreLevelText(level: unknown, mod?: unknown): string {
+  if (!((level as number) > 0) || !PROF_LABELS[level as number]) return '';
+  var m = normalizeScoreMod(level as number, mod);
+  return PROF_LABELS[level as number] + (m ? ' ' + scoreModSuffix(m) : '');
 }
 
 /* Complete/Incomplete assessments are scored like a 1-point assessment:
@@ -412,6 +413,7 @@ export function rubricCriterionScoreKeys(criterion: { id?: string } | null | und
  *@returns a list of keys; left open because shared/data-group-rows.js hands it on with null
  */
 export function scoreTagIds(assessment: AssessmentFields | null | undefined, cid?: string | null): any {
+  // any: callers in data-group-rows-set and assign-form-each-save hand the result on with null; a true type is for those files
   var ids = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
   // A competency removed from the class keeps its link to the assessment
   // (so Re-link can put it back) but is no longer scored or counted
@@ -488,7 +490,7 @@ export const POINTS_EXTRA_CREDIT_FACTOR = 2;
 /**
  *@returns the number, null, or `saved` as the caller gave it
  */
-export function parsePointsInput(text: unknown, max: number, saved?: number | null): any {
+export function parsePointsInput(text: unknown, max: number, saved?: number | null): number | null {
   var str = String(text == null ? '' : text).trim();
   if (str === '') return null;
   var n = parseFloat(str.replace(',', '.'));

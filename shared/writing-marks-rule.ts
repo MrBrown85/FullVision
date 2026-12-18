@@ -19,9 +19,9 @@ export const WritingMarkRule = (function () {
   'use strict';
 
   var COLOURS = ['y', 'g', 'b', 'p'];
-  var NAMES = { y: 'Yellow', g: 'Green', b: 'Blue', p: 'Pink' };
+  var NAMES: Record<string, string> = { y: 'Yellow', g: 'Green', b: 'Blue', p: 'Pink' };
   /** The colour drawn for each (shared/writing-marks.css draws the same). */
-  var HEX = { y: '#fff176', g: '#b9f6ca', b: '#b3e5fc', p: '#f8bbd0' };
+  var HEX: Record<string, string> = { y: '#fff176', g: '#b9f6ca', b: '#b3e5fc', p: '#f8bbd0' };
   /** The hue each stands for, for the nearest of four. */
   var HUE: Record<string, number> = { p: 330, y: 60, g: 120, b: 210 };
   var KEYS = ['x', 'b', 'i', 'u', 'a'];

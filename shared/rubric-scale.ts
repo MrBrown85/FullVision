@@ -29,7 +29,7 @@ export const RubricScale = (function () {
   var WORDS: Record<number, string> =
     typeof PROF_LABELS !== 'undefined'
       ? PROF_LABELS
-      : (window as any).FV_LEVEL_WORDS || { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' };
+      : window.FV_LEVEL_WORDS || { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' };
 
   // The ten FullVision steps a column can count as, low to high (no 1− or 4+).
   var STEPS: import('../types/strict/L0-04').RubricStep[] = [

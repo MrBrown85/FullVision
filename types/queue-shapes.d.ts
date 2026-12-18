@@ -2,10 +2,10 @@
 // that file passes `tsc --strict`. No running code reads this file.
 
 /** The params of one RPC call: open, because each endpoint takes its own. */
-type QueuePayload = Record<string, any>;
+type QueuePayload = Record<string, unknown>;
 
 /** What the sender is told with each attempt (shared/data.ts sends it on). */
-type QueueSendOptions = Record<string, any>;
+type QueueSendOptions = Record<string, unknown>;
 
 /** A set of ids: id → true. */
 type QueueIdSet = Record<string, boolean>;
@@ -30,7 +30,7 @@ type QueueError = {
 };
 
 /** What a write settles with. */
-type QueueResult = { data?: any; error?: QueueError | null; status?: number };
+type QueueResult = { data?: unknown; error?: QueueError | null; status?: number };
 
 /** One write in the outbox (see the Entry shape at the top of shared/offline-queue.ts). */
 interface QueueEntry {
@@ -105,7 +105,7 @@ type QueueEventMeta = {
   endpoint?: string;
   key?: string | null;
   payload?: QueuePayload;
-  data?: any;
+  data?: unknown;
   error?: string | null;
   result?: QueueResult | null;
   attempts?: number;
@@ -130,7 +130,7 @@ type QueueMessage =
 
 /** What configure() takes. */
 type QueueConfig = {
-  send?: (endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any;
+  send?: (endpoint: string, payload: QueuePayload, options: QueueSendOptions) => unknown;
   isPaused?: () => boolean;
   onSend?: (info: { endpoint: string; fromThisTab: boolean }) => void;
   appLevel?: number;

@@ -72,7 +72,7 @@ export const ScanLabelRead = (function () {
   var LIBRARY_URL = '/vendor/jsqr/jsQR.js';
   /* The looking itself (shared/scan-label-look.js), loaded by its own tag before this file. */
   function Look() {
-    return (window as any).ScanLabelLook;
+    return window.ScanLabelLook;
   }
 
   var WHY = { NONE: 'none', TWICE: 'twice', RETIRED: 'retired', OTHER: 'other', GONE: 'gone' };
@@ -81,7 +81,7 @@ export const ScanLabelRead = (function () {
 
   function _scriptLoad() {
     return new Promise<JsQr>(function (resolve, reject) {
-      var w = window as any;
+      var w = window;
       if (typeof w.jsQR === 'function') return resolve(w.jsQR);
       var el = document.createElement('script');
       el.src = LIBRARY_URL;

@@ -29,7 +29,7 @@ interface GraderRevision {
   first_returned_at?: string | null;
   revise_by?: string | null;
   id?: string;
-  first_grade?: Record<string, any> | null;
+  first_grade?: Record<string, any> | null; // any: a grade copy whose shape differs by grading style; teacher/assign-revisions.ts and grader-audio-again.ts read .criteria entries unchecked
   what_to_fix?: string | null;
   revision_note?: string | null;
   criterion_ids?: string[];

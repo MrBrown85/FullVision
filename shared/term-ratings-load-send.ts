@@ -9,7 +9,7 @@ import { noteDeviceOnlyLoad } from './device-only-count.ts';
  * @param onServer 'sid|term-N' for each rating the server sent
  */
 export function _sendTermRatingsServerLacks(
-  local: Record<string, Record<string, any>>,
+  local: Record<string, Record<string, Record<string, unknown>>>,
   onServer: Record<string, boolean>,
 ) {
   Object.keys(local).forEach(function (sid) {
@@ -26,7 +26,7 @@ export function _sendTermRatingsServerLacks(
       });
       if (t >= 1 && t <= 6 && hasContent) {
         // The rating's own date goes with it, so it cannot beat a newer change on the server.
-        window.v2.saveTermRating(sid, t, payload, { madeAt: local[sid][termId].modified });
+        window.v2.saveTermRating(sid, t, payload, { madeAt: local[sid][termId].modified as string | null | undefined });
         noteDeviceOnlyLoad('A2');
       }
     });

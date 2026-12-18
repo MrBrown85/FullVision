@@ -117,7 +117,7 @@ const inLocalStorage: CopiesBackend = {
 const CACHED = new Set(CACHED_CLASS_COPIES);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let cacheOn = false;
-let ClassCache: typeof import('./class-copies-idb.ts').ClassCache = null as any;
+let ClassCache: typeof import('./class-copies-idb.ts').ClassCache = null!;
 let dropHeard: (cid: string) => void = (): void => {};
 
 const cachedClass = (cid: string | null | undefined) => cacheOn && !!cid && UUID.test(cid);
@@ -126,7 +126,9 @@ const routed = (part: string, cid: string | null | undefined) => cachedClass(cid
 /**
  * The class's record, which stays in localStorage: it answers before IndexedDB opens.
  **/
-function metaOf(cid: string): any {
+function metaOf(
+  cid: string,
+): { store?: import('./class-copies-idb.ts').Store; owner?: unknown; version?: unknown } | null {
   try {
     return JSON.parse(inLocalStorage.get('bundle-meta', cid) || 'null');
   } catch (e) {
@@ -144,7 +146,7 @@ function cacheGet(part: string, cid: string): string | null {
   const text = known ? ClassCache.get(part, cid) : undefined;
   if (text !== undefined) return text;
   // Cached, and not read yet: never the old key's stale value, and never an empty class.
-  if ((globalThis as any).__FV_COPIES_STRICT) throw new Error('The saved ' + part + ' is read before ready()');
+  if (globalThis.__FV_COPIES_STRICT) throw new Error('The saved ' + part + ' is read before ready()');
   return null;
 }
 
@@ -192,12 +194,12 @@ export const ClassCopies = {
   has: (part: string, cid: string | null) => backend.get(part, cid) !== null,
   /** The copy's value, or `fallback` when it is missing, null or unreadable.
    **/
-  parsed: (part: string, cid: string | null, fallback: any): any => {
+  parsed: <T = unknown>(part: string, cid: string | null, fallback: unknown): T => {
     try {
       const value = JSON.parse(backend.get(part, cid) || 'null');
-      return value == null ? fallback : value;
+      return value == null ? (fallback as T) : value;
     } catch (e) {
-      return fallback;
+      return fallback as T;
     }
   },
   /** Saves, and answers false instead of throwing when the browser will not keep it.
@@ -224,7 +226,7 @@ export const ClassCopies = {
   /** The cache engine (shared/class-copies-idb.js), or null: signed in for real, with the build switch on. The caller
    * imports it, so the pages that never use it (the student page) carry none of it.*/
   enable: (engine: typeof ClassCache | null) => {
-    ClassCache = engine as any;
+    ClassCache = engine as typeof ClassCache;
     cacheOn = !!engine && !!globalThis.indexedDB;
     if (cacheOn) ClassCache.wire(namesStore, cid => dropHeard(cid));
     return cacheOn;

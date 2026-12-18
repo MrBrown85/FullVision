@@ -943,7 +943,7 @@ export function _bltSweepDead(cid: string) {
     _bltReturn(
       cid,
       key,
-      e.payload.p_bulletin,
+      e.payload.p_bulletin as BulletinPayload,
       _bltMessage({ code: e.last_code, message: e.last_error }, 'post_bulletin'),
       pend && pend.at,
     );

@@ -55,7 +55,7 @@ export const QuizWritten = {
    * still waiting. The first read of a quiz on this device first sends each cell the answer lacks.
    *@param aid the quiz as this device names it @param id its server id */
   async readRecord(cid: string, aid: string, id: string) {
-    const server = await readPart('list_quiz_written', { p_assessment_id: id });
+    const server = await readPart<Cells>('list_quiz_written', { p_assessment_id: id });
     if (!server) return;
     const mine = QuizWritten.record(cid, aid);
     if (firstSend(cid + ':quiz-written:' + id)) {

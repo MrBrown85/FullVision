@@ -121,8 +121,8 @@ export const HandoutOut = (function () {
 
   function pdfFile(pages: HandoutPage[], title: unknown) {
     return Promise.all(pages.map(jpegOf)).then(function (list) {
-      var bytes = (window as any).HandoutPdf.build(list);
-      return new File([bytes], fileName(title), { type: 'application/pdf' });
+      var bytes = window.HandoutPdf.build(list);
+      return new File([bytes as Uint8Array<ArrayBuffer>], fileName(title), { type: 'application/pdf' });
     });
   }
 
@@ -152,7 +152,7 @@ export const HandoutOut = (function () {
 
   function shareFile(file: File, title: unknown) {
     return Promise.resolve(file).then(function (file) {
-      var nav = navigator as any;
+      var nav = navigator as Partial<Navigator>;
       var canShare = false;
       try {
         canShare = !!(nav.canShare && nav.share && nav.canShare({ files: [file] }));
@@ -163,7 +163,7 @@ export const HandoutOut = (function () {
         download(file);
         return 'saved';
       }
-      return nav.share({ files: [file], title: String(title || '') }).then(
+      return nav.share!({ files: [file], title: String(title || '') }).then(
         function () {
           return 'shared';
         },

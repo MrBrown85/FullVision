@@ -39,9 +39,9 @@ export const MarkupPaint = (function () {
 
   function paint(img: HTMLImageElement, marks: FlMarks | null | undefined) {
     if (!img || !img.parentNode) return;
-    const held = img as any;
+    const held = img as HTMLImageElement & { _fvMarks?: FlMarks | null; _fvMarksWait?: boolean };
     const next = img.nextElementSibling;
-    const layer = next && next.classList.contains('markup-over') ? (next as any) : null;
+    const layer = next && next.classList.contains('markup-over') ? (next as HTMLElement & { _svg?: string }) : null;
     held._fvMarks = _has(marks) ? marks : null;
     if (!held._fvMarks || !(img.naturalWidth > 0)) {
       if (layer) layer.remove();
@@ -53,8 +53,8 @@ export const MarkupPaint = (function () {
       }
       return;
     }
-    const D = (window as any).MarkupDraw;
-    const svg = D.svgHtml(marks, D.aspect(img)).replace(
+    const D = window.MarkupDraw;
+    const svg = D.svgHtml(marks as Parameters<typeof D.svgHtml>[0], D.aspect(img)).replace(
       'preserveAspectRatio="none"',
       'preserveAspectRatio="' + _fit(img) + '"',
     );
@@ -62,7 +62,7 @@ export const MarkupPaint = (function () {
     // Read as SVG, not HTML: svgHtml formats every number and escapes a note's words.
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     if (doc.documentElement.nodeName !== 'svg') return;
-    const box = layer || document.createElement('div');
+    const box: HTMLElement & { _svg?: string } = layer || document.createElement('div');
     box.className = 'markup-over';
     box.setAttribute('aria-hidden', 'true');
     box.replaceChildren(document.importNode(doc.documentElement, true));
@@ -70,7 +70,7 @@ export const MarkupPaint = (function () {
     if (!layer) img.insertAdjacentElement('afterend', box);
   }
 
-  function all(root: ParentNode | null, cid: string, fileOf: (img: Element) => any) {
+  function all(root: ParentNode | null, cid: string, fileOf: (img: Element) => { id?: string } | null | undefined) {
     if (!root) return;
     root.querySelectorAll('img[data-work-pic][data-work-which="page"]').forEach(function (img) {
       const f = fileOf(img);

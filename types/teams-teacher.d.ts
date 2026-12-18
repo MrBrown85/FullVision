@@ -11,5 +11,14 @@ interface TeamTeacherModelApi {
   sentOf(cid: string, aid: string, sid: string): { graded: boolean; started: boolean; parts: number; label: string };
   move(cols: string[][], sid: string, to: number | 'new' | 'none'): string[][];
   regroup(cols: string[][], locked: Record<string, boolean>, mode: 'individual' | 'pair'): string[][];
-  notes(ctx: any): { kind: string; html: string }[];
+  notes(ctx: {
+    before: string[][];
+    draft: string[][];
+    locked: Record<string, boolean>;
+    esc: (s: string) => string;
+    started: (sid: string) => boolean;
+    parts: (sid: string) => number;
+    first: (sid: string) => string;
+    pronoun: (sid: string) => string;
+  }): { kind: string; html: string }[];
 }

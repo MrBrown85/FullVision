@@ -136,8 +136,8 @@ export const QuizPictures: typeof QuizPictureStore & {
         .queued('save_quiz')
         .some(
           (e: QueueEntry) =>
-            ids.indexOf(_resolveKnownId('assessment', e.payload.p_assessment_id)) >= 0 ||
-            ids.indexOf(e.payload.p_assessment_id) >= 0,
+            ids.indexOf(_resolveKnownId('assessment', e.payload.p_assessment_id as string)) >= 0 ||
+            ids.indexOf(e.payload.p_assessment_id as string) >= 0,
         )
     );
   }

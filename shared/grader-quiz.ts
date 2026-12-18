@@ -68,7 +68,7 @@ export const GraderQuiz = (function () {
   }
 
   function _readQuiz(cid: string, aid: string) {
-    const QR = (window as any).QuizResults; // model() asks for a third argument its callers here leave out
+    const QR = (window as any).QuizResults; // any: model() asks for a third argument its callers here leave out
     // null until the quiz and its tries are read.
     const m: ReturnType<typeof QuizResults.model> = QR ? QR.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;

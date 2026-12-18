@@ -475,7 +475,7 @@ interface FlReflection {
 }
 
 /** A write's own parameters, which differ for each endpoint (open: the server's names). */
-type FlPayload = Record<string, any>;
+type FlPayload = Record<string, any>; // any: each endpoint has its own parameters; read by name in shared/data-feedback-live.ts
 
 /** One waiting entry of the outbox, as the feedback code reads it. */
 interface FlEntry {

@@ -196,8 +196,12 @@ export const OutboxStore = (function () {
   /**
    * One value, parsed once, with its text: null when it is missing or unreadable (removed, as before).
    **/
-  function readText(list: 'q' | 'dead'): { text: string | null; value: any } {
-    const parse = list === 'q' ? queueOf : deadOf;
+  function readText<L extends 'q' | 'dead'>(
+    list: L,
+  ): { text: string | null; value: L extends 'q' ? QueueFile : QueueEntry[] } {
+    const parse = (list === 'q' ? queueOf : deadOf) as (
+      text: string | null,
+    ) => L extends 'q' ? QueueFile : QueueEntry[];
     try {
       const text = localStorage.getItem(KEYS[list]);
       return { text: text, value: parse(text) };
@@ -222,7 +226,7 @@ export const OutboxStore = (function () {
     text: string | null,
     writes: OutboxWrite[],
   ): { text: string | null; lost: OutboxLost[]; error?: unknown } {
-    let value: any;
+    let value: QueueFile | QueueEntry[];
     let r;
     if (list === 'q') {
       const queue = queueOf(text);
@@ -230,7 +234,7 @@ export const OutboxStore = (function () {
       // A copy whose keys keep their order: the value is written as before, byte for byte.
       value = Object.assign({}, queue, { entries: r.list });
       writes.forEach(w => {
-        if (w.store === 'meta') value.last_flush_at = w.last_flush_at;
+        if (w.store === 'meta') (value as QueueFile).last_flush_at = w.last_flush_at!;
       });
     } else {
       r = applied(deadOf(text), writes, 'dead');

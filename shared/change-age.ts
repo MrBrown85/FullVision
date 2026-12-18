@@ -85,8 +85,8 @@ export const ChangeAge = {
   async send<R>(
     entry: { endpoint: string; created_at: string; made_at?: string; key?: string | null },
     payload: Record<string, unknown>,
-    options: unknown,
-    send: (endpoint: string, payload: any, options: any) => Promise<R>,
+    options: QueueSendOptions,
+    send: (endpoint: string, payload: Record<string, unknown>, options: QueueSendOptions) => Promise<R>,
   ): Promise<R> {
     const born = BORN_AGED.test(entry.endpoint);
     if ((ChangeAge.refused && !born) || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);

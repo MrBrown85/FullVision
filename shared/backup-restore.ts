@@ -174,13 +174,13 @@ export const FVBackupRestore = (function () {
       });
       return changed ? out.join(':') : s;
     }
-    function walk(v: any): any {
+    function walk(v: unknown): unknown {
       if (typeof v === 'string') return mapString(v);
       if (Array.isArray(v)) return v.map(walk);
       if (v && typeof v === 'object') {
-        var out: Record<string, any> = {};
+        var out: Record<string, unknown> = {};
         Object.keys(v).forEach(function (k) {
-          out[mapString(k)] = walk(v[k]);
+          out[mapString(k)] = walk((v as Record<string, unknown>)[k]);
         });
         return out;
       }
@@ -690,7 +690,7 @@ export const FVBackupRestore = (function () {
     });
 
     // Observations: one per id, with every student it names.
-    var observations: Record<string, BackupRow> = {};
+    var observations: Record<string, BackupRow & { enrollment_ids: string[] }> = {};
     var observationOrder: string[] = [];
     Object.keys(obj(backup.observations)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
@@ -853,18 +853,17 @@ export const FVBackupRestore = (function () {
     var cid = remapped.course;
     var course = restoredCourse(remapped, cid, opts.name);
     var payload = backupToPayload(remapped, course);
-    var cache: Record<string, any> = {};
+    var cache: Record<string, unknown> = {};
     Object.keys(CACHE_FIELDS).forEach(function (key) {
-      if ((remapped as Record<string, any>)[key] === undefined || (remapped as Record<string, any>)[key] === null)
-        return;
+      if (remapped[key as keyof BackupFile] === undefined || remapped[key as keyof BackupFile] === null) return;
       cache[CACHE_FIELDS[key]] =
-        key === 'students' ? remapped.students.map(stripOriginal) : (remapped as Record<string, any>)[key];
+        key === 'students' ? remapped.students.map(stripOriginal) : remapped[key as keyof BackupFile];
     });
     // The restored class's student page is off on this device as well (see
     // backupToPayload): the backup's switch is not carried into its settings.
     if (cache.courseConfigs && typeof cache.courseConfigs === 'object' && !Array.isArray(cache.courseConfigs)) {
       cache.courseConfigs = Object.assign({}, cache.courseConfigs);
-      delete cache.courseConfigs.student_page_enabled;
+      delete (cache.courseConfigs as Record<string, unknown>).student_page_enabled;
     }
     return { cid: cid, course: course, cache: cache, payload: payload, ids: remap.ids };
   }

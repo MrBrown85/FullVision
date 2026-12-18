@@ -2,5 +2,5 @@
 
 interface Window {
   // shared/writing-marks-rule.ts: highlight, superscript and subscript in the writing's rule.
-  WritingMarkRule: any;
+  WritingMarkRule: typeof import('../shared/writing-marks-rule.ts').WritingMarkRule;
 }

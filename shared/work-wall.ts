@@ -458,7 +458,11 @@ export const WorkWall = (function () {
     if (!a || !GraderWork.workShown(w.cid, a)) return close();
     if (window.WorkRubricCard) WorkRubricCard.hide();
     var m = _wallModel(w);
-    var drawn = _wallHtml(w, m, !!(w.onGrade || (window.PageAssignments && PageAssignments.openGrader)));
+    var drawn = _wallHtml(
+      w,
+      m,
+      !!(w.onGrade || (window.PageAssignments && (PageAssignments as Partial<typeof PageAssignments>).openGrader)),
+    );
     var focus = document.activeElement;
     var keep =
       focus && w.overlay.contains(focus) && focus.getAttribute
@@ -518,7 +522,7 @@ export const WorkWall = (function () {
     if (what === 'open') {
       var sid = btn.getAttribute('data-sid');
       // With no grader at all, the pages open full size.
-      if (w.onGrade || ((window.PageAssignments && (PageAssignments as any).openGrader) as any))
+      if (w.onGrade || (window.PageAssignments && (PageAssignments as Partial<typeof PageAssignments>).openGrader))
         return _gradeInOrder(w, sid);
       var withPages = w.shown.filter(function (id) {
         return _pages(getStudentSubmission(w.cid, id, w.aid)).length > 0;
