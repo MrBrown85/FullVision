@@ -321,7 +321,7 @@ export const GraderView = (function () {
 
   /* The pane put where it was (`at`, the same student drawn again), or at the work's home: the
      top of the first page at the top of the pane, centred across it. */
-  function putPane(scroll: HTMLElement, at: { left: number; top: number }) {
+  function putPane(scroll: HTMLElement, at: { left: number; top: number } | null) {
     var pages = scroll.querySelector('.grader-work-pages');
     var to = at || { left: 0, top: 0 };
     if (!at && pages && scroll.clientWidth) {

@@ -323,7 +323,7 @@ export const AssignCrud = (function () {
     var badge = group.querySelector('.af-section-badge');
     if (count > 0) {
       if (badge) {
-        badge.textContent = count as any;
+        badge.textContent = count as any; // any: textContent takes text and the count is a number; String(count) would change the running code
       } else {
         var header = group.querySelector('.af-section-header') as HTMLElement;
         var selectAll = header.querySelector('.af-select-all');
@@ -333,7 +333,7 @@ export const AssignCrud = (function () {
         var b = document.createElement('span');
         b.className = 'af-section-badge';
         b.style.background = sec ? sec.color : 'var(--text-3)';
-        b.textContent = count as any;
+        b.textContent = count as any; // any: textContent takes text and the count is a number; String(count) would change the running code
         header.insertBefore(b, selectAll);
       }
     } else {
