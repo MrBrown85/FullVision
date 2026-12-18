@@ -1,13 +1,18 @@
 # Quizzes
 
-Quizzes (`docs/plans/quizzes-plan.md`), answered on the student page and confirmed by the teacher before anything counts, are on on `main` since Q6 (Nov 24): the Quiz card on the assessment form, the student's quiz and returned view, Results and Confirm, and a quiz that goes with its copy. Released Nov 24 (#1690); Q8 (the two surprises) is not built. Unfinished work stays behind the switches in `shared/build-flags.js`. Still Colin's: his OK on each migration, each release, and the district privacy officer's view of it (Colin waived the check before merge and the email to teachers on Nov 24; the draft is kept unsent in `docs/emails/2026-11-24-quizzes.md`).
+Built and released: quizzes on the student page with Confirm (Q1–Q7, released in #1690), the Quiz Answers Board's four stages (grading in the quiz's card, the redrawn Quiz Creator, eight more question types with pictures and Text by Level, late writers and corrections, a question changed while students write; released by #2497). Plans: `docs/plans/quizzes-plan.md`, `docs/plans/quiz-board-build-plan.md`.
 
-Released in #2405: signed in, the card's "N Answered" line now draws on a page that opens on Assignments (Dec 4; `teacher/quiz-card-line.js`). Before, it stayed off every card until a quiz had been opened to edit, so a teacher had no way to the answers.
+Not built:
 
-The Quiz Answers Board, Stage 1 (`docs/plans/quiz-board-build-plan.md`; calls in `docs/decisions/2026-12-05-quiz-board-calls.md`, grade math in `docs/decisions/2026-12-05-quiz-grading-math.md`): a quiz graded in its own card on Assignments, on since G8 (Dec 8 2026, the `quizCard` switch in `shared/build-flags.js`). Built and on `main`: By Student, By Question and By Competency (G3 to G5); a level or points saved at once through the grader, Confirm for the rest, and its Undo until anything is returned; Count As Right, Change Points, Give Everyone Full Points, Drop This Question and Doesn't Count for one student, each with its undo (G4); a student's own total, 8 / 9 (G2); comments For the Student or Only Me that wait for Return in a class that holds grades; Update and Return for a grade whose suggestion moved (G5); quizzes in To Grade, the app icon and one Inbox stack (G6), the card's line reading on the same queue as To Grade, three quiz reads at a time; the student's own total, notes and Doesn't Count on the Student Page (G7), and what was last returned (G7c); Results by Question in Class Results; a question dropped for everyone lowering the quiz's total on every teacher screen and the student page through `calc.js`'s `pieceTotal` (A2, #2456), including a withdrawn student's Keep a Copy First download; the card's fixes and look (#2404, #2399, #2458, #2460). Help: "Grade a Quiz". Released in #2478 (Dec 8), with Writes Later (H2) and Corrections (H3); the new question types shipped switched off (`quizTypes`).
+- Q8: Make a Review Quiz from the most-missed questions, and past questions offered for a competency short of three.
+- U8: a Letter class's quiz scored by competency, with one Score box.
+- A word on the Quiz Creator's Undo bar when a changed question has answers in open tries.
+- Quizzes on the teacher's phone (the phone lists a waiting quiz and says to grade it on a computer).
+- The printed paper copy, Enter Paper Answers and scanning.
+- Retiring the old results screen (`teacher/quiz-results.ts`), its own pull request.
 
-Applied to the live database: every migration the card needs, `2026120502_score_out_of` to `2026120507_quiz_bundle_dropped` (the last on Dec 8), and `student-submit` is deployed from `main` with A2. Demo Mode makes three more sample quizzes with the switch on and confirms and returns two of them on its first load, so Science 8's sample grades are not the ones before G8.
+Waits on Colin:
 
-The phone counts quizzes in To Grade (#2468) and has no quiz card: a waiting quiz is listed with "A quiz is graded in its card on Assignments, on a computer." Its Return reads a quiz's students still to assess from the class bundle, so it leaves them out and names them. Grading a quiz on the phone is the roadmap's later stage.
-
-Not built: Colin's call U8 (a Letter class's quiz scored by competency: one Score box), quizzes on the teacher's phone, blocks, late writers and corrections (Stage 3), and the printed paper copy and scanning. The results screen stays until Colin has used the card and says to retire it (its own pull request). The new question types (Stage 4) are on since Dec 8; migration `2026120805_quiz_types_finish.sql` is applied and `student-submit` deployed with it.
+- The three grade-math calls in `docs/decisions/2026-12-08-quiz-text-by-level.md` (the mixed average, a blank answer, By Level in Letter classes).
+- Saying when to retire the results screen.
+- The district privacy officer's view of quizzes; the email to teachers is drafted and unsent (`docs/emails/2026-11-24-quizzes.md`).

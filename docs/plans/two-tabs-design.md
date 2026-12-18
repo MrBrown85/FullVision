@@ -1,26 +1,22 @@
 # Two Tabs on One Class: Design
 
-Status: a design, revised six times on Dec 17 2026 after an independent review and five more passes; the sixth found it sound (section 17 says where each finding is answered). Nothing here is built, and it changes no code and no SQL. It replaces the fix in `docs/plans/stale-tab-plan.md` (PR 1263, closed Nov 13 as unsound), which stays as the record of the fault. Under the Dec 15 rule, a data-layer change gets a written design and an independent review before a builder starts; the reviewer found it sound on its sixth pass, so it waits only for Colin's answers in section 15.
+Status: not built. An independent review found it sound on its sixth pass (Dec 17 2026; the review rounds are in git history). It waits only for Colin's answers in section 15. It replaces the closed fix in PR 1263.
 
-No grade math changes. Nothing is deleted on the server. A tab may now keep another tab's change where today it throws it away. Because that changes which marks a saved copy holds, Colin reviews it (CLAUDE.md rule 2).
+No grade math changes and nothing is deleted on the server. A tab may now keep another tab's change where today it throws it away, which changes which marks a saved copy holds, so Colin reviews it (CLAUDE.md rule 2).
 
-## 1. What still happens (checked Dec 17)
+## 1. The fault (checked Dec 17 on `main`)
 
-On `main` at `2a820bbe5`, closed PR 1263's harness and a direct probe were run in the unit suite, with two tabs simulated over one saved copy and one outbox. All three faults in `stale-tab-plan.md` still happen, signed in and in Demo Mode:
+Two tabs share one saved copy of a class; each also holds its own copy in memory. A tab hears another tab's save over `td-data-sync` but reloads from the server only after 2 quiet seconds with an empty outbox (`_waitForQuietCourse`): never offline, and never in Demo Mode. Until then it saves from its old copy.
 
-- **F1.** Tab A fills a column. Tab B, which has not caught up, types one mark. The guard blocks B's save ("student-count dropped from 10 to 2"), and B's mark is not saved on the device.
-- **F2.** Tab A adds a piece of work and 30 marks. Tab B renames another piece. A's new work and its 30 marks are gone from the saved copy. Signed in, no delete reaches the server, so a reload from the server brings them back. In Demo Mode they are gone.
-- **F3.** Tab B saves a status. The status tab A saved a moment before is gone from the saved copy. Signed in, the server keeps it; in Demo Mode it is lost.
+- **F1.** Tab A fills a column. Tab B types one mark. The guard blocks B's save, and B's mark is not saved on the device.
+- **F2.** Tab A adds a piece of work and 30 marks. Tab B renames another piece. A's work and marks are gone from the saved copy (signed in, the server keeps them; in Demo Mode they are lost).
+- **F3.** Any list tab B saves overwrites the one tab A saved a moment before.
 
-The live app is worse than the probe. With `classCopiesIdb` on (since release #2773), each tab holds its own copy of a class's 14 cached parts in memory (`shared/class-copies-idb.js`, `states`), and a write puts the whole part into IndexedDB with no check (`putQueued`). Whichever tab writes a part last wins it. Tab B never sees tab A's text there until it reloads.
+With `classCopiesIdb` on, each tab holds its own copy of the 14 cached parts and writes a whole part to IndexedDB with no check (`shared/class-copies-idb.js`, `putQueued`): the last tab to write a part wins it.
 
-A tab learns that another tab saved through `td-data-sync` (`_initCrossTab`, `shared/data.js`). It then reloads the class from the server, but only once it has been quiet for 2 seconds and the outbox is empty (`_waitForQuietCourse`). Offline, that never happens. In Demo Mode there is no server to reload from.
+## 2. Why the doorway
 
-## 2. Why this can work now when PR 1263 could not
-
-PR 1263 caught a tab up before each save, at each call site in `shared/data.js`. Two reviews found writers that skipped the catch-up: the Note for the Report, the Return Grades switch, a re-key, and a tab on an older build. Any one of them could still write a stale copy.
-
-Since then, every saved-copy write goes through one doorway: `_saveCopy` or `ClassCopies.set`, `trySet` and `commit` (`shared/class-copies.js`). `tests/storage-kinds.test.js` fails on any other file that reaches a copy's key. The review found no writer that goes around it, the three named above included. So the catch-up moves into the doorway, and no writer can skip it. Wipes (sign-out, `_removeLocalKeys`) still remove keys directly; they delete, and section 3's rule for a missing part covers them. An older build is the one writer the doorway cannot change (section 11).
+Every saved-copy write now goes through `_saveCopy` or `ClassCopies.set`, `trySet` and `commit` (`shared/class-copies.js`), and `tests/storage-kinds.test.js` fails on any other file that reaches a copy's key. So the catch-up moves into the doorway and no writer can skip it. Wipes still remove keys directly; section 3's rule for a missing part covers them. An older build is the one writer the doorway cannot change (section 11).
 
 ## 3. The rule: a write puts back only this tab's change
 
@@ -180,51 +176,3 @@ Each slice is one pull request, with the checks in `docs/testing.md`.
 - **An upgrade on read that the merge does not repeat** would show as an edit. The merge reads `stored` through the load's own upgrade functions, and slice 1 has a test for each.
 - **A merge rule that is wrong for a part** could join two records that should stay apart. Slice 1's round-trip tests, and the per-part review of section 4's table, are the check.
 - **Cost on large classes.** A merge parses three values. It runs only when another tab wrote the part since this tab last did.
-
-## 17. The independent review (Dec 17), and where each finding is answered
-
-Verdict: fix first. The merge in the doorway held up, and the review found no writer that goes around the doorway.
-
-1. Base set by reads that never reach memory, and upgrades on read counted as edits (must fix): section 3, "Who sets base", and the upgraded `stored`.
-2. A missing stored part read as the other tab deleting everything (must fix): section 3, the missing-part rule.
-3. IndexedDB: edits during a flush, pagehide, and a download's commit (must fix): section 6, steps 1 and 3, and section 8, steps 2 to 4.
-4. Kept text taken before the merge, and base on a failed write (should fix): section 3, "When base moves", and slice 2.
-5. A re-key merged as a delete and an add (should fix): section 10.
-6. The old-app check claimed to reload older tabs (should fix): section 11.
-7. Gaps in the table: `courses`, seven unlisted parts, a score entry with no key, student and assessment order (should fix): sections 4 and 5.
-8. The broadcast replacing a tab's queued text (should fix): section 8, step 5, dropped.
-
-Second pass (Dec 17), on the revision: fix first. It found findings 2, 4, 6, 7 and 8 answered and most of 1 and 3, with these still open, now answered:
-
-1. `baseValue` taken from memory after an IndexedDB write completes, holding edits not yet written (must fix): section 3, base is the value of the text written.
-2. The pagehide rule could never see another tab's write (must fix): section 8, step 3, pagehide writes no part.
-3. A download's `begin` too late and blind, and `NewerCopy` dropping the cache for the page (must fix): section 8, step 4.
-4. Parts removed as their normal empty state read as a wipe (must fix): section 3; that answer was replaced in the third pass (item 2 below).
-5. Read upgrades that cannot run inside a merge (should fix): section 3, "Read upgrades inside a merge".
-6. Learning-map re-keys missing from `_idRekeys` (should fix): section 10.
-7. Read-then-write writers with no `adopt` (should fix): section 3, "Who sets base".
-8. A save's fallback baseline read before the merge (should fix): section 6, step 2.
-
-Third pass (Dec 17), on the second commit: fix first. Pagehide, the download's recorded base, both re-key maps and the pure read upgrades held. Three problems came from the second commit's own fixes, and two more were found:
-
-1. The fallback baseline read after the write, so a save with no server baseline sent nothing (must fix): section 6, step 2, the base before the write with `theirs` applied.
-2. The missing-part rule keyed on `bundle-meta`, which Demo Mode and local-id classes lack and eviction can leave behind (must fix): section 3, a missing or broken part is written whole, with no merge.
-3. The value `ClassCache.set` keeps held by reference (must fix): section 3, "When base moves", a copy.
-4. A completed download never moving base (should fix): section 8, step 4.
-5. `adopt` after a read of this tab's own queued text (should fix): section 3, "A read moves base only when it reads what is stored".
-
-Fourth pass (Dec 17), on the third commit: fix first, on one point. The third-pass answers held, but the copy rule covered only `ClassCache.set`:
-
-1. A base value held by reference at load and in localStorage, so an in-place edit went missing from the next `diff` (must fix): section 3, base is a text and its value is worked out only when a merge needs it.
-2. The cost of copying on every save (should fix): gone with 1.
-3. After a skipped commit, the next flush counting the download as this tab's edit (should fix): section 8, step 4, nothing flushes until a commit completes.
-4. A broken sentence in "When base moves" (should fix): rewritten.
-
-Fifth pass (Dec 17), on the fourth commit: fix first, on one small point. Text-only base held in sections 3, 6, 7 and 10.
-
-1. After a skipped commit no commit could ever complete again, and the guard judged typed marks against a base from before the download (must fix): section 8, step 4, the skip makes the stored texts it read the new base.
-2. No test that base rebuilt from text equals memory (should fix): section 13, slice 1.
-
-Sixth pass (Dec 17), on the fifth commit: **sound**, with one should-fix. Nothing is lost and the earlier answers hold.
-
-1. Flushing rarely starting again while the other tab keeps editing, because the next download compared against a base the other tab had already replaced (should fix): section 8, step 4, the download reads what is stored just before its fetch.
