@@ -96,9 +96,9 @@ interface QuizConfirmRow {
 
 /** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
 interface QuizWant {
-  score?: number;
+  score?: number | null;
   mod?: number;
-  sugg?: number;
+  sugg?: number | null;
   suggOutOf?: number;
   outOf?: number | null;
   [field: string]: any;
