@@ -22,9 +22,48 @@
    - refresh() answers { changed } so RecordingData.sync draws the screens again only when something came in. */
 import { refreshStudentWork } from './data-student-work.ts';
 
+/** A part as the server's sending row holds it. */
+interface LivePartRow {
+  id: string;
+  name?: string;
+  by: string;
+  speakers?: string[];
+  ms?: number | string;
+  keep?: number[][];
+  peaks?: number[];
+  mime?: string;
+  at?: string;
+  path?: string | null;
+  kept?: boolean;
+}
+/** One sent recording, as the list answers it. */
+interface LiveSending {
+  submission_id: string;
+  assessment_id: string;
+  enrollment_id: string;
+  sent_at?: string | null;
+  sent_by?: string | null;
+  version?: number | string;
+  transcript?: RecTranscript | null;
+  parts?: LivePartRow[];
+  first?: { sent_at?: string | null; parts?: LivePartRow[] } | null;
+  comments?: RecComment[];
+  teacher_transcript?: RecTranscript | null;
+}
+/** A link a student sent in place of a recording. */
+interface LiveLink {
+  submission_id: string;
+  url: string;
+  at: string;
+  assessment_id: string;
+  enrollment_id: string;
+  sent_by?: string | null;
+  version?: number | string;
+}
+
 export const RecordingDataLive = (function () {
   var BUCKET = 'student-audio';
-  var cache: Record<string, { recordings: any[]; links: any[]; all?: any[] | null }> = {};
+  var cache: Record<string, { recordings: LiveSending[]; links: LiveLink[]; all?: LiveSending[] | null }> = {};
 
   function sb() {
     return typeof getSupabase === 'function' ? getSupabase() : null;
@@ -34,7 +73,7 @@ export const RecordingDataLive = (function () {
   }
 
   /** A part as the teacher reads it.*/
-  function partOf(p: any) {
+  function partOf(p: LivePartRow) {
     return {
       id: p.id,
       name: p.name || '',
@@ -71,30 +110,32 @@ export const RecordingDataLive = (function () {
   /**
    * The student's group on the piece, and whoever recorded or speaks in a part.
    **/
-  function membersOf(cid: string, r: any) {
+  function membersOf(cid: string, r: LiveSending) {
     var ids = [r.enrollment_id];
     var g =
       typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, r.enrollment_id, r.assessment_id) : null;
     ids = ids.concat((g && g.members) || []);
-    (r.parts || []).forEach((p: any) => (ids = ids.concat([p.by], p.speakers || [])));
+    (r.parts || []).forEach((p: LivePartRow) => (ids = ids.concat([p.by], p.speakers || [])));
     return ids.filter((id, i) => id && ids.indexOf(id) === i).map((id: string) => person(cid, id));
   }
 
   /**
    * Returned: the grade went back to the student after this sending.
    **/
-  function statusOf(cid: string, r: any) {
+  function statusOf(cid: string, r: LiveSending) {
     var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, r.enrollment_id, r.assessment_id) : null;
     var back = row && !row.is_draft && row.returned_at;
     return back && (!r.sent_at || Date.parse(row.returned_at) >= Date.parse(r.sent_at)) ? 'returned' : 'sent';
   }
 
   /** The first sending's parts, each with this sending's bars where the part is the same.*/
-  function firstParts(r: any) {
+  function firstParts(r: LiveSending) {
     var now = (r.parts || []).map(partOf);
-    return (r.first.parts || []).map(function (x: any) {
+    return (r.first!.parts || []).map(function (x: LivePartRow) {
       var p = partOf(x);
-      var same = now.find((n: any) => n.id === p.id && JSON.stringify(n.keep) === JSON.stringify(p.keep));
+      var same = now.find(
+        (n: ReturnType<typeof partOf>) => n.id === p.id && JSON.stringify(n.keep) === JSON.stringify(p.keep),
+      );
       p.peaks = same ? same.peaks : [];
       if (!p.at && same) p.at = same.at;
       return p;
@@ -104,7 +145,7 @@ export const RecordingDataLive = (function () {
   /**
    * The teacher's Recording for one sent recording.
    **/
-  function recording(cid: string, r: any, link: any) {
+  function recording(cid: string, r: LiveSending, link: LiveLink | null | undefined) {
     return {
       assessmentId: r.assessment_id,
       submissionId: r.submission_id,
@@ -129,17 +170,17 @@ export const RecordingDataLive = (function () {
   /**
    * Newest first: the higher version, then the later sending.
    **/
-  function newer(a: any, b: any) {
+  function newer(a: LiveSending, b: LiveSending) {
     return (
       (Number(b.version) || 1) - (Number(a.version) || 1) || String(b.sent_at || '').localeCompare(a.sent_at || '')
     );
   }
 
   /** Every piece's sendings, newest of each student first, with a link-only sending as one with no parts.*/
-  function sendings(c: any) {
+  function sendings(c: { recordings: LiveSending[]; links: LiveLink[] }) {
     var recs = c.recordings.slice();
-    c.links.forEach(function (l: any) {
-      if (recs.some((r: any) => r.submission_id === l.submission_id)) return;
+    c.links.forEach(function (l: LiveLink) {
+      if (recs.some((r: LiveSending) => r.submission_id === l.submission_id)) return;
       recs.push({
         submission_id: l.submission_id,
         assessment_id: l.assessment_id,
@@ -159,20 +200,22 @@ export const RecordingDataLive = (function () {
   function find(cid: string, aid: string, sid: string) {
     var c = cache[cid];
     if (!c) return null;
-    var mine = (c.all || (c.all = sendings(c))).filter((r: any) => r.assessment_id === aid);
+    var mine = (c.all || (c.all = sendings(c))).filter((r: LiveSending) => r.assessment_id === aid);
     var g = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
     var group = (g && g.members) || [];
     var hit =
-      mine.find((r: any) => r.enrollment_id === sid) ||
-      mine.find((r: any) => group.indexOf(r.enrollment_id) >= 0) ||
-      mine.find((r: any) => (r.parts || []).some((p: any) => p.by === sid || (p.speakers || []).indexOf(sid) >= 0));
+      mine.find((r: LiveSending) => r.enrollment_id === sid) ||
+      mine.find((r: LiveSending) => group.indexOf(r.enrollment_id) >= 0) ||
+      mine.find((r: LiveSending) =>
+        (r.parts || []).some((p: LivePartRow) => p.by === sid || (p.speakers || []).indexOf(sid) >= 0),
+      );
     // The newest sending of whoever sent it (mine is newest first).
-    return hit ? mine.find((r: any) => r.enrollment_id === hit.enrollment_id) : null;
+    return hit ? mine.find((r: LiveSending) => r.enrollment_id === hit!.enrollment_id) : null;
   }
 
   function linkOf(cid: string, subId: string) {
     var c = cache[cid];
-    return (c && c.links.find((l: any) => l.submission_id === subId)) || null;
+    return (c && c.links.find((l: LiveLink) => l.submission_id === subId)) || null;
   }
 
   /**
@@ -207,7 +250,7 @@ export const RecordingDataLive = (function () {
         return { changed: was !== JSON.stringify([cache[cid].recordings, cache[cid].links]) };
       });
     },
-    openPart: function (cid: string, part: any) {
+    openPart: function (cid: string, part: LivePartRow) {
       var client = sb();
       var path = part && part.path;
       if (!client || !path) return Promise.reject(new Error('not_found'));
@@ -237,12 +280,12 @@ export const RecordingDataLive = (function () {
       var r = find(cid, aid, sid);
       return r ? JSON.parse(JSON.stringify(r.comments || [])) : [];
     },
-    saveComments: function (cid: string, aid: string, sid: string, list: any[]) {
+    saveComments: function (cid: string, aid: string, sid: string, list: RecComment[]) {
       var r = find(cid, aid, sid);
       if (!r) return Promise.reject(new Error('not_found'));
       var clean = (list || [])
-        .filter((c: any) => /^mk-/.test(String(c.id)) || String(c.text || '').trim())
-        .map((c: any) => ({
+        .filter((c: RecComment) => /^mk-/.test(String(c.id)) || String(c.text || '').trim())
+        .map((c: RecComment) => ({
           id: String(c.id),
           at: Math.max(0, Math.round(c.at)),
           crit: UUID.test(String(c.crit || '')) ? c.crit : null,
@@ -262,11 +305,11 @@ export const RecordingDataLive = (function () {
       var r = find(cid, aid, sid);
       return r ? r.transcript || r.teacher_transcript || null : null;
     },
-    saveTranscript: function (cid: string, aid: string, sid: string, t: any) {
+    saveTranscript: function (cid: string, aid: string, sid: string, t: RecTranscript) {
       var r = find(cid, aid, sid);
       if (!r) return Promise.reject(new Error('not_found'));
       var body = t ? { lang: t.lang || 'en', lines: t.lines || [] } : null;
-      r.teacher_transcript = body ? Object.assign({ by: 'teacher' }, body) : null;
+      r.teacher_transcript = body ? Object.assign({ by: 'teacher' as const }, body) : null;
       var key = typeof _newEntryId === 'function' ? _newEntryId() : undefined;
       return write('save_recording_transcript', {
         p_submission_id: r.submission_id,
@@ -280,8 +323,8 @@ export const RecordingDataLive = (function () {
       // Each student's newest sending once: a group's is counted for the one who sent it.
       var seen = {} as Record<string, boolean>;
       var recs = (c.all || (c.all = sendings(c)))
-        .filter((r: any) => r.assessment_id === aid && !seen[r.enrollment_id] && (seen[r.enrollment_id] = true))
-        .map((r: any) => ({ status: statusOf(cid, r), parts: (r.parts || []).map(partOf) }));
+        .filter((r: LiveSending) => r.assessment_id === aid && !seen[r.enrollment_id] && (seen[r.enrollment_id] = true))
+        .map((r: LiveSending) => ({ status: statusOf(cid, r), parts: (r.parts || []).map(partOf) }));
       return M().minutesToGrade(recs);
     },
     /** A piece's recording settings: { takes_recording, recording_minutes, recording_minutes_per, takes_link,

@@ -16,7 +16,7 @@
 export const RecordingShape = (function () {
   var WAITS = [5000, 15000, 30000, 60000, 120000];
 
-  function copy(v: any) {
+  function copy<T>(v: T) {
     return v == null ? v : JSON.parse(JSON.stringify(v));
   }
 
@@ -25,7 +25,7 @@ export const RecordingShape = (function () {
   }
 
   /** A part the teacher can play, or null for one still uploading.*/
-  function part(p: any) {
+  function part(p: (Partial<RecPart> & { id: string }) | null) {
     if (!p || p.state === 'uploading') return null;
     var ms = Number(p.ms) || 0;
     return Object.assign({}, p, {
@@ -42,17 +42,17 @@ export const RecordingShape = (function () {
     });
   }
 
-  function parts(list: any[]) {
+  function parts(list: RecPart[] | null | undefined) {
     return (Array.isArray(list) ? list : []).map(part).filter(Boolean);
   }
 
   /** A Recording with every field the teacher's screens read.*/
-  function recording(r: any) {
+  function recording(r: Partial<Recording> | null) {
     if (!r) return null;
     return Object.assign({}, r, {
       assessmentId: String(r.assessmentId || ''),
       parts: parts(r.parts),
-      members: (Array.isArray(r.members) ? r.members : []).map((m: any) => ({
+      members: (Array.isArray(r.members) ? r.members : []).map((m: RecMember) => ({
         id: String(m.id),
         name: str(m.name, ''),
         initials: str(m.initials, ''),
@@ -115,7 +115,7 @@ export const RecordingShape = (function () {
       if (h) return copy(h.list);
       return typeof L.comments === 'function' ? L.comments(cid, aid, sid) || [] : [];
     };
-    out.saveComments = function (cid: string, aid: string, sid: string, list: any[]) {
+    out.saveComments = function (cid: string, aid: string, sid: string, list: RecComment[]) {
       if (typeof L.saveComments !== 'function') return Promise.reject(new Error('not_ready'));
       var id = keyOf(cid, aid, sid);
       if (held[id]) clearTimeout(held[id].timer);
