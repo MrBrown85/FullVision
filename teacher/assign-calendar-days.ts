@@ -20,6 +20,7 @@
    Only due dates and Until days move: a date assigned never does, so no
    grade moves and GradeChange is not asked. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
+import type { Dates } from './assign-calendar-rules.ts';
 export const AssignCalendarDays = (function () {
   'use strict';
 
@@ -97,7 +98,7 @@ export const AssignCalendarDays = (function () {
     return moved.length;
   }
 
-  function _entries(list: { aid: string; from: any; to: any }[], back: boolean) {
+  function _entries(list: { aid: string; from: Dates; to: Dates }[], back: boolean) {
     return list.map(function (m) {
       return { aid: m.aid, title: _title(m.aid), from: back ? m.to : m.from, to: back ? m.from : m.to, keepA: true };
     });
@@ -107,7 +108,7 @@ export const AssignCalendarDays = (function () {
      No School day's that pushed it on from where `n` put it. Each later
      day's entry is taken out of that day's record (it only held it because
      of `n`). Returns the last entry and what was taken out. */
-  function _follow(all: Record<string, any>, skip: string, m: { aid: string; from: any; to: any }) {
+  function _follow(all: Record<string, any>, skip: string, m: { aid: string; from: Dates; to: Dates }) {
     var last = m;
     var taken: { day: string; m: any }[] = [];
     for (var guard = 0; guard < 50; guard++) {
@@ -134,7 +135,7 @@ export const AssignCalendarDays = (function () {
     var all = K.noSchool(cid);
     var key = String(n);
     var kept = _list(all[key]);
-    var back: { aid: string; from: any; to: any }[] = [];
+    var back: { aid: string; from: Dates; to: Dates }[] = [];
     var taken: { day: string; m: any }[] = [];
     kept.forEach(function (m) {
       var f = _follow(all, key, m);

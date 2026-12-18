@@ -188,7 +188,7 @@ export const AssignCalendarDraw = (function () {
      nothing else moves until the drag ends); target, the days it will
      cover. */
   // html-safe: bars and days build their own; the counts are numbers
-  function weekHtml(ws: number, pieces: any[], v: any) {
+  function weekHtml(ws: number, pieces: CalendarPiece[], v: any) {
     var drag = v.drag || null;
     var lay = _L().weekRows(pieces, ws, {
       open: v.open,
@@ -259,7 +259,7 @@ export const AssignCalendarDraw = (function () {
   }
   /* A piece's row in the week of its first late day (the rows kept while
      dragging, if any; never changed here). */
-  function _laneAt(pieces: any[], p: any, v: any) {
+  function _laneAt(pieces: CalendarPiece[], p: any, v: any) {
     var first = _L().dueEndOf(p) + 1;
     var ws = first - _L().weekday(first);
     var memo = Object.assign({}, v.drag ? v.drag.memo : {});
@@ -306,7 +306,7 @@ export const AssignCalendarDraw = (function () {
   /* Each week's markup, in order: a drag draws again only the weeks that
      change. */
   // html-safe: weeks build their own
-  function weeksHtml(pieces: any[], v: any) {
+  function weeksHtml(pieces: CalendarPiece[], v: any) {
     var out = [];
     for (var w = 0; w < 6; w++) {
       var ws = v.grid.start + w * 7;
