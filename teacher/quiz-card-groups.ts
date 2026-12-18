@@ -20,8 +20,8 @@ export const QuizCardGroups = (function () {
   /**
    * What two answers must share to be one row.
    **/
-  function keyOf(q: any, a: any) {
-    const x = a ? a.answer : null;
+  function keyOf(q: QuizQuestion, a: QzTryAnswer | null) {
+    const x = (a ? a.answer : null) as QzAnswer;
     if (x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length)) return 'none';
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
@@ -29,10 +29,10 @@ export const QuizCardGroups = (function () {
     const n = q.kind === 'number' && typeof x === 'string' ? quizNumberRead(x, q.body) : null;
     if (n) return 'n:' + n.value + ' ' + quizNumberUnit(n.unit);
     if (q.kind === 'number') return 'n:' + Number(x);
-    if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
+    if (q.kind === 'short') return 's:' + quizSpelled(x as string, (q.key || {}).rules || {});
     // Fill in the Blanks: each blank's words as its Spelling reads them.
     if (q.kind === 'blanks')
-      return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled(x[id] || '', (q.key || {}).rules || {})));
+      return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled((x as Record<string, string>)[id] || '', (q.key || {}).rules || {})));
     if (q.kind === 'match') return 'm:' + JSON.stringify(quizMatchForm(q, x));
     if (q.kind === 'order') return 'o:' + JSON.stringify(quizOrderForm(q, x));
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -40,8 +40,8 @@ export const QuizCardGroups = (function () {
 
   /** The answer as set_quiz_accepted stores it, or null when a question has none to count (Text, or no answer).
    **/
-  function formOf(q: any, a: any) {
-    const x = a ? a.answer : null;
+  function formOf(q: QuizQuestion, a: QzTryAnswer | null): QzAcceptedForm | null {
+    const x = (a ? a.answer : null) as QzAnswer;
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
     if (q.kind === 'number') return typeof x === 'number' || quizAnswerText(x) ? x : null;
@@ -51,13 +51,13 @@ export const QuizCardGroups = (function () {
     return q.kind === 'blanks' ? quizBlanksForm(q.body, x) : null;
   }
 
-  const wordsOf = (q: any, a: any) =>
+  const wordsOf = (q: QuizQuestion, a: QzTryAnswer | null) =>
     a ? String(G.QuizResults.parts.answerText(q, a)).replace(/\s+/g, ' ').trim() : '';
 
   /** One question's answers from every student whose sent try counts and who is not Excused: each with the student, the
    * try, the answer, the teacher's review of it and how it was marked.*/
-  function entries(m: QzResultsModel, q: any) {
-    const out: any[] = [];
+  function entries(m: QzResultsModel, q: QuizQuestion) {
+    const out: QzEntry[] = [];
     m.students.forEach((s: QzResultsStudent) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
       const { t, raw } = G.QuizCardKit.shownTry(s);
@@ -65,8 +65,8 @@ export const QuizCardGroups = (function () {
       out.push({
         s: s,
         attempt: raw.attempt_id,
-        a: (raw.answers || []).find((x: any) => x.question_id === q.id) || null,
-        v: (raw.reviews || []).find((x: any) => x.question_id === q.id) || null,
+        a: (raw.answers || []).find(x => x.question_id === q.id) || null,
+        v: (raw.reviews || []).find(x => x.question_id === q.id) || null,
         r: t.questions[q.id],
       });
     });
@@ -76,7 +76,7 @@ export const QuizCardGroups = (function () {
   /** How the key and its accepted answers mark an answer, with no student's review or points given by hand, and as if
    * the question were not given Full Points or Dropped: right, wrong, or waiting (a Short Answer the key does not take).
    * Every answer in a row marks the same, so this is the row's.*/
-  const byKey = (q: any, a: any) =>
+  const byKey = (q: QuizQuestion, a: QzTryAnswer | null) =>
     G.QuizResults.markPlain(q, [
       {
         attempt_id: '',
@@ -95,7 +95,13 @@ export const QuizCardGroups = (function () {
 
   /** One row from the answers it holds: the points they share (null when they differ or one waits), and what changed.
    * */
-  function _answerRow(id: string, q: any, who: any[], texts: Record<string, number>, extra?: any) {
+  function _answerRow(
+    id: string,
+    q: QuizQuestion,
+    who: QzEntry[],
+    texts: Record<string, number>,
+    extra?: Partial<QzAnswerRow> | null,
+  ): QzAnswerRow {
     const live = who.filter(x => x.r.result !== 'out');
     const got = live.map(x => (x.r.result === 'waiting' ? null : Number(x.r.earned)));
     const same = got.length > 0 && got.every(e => e === got[0]);
@@ -117,16 +123,16 @@ export const QuizCardGroups = (function () {
   }
 
   /** What the question's key counts as right besides its answer, as the stored forms.*/
-  const _accepted = (q: any) => ((q.key && q.key.accepted) || []) as any[];
+  const _accepted = (q: QuizQuestion) => (q.key && q.key.accepted) || [];
 
   /**
    * The one row the right answers fold into, and the answers the teacher counted as right among them.
    **/
-  function _rightRow(q: any, rights: any[], has: (f: any) => boolean) {
+  function _rightRow(q: QuizQuestion, rights: QzBucket[], has: (f: QzAcceptedForm) => boolean) {
     const texts = {} as Record<string, number>;
     rights.forEach(b => Object.assign(texts, b.texts));
     const added = rights.filter(b => b.form !== null && has(b.form));
-    const who = rights.reduce((all, b) => all.concat(b.who), [] as any[]);
+    const who = rights.reduce((all, b) => all.concat(b.who), [] as QzEntry[]);
     return _answerRow('right', q, who, texts, {
       chg: added.length ? (added.length === 1 ? 'Counted As Right' : added.length + ' Counted As Right') : '',
       take: added.map(b => ({ raw: _said(b.texts), form: b.form })),
@@ -137,14 +143,19 @@ export const QuizCardGroups = (function () {
   /**
    * The folding of a Choice, True or False or Number question's answers, into out.rows.
    **/
-  function _fold(q: any, buckets: any[], out: any, row: (b: any, extra?: any) => any) {
-    const plain = (b: any) => !b.who.some((x: any) => x.v && x.v.reason);
-    const has = (f: any) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
-    const count = (b: any) => (b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form });
+  function _fold(
+    q: QuizQuestion,
+    buckets: QzBucket[],
+    out: QzLayout,
+    row: (b: QzBucket, extra?: Partial<QzAnswerRow> | null) => QzAnswerRow,
+  ) {
+    const plain = (b: QzBucket) => !b.who.some(x => x.v && x.v.reason);
+    const has = (f: QzAcceptedForm) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
+    const count = (b: QzBucket) => (b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form });
     // The key's row: answers the key takes, marked right for everyone. A Short Answer given full points by hand is not
     // the key's, so it stays with the answers given once.
-    const key = (b: any) =>
-      plain(b) && byKey(q, b.who[0].a) === 'right' && b.who.every((x: any) => x.r.result === 'right');
+    const key = (b: QzBucket) =>
+      plain(b) && byKey(q, b.who[0].a) === 'right' && b.who.every(x => x.r.result === 'right');
     const rights = buckets.filter(key);
     // A Short Answer given once stands apart, as a Text one does, so each one To Assess has its own points box in view
     // and stays there once assessed. Any other kind folds its wrong answers given once into Other Answers.
@@ -165,7 +176,7 @@ export const QuizCardGroups = (function () {
         ),
       );
     if (!apart && once.length) {
-      const who = once.reduce((all, b) => all.concat(b.who), [] as any[]);
+      const who = once.reduce((all, b) => all.concat(b.who), [] as QzEntry[]);
       out.rows.push(
         _answerRow(
           'other',
@@ -190,18 +201,18 @@ export const QuizCardGroups = (function () {
    * once: a Text or Short Answer question's answers given once. done and right count the answers that are assessed, for the
    * question's meter.
    **/
-  function layout(m: QzResultsModel, q: any) {
+  function layout(m: QzResultsModel, q: QuizQuestion): QzLayout {
     const es = entries(m, q);
     const done = es.filter(x => x.r.result !== 'waiting' && x.r.result !== 'out');
     const out = {
       es: es,
       done: done.length,
       right: done.filter(x => x.r.result === 'right').length,
-      rows: [] as any[],
-      once: [] as any[],
+      rows: [] as QzAnswerRow[],
+      once: [] as QzAnswerRow[],
     };
-    const by: Record<string, any> = {};
-    const buckets: any[] = [];
+    const by: Record<string, QzBucket> = {};
+    const buckets: QzBucket[] = [];
     es.forEach(x => {
       const k = keyOf(q, x.a);
       const b =
@@ -211,7 +222,7 @@ export const QuizCardGroups = (function () {
       b.texts[w] = (b.texts[w] || 0) + 1;
       b.who.push(x);
     });
-    const row = (b: any, extra: any) =>
+    const row = (b: QzBucket, extra?: Partial<QzAnswerRow> | null) =>
       _answerRow(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
     // Assessed by level (T8): each student's answer is its own row, as each is given its own level.
     if (quizByLevel(q)) {
@@ -227,7 +238,7 @@ export const QuizCardGroups = (function () {
     if (q.for_everyone) {
       // Full Points for everyone: each row still reads as the key marks it, never as one student's review does, the
       // right answer first.
-      const plain = (b: any) => (b.plain = b.plain || byKey(q, b.who[0].a));
+      const plain = (b: QzBucket) => (b.plain = b.plain || byKey(q, b.who[0].a));
       out.rows = buckets
         .slice()
         .sort((x, y) => Number(plain(y) === 'right') - Number(plain(x) === 'right') || y.who.length - x.who.length)
