@@ -29,7 +29,7 @@ export const RecordingData = (function () {
   function demo() {
     return typeof _isDemoSession === 'function' && _isDemoSession();
   }
-  var wrapped = { src: null as any, api: null };
+  var wrapped = { src: null, api: null };
   function live() {
     var L = (window as any).RecordingDataLive || null;
     var Shape = window.RecordingShape;
@@ -41,7 +41,7 @@ export const RecordingData = (function () {
   var reads: Record<string, { at: number; running: Promise<any> | null }> = {};
 
   function sync(cid: string, opts: { force?: boolean }) {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live().refresh) return Promise.resolve();
     var st = reads[cid] || (reads[cid] = { at: 0, running: null });
     if (st.running) return st.running;

@@ -96,7 +96,7 @@ export function _bltDeadFor(key: string): any {
 }
 
 export function _bltDismissDead(key: string) {
-  var q = window.v2Queue as any;
+  var q = window.v2Queue;
   if (q && typeof q.dismissDeadLetter === 'function' && _bltDeadFor(key)) q.dismissDeadLetter(key);
 }
 
