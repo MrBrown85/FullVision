@@ -33,7 +33,7 @@ export interface LearningSection {
 
 export interface Rubric {
   id: string;
-  criteria?: any[];
+  criteria?: FvCriterion[];
 }
 
 /**
@@ -49,7 +49,6 @@ export type AssessmentFields = {
   tag_ids?: string[];
   rubricId?: string | null;
   rubric_id?: string | null;
-  [field: string]: any;
 };
 
 /**
@@ -248,10 +247,11 @@ export function formatScoreLevel(level: number, mod: unknown): string {
 /**
  * @param level a level; a caller may pass null (the check is `level > 0`)
  **/
-export function scoreLevelText(level: any, mod?: unknown): string {
-  if (!(level > 0) || !PROF_LABELS[level]) return '';
-  var m = normalizeScoreMod(level, mod);
-  return PROF_LABELS[level] + (m ? ' ' + scoreModSuffix(m) : '');
+export function scoreLevelText(level: unknown, mod?: unknown): string {
+  var n = level as number; // the check below is the only one: anything not above 0 is no level
+  if (!(n > 0) || !PROF_LABELS[n]) return '';
+  var m = normalizeScoreMod(n, mod);
+  return PROF_LABELS[n] + (m ? ' ' + scoreModSuffix(m) : '');
 }
 
 /* Complete/Incomplete assessments are scored like a 1-point assessment:
@@ -488,7 +488,7 @@ export const POINTS_EXTRA_CREDIT_FACTOR = 2;
 /**
  *@returns the number, null, or `saved` as the caller gave it
  */
-export function parsePointsInput(text: unknown, max: number, saved?: number | null): any {
+export function parsePointsInput(text: unknown, max: number, saved?: number | null): number | null {
   var str = String(text == null ? '' : text).trim();
   if (str === '') return null;
   var n = parseFloat(str.replace(',', '.'));

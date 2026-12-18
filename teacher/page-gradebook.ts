@@ -3644,7 +3644,7 @@ export const PageGradebook = (function () {
       // levels. Anything else that isn't a score (a typo, 3.5 or 9 as a
       // proficiency) leaves the saved score alone.
       if (typed === '') val = isPts ? null : 0;
-      else if (isPts ? val == null || isNaN(val) : !(val >= 1 && val <= 4 && Number.isInteger(val))) return;
+      else if (isPts ? val == null || isNaN(val) : !(val! >= 1 && val! <= 4 && Number.isInteger(val))) return;
       var undo = _pushUndo(cid, sid, aid, tagIds);
       // Apply score to all tags in this assessment. A save this device
       // couldn't keep shows on the sync dot (data.js), not here.
@@ -3653,7 +3653,7 @@ export const PageGradebook = (function () {
         Grader.setPoints(cid, sid, aid, val);
       } else {
         tagIds.forEach(function (tid: string) {
-          Grader.typeLevel(cid, sid, aid, tid, val, assess.date || courseToday(cid), scoreTypeFor(assess), '');
+          Grader.typeLevel(cid, sid, aid, tid, val!, assess.date || courseToday(cid), scoreTypeFor(assess), '');
         });
       }
       _undoSaved(undo);

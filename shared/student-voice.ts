@@ -12,6 +12,7 @@
    what the Learner Profile places by name: how to say their name, the
    languages, how they learn best, the course goal, the private note. */
 import { Questionnaires } from './questionnaires.ts';
+import type { QuestionnaireCalls } from './questionnaires.ts';
 
 export var StudentVoice = (function () {
   'use strict';
@@ -49,7 +50,7 @@ export var StudentVoice = (function () {
       });
     }
     if (_loading[cid]) return _loading[cid];
-    var v2 = (window.v2 || {}) as Record<string, (...args: any[]) => Promise<any>>;
+    var v2 = (window.v2 || {}) as QuestionnaireCalls;
     _loading[cid] = Promise.all([
       Questionnaires.load(cid),
       v2.listCourseResponses
