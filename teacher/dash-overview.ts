@@ -186,7 +186,7 @@ export const DashOverview = (function () {
     html += '</a>';
 
     html += toGrade;
-    html += DashInsights.missingGlanceHtml((opts.missing || []) as any[], cid);
+    html += DashInsights.missingGlanceHtml((opts.missing || []) as DashMissingItem[], cid);
 
     html += window.DashNextReport ? DashNextReport.html(cid, allStudents) : '';
     return html + '</section>';

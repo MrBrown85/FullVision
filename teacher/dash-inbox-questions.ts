@@ -131,7 +131,7 @@ export const DashInboxQuestions = (function () {
 
   /** Whether the Inbox steps back to one line: nothing to grade or return,
    * and no question waiting.*/
-  function quiet(view: any, queue: any, cid: string, targets: boolean) {
+  function quiet(view: { key: string }, queue: ReturnType<typeof DashInboxQueue.build>, cid: string, targets: boolean) {
     var caughtUp = queue.on && queue.caughtUp && !(queue.returns && queue.returns.length) && !TeamHooks.inboxCards(cid);
     return !!(view.key === 'stacks' && caughtUp && targets && !rows(cid).length);
   }

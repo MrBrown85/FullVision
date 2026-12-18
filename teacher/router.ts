@@ -11,7 +11,7 @@ export var Router = (function () {
     '/dashboard': window.PageDashboard,
     '/assignments': window.PageAssignments,
     '/bulletins': window.PageBulletins,
-    '/student': window.PageStudent as any,
+    '/student': window.PageStudent,
     '/gradebook': window.PageGradebook,
     '/observations': window.PageObservations,
     '/observations/starters': window.PageStarters,

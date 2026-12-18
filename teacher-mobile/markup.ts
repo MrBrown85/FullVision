@@ -413,7 +413,7 @@ export const MMarkUp = (function () {
   // A point on screen as fractions of the page.
   function _toPage(cx: number, cy: number): number[] {
     if (!_s) return [0, 0];
-    var b: any = _base(); // any: shares the name `b` with a MkPoint further down; a rename changes the code
+    var b = _base();
     var v = _s.view;
     return [_round((cx - b.left - b.ox - v.x) / v.s / b.w), _round((cy - b.top - b.oy - v.y) / v.s / b.h)];
   }
@@ -492,7 +492,7 @@ export const MMarkUp = (function () {
       var ids = Object.keys(_s.ptrs);
       if (ids.length < 2) return;
       var a = _s.ptrs[ids[0]];
-      var b: any = _s.ptrs[ids[1]]; // any: two `var b` in one function with different shapes (MkBase above, MkPoint here); a rename changes the code
+      var b = _s.ptrs[ids[1]];
       var s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, (g.v0.s * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0));
       var m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       var base = _base();
@@ -734,7 +734,7 @@ export const MMarkUp = (function () {
     var box = document.querySelector('#m-markup .m-markup-marks');
     var layer = document.querySelector('#m-markup .m-markup-layer') as HTMLElement | null;
     if (!box || !layer || !_s) return;
-    var b: any = _base(); // any: shares the name `b` with a MkPoint further down; a rename changes the code
+    var b = _base();
     _s.laid = { w: b.w, h: b.h, ox: b.ox, oy: b.oy };
     layer.style.left = b.ox + 'px';
     layer.style.top = b.oy + 'px';

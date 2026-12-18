@@ -44,7 +44,7 @@ export const DashRowSize = (function () {
     var DC = window.DashCompetencies;
     if (!cid || !DC || typeof getAssignedAssessments !== 'function') return false;
     var period = DC.periodOf({ cid: cid, compSpan: 'term' });
-    return (getAssignedAssessments(cid) || []).some(function (a: any) {
+    return (getAssignedAssessments(cid) || []).some(function (a: FvAssessment) {
       var d = String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
       if (period.span === 'term' && !(d && d >= period.term!.starts_on && d <= period.term!.ends_on)) return false;
       return !!(a && ((a.tagIds && a.tagIds.length) || (a.coreCompetencyIds && a.coreCompetencyIds.length)));
@@ -142,7 +142,7 @@ export const DashRowSize = (function () {
 
   /** The stacks' size and the cards that show: the plan written to the page.
    *@param ip the inbox's plan */
-  function _writeStacks(f: ReturnType<typeof _facts>, ip: any) {
+  function _writeStacks(f: ReturnType<typeof _facts>, ip: NonNullable<ReturnType<typeof DashRowFit.inboxPlan>>) {
     var st = f.stacks;
     if (!st) return;
     st.style.setProperty('--dash-inbox-sh', ip.pageH + 'px');

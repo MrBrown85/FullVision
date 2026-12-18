@@ -1863,7 +1863,13 @@ export const MGrade = (function () {
        (stored as 0) is reached by tapping the chosen level off, and reads as
        no level chosen, as a fresh card does (every layer treats `score > 0`
        alike). */
-    function _tagState(cid: string, sid: string, assessment: FvAssessment, tid: string, stScores?: FvScoreEntry[] | null) {
+    function _tagState(
+      cid: string,
+      sid: string,
+      assessment: FvAssessment,
+      tid: string,
+      stScores?: FvScoreEntry[] | null,
+    ) {
       var rowState = _rubricRowState(cid, sid, assessment, tid);
       if (rowState)
         return { level: rowState.level ? roundLevel(rowState.level) : 0, mod: rowState.mod, mixed: !!rowState.mixed };
@@ -2275,7 +2281,7 @@ export const MGrade = (function () {
           '">' +
           name(lv) +
           '</div>';
-        boxes.forEach(function (check: { id: string; [field: string]: any }) {
+        boxes.forEach(function (check) {
           html +=
             '<label class="m-check"><input type="checkbox" data-action="m-grade-tick" data-sid="' +
             sid +

@@ -1275,7 +1275,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 // html-safe: TB_PAGES, OFFLINE_BANNER_COPY, the icons and AppBadgeTeacher.row are fixed; router.js passes no rightHTML.
-export function renderDock(activePage: string, rightHTML: string) {
+export function renderDock(activePage: string, rightHTML?: string) {
   _ensureSyncStatusUI();
   // The router draws the dock on every route change; the Help panel then
   // shows the new page's articles.

@@ -79,7 +79,7 @@ export const AddWorkPageView = (function () {
     v.url = _url((v.pages[v.at] || {}).blob);
     // html-safe: _html escapes every word; the rest is fixed markup
     v.el.innerHTML = _html(v);
-    var el = v.el.querySelector(focus ? '[data-awv="' + focus + '"]' : '.awv-close') as any;
+    var el = v.el.querySelector(focus ? '[data-awv="' + focus + '"]' : '.awv-close') as HTMLButtonElement | null;
     if (!el || el.disabled) el = v.el.querySelector('.awv-close');
     if (el) el.focus();
   }

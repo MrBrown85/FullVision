@@ -172,7 +172,7 @@ export const DashCompetencies = (function () {
       };
       var grouped = getGroupedSections(cid);
       var buckets = grouped.groups
-        .map(function (g: any) {
+        .map(function (g: { group: FvCompetencyGroup; sections: FvSection[] }) {
           return { folder: String(g.group.name || ''), secs: g.sections };
         })
         .concat([{ folder: '', secs: grouped.ungrouped }]);
@@ -380,7 +380,7 @@ export const DashCompetencies = (function () {
       '<div class="dash-comp-it" data-comp-sec="' +
       esc(r.id) +
       '"><button type="button" class="dash-comp-it-name" data-comp-go="' +
-      esc(DashInsights.gradebookHref(cid, [], { sectionIds: [r.id] } as any)) +
+      esc(DashInsights.gradebookHref(cid, [], { sectionIds: [r.id] })) +
       '">' +
       esc(r.name) +
       '</button><span class="dash-comp-it-n' +

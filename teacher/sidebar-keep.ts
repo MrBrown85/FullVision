@@ -14,8 +14,8 @@
 export const SidebarKeep = (function () {
   'use strict';
 
-  function _mount(): any {
-    return document.getElementById('sidebar-mount');
+  function _mount() {
+    return document.getElementById('sidebar-mount') as (HTMLElement & { _fvStale?: boolean }) | null;
   }
 
   /** Nodes the pages add to the list after it is drawn (a note under a name,

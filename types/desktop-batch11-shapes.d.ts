@@ -5,7 +5,8 @@
 
 /** A page module the router opens: what it calls on the page. */
 interface RouterPage {
-  init?: (params: Record<string, string>) => void;
+  /** A method, so a page whose init reads its own known params (the student page needs an id) still fits. */
+  init?(params: Record<string, string>): void;
   destroy?: Function;
   /** Draws the page again; the data layer calls it after a change (shared/data.ts). */
   render?: () => void;

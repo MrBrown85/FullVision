@@ -184,7 +184,7 @@ export const TeamPhone = (function () {
       function () {
         return redraw(cid, aid);
       },
-      function (err: any) {
+      function (err: { code?: string; teamId?: string } | null | undefined) {
         return redraw(cid, aid, err && err.code === 'changed' ? err.teamId || id : '');
       },
     );

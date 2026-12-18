@@ -698,7 +698,9 @@ export const CmEditActions = (function () {
         return;
       }
       if (CmPtsEdit.editing(cid)) CmPtsEdit.handleAction('cmPtsCancel', null); // nothing changed: the edit closes
-      (GradingSetupCopy as typeof GradingSetupCopy & { openDialog: typeof GradingSetupCopyDialog.openDialog }).openDialog(
+      (
+        window as typeof window & { GradingSetupCopy: { openDialog: typeof GradingSetupCopyDialog.openDialog } }
+      ).GradingSetupCopy.openDialog(
         cid,
         Object.assign({}, opts, {
           onDone: function (cids: string[] | null | undefined) {

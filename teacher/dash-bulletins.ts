@@ -365,7 +365,7 @@ export const DashBulletins = (function () {
   }
 
   /** The class's bulletins changed: draw the tile again, only if what it shows is different and only for the class it is showing. With no slot, a class that has become available asks for the row once.*/
-  function _onChanged(e: any) {
+  function _onChanged(e: CustomEvent<{ cid?: string }> | null | undefined) {
     if (!_listening || _drawing || !_cid) return;
     var cid = e && e.detail && e.detail.cid;
     if (cid && cid !== _cid) return;
@@ -436,8 +436,9 @@ export const DashBulletins = (function () {
   }
 
   /** A press on Write a Bulletin or Seen by opens that address in the app.*/
-  function _onClick(e: any) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-dash-bulletins-go]') : null;
+  function _onClick(e: MouseEvent) {
+    var t =
+      e.target && (e.target as Element).closest ? (e.target as Element).closest('[data-dash-bulletins-go]') : null;
     var slot = _slot();
     if (!t || !slot || !slot.contains(t)) return;
     var url = t.getAttribute('data-dash-bulletins-go');
@@ -473,7 +474,7 @@ export const DashBulletins = (function () {
     var flags = window.BuildFlags;
     if (!(flags && flags.on('dashRow') && flags.on('bulletins'))) return '';
     if (!_listening) {
-      document.addEventListener('fv:bulletins-changed', _onChanged);
+      document.addEventListener('fv:bulletins-changed', _onChanged as EventListener);
       document.addEventListener('click', _onClick);
       _listening = true;
       // Every 30 seconds while the page is showing; the data layer throttles it.
@@ -500,7 +501,7 @@ export const DashBulletins = (function () {
   /** The Dashboard is going: let go of the listeners. */
   function destroy() {
     if (_listening) {
-      document.removeEventListener('fv:bulletins-changed', _onChanged);
+      document.removeEventListener('fv:bulletins-changed', _onChanged as EventListener);
       document.removeEventListener('click', _onClick);
     }
     if (_timer) window.clearInterval(_timer);
