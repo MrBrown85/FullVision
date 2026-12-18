@@ -1116,8 +1116,8 @@ export const DashClassManager = (function () {
     guardianEmails: _cmGuardianEmails,
     saveGuardianEmail: _cmSetGuardianEmail,
     reportingTermsDraft: function (cid: string | undefined) {
-      var st = _cmTermRows(cid || state.cmSelectedCourse) as any;
-      return { rows: st.rows.slice(), dirty: st.dirty, error: _cmTermError(cid || state.cmSelectedCourse) };
+      var st = _cmTermRows((cid || state.cmSelectedCourse) as string);
+      return { rows: st.rows.slice(), dirty: st.dirty, error: _cmTermError((cid || state.cmSelectedCourse) as string) };
     },
     // The categories as Class Settings holds them, and a drag's move.
     categoriesDraft: function (cid: string | undefined) {
