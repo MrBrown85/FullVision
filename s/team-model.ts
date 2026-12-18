@@ -26,10 +26,11 @@ export const TeamModel = (function () {
   };
 
   /** A plain sentence for a refusal (an Error with a `code`), or for anything else that went wrong.*/
-  function message(err: any) {
-    var code = err && typeof err === 'object' && typeof err.code === 'string' ? err.code : '';
+  function message(err: unknown) {
+    var e = err as { code?: unknown; message?: unknown } | null | undefined;
+    var code = e && typeof e === 'object' && typeof e.code === 'string' ? e.code : '';
     if (MESSAGES[code]) return MESSAGES[code];
-    return err && err.message === 'not_ready' ? MESSAGES.network : "That didn't work. Try again.";
+    return e && e.message === 'not_ready' ? MESSAGES.network : "That didn't work. Try again.";
   }
 
   /** What a student typed, as a code: capitals, the code's letters only, four at most.*/

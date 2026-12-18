@@ -14,8 +14,9 @@
   var TYPED = /^(INPUT|TEXTAREA|SELECT)$/;
   var SETTLE_MS = 120;
 
-  function typing(el: any) {
-    return !!el && (TYPED.test(el.tagName || '') || el.isContentEditable === true);
+  function typing(el: EventTarget | null | undefined) {
+    var t = el as HTMLElement | null | undefined;
+    return !!t && (TYPED.test(t.tagName || '') || t.isContentEditable === true);
   }
 
   function settle() {

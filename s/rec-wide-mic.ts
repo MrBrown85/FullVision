@@ -76,8 +76,7 @@ export const RecWideMic = (function () {
     md.getUserMedia({ audio: audio }).then(
       function (stream) {
         starting = false;
-        var w = window as any;
-        var Ctx = w.AudioContext || w.webkitAudioContext;
+        var Ctx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctx || !window.RecWide.desk()) return stream.getTracks().forEach(t => t.stop());
         var ctx = new Ctx();
         var an = ctx.createAnalyser();

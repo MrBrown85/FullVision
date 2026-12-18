@@ -99,7 +99,7 @@ export const RowOwnerDemo = (function () {
 
   /** Demo Mode's `page` answer, with the sample pair piece added under #demo-card-split.
    * @param demo s/app.js's Demo Mode state */
-  function page(reply: any, demo: any) {
+  function page(reply: any, demo: { hash?: unknown } | null | undefined) { // any: the reply is a page answer whose rubrics and assessments this adds to; the demo pieces here are narrower than the reply's own types
     if (!demo || !/^demo-card-split$/i.test(String(demo.hash || ''))) return reply;
     if (!reply || reply.ok !== true || !window.RowOwner) return reply;
     var me = reply.student && reply.student.enrollment_id;

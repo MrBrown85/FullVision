@@ -33,8 +33,7 @@ export const RecSafety = (function () {
 
   /** TakeSync, when the flag is on and it is there.*/
   function T(): TakeSyncApi | null {
-    var w = window as any;
-    return w.RecStudent && w.RecStudent.on() && w.TakeSync ? w.TakeSync : null;
+    return window.RecStudent && window.RecStudent.on() && window.TakeSync ? window.TakeSync : null;
   }
 
   /** Runs a call to TakeSync so nothing it does can reach the recorder.*/
