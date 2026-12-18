@@ -6,4 +6,4 @@ A mark keeps the newer change, whichever device reaches the server last, as goal
 2. A change older than the part's last change is not saved, and is no error. The device that sent it shows the newer mark at its next refresh from the server.
 3. Clear, Clear Row and Clear Column keep their time too. Each clears only what is older than it: a mark made before it and sent after it stays cleared, and a mark made after it, even on another device before it arrives, stays.
 4. A mark saved before this change counts as made when its row was last written.
-5. Not covered, saved as before: the Note for the Report, restoring a backup, and a rubric change moving marks.
+5. Not covered, saved as before: the Note for the Report, restoring a backup, and a rubric change moving marks. Their writes give a mark no time of its own, so an older change sent after one of them can still be saved.

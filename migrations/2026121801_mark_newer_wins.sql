@@ -799,6 +799,9 @@ begin
     if not coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.mark_change')), false) then
         _bad := _bad || 'mark_change is missing or has row security off'::text;
     end if;
+    if fv_private.mark_rule_since() is null then
+        _bad := _bad || 'fv_newer_wins_marker has no row marks'::text;
+    end if;
     if (select count(*) from pg_policy where polrelid = to_regclass('public.mark_change')) <> 1 then
         _bad := _bad || 'mark_change does not have its one policy'::text;
     end if;

@@ -31,4 +31,6 @@ select 'public.mark_change', case when (select relrowsecurity from pg_class wher
        case when (select string_agg(grantee || ' ' || privilege_type, ', ' order by grantee collate "C", privilege_type collate "C")
                     from information_schema.role_table_grants
                    where table_schema = 'public' and table_name = 'mark_change' and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role'))
-                 = 'authenticated INSERT, authenticated SELECT, authenticated UPDATE' then 'ok' else 'GRANTS DIFFER' end;
+                 = 'authenticated INSERT, authenticated SELECT, authenticated UPDATE' then 'ok' else 'GRANTS DIFFER' end
+union all
+select 'rule start (fv_newer_wins_marker marks)', case when fv_private.mark_rule_since() is not null then 'ok' else 'MISSING' end, 'ok';
