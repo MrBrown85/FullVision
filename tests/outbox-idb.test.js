@@ -21,6 +21,15 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
+/* What the outbox meant to send. Mark saves also carry their age (shared/change-age.ts, tests/outbox-made-ago.test.js),
+   which depends on the test's timing. */
+const noAge = payload => {
+  if (!payload || typeof payload !== 'object' || !('p_made_ms_ago' in payload)) return payload;
+  const rest = Object.assign({}, payload);
+  delete rest.p_made_ms_ago;
+  return rest;
+};
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const OLD_Q = 'fv-sync-queue-v1';
@@ -65,7 +74,7 @@ describe('the outbox on IndexedDB', () => {
   function answerAll() {
     globalThis.getSupabase = () => ({
       rpc(name, payload) {
-        calls.push(payload);
+        calls.push(noAge(payload));
         return Promise.resolve({ data: 'ok', error: null });
       },
     });
@@ -160,7 +169,7 @@ describe('the outbox on IndexedDB', () => {
     let land;
     globalThis.getSupabase = () => ({
       rpc(name, payload) {
-        calls.push(payload);
+        calls.push(noAge(payload));
         return calls.length > 1 ? Promise.resolve({ data: 'ok', error: null }) : new Promise(r => (land = r));
       },
     });
@@ -626,7 +635,7 @@ describe('the outbox on IndexedDB', () => {
       tab.enqueue('upsert_score', CELL(1));
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           return Promise.resolve({ data: null, error: { code: '22023', status: 400, message: 'refused' } });
         },
       });
@@ -650,7 +659,7 @@ describe('the outbox on IndexedDB', () => {
       await fake.settle();
       globalThis.getSupabase = () => ({
         rpc(name, payload) {
-          calls.push(payload);
+          calls.push(noAge(payload));
           return Promise.resolve({ data: null, error: { code: '22023', status: 400, message: 'refused' } });
         },
       });
@@ -839,7 +848,9 @@ describe('a page without the store files', () => {
     expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
     const calls = [];
     const real = globalThis.getSupabase;
-    globalThis.getSupabase = () => ({ rpc: (n, p) => (calls.push(p), Promise.resolve({ data: 'ok', error: null })) });
+    globalThis.getSupabase = () => ({
+      rpc: (n, p) => (calls.push(noAge(p)), Promise.resolve({ data: 'ok', error: null })),
+    });
     setOnline(true);
     await q.flush();
     globalThis.getSupabase = real;

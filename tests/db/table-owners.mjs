@@ -51,6 +51,7 @@ export const OWNERS = {
   'public.grade_return_repair_log': 'rls_test.of_course(t.course_id)',
   'public.guardian': 'rls_test.of_student(t.student_id)',
   'public.mark_audit': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.mark_change': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.markup': 'rls_test.of_course(t.course_id)',
   'public.markup_kept': 'rls_test.of_course(t.course_id)',
   'public.module': 'rls_test.of_course(t.course_id)',

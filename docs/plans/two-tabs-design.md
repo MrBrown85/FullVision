@@ -125,7 +125,7 @@ The one place a change can still be lost is Demo Mode in a browser with an older
 ## 12. Not covered
 
 - A screen that is out of date. It still redraws only after a merge or at the existing refresh.
-- Two devices. They meet only on the server, and the newer-wins rules (M9 to M18) settle them there.
+- Two devices. They meet only on the server, and the newer-wins rules (M9 to M18, and 2026121801 for marks) settle them there.
 - A re-key this page never heard of (section 10): the other tab's edit to that row can be dropped from the saved copy. Signed in, the server keeps it.
 - A part written by code outside the data layer that keeps its own copy in memory, if one is found. The builder lists any it finds in its first slice.
 

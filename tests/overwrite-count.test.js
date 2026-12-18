@@ -519,6 +519,7 @@ describe('the outbox sends exactly what it sends without the counter', () => {
       calls.map(c => {
         const params = Object.assign({}, c.params);
         delete params.p_idempotency_key;
+        delete params.p_made_ms_ago; // a mark's age depends on the run's timing
         return { name: c.name, params };
       });
     expect(strip(withIt.calls)).toEqual(strip(without.calls));

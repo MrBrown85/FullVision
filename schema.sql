@@ -389,6 +389,18 @@ create table rubric_check_score (
   foreign key (assessment_id, course_id) references assessment(id, course_id) match full on delete cascade
 );
 
+-- When each part of one student's mark on one piece was last changed, so the newer change wins whichever device
+-- reaches the server last (2026121801). Parts: value, status, comment, crit:<criterion>, tag:<tag>, check:<check>;
+-- marks (a Clear of the cell) and all (Clear Row or Clear Column) date what they cleared. Kept when the mark is
+-- cleared. A part with no row counts as made when its mark's row was last written (fv_private.mark_held).
+create table mark_change (
+  enrollment_id uuid        not null references enrollment(id) on delete cascade,
+  assessment_id uuid        not null references assessment(id) on delete cascade,
+  part          text        not null,
+  changed_at    timestamptz not null,
+  primary key (enrollment_id, assessment_id, part)
+);
+
 -- Draft or Returned, per student per assessment: what the student has been
 -- given (2026110902_grade_return; plan 1.2). The teacher's working copy stays
 -- in score, tag_score, rubric_score and rubric_check_score. Statement triggers

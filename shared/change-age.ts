@@ -39,6 +39,15 @@ export const FV_AGED_RPCS = {
   // 2026121716: Recently Deleted. A delete and a restore of one piece share one slot (SLOT_OF).
   delete_assessment: true,
   restore_assessment: true,
+  // 2026121801: marks. Each part of a cell (its score, status, Overall Comment, a criterion, a competency, a check box)
+  // keeps its own time, and a Clear keeps one for what it cleared.
+  upsert_score: true,
+  upsert_tag_score: true,
+  upsert_rubric_score: true,
+  clear_score: true,
+  set_score_status: true,
+  save_score_comment: true,
+  set_rubric_check: true,
 } as Record<string, boolean>;
 
 /* Step 2's functions never had a form without the age, so they always go with it: a first send that went without
@@ -48,7 +57,8 @@ const BORN_AGED =
 
 /* Calls that change one thing more than one way share one slot per record, so a send of one is placed no earlier than
    this device's last send of another: a Return a second after a slow Take Back of one cell (Take Back's plan, section
-   6), a Restore a second after a slow Delete of one piece (Recently Deleted's plan, section 4). */
+   6), a Restore a second after a slow Delete of one piece (Recently Deleted's plan, section 4), a mark a second after
+   a slow Clear of its cell. */
 const SLOT_OF = {
   return_grades: 'return',
   return_work: 'return',
@@ -56,6 +66,14 @@ const SLOT_OF = {
   take_back_return: 'return',
   delete_assessment: 'assessment deleted',
   restore_assessment: 'assessment deleted',
+  // A mark a second after a slow Clear of the same cell, or a criterion a second after a slow level (2026121801).
+  upsert_score: 'mark',
+  upsert_tag_score: 'mark',
+  upsert_rubric_score: 'mark',
+  clear_score: 'mark',
+  set_score_status: 'mark',
+  save_score_comment: 'mark',
+  set_rubric_check: 'mark',
 } as Record<string, string>;
 
 export const ChangeAge = {

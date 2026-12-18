@@ -823,6 +823,18 @@ table public.mark_audit (rls on)
   CREATE UNIQUE INDEX mark_audit_pkey ON public.mark_audit USING btree (id)
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, changed_by ON public.mark_audit FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'changed_by:teacher')
   policy mark_audit_read for select to authenticated using (public.fv_owns_enrollment(enrollment_id))
+table public.mark_change (rls on)
+  enrollment_id uuid not null
+  assessment_id uuid not null
+  part text not null
+  changed_at timestamp with time zone not null
+  constraint mark_change_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
+  constraint mark_change_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
+  constraint mark_change_part CHECK (((part = ANY (ARRAY['value'::text, 'status'::text, 'comment'::text, 'marks'::text, 'all'::text])) OR (part ~ '^(crit|tag|check):[0-9a-f-]{36}$'::text)))
+  constraint mark_change_pkey PRIMARY KEY (enrollment_id, assessment_id, part)
+  CREATE INDEX mark_change_assessment_idx ON public.mark_change USING btree (assessment_id)
+  CREATE UNIQUE INDEX mark_change_pkey ON public.mark_change USING btree (enrollment_id, assessment_id, part)
+  policy mark_change_same_class for all to public using (public.fv_owns_score_cell(enrollment_id, assessment_id)) with check (public.fv_owns_score_cell(enrollment_id, assessment_id))
 table public.markup (rls on)
   file_id uuid not null
   course_id uuid not null
@@ -2528,7 +2540,7 @@ function public.change_groups(p_assessment_id uuid, p_groups jsonb, p_idempotenc
 function public.clear_column_scores(p_assessment_id uuid) returns integer
 function public.clear_data() returns jsonb
 function public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid) returns integer
-function public.clear_score(p_enrollment_id uuid, p_assessment_id uuid) returns void
+function public.clear_score(p_enrollment_id uuid, p_assessment_id uuid, p_made_ms_ago bigint) returns void
 function public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) returns void
 function public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid) returns jsonb security definer
@@ -2700,7 +2712,7 @@ function public.save_recording_comments(p_submission_id uuid, p_comments jsonb, 
 function public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
-function public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text) returns uuid
+function public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text, p_made_ms_ago bigint) returns uuid
 function public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uuid, p_note text, p_idempotency_key uuid) returns uuid
 function public.save_teacher_preferences(p_patch jsonb) returns void
 function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
@@ -2721,9 +2733,9 @@ function public.set_quiz_picture_description(p_picture_id uuid, p_description te
 function public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) returns jsonb security definer
 function public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) returns jsonb security definer
 function public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
-function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) returns boolean
+function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean, p_made_ms_ago bigint) returns boolean
 function public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) returns boolean
-function public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) returns uuid
+function public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text, p_made_ms_ago bigint) returns uuid
 function public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.show_bulletin_again(p_bulletin_id uuid, p_idempotency_key uuid, p_enrollment_ids uuid[]) returns jsonb security definer
@@ -2756,13 +2768,13 @@ function public.upsert_observation_template(p_id uuid, p_course_id uuid, p_body 
 function public.upsert_questionnaire(p_course_id uuid, p_kind text, p_title text, p_template_id text, p_theme text, p_report_period integer, p_parent_id uuid, p_opens_on date, p_closes_on date, p_is_on boolean, p_myed_comment text, p_questions jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
 function public.upsert_rubric(p_id uuid, p_course_id uuid, p_name text, p_criteria jsonb, p_copy_group uuid, p_idempotency_key uuid, p_style text, p_linked_tag_ids jsonb, p_scale jsonb, p_overall_comments jsonb) returns uuid
-function public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) returns uuid
-function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) returns uuid
+function public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text, p_made_ms_ago bigint) returns uuid
+function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric, p_made_ms_ago bigint) returns uuid
 function public.upsert_section(p_id uuid, p_subject_id uuid, p_name text, p_color text, p_competency_group_id uuid, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_section_override(p_enrollment_id uuid, p_section_id uuid, p_level integer, p_reason text) returns uuid
 function public.upsert_subject(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_tag(p_id uuid, p_section_id uuid, p_label text, p_code text, p_i_can_text text, p_display_order integer, p_idempotency_key uuid, p_i_can_statements text[], p_source_text text, p_bank_id text) returns uuid
-function public.upsert_tag_score(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid, p_value integer, p_modifier smallint, p_comment text) returns uuid
+function public.upsert_tag_score(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid, p_value integer, p_modifier smallint, p_comment text, p_made_ms_ago bigint) returns uuid
 function public.withdraw_student(p_enrollment_id uuid, p_idempotency_key uuid) returns jsonb
 function student_submit._as_teacher(p_teacher_id uuid) returns void security definer
 function student_submit._bulletin_session_enrollments(p_session_id uuid) returns uuid[] security definer
