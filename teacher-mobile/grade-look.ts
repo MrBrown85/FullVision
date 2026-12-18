@@ -106,7 +106,7 @@ export const MGradeLook = (function () {
      finger is down, and the list stays as it was. The tap that ends a peek is
      not a choice. */
   var PEEK_MS = 450;
-  var _peekTimer: any = null;
+  var _peekTimer: ReturnType<typeof setTimeout> | null = null;
   var _peeked = false;
 
   function _peek(row: Element) {
@@ -135,7 +135,7 @@ export const MGradeLook = (function () {
   }
 
   function _unpeek() {
-    clearTimeout(_peekTimer);
+    clearTimeout(_peekTimer!);
     var el = document.getElementById('m-peek');
     if (el) el.remove();
     if (_peeked)
@@ -148,7 +148,7 @@ export const MGradeLook = (function () {
     var row = e.target instanceof Element ? e.target.closest('.m-roster-row') : null;
     if (!row) return;
     var held = row;
-    clearTimeout(_peekTimer);
+    clearTimeout(_peekTimer!);
     _peekTimer = setTimeout(function () {
       _peek(held);
     }, PEEK_MS);
@@ -260,7 +260,7 @@ export const MGradeLook = (function () {
     var html = '<div class="m-group-sheet-title">' + _esc(unitName(cid, unit)) + '</div>';
     if (unit.view) {
       unit.view.members.forEach(function (m: string) {
-        var st = students.find(function (x: any) {
+        var st = students.find(function (x: FvStudent) {
           return x.id === m;
         });
         if (!st || isGradedSeparately(a, m)) return;
@@ -335,7 +335,13 @@ export const MGradeLook = (function () {
      a time: the next one, or leaving the grading screen, sends it at once.
      If the app closes first, the grade is still a draft, in To Return. */
   var HOLD_MS = 7000;
-  var _held: { cid: string; aid: string; sid: string; send: (late: boolean) => void; timer: any } | null = null;
+  var _held: {
+    cid: string;
+    aid: string;
+    sid: string;
+    send: (late: boolean) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
 
   function hold(cid: string, aid: string, unit: PhoneGradeUnit, send: (late: boolean) => void) {
     flush();

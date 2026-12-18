@@ -22,7 +22,7 @@ export const MGroupRowBack = (function () {
 
   /* What `sid` holds on row `row`: a copy of the entry and the row's ticked boxes (G1's _groupCheckRow). */
   function held(cid: string, a: FvAssessment, sid: string, row: string) {
-    var e = (getScores(cid)[sid] || []).find(function (x: any) {
+    var e = (getScores(cid)[sid] || []).find(function (x: FvScoreEntry) {
       return x && x.assessmentId === a.id && x.tagId === row;
     });
     var ticks = getRubricCheckIds(cid, sid, a.id).filter(function (id: string) {
@@ -95,7 +95,7 @@ export const MGroupRowBack = (function () {
     var a = R._a(cid, aid);
     if (!a || !W.Grader.apartOnRow(cid, aid, sid, row, true)) return false;
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    var crit = ((rubric && rubric.criteria) || []).some(function (c: any) {
+    var crit = ((rubric && rubric.criteria) || []).some(function (c: FvCriterion) {
       return c && c.id === row;
     });
     var was = mine.entry || {};
@@ -114,7 +114,7 @@ export const MGroupRowBack = (function () {
     var entry = mine.entry ? Object.assign({}, mine.entry, { assessmentId: aid, tagId: row }) : null;
     if (entry) entry.id = sid + ':' + aid + ':' + row;
     after[sid] = (after[sid] || [])
-      .filter(function (e: any) {
+      .filter(function (e: FvScoreEntry) {
         return !(e && e.assessmentId === aid && e.tagId === row);
       })
       .concat(entry ? [entry] : []);

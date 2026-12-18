@@ -72,10 +72,13 @@ export const TeamPhone = (function () {
     });
   }
 
-  function groupHtml(g: any) {
+  /** A piece with groups asking for the teacher's OK. */
+  type TeamPiece = { assessmentId: string; title: string; groups: TeamAsk[] };
+
+  function groupHtml(g: TeamAsk) {
     var faces = g.members
       .slice(0, 3)
-      .map(function (m: any, i: number) {
+      .map(function (m, i: number) {
         return '<span class="tt-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
@@ -103,7 +106,7 @@ export const TeamPhone = (function () {
     );
   }
 
-  function sheetHtml(cid: string, piece: any) {
+  function sheetHtml(cid: string, piece: TeamPiece) {
     var n = piece.groups.length;
     return (
       '<div class="m-team-sheet" data-cid="' +
@@ -125,7 +128,7 @@ export const TeamPhone = (function () {
     );
   }
 
-  function load(cid: string, aid: string): Promise<any> {
+  function load(cid: string, aid: string): Promise<TeamPiece | null> {
     return TeamRequests.asking(cid).then(
       function (list) {
         var piece = list.find(function (p) {
@@ -192,7 +195,7 @@ export const TeamPhone = (function () {
     'click',
     function (e) {
       var el = (e.target &&
-        (e.target as any).closest('[data-team-act], .m-team-sheet [data-team]')) as HTMLElement | null;
+        (e.target as Element).closest('[data-team-act], .m-team-sheet [data-team]')) as HTMLElement | null;
       if (!el || !on()) return;
       e.stopPropagation();
       var sheet = el.closest('.m-team-sheet');

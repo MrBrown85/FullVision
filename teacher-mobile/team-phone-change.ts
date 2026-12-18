@@ -84,7 +84,7 @@ export const TeamPhoneChange = (function () {
     box.innerHTML = whoHtml(cid, aid, members);
     var held = box;
     held.addEventListener('click', function handle(e) {
-      var el = (e.target as any).closest('button') as HTMLElement | null;
+      var el = (e.target as Element).closest('button') as HTMLElement | null;
       if (!el) return;
       if (el.hasAttribute('data-team-back')) {
         held.removeEventListener('click', handle);

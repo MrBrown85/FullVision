@@ -103,7 +103,7 @@ export const MGroupRows = (function () {
     if (!st) return '';
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
     if (!rubric) return _deps.tagRow(cid, st, a, rowId, null, more);
-    var crit = (rubric.criteria || []).find(function (c: any) {
+    var crit = (rubric.criteria || []).find(function (c: FvCriterion) {
       return c && c.id === rowId;
     });
     return crit ? _deps.critRow(cid, st, a, rubric, crit, more) : '';
