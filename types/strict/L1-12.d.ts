@@ -66,6 +66,8 @@ export interface RubricEditorBlank {
   host?: string;
   isNew?: boolean;
   forForm?: boolean;
+  /** The criterion (its id) or 'overall' whose comments are open (rubric-comment-lines.ts). */
+  cmOpen?: string | null;
 }
 
 /** The Assignments page's state as assign-rubric-editor.js reads it: the blank rubric card and the rubric being edited are typed. */
