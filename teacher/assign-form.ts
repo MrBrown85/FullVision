@@ -513,7 +513,7 @@ export const AssignForm = (function () {
         .map(function (v) {
           return (
             '<button type="button" class="seg-btn"' +
-            (segAttr as any)(maxPoints === v) +
+            segAttr(maxPoints === v) +
             ' data-action="setMaxPoints" data-value="' +
             v +
             '">' +
@@ -577,7 +577,7 @@ export const AssignForm = (function () {
         '<button type="button" class="seg-btn af-type-btn af-collab-btn' +
         (collaboration === mode ? ' active' : '') +
         '"' +
-        (segAttr as any)(collaboration === mode) +
+        segAttr(collaboration === mode) +
         ' data-collab="' +
         mode +
         '" data-action="setCollaboration">' +

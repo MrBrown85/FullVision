@@ -1598,8 +1598,8 @@ export function _segStateAttr(role: string | null, tag: string) {
   if (tag === 'A') return 'aria-current';
   return 'aria-pressed';
 }
-export function segAttr(on: boolean, role: string) {
-  var name = _segStateAttr(role, '');
+export function segAttr(on: boolean, role?: string) {
+  var name = _segStateAttr(role!, '');
   return (role ? ' role="' + role + '"' : '') + ' ' + name + '="' + (on ? 'true' : 'false') + '"';
 }
 export function segSelect(btn: Element | null) {

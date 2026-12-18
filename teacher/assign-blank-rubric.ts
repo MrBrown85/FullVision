@@ -476,9 +476,9 @@ export const AssignBlankRubric = (function () {
       d.criteria.forEach(function (c) {
         have = have.concat((c && c.tagIds) || []);
       });
-    var groups = {};
+    var groups: Record<string, string> = {};
     (getCompetencyGroups(cid) || []).forEach(function (g: FvCompetencyGroup) {
-      (groups as any)[g.id] = g.name;
+      groups[g.id] = g.name!;
     });
     var lastGroup: string | null = null;
     var html = '';
@@ -487,7 +487,7 @@ export const AssignBlankRubric = (function () {
       if (!tag || have.indexOf(tag.id) >= 0) return;
       var hay = [tag.code, tag.label, tag.shortName, tag.text].join(' ').toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
-      var g = sec.groupId ? (groups as any)[sec.groupId] || '' : '';
+      var g = sec.groupId ? groups[sec.groupId] || '' : '';
       if (g !== lastGroup) {
         lastGroup = g;
         if (g) html += '<div class="af-start-group">' + esc(g) + '</div>';
@@ -778,9 +778,9 @@ export const AssignBlankRubric = (function () {
       // + From Competency: a criterion with the competency's wording, in
       // place of an untouched first row.
       var make = function () {
-        var levels = {};
+        var levels: Record<number, string> = {};
         [1, 2, 3, 4].forEach(function (l) {
-          (levels as any)[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
+          levels[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
         });
         var row = Object.assign(_newBlankCriterion(d.criteria.length + 1), {
           name: tag.label || tag.shortName || tag.code || 'Criterion',
