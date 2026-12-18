@@ -222,7 +222,7 @@
   }
 
   // The state, as student.js hands it over.
-  var S: AssignmentsState | null = null;
+  var S: StudentPageState | null = null;
 
   StudentPage.addScreens({
     file: 'assignments',
@@ -233,14 +233,14 @@
       StudentPageView.settle(root);
       fold(root);
     },
-    share: function (state: AssignmentsState) {
+    share: function (state: StudentPageState) {
       S = state;
     },
     test: {
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
         // As the page's own list calls it: with the view, whose today a due piece's words count from.
-        return (StudentPageView as any).rowView(p, viewOf(S as unknown as StudentPageState | null));
+        return (StudentPageView as any).rowView(p, viewOf(S));
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);
@@ -255,4 +255,3 @@ export {};
 /**
  * The page state student.js hands over (only what this file reads).
  */
-export type AssignmentsState = { screen: string; sendAsk?: object | null };
