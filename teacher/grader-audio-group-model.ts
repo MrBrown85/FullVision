@@ -12,7 +12,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    *@returns who spoke in it: the tagged speakers, else whoever recorded it
    */
-  function speakersOf(part: any): string[] {
+  function speakersOf(part: RecPart): string[] {
     if (part && part.speakers && part.speakers.length) return part.speakers;
     return part && part.by ? [part.by] : [];
   }
@@ -48,7 +48,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    * Who spoke in a part, as short names: "Ali, Noor, Mateo".
    **/
-  function whoWords(part: any, members: { id: string; name: string }[]) {
+  function whoWords(part: RecPart, members: { id: string; name: string }[]) {
     var short = shortNames(members);
     return speakersOf(part)
       .map(id => short[id])
@@ -119,7 +119,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    * The header line: "Part 4 of 11 · Interview, Part 1" (the name only when the part has one).
    **/
-  function headLine(part: any, index: number, count: number) {
+  function headLine(part: RecPart, index: number, count: number) {
     var name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return 'Part ' + (index + 1) + ' of ' + count + (name ? ' · ' + name : '');
   }

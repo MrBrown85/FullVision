@@ -192,7 +192,7 @@ export const GraderAudioHtml = (function () {
 
   /** The picker's rows: the criteria, then No Criterion; the last used lit.
    */
-  function graPickerHtml(at: string, crits: { id: string; name: string }[], last: string | null) {
+  function graPickerHtml(at: string, crits: { id: string; name?: string }[], last: string | null) {
     var rows = crits
       .map(function (c) {
         return (

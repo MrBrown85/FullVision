@@ -9,6 +9,7 @@
    GraderAudioModel.mark): the criterion card shows ▶ and the time, and the chip jumps there. */
 import { esc } from '../shared/html.ts';
 
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudioComments = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -17,36 +18,36 @@ export const GraderAudioComments = (function () {
   var RM = window.RecordingModel;
   var SAVE_MS = 600;
 
-  function critName(s: any, crit: string | null) {
-    var c = s.crits.find((x: any) => x.id === crit);
-    return c ? c.name : '';
+  function critName(s: AudioSession, crit: string | null) {
+    var c = s.crits.find(x => x.id === crit);
+    return c ? c.name! : '';
   }
 
   /** The list saved. RecordingData holds a live save that fails and tries it again (the sync dot shows it); a save
       it refuses outright leaves the list unsaved here, so the next change or letting the recording go sends it again.
      */
-  function save(s: any) {
+  function save(s: AudioSession) {
     s.dirty = false;
     var list = s.comments;
     window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(list)).then(null, function () {
       if (s.comments === list) s.dirty = true;
     });
   }
-  function schedule(s: any) {
+  function schedule(s: AudioSession) {
     s.dirty = true;
     clearTimeout(s.saveTimer);
     s.saveTimer = setTimeout(() => save(s), SAVE_MS);
   }
   /** The recording is let go: what is typed is saved at once.*/
-  function flush(s: any) {
+  function flush(s: AudioSession) {
     clearTimeout(s.saveTimer);
     if (s.dirty) save(s);
   }
 
   /** The list and the pins, painted from the comments.*/
-  function paint(s: any) {
+  function paint(s: AudioSession) {
     paintList(s);
-    var pins = s.comments.map((c: any) => {
+    var pins = s.comments.map(c => {
       var name = critName(s, c.crit);
       var time = RM.fmt(c.at);
       return {
@@ -56,7 +57,7 @@ export const GraderAudioComments = (function () {
         name: 'Comment at ' + time + (name ? ', ' + name : ''),
       };
     });
-    var bounds = s.parts.slice(0, -1).map((p: any) => (RM.offsetOf(s.parts, p.id) + RM.partMs(p)) / (s.total || 1));
+    var bounds = s.parts.slice(0, -1).map(p => (RM.offsetOf(s.parts, p.id) + RM.partMs(p)) / (s.total || 1));
     window.AudioWave.paint(s.root, { pins: pins, boundaries: bounds });
     if (window.GraderTranscript) window.GraderTranscript.pins(s);
   }
@@ -64,7 +65,7 @@ export const GraderAudioComments = (function () {
   /**
    * One comment's row; an earlier one says where it now falls.
    **/
-  function graRowHtml(s: any, c: any) {
+  function graRowHtml(s: AudioSession, c: RecComment) {
     var earlier = s.again && s.earlier && s.earlier.indexOf(c.id) >= 0;
     return H.graCommentHtml({
       id: c.id,
@@ -85,18 +86,18 @@ export const GraderAudioComments = (function () {
   }
 
   /** The list: one under "Comments on the Recording", or for a recording sent again the earlier ones then the new.*/
-  function graListHtml(s: any) {
+  function graListHtml(s: AudioSession) {
     var list = s.comments;
     if (!list.length) return graSection('Comments on the Recording', '');
-    if (!s.again) return graSection('Comments on the Recording', list.map((c: any) => graRowHtml(s, c)).join(''));
-    var isEarlier = (c: any) => s.earlier.indexOf(c.id) >= 0;
+    if (!s.again) return graSection('Comments on the Recording', list.map(c => graRowHtml(s, c)).join(''));
+    var isEarlier = (c: RecComment) => s.earlier!.indexOf(c.id) >= 0;
     var old = list
       .filter(isEarlier)
-      .map((c: any) => graRowHtml(s, c))
+      .map(c => graRowHtml(s, c))
       .join('');
     var fresh = list
-      .filter((c: any) => !isEarlier(c))
-      .map((c: any) => graRowHtml(s, c))
+      .filter(c => !isEarlier(c))
+      .map(c => graRowHtml(s, c))
       .join('');
     return (
       (old ? graSection('Your Comments From ' + (s.again.firstDay || 'the First Time'), old) : '') +
@@ -104,10 +105,10 @@ export const GraderAudioComments = (function () {
     );
   }
 
-  function paintList(s: any) {
-    var box = s.root.querySelector('[data-gra-list]');
+  function paintList(s: AudioSession) {
+    var box = s.root.querySelector<HTMLElement>('[data-gra-list]');
     if (!box) return;
-    var ids = s.comments.map((c: any) => c.id).join('|');
+    var ids = s.comments.map(c => c.id).join('|');
     // Typing in a field: the list is left alone until a comment comes or goes.
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
@@ -118,36 +119,36 @@ export const GraderAudioComments = (function () {
   /* ── Adding ───────────────────────────────────────────────── */
 
   /** C or Comment at: the picker opens at the moment now.*/
-  function begin(s: any) {
+  function begin(s: AudioSession) {
     if (s.readOnly) return;
     s.pickerAt = s.player.time();
     if (!s.crits.length) return add(s, null);
-    var picker = s.root.querySelector('[data-gra-picker]');
+    var picker = s.root.querySelector<HTMLElement>('[data-gra-picker]')!;
     // html-safe: GraderAudioHtml.graPickerHtml escapes the names
     picker.innerHTML = H.graPickerHtml(RM.fmt(s.pickerAt), s.crits, M.lastCrit(s.comments));
     picker.hidden = false;
-    var lit = picker.querySelector('.is-last') || picker.querySelector('.gra-pick');
+    var lit = picker.querySelector<HTMLElement>('.is-last') || picker.querySelector<HTMLElement>('.gra-pick');
     if (lit) lit.focus();
   }
 
-  function closePicker(s: any) {
-    var picker = s.root.querySelector('[data-gra-picker]');
+  function closePicker(s: AudioSession) {
+    var picker = s.root.querySelector<HTMLElement>('[data-gra-picker]');
     if (!picker || picker.hidden) return;
     picker.hidden = true;
-    var btn = s.root.querySelector('[data-gra="comment"]');
+    var btn = s.root.querySelector<HTMLElement>('[data-gra="comment"]');
     if (btn) btn.focus({ preventScroll: true });
   }
 
   /**
    *@param crit "" is No Criterion
    */
-  function pick(s: any, crit: string) {
-    var picker = s.root.querySelector('[data-gra-picker]');
+  function pick(s: AudioSession, crit: string) {
+    var picker = s.root.querySelector<HTMLElement>('[data-gra-picker]');
     if (picker) picker.hidden = true;
     add(s, crit || null);
   }
 
-  function add(s: any, crit: string | null) {
+  function add(s: AudioSession, crit: string | null) {
     var at = s.pickerAt != null ? s.pickerAt : s.player.time();
     s.pickerAt = null;
     var row = { id: M.newId(), at: at, crit: crit, text: '' };
@@ -155,13 +156,13 @@ export const GraderAudioComments = (function () {
     schedule(s);
     paint(s);
     decorate(s);
-    var field = s.root.querySelector('[data-gra-text="' + row.id + '"]');
+    var field = s.root.querySelector<HTMLElement>('[data-gra-text="' + row.id + '"]');
     if (field) field.focus();
   }
 
   /* ── Editing ──────────────────────────────────────────────── */
 
-  function typed(s: any, id: string, text: string) {
+  function typed(s: AudioSession, id: string, text: string) {
     if (s.readOnly) return;
     s.comments = M.edit(s.comments, id, { text: text });
     schedule(s);
@@ -170,12 +171,12 @@ export const GraderAudioComments = (function () {
   /**
    * A field left empty: an untagged comment with no words goes.
    **/
-  function left(s: any, id: string) {
-    var c = s.comments.find((x: any) => x.id === id);
+  function left(s: AudioSession, id: string) {
+    var c = s.comments.find(x => x.id === id);
     if (c && !M.kept([c]).length) remove(s, id);
   }
 
-  function remove(s: any, id: string) {
+  function remove(s: AudioSession, id: string) {
     s.comments = M.remove(s.comments, id);
     schedule(s);
     paint(s);
@@ -187,12 +188,12 @@ export const GraderAudioComments = (function () {
   /**
    * A level chosen while it plays marks the criterion with the moment, once the grader has redrawn.
    **/
-  function markLater(s: any, crit: string, level: string) {
+  function markLater(s: AudioSession, crit: string, level: string) {
     if (!crit || !s.player.playing()) return;
     var at = s.player.time();
     setTimeout(() => {
       if (G.state() !== s) return;
-      var card = s.root.closest('.grader-dialog').querySelector('.grdt-crit[data-critid="' + crit + '"]');
+      var card = s.root.closest('.grader-dialog')!.querySelector('.grdt-crit[data-critid="' + crit + '"]');
       if (!card || !card.querySelector('.is-on')) return;
       s.comments = M.mark(s.comments, crit, at);
       schedule(s);
@@ -202,10 +203,10 @@ export const GraderAudioComments = (function () {
   }
 
   /** The ▶ chip on each criterion card that has a moment.*/
-  function decorate(s: any) {
+  function decorate(s: AudioSession) {
     var dialog = s.root.closest('.grader-dialog');
     if (!dialog) return;
-    dialog.querySelectorAll('.gra-moment').forEach((el: any) => el.remove());
+    dialog.querySelectorAll('.gra-moment').forEach(el => el.remove());
     dialog.querySelectorAll('.grdt-crit[data-critid]').forEach((card: any) => {
       var at = M.momentFor(s.comments, card.dataset.critid);
       var head = card.querySelector('.grdr-head') || card;

@@ -13,12 +13,13 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
 
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudio = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
   var M = window.GraderAudioModel;
   var BARS = 140;
-  var S: any = null; // the recording open: ids, parts, player, root, comments, pins
+  var S: AudioSession | null = null; // the recording open: ids, parts, player, root, comments, pins
   var prefs: { rate: number; skip: boolean; boost: boolean } = { rate: 1, skip: false, boost: false };
 
   function flagOn() {
@@ -282,7 +283,7 @@ export const GraderAudio = (function () {
     state: function () {
       return S;
     },
-    setState: function (s: any) {
+    setState: function (s: AudioSession | null) {
       S = s;
     },
   };

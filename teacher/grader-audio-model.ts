@@ -7,6 +7,74 @@
    recording, `crit` a criterion id or null. A level click made while the recording plays marks that criterion
    with the moment: a comment with the id "mk-<criterion>" and no words (one per criterion), so the rubric
    card's ▶ chip, the waveform's pin and the student's list all read the same row. */
+/** A recording sent again: the first sending's parts, which changed, and how each part stands now. */
+export interface AudioAgain {
+  firstParts: RecPart[];
+  states: ('same' | 'redone' | 'added')[];
+  changed: number;
+  firstDay: string;
+  nowDay: string;
+  nowAt: string;
+  version?: string;
+  base?: string;
+}
+/** A recording as the grader reads it: the data layer's recording plus the key and the again view. */
+export type AudioRecView = Recording & {
+  viewKey: string;
+  again: AudioAgain | null;
+  fullParts: RecPart[];
+  parts: RecPart[];
+};
+/** The transcript panel's working state, kept on the open recording. */
+export interface AudioTranscriptState {
+  students: RecTranscript | null;
+  mine: RecTranscript | null;
+  open: boolean;
+  pick: string | null;
+  lang: string;
+  flat: ReturnType<typeof GraderTranscriptModel.flatten>;
+  lit: number;
+  picked: number;
+  scrolledAt: number;
+  sig: string;
+  box?: HTMLElement | null;
+  error?: string;
+}
+/** The recording open in the grader (made in grader-audio-play.js `open`; the others read it). */
+export interface AudioSession {
+  key: string;
+  cid: string;
+  aid: string;
+  sid: string;
+  a: FvAssessment;
+  st: FvStudent;
+  rec: AudioRecView;
+  parts: RecPart[];
+  fullParts: RecPart[];
+  members: RecMember[];
+  segs: ReturnType<typeof RecordingModel.segments>;
+  total: number;
+  urls: Record<string, Promise<string>>;
+  releases: (() => void)[];
+  comments: RecComment[];
+  crits: FvCriterion[];
+  loop: { a: number | null; b: number | null };
+  resumed: number | null;
+  shown: Record<string, string | boolean>;
+  player: AudioPlayerApi & { previewing?: { end: number; back: number; resume: boolean } | null };
+  root: HTMLElement;
+  tr?: AudioTranscriptState;
+  again?: AudioAgain | null;
+  readOnly?: boolean;
+  earlier?: string[];
+  hover?: HTMLElement | null;
+  hoverTimer?: ReturnType<typeof setTimeout>;
+  pickerAt?: number | null;
+  savedAt?: number;
+  dirty?: boolean;
+  saveTimer?: ReturnType<typeof setTimeout>;
+}
+
 export const GraderAudioModel = (function () {
   'use strict';
 
@@ -24,7 +92,7 @@ export const GraderAudioModel = (function () {
     return s * 1000;
   }
 
-  function sorted(list: { at: number }[]) {
+  function sorted<T extends { at: number }>(list: T[]): T[] {
     return list.slice().sort((x, y) => x.at - y.at);
   }
 

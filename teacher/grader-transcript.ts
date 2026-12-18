@@ -1,4 +1,4 @@
-// @ts-check
+import type { AudioSession } from './grader-audio-model.ts'; // @ts-check
 /* grader-transcript.js — the Transcript panel in the recording's work card (A10b; boards 38, 39, 40, 15).
    Behind the build flag `recordings`, like the grader it sits in. It hooks into A5's grader with three
    one-line calls: `mount` when the pane is painted (grader-audio-play.js paintAll), `time` when the playhead
@@ -26,7 +26,7 @@ export const GraderTranscript = (function () {
   /** The one transcript being made on this device: { key, p, mb, error }.*/
   var making: any = null;
 
-  function baseKey(s: any) {
+  function baseKey(s: AudioSession) {
     return [s.cid, s.aid, s.sid].join('|');
   }
 
@@ -50,7 +50,7 @@ export const GraderTranscript = (function () {
     return { students: students, mine: mine };
   }
 
-  function init(s: any) {
+  function init(s: AudioSession) {
     var saved = G.read(LANG + s.cid);
     var open = G.read(OPEN) === '1';
     return Object.assign(load(s), {
@@ -214,7 +214,7 @@ export const GraderTranscript = (function () {
   /* ── Hooks from A5's grader ───────────────────────────────── */
 
   /** The pane was painted: the panel is made, or found again, under the comments.*/
-  function mount(s: any) {
+  function mount(s: AudioSession) {
     if (!G.flagOn()) return;
     var card = s.root.querySelector('.gra-card');
     if (!card) return;
@@ -235,12 +235,12 @@ export const GraderTranscript = (function () {
   /**
    * The playhead moved.
    **/
-  function time(s: any, ms: number) {
+  function time(s: AudioSession, ms: number) {
     if (s.tr && s.tr.open && s.tr.box && s.tr.box.isConnected) paintLit(s, ms);
   }
 
   /** The comments were painted: a pin beside the line each falls in.*/
-  function pins(s: any) {
+  function pins(s: AudioSession) {
     if (!s.tr || !s.tr.box || !s.tr.box.isConnected) return;
     var v = viewOf(s);
     if (signature(s, v) !== s.tr.sig) draw(s);
@@ -298,7 +298,7 @@ export const GraderTranscript = (function () {
       () => {
         var again = current(key);
         if (again) {
-          again.tr.error = "We couldn't save the transcript. It shows here until you leave this student.";
+          again.tr!.error = "We couldn't save the transcript. It shows here until you leave this student.";
           draw(again);
         }
       },
@@ -313,7 +313,8 @@ export const GraderTranscript = (function () {
     making = null;
     var live = current(key);
     if (!live) return;
-    live.tr.error = e && e.code === 'cancelled' ? '' : (e && e.message) || "We can't make a transcript on this device.";
+    live.tr!.error =
+      e && e.code === 'cancelled' ? '' : (e && e.message) || "We can't make a transcript on this device.";
     draw(live);
   }
 

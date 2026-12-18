@@ -63,7 +63,12 @@ export const WritingComments = (function () {
 
   /* ── Mounting: WritingWork.fill draws the writing, then hands it here ─────── */
 
-  function mount(box: WritingMounted['box'], cid: string, sub: WritingCommentSub, body: WritingMounted['box']['_writingBody']) {
+  function mount(
+    box: WritingMounted['box'],
+    cid: string,
+    sub: WritingCommentSub,
+    body: WritingMounted['box']['_writingBody'],
+  ) {
     if (!flagOn() || !box) return;
     box._writingBody = body;
     var s = stateOf(cid, sub);
@@ -81,7 +86,9 @@ export const WritingComments = (function () {
 
   /** The writing's length, as the comments' offsets count it. */
   function chars() {
-    return on ? window.WritingModel.charCount(on.box._writingBody as Parameters<typeof window.WritingModel.charCount>[0]) : 0;
+    return on
+      ? window.WritingModel.charCount(on.box._writingBody as Parameters<typeof window.WritingModel.charCount>[0])
+      : 0;
   }
 
   function redraw() {
@@ -307,8 +314,8 @@ export const WritingComments = (function () {
 
   function onKey(e: KeyboardEvent) {
     if (!on) return;
-    var tg = e.target as HTMLElement | null;
-    var field = tg && tg.classList && tg.classList.contains('wc-field');
+    var field =
+      e.target && (e.target as HTMLElement).classList && (e.target as HTMLElement).classList.contains('wc-field');
     if (field && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       return commit();

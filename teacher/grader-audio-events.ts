@@ -3,6 +3,7 @@
    listeners sits on the work section for as long as the dialog lasts (GraderAudioPlay.bind); each does
    nothing unless a recording is open. The actions are named in the markup (data-gra="…") and shared with the
    keys (teacher/grader-audio-keys.js): `act` runs one by name. */
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderAudioEvents = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -42,7 +43,7 @@ export const GraderAudioEvents = (function () {
    * A seek the teacher asked for: the "Resumed" chip goes.
    *
    */
-  function jump(s: any, ms: number, play?: boolean) {
+  function jump(s: AudioSession, ms: number, play?: boolean) {
     s.resumed = null;
     window.GraderAudioPlay.paintResumed(s);
     // A preview still under way would take the playhead back when it ends.
@@ -54,10 +55,10 @@ export const GraderAudioEvents = (function () {
   /**
    * First Time or Sent Again: the pane is drawn again for the one chosen, and its player made.
    **/
-  function version(s: any, v: string) {
-    var pane = s.root.closest('.grader-work-scroll');
+  function version(s: AudioSession, v: string) {
+    var pane = s.root.closest<HTMLElement>('.grader-work-scroll');
     if (!pane || !s.again || s.again.version === v) return;
-    G.setVersion(s.again.base, v);
+    G.setVersion(s.again.base!, v);
     window.GraderAudioPlay.dispose();
     // html-safe: GraderAudio.graPaneHtml escapes every word
     pane.innerHTML = G.graPaneHtml(s.cid, s.a, s.st);
@@ -67,12 +68,12 @@ export const GraderAudioEvents = (function () {
   }
 
   /** Play What Changed: from the first part done again or added.*/
-  function playChanged(s: any) {
+  function playChanged(s: AudioSession) {
     var at = s.again ? s.again.states.findIndex((st: string) => st !== 'same') : -1;
     if (at >= 0) goPart(s, s.parts[at].id);
   }
 
-  function goPart(s: any, id: string) {
+  function goPart(s: AudioSession, id: string) {
     var at = RM.offsetOf(s.parts, id);
     if (at >= 0) jump(s, at, true);
   }
@@ -80,7 +81,7 @@ export const GraderAudioEvents = (function () {
   /**
    *@param n part number from 1
    */
-  function goPartNumber(s: any, n: number) {
+  function goPartNumber(s: AudioSession, n: number) {
     var p = s.parts[n - 1];
     if (p) goPart(s, p.id);
   }
@@ -88,21 +89,21 @@ export const GraderAudioEvents = (function () {
   /**
    * Play Part 3, from the banner: it counts as seen.
    **/
-  function bannerPlay(s: any, id: string) {
+  function bannerPlay(s: AudioSession, id: string) {
     G.markSeen(s.key, id);
     var banner = s.root.querySelector('.gra-banner');
     if (banner) banner.remove();
     goPart(s, id);
   }
 
-  function setRate(s: any, rate: number) {
+  function setRate(s: AudioSession, rate: number) {
     var r = M.RATES.indexOf(Number(rate)) >= 0 ? Number(rate) : 1;
     G.setPrefs({ rate: r });
     s.player.rate(r);
     window.GraderAudioPlay.paintBar(s);
   }
 
-  function toggle(s: any, what: 'skip' | 'boost') {
+  function toggle(s: AudioSession, what: 'skip' | 'boost') {
     var on = !G.prefs()[what];
     G.setPrefs({ [what]: on });
     if (what === 'skip') s.player.skipSilence(on, undefined);
@@ -111,27 +112,27 @@ export const GraderAudioEvents = (function () {
   }
 
   /** L: from here, to here (it loops), off.*/
-  function loop(s: any) {
+  function loop(s: AudioSession) {
     s.loop = window.GraderAudioKeymap.nextLoop(s.loop, s.player.time());
     applyLoop(s);
   }
-  function clearLoop(s: any) {
+  function clearLoop(s: AudioSession) {
     s.loop = { a: null, b: null };
     applyLoop(s);
   }
-  function applyLoop(s: any) {
+  function applyLoop(s: AudioSession) {
     var on = s.loop.a != null && s.loop.b != null;
-    if (on) s.player.loop(s.loop.a, s.loop.b);
+    if (on) s.player.loop(s.loop.a, s.loop.b!);
     else s.player.loop(null);
     var span = s.loop.a != null ? [s.loop.a / s.total, (s.loop.b == null ? s.loop.a : s.loop.b) / s.total] : null;
     window.AudioWave.paint(s.root, { loop: on ? span : null });
-    var b = s.root.querySelector('[data-gra="loop-off"]');
+    var b = s.root.querySelector<HTMLElement>('[data-gra="loop-off"]');
     if (b) b.hidden = !on;
-    if (on) s.player.seek(s.loop.a);
+    if (on) s.player.seek(s.loop.a!);
   }
 
-  function toggleKeys(s: any) {
-    var work = s.root.closest('.grader-work');
+  function toggleKeys(s: AudioSession) {
+    var work = s.root.closest('.grader-work')!;
     var open = work.querySelector('.gra-keys');
     var btn = work.querySelector('[data-gra="keys"]');
     if (open) {
@@ -152,8 +153,8 @@ export const GraderAudioEvents = (function () {
   /**
    * A comment's time or pin: play from there.
    **/
-  function seekComment(s: any, id: string) {
-    var c = s.comments.find((x: any) => x.id === id);
+  function seekComment(s: AudioSession, id: string) {
+    var c = s.comments.find(x => x.id === id);
     if (c) jump(s, c.at, true);
   }
 
@@ -185,9 +186,9 @@ export const GraderAudioEvents = (function () {
     }
     var wave = t.closest('[data-aw]');
     if (wave) jump(s, window.AudioWave.at(wave, (e as MouseEvent).clientX) * s.total);
-    var keys = s.root.closest('.grader-work').querySelector('.gra-keys');
+    var keys = s.root.closest('.grader-work')!.querySelector('.gra-keys');
     if (keys && !t.closest('.gra-keys')) toggleKeys(s);
-    var picker = s.root.querySelector('[data-gra-picker]');
+    var picker = s.root.querySelector<HTMLElement>('[data-gra-picker]');
     if (picker && !picker.hidden && !t.closest('[data-gra-picker], [data-gra="comment"]')) act('close-picker');
   }
 
@@ -206,12 +207,12 @@ export const GraderAudioEvents = (function () {
 
   function onOver(e: Event) {
     var s = G.state();
-    var pin = s && (e.target as any).closest && (e.target as any).closest('[data-pin-id]');
-    if (!pin || pin === s.hover) return;
-    s.hover = pin;
-    var c = s.comments.find((x: any) => x.id === pin.dataset.pinId);
-    clearTimeout(s.hoverTimer);
-    if (c) s.hoverTimer = setTimeout(() => preview(s, c.at), 350);
+    var pin = s && (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('[data-pin-id]');
+    if (!pin || pin === s!.hover) return;
+    s!.hover = pin;
+    var c = s!.comments.find(x => x.id === pin!.dataset.pinId);
+    clearTimeout(s!.hoverTimer);
+    if (c) s!.hoverTimer = setTimeout(() => preview(s!, c!.at), 350);
   }
 
   function onOut(e: Event) {
@@ -226,7 +227,7 @@ export const GraderAudioEvents = (function () {
   /**
    * A short listen at a pin: a few seconds either side, then back where it was.
    **/
-  function preview(s: any, at: number) {
+  function preview(s: AudioSession, at: number) {
     if (!s.hover || (s.player.playing() && s.player.previewing)) return;
     s.player.preview(Math.max(0, at - PREVIEW / 2), Math.min(s.total, at + PREVIEW));
   }

@@ -1,4 +1,6 @@
-// @ts-check
+import type { WritingMounted } from './writing-comments.ts';
+import type { WritingNoteState } from './writing-comments.ts';
+import type { WritingNote } from './writing-comments.ts'; // @ts-check
 /* writing-comments-view.js — what the grader draws for comments on a student's writing (Write Your Work, W6;
    teacher/writing-comments.js keeps the state and saves). The column of cards beside the sheet, each level with its
    words; the card being written; the Comment button by a selection; the sentence lit while Comment is on; the
@@ -62,7 +64,7 @@ export const WritingCommentsView = (function () {
     );
   }
 
-  function editingHtml(e: any, n: number, bank: any[]) {
+  function editingHtml(e: WritingNote, n: number, bank: any[]) {
     return (
       '<div class="wc-card is-lit is-editing" data-editing="' +
       esc(e.id) +
@@ -103,7 +105,7 @@ export const WritingCommentsView = (function () {
   /**
    * The column: one card per comment, in order, the one being written as a field.
    **/
-  function drawColumn(on: any, s: any, shown: any[], bank: any[]) {
+  function drawColumn(on: WritingMounted, s: WritingNoteState, shown: any[], bank: any[]) {
     var pages = pagesOf(on);
     if (!pages) return;
     var col = pages.querySelector('.wc-col');
@@ -145,7 +147,7 @@ export const WritingCommentsView = (function () {
     });
   }
 
-  function focusField(on: any) {
+  function focusField(on: WritingMounted | null) {
     requestAnimationFrame(function () {
       var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
       if (!f) return;
@@ -156,7 +158,7 @@ export const WritingCommentsView = (function () {
     });
   }
 
-  function fieldText(on: any) {
+  function fieldText(on: WritingMounted) {
     var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
     return f ? f.value : '';
   }
@@ -183,7 +185,7 @@ export const WritingCommentsView = (function () {
   /**
    * A bank comment into the field, to edit before Comment.
    **/
-  function fillFromBank(on: any, text: string) {
+  function fillFromBank(on: WritingMounted, text: string) {
     var pages = pagesOf(on);
     var f = pages && pages.querySelector('.wc-field');
     if (!f) return;
@@ -196,7 +198,7 @@ export const WritingCommentsView = (function () {
   /**
    * The Comment button just above the end of the selection's first line; null takes it away.
    **/
-  function floatAt(on: any, range: Range | null) {
+  function floatAt(on: WritingMounted | null, range: Range | null) {
     var pages = on && pagesOf(on);
     if (!pages) return;
     var f = pages.querySelector('.wc-float');
