@@ -13,6 +13,39 @@
  *     answers only to the accounts in public.fv_owner
  *     (migrations/2026112603_owner_health.sql, 2026112604_owner_list_in_public.sql).
  * Text from GitHub goes into the page only as textContent. */
+/** A pull request as GitHub lists it (the fields read). */
+interface GhPull {
+  number: number;
+  merged_at: string | null;
+}
+/** A commit as GitHub lists it (the fields read). */
+interface GhCommit {
+  commit: { message?: string; committer: { date: string } };
+}
+/** A workflow run (the fields read). */
+interface GhRun {
+  id: number;
+  status: string;
+  head_sha: string;
+  display_title?: string;
+  html_url: string;
+}
+/** One job of a run (the fields read). */
+interface GhJob {
+  name: string;
+  conclusion: string | null;
+}
+/** What fv_owner_health() answers (the fields read). */
+interface OwnerHealth {
+  teachers: number;
+  teachers_with_students: number;
+  teachers_opened_7d: number;
+  classes: number;
+  classes_opened_7d: number;
+  students: number;
+  weekly?: { week: string; pieces: number; teachers: number }[];
+}
+
 (function () {
   'use strict';
 
@@ -83,7 +116,7 @@
 
   /* ── GitHub ─────────────────────────────────────────────────────── */
 
-  async function gh(path: string): Promise<any> {
+  async function gh<T = any>(path: string): Promise<T> {
     var res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
     if (res.ok) return res.json();
     var reset = Number(res.headers.get('x-ratelimit-reset') || 0);
@@ -98,14 +131,14 @@
 
   /** The newest pull request merged into production. */
   async function lastRelease() {
-    var prs = await gh('/pulls?base=production&state=closed&sort=updated&direction=desc&per_page=20');
-    var merged = prs.filter((p: any) => p.merged_at);
-    merged.sort((a: any, b: any) => Date.parse(b.merged_at) - Date.parse(a.merged_at));
+    var prs = await gh<GhPull[]>('/pulls?base=production&state=closed&sort=updated&direction=desc&per_page=20');
+    var merged = prs.filter(p => p.merged_at);
+    merged.sort((a, b) => Date.parse(b.merged_at!) - Date.parse(a.merged_at!));
     return merged[0] || null;
   }
 
   /** Each pull request on main and not on production, newest first, from the commit messages.*/
-  function prsFrom(commits: any[]) {
+  function prsFrom(commits: GhCommit[]) {
     var out: { pr: number; title: string; at: string }[] = [];
     commits.forEach(function (c) {
       var lines = String(c.commit.message || '').split('\n');
@@ -122,7 +155,7 @@
   /** What the newest runs on main say of the browser tests, newest first, down to the first run whose
       browser tests all finished (and at most three looked into: GitHub allows 60 calls an hour without a key). */
   async function mainRuns() {
-    var data = await gh('/actions/workflows/ci.yml/runs?branch=main&per_page=8');
+    var data = await gh<{ workflow_runs?: GhRun[] }>('/actions/workflows/ci.yml/runs?branch=main&per_page=8');
     var out: { sha: string; title: string; url: string; result: string }[] = [];
     var looked = 0;
     for (var run of data.workflow_runs || []) {
@@ -145,19 +178,19 @@
 
   /** Passed only when every browser-test job passed (the count is whatever the matrix lists).*/
   async function e2eResult(runId: number) {
-    var jobs = (await gh('/actions/runs/' + runId + '/jobs?per_page=50')).jobs || [];
-    var e2e = jobs.filter((j: any) => /^e2e \(\d+\)$/.test(j.name)).map((j: any) => j.conclusion);
-    if (!e2e.length || e2e.every((c: string) => c === 'skipped')) return 'Not run';
+    var jobs = (await gh<{ jobs?: GhJob[] }>('/actions/runs/' + runId + '/jobs?per_page=50')).jobs || [];
+    var e2e = jobs.filter(j => /^e2e \(\d+\)$/.test(j.name)).map(j => j.conclusion);
+    if (!e2e.length || e2e.every((c: string | null) => c === 'skipped')) return 'Not run';
     if (e2e.includes('failure')) return 'Failed';
-    if (e2e.every((c: string) => c === 'success')) return 'Passed';
+    if (e2e.every((c: string | null) => c === 'success')) return 'Passed';
     return 'Cut short';
   }
 
   /* ── Drawing ────────────────────────────────────────────────────── */
 
-  function drawRelease(release: any, waiting: { pr: number; title: string; at: string }[]) {
+  function drawRelease(release: GhPull | null, waiting: { pr: number; title: string; at: string }[]) {
     setText('hl-last', release ? 'PR ' + release.number : 'None');
-    setText('hl-last-sub', release ? 'Merged ' + when(release.merged_at) : '');
+    setText('hl-last-sub', release ? 'Merged ' + when(release.merged_at!) : '');
     setText('hl-waiting', num(waiting.length));
     setText(
       'hl-waiting-sub',
@@ -219,7 +252,7 @@
   }
 
   /** @param u what fv_owner_health() answered */
-  function drawUsage(u: any) {
+  function drawUsage(u: OwnerHealth) {
     setText('hl-teachers', num(u.teachers_with_students));
     setText('hl-accounts', num(u.teachers) + ' accounts in all');
     setText('hl-opened', num(u.teachers_opened_7d));
@@ -227,9 +260,9 @@
     setText('hl-classes', num(u.classes));
     setText('hl-students', num(u.students));
     var weeks = Array.isArray(u.weekly) ? u.weekly : [];
-    var top = Math.max(1, ...weeks.map((w: any) => Number(w.pieces)));
+    var top = Math.max(1, ...weeks.map(w => Number(w.pieces)));
     $('hl-weekly').replaceChildren(
-      ...weeks.map(function (w: any) {
+      ...weeks.map(function (w) {
         var bar = el('div', '', 'hl-bar');
         bar.title = 'Week of ' + day(w.week) + ': ' + num(w.pieces) + ' pieces, ' + w.teachers + ' teachers';
         var fill = el('span', '');
@@ -245,7 +278,7 @@
     );
   }
 
-  function drawLede(u: any, g: { waiting: number } | null) {
+  function drawLede(u: OwnerHealth | null, g: { waiting: number } | null) {
     var parts = [];
     if (g) parts.push(num(g.waiting) + (g.waiting === 1 ? ' change waits' : ' changes wait') + ' on main');
     if (u)
