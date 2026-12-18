@@ -23,7 +23,7 @@ interface PhoneGradeUnit {
   label: string;
   thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: GradingGroup | null;
+  separateFrom?: import('../shared/data-scoring.ts').GradingGroup | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
@@ -112,16 +112,6 @@ interface PhoneUndoEntry {
   tid?: string;
   prev?: FvScoreEntry[];
   multi?: PhoneUndoStep[];
-}
-
-/** What Full Screen scores while the paper is read: one criterion or competency row. */
-interface PhoneReaderItem {
-  kind: 'crit' | 'tag';
-  id: string;
-  name: string;
-  value: number;
-  mod: number;
-  level: number;
 }
 
 /** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */

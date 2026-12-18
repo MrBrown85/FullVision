@@ -1815,7 +1815,7 @@ export const RubricPrint = (function () {
     overlay.setAttribute('aria-labelledby', 'rp-title');
     // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    (_state as RubricPrintState).unbind = (PrintBox as PrintBoxBind).bind(overlay, _handlers);
+    (_state as RubricPrintState).unbind = (PrintBox as PrintBoxLooseBind).bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (!_state) return;
       if (e.target && (e.target as HTMLInputElement).id === 'rp-copies') {

@@ -353,9 +353,6 @@ interface B20BundleAssessment {
   quiz_assessing?: number[];
   quiz_dropped_points?: number | string;
   quiz_later?: Array<[number, string]>;
-  quiz_assessing?: number[];
-  quiz_dropped_points?: number | string;
-  quiz_later?: Array<[number, string]>;
 }
 
 /** The gradebook part of get_class_bundle: lists, and compact rows that point into them by position. */

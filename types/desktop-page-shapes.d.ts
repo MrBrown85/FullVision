@@ -137,4 +137,6 @@ type ConfLevel = 1 | 2 | 3 | 4;
 /** ReportScores.scoped as the print files call it: it hands back a function that takes what `fn` takes and returns what it returns. */
 type ReportScoped = typeof ReportScores & { scoped<F>(surface: string, fn: F): F };
 /** PrintBox.bind, which teacher/print-box-bind.ts adds to PrintBox when it loads. */
-type PrintBoxBind = typeof PrintBox & { bind(overlay: HTMLElement, handlers: Record<string, unknown>): () => void };
+type PrintBoxLooseBind = typeof PrintBox & {
+  bind(overlay: HTMLElement, handlers: Record<string, unknown>): () => void;
+};

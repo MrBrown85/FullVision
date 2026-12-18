@@ -1,5 +1,7 @@
 /* Shapes shared by batch L2-22 (the grader dialog, the grader keys, the Assignments inputs, Class Manager actions and points model). */
 
+type CmState = import('../../teacher/dash-class-manager.ts').CmState;
+
 /** What assign-grader-dialog.js asks the Assignments page for (configure). */
 export interface GraderDialogHandover {
   AC: typeof import('../../teacher/assign-collab.ts').AssignCollab;

@@ -1,3 +1,5 @@
+type StudentAppSession = import('../s/app.ts').StudentAppSession;
+
 // Shapes for s/app.ts and s/page-view.ts (the student page), written so those files pass
 // `tsc --strict`. The student page gets its data from the student-submit edge function, not
 // from the teacher's cache, so these differ from data-shapes.d.ts: a `page` reply is read by

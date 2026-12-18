@@ -117,7 +117,7 @@ interface SscOffered {
 interface AddWorkReply {
   result: string;
   room: number;
-  submission: AddWorkConflict;
+  submission: ReturnType<typeof import('../shared/data-student-work.ts').getStudentSubmission>;
 }
 
 /** What PhotoShrink.prepare answers for one file, as Add Work reads it. */

@@ -1621,7 +1621,7 @@ export const GradesPrint = (function () {
       summary: '',
       print: 'Print',
     });
-    _state.unbind = (PrintBox as PrintBoxBind).bind(overlay, _handlers);
+    _state.unbind = (PrintBox as PrintBoxLooseBind).bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
     var first = overlay.querySelector('#pb-sheet [aria-checked="true"]') as HTMLElement | null;
