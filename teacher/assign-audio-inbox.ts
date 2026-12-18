@@ -14,7 +14,7 @@ export const AssignAudioInbox = (function () {
    **/
   function recOf(cid: string, aid: string, sid: string) {
     if (!W.AssignAudio || !W.AssignAudio.on()) return null;
-    var a = (W.getAssessments(cid) || []).filter(function (x: any) {
+    var a = (W.getAssessments(cid) || []).filter(function (x: FvAssessment) {
       return x.id === aid;
     })[0];
     return a && W.AssignAudio.takes(cid, a) ? W.AssignAudio.recFor(cid, aid, sid) : null;
@@ -26,7 +26,7 @@ export const AssignAudioInbox = (function () {
     var first = subs && subs[0];
     var rec = first ? recOf(cid, aid, first.enrollment_id) : null;
     if (!rec) return top;
-    var st = (W.getStudents(cid) || []).filter(function (s: any) {
+    var st = (W.getStudents(cid) || []).filter(function (s: FvStudent) {
       return s.id === first.enrollment_id;
     })[0];
     return { sid: first.enrollment_id, name: st ? W.displayName(st) : '', file: null, paper: false, rec: rec };

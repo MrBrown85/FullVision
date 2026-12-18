@@ -182,7 +182,7 @@ export const AssignAudio = (function () {
      @param st the student, or the member a group's row is drawn from */
   function rowHtml(cid: string, aid: string, st: FvStudent) {
     var w = window;
-    var a = w.getAssessments(cid).filter(function (x: any) {
+    var a = w.getAssessments(cid).filter(function (x: FvAssessment) {
       return x.id === aid;
     })[0];
     if (!st || !takes(cid, a)) return '';

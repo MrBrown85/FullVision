@@ -17,7 +17,7 @@ export type ChangeState = {
   cid: string;
   aid: string;
   a: FvAssessment;
-  students: any[];
+  students: FvStudent[];
   before: string[][];
   cols: string[][];
   base: string[][];
@@ -259,7 +259,7 @@ export const TeamChangeDialog = (function () {
     // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
     if (TeamTeacherModel.isQuiz(cid, aid)) return false;
     var made = TeamRequests.madeByStudents(cid, aid);
-    var a = (getAssessments(cid) || []).find(function (x: any) {
+    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     var S = a ? build(cid, aid, a) : null;

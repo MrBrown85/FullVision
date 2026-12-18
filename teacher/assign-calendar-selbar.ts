@@ -29,7 +29,7 @@ export const AssignCalendarSelbar = (function () {
      submenu (AssignCalendarActions) reads the same. */
   function lateChoices(cid: string, piece: CalendarPiece) {
     var LW = G.LateWork;
-    var a = (G.getAssessments(cid) || []).find(function (x: any) {
+    var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === piece.id;
     });
     var now = a ? LW.chosen(cid, a) : piece.late;

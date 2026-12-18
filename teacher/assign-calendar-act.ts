@@ -55,7 +55,7 @@ export const AssignCalendarAct = (function () {
   function _module(cid: string, p: any, mid: string) {
     if ((p.moduleId || '') === mid) return;
     var before = G.AssignList.setField(cid, [p.id], 'module', mid);
-    var m = (G.getModules(cid) || []).filter(function (x: any) {
+    var m = (G.getModules(cid) || []).filter(function (x: AssignModule) {
       return x.id === mid;
     })[0];
     _E().push(
@@ -65,7 +65,7 @@ export const AssignCalendarAct = (function () {
       },
       // Undo only while it is still in that module.
       function () {
-        var a = (G.getAssessments(cid) || []).find(function (x: any) {
+        var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
           return x && x.id === p.id;
         });
         return !!a && (a.moduleId || '') === mid;
@@ -121,7 +121,7 @@ export const AssignCalendarAct = (function () {
   }
 
   function _title(cid: string, aid: string) {
-    var a = (G.getAssessments(cid) || []).find(function (x: any) {
+    var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     return a ? a.title : '';

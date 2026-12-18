@@ -144,7 +144,7 @@ export const AssignCalendar = (function () {
   function _termEnd(cid: string, day: string) {
     if (typeof G.termLastDay === 'function') return G.termLastDay(cid, day);
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
-    var t = terms.filter(function (x: any) {
+    var t = terms.filter(function (x: FvReportingTerm) {
       return x.starts_on <= day && day <= x.ends_on;
     })[0];
     return t ? t.ends_on : '';
@@ -160,7 +160,7 @@ export const AssignCalendar = (function () {
   function pieces(cid: string, assessments: any[], all?: boolean) {
     var L = G.AssignCalendarLayout;
     var colors: Record<string, string> = {};
-    (G.getModules(cid) || []).forEach(function (m: any) {
+    (G.getModules(cid) || []).forEach(function (m: AssignModule) {
       colors[m.id] = m.color || '';
     });
     var K = G.AssignCalendarKeep;
@@ -201,7 +201,7 @@ export const AssignCalendar = (function () {
   function _termEnds(cid: string) {
     var out: Record<number, string> = {};
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
-    terms.forEach(function (t: any, i: number) {
+    terms.forEach(function (t: FvReportingTerm, i: number) {
       var n = G.AssignCalendarLayout.dayOf(t.ends_on);
       var words = (t.label || 'Term ' + (i + 1)) + ' Ends';
       // Two terms that end on one day both say so.

@@ -24,7 +24,7 @@ export const WritingMarks = (function () {
   function index(box: any) {
     var nodes: { t: Text; start: number; n: number }[] = [];
     var at = 0;
-    Array.prototype.forEach.call(box.querySelectorAll(LINES), function (line: any, i) {
+    Array.prototype.forEach.call(box.querySelectorAll(LINES), function (line: HTMLElement, i) {
       if (i > 0) at += 1;
       var cells = line.tagName === 'TR' ? Array.prototype.slice.call(line.children) : [line];
       cells.forEach(function (cell: HTMLElement, j) {

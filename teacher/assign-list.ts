@@ -304,7 +304,7 @@ export const AssignList = (function () {
     return '<option value="' + G.esc(value) + '"' + (on ? ' selected' : '') + '>' + G.esc(label) + '</option>';
   }
 
-  function _filtersHtml(cid: string, modules: AssignModule[], terms: any[], shown: number, total: number) {
+  function _filtersHtml(cid: string, modules: AssignModule[], terms: FvReportingTerm[], shown: number, total: number) {
     function chip(key: string, label: string, body: string) {
       return (
         '<label class="alv-fchip' +

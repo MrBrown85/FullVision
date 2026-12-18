@@ -68,7 +68,7 @@ export const GradebookToolbar = (function () {
 
   /* ── What the class has to filter by ───────────────────────── */
   function _modules(s: State): { id: string; name: string; color: string }[] {
-    return (G.getModules(s.cid) || []).map(function (u: any) {
+    return (G.getModules(s.cid) || []).map(function (u: AssignModule) {
       return { id: String(u.id), name: String(u.name || ''), color: G.cssColor(u.color) };
     });
   }

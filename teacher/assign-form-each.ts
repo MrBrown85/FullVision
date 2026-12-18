@@ -287,7 +287,7 @@ export const AssignFormEach = (function () {
   function names(cid: string, ids: string[]) {
     var students = getStudents(cid) || [];
     var list = ids.map(function (sid) {
-      var st = students.find(function (x: any) {
+      var st = students.find(function (x: FvStudent) {
         return x && x.id === sid;
       });
       return st ? displayName(st) : 'A student';

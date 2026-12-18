@@ -22,7 +22,7 @@ export const GraderAudioGroupModel = (function () {
     return speakersOf(part)[0] || (part && part.by) || '';
   }
 
-  function isGroup(parts: any[], members: { id: string }[]) {
+  function isGroup(parts: RecPart[], members: { id: string }[]) {
     return (parts || []).length > MANY_PARTS || (members || []).length > 2;
   }
 
@@ -60,10 +60,10 @@ export const GraderAudioGroupModel = (function () {
       the longest talker's time, 0–100, so the longest fills the bar). `none` marks a member with no parts.
      */
   function whoRows(
-    parts: any[],
+    parts: RecPart[],
     members: { id: string; name: string; initials?: string }[],
     fmt: (ms: number) => string,
-    talkTime: (parts: any[], members: any[]) => { id: string; ms: number; parts: number }[],
+    talkTime: (parts: RecPart[], members: any[]) => { id: string; ms: number; parts: number }[],
   ) {
     var time = talkTime(parts, members);
     var most = time.reduce((m, t) => Math.max(m, t.ms), 0);
@@ -92,14 +92,14 @@ export const GraderAudioGroupModel = (function () {
   /**
    * The ids speaking in the part at `index`.
    **/
-  function speakingAt(parts: any[], index: number): string[] {
+  function speakingAt(parts: RecPart[], index: number): string[] {
     return index >= 0 && parts[index] ? speakersOf(parts[index]) : [];
   }
 
   /** The list behind "All 11 Parts": number, name, who and length of each part; `playing` marks the one at `index`.
    */
   function partList(
-    parts: any[],
+    parts: RecPart[],
     members: { id: string; name: string }[],
     index: number,
     fmt: (ms: number) => string,

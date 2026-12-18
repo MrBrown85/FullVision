@@ -214,7 +214,7 @@ export const AssignListWork = (function () {
   }
 
   function _piece(cid: string, id: string) {
-    return (G.getAssessments(cid) || []).find(function (x: any) {
+    return (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === id;
     });
   }
