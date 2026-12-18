@@ -1288,7 +1288,7 @@ export const AddWorkClass = (function () {
                 given: they go to the tray as files chosen there do
                 (tray.take), so a single PDF opens Split the Scan.
      Nothing is saved until Add Work is pressed on the page. */
-  function open(cid: string, aid: string, opts: { onClose?: () => void; drop?: DataTransfer; files?: unknown }) {
+  function open(cid: string, aid: string, opts: { onClose?: () => void; drop?: DataTransfer | null; files?: unknown }) {
     var a = _piece(cid, aid);
     if (!offered(cid, a)) return false;
     close(true);

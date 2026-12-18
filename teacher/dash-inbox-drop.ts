@@ -74,7 +74,7 @@ export const DashInboxDrop = (function () {
 
   /* ── Which pieces ──────────────────────────────────────── */
   function _window(cid: string, a: FvAssessment) {
-    var win = (window as any)._studentWorkWindow;
+    var win = window._studentWorkWindow;
     if (typeof win !== 'function' || typeof getAssessmentStudentWork !== 'function') return null;
     return win(cid, a, getAssessmentStudentWork(cid, a.id));
   }
@@ -126,7 +126,7 @@ export const DashInboxDrop = (function () {
       return y.i - x.i;
     });
     return list.slice(0, limit && limit > 0 ? limit : MAX_CHOICES).map(function (x: { a: FvAssessment; i: number }) {
-      var w = _window(cid, x.a) || {};
+      var w: { closes_on?: string | null } = _window(cid, x.a) || {};
       return {
         aid: x.a.id,
         title: String(x.a.title || 'Untitled'),
@@ -428,7 +428,7 @@ export const DashInboxDrop = (function () {
 
   /** What the cover says: [title, hint].
    **/
-  function coverText(t: any) {
+  function coverText(t: { label?: string; title?: string } | null) {
     if (!t) return ['No assessment is taking work, so these files have nowhere to go.', ''];
     return ['Drop to Add to ' + (t.label || t.title), HINT];
   }
@@ -490,7 +490,7 @@ export const DashInboxDrop = (function () {
     _hideCover();
     var cid = _cid;
     var t = shown();
-    var AW = (window as any).AddWorkClass;
+    var AW = window.AddWorkClass;
     if (!cid || !t || !AW) return;
     if (!stillOffered(cid, t.aid)) return _changed(cid, 'drop');
     AW.open(cid, t.aid, { drop: e.dataTransfer, onClose: _redraw });
@@ -509,7 +509,7 @@ export const DashInboxDrop = (function () {
     'input[type="file"], label, dialog, [role="dialog"], [aria-modal="true"], .confirm-overlay, [class*="-overlay"]';
   function _refuses(e: DragEvent) {
     if (!_fromOutside(e) || e.defaultPrevented || !_live() || _inTile(e)) return false;
-    var t = e.target as any;
+    var t = e.target as HTMLElement | null;
     if (!t || !t.closest) return false;
     var main = document.getElementById('main');
     var list = document.getElementById('sidebar-mount');
@@ -535,7 +535,7 @@ export const DashInboxDrop = (function () {
     return typeof _tile.getClientRects !== 'function' || _tile.getClientRects().length > 0;
   }
   function _inTile(e: Event) {
-    return !!_tile && !!e.target && _tile.contains(e.target as any);
+    return !!_tile && !!e.target && _tile.contains(e.target as Node);
   }
 
   // Whatever else wants to hear that a drag ended or was given up (the redrawn Inbox's targets).
@@ -592,12 +592,12 @@ export const DashInboxDrop = (function () {
   /** The arrow keys move the choice along the chips, as radio buttons do.
    **/
   function _key(e: KeyboardEvent) {
-    var t = e.target as any;
+    var t = e.target as HTMLElement | null;
     if (!t || !t.closest || !t.closest('[data-dash-inbox-for-chip]')) return;
     var k = e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(k) < 0) return;
     var all = Array.prototype.slice.call(
-      t.closest('[data-dash-inbox-for]').querySelectorAll('[data-dash-inbox-for-chip]'),
+      (t.closest('[data-dash-inbox-for]') as HTMLElement).querySelectorAll('[data-dash-inbox-for-chip]'),
     );
     var at = all.indexOf(t);
     var to = k === 'Home' ? 0 : k === 'End' ? all.length - 1 : at + (k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1);
@@ -607,7 +607,7 @@ export const DashInboxDrop = (function () {
   }
 
   function _click(e: MouseEvent) {
-    var t = e.target as any;
+    var t = e.target as HTMLElement | null;
     if (!t || !t.closest || !_cid) return;
     var chip = t.closest('[data-dash-inbox-for-chip]');
     if (chip) {
@@ -618,14 +618,14 @@ export const DashInboxDrop = (function () {
     var pick = t.closest('[data-dash-inbox-pick]');
     if (pick) {
       e.preventDefault();
-      choose(_cid, pick.getAttribute('data-dash-inbox-pick'));
+      choose(_cid, pick.getAttribute('data-dash-inbox-pick') as string);
       return;
     }
     var wall = t.closest('[data-dash-inbox-wall]');
     if (wall) {
       e.preventDefault();
       var WW = window.WorkWall;
-      if (WW) WW.open(_cid, wall.getAttribute('data-dash-inbox-wall'), { onClose: _redraw });
+      if (WW) WW.open(_cid, wall.getAttribute('data-dash-inbox-wall') as string, { onClose: _redraw });
       return;
     }
     // A click on the drop area itself, off its buttons: Choose Files….
@@ -633,7 +633,7 @@ export const DashInboxDrop = (function () {
   }
 
   // The listeners on the document and window while a tile is mounted: one set.
-  var PAGE: [EventTarget, string, any, boolean][] = [
+  var PAGE: [EventTarget, string, (e: never) => void, boolean][] = [
     [document, 'dragover', _pageOver, false],
     [document, 'drop', _pageDrop, false],
     [document, 'dragstart', _dragStart, true],
@@ -654,8 +654,9 @@ export const DashInboxDrop = (function () {
       // The document of the day (tests swap it); window stays.
       var where = l[0] === window ? window : document;
       if (!where) return;
-      if (on && typeof where.addEventListener === 'function') where.addEventListener(l[1], l[2], l[3]);
-      if (!on && typeof where.removeEventListener === 'function') where.removeEventListener(l[1], l[2], l[3]);
+      if (on && typeof where.addEventListener === 'function') where.addEventListener(l[1], l[2] as EventListener, l[3]);
+      if (!on && typeof where.removeEventListener === 'function')
+        where.removeEventListener(l[1], l[2] as EventListener, l[3]);
     });
   }
 
