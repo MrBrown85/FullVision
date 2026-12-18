@@ -11,6 +11,15 @@ import type { AudioSession } from './grader-audio-model.ts'; // @ts-check
    as it plays; the panel scrolls inside itself, never the page. Clicking a line plays from it; Comment on
    These Words moves the playhead to the line and opens A5's own comment. The language follows what the
    class records (nothing yet, so English) and the teacher's choice per class, kept on this device. */
+import type { TranscriptView } from './grader-transcript-html.ts';
+/** The transcript being made on this device. */
+interface TranscriptRun {
+  key: string;
+  p: TranscribeProgress | null;
+  mb: number;
+  names: string[];
+}
+
 export const GraderTranscript = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -22,9 +31,9 @@ export const GraderTranscript = (function () {
   var LANG = 'fv-rec-lang-';
   var USER_SCROLL_MS = 3000;
   /** The teacher's own made this session, by submission: the live store may answer the students' first.*/
-  var mineNow: Record<string, any> = {};
+  var mineNow: Record<string, RecTranscript> = {};
   /** The one transcript being made on this device: { key, p, mb, error }.*/
-  var making: any = null;
+  var making: TranscriptRun | null = null;
 
   function baseKey(s: AudioSession) {
     return [s.cid, s.aid, s.sid].join('|');
@@ -96,7 +105,7 @@ export const GraderTranscript = (function () {
           Object.assign({}, l, {
             time: RM.fmt(l.at),
             pins: (pinsBy[l.i] || []).map(id => {
-              var c2 = s.comments.filter((x: any) => x.id === id)[0] || { at: l.at, text: '' };
+              var c2 = s.comments.filter((x: RecComment) => x.id === id)[0] || { at: l.at, text: '' };
               return { at: c2.at, time: RM.fmt(c2.at), text: c2.text || '' };
             }),
           }),
@@ -117,7 +126,7 @@ export const GraderTranscript = (function () {
     };
   }
 
-  function progress(run: any) {
+  function progress(run: TranscriptRun) {
     var v = M.progressView(run.p, n => run.names[n - 1] || 'Your Recording');
     if (v.mb) run.mb = v.mb;
     else if (v.gettingReady === 'done') v.mb = run.mb || 0;
@@ -156,7 +165,7 @@ export const GraderTranscript = (function () {
   /**
    * What the markup was drawn from, to know when it must be drawn again.
    **/
-  function signature(s: AudioSession, v: any) {
+  function signature(s: AudioSession, v: TranscriptView) {
     var tr = s.tr;
     return [
       v.open,
@@ -167,7 +176,7 @@ export const GraderTranscript = (function () {
       v.run && v.run.gettingReady + v.run.writing,
       v.error,
       tr.flat.length,
-      (s.comments || []).map((c: any) => c.id + c.at + (c.text ? 1 : 0)).join(','),
+      (s.comments || []).map((c: RecComment) => c.id + c.at + (c.text ? 1 : 0)).join(','),
     ].join('|');
   }
 
@@ -274,14 +283,14 @@ export const GraderTranscript = (function () {
       if (live) paintRun(live);
     }).then(
       t => finish(s, key, run, t),
-      (e: any) => fail(key, run, e),
+      (e: { code?: string; message?: string } | null) => fail(key, run, e),
     );
   }
 
   /**
    * The words came back: saved for the teacher, shown at once.
    **/
-  function finish(s: AudioSession, key: string, run: any, t: RecTranscript) {
+  function finish(s: AudioSession, key: string, run: TranscriptRun, t: RecTranscript) {
     var mine = Object.assign({}, t, { by: 'teacher' });
     mineNow[key] = mine;
     making = null;
@@ -309,7 +318,7 @@ export const GraderTranscript = (function () {
   /**
    * A stop is quiet; anything else is one plain sentence and the panel stays usable.
    **/
-  function fail(key: string, run: any, e: any) {
+  function fail(key: string, run: TranscriptRun, e: { code?: string; message?: string } | null) {
     making = null;
     var live = current(key);
     if (!live) return;

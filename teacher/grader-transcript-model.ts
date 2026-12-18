@@ -131,7 +131,7 @@ export const GraderTranscriptModel = (function () {
 
   /** Which of the two transcripts shows: the students' first, else the teacher's; `pick` is the teacher's choice when both exist.
    */
-  function whichShows(students: any, mine: any, pick: string | null) {
+  function whichShows(students: RecTranscript | null, mine: RecTranscript | null, pick: string | null) {
     if (students && mine) return pick === 'mine' ? 'mine' : 'students';
     return students ? 'students' : mine ? 'mine' : 'none';
   }

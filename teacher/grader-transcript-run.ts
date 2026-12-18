@@ -22,7 +22,7 @@ export const GraderTranscriptRun = (function () {
       sentence says so plainly.*/
   function blobOf(cid: string, part: RecPart): Promise<Blob> {
     return window.RecordingData.openPart(cid, part).then(
-      function (opened: any) {
+      function (opened) {
         var got = opened.blob
           ? Promise.resolve(opened.blob)
           : fetch(opened.url).then(function (res) {
@@ -75,7 +75,7 @@ export const GraderTranscriptRun = (function () {
     if (window.Transcriber) window.Transcriber.cancel();
   }
 
-  function save(s: AudioSession, t: any) {
+  function save(s: AudioSession, t: RecTranscript) {
     return window.RecordingData.saveTranscript(s.cid, s.aid, s.sid, t);
   }
 

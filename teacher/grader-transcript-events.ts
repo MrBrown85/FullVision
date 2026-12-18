@@ -12,7 +12,7 @@ export const GraderTranscriptEvents = (function () {
   /**
    *@returns the open recording whose panel this is
    */
-  function open(box: Element): any {
+  function open(box: Element): AudioSession | null {
     var s = G.state();
     return s && s.tr && s.tr.box === box ? s : null;
   }
@@ -66,7 +66,7 @@ export const GraderTranscriptEvents = (function () {
     else if (what === 'make') T.start(s);
     else if (what === 'stop') T.stop();
     else if (what === 'pick') {
-      s.tr.pick = el.dataset.which;
+      s.tr.pick = el.dataset.which!;
       s.tr.picked = -1;
       T.draw(s);
     } else if (what === 'pin') goTo(s, Number(el.dataset.at), true);
