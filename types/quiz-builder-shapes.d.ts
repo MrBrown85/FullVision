@@ -479,3 +479,91 @@ interface QzTriesStudent {
   reopened: boolean;
   tries: QuizTryRow[];
 }
+
+/** What a quiz's card has open on a card (teacher/quiz-card-grade.ts S). */
+interface QzCardState {
+  sid: string;
+  done: QuizDone | null;
+  view: string;
+  qid?: string;
+  open: Record<string, boolean>;
+  only: Record<string, boolean>;
+  edit: Record<string, boolean>;
+}
+
+/** What By Question has open on a card (teacher/quiz-card-question.ts Z). */
+interface QzQuestionState {
+  n: number;
+  open: Record<string, boolean>;
+  only: Record<string, boolean>;
+  ps?: boolean;
+}
+
+/** One answer of the shown try on By Student, with the question, the review and the fix (teacher/quiz-card-grade.ts _answers). */
+interface QzCardAnswer {
+  q: QuizQuestion;
+  n: number;
+  r: CalcQuizMark;
+  a: QzTryAnswer | null;
+  review: QzReview | null;
+  plain: string;
+  noteOpen: boolean;
+  edit: boolean;
+  onlyMe: boolean;
+  fix: QzFixSent | null;
+  fixed: string;
+}
+
+/** The confirm plan split into what Confirm writes and what an Update moves (teacher/quiz-card-update.ts quizPlan). */
+interface QzPlanSplit {
+  confirm: QuizPlan;
+  update: QuizPlan;
+  changed: string[];
+}
+
+/** What the card draws: the model, the student shown and their answers, what Confirm would confirm (teacher/quiz-card-grade.ts read). */
+interface QzCardView {
+  split: QzPlanSplit;
+  m: QzResultsModel;
+  list: QzResultsStudent[];
+  s: QzResultsStudent;
+  kind: string;
+  view: string;
+  attempt: string;
+  answers: QzCardAnswer[];
+  firstWait: number;
+  confirm: number;
+  plan: QuizPlan;
+  undo: QuizDone | null;
+  prev: QzResultsStudent | null;
+  next: QzResultsStudent | null;
+}
+
+/** One question of By Question's list of questions, with how many are done (teacher/quiz-card-question.ts read). */
+interface QzQuestionTally {
+  q: QuizQuestion;
+  dropped: boolean;
+  full: boolean;
+  wait: number;
+  done: number;
+  right: number;
+  level: boolean;
+}
+
+/** What By Question draws: one question, its folded answers and the card's state for it (teacher/quiz-card-question.ts read). */
+interface QzQuestionView {
+  aid: string;
+  m: QzResultsModel;
+  q: QuizQuestion;
+  passage: ReturnType<typeof quizPassageOf>;
+  psShown: boolean;
+  at: number;
+  questions: QzQuestionTally[];
+  layout: QzLayout;
+  total: number;
+  open: Record<string, boolean>;
+  opened: Record<string, boolean>;
+  only: (r: QzAnswerRow) => boolean;
+  note: (r: QzAnswerRow) => string;
+  onlyOne: (x: QzEntry) => boolean;
+}

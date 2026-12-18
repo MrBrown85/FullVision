@@ -15,12 +15,12 @@ export const QuizCardGradeAnswers = (function () {
 
   /** An aria-label naming a link on an answer with its question, as each answer has the same links: "Change Points for
    * Question 3", or with ' on', "Doesn’t Count for Noor on Question 3". */
-  const _named = (word: string, x: any, join?: string) =>
+  const _named = (word: string, x: QzCardAnswer, join?: string) =>
     ' aria-label="' + esc(word + (join || ' for') + ' Question ' + x.n) + '"';
 
   /** Given points by hand: a Text answer, or a Short Answer or a Number With a Unit To Assess or once given them.
    **/
-  const _byHand = (x: any) =>
+  const _byHand = (x: QzCardAnswer) =>
     (x.q.kind === 'text' && !quizByLevel(x.q)) ||
     ((x.q.kind === 'short' || x.q.kind === 'number') &&
       !!x.a &&
@@ -28,8 +28,8 @@ export const QuizCardGradeAnswers = (function () {
 
   /** The points box for a Text answer: typed, or by half a point, dashed until assessed. With `own` it is Change Points on
    * any other answer, a score the teacher gave this answer alone. */
-  function _points(v: any, x: any, own?: boolean) {
-    const given = own ? Number(x.r.earned) : x.a.given_points == null ? null : Number(x.a.given_points);
+  function _points(v: QzCardView, x: QzCardAnswer, own?: boolean) {
+    const given = own ? Number(x.r.earned) : x.a!.given_points == null ? null : Number(x.a!.given_points);
     const at = own ? { ns: 'qq', step: 'cpts', typed: 'ctyped' } : { ns: 'qg', step: 'points', typed: 'typed' };
     const attrs = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     return (
@@ -47,7 +47,7 @@ export const QuizCardGradeAnswers = (function () {
   /**
    * The comment on an answer and its switch, For the Student by default.
    **/
-  function _note(v: any, x: any) {
+  function _note(v: QzCardView, x: QzCardAnswer) {
     if (!x.noteOpen) return '';
     return noteBox({
       ns: 'qg',
@@ -62,13 +62,13 @@ export const QuizCardGradeAnswers = (function () {
 
   /** How an answer was marked: the mark, and its points or what holds them back. A Complete/Incomplete quiz marks nothing.
    **/
-  function _marked(v: any, x: any) {
+  function _marked(v: QzCardView, x: QzCardAnswer) {
     const { q, r } = x;
     if (v.kind === 'mark') return { mark: '', fig: '' };
     if (quizByLevel(q) && r.result !== 'out')
       return {
         mark: G.QuizCardLevel.mark(r),
-        fig: r.result === 'waiting' ? '<span class="quiz-grade-chip">To Assess</span>' : G.QuizCardLevel.chip(r.level),
+        fig: r.result === 'waiting' ? '<span class="quiz-grade-chip">To Assess</span>' : G.QuizCardLevel.chip(r.level!),
       };
     if (r.result === 'out')
       return {
@@ -91,7 +91,7 @@ export const QuizCardGradeAnswers = (function () {
   /**
    * What the student answered, and the right answer when it was not right.
    **/
-  function _said(v: any, x: any) {
+  function _said(v: QzCardView, x: QzCardAnswer) {
     const { q, r, a } = x;
     if (v.kind === 'mark' && !(a && String(a.answer).trim()))
       return '<div class="quiz-tag-line"><span class="quiz-tag">Left Blank</span></div>';
@@ -110,7 +110,7 @@ export const QuizCardGradeAnswers = (function () {
 
   /** Change Points on an answer: the points box while it is open or set, with Back to the Key. On a Text answer it
    * takes the place of the answer's own box, as it counts first.*/
-  function _changed(v: any, x: any) {
+  function _changed(v: QzCardView, x: QzCardAnswer) {
     const set = !!x.review && x.review.reason === 'changed';
     if (v.kind === 'mark' || x.r.result === 'out' || !(x.edit || set)) return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
@@ -123,7 +123,7 @@ export const QuizCardGradeAnswers = (function () {
   /**
    * Change Points and Doesn't Count on one answer.
    **/
-  function _own(v: any, x: any) {
+  function _own(v: QzCardView, x: QzCardAnswer) {
     if (v.kind === 'mark' || !x.a || x.q.for_everyone === 'dropped') return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     const out = x.r.result === 'out';
@@ -146,7 +146,7 @@ export const QuizCardGradeAnswers = (function () {
     );
   }
 
-  function _answer(v: any, x: any) {
+  function _answer(v: QzCardView, x: QzCardAnswer) {
     const { q, a } = x;
     const m = _marked(v, x);
     const asking = v.kind !== 'mark' && x.r.result === 'waiting';
@@ -194,10 +194,10 @@ export const QuizCardGradeAnswers = (function () {
     );
   }
 
-  function _answers(v: any) {
+  function _answers(v: QzCardView) {
     if (v.s.locked || !v.answers.length) return '';
     return (
-      '<ol class="quiz-ans-list quiz-grade-answers">' + v.answers.map((x: any) => _answer(v, x)).join('') + '</ol>'
+      '<ol class="quiz-ans-list quiz-grade-answers">' + v.answers.map((x: QzCardAnswer) => _answer(v, x)).join('') + '</ol>'
     );
   }
 
