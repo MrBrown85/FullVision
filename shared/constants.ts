@@ -248,10 +248,9 @@ export function formatScoreLevel(level: number, mod: unknown): string {
  * @param level a level; a caller may pass null (the check is `level > 0`)
  **/
 export function scoreLevelText(level: unknown, mod?: unknown): string {
-  var n = level as number; // the check below is the only one: anything not above 0 is no level
-  if (!(n > 0) || !PROF_LABELS[n]) return '';
-  var m = normalizeScoreMod(n, mod);
-  return PROF_LABELS[n] + (m ? ' ' + scoreModSuffix(m) : '');
+  if (!((level as number) > 0) || !PROF_LABELS[level as number]) return '';
+  var m = normalizeScoreMod(level as number, mod);
+  return PROF_LABELS[level as number] + (m ? ' ' + scoreModSuffix(m) : '');
 }
 
 /* Complete/Incomplete assessments are scored like a 1-point assessment:
