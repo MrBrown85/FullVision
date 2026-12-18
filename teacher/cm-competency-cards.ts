@@ -414,8 +414,8 @@ export const CmCompetencyCards = (function () {
     setTimeout(function () {
       var input = document.querySelector('.mod-folder[data-module-id="' + grp.id + '"] .mod-folder-name-input');
       if (input) {
-        (input as any).focus();
-        (input as any).select();
+        (input as HTMLElement).focus();
+        (input as HTMLInputElement).select();
       }
     }, 50);
   }

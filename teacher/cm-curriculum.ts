@@ -365,7 +365,7 @@ export const CmCurriculum = (function () {
       var title = document.getElementById('cm-std-title-' + id);
       if (title) {
         title.focus({ preventScroll: true });
-        if (typeof (title as any).select === 'function') (title as any).select();
+        if (typeof (title as HTMLInputElement).select === 'function') (title as HTMLInputElement).select();
       }
     });
   }

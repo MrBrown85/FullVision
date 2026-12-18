@@ -619,7 +619,7 @@ export const CmDispatch = (function () {
       },
       cmCreateToggleDecay: function () {
         cmCreateToggle(el, el.dataset.group);
-        (document.getElementById('cm-cg-decay') as any).style.display =
+        (document.getElementById('cm-cg-decay') as HTMLElement).style.display =
           el.classList.contains('active') && el.dataset.val === 'decayingAvg' ? '' : 'none';
       },
       cmRelinkCancel: function () {
@@ -912,7 +912,7 @@ export const CmDispatch = (function () {
       var courseTag = el.dataset.tag;
       el.click();
       var again = document.querySelector('.cw-course-item[data-tag="' + CSS.escape(courseTag) + '"]');
-      if (again) (again as any).focus();
+      if (again) (again as HTMLElement).focus();
       return true;
     }
     // Arrow keys move between the class tabs, as in any tab list.

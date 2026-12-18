@@ -126,7 +126,7 @@ export const CmWithdrawn = (function () {
       '</span>' +
       '<button type="button" class="cm-action-btn" id="cm-keep-copy-btn">Download Records</button>';
     (card as any).insertBefore(keep, actions);
-    (keep.querySelector('#cm-keep-copy-btn') as any).addEventListener('click', function (e: Event) {
+    (keep.querySelector('#cm-keep-copy-btn') as HTMLElement).addEventListener('click', function (e: Event) {
       e.preventDefault();
       _cmDownloadWithdrawnRecords(
         cid,

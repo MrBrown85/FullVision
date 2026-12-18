@@ -274,7 +274,7 @@ export const CmOtherClasses = (function () {
     if (courseIds.length === 0 && state.cmMode !== 'create') {
       html += _cmEmptyStateHtml();
       _cmMark(document.getElementById('main'), 'cm-listing', false);
-      (document.getElementById('main') as any).innerHTML = html;
+      (document.getElementById('main') as Element).innerHTML = html;
       return;
     }
     _cmMark(document.getElementById('main'), 'cm-listing', true);

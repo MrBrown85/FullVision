@@ -343,7 +343,7 @@ export const GradingSetupCopyDialog = (function () {
     });
     // Land on the first class to pick; Review Changes waits for a choice.
     var first = overlay.querySelector('[data-gsc-dst], [data-gsc-from]');
-    if (first && (first as any).focus) (first as any).focus();
+    if (first && (first as HTMLElement).focus) (first as HTMLElement).focus();
     return overlay;
   }
 
