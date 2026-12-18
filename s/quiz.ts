@@ -59,7 +59,7 @@
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
 import { BuildFlags } from '../shared/build-flags.ts';
-import type { QzModel, SaveStatus } from './quiz-model.ts';
+import type { QzModel, QzQuestion, SaveStatus } from './quiz-model.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -109,7 +109,7 @@ interface QzOpen {
 
   var S = null as AssignmentsUiState | null; // the page's state (student.js)
   var Q = null as QzOpen | null; // the quiz open (or last open); see open()
-  var savers: any[] = []; // every saver that may still hold an answer: a quiz left for Assignments keeps saving
+  var savers: Array<NonNullable<QzOpen['saver']>> = []; // every saver that may still hold an answer: a quiz left for Assignments keeps saving
   var known: Record<string, string> = {}; // aid -> 'part' or 'sent', as far as this tab has seen: the card's button words
   /* What came back (slice Q5b): `quiz-result`'s answer for each returned quiz piece of the class on screen, read by
      M.resultFrom, kept in memory only and let go at every way out (letGo, and a new page state). Asked once for a piece
@@ -664,7 +664,7 @@ interface QzOpen {
    * `quiz-result` for one returned piece of this class, once. The first 12 are asked at class open; one past that is asked when its Your Feedback opens.
    *@param it its quiz-list entry
    **/
-  function askBack(p: any, it: any, student: string, state: any) {
+  function askBack(p: SvPiece, it: any, student: string, state: AssignmentsUiState) {
     // The page knows the grade is back; the list says nothing more can be answered. Anything else is not asked.
     if (backAsked[p.id] || it.can_answer || it.has_open_try) return;
     if (backCount >= BACK_MAX && !(state && state.feedback === p.id)) return;
@@ -732,7 +732,7 @@ interface QzOpen {
     };
   }
   // "Returned Nov 24", read as Your Feedback reads it.
-  function returnedWords(p: any) {
+  function returnedWords(p: SvPiece) {
     return typeof w.StudentPageView === 'object' && w.StudentPageView.returnedOn ? w.StudentPageView.returnedOn(p) : '';
   }
   // The piece's Your Result and the teacher's comment, as the page's Your Feedback draws them (calc.js's words).
@@ -742,7 +742,7 @@ interface QzOpen {
       ? w.StudentPageView.quizTopHtml(p)
       : '';
   }
-  function renderQuiz(state: any) {
+  function renderQuiz(state: AssignmentsUiState) {
     if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Opening your quiz…</p></div>';
     return V.html(Object.assign(ctx(Q), { demo: !!state.demo }));
   }
@@ -750,7 +750,7 @@ interface QzOpen {
     SP.paint(focus);
   }
   StudentQuizChanged.use({ ask, live, root: appRoot, paint: SP.paintKeepingCaret, free: SP.whenFree });
-  function refreshNow(q: any) {
+  function refreshNow(q: QzOpen) {
     var r = appRoot();
     if (r && live(q)) V.refresh(r, ctx(q));
   }
@@ -775,7 +775,7 @@ interface QzOpen {
     (row as any).focus({ preventScroll: true });
   }
 
-  function stopped(q: any, code: string) {
+  function stopped(q: QzOpen, code: string) {
     q.note =
       code === 'sent'
         ? 'This quiz was sent on another phone.'
@@ -787,14 +787,14 @@ interface QzOpen {
     load(q, false, false);
   }
 
-  function startSaver(q: any) {
+  function startSaver(q: QzOpen) {
     q.saver = M.createSaver({
       send: (qid: string, answer: any) => StudentQuizChanged.save(q, qid, answer),
       persist: function (pending: Record<string, any>) {
         if (S && S.demo) demoTake(pending);
         else M.keepPending(q.student, q.aid, StudentQuizChanged.stamp(q, pending));
       },
-      onStatus: function (s: any) {
+      onStatus: function (s: SaveStatus) {
         q.status = s;
         if (q.mode === 'take') refreshNow(q);
         sheetWords();
@@ -806,12 +806,12 @@ interface QzOpen {
         if (typeof SP.sessionRefused === 'function') SP.sessionRefused(res);
       },
     });
-    savers.push(q.saver);
+    savers.push(q.saver!);
     // What an earlier page of this tab left waiting (no connection, a closed tab): sent again now.
     if (S && S.demo) return;
     var kept = M.keptPending(q.student, q.aid);
     var mine: Record<string, { value: any }> = {};
-    q.m.questions.forEach(function (qu: any) {
+    q.m!.questions.forEach(function (qu: QzQuestion) {
       var k = kept[qu.id];
       if (!k || typeof k !== 'object') return;
       var v = k.value == null ? undefined : M.answerKept(qu, k.value);
@@ -823,11 +823,11 @@ interface QzOpen {
     StudentQuizChanged.fromKept(q, kept, mine);
     if (Object.keys(mine).length) {
       q.status = { kind: 'saving', at: 0 };
-      q.saver.load(mine);
+      q.saver!.load(mine);
     }
   }
 
-  function adopt(q: any, res: any, first: boolean) {
+  function adopt(q: QzOpen, res: any, first: boolean) {
     var m = M.fromReply(res);
     if (!m) return refuse(q, { ok: false, error: 'not_found' });
     if (q.saver) q.saver.stop();
@@ -853,7 +853,7 @@ interface QzOpen {
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
-  function refuse(q: any, res: any) {
+  function refuse(q: QzOpen, res: any) {
     var e = String((res && res.error) || 'network');
     if (M.SESSION_OVER[e]) {
       if (typeof SP.sessionRefused === 'function') SP.sessionRefused({ ok: false, error: e });
@@ -946,7 +946,7 @@ interface QzOpen {
     paint('[data-act="quiz-open"][data-piece="' + cssId(q.aid) + '"]');
   }
 
-  function sendNow(q: any) {
+  function sendNow(q: QzOpen) {
     if (q.busy || !q.saver) return;
     q.busy = true;
     q.message = '';
@@ -967,13 +967,13 @@ interface QzOpen {
         }
         q.busy = false;
         if (res && res.ok === true) {
-          q.m.sent = true;
-          q.m.canAnswer = false;
-          q.m.sentAt = String(res.sent_at || '');
-          q.m.triesLeft = typeof res.tries_left === 'number' ? res.tries_left : null;
-          q.m.canTryAgain = res.can_try_again === true;
-          q.m.sentTries += 1;
-          q.saver.stop();
+          q.m!.sent = true;
+          q.m!.canAnswer = false;
+          q.m!.sentAt = String(res.sent_at || '');
+          q.m!.triesLeft = typeof res.tries_left === 'number' ? res.tries_left : null;
+          q.m!.canTryAgain = res.can_try_again === true;
+          q.m!.sentTries += 1;
+          q.saver!.stop();
           q.saver = null;
           M.keepPending(q.student, q.aid, {});
           q.mode = 'sent';
@@ -996,7 +996,7 @@ interface QzOpen {
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: QzOpen, qu: any, value: string[], quick: boolean) {
+  function changed(q: QzOpen, qu: QzQuestion, value: string[], quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
@@ -1006,7 +1006,7 @@ interface QzOpen {
 
   /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
    **/
-  function pressed(q: QzOpen, act: string, el: any) {
+  function pressed(q: QzOpen, act: string, el: HTMLElement) {
     if (act === 'quiz-move') {
       const mv = StudentQuizOrder.press(appRoot(), q.m, q.answers, el);
       return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
@@ -1017,7 +1017,7 @@ interface QzOpen {
     changed(q, hit.q, hit.value, true);
   }
 
-  function onClick(act: string, el: any) {
+  function onClick(act: string, el: HTMLElement) {
     if (!S) return;
     var attr = function (n: string) {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
@@ -1067,10 +1067,10 @@ interface QzOpen {
   }
 
   /** Typing keeps the focus: the answer is kept and the count follows it, with no redraw.*/
-  function onInput(el: any) {
+  function onInput(el: HTMLElement) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')) < 0) return;
+    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')!) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {
