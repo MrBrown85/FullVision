@@ -69,6 +69,15 @@ export type StudentAppSession = {
   size?: string;
   badge?: boolean;
 };
+/** What the Assignments press hands back (page-view.ts press): the screen's new keys, where to focus, and how it moves. */
+interface PressOut {
+  ui: Record<string, unknown>;
+  focus?: string;
+  slide?: boolean;
+  piece?: unknown;
+  stay?: boolean;
+}
+
 export interface StudentAppState {
   S: StudentPageState;
   scanning: { stream: MediaStream | null; timer: number } | null;
@@ -1798,18 +1807,18 @@ export interface StudentAppState {
   function showPart(act: string, el: HTMLElement | null | undefined) {
     if (!pageState.S.page || pageState.S.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(pageState.S) : null;
-    var out = StudentPageView.press(uiOf(), view as any, act, el) as any;
+    var out = StudentPageView.press(uiOf(), view!, act, el) as PressOut | null;
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      (pageState.S as unknown as Record<string, unknown>)[k] = out.ui[k];
+      (pageState.S as unknown as Record<string, unknown>)[k] = out!.ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
-    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document as any);
+    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document as any); // any: slideIn is typed for an element and is passed the document, which it only searches
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();

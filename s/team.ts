@@ -124,14 +124,14 @@ interface TeamScreen {
     paint('#sp-send-title');
   }
 
-  function render(state: any) {
+  function render(state: NonNullable<typeof S>) {
     var T = state.team;
     var title = T ? titleOf(T.aid) : '';
     var body = !T
       ? ''
       : T.view === 'join'
         ? W.TeamView.joinHtml({ title: title, code: T.code, msg: T.msg, parts: T.parts, busy: T.busy })
-        : W.TeamView.groupHtml({ aid: T.aid, title: title, st: T.st, msg: T.msg, rec: takesRecording(T.aid) });
+        : W.TeamView.groupHtml({ aid: T.aid, title: title, st: T.st!, msg: T.msg, rec: takesRecording(T.aid) });
     var demo = state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '';
     return '<main class="sp-main sp-send sp-tm">' + body + demo + '</main>';
   }
@@ -149,7 +149,7 @@ interface TeamScreen {
 
   /** A refusal: said in plain words where the student pressed.*/
   function refused(aid: string) {
-    return function (err: any) {
+    return function (err: unknown) {
       var text = W.TeamModel.message(err);
       if (S && S.team && S.team.aid === aid) {
         S.team.msg = text;
@@ -172,8 +172,8 @@ interface TeamScreen {
     if (!R || !W.BuildFlags.on('recordings')) return;
     whenCurrent(
       R.load(aid),
-      function (rec: any) {
-        var mine = (rec.parts || []).filter((x: any) => x.by === rec.me).length;
+      function (rec: Recording) {
+        var mine = (rec.parts || []).filter(x => x.by === rec.me).length;
         if (S && S.team && S.team.aid === aid && S.team.parts !== mine) {
           S.team.parts = mine;
           if (S.screen === 'team' && S.team.view === 'join') SP.whenFree(() => paint(''));
