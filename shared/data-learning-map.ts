@@ -392,9 +392,8 @@ export function _patchLearningMapEntityId(
   if (!map || !oldId || !newId || oldId === newId) return false;
   var changed = false;
   function swap(obj: FvSubject | FvSection | FvTag | FvCompetencyGroup | null | undefined, prop: string) {
-    var fields = obj as Record<string, unknown> | null | undefined;
-    if (fields && fields[prop] === oldId) {
-      fields[prop] = newId;
+    if (obj && (obj as Loose<NonNullable<typeof obj>>)[prop] === oldId) {
+      (obj as Loose<NonNullable<typeof obj>>)[prop] = newId;
       changed = true;
     }
   }
