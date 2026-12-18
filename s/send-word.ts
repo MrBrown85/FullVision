@@ -36,7 +36,7 @@ export const SendWord = (function () {
   /**
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
-  function split(files: any[], p: SvPiece) {
+  function split(files: File[], p: SvPiece) {
     var WW = window.WordWriting;
     var isWord = function (f: any) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
@@ -70,7 +70,7 @@ export const SendWord = (function () {
       first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
       in place of the writing. Otherwise null, and send.js adds the files as pages.
      */
-  function onFiles(send: StudentSendJob, files: any[], retake: string, host: StudentSendHost) {
+  function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
@@ -89,7 +89,7 @@ export const SendWord = (function () {
 
   /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
       opened. More than one Word file at once is one sentence.*/
-  function choose(send: StudentSendJob, files: any[], host: StudentSendHost) {
+  function choose(send: StudentSendJob, files: File[], host: StudentSendHost) {
     if (files.length > 1) {
       send.message = 'Choose one Word file at a time.';
       StudentPage.paint();
@@ -123,7 +123,7 @@ export const SendWord = (function () {
 
   /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
       draft, so Check Your Writing says Saved.*/
-  function open(send: StudentSendJob, file: any, host: StudentSendHost) {
+  function open(send: StudentSendJob, file: File, host: StudentSendHost) {
     var name = String(file.name || 'Word file');
     send.busy = true;
     send.reading = name;
@@ -171,7 +171,7 @@ export const SendWord = (function () {
   /**
    * The file read into writing and its pictures made pages.
    **/
-  function read(send: StudentSendJob, file: any, host: StudentSendHost) {
+  function read(send: StudentSendJob, file: File, host: StudentSendHost) {
     var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {

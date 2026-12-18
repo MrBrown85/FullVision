@@ -220,7 +220,7 @@ export const SendWordView = (function () {
       esc(count(word.pages.length, 'Picture', 'Pictures') + ' From Your File') +
       '</h2><ol class="sp-wd-pics-row">' +
       word.pages
-        .map(function (pg: any, i: number) {
+        .map(function (pg: StudentSendPage, i: number) {
           return (
             '<li><img class="sp-wd-pic" src="' +
             esc(pg.thumbUrl || pg.url) +

@@ -13,6 +13,7 @@
    A caret is kept across a redraw as a line and an offset in it. A line
    is a paragraph, a heading, a list item or a table cell, in page order:
    the same before and after, since the page is drawn from the document. */
+import type { WritingDoc } from '../types/strict/L0-04';
 export const WritingEdit = (function () {
   'use strict';
   var M = window.WritingModel;
@@ -137,7 +138,7 @@ export const WritingEdit = (function () {
    * The page drawn from `doc`, the caret kept (or put at `at`).
    *
    */
-  function draw(sheet: any, doc: any, at?: any) {
+  function draw(sheet: any, doc: WritingDoc, at?: any) {
     var keep = at || caret(sheet);
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     sheet.innerHTML = window.WritingHtml.toHTML(doc) || '<p><br></p>';

@@ -140,7 +140,7 @@ export const SendKept = (function () {
   /**
    * A real card: file-start, the file to its link, file-finish.
    **/
-  function real(send: StudentSendJob, file: any, k: any) {
+  function real(send: StudentSendJob, file: File, k: any) {
     var ask = function (route: string, body: any) {
       return StudentPage.askClass(route, body, send.student);
     };

@@ -125,7 +125,7 @@ import type { StudentWriting } from './student.ts';
     if (sheet && current(w)) w.doc = E.read(sheet);
   }
 
-  function schedule(w: any) {
+  function schedule(w: StudentWriting) {
     var now = Date.now();
     if (!firstUnsaved) firstUnsaved = now;
     clearTimeout(timer);
@@ -182,7 +182,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question.
    **/
-  function otherDevice(w: any, draft: any) {
+  function otherDevice(w: StudentWriting, draft: any) {
     var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
@@ -204,7 +204,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * The status, changed in place.
    **/
-  function status(w: any, s: string) {
+  function status(w: StudentWriting, s: string) {
     w.status = s;
     var el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
     if (el) el.textContent = V.statusWords(w);

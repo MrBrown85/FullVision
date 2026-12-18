@@ -48,13 +48,13 @@ export const SendWaysHeld = (function () {
   function hold(send: StudentSendJob, p: SvPiece) {
     var held = send.held || [];
     if (!W.kinds(p) || send.busy) return send.pages;
-    var ok = function (pg: any) {
+    var ok = function (pg: StudentSendPage) {
       return W.takesPage(p, pg.from);
     };
     if (!held.length && send.pages.every(ok)) return send.pages;
     var all = send.pages.concat(held);
     send.pages = all.filter(ok);
-    send.held = all.filter(function (pg: any) {
+    send.held = all.filter(function (pg: StudentSendPage) {
       return !ok(pg);
     });
     return send.pages;
@@ -73,7 +73,7 @@ export const SendWaysHeld = (function () {
     var held = send.held || [];
     if (!held.length) return '';
     var by: Record<string, number> = {};
-    held.forEach(function (pg: any) {
+    held.forEach(function (pg: StudentSendPage) {
       var n = W.needs(W.from(pg))[0];
       by[n] = (by[n] || 0) + 1;
     });
@@ -88,7 +88,7 @@ export const SendWaysHeld = (function () {
       esc(list(what) + ' will not be sent.') +
       '</p><ol class="sp-send-mini sp-send-mini-waiting">' +
       held
-        .map(function (pg: any, i: number) {
+        .map(function (pg: StudentSendPage, i: number) {
           return (
             '<li class="sp-send-page"><img class="sp-send-mini-img" src="' +
             esc(pg.thumbUrl || pg.url) +
@@ -155,7 +155,7 @@ export const SendWaysHeld = (function () {
 
   /** The files chosen, without any the piece does not take; the line says which were left out and what to do
       instead. A PDF chosen inside the Word flow is the Word file's and goes with Text Editor.*/
-  function keep(send: StudentSendJob, files: any[]) {
+  function keep(send: StudentSendJob, files: File[]) {
     var p = W.piece(send);
     if (!p || !W.kinds(p)) return files;
     var pdf = function (f: any) {
