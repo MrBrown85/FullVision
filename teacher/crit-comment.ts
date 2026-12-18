@@ -567,9 +567,9 @@ export const CritComment = (function () {
   // student) before moving on; Enter moves on to the next criterion.
   function _critCommentKey(e: KeyboardEvent): boolean {
     var st = _critCommentState as CritCommentState;
-    var active: any = document.activeElement;
+    var active = document.activeElement as HTMLElement | null;
     var edit = st && active && active.closest && active.closest('.rsg-crit-edit');
-    if (!edit || !active.classList.contains('rsg-crit-input')) return false;
+    if (!edit || !active!.classList.contains('rsg-crit-input')) return false;
     if (_CB() && _CB().key(e)) return true;
     if (e.key === 'Tab') {
       var fields = Array.prototype.slice.call(edit.querySelectorAll('.rsg-crit-input'));
@@ -604,7 +604,7 @@ export const CritComment = (function () {
     var st = _critCommentState;
     if (!st || !e.target || !e.target.closest) return;
     if (e.target.closest('.rsg-crit-edit')) return;
-    var inp: any = document.activeElement;
+    var inp = document.activeElement as HTMLInputElement | null;
     if (inp && inp.classList && inp.classList.contains('rsg-crit-input') && inp.selectionStart !== inp.selectionEnd)
       return;
     if (e.target.closest('.rsg-crit-comment') === _critCommentButton(st.aid, st.sid, st.critId)) return;
