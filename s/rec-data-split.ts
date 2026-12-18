@@ -7,6 +7,7 @@
    split; the second is new, unnamed, right after it, and keeps the rest. Only the student who recorded a part splits it
    (not_yours), and only with a second or more of kept sound on each side (bad_split). The same request again (its key)
    answers the same two parts. A file goes only when the last part that plays it goes (`release`). */
+import type { DemoDb } from './rec-data.ts';
 export const RecDataSplit = (function () {
   'use strict';
   var EDGE = 1000; // the least each side keeps
@@ -22,13 +23,13 @@ export const RecDataSplit = (function () {
     return ok && ms(first) >= EDGE && ms(second) >= EDGE ? [first, second] : null;
   }
 
-  function copy(v: any) {
+  function copy<V>(v: V): V {
     return JSON.parse(JSON.stringify(v));
   }
 
   /** Demo Mode's split. `s` is RecData's Demo state, `p` the part (in s.rec.parts), `key` the request's id.
    **/
-  function demo(s: any, p: RecPart, at: number, key: string) {
+  function demo(s: DemoDb, p: RecPart, at: number, key: string) {
     s.splits = s.splits || {};
     var done = key ? s.splits[key] : null;
     var again = done && s.rec.parts.filter((x: RecPart) => x.id === done)[0];
@@ -47,7 +48,7 @@ export const RecDataSplit = (function () {
 
   /** A part goes: its recorded file goes too, unless another part (a split's other half) still plays it.
    **/
-  function release(s: any, id: string) {
+  function release(s: Pick<DemoDb, 'urls'>, id: string) {
     var url = s.urls[id];
     delete s.urls[id];
     var shared = Object.keys(s.urls).some(k => s.urls[k] === url);

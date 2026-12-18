@@ -28,7 +28,7 @@ export const RecSafety = (function () {
   var BATCH_BYTES = 60000; // a piece stays well under 64 KB
   var ASK_MS = 5000; // a server slower than this is not waited for
   var DAY_MS = 24 * 60 * 60 * 1000;
-  var open: any[] = [];
+  var open: RecLive[] = [];
   var who = { student: '', turn: 0, swept: false };
 
   /** TakeSync, when the flag is on and it is there.*/
@@ -114,7 +114,7 @@ export const RecSafety = (function () {
     if (!t) return;
     open.forEach(function (live) {
       send(live);
-      if (live.sync && !live.gone) calm(() => t!.closing(live.sync));
+      if (live.sync && !live.gone) calm(() => t!.closing(live.sync!));
     });
   }
 

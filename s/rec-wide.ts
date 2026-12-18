@@ -55,7 +55,7 @@ export const RecWide = (function () {
   /** The status chip, with how much of the length is used when there is one.*/
   function chip(rec: Recording) {
     var M = window.RecordingModel;
-    var text = (STATUS as any)[rec.status] || STATUS.draft;
+    var text = (STATUS as Record<string, string>)[rec.status] || STATUS.draft;
     if (rec.targetMs) {
       var used = rec.targetPer === 'each' ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
       text += ' · ' + M.fmt(M.total(used)) + ' of ' + Math.round(rec.targetMs / 60000) + ' Min';
@@ -164,7 +164,7 @@ export const RecWide = (function () {
   }
 
   /** @returns the recording on its own screen, drawn wide and open, or null */
-  function here(): any {
+  function here() {
     var R = S && S.screen === 'rec' && S.rec;
     return R && R.step === 'home' && R.rec && window.RecHome.open(R.rec) && wide() ? R : null;
   }
@@ -202,7 +202,7 @@ export const RecWide = (function () {
       over(false);
       var list = Array.prototype.slice.call((e.dataTransfer as DataTransfer).files || []);
       if (R.rec.window === 'closed') return;
-      list.forEach(f => window.RecFile.take(R, f));
+      list.forEach(f => window.RecFile.take(R!, f));
     });
   }
 

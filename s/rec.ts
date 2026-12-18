@@ -68,7 +68,7 @@ export interface RecScreen {
 export const RecStudent = (function () {
   'use strict';
   var S: StudentPageState | null = null; // the page's state (s/student.js)
-  var cache: any[] | null = null; // RecData.list(): which pieces take a recording
+  var cache: RecListRow[] | null = null; // RecData.list(): which pieces take a recording
   var asking = false;
   var failed = false; // the list could not be read: asked again every five seconds until it is
   var DEMO_ID = 'demo-rec-1';

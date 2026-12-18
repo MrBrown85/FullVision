@@ -87,7 +87,7 @@ export const RecUi = (function () {
     };
     return (
       '<button type="button" class="sp-btn ' +
-      (cls as any)[kind] +
+      (cls as Record<string, string>)[kind] +
       ' sp-rec-btn" data-act="' +
       act +
       '"' +

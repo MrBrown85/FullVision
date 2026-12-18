@@ -14,7 +14,10 @@ import type { StudentPageState } from './student.ts';
 export const RecFeedback = (function () {
   'use strict';
   var S: StudentPageState | null = null;
-  var fbs: Record<string, { gen: number; criteria: any[]; split: { comments: any[]; marks: any[] } }> = {};
+  var fbs: Record<
+    string,
+    { gen: number; criteria: RecCriterion[]; split: { comments: RecComment[]; marks: RecComment[] } }
+  > = {};
   var asking: Record<string, boolean> = {};
   var HEADPHONES =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3z"></path><path d="M3 19a2 2 0 0 0 2 2h1v-6H3z"></path></svg>';
@@ -36,7 +39,7 @@ export const RecFeedback = (function () {
     if ((!had || had.gen !== gen) && !asking[aid]) {
       asking[aid] = true;
       window.RecData.feedback(aid).then(
-        function (fb: any) {
+        function (fb: { comments: RecComment[]; criteria: RecCriterion[] }) {
           fbs[aid] = { gen: gen, criteria: fb.criteria || [], split: window.RecCardModel.split(fb.comments) };
           asking[aid] = false;
           window.RecCard.repaint();

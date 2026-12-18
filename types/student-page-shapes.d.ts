@@ -168,6 +168,8 @@ interface SvRow {
   wasLevel?: number | null;
   /** A line the teacher wrote for this student alone, on pair or group work (s/row-owner.ts). */
   own?: string;
+  /** Whose mark this row is on pair or group work: 'you' or 'group' (s/row-owner.ts). */
+  whose?: string;
 }
 
 /** A rubric box a criterion can tick. */

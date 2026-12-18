@@ -29,11 +29,15 @@ interface DemoExtras {
   group?: boolean;
 }
 /** The made-up recording and what goes with it. */
-interface DemoDb {
+export interface DemoDb {
   settings: RecSettings;
   rec: Recording;
   feedback: { comments: RecComment[]; criteria: RecCriterion[] };
   urls: Record<string, string>;
+  /** Split requests already served, by key, to the second half's id (s/rec-data-split.ts). */
+  splits?: Record<string, string>;
+  /** How many splits have been made, for the second halves' ids. */
+  n?: number;
 }
 
 export const RecData = (function () {
