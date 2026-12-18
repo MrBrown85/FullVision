@@ -78,7 +78,7 @@ export const QuizCardQuestionDraw = (function () {
     return !r.other &&
       !r.fixed &&
       q.kind !== 'text' &&
-      r.who.some((x) => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'))
+      r.who.some(x => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'))
       ? _btn(
           'quiz-grade-link',
           'data-qq="back" data-q="' + esc(q.id) + '" data-row="' + esc(r.id) + '"',
@@ -120,7 +120,7 @@ export const QuizCardQuestionDraw = (function () {
     const max = Number(q.points) || 0;
     const open = !!z.open[q.id + '|' + r.id];
     const total = z.total;
-    const sids = r.who.map((x) => x.s.sid).join(' ');
+    const sids = r.who.map(x => x.s.sid).join(' ');
     const res = _result(r, max);
     const cls = r.out || res === 'wrong' ? '' : res === 'waiting' ? ' is-wait' : ' is-' + res;
     const fixed = r.fixed ? (q.for_everyone === 'full_points' ? pts(max) + ' / ' + pts(max) : 'Dropped') : '';
@@ -311,7 +311,7 @@ export const QuizCardQuestionDraw = (function () {
       meter +
       _acts(z) +
       G.QuizCardOverride.undoBar(z.aid, q.id) +
-      (l.rows.length ? '<ul class="qq-groups">' + l.rows.map((r) => _group(z, r)).join('') + '</ul>' : '') +
+      (l.rows.length ? '<ul class="qq-groups">' + l.rows.map(r => _group(z, r)).join('') + '</ul>' : '') +
       (l.once.length
         ? (l.rows.length
             ? '<h4 class="qq-subhead">' +
@@ -319,7 +319,7 @@ export const QuizCardQuestionDraw = (function () {
               '</h4>'
             : '') +
           '<ol class="qq-col">' +
-          l.once.map((r) => _once(z, r)).join('') +
+          l.once.map(r => _once(z, r)).join('') +
           '</ol>'
         : '') +
       '</div></section></div>'

@@ -540,7 +540,9 @@ export var QuizCardDraw = (function () {
           d.kind = 'choice';
           d.choices = ['True', 'False'];
         }
-        var view = QuestionCards.viewHtml(d as import('../types/strict/L1-16').QcDraft, i, i + 1, false, { kinds: api.kinds() });
+        var view = QuestionCards.viewHtml(d as import('../types/strict/L1-16').QcDraft, i, i + 1, false, {
+          kinds: api.kinds(),
+        });
         if (q.kind === 'number') {
           view = view.replace(/<\/div>$/, '<div class="rb-v-box">Students type a number</div></div>');
         }

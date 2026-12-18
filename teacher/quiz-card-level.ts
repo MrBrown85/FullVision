@@ -13,7 +13,7 @@ export const QuizCardLevel = (function () {
   const G = window;
 
   /** The level an answer was given, 1 to 4, or 0.*/
-  const given = (a: QzTryAnswer | null) =>
+  const given = (a: QzTryAnswer | null | undefined) =>
     a && (a.given_level as number) >= 1 && (a.given_level as number) <= 4 ? Number(a.given_level) : 0;
 
   /** A level's name as a coloured chip, or '' with none.*/
@@ -33,7 +33,7 @@ export const QuizCardLevel = (function () {
 
   /** What a competency's suggestion is made of (calc.js quizCompetencyEvidence): "3 / 4", "3 / 4 · Developing", or
    * "Developing" alone where levels are its only evidence.*/
-  function evidence(c: QzCell) {
+  function evidence(c: CalcQuizCompetency) {
     const e = G.quizCompetencyEvidence(c);
     const words = e.levels.map((n: number) => G.scoreLevelText(n, 0));
     const points = e.points ? [G.QuizCardGradeDraw.kit.outOf(e.points.earned, e.points.possible)] : [];

@@ -32,7 +32,14 @@ export const QuizCardGroups = (function () {
     if (q.kind === 'short') return 's:' + quizSpelled(x as string, (q.key || {}).rules || {});
     // Fill in the Blanks: each blank's words as its Spelling reads them.
     if (q.kind === 'blanks')
-      return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled((x as Record<string, string>)[id] || '', (q.key || {}).rules || {})));
+      return (
+        'b:' +
+        JSON.stringify(
+          quizBlankIds(q.body).map(id =>
+            quizSpelled((x as Record<string, string>)[id] || '', (q.key || {}).rules || {}),
+          ),
+        )
+      );
     if (q.kind === 'match') return 'm:' + JSON.stringify(quizMatchForm(q, x));
     if (q.kind === 'order') return 'o:' + JSON.stringify(quizOrderForm(q, x));
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();

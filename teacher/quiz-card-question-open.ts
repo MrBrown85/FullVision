@@ -31,7 +31,7 @@ export const QuizCardQuestionOpen = (function () {
     const names = r.who
       .slice(0, NAMES_SHOWN)
       .map(
-        (x) =>
+        x =>
           '<li>' +
           (r.other ? '<span class="qq-otext">' + esc(x.text) + '</span>' : '') +
           '<button type="button" class="qq-who" tabindex="-1" data-qq="student" data-sid="' +
@@ -61,9 +61,9 @@ export const QuizCardQuestionOpen = (function () {
     const max = Number(q.points) || 0;
     return (
       '<ul class="qq-others">' +
-      r.others!
-        .map(
-          (o) =>
+      r
+        .others!.map(
+          o =>
             '<li class="qq-orow" data-sids="' +
             esc(o.who[0].s.sid) +
             '"><span class="qq-otext">' +
@@ -88,7 +88,7 @@ export const QuizCardQuestionOpen = (function () {
     const q = z.q;
     if (r.other) return _others(q, r, z.at + 1);
     const take = (r.take || [])
-      .map((t) =>
+      .map(t =>
         _btn(
           'quiz-grade-link',
           'data-qq="stop" data-q="' +
@@ -105,7 +105,7 @@ export const QuizCardQuestionOpen = (function () {
       .join('');
     const names = r.who
       .map(
-        (x) =>
+        x =>
           '<li><button type="button" class="qq-who" data-qq="student" data-sid="' +
           esc(x.s.sid) +
           '">' +
@@ -160,10 +160,10 @@ export const QuizCardQuestionOpen = (function () {
    **/
   function _dropText(z: QzQuestionView) {
     const { m, q } = z;
-    const live = z.questions.filter((x) => !x.dropped && x.q !== q).map((x) => x.q);
+    const live = z.questions.filter(x => !x.dropped && x.q !== q).map(x => x.q);
     const out = live.reduce((n: number, x) => n + (Number(x.points) || 0), 0);
-    const left = live.filter((x) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
-    const tag = m.tags.find((t) => t.id === q.tag_id);
+    const left = live.filter(x => x.tag_id === q.tag_id && Number(x.points) > 0).length;
+    const tag = m.tags.find(t => t.id === q.tag_id);
     const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;
     return (
       'Drop Question ' +

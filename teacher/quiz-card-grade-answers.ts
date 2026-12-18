@@ -197,7 +197,9 @@ export const QuizCardGradeAnswers = (function () {
   function _answers(v: QzCardView) {
     if (v.s.locked || !v.answers.length) return '';
     return (
-      '<ol class="quiz-ans-list quiz-grade-answers">' + v.answers.map((x: QzCardAnswer) => _answer(v, x)).join('') + '</ol>'
+      '<ol class="quiz-ans-list quiz-grade-answers">' +
+      v.answers.map((x: QzCardAnswer) => _answer(v, x)).join('') +
+      '</ol>'
     );
   }
 

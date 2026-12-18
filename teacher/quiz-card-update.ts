@@ -59,9 +59,7 @@ export const QuizCardUpdate = (function () {
     const confirm = G.GraderWork.quizConfirmPlan(
       m.cid,
       m.aid,
-      rows
-        .filter(r => !((r.prior || staleSids.has(r.sid)) && !freshSids.has(r.sid)))
-        .map(r => _cut(r, stale)),
+      rows.filter(r => !((r.prior || staleSids.has(r.sid)) && !freshSids.has(r.sid))).map(r => _cut(r, stale)),
     ) as QuizPlan;
     const update = G.GraderWork.quizConfirmPlan(
       m.cid,
@@ -113,7 +111,9 @@ export const QuizCardUpdate = (function () {
     const who = m.students.find(x => x.sid === c.sid)!.first;
     if (!m.points) {
       const tag = m.tags.find(t => t.id === c.key)!;
-      return who + ', ' + tag.name + ': ' + _word(c.replaces!.score!, c.replaces!.mod) + ' to ' + _word(c.level!, c.mod);
+      return (
+        who + ', ' + tag.name + ': ' + _word(c.replaces!.score!, c.replaces!.mod) + ' to ' + _word(c.level!, c.mod)
+      );
     }
     if (G.isCompletionScored(m.a))
       return (

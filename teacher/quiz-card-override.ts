@@ -59,7 +59,13 @@ export const QuizCardOverride = (function () {
       prior: mine.map(x => ({
         attempt: x.attempt,
         reason: text ? null : (x.v && x.v.reason) || null,
-        points: text ? (x.a && x.a.given_points != null ? x.a.given_points : null) : x.v ? (x.v.points as number | null) : null,
+        points: text
+          ? x.a && x.a.given_points != null
+            ? x.a.given_points
+            : null
+          : x.v
+            ? (x.v.points as number | null)
+            : null,
       })),
     };
     if (text) return all(who, x => G.QuizTries.mark(cid, aid, x.attempt, q.id, pts, null));
@@ -98,7 +104,14 @@ export const QuizCardOverride = (function () {
   /** Change Points for one student's answer (a number), Count As Right, Doesn't Count, or Back to the Key (null).
    * */
   function review(m: QzResultsModel, q: QuizQuestion, x: Target, reason: string | null, pts?: number | null) {
-    return G.QuizOverrides.review(m.cid, m.aid, x.attempt, q.id, reason, reason === 'changed' ? (pts as number | null) : null);
+    return G.QuizOverrides.review(
+      m.cid,
+      m.aid,
+      x.attempt,
+      q.id,
+      reason,
+      reason === 'changed' ? (pts as number | null) : null,
+    );
   }
 
   /** Back to the Key for the points set on an answer: everyone in the row who has some, given by hand or changed.

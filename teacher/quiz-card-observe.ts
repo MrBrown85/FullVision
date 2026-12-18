@@ -38,7 +38,15 @@ export const QuizCardObserve = (function () {
 
   /** Open the dialog. The focus goes back to `link` as it closes: Safari gives a clicked button no focus to go back
    * to.*/
-  function open(cid: string, a: FvAssessment, q: QuizQuestion, sids: string[], text: string, done: (n: number) => void, link: Element) {
+  function open(
+    cid: string,
+    a: FvAssessment,
+    q: QuizQuestion,
+    sids: string[],
+    text: string,
+    done: (n: number) => void,
+    link: Element,
+  ) {
     const back = FocusBack.from(link);
     const n = sids.length;
     const overlay = document.createElement('div');
