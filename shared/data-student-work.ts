@@ -218,6 +218,26 @@ export function _studentWorkWindow(cid: string, a: FvAssessment, settings: FvWor
   };
 }
 
+/** One piece in the student page's work list: whether they may send, and what they have sent. */
+export interface StudentWorkRow {
+  id: string;
+  students_send?: string;
+  open: boolean | undefined;
+  closes_on: string | undefined;
+  late_now: boolean;
+  sent: {
+    submission_id?: string;
+    sent_at?: string;
+    sent_by?: string;
+    on_paper: boolean;
+    is_late: boolean;
+    note: string | null;
+    pages: number;
+    grading: boolean;
+    can_change: boolean | undefined;
+  } | null;
+  sending: null;
+}
 export function getStudentWork(cid: string, sid: string) {
   var send = getCourseSendWork(cid).send_work;
   var listed = (getAssessments(cid) || [])
@@ -234,7 +254,7 @@ export function getStudentWork(cid: string, sid: string) {
       if (p !== q) return p < q ? -1 : 1;
       return x.i - y.i;
     });
-  var out: any[] = [];
+  var out: StudentWorkRow[] = [];
   listed.forEach(function (x: { a: FvAssessment; i: number }) {
     var a = x.a;
     var settings = getAssessmentStudentWork(cid, a.id);
@@ -249,7 +269,7 @@ export function getStudentWork(cid: string, sid: string) {
       id: a.id,
       students_send: settings.students_send,
       open: takes,
-      closes_on: w.closes_on,
+      closes_on: w.closes_on as string | undefined, // null when the piece has no close day
       late_now: w.late,
       sent: s
         ? {
@@ -460,7 +480,14 @@ export function getGroupWorkFiles(cid: string, sid: string, aid: string) {
    is in, its pages, whether the student sent some, and when the first came
    in. No names. In the page's order (getStudentWork's). */
 export function getStudentGroupWork(cid: string, sid: string) {
-  var out: any[] = [];
+  var out: {
+    id: string;
+    members: number;
+    sent: boolean;
+    pages: number;
+    you_sent: boolean;
+    first_sent_at: string | null;
+  }[] = [];
   (getStudentWork(cid, sid).assessments || []).forEach(function (w) {
     var group = getStudentWorkGroup(cid, sid, w.id);
     if (!group) return;
@@ -956,19 +983,17 @@ export var _WORK_DROPPED_KEY = 'gb-work-dropped'; // { at }: photos refused afte
 export var _WORK_DROPPED_MS = 24 * 60 * 60 * 1000; // how long the sync dot says so, unless clicked
 /** list_course_submissions' answer, as held in _workServer. */
 export interface WorkServerCopy {
-  course?: Record<string, any>;
-  assessments?: FvAssessment[];
+  course?: FvStoredWork['course'];
+  assessments?: FvWorkSettings[];
   submissions?: FvWorkSubmission[];
   bucket?: string;
-  [field: string]: any;
 }
 /** One class's read of the server's work: whether one is running, when it last answered, the writes seen. */
 export interface WorkReadState {
-  running?: Promise<{ changed?: boolean; skipped?: boolean; error?: any }> | null;
+  running?: Promise<{ changed?: boolean; skipped?: boolean; error?: unknown }> | null;
   again?: boolean;
   at?: number;
   writes?: number;
-  [field: string]: any;
 }
 export var _workAwaited: Record<string, boolean> = {}; // start key → true while Add Work's screen still waits for the answer
 export var _workServer: Record<string, WorkServerCopy> = {}; // cid → list_course_submissions' answer, as last read
@@ -1115,13 +1140,13 @@ export function _workServerView(cid: string): FvStoredWork {
   });
   if (_workCourseHere[cid]) Object.assign(course, _workCourseHere[cid].patch);
 
-  var byId: Record<string, any> = {};
-  ((srv && srv.assessments) || []).forEach(function (a: FvAssessment) {
+  var byId: Record<string, FvWorkSettings> = {};
+  ((srv && srv.assessments) || []).forEach(function (a: FvWorkSettings) {
     if (a && a.id) byId[a.id] = _studentWorkCopy(a);
   });
   queuedTo('set_assessment_student_work', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id);
-  }).forEach(function (e: any) {
+  }).forEach(function (e: QueueEntry) {
     var aid = e.payload.p_assessment_id;
     byId[aid] = Object.assign(byId[aid] || { id: aid }, e.payload.p_patch || {});
   });
@@ -1294,7 +1319,7 @@ export function refreshStudentWork(cid: string, opts?: { force?: boolean; anyway
     return Promise.resolve({ changed: false });
   }
   st.running = (async function () {
-    var out: { changed?: boolean; skipped?: boolean; error?: any } = { changed: false };
+    var out: { changed?: boolean; skipped?: boolean; error?: unknown } = { changed: false };
     try {
       do {
         st.again = false;
@@ -1368,7 +1393,7 @@ export function readStudentWorkForDelete(cid: string) {
   var st = _workRead[cid];
   if (st && st.at && !st.running) return null;
   return refreshStudentWork(cid, { force: true, anyway: true }).then(
-    function (out: any) {
+    function (out: { error?: unknown } | undefined) {
       return { known: !(out && out.error) && !!(_workRead[cid] && _workRead[cid].at) };
     },
     function () {
@@ -1478,7 +1503,7 @@ export function saveAssessmentStudentWork(cid: string, aid: string, w: Record<st
       var id = (data && data.id) || aid;
       if (_workAssessHere[aid] === held) delete _workAssessHere[aid];
       if (data && _workServer[cid]) {
-        var list = (_workServer[cid].assessments || []).filter(function (a: FvAssessment) {
+        var list = (_workServer[cid].assessments || []).filter(function (a: FvWorkSettings) {
           return a && a.id !== id;
         });
         list.push(data);
@@ -2014,7 +2039,7 @@ export function _serverDeleteWork(cid: string, sid: string, aid: string) {
       var u = uploads[k];
       return u && u.cid === cid && u.sid === sid && u.aid === aid;
     });
-    var ids: any[] = [];
+    var ids: string[] = [];
     mine.forEach(function (k) {
       var u = uploads[k];
       if (u.server && u.server.submission_id) ids.push(u.server.submission_id);
@@ -2058,7 +2083,7 @@ export function _serverDeleteWork(cid: string, sid: string, aid: string) {
    once, sent through the outbox. */
 export function _serverMarkOnPaper(cid: string, aid: string, sids: string[]) {
   return _teacherWorkQueued(cid, function () {
-    var who: any[] = [];
+    var who: string[] = [];
     (Array.isArray(sids) ? sids : []).forEach(function (sid) {
       if (typeof sid !== 'string' || who.indexOf(sid) >= 0) return;
       if (!_teacherWorkInClass(cid, sid, aid) || getStudentSubmission(cid, sid, aid)) return;
@@ -2127,12 +2152,7 @@ export function _sweepWorkRemovals() {
 /* The outbox's word on a work write (_onOutboxEvent): a start that landed
    after a reload is followed up here; a refused one drops its photos; any
    refused work write has the class read again. */
-export function _onWorkWriteEvent(
-  kind: string,
-  endpoint: string,
-  payload: Record<string, any>,
-  data: Record<string, any>,
-) {
+export function _onWorkWriteEvent(kind: string, endpoint: string, payload: QueuePayload, data: QueuePayload) {
   try {
     if (endpoint === 'start_work_upload' && payload && payload.p_idempotency_key) {
       if (kind === 'flush:success') _workUploadStarted(payload.p_idempotency_key, data);
