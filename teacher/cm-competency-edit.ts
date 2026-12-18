@@ -246,7 +246,10 @@ export const CmCompetencyEdit = (function () {
       var el = document.querySelector('#cm-std-' + (entry as any).sec.id + ' .cm-std-wording-input');
       if (el) {
         (el as HTMLElement).focus();
-        (el as HTMLInputElement).setSelectionRange((el as HTMLInputElement).value.length, (el as HTMLInputElement).value.length);
+        (el as HTMLInputElement).setSelectionRange(
+          (el as HTMLInputElement).value.length,
+          (el as HTMLInputElement).value.length,
+        );
       }
     });
   }

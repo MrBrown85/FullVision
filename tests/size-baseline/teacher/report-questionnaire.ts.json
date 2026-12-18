@@ -1,5 +1,5 @@
 {
-  "lines": 7353,
+  "lines": 7361,
   "functions": {
     "_browseRowsHtml": 117,
     "_obsDrawerHtml": 70,
@@ -7,14 +7,13 @@
     "_ownOpen": 53,
     "_ownSave": 54,
     "alignRows": 66,
-    "alternatives": 53,
     "browseList": 97,
     "claimChanges": 93,
     "handleKey": 116,
     "recoverRows": 111,
     "recoverRows > map callback 3": 68,
     "staleFor": 69,
-    "tqClaim": 73,
+    "tqClaim": 67,
     "tqGenerate": 95,
     "tqLine": 131,
     "tqPickDeadline": 64,

@@ -325,7 +325,10 @@ export const MGradeAudio = (function () {
     var card = box && box.closest('.m-swiper-card');
     var swiper = card && card.parentElement;
     var away =
-      !box || !card || !swiper || Math.abs((card as HTMLElement).offsetLeft - swiper.scrollLeft) > swiper.clientWidth / 2;
+      !box ||
+      !card ||
+      !swiper ||
+      Math.abs((card as HTMLElement).offsetLeft - swiper.scrollLeft) > swiper.clientWidth / 2;
     if (away) P.stop();
   }
 

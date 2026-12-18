@@ -258,7 +258,9 @@ export const CmStudents = (function () {
         .querySelectorAll('.cm-rs-row input[data-col="g0"], .cm-rs-row input[data-col="g1"]')
         .forEach(function (inp) {
           if (inp === document.activeElement) return;
-          var g = _cmGuardiansFor(cid, (inp as HTMLElement).dataset.sid!)[(inp as HTMLElement).dataset.col === 'g0' ? 0 : 1];
+          var g = _cmGuardiansFor(cid, (inp as HTMLElement).dataset.sid!)[
+            (inp as HTMLElement).dataset.col === 'g0' ? 0 : 1
+          ];
           (inp as HTMLInputElement).value = (g && g.email) || '';
         });
       var sum = document.getElementById('cm-rs-summary');
@@ -486,7 +488,8 @@ export const CmStudents = (function () {
       var only = _cmRosterOnlyIds();
       var hit =
         (!only || only[(row as HTMLElement).dataset.sid!]) &&
-        (!state.cmRosterQuery || (((row as HTMLElement).dataset.name || '') as string).indexOf(state.cmRosterQuery) >= 0);
+        (!state.cmRosterQuery ||
+          (((row as HTMLElement).dataset.name || '') as string).indexOf(state.cmRosterQuery) >= 0);
       (row as HTMLElement).hidden = !hit;
       if (hit) row.classList.toggle('cm-rs-alt', n++ % 2 === 1);
     });

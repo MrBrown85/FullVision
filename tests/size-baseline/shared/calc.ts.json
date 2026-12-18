@@ -1,11 +1,11 @@
 {
-  "lines": 5710,
+  "lines": 5752,
   "functions": {
     "_calcGroup": 67,
     "assessmentCellValue": 89,
     "competencyMonthlyAverages": 54,
     "dibelsClassResults": 51,
-    "getAssessmentOverallScore": 78,
+    "getAssessmentOverallScore": 82,
     "getCourseLetterData": 53,
     "getSectionGrowthData": 68,
     "getTagScores": 79,
