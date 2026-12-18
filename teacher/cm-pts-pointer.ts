@@ -26,8 +26,18 @@ export const CmPtsPointer = (function () {
   'use strict';
 
   var E = CmPtsEdit;
-  var _drag: any = null;
-  var _pull: any = null;
+  var _drag: {
+    cid: string;
+    pick: NonNullable<ReturnType<typeof E.fromEl>>;
+    pointer: number;
+    rect: DOMRect;
+    x0: number;
+    moved: boolean;
+    value: number;
+    lo: number;
+    hi: number;
+  } | null = null;
+  var _pull: { pointer: number; x0: number; el: HTMLElement | null } | null = null;
 
   function reduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

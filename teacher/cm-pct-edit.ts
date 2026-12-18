@@ -32,7 +32,15 @@ export const CmPctEdit = (function () {
     return A()._cmCatState(cid);
   }
   /** What the categories were when Edit was pressed.*/
-  var _snap: any = null;
+  var _snap: {
+    cid: string;
+    taken: boolean;
+    dirty?: boolean;
+    rows?: ReturnType<typeof copy>;
+    keeping?: boolean;
+    notice?: ReturnType<typeof copy>;
+    typed?: ReturnType<typeof copy>;
+  } | null = null;
   var _round: { cid: string; whole: boolean } | null = null;
   var _busy = false;
   // Which card's buttons were pressed last: the focus goes back there.
