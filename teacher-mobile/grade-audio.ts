@@ -12,6 +12,23 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
 
+/** The card's recording as the phone grades it: the words, the file, the comments and the criteria names. */
+export interface GaSession {
+  cid: string;
+  aid: string;
+  sid: string;
+  key: string;
+  rec: Recording;
+  total: number;
+  comments: RecComment[];
+  names: Record<string, string>;
+  student: string;
+  piece: string;
+}
+
+/** The place on a card (.m-ra) with what the grader keeps on it. */
+export type GaBox = HTMLElement & { _ra?: GaSession; _part?: number };
+
 export const MGradeAudio = (function () {
   'use strict';
 
@@ -64,19 +81,19 @@ export const MGradeAudio = (function () {
    * A line about the work sent, "Recording · 8:57", with any photos or writing after it; `text` as it was when there is no recording.
    *@param n photos
    **/
-  function words(sub: any, n: number, text: string) {
+  function words(sub: FvWorkSubmission | null | undefined, n: number, text: string) {
     var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
     var rec = on() && sub && cid ? recOf(cid, String(sub.assessment_id), String(sub.enrollment_id)) : null;
     if (!rec) return text;
-    var head = 'Recording · ' + window.RecordingOver.length(cid, String(sub.assessment_id), rec);
+    var head = 'Recording · ' + window.RecordingOver.length(cid, String(sub!.assessment_id), rec);
     return n > 0 || (sub && sub.writing) ? head + ' · ' + text : head;
   }
 
-  function sessionOf(box: any) {
+  function sessionOf(box: GaBox | null) {
     return box && box._ra ? box._ra : null;
   }
 
-  function colourVars(v: any) {
+  function colourVars(v: { solid: string; soft: string; text: string } | null) {
     var c = v && /^#[0-9a-f]{3,8}$/i.test(v.solid) ? v : { solid: '#0066cc', soft: '#e8f1ff', text: '#0058d0' };
     return '--ra-solid:' + c.solid + ';--ra-soft:' + c.soft + ';--ra-text:' + c.text;
   }
@@ -84,7 +101,7 @@ export const MGradeAudio = (function () {
   // html-safe: names, times and ids go through esc; colours are checked hex from the model's palette
   function partsHtml(s: NonNullable<ReturnType<typeof describe>>, playing: number) {
     return M.partRows(s.rec, playing)
-      .map(function (r: any) {
+      .map(function (r) {
         var colour = window.RecordingModel.colour(s.rec.members || [], r.by, '');
         return (
           '<button type="button" class="m-ra-part' +
@@ -128,16 +145,16 @@ export const MGradeAudio = (function () {
   }
 
   /** The words the player and the sheet use for this card.*/
-  function describe(box: any) {
-    var cid = box.getAttribute('data-cid');
-    var aid = box.getAttribute('data-aid');
-    var sid = box.getAttribute('data-sid');
+  function describe(box: GaBox) {
+    var cid = box.getAttribute('data-cid')!;
+    var aid = box.getAttribute('data-aid')!;
+    var sid = box.getAttribute('data-sid')!;
     var rec = recOf(cid, aid, sid);
     if (!rec) return null;
-    var st = (getStudents(cid) || []).find(function (x: any) {
+    var st = (getStudents(cid) || []).find(function (x: FvStudent) {
       return x.id === sid;
     });
-    var a = (getAssessments(cid) || []).find(function (x: any) {
+    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x.id === aid;
     });
     return {
@@ -157,7 +174,7 @@ export const MGradeAudio = (function () {
   /**
    * The criteria's names, for a pin's label.
    **/
-  function nameCriteria(box: any, s: any) {
+  function nameCriteria(box: GaBox, s: GaSession) {
     s.names = {};
     X.criteriaOn(box).forEach(function (c) {
       s.names[c.id] = c.name;
@@ -165,8 +182,8 @@ export const MGradeAudio = (function () {
   }
 
   /** The part playing is scrolled into view in the row of chips, moving only that row (never the cards).*/
-  function showRinged(row: any) {
-    var on = row.querySelector('.is-playing');
+  function showRinged(row: HTMLElement) {
+    var on = row.querySelector<HTMLElement>('.is-playing');
     if (!on) return;
     var edge = 16;
     if (on.offsetLeft < row.scrollLeft + edge) row.scrollLeft = on.offsetLeft - edge;
@@ -175,13 +192,13 @@ export const MGradeAudio = (function () {
   }
 
   /** The play button, the time, the speed, the part ringed: what the player says now.*/
-  function paint(box: any) {
+  function paint(box: GaBox) {
     var s = sessionOf(box);
     if (!s) return;
     var st = P.stateOf(s.key);
     var now = window.RecordingModel.fmt(st.time);
     var q = function (sel: string) {
-      return box.querySelector(sel);
+      return box.querySelector<HTMLElement>(sel)!;
     };
     q('.m-ra-now').textContent = now;
     q('.m-ra-comment-text').textContent = 'Comment at ' + now;
@@ -203,7 +220,7 @@ export const MGradeAudio = (function () {
   }
 
   /** One place filled.*/
-  function fill(box: any) {
+  function fill(box: GaBox) {
     box.setAttribute('data-drawn', '1');
     var s = describe(box);
     if (!s) return;
@@ -218,7 +235,7 @@ export const MGradeAudio = (function () {
   /** Every place on the page not yet filled.*/
   function fillAll(root: Document) {
     if (!on() || !root || !root.querySelectorAll) return;
-    root.querySelectorAll('.m-ra:not([data-drawn])').forEach(fill);
+    root.querySelectorAll<GaBox>('.m-ra:not([data-drawn])').forEach(fill);
   }
 
   /* ── Presses ───────────────────────────────────────────────────── */
@@ -226,7 +243,7 @@ export const MGradeAudio = (function () {
   /**
    * Open the recording for this card, then do `then`.
    **/
-  function withOpen(box: any, then: () => void) {
+  function withOpen(box: GaBox, then: () => void) {
     var s = sessionOf(box);
     if (!s) return;
     P.open(s.cid, s.aid, s.sid, s.rec, { student: s.student, piece: s.piece }).then(
@@ -240,20 +257,20 @@ export const MGradeAudio = (function () {
     );
   }
 
-  function toggle(box: any) {
+  function toggle(box: GaBox) {
     var s = sessionOf(box);
-    var st = P.stateOf(s.key);
+    var st = P.stateOf(s!.key);
     if (st.open && st.playing) return P.pause();
     withOpen(box, P.play);
   }
 
-  function seekTo(box: any, ms: number) {
+  function seekTo(box: GaBox, ms: number) {
     withOpen(box, function () {
       P.seek(ms);
     });
   }
 
-  function press(box: any, el: any) {
+  function press(box: GaBox, el: HTMLElement) {
     var s = sessionOf(box);
     var w = el.getAttribute('data-mga');
     if (w === 'play') return toggle(box);
@@ -267,23 +284,24 @@ export const MGradeAudio = (function () {
         P.skip(M.SKIP_MS);
       });
     if (w === 'part') {
-      var part = s.rec.parts[Number(el.getAttribute('data-i'))];
-      return part ? seekTo(box, window.RecordingModel.offsetOf(s.rec.parts, part.id)) : undefined;
+      var part = s!.rec.parts[Number(el.getAttribute('data-i'))];
+      return part ? seekTo(box, window.RecordingModel.offsetOf(s!.rec.parts, part.id)) : undefined;
     }
     if (w === 'comment') return openComment(box);
-    if (w === 'moment') return openComment(box, el.getAttribute('data-id'));
+    if (w === 'moment') return openComment(box, el.getAttribute('data-id') || undefined);
   }
 
-  function onClick(e: any) {
-    var t = e.target;
-    var pin = t && t.closest && t.closest('.aw-pin');
-    var el = pin || (t && t.closest && t.closest('[data-mga]'));
+  function onClick(e: MouseEvent) {
+    var t = e.target as HTMLElement | null;
+    var pin = t && t.closest && t.closest<HTMLElement>('.aw-pin');
+    var el = pin || (t && t.closest && t.closest<HTMLElement>('[data-mga]'));
     if (!el || el.closest('.m-ra-sheet')) return;
     // A criterion's moment sits in the card's marks, not in the recording's own box.
-    var box = el.closest('.m-ra') || (el.closest('.m-swiper-card') || document).querySelector('.m-ra[data-drawn]');
+    var box = (el.closest<GaBox>('.m-ra') ||
+      (el.closest('.m-swiper-card') || document).querySelector<GaBox>('.m-ra[data-drawn]'))!;
     var s = box && sessionOf(box);
     if (!s) return;
-    if (pin) return openComment(box, pin.getAttribute('data-pin-id'));
+    if (pin) return openComment(box, pin.getAttribute('data-pin-id') || undefined);
     if (el.getAttribute('data-mga') === 'wave') return seekTo(box, window.MGradeAudioWave.msAt(box, s, e.clientX));
     press(box, el);
   }
@@ -292,9 +310,9 @@ export const MGradeAudio = (function () {
    * The sheet on one comment, or (no id) a new one at the playhead.
    *
    */
-  function openComment(box: any, id?: string) {
+  function openComment(box: GaBox, id?: string) {
     var s = sessionOf(box);
-    window.MGradeAudioComment.openSheet(box, P.stateOf(s.key).time, id!);
+    window.MGradeAudioComment.openSheet(box, P.stateOf(s!.key).time, id!);
   }
 
   /* ── Stopping with the card ────────────────────────────────────── */
@@ -314,7 +332,7 @@ export const MGradeAudio = (function () {
   /**
    * Play the window [from, to] of this card's recording once.
    **/
-  function hear(box: any, w: { from: number; to: number }) {
+  function hear(box: GaBox, w: { from: number; to: number }) {
     withOpen(box, function () {
       P.hear(w);
     });
@@ -323,7 +341,7 @@ export const MGradeAudio = (function () {
   /**
    *@param list the comments as they now stand
    */
-  function saved(box: any, list: any) {
+  function saved(box: GaBox, list: RecComment[]) {
     var s = sessionOf(box);
     if (!s) return;
     s.comments = list;
@@ -338,7 +356,7 @@ export const MGradeAudio = (function () {
     document.addEventListener('click', onClick);
     document.addEventListener('scroll', stopIfAway, { capture: true, passive: true });
     P.onChange(function () {
-      document.querySelectorAll('.m-ra[data-drawn]').forEach(paint);
+      document.querySelectorAll<GaBox>('.m-ra[data-drawn]').forEach(paint);
     });
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(function () {
