@@ -140,7 +140,7 @@ export var StudentQuizModel = (function () {
   function answerKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c: any) {
+      var ids = (q.choices || []).map(function (c) {
         return c.id;
       });
       var keep = v.filter(function (x, i) {

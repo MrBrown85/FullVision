@@ -16,6 +16,7 @@ import {
 } from '../shared/quiz-number.ts';
 import { esc } from '../shared/html.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
+import type { QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizNumber = (function () {
   'use strict';
@@ -34,7 +35,7 @@ export const StudentQuizNumber = (function () {
 
   /** The answer this question can hold: a number, or with a body the text as typed when it reads as a number.
    **/
-  function kept(q: any, v: unknown) {
+  function kept(q: QzQuestion, v: unknown) {
     if (typeof v === 'number') return isFinite(v) ? v : undefined;
     return q.body && quizNumberRead(v, q.body) ? quizAnswerText(v) : undefined;
   }

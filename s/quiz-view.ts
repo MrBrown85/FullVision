@@ -25,6 +25,7 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { esc } from '../shared/html.ts';
+import type { QzModel } from './quiz-model.ts';
 
 export type Status = { kind: string; at: number };
 export type Ctx = {
@@ -573,7 +574,7 @@ export var StudentQuizView = (function () {
   /**
    * A choice pressed: the question and the answer it makes, or null.
    **/
-  function pressed(m: any, answers: Record<string, any>, el: Element): { q: any; value: any } | null {
+  function pressed(m: QzModel | null, answers: Record<string, any>, el: Element): { q: any; value: any } | null {
     var q = questionOf(m, el);
     var v = (el.getAttribute('data-value') || '').slice(0, 80);
     if (!q || !v) return null;
@@ -588,7 +589,7 @@ export var StudentQuizView = (function () {
   /**
    * A box typed in: the question, the answer to keep (null clears), and a hint for a number that
    * is not one.*/
-  function typed(m: any, el: Element): { q: any; value: any; hint: string } | null {
+  function typed(m: QzModel | null, el: Element): { q: any; value: any; hint: string } | null {
     var q = questionOf(m, el);
     var raw = (el as HTMLInputElement).value;
     if (!q) return null;

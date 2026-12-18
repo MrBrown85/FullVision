@@ -9,6 +9,7 @@
 import { ICON16_GRIP, icon16 } from '../shared/html.ts';
 import { quizOrderForm, quizOrderText, quizOrderWords } from '../shared/quiz-order.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import type { QzModel } from './quiz-model.ts';
 
 export const StudentQuizOrder = (function () {
   'use strict';
@@ -112,7 +113,7 @@ export const StudentQuizOrder = (function () {
 
   /** A Move button pressed, and the move on screen (pressed, then place): the move, or null.
    **/
-  function press(root: ParentNode | null, m: any, answers: Record<string, any>, el: Element) {
+  function press(root: ParentNode | null, m: QzModel | null, answers: Record<string, any>, el: Element) {
     const mv = pressed(m, answers, el);
     if (mv) place(root, mv);
     return mv;

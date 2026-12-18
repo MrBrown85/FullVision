@@ -689,7 +689,7 @@ interface QzOpen {
   }
 
   /** What this tab has seen of a quiz, and its entry in the list brought up to date.*/
-  function remember(q: any) {
+  function remember(q: QzOpen) {
     if (!q.m) return;
     var n = M.counts(q.m, q.answers);
     known[q.aid] = q.m.sent ? 'sent' : n.done ? 'part' : q.m.tryNumber === 0 && q.m.closed ? 'none' : '';
@@ -704,7 +704,7 @@ interface QzOpen {
   /* ── The open quiz ─────────────────────────────────────── */
 
   // Is this quiz still the one on screen, for the student on screen?
-  function live(q: any) {
+  function live(q: QzOpen) {
     return (
       !!S &&
       Q === q &&
@@ -713,7 +713,7 @@ interface QzOpen {
     );
   }
 
-  function ctx(q: any) {
+  function ctx(q: QzOpen) {
     return {
       mode: q.mode === 'returned' && StudentQuizPicture.waiting(q.back) ? 'loading' : q.mode,
       course: q.course,
@@ -881,7 +881,7 @@ interface QzOpen {
     paint('#sp-quiz-msg');
   }
 
-  function load(q: any, again: boolean, first: boolean) {
+  function load(q: QzOpen, again: boolean, first: boolean) {
     q.busy = again;
     if (again) paint();
     var body: any = { assessment_id: q.aid };
@@ -996,7 +996,7 @@ interface QzOpen {
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: any, qu: any, value: string[], quick: boolean) {
+  function changed(q: QzOpen, qu: any, value: string[], quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
@@ -1006,7 +1006,7 @@ interface QzOpen {
 
   /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
    **/
-  function pressed(q: any, act: string, el: any) {
+  function pressed(q: QzOpen, act: string, el: any) {
     if (act === 'quiz-move') {
       const mv = StudentQuizOrder.press(appRoot(), q.m, q.answers, el);
       return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
