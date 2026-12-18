@@ -31,14 +31,14 @@ export const WritingPaste = (function () {
 
   var tagOf = Lines.tagOf;
 
-  function styleOf(el: any) {
+  function styleOf(el: Element) {
     return String((el.getAttribute && el.getAttribute('style')) || '').toLowerCase();
   }
 
   /**
    * The marks inside el: its tag, then its style (Docs' outer bold is font-weight:normal).
    **/
-  function marksOf(el: any, marks: any) {
+  function marksOf(el: Element, marks: import('../types/strict/L0-04').PasteMarks) {
     var m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a, h: marks.h, sup: marks.sup, sub: marks.sub };
     var tag = tagOf(el);
     var st = styleOf(el);
@@ -57,7 +57,7 @@ export const WritingPaste = (function () {
   }
 
   /** What kind of line a block element starts.*/
-  function blockKind(el: any) {
+  function blockKind(el: Element) {
     var tag = tagOf(el);
     var cls = String((el.getAttribute && el.getAttribute('class')) || '');
     if (tag === 'h1' || /\bMsoTitle\b/.test(cls)) return 'h1';
@@ -66,7 +66,7 @@ export const WritingPaste = (function () {
   }
 
   /** A Word list paragraph: {t, lvl}, or null.*/
-  function wordListItem(el: any) {
+  function wordListItem(el: Element) {
     var st = styleOf(el);
     var m = /mso-list\s*:\s*l\d+\s+level(\d+)/.exec(st);
     if (!m) return null;
@@ -86,20 +86,28 @@ export const WritingPaste = (function () {
   /**
    *@param b the line builder (WritingPasteLines)
    */
-  function walk(node: Element, marks: any, b: any) {
+  function walk(
+    node: Element,
+    marks: import('../types/strict/L0-04').PasteMarks,
+    b: import('../types/strict/L0-04').PasteBuilder,
+  ) {
     Lines.kids(node).forEach(function (n) {
       if (n.nodeType === 3) b.text(n.nodeValue || '', marks);
       else if (n.nodeType === 1) element(n, marks, b);
     });
   }
 
-  function element(el: any, marks: any, b: any) {
+  function element(
+    el: Element,
+    marks: import('../types/strict/L0-04').PasteMarks,
+    b: import('../types/strict/L0-04').PasteBuilder,
+  ) {
     var tag = tagOf(el);
     var st = styleOf(el);
     if (SKIP.test(tag) || /display\s*:\s*none|mso-list\s*:\s*ignore/.test(st)) return;
     if (tag === 'br') return b.br();
     if (tag === 'table')
-      return b.table(el, function (cell: Element, cb: unknown) {
+      return b.table(el, function (cell: Element, cb: import('../types/strict/L0-04').PasteBuilder) {
         walk(cell, marks, cb);
       });
     if (tag === 'ul' || tag === 'ol')
@@ -128,9 +136,9 @@ export const WritingPaste = (function () {
    * Any markup as a document the rule accepts; paste: empty lines at its ends dropped.
    *
    */
-  function fromDOM(root: any, opts?: { paste?: boolean }) {
+  function fromDOM(root: Element | Document, opts?: { paste?: boolean }) {
     var b = Lines.builder();
-    walk(root, {}, b);
+    walk(root as Element, {}, b);
     return Rule.normalize(b.done(!!(opts && opts.paste)));
   }
 
@@ -138,7 +146,7 @@ export const WritingPaste = (function () {
    * An HTML string, parsed with parser (DOMParser in the browser).
    *
    */
-  function fromHTML(html: string, parser?: any) {
+  function fromHTML(html: string, parser?: DOMParser) {
     var src = String(html);
     // A fragment gets a body around it, as a browser's parser gives it; a whole page (Word's) keeps its own.
     if (!/<body[\s>]/i.test(src)) src = '<!doctype html><html><head></head><body>' + src + '</body></html>';

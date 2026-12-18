@@ -39,7 +39,7 @@ export const LateWork = (function () {
     return ICONS[typeof choice === 'string' ? choice : choice.icon] || '';
   }
 
-  function dueOf(a: any) {
+  function dueOf(a: FvAssessment) {
     return String((a && (a.dueDate || a.due_date)) || '').slice(0, 10);
   }
 
@@ -63,18 +63,18 @@ export const LateWork = (function () {
   }
 
   /* Late Work means something only for a piece that takes work and has a due date. */
-  function applies(cid: string, a: any) {
+  function applies(cid: string, a: FvAssessment) {
     return !!a && !!dueOf(a) && takes(cid, a.id);
   }
 
   /* The last day of the term that holds the piece's due date, or ''. */
-  function termEnd(cid: string, a: any) {
+  function termEnd(cid: string, a: FvAssessment) {
     return typeof G.termLastDay === 'function' ? G.termLastDay(cid, dueOf(a)) || '' : '';
   }
 
   /* Whether a choice is offered for a piece: Until End of Term only when a
      term holds its due date. */
-  function offered(cid: string, a: any, choice: Choice) {
+  function offered(cid: string, a: FvAssessment, choice: Choice) {
     return choice.value !== 'term' || !!termEnd(cid, a);
   }
 
@@ -82,7 +82,7 @@ export const LateWork = (function () {
      except Until End of Term with no term holding the due date, which
      students get as Yes, Marked Late (it stays stored as 'term', and reads
      as it again once a term holds the due date). */
-  function chosen(cid: string, a: any) {
+  function chosen(cid: string, a: FvAssessment) {
     var after = setting(cid, a.id).after_due;
     return after === 'term' && !termEnd(cid, a) ? 'keep' : after;
   }
@@ -121,7 +121,7 @@ export const LateWork = (function () {
   }
 
   /* True when the piece takes work and students cannot send to it today. */
-  function closedNow(cid: string, a: any) {
+  function closedNow(cid: string, a: FvAssessment) {
     if (!a || !a.id || !takes(cid, a.id)) return false;
     return !G._studentWorkWindow(cid, a, G.getAssessmentStudentWork(cid, a.id)).open;
   }

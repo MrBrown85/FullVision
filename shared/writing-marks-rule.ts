@@ -82,8 +82,8 @@ export const WritingMarkRule = (function () {
   }
 
   /** What the rule says of a run's h, sup and sub: null when they are right (or absent).*/
-  function check(r: any) {
-    if ('h' in r && COLOURS.indexOf(r.h) < 0) return 'a highlight is y, g, b or p';
+  function check(r: import('../types/strict/L0-04').WritingRun) {
+    if ('h' in r && COLOURS.indexOf(r.h!) < 0) return 'a highlight is y, g, b or p';
     if (('sup' in r && r.sup !== true) || ('sub' in r && r.sub !== true)) return 'sup and sub must be true';
     if (r.sup && r.sub) return 'a run is never both superscript and subscript';
     return null;
@@ -92,26 +92,29 @@ export const WritingMarkRule = (function () {
   /**
    * The three marks of `from` onto `run`, as the rule keeps them (superscript wins over subscript).
    **/
-  function copy(from: any, run: any) {
+  function copy(
+    from: import('../types/strict/L0-04').PasteMarks | null | undefined,
+    run: import('../types/strict/L0-04').WritingRun,
+  ) {
     if (!on() || !from) return run;
-    if (COLOURS.indexOf(from.h) >= 0) run.h = from.h;
+    if (COLOURS.indexOf(from.h!) >= 0) run.h = from.h;
     if (from.sup) run.sup = true;
     else if (from.sub) run.sub = true;
     return run;
   }
 
-  function same(r: any, s: any) {
+  function same(r: import('../types/strict/L0-04').PasteMarks, s: import('../types/strict/L0-04').PasteMarks) {
     return (r.h || '') === (s.h || '') && !!r.sup === !!s.sup && !!r.sub === !!s.sub;
   }
 
   /**
    * A run's markup inside its highlight and its raised or lowered text.
    **/
-  function wrap(r: any, html: string) {
+  function wrap(r: import('../types/strict/L0-04').WritingRun, html: string) {
     if (!on()) return html;
     if (r.sup) html = '<sup>' + html + '</sup>';
     else if (r.sub) html = '<sub>' + html + '</sub>';
-    if (COLOURS.indexOf(r.h) >= 0) html = '<mark class="wm-hl wm-hl-' + r.h + '">' + html + '</mark>';
+    if (COLOURS.indexOf(r.h!) >= 0) html = '<mark class="wm-hl wm-hl-' + r.h + '">' + html + '</mark>';
     return html;
   }
 
@@ -170,7 +173,7 @@ export const WritingMarkRule = (function () {
   /**
    * The highlight an element asks for: a colour, '' for none, or null when it says nothing.
    **/
-  function highlightOf(el: any, tag: string, st: string) {
+  function highlightOf(el: Element, tag: string, st: string) {
     var cls = String((el.getAttribute && el.getAttribute('class')) || '');
     if (tag === 'mark' && !/\bwc-(mark|num)\b/.test(cls)) {
       var named = /\bwm-hl-([ygbp])\b/.exec(cls);
@@ -191,7 +194,7 @@ export const WritingMarkRule = (function () {
 
   /** The paste cleaner's marks inside an element: its highlight and its raised or lowered text.
      @param st (its style, lower case) @param m (changed) */
-  function fromElement(el: any, tag: string, st: string, m: any) {
+  function fromElement(el: Element, tag: string, st: string, m: import('../types/strict/L0-04').PasteMarks) {
     if (!on()) return m;
     var h = highlightOf(el, tag, st);
     if (h !== null) m.h = h || undefined;
