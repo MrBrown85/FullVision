@@ -5,6 +5,9 @@
 // (SvView below; the field list is in student-view.js's build()). Where a server payload is
 // open-ended it keeps `any`. No running code reads this file.
 
+/** The writing model's own document (shared/writing-model.ts): its marks are only ever true, so it fits the model's functions and WritingDoc fits it only by a cast. */
+type WmDoc = ReturnType<typeof WritingModel.empty>;
+
 /** The reply of one student-submit card route (supabase/functions/student-submit/card-routes.ts), as the page reads it. */
 interface StudentRouteReply {
   ok: boolean;

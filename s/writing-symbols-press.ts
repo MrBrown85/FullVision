@@ -14,11 +14,11 @@
 
   function sheetOf() {
     var st = X.state();
-    return st.root && st.S && st.S.screen === 'writing' ? st.root.querySelector('.sp-wr-sheet') : null;
+    return st.root && st.S && st.S.screen === 'writing' ? (st.root.querySelector('.sp-wr-sheet') as HTMLElement | null) : null;
   }
 
   /** The page focused with its last selection, ready for a change.*/
-  function ready(sheet: any) {
+  function ready(sheet: HTMLElement) {
     if (document.activeElement === sheet) return;
     sheet.focus({ preventScroll: true });
     var saved = X.state().saved;
@@ -30,14 +30,14 @@
     X.set({ open: which });
     var root = X.state().root;
     if (!root) return;
-    var row = root.querySelector('#sp-wr-hl');
-    var panel = root.querySelector('#sp-wr-sym');
+    var row = root.querySelector('#sp-wr-hl') as HTMLElement | null;
+    var panel = root.querySelector('#sp-wr-sym') as HTMLElement | null;
     if (row) row.hidden = which !== 'hl';
     if (panel) panel.hidden = which !== 'sym';
-    root.querySelectorAll('[data-act="writing-hl-open"]').forEach(function (b: any) {
+    root.querySelectorAll('[data-act="writing-hl-open"]').forEach(function (b) {
       b.setAttribute('aria-expanded', String(which === 'hl'));
     });
-    root.querySelectorAll('[data-act="writing-sym-open"]').forEach(function (b: any) {
+    root.querySelectorAll('[data-act="writing-sym-open"]').forEach(function (b) {
       b.setAttribute('aria-expanded', String(which === 'sym'));
     });
     colours();
@@ -49,7 +49,7 @@
     var sheet = sheetOf();
     if (!root || !sheet) return;
     var at = ME.highlightAt(sheet);
-    root.querySelectorAll('.sp-wr-hl-key[aria-pressed]').forEach(function (b: any) {
+    root.querySelectorAll('.sp-wr-hl-key[aria-pressed]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(!!at && b.getAttribute('data-hl') === at));
     });
   }
@@ -65,18 +65,18 @@
     // html-safe: keysHtml escapes every symbol and name, and draws only buttons.
     keys.innerHTML = X.keysHtml(t);
     keys.setAttribute('aria-labelledby', 'sp-wr-tab-' + t);
-    root.querySelectorAll('.sp-wr-tab').forEach(function (b: any) {
+    root!.querySelectorAll('.sp-wr-tab').forEach(function (b) {
       var sel = b.getAttribute('data-tab') === t;
       b.setAttribute('aria-selected', String(sel));
       b.setAttribute('tabindex', sel ? '0' : '-1');
-      if (sel && focus) b.focus();
+      if (sel && focus) (b as HTMLElement).focus();
     });
   }
 
   /**
    * A change to the writing, from a press: the focus back on the button if it was there.
    **/
-  function act(el: HTMLElement, fn: (sheet: any) => string) {
+  function act(el: HTMLElement, fn: (sheet: HTMLElement) => string) {
     var sheet = sheetOf();
     if (!sheet) return;
     var fromKeys = document.activeElement === el;
@@ -86,7 +86,7 @@
     if (fromKeys) el.focus({ preventScroll: true });
   }
 
-  function onClick(a: string, el: any) {
+  function onClick(a: string, el: HTMLElement) {
     var st = X.state();
     if (!X.on() || !st.S || st.S.screen !== 'writing') return;
     if (a === 'writing-hl-open') return show(st.open === 'hl' ? '' : 'hl');
@@ -94,7 +94,7 @@
     if (a === 'writing-sym-tab') return pickTab(el.getAttribute('data-tab') || 'math', false);
     if (a === 'writing-mark')
       return act(el, function (sheet) {
-        return ME.raise(sheet, el.getAttribute('data-tool'));
+        return ME.raise(sheet, el.getAttribute('data-tool')!);
       });
     if (a === 'writing-hl')
       return act(el, function (sheet) {
@@ -111,17 +111,17 @@
   }
 
   /** The tabs' arrow keys, and Escape out of the row or the panel.*/
-  function onKey(e: any) {
+  function onKey(e: KeyboardEvent) {
     var st = X.state();
     if (!st.open || !st.root) return;
-    var t = e.target as any;
+    var t = e.target as HTMLElement | null;
     var inside = t && t.closest && t.closest('.sp-wr-hl, .sp-wr-sym');
     if (e.key === 'Escape' && inside) {
       var opener = st.root.querySelector(
         st.open === 'hl' ? '[data-act="writing-hl-open"]' : '[data-act="writing-sym-open"]',
       );
       show('');
-      if (opener) opener.focus();
+      if (opener) (opener as HTMLElement).focus();
       return;
     }
     if (t && t.classList && t.classList.contains('sp-wr-tab') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -162,7 +162,7 @@
     document.addEventListener('focusout', keep, true);
     // A press on a colour, a tab or a symbol keeps the caret in the page, as the toolbar's do (writing.js).
     document.addEventListener('mousedown', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement | null;
       if (t && t.closest && t.closest('.sp-wr-key, .sp-wr-tab')) e.preventDefault();
     });
     document.addEventListener('keydown', onKey);

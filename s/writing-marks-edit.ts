@@ -14,8 +14,16 @@
    Keys: Ctrl or ⌘ with . for Superscript and , for Subscript (as in Google Docs), and Ctrl or ⌘ Shift H for
    the last highlight colour (yellow at first), or none when the caret is in a highlight. Each change is said
    aloud through the bar's own polite line (s/writing-symbols.js). */
-import type { WritingBlock, WritingDoc } from '../types/strict/L0-04';
+import type { WritingBlock, WritingRun } from '../types/strict/L0-04';
+import type { WritingPoint } from './writing-edit.ts';
 export type MarkRun = { x: string };
+
+/** The selection on the page as two points. */
+interface WmSelection {
+  a: WritingPoint;
+  b: WritingPoint;
+  collapsed: boolean;
+}
 
 export const WritingMarkEdit = (function () {
   'use strict';
@@ -32,7 +40,7 @@ export const WritingMarkEdit = (function () {
   // One run of text in the writing; it may carry marks (bold, highlight, and so on).
 
   /** The selection on the page as two {line, offset} points, or null.*/
-  function selection(sheet: any) {
+  function selection(sheet: HTMLElement): WmSelection | null {
     var sel = sheet.ownerDocument.getSelection();
     if (!sel || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0);
@@ -47,9 +55,9 @@ export const WritingMarkEdit = (function () {
   /**
    * A page point as an offset in the document's plain text (code points).
    **/
-  function offsetIn(doc: any, at: any) {
+  function offsetIn(doc: WmDoc, at: WritingPoint) {
     var flat: string[] = [];
-    M.lines(doc).forEach(function (cells: any[]) {
+    M.lines(doc).forEach(function (cells) {
       cells.forEach(function (runs) {
         flat.push(
           runs
@@ -67,12 +75,12 @@ export const WritingMarkEdit = (function () {
   }
 
   /** Each line's runs, as arrays the change can replace.*/
-  function lineLists(doc: WritingDoc) {
+  function lineLists(doc: WmDoc) {
     var out: { c?: MarkRun[] }[] = [];
     doc.blocks.forEach(function (b: WritingBlock) {
       if (b.items) out.push.apply(out, b.items);
       else if (b.rows)
-        b.rows.forEach(function (row: any[]) {
+        b.rows.forEach(function (row) {
           out.push.apply(out, row);
         });
       else out.push(b);
@@ -82,8 +90,8 @@ export const WritingMarkEdit = (function () {
 
   /** The document with change(run) made to every run (or piece of one) inside [start, end): the runs split
       where the range starts and ends. Pure: unit tested.*/
-  function markRange(doc: WritingDoc, start: number, end: number, change: (run: any) => void) {
-    var out = JSON.parse(JSON.stringify(doc));
+  function markRange(doc: WmDoc, start: number, end: number, change: (run: WritingRun) => void) {
+    var out: WmDoc = JSON.parse(JSON.stringify(doc));
     var at = 0;
     lineLists(out).forEach(function (holder, i) {
       if (i > 0) at++;
@@ -105,13 +113,13 @@ export const WritingMarkEdit = (function () {
       });
       holder.c = runs;
     });
-    return Rule.normalize(out);
+    return Rule.normalize(out) as WmDoc;
   }
 
   /**
    * fn(run, start, end) for every run, its offsets in the plain text.
    **/
-  function eachRun(doc: WritingDoc, fn: (r: any, a: number, b: number) => void) {
+  function eachRun(doc: WmDoc, fn: (r: WritingRun, a: number, b: number) => void) {
     var at = 0;
     lineLists(doc).forEach(function (holder, i) {
       if (i > 0) at++;
@@ -126,10 +134,10 @@ export const WritingMarkEdit = (function () {
   /**
    * Whether every run in [start, end) has `key`.
    **/
-  function allHave(doc: WritingDoc, start: number, end: number, key: string) {
+  function allHave(doc: WmDoc, start: number, end: number, key: string) {
     var all = true;
     eachRun(doc, function (r, a, b) {
-      if (b > start && a < end && !r[key]) all = false;
+      if (b > start && a < end && !r[key as keyof WritingRun]) all = false;
     });
     return all;
   }
@@ -137,8 +145,8 @@ export const WritingMarkEdit = (function () {
   /**
    * The highlighted stretch (the run) at offset `at`, or null.
    **/
-  function highlightRun(doc: WritingDoc, at: number) {
-    var found: any = null;
+  function highlightRun(doc: WmDoc, at: number) {
+    var found = null as { start: number; end: number } | null;
     eachRun(doc, function (r, a, b) {
       if (!found && r.h && a <= at && at <= b) found = { start: a, end: b };
     });
@@ -147,7 +155,7 @@ export const WritingMarkEdit = (function () {
 
   /** The page put in the rule's shape, `fn` making the new document from it and its range; drawn, selection kept.
    */
-  function change(sheet: any, sel: any, fn: (doc: WritingDoc, start: number, end: number) => any) {
+  function change(sheet: HTMLElement, sel: WmSelection, fn: (doc: WmDoc, start: number, end: number) => WmDoc) {
     var doc = E.read(sheet);
     var next = fn(doc, offsetIn(doc, sel.a), offsetIn(doc, sel.b));
     E.draw(sheet, next, sel.a);
@@ -173,7 +181,7 @@ export const WritingMarkEdit = (function () {
       return markRange(doc, start, end, function (r) {
         delete r.sup;
         delete r.sub;
-        if (!off) r[key] = true;
+        if (!off) r[key as 'sup' | 'sub'] = true;
       });
     });
     return name + (off ? ' Off' : ' On');
@@ -212,14 +220,14 @@ export const WritingMarkEdit = (function () {
   }
 
   /** The highlight colour where the caret is ('' for none).*/
-  function highlightAt(sheet: any) {
+  function highlightAt(sheet: HTMLElement) {
     var sel = sheet.ownerDocument.getSelection();
     var n = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
     for (; n && n !== sheet; n = n.parentNode) {
       if (n.nodeType !== 1) continue;
-      var m = /\bwm-hl-([ygbp])\b/.exec(n.getAttribute('class') || '');
+      var m = /\bwm-hl-([ygbp])\b/.exec((n as HTMLElement).getAttribute('class') || '');
       if (m) return m[1];
-      var bg = n.style && n.style.backgroundColor;
+      var bg = (n as HTMLElement).style && (n as HTMLElement).style.backgroundColor;
       if (bg) return MR.nearest(bg);
     }
     return '';
@@ -228,11 +236,11 @@ export const WritingMarkEdit = (function () {
   /**
    * Whether the caret's text is raised or lowered.
    **/
-  function marked(sheet: any, key: string) {
+  function marked(sheet: HTMLElement, key: string) {
     var sel = sheet.ownerDocument.getSelection();
     var n = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
     if (!n || !sheet.contains(n)) return false;
-    for (; n && n !== sheet; n = n.parentNode) if (n.nodeType === 1 && n.matches(key)) return true;
+    for (; n && n !== sheet; n = n.parentNode) if (n.nodeType === 1 && (n as HTMLElement).matches(key)) return true;
     try {
       return !!sheet.ownerDocument.queryCommandState(key === 'sup' ? 'superscript' : 'subscript');
     } catch (e) {

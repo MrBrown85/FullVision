@@ -13,6 +13,15 @@
    can type several symbols in a row. Escape closes the row or the panel. What changed is said aloud in a
    polite line (Highlighted Yellow, Superscript On, × Typed). */
 import { esc } from '../shared/html.ts';
+import type { StudentPageState } from './student.ts';
+import type { WritingPoint } from './writing-edit.ts';
+
+/** The page's last selection, as two points. */
+interface WsSaved {
+  a: WritingPoint;
+  b: WritingPoint;
+  collapsed: boolean;
+}
 
 export const WritingSymbols = (function () {
   'use strict';
@@ -107,9 +116,9 @@ export const WritingSymbols = (function () {
 
   var open = ''; // '' | 'hl' | 'sym'
   var tab = 'math';
-  var S: any = null;
-  var root: any = null;
-  var saved: any = null; // the page's last selection, as two {line, offset} points
+  var S: StudentPageState | null = null;
+  var root: HTMLElement | null = null;
+  var saved: WsSaved | null = null; // the page's last selection, as two {line, offset} points
 
   function on() {
     return MR.on();
@@ -293,19 +302,19 @@ export const WritingSymbols = (function () {
     state: function () {
       return { open: open, tab: tab, S: S, root: root, saved: saved };
     },
-    set: function (o: any) {
-      if ('open' in o) open = o.open;
-      if ('tab' in o) tab = o.tab;
-      if ('S' in o) S = o.S;
-      if ('root' in o) root = o.root;
-      if ('saved' in o) saved = o.saved;
+    set: function (o: Partial<{ open: string; tab: string; S: StudentPageState | null; root: HTMLElement | null; saved: WsSaved | null }>) {
+      if ('open' in o) open = o.open!;
+      if ('tab' in o) tab = o.tab!;
+      if ('S' in o) S = o.S as typeof S;
+      if ('root' in o) root = o.root as typeof root;
+      if ('saved' in o) saved = o.saved as typeof saved;
     },
     say: function (words: string) {
       var el = root && root.querySelector('.sp-wr-say');
       if (!el || !words) return;
       el.textContent = '';
       window.setTimeout(function () {
-        el.textContent = words;
+        el!.textContent = words;
       }, 50);
     },
   };
