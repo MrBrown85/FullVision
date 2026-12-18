@@ -270,6 +270,8 @@ Object.assign(globalThis, await loadModule('shared/app-level.ts'));
 Object.assign(globalThis, await loadModule('teacher/held-score.ts'));
 // The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.
 Object.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));
+// The same for shared/points-typed.ts (a typed number that can't be a score), which every score box imports.
+Object.assign(globalThis, await loadModule('shared/points-typed.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

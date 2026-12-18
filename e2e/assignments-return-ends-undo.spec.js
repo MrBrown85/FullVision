@@ -3,18 +3,17 @@ import { appBooted } from './app-booted.js';
 
 /* A Return ends the Undo of the change it returned (the Assignments page's class list).
 
-   Reported Dec 15 2026 in the review of the per-block Return: "capped points returned before the toast". 45 typed
-   on a 10-point piece is saved as 20, and a toast says so and offers Undo. With the toast still up, Return 1 Graded
-   returned the 20; Undo then cleared the score and made the grade a draft again, while the student kept the 20 that
-   was returned. Nothing was as it had been, and the Undo could not take the Return back. Now the Return closes the
-   toast: what was returned stays as returned.
+   Reported Dec 15 2026 in the review of the per-block Return. Set Unmarked to 10 / 10 shows a toast that offers Undo.
+   With the toast still up, Return returned the 10; Undo then cleared the score and made the grade a draft again, while
+   the student kept the 10 that was returned. Nothing was as it had been, and the Undo could not take the Return back.
+   Now the Return closes the toast: what was returned stays as returned.
 
    Demo Mode's Science 8 (its Student Page is on and it returns grades When I Return Them), with a new 10-point
    piece. */
 
 const AID = 'e2e-return-ends-undo';
 
-test('a score saved at the limit and then returned: the toast and its Undo go with the Return', async ({ page }) => {
+test('scores filled in and then returned: the toast and its Undo go with the Return', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
@@ -61,19 +60,21 @@ test('a score saved at the limit and then returned: the toast and its Undo go wi
     );
   const toast = page.locator('#undo-toast');
 
-  // 45 on a 10-point piece, meant as 4.5: saved at the limit, and the toast says so.
-  await input.click();
-  await page.keyboard.type('45');
-  await page.keyboard.press('Tab');
-  await expect(toast).toContainText('saved as 20');
-  expect(await now()).toEqual({ score: 20, state: 'draft', draft: true, studentHolds: null });
+  // Every unmarked student gets full marks, and the toast offers Undo.
+  await card.locator('[data-action="confirmFillPoints"]').click();
+  await page.locator('.confirm-overlay').getByRole('button', { name: 'Set to 10 / 10' }).click();
+  await expect(toast).toContainText('Unmarked students set to 10 / 10');
+  expect(await now()).toEqual({ score: 10, state: 'draft', draft: true, studentHolds: null });
 
   // Returned with the toast still up: the question is answered, and the toast goes with the Return.
   await card.locator('[data-action="returnDrafts"]').click();
-  await page.locator('.confirm-overlay').getByRole('button', { name: 'Return 1 Graded' }).click();
+  await page
+    .locator('.confirm-overlay')
+    .getByRole('button', { name: /^Return \d+ Graded$/ })
+    .click();
   // Asked at once: left alone the toast closes by itself after five seconds.
   expect(await toast.count()).toBe(0);
   // What was returned is what the teacher has: no draft, and no older copy held for the student.
-  expect(await now()).toEqual({ score: 20, state: 'returned', draft: false, studentHolds: null });
-  await expect(card.locator('.ldg-row').first().locator('.gb-pts-input')).toHaveValue('20');
+  expect(await now()).toEqual({ score: 10, state: 'returned', draft: false, studentHolds: null });
+  await expect(card.locator('.ldg-row').first().locator('.gb-pts-input')).toHaveValue('10');
 });

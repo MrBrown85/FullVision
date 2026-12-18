@@ -3018,6 +3018,8 @@ body.offline-active #app-dock {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
+  /* A plain message (info) is a dark pill, as the Undo toast is. It had no colour: white words on the page. */
+  background: #1d1d1f;
   color: #fff;
   font-family: var(--font-base);
   font-size: var(--text-md);
