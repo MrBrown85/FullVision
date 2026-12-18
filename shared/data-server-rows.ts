@@ -648,7 +648,7 @@ export function _rekeyGradeReturns(cid: string, localId: string, serverId: strin
       Object.keys(rows[aid] || {}).forEach(function (sid) {
         var moved = GradeState.afterMove(rows[aid][sid], map, map, map);
         if (moved === rows[aid][sid]) return;
-        rows[aid][sid] = moved;
+        rows[aid][sid] = moved as B20GradeRow; // afterMove gives the same row, or a copy of it with new ids
         changed = true;
       });
     });

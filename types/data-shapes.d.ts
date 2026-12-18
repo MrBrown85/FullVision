@@ -22,7 +22,7 @@ type DataCache = {
   rubrics: Record<string, FvRubric[]>;
   rubricChecks: Record<string, Record<string, string[]>>; // 'sid:aid' → checked check ids
   rubricPrints: Record<string, Record<string, { at: string; hash: string }>>; // 'sid:aid' → when printed
-  gradeReturns: Record<string, Record<string, Record<string, any>>>; // aid → sid → row
+  gradeReturns: Record<string, B20GradeRows>; // cid → aid → sid → row
   gradeReturnsNone: Record<string, boolean>;
   dibels: Record<string, Record<string, Record<string, Record<string, number | null>>>>; // 'sid:aid' → window
   flags: Record<string, Record<string, boolean>>;
@@ -31,7 +31,7 @@ type DataCache = {
   coreSelf: Record<string, Record<string, Record<string, Record<string, import('./strict/L5-29').CoreSelfEntry>>>>; // sid → term → core
   reflections: Record<string, Record<string, unknown>>;
   overrides: Record<string, Record<string, Record<string, any>>>; // sid → section → override
-  statuses: Record<string, Record<string, any>>;
+  statuses: Record<string, Record<string, string>>; // cid → 'sid:aid' → status code
   observations: Record<string, Record<string, FvObservation[]>>;
   termRatings: Record<string, Record<string, Record<string, any>>>; // sid → term → rating
   customTags: Record<string, string[]>;
