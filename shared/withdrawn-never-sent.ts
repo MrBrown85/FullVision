@@ -1,4 +1,5 @@
 // @ts-check
+import type { WithdrawnEntry } from './data-withdrawn.ts';
 import { getWithdrawnStudents, reenrolStudent, withdrawStudent, _studentWriteId } from './data-withdrawn.ts';
 
 /* withdrawn-never-sent.js — a student withdrawn before they ever reached the server (the server move, step 5b).
@@ -21,18 +22,18 @@ function _holdsWork(records: Record<string, any>) {
 
 /* Step 1. In a class with no server id yet this only puts them back, and
    the class's move sends them with everyone else. Returns their entries. */
-function _reenrolNeverSent(cid: string): any[] {
+function _reenrolNeverSent(cid: string): WithdrawnEntry[] {
   const back = getWithdrawnStudents(cid).filter(
-    (w: any) => w && w.student && w.student.id && !_studentWriteId(cid, w.student.id) && _holdsWork(w.records),
+    w => w && w.student && w.student.id && !_studentWriteId(cid, w.student.id) && _holdsWork(w.records!),
   );
-  back.forEach((w: any) => reenrolStudent(cid, w.student.id));
+  back.forEach(w => reenrolStudent(cid, w.student.id));
   return back;
 }
 
 /* Steps 2 and 3. A student whose create is not in the outbox (it was
    refused) goes back in the Withdrawn list as they were, with nothing
    sent or left waiting, so the next class load tries again. */
-async function _withdrawOnceQueued(cid: string, back: any[]) {
+async function _withdrawOnceQueued(cid: string, back: WithdrawnEntry[]) {
   if (!back.length) return;
   await (_studentDispatchQueue as Record<string, Promise<unknown>>)[cid];
   back.forEach(function (was) {
