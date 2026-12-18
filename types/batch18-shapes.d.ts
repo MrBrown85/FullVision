@@ -406,6 +406,7 @@ interface SBulletinAnswer {
   bulletins?: Record<string, unknown>[];
   new?: { enrollment_id?: string; count?: unknown }[];
   reaction?: unknown;
+  seen?: number;
   pages?: { page?: unknown; url?: unknown }[];
 }
 
@@ -477,6 +478,8 @@ interface SBulletinsWindow extends Window {
     close: () => void;
   };
   StudentBulletinsView: SBulletinsViewApi;
+  /** Demo Mode's bulletins as the teacher's Demo Mode kept them on this device (s/student-data.ts). */
+  StudentData?: { demoBulletins?: (store: Storage) => unknown };
 }
 
 /** What s/bulletins.ts hands s/seen-watch.ts to watch the bulletins on screen. */
