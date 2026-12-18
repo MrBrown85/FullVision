@@ -32,7 +32,10 @@ export async function _attemptInitialBootstrap(sb: FvSupabase) {
   if (bootRes.error) throw bootRes.error;
   if (coursesRes.error) throw coursesRes.error;
 
-  return { teacher: bootRes.data || {}, courseRows: coursesRes.data || [] };
+  return {
+    teacher: (bootRes.data || {}) as import('../types/strict/L3-25').BootstrapData['teacher'],
+    courseRows: coursesRes.data || [],
+  };
 }
 
 /* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt

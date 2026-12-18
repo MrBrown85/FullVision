@@ -81,7 +81,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * Returns the currently logged-in user, or null.
    * @returns The Supabase user object, or null if not authenticated
    */
-  window.getCurrentUser = async function (): Promise<object | null> {
+  window.getCurrentUser = async function (): Promise<FvAuthUser | null> {
     const sb = getSupabase();
     if (!sb) return null;
     const {
@@ -97,7 +97,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param displayName - The user's display name stored in user metadata
    * @returns The Supabase sign-up data (user and session)
    */
-  window.signUp = async function (email: string, password: string, displayName: string): Promise<object> {
+  window.signUp = async function (email: string, password: string, displayName: string): Promise<FvAuthResult> {
     const sb = getSupabase();
     if (!sb) throw new Error('Supabase not initialized');
     const { data, error } = await sb.auth.signUp({
@@ -139,7 +139,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param password - The user's password
    * @returns The Supabase sign-in data (user and session)
    */
-  window.signIn = async function (email: string, password: string): Promise<object> {
+  window.signIn = async function (email: string, password: string): Promise<FvAuthResult> {
     const sb = getSupabase();
     if (!sb) throw new Error('Supabase not initialized');
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -524,7 +524,9 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param callback - Called with (user, event) on each auth state change
    * @returns The Supabase auth subscription object, or undefined if client unavailable
    */
-  window.onAuthChange = function (callback: (user: object | null, event: string) => void): object | undefined {
+  window.onAuthChange = function (
+    callback: (user: FvAuthUser | null, event: string) => void,
+  ): FvAuthListener | undefined {
     const sb = getSupabase();
     if (!sb) return;
     try {

@@ -1585,17 +1585,15 @@ export function _workUploadFile(path: any, blob: any): Promise<{ error: unknown 
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   // A handout file goes to its own bucket (shared/data-handout-files.js).
-  var file =
-    typeof _handoutFileUpload === 'function'
-      ? _handoutFileUpload(sb as Parameters<typeof _handoutFileUpload>[0], path, blob)
-      : null;
+  var file: Promise<{ error: unknown }> | null =
+    typeof _handoutFileUpload === 'function' ? _handoutFileUpload(sb, path, blob) : null;
   // A picture on a quiz question goes to quiz-pictures (shared/data-quiz-pictures.js).
   if (!file && window.QuizPictures) file = window.QuizPictures.upload(sb, path, blob);
   if (file) return file;
   return Promise.resolve(_signInWait)
     .then(function () {
-      return (sb as FvSupabase).storage
-        .from('student-photos')
+      return (sb as FvSupabase)
+        .storage!.from('student-photos')
         .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     })
     .then(function (res) {

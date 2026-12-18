@@ -319,7 +319,7 @@
       return null;
     }
     gate.hidden = true;
-    return res.data;
+    return res.data as OwnerHealth | null;
   }
 
   /** The GitHub half: release and test results. */

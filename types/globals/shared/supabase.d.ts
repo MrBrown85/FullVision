@@ -2,48 +2,140 @@
 // Set by shared/supabase.ts (window.getSupabase): the client, or null.
 declare function getSupabase(): FvSupabase | null;
 // shared/supabase.ts sets these on window; the data files call them by name.
-declare function refreshSupabaseSession(): Promise<{ session?: { access_token?: string } | null }>;
+declare function refreshSupabaseSession(): Promise<FvAuthResult>;
 declare function showSessionExpiredToast(): void;
 declare function isDemoMode(): boolean;
 declare function signOut(opts?: {
   force?: boolean;
   redirect?: string;
 }): Promise<{ unsent?: number } | null | undefined>;
-// Set on window by shared/supabase.ts; read by name in files not type-checked yet.
-declare var __fvClientId: any;
-declare var _supabase: any;
-declare var getCurrentUser: any;
-declare var isSigningOut: any;
-declare var onAuthChange: any;
-declare var requireAuth: any;
-declare var resendSignUpEmail: any;
-declare var signIn: any;
-declare var signInWithGoogle: any;
-declare var signUp: any;
-// What shared/offline-queue.ts and shared/supabase.ts call on the client beyond types/globals.d.ts.
+// Set on window by shared/supabase.ts.
+declare var __fvClientId: string | undefined;
+declare var _supabase: FvSupabase | null | undefined;
+declare var getCurrentUser: () => Promise<FvAuthUser | null>;
+declare var isSigningOut: () => boolean;
+declare var onAuthChange: (callback: (user: FvAuthUser | null, event: string) => void) => FvAuthListener | undefined;
+declare var requireAuth: () => Promise<void>;
+declare var resendSignUpEmail: (email: string) => Promise<void>;
+declare var signIn: (email: string, password: string) => Promise<FvAuthResult>;
+declare var signInWithGoogle: () => Promise<void>;
+declare var signUp: (email: string, password: string, displayName: string) => Promise<FvAuthResult>;
+
+// The Supabase client's other members (shared/offline-queue.ts, shared/supabase.ts and the data files call them).
 interface FvSupabase {
-  rpc(name: string, args?: unknown): PromiseLike<{ data: any; error: any }>;
-  // Storage buckets: the student-work files in shared/data-student-work.ts.
-  storage?: any;
+  rpc<N extends RpcName>(name: N, args?: RpcCallArgs<N>): PromiseLike<RpcResult<N>>;
+  // Storage buckets: the student-work, handout, bulletin and quiz-picture files. Absent in a build without it.
+  storage?: FvStorage;
   // Realtime: shared/data.ts listens for class changes.
-  channel(name: string): any;
-  removeChannel(channel: unknown): any;
+  channel(name: string): FvChannel;
+  removeChannel(channel: FvChannel): Promise<'ok' | 'timed out' | 'error'> | void;
+}
+// What an upload, a signed link or a delete answers with.
+interface FvStorageError {
+  message: string;
+  status?: number;
+  statusCode?: string | number;
+  name?: string;
+}
+interface FvStorageBucket {
+  upload(
+    path: string,
+    body: Blob | ArrayBuffer | ArrayBufferView | File | string,
+    options?: { contentType?: string; upsert?: boolean; cacheControl?: string },
+  ): PromiseLike<{ data: { path: string } | null; error: FvStorageError | null }>;
+  createSignedUrl(
+    path: string,
+    expiresIn: number,
+  ): PromiseLike<{ data: { signedUrl: string } | null; error: FvStorageError | null }>;
+  createSignedUrls(
+    paths: string[],
+    expiresIn: number,
+  ): PromiseLike<{
+    data: { path: string | null; signedUrl: string; error: string | null }[] | null;
+    error: FvStorageError | null;
+  }>;
+}
+interface FvStorage {
+  from(bucket: string): FvStorageBucket;
+}
+// What a realtime change carries (the course_sync_cursor row).
+interface FvChangePayload {
+  new?: Partial<FvTables['course_sync_cursor']['Row']>;
+  old?: Partial<FvTables['course_sync_cursor']['Row']>;
+  eventType?: string;
+}
+interface FvChannel {
+  on(
+    type: 'postgres_changes',
+    filter: { event: string; schema: string; table: string; filter?: string },
+    callback: (payload: FvChangePayload) => void,
+  ): FvChannel;
+  subscribe(callback?: (status: string, err?: Error) => void): FvChannel;
+}
+// Who is signed in, as the auth client returns them.
+interface FvAuthUser {
+  id: string;
+  email?: string;
+  user_metadata?: { display_name?: string; [key: string]: unknown };
+  identities?: unknown[];
+  [key: string]: unknown;
+}
+interface FvAuthSession {
+  access_token?: string;
+  refresh_token?: string;
+  expires_at?: number;
+  user?: FvAuthUser;
+}
+// What sign-up, sign-in and a refresh answer with.
+interface FvAuthResult {
+  user?: FvAuthUser | null;
+  session?: FvAuthSession | null;
+}
+interface FvAuthError {
+  message: string;
+  name?: string;
+  status?: number;
+  code?: string;
+}
+interface FvAuthListener {
+  data: { subscription: { unsubscribe(): void } };
 }
 // The auth client's members: types/globals.d.ts names this type for FvSupabase.auth.
 interface FvSupabaseAuth {
-  getSession(): Promise<{ data: { session: { access_token?: string; user?: { id?: string } } | null } }>;
-  getUser(): Promise<{ data: { user: any }; error: any }>;
-  signUp(args: unknown): Promise<{ data: any; error: any }>;
-  resend(args: unknown): Promise<{ data: any; error: any }>;
-  signInWithPassword(args: unknown): Promise<{ data: any; error: any }>;
-  signInWithOAuth(args: unknown): Promise<{ data: any; error: any }>;
-  refreshSession(args?: unknown): Promise<{ data: any; error: any }>;
-  signOut(args?: unknown): Promise<{ error: any }>;
+  getSession(): Promise<{ data: { session: FvAuthSession | null }; error?: FvAuthError | null }>;
+  getUser(): Promise<{ data: { user: FvAuthUser | null }; error: FvAuthError | null }>;
+  signUp(args: {
+    email: string;
+    password: string;
+    options?: { data?: Record<string, unknown>; emailRedirectTo?: string };
+  }): Promise<{ data: FvAuthResult; error: FvAuthError | null }>;
+  resend(args: {
+    type: 'signup';
+    email: string;
+    options?: { emailRedirectTo?: string };
+  }): Promise<{ data: unknown; error: FvAuthError | null }>;
+  signInWithPassword(args: {
+    email: string;
+    password: string;
+  }): Promise<{ data: FvAuthResult; error: FvAuthError | null }>;
+  signInWithOAuth(args: {
+    provider: 'google';
+    options?: { redirectTo?: string };
+  }): Promise<{ data: unknown; error: FvAuthError | null }>;
+  refreshSession(args?: { refresh_token: string }): Promise<{ data: FvAuthResult; error: FvAuthError | null }>;
+  signOut(args?: { scope?: 'global' | 'local' | 'others' }): Promise<{ error: FvAuthError | null }>;
   // The password reset (shared/login-auth.ts) and the display name (shared/sign-in.ts).
-  updateUser(args: unknown): Promise<{ data: any; error: any }>;
-  resetPasswordForEmail(email: string, options?: unknown): Promise<{ data: any; error: any }>;
-  onAuthStateChange(callback: (event: string, session: any) => void): any;
+  updateUser(args: {
+    password?: string;
+    email?: string;
+    data?: Record<string, unknown>;
+  }): Promise<{ data: { user: FvAuthUser | null }; error: FvAuthError | null }>;
+  resetPasswordForEmail(
+    email: string,
+    options?: { redirectTo?: string },
+  ): Promise<{ data: unknown; error: FvAuthError | null }>;
+  onAuthStateChange(callback: (event: string, session: FvAuthSession | null) => void): FvAuthListener;
 }
-interface FvSupabaseQuery {
-  maybeSingle(): PromiseLike<{ data: any; error: any }>;
+interface FvSupabaseQuery<Row> {
+  maybeSingle(): PromiseLike<{ data: Partial<Row> | null; error: RpcError | null }>;
 }

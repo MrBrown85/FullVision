@@ -80,17 +80,20 @@ type V2UpsertTagParams = {
   bankId?: string | null;
 };
 // The Supabase client (shared/supabase.ts), with only the members the data
-// files call. A query is awaited for { data, error }.
-interface FvSupabaseQuery extends PromiseLike<{
-  data: Record<string, string | null>[] | null;
+// files call. A query is awaited for { data, error }; its rows hold the
+// columns asked for, so each is optional.
+type FvTables = import('./database').Database['public']['Tables'];
+type FvTableName = keyof FvTables;
+interface FvSupabaseQuery<Row> extends PromiseLike<{
+  data: Partial<Row>[] | null;
   error: RpcError | null;
 }> {
-  select(columns: string): FvSupabaseQuery;
-  eq(column: string, value: unknown): FvSupabaseQuery;
-  in(column: string, values: unknown[]): FvSupabaseQuery;
+  select(columns: string): FvSupabaseQuery<Row>;
+  eq(column: string, value: unknown): FvSupabaseQuery<Row>;
+  in(column: string, values: unknown[]): FvSupabaseQuery<Row>;
 }
 interface FvSupabase {
-  from(table: string): FvSupabaseQuery;
+  from<T extends FvTableName>(table: T): FvSupabaseQuery<FvTables[T]['Row']>;
   auth: FvSupabaseAuth;
 }
 interface Window {

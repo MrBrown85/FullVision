@@ -729,8 +729,17 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
    ══════════════════════════════════════════════════════════════════ */
 export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
-export let _courseSyncChannel = null;
+export let _courseSyncChannel: FvChannel | null = null;
 export let _courseSyncCourseId: string | null = null;
+// A course_sync_cursor row, or what a client held of one (the camel-case names).
+export interface CourseSyncRow {
+  gradebook_updated_at?: string | null;
+  gradebookUpdatedAt?: string | null;
+  student_records_updated_at?: string | null;
+  studentRecordsUpdatedAt?: string | null;
+  version?: number | null;
+  last_client?: string | null;
+}
 export interface CourseSyncState {
   gradebookUpdatedAt?: string | null;
   studentRecordsUpdatedAt?: string | null;
@@ -932,7 +941,7 @@ export function _unsubscribeCourseSyncCursor() {
   _courseSyncCourseId = null;
 }
 
-export function _updateCourseSyncState(cid: string, row: Record<string, any>) {
+export function _updateCourseSyncState(cid: string, row: CourseSyncRow | null) {
   if (!cid) return;
   row = row || {};
   _courseSyncState[cid] = {
@@ -4372,7 +4381,7 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
     try {
       return await (sb as FvSupabase).rpc(name, params);
     } catch (err) {
-      return { data: null, error: err };
+      return { data: null, error: err as RpcError };
     }
   }
 

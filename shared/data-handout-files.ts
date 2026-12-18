@@ -153,17 +153,7 @@ export var _HANDOUT_FILE_UPLOAD_TYPES: Record<string, string> = {
   epub: 'application/epub+zip',
   pdf: 'application/pdf',
 };
-export function _handoutFileUpload(
-  sb: {
-    storage: {
-      from: (bucket: string) => {
-        upload: (path: string, blob: Blob, options: object) => Promise<{ error?: unknown } | null | undefined>;
-      };
-    };
-  },
-  path: string,
-  blob: Blob,
-) {
+export function _handoutFileUpload(sb: { storage?: FvStorage }, path: string, blob: Blob) {
   var m = _HANDOUT_FILE_STORAGE_PATH.exec(String(path || ''));
   if (!m) return null;
   var kind = m[1];
@@ -172,7 +162,7 @@ export function _handoutFileUpload(
       // The type the bucket allows for this kind, on the bytes as kept (storage reads a Blob's own type).
       var type = _HANDOUT_FILE_UPLOAD_TYPES[kind];
       var typed = blob && blob.type === type ? blob : new Blob([blob], { type: type });
-      return sb.storage.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
+      return sb.storage!.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
     })
     .then(function (res) {
       return { error: (res && res.error) || null };

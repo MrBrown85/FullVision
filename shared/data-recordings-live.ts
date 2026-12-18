@@ -254,7 +254,7 @@ export const RecordingDataLive = (function () {
       var client = sb();
       var path = part && part.path;
       if (!client || !path) return Promise.reject(new Error('not_found'));
-      return Promise.resolve(client.storage.from(BUCKET).createSignedUrl(path, 60))
+      return Promise.resolve(client.storage!.from(BUCKET).createSignedUrl(path, 60))
         .then(function (res: any) {
           if (!res || res.error || !res.data || !res.data.signedUrl) throw new Error('not_found');
           return fetch(res.data.signedUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });

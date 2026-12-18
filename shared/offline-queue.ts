@@ -1086,7 +1086,7 @@ export const v2Queue = (function () {
     if (_send) return Promise.resolve(_send(endpoint, payload, options));
     var sb = typeof getSupabase === 'function' ? getSupabase() : null;
     if (!sb) return Promise.resolve({ data: null, error: { message: 'no_supabase' } });
-    return Promise.resolve(sb.rpc(endpoint, payload));
+    return Promise.resolve(sb.rpc(endpoint as RpcName, payload as RpcCallArgs<RpcName>));
   }
 
   async function _runEntry(entry: QueueEntry): Promise<QueueResult> {
