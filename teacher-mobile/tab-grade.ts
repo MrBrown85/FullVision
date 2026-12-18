@@ -822,7 +822,7 @@ export const MGrade = (function () {
       };
     }
 
-    function filterAssessments(cid: string, mode: string | null) {
+    function filterAssessments(cid: string, mode?: string | null) {
       // To Return is a segment only in a class that holds grades (S1-F3).
       if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
       // To Grade is a segment only in a class whose students send work (S7-F1).
@@ -1228,7 +1228,7 @@ export const MGrade = (function () {
     }
 
     // opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
-    function renderSwiper(cid: string, aid: string, opts: PhoneSwiperOpts | undefined) {
+    function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | null) {
       _swiperCid = cid;
       _swiperAid = aid;
       var assessments = getAssignedAssessments(cid);
@@ -1545,7 +1545,7 @@ export const MGrade = (function () {
       if (fix) fix.focus();
     }
 
-    function sendRevision(cid: string, aid: string, sid: string, btn: HTMLButtonElement) {
+    function sendRevision(cid: string, aid: string, sid: string, btn: HTMLButtonElement | HTMLInputElement) {
       var sheet = (btn && btn.closest('.m-revision-sheet')) as HTMLElement & { _fvBusy?: boolean };
       if (!sheet || sheet._fvBusy) return;
       var say = function (text: string) {

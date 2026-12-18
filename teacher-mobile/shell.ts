@@ -341,7 +341,7 @@ import {
 
   /* Into the app once signed in. An account set to be deleted asks Restore
    * Account first, as on login.html. Returns false if the teacher stays out. */
-  async function _enterApp(user: any) {
+  async function _enterApp(user: Parameters<typeof promptRestoreAccount>[0]) {
     var goOn = await promptRestoreAccount(user, _authSuccess);
     if (!goOn) return false;
     if (_stopInbox) _stopInbox();
@@ -494,7 +494,7 @@ import {
     for (var i = 1; i < screens.length; i++) {
       var raw = screens[i].getAttribute('data-restore');
       if (!raw) continue;
-      state.pushed.push({ desc: JSON.parse(raw), keep: MScreenKeep.capture(screens[i]) as any });
+      state.pushed.push({ desc: JSON.parse(raw), keep: MScreenKeep.capture(screens[i]) });
     }
     return state;
   }
@@ -505,7 +505,7 @@ import {
     var root = stack.querySelector('.m-screen');
     if (!root) return;
     if (state.cardIndex && MStudents.goToCard) MStudents.goToCard(state.cardIndex);
-    MScreenKeep.restore(root, state.keep as any);
+    MScreenKeep.restore(root, state.keep);
     state.pushed.forEach(_restorePushed);
     _gradeReturnSid = state.gradeReturnSid;
   }
@@ -518,7 +518,7 @@ import {
     else if (desc.kind === 'swiper')
       html = MGrade.renderSwiper(_cid, desc.aid as string, {
         only: desc.only,
-        pinned: (p.keep && p.keep.grade ? p.keep.grade.ids : null) as any, // the students it had (screen-keep.js)
+        pinned: p.keep && p.keep.grade ? p.keep.grade.ids : null, // the students it had (screen-keep.js)
         ids: desc.ids,
         student: desc.student,
         aids: desc.aids,
@@ -540,7 +540,7 @@ import {
     var navBar = screen.querySelector('.m-nav-bar');
     if (navBar) MC.setupScrollTitle(screen, navBar.id);
     if (desc.kind === 'swiper') MGrade.setupSwiper(_cid, desc.aid as string);
-    MScreenKeep.restore(screen, p.keep as any);
+    MScreenKeep.restore(screen, p.keep);
   }
 
   /* ── Demo Mode pill ─────────────────────────────────────────
@@ -605,7 +605,7 @@ import {
     _navStacks[tab] = [];
 
     // as it was while the tabs' files were globals; set by the tab below
-    var html: any;
+    var html!: string;
     const unavailable = !!_classUnavailable[_cid]; // no saved copy and the load failed: no tab draws the class
     if (unavailable) {
       html = classStateScreen(_cid, MC.tabBar(_cid, { id: 'class-state' }));
@@ -622,7 +622,7 @@ import {
     _navStacks[tab].push(tab);
 
     // The saved filters (renderPicker draws every cell; filterAssessments hides those that don't match).
-    if (tab === 'grade' && !unavailable) (MGrade as any).filterAssessments(_cid);
+    if (tab === 'grade' && !unavailable) MGrade.filterAssessments(_cid);
 
     // Setup scroll → large title collapse
     var screen = stack.querySelector('.m-screen');
@@ -949,7 +949,7 @@ import {
     _switchTab('grade');
     if (!newest) return;
     _gradeReturnSid = gradeSid;
-    var html = MGrade.renderSwiper(_cid, newest.id, (oneStudent ? { student: gradeSid } : null) as any);
+    var html = MGrade.renderSwiper(_cid, newest.id, oneStudent ? { student: gradeSid } : null);
     var work = oneStudent && MGrade.studentWork ? MGrade.studentWork() : null;
     _pushScreen(
       html,
@@ -1342,13 +1342,19 @@ import {
 
       if (action === 'm-grade-filter-toggle') {
         var tBtn = target.closest('[data-kind]') as HTMLElement;
-        MGrade.onFilterTogglePill(tBtn.getAttribute('data-kind') as any, tBtn.getAttribute('data-val') as string);
+        MGrade.onFilterTogglePill(
+          tBtn.getAttribute('data-kind') as PhoneFilterKind,
+          tBtn.getAttribute('data-val') as string,
+        );
         return;
       }
 
       if (action === 'm-grade-filter-seg') {
         var sBtn = target.closest('[data-kind]') as HTMLElement;
-        MGrade.onFilterSegChange(sBtn.getAttribute('data-kind') as any, sBtn.getAttribute('data-val') as string);
+        MGrade.onFilterSegChange(
+          sBtn.getAttribute('data-kind') as PhoneFilterKind,
+          sBtn.getAttribute('data-val') as string,
+        );
         return;
       }
 
@@ -1425,7 +1431,7 @@ import {
         if (!waitingOnly && target.classList.contains('m-tg-row') && MGrade.segment && MGrade.segment() === 'tograde')
           waitingOnly = 'tograde';
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        var swiperHTML = MGrade.renderSwiper(_cid, aid, { only: waitingOnly as any });
+        var swiperHTML = MGrade.renderSwiper(_cid, aid, { only: waitingOnly });
         _pushScreen(
           swiperHTML,
           waitingOnly ? { kind: 'swiper', aid: aid, only: waitingOnly } : { kind: 'swiper', aid: aid },
@@ -1458,7 +1464,7 @@ import {
           _cid,
           target.getAttribute('data-aid') as string,
           target.getAttribute('data-sid') as string,
-          target as any,
+          target,
         );
         return;
       }

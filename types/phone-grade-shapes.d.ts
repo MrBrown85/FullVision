@@ -132,11 +132,11 @@ interface PhoneRevisionReply {
 /** How a grading screen is opened (renderSwiper's `opts`). */
 interface PhoneSwiperOpts {
   keep?: boolean;
-  pinned?: string[];
+  pinned?: (string | null)[] | null;
   student?: string;
   aids?: string[];
   kinds?: string[];
-  only?: string;
+  only?: string | null;
   ids?: string[];
 }
 

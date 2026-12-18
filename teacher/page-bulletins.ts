@@ -87,7 +87,7 @@ export const PageBulletins = (function () {
 
   /* ── Small DOM helpers ───────────────────────────────────────── */
 
-  function _field(id: string) {
+  function _any(id: string) {
     return document.getElementById(id) as HTMLInputElement | null;
   }
   /** Focus a bulletin's ⋯ button.*/
@@ -414,15 +414,15 @@ export const PageBulletins = (function () {
   /** Read what is typed into the box into the draft, before the box draws again. */
   function _readInputs() {
     var d = _draft(_cid);
-    var words = _field('bulletin-words');
+    var words = _any('bulletin-words');
     if (words) d.body = String(words.value);
-    var until = _field('bulletin-until');
+    var until = _any('bulletin-until');
     if (until) d.until = String(until.value || '');
-    var linked = _field('bulletin-linked');
+    var linked = _any('bulletin-linked');
     if (linked) d.assessmentId = String(linked.value || '');
-    var url = _field('bulletin-link-url');
+    var url = _any('bulletin-link-url');
     if (url) d.linkUrl = String(url.value);
-    var title = _field('bulletin-link-title');
+    var title = _any('bulletin-link-title');
     if (title) d.linkTitle = String(title.value);
   }
 
@@ -452,10 +452,10 @@ export const PageBulletins = (function () {
     if (d.focus) {
       var focus = d.focus;
       d.focus = '';
-      var target = focus === 'link' ? _field('bulletin-link-url') : focus === 'words' ? _field('bulletin-words') : null;
+      var target = focus === 'link' ? _any('bulletin-link-url') : focus === 'words' ? _any('bulletin-words') : null;
       if (target && typeof target.focus === 'function') target.focus();
       if (focus === 'file') {
-        var input = _field('bulletin-file-input');
+        var input = _any('bulletin-file-input');
         if (input) input.click();
       }
     }
@@ -554,8 +554,7 @@ export const PageBulletins = (function () {
     });
   }
 
-  function _refusal(read: PsDone | PsRefusal | { ok: false } | null | undefined) {
-    var out = read as { ok?: boolean; reason?: unknown; locked?: unknown; kind?: unknown } | null | undefined;
+  function _refusal(out: { ok?: boolean; reason?: unknown; locked?: unknown; kind?: unknown } | null | undefined) {
     var R = (window.PhotoShrink && window.PhotoShrink.REASONS) || {};
     if (out && out.reason === R.TOO_MANY_PAGES) return 'That PDF has more than ' + BULLETIN_PAGES_MAX + ' pages.';
     if (out && out.reason === R.PDF_TOO_LARGE) return 'That PDF is too large. Save a smaller copy, then add it.';
@@ -1213,7 +1212,7 @@ export const PageBulletins = (function () {
         d.focus = 'link';
         return _drawComposer();
       case 'add-file': {
-        var input = _field('bulletin-file-input');
+        var input = _any('bulletin-file-input');
         if (input) input.click();
         return;
       }
@@ -1270,7 +1269,7 @@ export const PageBulletins = (function () {
         dropReturnedBulletin(_cid, el.dataset.key || '');
         _drawReturned();
         // The line had focus and is gone: it goes to the words when the box is open, else to the box's bar.
-        if (_draft(_cid).open && _field('bulletin-words')) return _field('bulletin-words')!.focus();
+        if (_draft(_cid).open && _any('bulletin-words')) return _any('bulletin-words')!.focus();
         return _focusBar();
       case 'seen': {
         var st = _seen[id];

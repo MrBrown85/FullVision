@@ -80,13 +80,13 @@ interface PhoneScreenDesc {
 /** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
 interface PhonePushedScreen {
   desc: PhoneScreenDesc;
-  keep?: { grade?: { ids?: string[] } } | null;
+  keep?: ReturnType<typeof MScreenKeep.capture> | null;
 }
 
 /** What the phone shell remembers of a tab it left. */
 interface PhoneTabState {
   cardIndex?: number;
-  keep?: unknown;
+  keep?: ReturnType<typeof MScreenKeep.capture> | null;
   pushed: PhonePushedScreen[];
   gradeReturnSid: string | null;
 }
