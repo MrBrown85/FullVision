@@ -38,7 +38,7 @@ export const AssignFormEach = (function () {
   var TICK =
     '<span class="af-sw-box" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.4 4.6-5"></path></svg></span>';
   var NOT_LOADED = 'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.';
-  var _ps: any = null; // the Assignments page's state, from the last draw
+  var _ps: AssignPageState | null = null; // the Assignments page's state, from the last draw
 
   function piece(cid: string, aid: string) {
     return (
@@ -193,7 +193,7 @@ export const AssignFormEach = (function () {
     if (!c) return;
     c.gradeIndividually = !c.gradeIndividually;
     if (!c.gradeIndividually) delete c.gradeIndividually;
-    b.touched = true;
+    b!.touched = true;
     btn.classList.toggle('is-on', !!c.gradeIndividually);
     btn.setAttribute('aria-checked', String(!!c.gradeIndividually));
   }
