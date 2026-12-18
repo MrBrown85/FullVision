@@ -291,7 +291,11 @@ export function getStudentWork(cid: string, sid: string) {
   return { ok: true, v: 1, send_work: send, assessments: workKindsEntries(cid, out) };
 }
 
-export function studentWorkPageUrl(cid: string, file: FvWorkFile, which: string) {
+export function studentWorkPageUrl(
+  cid: string,
+  file: Pick<FvWorkFile, 'path' | 'thumb_path'> | null | undefined,
+  which: string,
+) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
   // Demo Mode's sample pages only: a live class's are opened (openStudentWorkPage).
   if (!name || !_isDemoSession() || !_studentWorkStored(cid)) return Promise.resolve(null);
@@ -606,13 +610,21 @@ export function _queuePagesOf(sub: FvWorkSubmission) {
     .filter(Boolean) as string[];
 }
 
+/** What the photo queue answers when pages are put in it, or the refusal as the screens take it. */
+export interface TeacherWorkKept {
+  ok: boolean;
+  ids: string[];
+  batch: string;
+  answer: { result: string };
+  reason?: string;
+}
 /* Put pages in the photo queue for one submission. → { ok, ids } or the
    queue's refusal as an answer. */
 export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: string, pages: FvPreparedPage[]) {
   var q = window.PhotoQueue;
   if (!q || typeof q.add !== 'function') return Promise.resolve({ ok: false, answer: { result: 'no_photo_store' } });
   return q.add({ course: cid, assessment: aid, enrollment: sid, submission: subId }, pages).then(function (
-    res: Record<string, any>,
+    res: TeacherWorkKept,
   ) {
     if (res && res.ok) return res;
     var reason = res && (res.reason === 'storage_full' || res.reason === 'invalid') ? res.reason : 'store_failed';
@@ -672,7 +684,7 @@ export function _teacherWork(cid: string, sid: string, aid: string, pages: FvPre
     if (refused) return refused;
     var target = _teacherWorkSent(_studentWorkDraft(cid), sid, aid);
     var subId = mode === 'add' ? (target!.id as string) : _teacherWorkId();
-    return _teacherWorkQueuePages(cid, sid, aid, subId, pages).then(function (kept: any) {
+    return _teacherWorkQueuePages(cid, sid, aid, subId, pages).then(function (kept: TeacherWorkKept) {
       if (!kept.ok) return kept.answer;
       // Asked again now the photos are kept: the piece may have changed.
       var late = _teacherWorkCheck(cid, sid, aid, pages, mode);
@@ -818,7 +830,7 @@ export function markStudentWorkOnPaper(cid: string, aid: string, sids: string[])
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available', marked: 0, submissions: [] });
   return _teacherWorkQueued(cid, function () {
     var draft = _studentWorkDraft(cid);
-    var made: any[] = [];
+    var made: string[] = [];
     (Array.isArray(sids) ? sids : []).forEach(function (sid) {
       // A student named twice has work in by the second time.
       if (typeof sid !== 'string' || !_teacherWorkInClass(cid, sid, aid) || _teacherWorkSent(draft, sid, aid)) return;
@@ -898,7 +910,11 @@ export function _workBlobAddress(blob: Blob) {
    the picture leaves the screen (a queued photo's address holds its bytes
    in memory until then); calling it twice is harmless. A caller whose
    screen changed before the answer came should release it unused. */
-export function openStudentWorkPage(cid: string, file: any, which: string) {
+export function openStudentWorkPage(
+  cid: string,
+  file: Pick<FvWorkFile, 'path' | 'thumb_path'> | null | undefined,
+  which: string,
+) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
   if (!name || typeof name !== 'string' || !_studentWorkStored(cid)) return Promise.resolve(null);
   var m = _STUDENT_WORK_QUEUE_PATH.exec(name);
@@ -1734,7 +1750,7 @@ export function _workUploadStarted(key: string, data: Record<string, any>) {
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
       var pages = typeof (q as Window['PhotoQueue']).pages === 'function' ? (q as Window['PhotoQueue']).pages() : [];
-      var map: Record<string, any> = {};
+      var map: Record<string, string> = {};
       var bad = false;
       rec.ids.forEach(function (qid: string, i: number) {
         var meta = pages.find(function (p) {
@@ -1874,7 +1890,7 @@ export async function _workCommit(batch: Record<string, any>) {
     .sort(function (x: FvQueuedPage, y: FvQueuedPage) {
       return (x.order || 0) - (y.order || 0);
     })
-    .map(function (f: any) {
+    .map(function (f: FvQueuedPage) {
       return { file_id: f.id, sha256: f.hash };
     });
   if (
@@ -1905,7 +1921,7 @@ export async function _workCommit(batch: Record<string, any>) {
     var q = window.PhotoQueue;
     var pages = q && typeof q.pages === 'function' ? q.pages() : [];
     await Promise.all(
-      (data.missing || []).map(function (fileId: any) {
+      (data.missing || []).map(function (fileId: string) {
         var meta = pages.find(function (p) {
           return p.ids && p.ids.file === fileId;
         });
@@ -1974,7 +1990,7 @@ export function _serverTeacherWork(cid: string, sid: string, aid: string, pages:
     var q = _wireWorkQueue();
     if (!q) return { result: 'no_photo_store' };
     var sub = _teacherWorkId();
-    return _teacherWorkQueuePages(cid, sid, aid, sub, pages).then(function (kept: any) {
+    return _teacherWorkQueuePages(cid, sid, aid, sub, pages).then(function (kept: TeacherWorkKept) {
       if (!kept.ok) return kept.answer;
       var rec = {
         key: _newEntryId(),
