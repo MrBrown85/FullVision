@@ -26,7 +26,7 @@ export const CmPctEdit = (function () {
   'use strict';
 
   function A(): any {
-    return (window as any).CmEditActions;
+    return window.CmEditActions;
   }
   function cat(cid: string | null) {
     return A()._cmCatState(cid);

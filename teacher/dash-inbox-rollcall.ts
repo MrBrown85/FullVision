@@ -89,7 +89,7 @@ export const DashInboxRollCall = (function () {
   /* ── The model ─────────────────────────────────────────── */
   function _students(cid: string) {
     var all = getStudents(cid) || [];
-    var I = (window as any).DashInsights;
+    var I = window.DashInsights;
     return I && I.sortStudents ? I.sortStudents(cid, all, 'last-asc', {}) : sortStudents(all, 'lastName');
   }
 

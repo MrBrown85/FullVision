@@ -29,7 +29,7 @@ export const GradingSetupCopyDialog = (function () {
   // html-safe: fixed markup and numbers from the scale
   function miniHtml(scale: ReturnType<typeof getGradingScale>) {
     var at = M.starts(scale);
-    var cuts = [0, (at as any)[2], (at as any)[3], at[4], 100];
+    var cuts = [0, at[2], at[3], at[4], 100];
     var bands = [1, 2, 3, 4]
       .map(function (l) {
         return '<span class="gsc-mini-band lv-' + l + '" style="width:' + (cuts[l] - cuts[l - 1]) + '%"></span>';

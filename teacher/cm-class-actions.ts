@@ -229,8 +229,7 @@ export const CmClassActions = (function () {
       showSyncToast('Restored ' + name + '.', 'success');
       restored.sent.catch(function (err) {
         console.error('import_json_restore failed:', err);
-        if (window.Sentry && typeof (window.Sentry as any).captureException === 'function')
-          (window.Sentry as any).captureException(err);
+        if (window.Sentry && typeof window.Sentry.captureException === 'function') window.Sentry.captureException(err);
         if (state.cmSelectedCourse === restored.cid) state.cmSelectedCourse = getActiveCourse();
         renderClassManager();
         showSyncToast("Couldn't restore " + name + '. The backup file is unchanged; try again.', 'info');

@@ -20,7 +20,7 @@
 export const AddFromClass = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var LAST_KEY = 'fv-add-from-';
   var SCORING = {
     rubric: 'Rubric',

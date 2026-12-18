@@ -18,7 +18,7 @@ import { esc } from '../shared/html.ts';
 export const ObsRoster = (function () {
   'use strict';
 
-  var W = window as any;
+  var W = window;
 
   var _notObservedOnly = false;
 

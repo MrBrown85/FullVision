@@ -130,7 +130,7 @@ export const CmTermsStart = (function () {
   // Start With's first choice, named by what the draft holds.
   function _currentLabel() {
     var match = reportingTermsSchoolMatch(_saved());
-    return match ? (match.school as any).name + '’s Dates' : 'Current Dates';
+    return match ? match.school.name + '’s Dates' : 'Current Dates';
   }
 
   function _copy(r: FvReportingTerm) {
@@ -204,7 +204,7 @@ export const CmTermsStart = (function () {
     if (!rows.length) return 'None';
     var n = rows.length + (rows.length === 1 ? ' term' : ' terms');
     var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(rows) : null;
-    if (match) return (match.school as any).name + ', ' + n;
+    if (match) return match.school.name + ', ' + n;
     var same = _sameAs(rows);
     return same ? 'Same as ' + same + ', ' + n : 'Your own dates, ' + n;
   }

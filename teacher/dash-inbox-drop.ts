@@ -106,7 +106,7 @@ export const DashInboxDrop = (function () {
    *@param [limit] how many at most (three, as the tile's own box takes)
    **/
   function choices(cid: string, limit?: number): InboxChoice[] {
-    var GW = (window as any).GraderWork;
+    var GW = window.GraderWork;
     var AW = window.AddWorkClass;
     if (!cid || !GW || !AW) return [];
     var list = (getAssessments(cid) || [])
