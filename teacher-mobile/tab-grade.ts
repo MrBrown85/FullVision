@@ -1116,7 +1116,7 @@ export const MGrade = (function () {
       return kept;
     }
 
-    function _allUnits(cid: string, a: FvAssessment | null) {
+    function _allUnits(cid: string, a: FvAssessment | null): PhoneGradeUnit[] {
       var students = sortStudents(getStudents(cid).slice(), 'alpha');
       var byId = {} as Record<string, FvStudent>;
       students.forEach(function (st: FvStudent) {

@@ -10,7 +10,7 @@
 export const MGroupMoves = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var R = W.MGroupRows;
   var B = W.MGroupRowBack;
   var MC = W.MComponents;
@@ -18,7 +18,7 @@ export const MGroupMoves = (function () {
   function _redraw(cid: string, aid: string) {
     W.MGrade.refreshSwiper(cid, aid);
   }
-  function _refused(cid: string, a: any) {
+  function _refused(cid: string, a: FvAssessment) {
     if (R.blocked(cid, a)) MC.showToast(R.NOT_LOADED, { low: true });
   }
 
@@ -33,7 +33,7 @@ export const MGroupMoves = (function () {
 
   /* What Back to Group Grade replaces: the whole grade; on a split piece only the group's rows (and the Overall
      Comment, which is the group's), named. */
-  function _replaced(cid: string, a: any, st: any, group: any) {
+  function _replaced(cid: string, a: FvAssessment, st: FvStudent, group: any) {
     var who = collabGroupLabel(group);
     var rows = groupRowIds(cid, a);
     var mine = (rows || []).filter(function (r: string) {
@@ -128,7 +128,7 @@ export const MGroupMoves = (function () {
     else
       ctx.unit.view.linked.forEach(function (m: string) {
         var st = R._st(cid, m);
-        if (st && !isApartOnRow(cid, ctx.a, m, row))
+        if (st && !isApartOnRow(cid, ctx!.a, m, row))
           html += item('m-gr-apart', m, 'Grade ' + displayNameWithLast(st) + ' Separately on ' + name);
       });
     MC.presentSheet('<div class="m-more-sheet m-gr-sheet">' + html + '</div>', { half: true });
@@ -159,14 +159,14 @@ export const MGroupMoves = (function () {
     setTimeout(function () {
       MC.confirmSheet(
         B.title(cid, a, row),
-        B.sentence(cid, a, st, row, mine, B.held(cid, a, from, row)),
+        B.sentence(cid, a, st, row, mine, B.held(cid, a, from!, row)),
         'Back to Group Grade',
         go,
-        opener,
+        opener as HTMLElement | null,
       );
     }, 240);
   }
-  function _back(cid: string, a: any, st: any, row: string, mine: any) {
+  function _back(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: any) {
     if (!W.Grader.apartOnRow(cid, a.id, st.id, row, false)) return _refused(cid, a);
     MC.haptic();
     _redraw(cid, a.id);
@@ -178,7 +178,7 @@ export const MGroupMoves = (function () {
     });
   }
   /* Undo: apart on the row again with what they held. Said plainly when it can't be done. */
-  function _undoBack(cid: string, aid: string, st: any, row: string, mine: any) {
+  function _undoBack(cid: string, aid: string, st: FvStudent, row: string, mine: any) {
     var a = R._a(cid, aid);
     if (!B.restore(cid, aid, st.id, row, mine)) {
       if (a && R.blocked(cid, a)) return _refused(cid, a);
@@ -194,7 +194,7 @@ export const MGroupMoves = (function () {
   /* Why Missing and Excused can't be picked for `sid` (grade-look.js's ⋯ sheet), or '': the piece's rubric is not
      loaded; a member has levels or comments on rows of their own; one student has a score or comment. */
   // html-safe: names go through _esc; the rest is fixed markup
-  function statusHint(cid: string, a: any, sid: string, single: boolean) {
+  function statusHint(cid: string, a: FvAssessment, sid: string, single: boolean) {
     var say = function (text: string) {
       return '<div class="m-more-hint">' + R._esc(text) + '</div>';
     };
@@ -216,7 +216,7 @@ export const MGroupMoves = (function () {
   }
   /* A row that holds something of `sid`'s that keeps Missing and Excused off: a level, a comment, a Went Beyond
      note or a line of their own (as G1's _ownGroupRowsHeld reads each row). */
-  function _rowHeld(cid: string, a: any, sid: string, r: string) {
+  function _rowHeld(cid: string, a: FvAssessment, sid: string, r: string) {
     var e = B.held(cid, a, sid, r).entry;
     return !!e && (isScoreEntered(a, e) || !!e.critNote || !!e.critBeyond || !!e.critOwn);
   }

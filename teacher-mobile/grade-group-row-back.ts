@@ -21,7 +21,7 @@ export const MGroupRowBack = (function () {
   ];
 
   /* What `sid` holds on row `row`: a copy of the entry and the row's ticked boxes (G1's _groupCheckRow). */
-  function held(cid: string, a: any, sid: string, row: string) {
+  function held(cid: string, a: FvAssessment, sid: string, row: string) {
     var e = (getScores(cid)[sid] || []).find(function (x: any) {
       return x && x.assessmentId === a.id && x.tagId === row;
     });
@@ -33,13 +33,13 @@ export const MGroupRowBack = (function () {
 
   /* The member the group's mark comes from when it would change what `sid` holds on the row; null when putting
      them back moves nothing (then it is not asked). */
-  function source(cid: string, a: any, sid: string, row: string) {
+  function source(cid: string, a: FvAssessment, sid: string, row: string) {
     var from = backToGroupOnRowSource(cid, a.id, sid, row);
     if (!from || _groupRowValue(cid, a, sid, row) === _groupRowValue(cid, a, from, row)) return null;
     return from;
   }
 
-  function _level(cid: string, a: any, h: any) {
+  function _level(cid: string, a: FvAssessment, h: any) {
     var e = h.entry;
     if (!e || !isScoreEntered(a, e)) return '';
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
@@ -49,7 +49,7 @@ export const MGroupRowBack = (function () {
 
   /* The question's sentence, one clause for each thing that moves: "Noor’s Developing on Simulation becomes Group
      1’s Proficient. Noor takes Group 1’s comment there." The question's title names the piece (title()). */
-  function sentence(cid: string, a: any, st: any, row: string, mine: any, theirs: any) {
+  function sentence(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: any, theirs: any) {
     var first = R._first(st);
     var group = collabGroupLabel(getCollabGroupOf(a, st.id));
     var named = false;
@@ -132,7 +132,7 @@ export const MGroupRowBack = (function () {
     return true;
   }
   /* The question, naming the row and the piece, in the desktop's words (G3). */
-  function title(cid: string, a: any, row: string) {
+  function title(cid: string, a: FvAssessment, row: string) {
     return 'Back to Group Grade on ' + R.rowName(cid, a, row) + ' in ' + (a.title || 'This Assignment') + '?';
   }
 
