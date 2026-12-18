@@ -1,8 +1,8 @@
 # How a Screen Is Built
 
-The house way to write the code behind a screen, so every screen works the same way and a new one is quick to read. It gives FullVision most of what a framework such as React gives (pieces that only draw, one place for clicks, text that can never turn into markup) with no framework and nothing to install. Decided Dec 10 2026: `docs/decisions/2026-12-10-house-template-for-screens.md`. How a screen looks is `docs/design.md`; this file is how its code is shaped.
+The house way to write the code behind a screen: pieces that only draw, one place for clicks, text that can never turn into markup. Decided in `docs/decisions/2026-12-10-house-template-for-screens.md`. How a screen looks is `docs/design.md`.
 
-**Old screens move over only when someone is working on them anyway.** Nobody rewrites a screen for its own sake. A screen built the old way (strings joined around `esc()`, its own way of drawing and wiring clicks) keeps working and stays as it is until a change takes someone into it.
+**Old screens move over only when someone is working on them anyway.** A screen built the old way (strings joined around `esc()`) keeps working until a change takes someone into it.
 
 ## The Four Rules
 

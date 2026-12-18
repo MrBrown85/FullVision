@@ -104,119 +104,31 @@ a role only when it is missing.
 3. **The grants.** The same run's `60-grants.sql` against the committed one.
    The other printed parts are compared too.
 
-**Result (2026-11-13, PostgreSQL 17.11):** all three match. The one
-difference the check accepts, by name: `rubric_score_modifier_check`,
-`tag_score_modifier_check`, (since 2026111801, Nov 18)
-`bulletin_file_page_count_check` and (since 2026120101, Dec 1)
-`recording_part_name_check`, `recording_part_speakers` and
-`submission_link_url_check`, and (since 2026120106) `submission_original_path_shape`.
-Live stores them with a nested `AND` (they were written with `between`), or
-a nested `OR` for the last (written with `in`), and printed and loaded again PostgreSQL
-flattens it. The two allow the same rows. The check accepts a difference only
-on those constraints, and only when the lines are equal once every bracket is
-taken out.
+One difference is accepted, by name: a few check constraints that live stores with a nested `AND` or `OR` (written with `between` or `in`), which PostgreSQL flattens when printed and loaded again. The check accepts a difference only on those constraints, and only when the lines are equal once every bracket is taken out (`scripts/db-rebuild.mjs` lists them).
 
 ## The security rule tests
 
-`npm run test:db` (`tests/db/run.mjs`) rebuilds the structure into a fresh
-database, with `--check`, and then tests who can see what on it. Point
-`DATABASE_URL` at any database on a local PostgreSQL 17 server; the run
-makes its own database beside it and drops it at the end (`KEEP_DB=1` keeps
-it). CI runs it on every pull request, in the Database Rules job, against a
-`postgres:17` container. No secrets, no data.
+`npm run test:db` (`tests/db/run.mjs`) rebuilds the structure into a fresh database with `--check`, then tests who can see what. Point `DATABASE_URL` at any database on a local PostgreSQL 17 server; the run makes its own database beside it and drops it (`KEEP_DB=1` keeps it). CI runs it on every pull request in the Database Rules job. It seeds two teachers, A and B (`tests/db/seed.sql`), and checks:
 
-It seeds two teachers, A and B, through the app's own write functions where
-it can (`tests/db/seed.sql`). Then, with every table and function read from
-the catalogs at that moment:
+- **Tables.** Each table has an owner in `tests/db/table-owners.mjs` (a new table fails until someone decides). As A, no read returns B's rows, no write reaches them; a visitor reads and writes nothing.
+- **Functions.** A visitor may run none. Each function A may run is called with B's ids and with A's own (`tests/db/function-args.mjs`); B's rows must not change or come back.
+- **Every save function checks ownership** (`tests/db/definer-owners.mjs`). Each `SECURITY DEFINER` function a teacher may run must, in its own text, call an ownership helper (`fv_owns_course`, `fv_owns_enrollment`, `fv_owns_assessment`, `fv_owns_term_rating` or a cell helper), compare `teacher_id` with `auth.uid()`, or be on that file's allow-list with its reason.
+- **Owner only** (`tests/db/owner-only.mjs`). A function with no fixed `search_path` is listed there with its reason, and no role but its owner may run it (`docs/decisions/2026-12-10-security-advisor-accepted.md`).
+- **The student page.** Only `service_role` may run anything in `student_submit`.
+- **The student routes**, below.
 
-- **Tables.** Each table must have an owner in `tests/db/table-owners.mjs`,
-  so a new table fails the run until someone decides whose rows it holds.
-  Acting as A, no read returns a row of B's, no update or delete reaches
-  one, and a copy of B's row is refused. A visitor who is not signed in
-  reads and writes nothing.
-- **Functions.** A visitor may run none. Each function A may run is called
-  with B's ids and again with A's own (`tests/db/function-args.mjs` builds
-  the arguments). B's rows must not change, A's rows must not take in B's
-  words, and nothing of B's may come back. The run prints how each call was
-  refused, and lists the few it could not prove.
-- **Every save function checks ownership** (`tests/db/definer-owners.mjs`).
-  A `SECURITY DEFINER` function runs as its owner, so row security does not
-  stop it; Supabase's advisor lists each one a teacher may run (lint 0029),
-  by design, since every write goes through one. Each must, in its own text,
-  call an ownership helper (`fv_owns_course`, `fv_owns_enrollment`,
-  `fv_owns_assessment`, `fv_owns_term_rating` or a cell helper), compare a
-  `teacher_id` with `auth.uid()`, or be on that file's short allow-list with
-  its reason. A comment or a message naming a helper does not count. A new
-  function fails the run until it does one of these. Then a sample of saves
-  and reads across scores, comments, classes, students, bulletins and
-  quizzes is called with B's ids, and with A's own class and one of B's ids:
-  each must be refused (or, for the mixed calls, leave B's rows alone),
-  while the same call with A's own ids runs and acts.
-- **Owner only** (`tests/db/owner-only.mjs`). Every function with no fixed
-  `search_path` (the advisor's lint 0011) is listed there with its reason,
-  and no role but its owner may run one: not PUBLIC, a visitor, a teacher,
-  `service_role` or either edge-function login. It runs after the student
-  routes, so the logins hold the grants the migrations give them
-  (`docs/decisions/2026-12-10-security-advisor-accepted.md`).
-- **The student page.** Only `service_role`, the edge functions' key, may
-  run anything in `student_submit`. A teacher and a visitor are refused.
-
-- **The student routes** (`tests/db/student-routes.mjs`), below.
-
-What this proves: the row security policies, grants and functions, as last
-refreshed into `migrations/baseline/`, keep the two teachers apart. What it
-does not cover: the files in Storage, Supabase's settings (sign-in, the API
-server, keys), or any change made to `gradebook-prod` since the baseline was
-refreshed. On this Mac, run it with the `PSQL` stand-in above, or Postgres.app's
-own `psql`.
+Not covered: Storage files, Supabase's settings, and any change to `gradebook-prod` since the baseline was refreshed.
 
 ### The student routes
 
-The edge functions reach the database as their own logins, `fv_student_submit`
-and `fv_teacher_cards` (`migrations/2026112402_edge_function_logins.sql`), not
-as a role the baseline knows. On Dec 10 2026 students could not hand in
-revisions or typed work because `fv_student_submit` lacked EXECUTE on four
-functions, and nothing in CI could see it. So, after the rule tests, on the
-same database:
+The edge functions reach the database as their own logins, `fv_student_submit` and `fv_teacher_cards` (`migrations/2026112402_edge_function_logins.sql`). On Dec 10 2026 students could not hand in revisions because `fv_student_submit` lacked EXECUTE on four functions. So `tests/db/student-routes.mjs`, on the same database:
 
-1. **The logins.** `tests/db/login-grants.mjs` makes both logins as
-   2026112402 makes them and replays, in the order they were applied, every
-   grant, revoke and drop the migrations make for them. 2026112402's loop
-   grants by name, so it is replayed against the functions that existed when
-   it ran (a later function of the same name got nothing from it on live, and
-   gets nothing here). A migration that adds a function for an edge function
-   must grant it to that login in the migration itself.
-2. **Least privilege.** Each login uses only the schema `student_submit`,
-   reads and writes no table, view or sequence, runs no function in `public`
-   or `fv_private`, and runs exactly the `student_submit` functions its edge
-   function's code names: one it cannot run fails the run, and so does one
-   it can run but never calls.
-3. **Journeys.** `tests/db/student-routes.sql` makes a class of teacher A's
-   through the app's own functions. The teacher-cards handler issues two
-   students their cards as `fv_teacher_cards`, and the student-submit
-   handler (`supabase/functions/student-submit/handler.ts`, run under Node)
-   takes the student routes as a phone sends them: sign in, the page, Send
-   Work, Unsend, Replace, a revision, Write Your Work and its Word file, a
-   .doc handed in as it is, feedback, a reflection and a reply, a quiz with
-   its picture, result and fix, a questionnaire, bulletins, handouts, a
-   group, recordings and a link, a take saved as it is recorded, and the
-   teacher's Word file and Sweep. Every statement the handler makes runs as
-   `fv_student_submit` (`SET ROLE`), as written, with the session token
-   hashed and the address keyed as the function makes them. Storage is a
-   stand-in in memory that writes each object's row in `storage.objects`.
-   Each route must answer `ok`, and the teacher's own functions must read
-   back what the student did.
-4. **Coverage.** Every `student_submit.<fn>(` in
-   `supabase/functions/student-submit/*.ts` must run in a journey, or be
-   named in `NOT_COVERED` in `student-routes.mjs` with the reason.
+1. **The logins.** `tests/db/login-grants.mjs` makes both logins and replays every grant, revoke and drop the migrations make for them, in order. A migration that adds a function for an edge function must grant it to that login itself.
+2. **Least privilege.** Each login uses only `student_submit`, touches no table, view or sequence, and runs exactly the `student_submit` functions its edge function's code names.
+3. **Journeys.** `tests/db/student-routes.sql` makes a class; the teacher-cards handler issues two cards; the student-submit handler (run under Node) takes every student route as a phone sends it, each statement as `fv_student_submit`. Each route must answer `ok`, and the teacher's functions must read back what the student did.
+4. **Coverage.** Every `student_submit.<fn>(` in `supabase/functions/student-submit/*.ts` runs in a journey, or is in `NOT_COVERED` with the reason.
 
-A failure names the route, what it answered, and the database's own error,
-for example `Send My Revision: started (route revise-start) answered 500 ...;
-the database said: student_submit.revision_start: permission denied for
-function revision_start`. To run only this part against a database the rule
-tests kept (`KEEP_DB=1`):
-`DATABASE_URL=<that database> node tests/db/student-routes.mjs`. It adds
-about 3 seconds to the run.
+A failure names the route, its answer and the database's error. To run only this part against a kept database: `DATABASE_URL=<that database> node tests/db/student-routes.mjs`.
 
 ## What is not covered
 
