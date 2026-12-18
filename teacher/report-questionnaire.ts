@@ -648,7 +648,7 @@ export const ReportQuestionnaire = (function () {
       _rows[key] = rows;
     }
     var prev = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).draftMeta || null;
-    var meta = CommentBank.draftMeta(rows as any, f as any, { approvedAt: at, prev: prev });
+    var meta = CommentBank.draftMeta(rows as any, f, { approvedAt: at, prev: prev });
     (meta as any).teacher_text = teacherText(rows);
     if (prev && Array.isArray(prev.grade_kept)) (meta as any).grade_kept = prev.grade_kept.slice();
     if (prev && prev.habit_choice) (meta as any).habit_choice = prev.habit_choice;
@@ -4019,28 +4019,19 @@ export const ReportQuestionnaire = (function () {
     });
     return (bank || COMMENT_BANK).sentences
       .filter(function (s) {
-        if (
-          s.id === row.id ||
-          s.part !== ((step as any).part as any as any) ||
-          ((step as any).groups.indexOf(s.group) as any as any as any as any) < 0
-        )
-          return false;
+        if (s.id === row.id || s.part !== (step as any).part || (step as any).groups.indexOf(s.group) < 0) return false;
         if (cell && (s.habit !== cell.habit || s.level !== cell.level)) return false;
         // A sentence of the habits part for families: only its own group's
         // frames (the same slot fits), never a one-habit Habit Ratings frame.
         if (FAMILY_HABIT_GROUPS[(row.s as QnSentence).group as string] && s.group !== (row.s as QnSentence).group)
           return false;
         if (taken[s.id] || !CommentBank.fits(s, ctx as any) || claims(s) !== same) return false;
-        if (
-          ((step as any).prefer as any as any) &&
-          ctx[(step as any).prefer as any as any] &&
-          (s.needs || []).indexOf((step as any).prefer as any as any as any as any) < 0
-        )
+        if ((step as any).prefer && ctx[(step as any).prefer] && (s.needs || []).indexOf((step as any).prefer) < 0)
           return false;
         if (
-          ((step as any).never as any as any as any as any) &&
+          (step as any).never &&
           (s.needs || []).some(function (k: string) {
-            return ((step as any).never.indexOf(k) as any as any as any as any) >= 0;
+            return (step as any).never.indexOf(k) >= 0;
           })
         )
           return false;
@@ -5572,7 +5563,9 @@ export const ReportQuestionnaire = (function () {
   function _ownBind(st: FvStudent, ctx: QnCtx) {
     if (_ownBound(st)) return { row: _ownRow(st) };
     if (pageState._own!.caseKey)
-      return _ownCaseBind(pageState._own!.part, pageState._own!.caseKey, ctx) || { step: _ownStep(pageState._own!.part) };
+      return (
+        _ownCaseBind(pageState._own!.part, pageState._own!.caseKey, ctx) || { step: _ownStep(pageState._own!.part) }
+      );
     return { step: _ownStep(pageState._own!.part) };
   }
   /* Classmates' names, so a sentence naming one is not saved. */

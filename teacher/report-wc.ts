@@ -118,7 +118,7 @@ export const ReportWc = (function () {
     var el = box
       ? mark.foot
         ? box.querySelector('.wc-foot')
-        : Array.prototype.find.call(box.querySelectorAll('.wc-fact-wrap'), function (w: any) {
+        : Array.prototype.find.call(box.querySelectorAll('.wc-fact-wrap'), function (w) {
             return w.getAttribute('data-fact') === mark.fact;
           })
       : null;

@@ -339,7 +339,7 @@ export const PreviewStudent = (function () {
         if (shows === 'answers') {
           item.answer = m && qu.key ? qu.key.answer : null;
           item.why = m && qu.key ? qu.key.why : null;
-          (item as any).accepted = m && qu.key ? (qu.key as any).accepted || null : null;
+          item.accepted = m && qu.key ? qu.key.accepted || null : null;
         }
         return item;
       });
@@ -652,7 +652,7 @@ export const PreviewStudent = (function () {
           .then(function () {
             // A returned piece that is a quiz also needs the tries the teacher confirmed (the
             // teacher's own read): asked only for the quiz pieces.
-            var backs = (((built as any).view.work || []) as any).filter(function (p: SvPiece) {
+            var backs = ((built as any).view.work || []).filter(function (p: SvPiece) {
               var held = getQuiz(cid, p.id);
               return (
                 p.kind === 'back' &&

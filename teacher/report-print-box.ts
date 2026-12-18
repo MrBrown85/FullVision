@@ -48,7 +48,7 @@ export interface ReportsIssueState {
 export const ReportPrintBox = (function () {
   'use strict';
 
-  function _paperRows(): any {
+  function _paperRows() {
     return window.ReportPrintPaper;
   }
 
@@ -78,7 +78,10 @@ export const ReportPrintBox = (function () {
 
   /** Which Students' choices.
    */
-  function items(state: ReportsIssueState | null | undefined, c: ReportsIssueCounts): { value: string; label: string; help?: string }[] {
+  function items(
+    state: ReportsIssueState | null | undefined,
+    c: ReportsIssueCounts,
+  ): { value: string; label: string; help?: string }[] {
     var out = [];
     var one = oneSid(state, c);
     if (one) out.push({ value: 'one', label: 'This Student' + ' · ' + c.summary.perStudent[one].name });

@@ -42,8 +42,8 @@ export type Screen = {
 };
 // Only where the student page itself is not loaded (it never is in the teacher app).
 // Set on window here, at once: PreviewSend below reads it as it loads.
-(window as any).StudentPage =
-  (window as any).StudentPage ||
+window.StudentPage =
+  window.StudentPage ||
   (function () {
     'use strict';
     var screens: Screen[] = [];
