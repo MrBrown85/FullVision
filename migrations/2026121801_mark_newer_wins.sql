@@ -3,8 +3,8 @@
 -- It brings marks under the rule 2026121601 set for goals, comments and settings (Colin, Dec 15 and 16: a laptop
 -- edited offline at 9, the school PC at 10, the laptop back online at 11 keeps the 10 o'clock change).
 --
--- THIS FILE REWRITES NO EXISTING ROW AND CHANGES NO GRADE. It adds one empty table and three small helpers, and
--- replaces nine mark saves with the same functions and one more check. A save older than the mark it would replace
+-- THIS FILE REWRITES NO EXISTING ROW AND CHANGES NO GRADE. It adds one empty table, one marker row and five small
+-- helpers, and replaces nine mark saves with the same functions and one more check. A save older than the mark it would replace
 -- now changes nothing.
 --
 -- == What broke, and why this file ==
@@ -29,12 +29,13 @@
 --    security on: the class's teacher only (fv_owns_score_cell, as score has it). No row is made for what exists now.
 -- 2. fv_private.mark_held(e, a, part, row_at): when the part was last changed. Its own time, or, for a part never
 --    saved since this file, the time its row was last written (row_at, the row's updated_at; a check box's
---    created_at); and never earlier than a Clear that covers it. Null when nothing is known: nothing to be older than.
+--    created_at) but no later than this file's apply (7); and never earlier than a Clear that covers it. Null when
+--    nothing is known: nothing to be older than.
 -- 3. fv_private.mark_stamp(e, a, part, at): keeps a part's time, never moving it back; nothing for a mark that is not
 --    the caller's own, so a save given another teacher's ids does with them exactly what it did before.
 -- 4. fv_private.mark_freeze_score(e, a, row_at): the score row holds three parts (value, status, comment) under one
 --    updated_at. Before a save changes one of them, each of the three with no time of its own is given the row's
---    updated_at as it stands, so the save that moves updated_at does not make the other two look newer than they are.
+--    time mark_held gives it, so the save that moves updated_at does not make the other two look newer than they are.
 -- 5. upsert_score, upsert_tag_score, upsert_rubric_score, clear_score, set_score_status, save_score_comment and
 --    set_rubric_check gain p_made_ms_ago bigint default null, as last. Each works out _at = change_time(p_made_ms_ago)
 --    and, under the lock it already takes (fv_private.mark_lock_first), saves only when _at is the same as or later
@@ -52,7 +53,8 @@
 -- names, and the released app's calls, which name no age, find the new one by its default.
 --
 -- == What it does to existing rows ==
--- Nothing. mark_change starts empty. Until a part is saved again, its time is its row's updated_at.
+-- Nothing. mark_change starts empty, and fv_newer_wins_marker gains the row 'marks'. Until a part is saved again, its
+-- time is its row's updated_at.
 --
 -- == What applying it accepts ==
 -- With the released app: nothing changes that a teacher sees. Its saves send no age, so each counts as made when it
@@ -60,8 +62,8 @@
 -- when it was made: where two devices changed one mark, the newer change is kept and the older is not saved. The
 -- device that sent the older one shows the newer mark at its next refresh from the server. Change history keeps only
 -- what was saved. Not covered: the Note for the Report (save_score_report_note), restoring a backup
--- (import_json_restore) and a rubric change moving marks (move_rubric_scores) save as before; their writes count as
--- made when they arrive. No student role touches marks: fv_student_submit and fv_teacher_cards gain nothing.
+-- (import_json_restore) and a rubric change moving marks (move_rubric_scores) save as before; their writes give a mark
+-- no time of its own, so an older change sent after one of them can still be saved. No student role touches marks: fv_student_submit and fv_teacher_cards gain nothing.
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the functions it relies on are live's (md5 of
