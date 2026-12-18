@@ -1,5 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
+import type { RecEditState } from './rec-edit.ts';
 /* rec-edit-play.js — playing on Edit a Part: the part's kept ranges only, so
    what is heard is what Done will keep (shared/audio-player.js plays the
    ranges as one timeline). The playhead is a place in the file; the player
@@ -12,7 +13,7 @@ export const RecEditPlay = (function () {
   var player: any = null;
   var offs: Function[] = [];
 
-  function stop(E: any) {
+  function stop(E: RecEditState | undefined | null) {
     if (!E) return;
     E.playing = false;
     if (!player || E0 !== E) return;

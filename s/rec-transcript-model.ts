@@ -88,7 +88,7 @@ export const RecTranscriptModel = (function () {
    * The transcript by part, in play order: [{ part, n, start, lines }].
    *@param M RecordingModel
    */
-  function sections(rec: any, t: any, M: any) {
+  function sections(rec: Recording, t: RecTranscript, M: any) {
     var lines = (t && t.lines) || [];
     return rec.parts.map(function (part: any, i: number) {
       return {

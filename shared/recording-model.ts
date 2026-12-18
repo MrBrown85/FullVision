@@ -47,7 +47,7 @@ export const RecordingModel = (function () {
     return out;
   }
 
-  function partMs(part: any) {
+  function partMs(part: RecPart) {
     return ranges(part).reduce(function (sum, r) {
       return sum + (r[1] - r[0]);
     }, 0);
@@ -74,7 +74,7 @@ export const RecordingModel = (function () {
   /**
    * The part's own name, or "Part 3" (n is the part's place, from 1).
    **/
-  function label(part: any, n: number) {
+  function label(part: RecPart, n: number) {
     var name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return name || 'Part ' + n;
   }

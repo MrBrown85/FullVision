@@ -10,6 +10,7 @@ import type { RecScreen } from './rec.ts';
    The script's words are the student's, so they go in through esc; the
    scrolling and the band are changed in place, never by drawing again. */
 import { esc } from '../shared/html.ts';
+import type { RecLive } from './rec-flow.ts';
 
 export const RecScript = (function () {
   'use strict';
@@ -121,7 +122,7 @@ export const RecScript = (function () {
   /**
    * Starts moving the script while `moving()` says the recording is running.
    **/
-  function run(live: any, moving: () => boolean) {
+  function run(live: RecLive, moving: () => boolean) {
     stop();
     var found = document.getElementById('sp-rec-script');
     if (!found) return;

@@ -196,7 +196,7 @@ export const RecTranscript = (function () {
   /**
    * A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready.
    **/
-  function finished(aid: string, v: any, t: RecTranscript, lang: string, sig: string, prev: any) {
+  function finished(aid: string, v: any, t: RecTranscript, lang: string, sig: string, prev: RecTrDone | null) {
     let k = slot(aid);
     if (k.v !== v) return;
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };

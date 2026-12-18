@@ -23,7 +23,7 @@ export const RecHome = (function () {
   };
 
   /** Can the parts still change?*/
-  function isOpen(rec: any) {
+  function isOpen(rec: Recording) {
     return rec.status === 'none' || rec.status === 'draft' || rec.status === 'revise';
   }
 
@@ -81,7 +81,7 @@ export const RecHome = (function () {
   }
 
   /** The length bar, parts coloured by person, when the piece has a target.*/
-  function lengthCard(rec: any) {
+  function lengthCard(rec: Recording) {
     if (!rec.targetMs) return '';
     var each = rec.targetPer === 'each';
     var mine = each ? rec.parts.filter((p: any) => p.by === rec.me) : rec.parts;
@@ -139,7 +139,7 @@ export const RecHome = (function () {
   /**
    * One part, the way it is shown while it is not being renamed.
    **/
-  function partRow(R: RecScreen, p: any, i: number) {
+  function partRow(R: RecScreen, p: RecPart, i: number) {
     var rec = R.rec;
     var name = M().label(p, i + 1);
     var c = M().colour(rec.members, p.by, rec.me);
@@ -181,7 +181,7 @@ export const RecHome = (function () {
   /**
    * A part's name being changed, in its row (artboard 26).
    **/
-  function renameRow(R: RecScreen, p: any, i: number) {
+  function renameRow(R: RecScreen, p: RecPart, i: number) {
     var rec = R.rec;
     var c = M().colour(rec.members, p.by, rec.me);
     return (

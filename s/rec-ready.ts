@@ -1,5 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
+import type { RecLive } from './rec-flow.ts';
 /* rec-ready.js — Get Ready, the screen between Record Here and the recording
    (Colin, Dec 4 2026: "add a layer before the audio recorder begins, too,
    because it's too sudden!"; docs/decisions/2026-12-04-record-get-ready.md).
@@ -64,7 +65,7 @@ export const RecReady = (function () {
   /**
    * The Get Ready screen.
    **/
-  function html(R: RecScreen, live: any) {
+  function html(R: RecScreen, live: RecLive) {
     let counting = !!live.count;
     return (
       '<div class="sp-rec-live sp-rdy' +
@@ -101,7 +102,7 @@ export const RecReady = (function () {
   }
 
   /** The words and the tick, changed in place.*/
-  function paintStatus(live: any) {
+  function paintStatus(live: RecLive) {
     let st = readyLine(live);
     let line = document.getElementById('sp-rdy-st');
     if (line) {
@@ -165,7 +166,7 @@ export const RecReady = (function () {
   }
 
   /** The number in the button, changed in place.*/
-  function show(live: any) {
+  function show(live: RecLive) {
     let n = document.getElementById('sp-rdy-n');
     if (n) {
       n.textContent = String(live.count);
@@ -178,7 +179,7 @@ export const RecReady = (function () {
   }
 
   /** Stops the count (Cancel, the screen left, the microphone lost).*/
-  function stop(live: any) {
+  function stop(live: RecLive) {
     if (!live) return;
     clearInterval(live.countTimer);
     live.countTimer = 0;

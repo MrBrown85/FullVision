@@ -12,6 +12,7 @@ import type { RecScreen } from './rec.ts';
    Once the screen is drawn, the timer, bars, pause label, warning and script
    change in place: drawing it again would put the script back at the top. */
 import { esc } from '../shared/html.ts';
+import type { RecLive } from './rec-flow.ts';
 
 export const RecRecord = (function () {
   'use strict';
@@ -137,7 +138,7 @@ export const RecRecord = (function () {
   /**
    * The plain screen (artboard 8).
    **/
-  function plain(R: RecScreen, live: any) {
+  function plain(R: RecScreen, live: RecLive) {
     return (
       U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true, right: stopTop() }) +
       (live.lines ? switchRow(false) : '') +

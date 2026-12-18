@@ -32,7 +32,7 @@ export const RecSheet = (function () {
     );
   }
 
-  function actions(R: RecScreen, p: any, i: number) {
+  function actions(R: RecScreen, p: RecPart, i: number) {
     var rec = R.rec;
     var mine = p.by === rec.me;
     var rows = [action('rec-rename', 'rename', 'Rename')];
@@ -46,7 +46,7 @@ export const RecSheet = (function () {
   }
 
   /** The question that stands in for the actions before a part is deleted.*/
-  function ask(p: any) {
+  function ask(p: RecPart) {
     return (
       '<div class="sp-rec-ask"><p class="sp-rec-ask-q" id="sp-rec-ask-q">' +
       esc('Delete ' + (p.name || 'this part') + '? It cannot be brought back.') +

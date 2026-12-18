@@ -18,7 +18,7 @@ export const RecGroupWho = (function () {
   /**
    * One person: their circle, their name, a real checkbox over the round box.
    **/
-  function personRow(rec: any, p: any, id: string) {
+  function personRow(rec: Recording, p: any, id: string) {
     var on = G.speakersOf(p).indexOf(id) >= 0;
     var recorder = id === p.by;
     var name = G.fullName(rec, id);
@@ -46,7 +46,7 @@ export const RecGroupWho = (function () {
   /**
    * The sheet for part p, which is number i + 1.
    **/
-  function html(R: RecScreen, p: any, i: number) {
+  function html(R: RecScreen, p: RecPart, i: number) {
     var rec = R.rec;
     var name = M().label(p, i + 1);
     var order = R.whoOrder && R.whoOrder.length ? R.whoOrder : G.whoOrder(rec, p);

@@ -94,7 +94,7 @@ export const RecFlow = (function () {
     return 'fvrec:' + S.page.student.id + ':' + R.aid + ':';
   }
 
-  function clear(live: any) {
+  function clear(live: RecLive) {
     if (!live) return;
     clearInterval(live.timer);
     if (window.RecReady) window.RecReady.stop(live);
@@ -167,7 +167,7 @@ export const RecFlow = (function () {
       .then((key: string) => (key ? toStopped(S, R, key) : false));
   }
 
-  function interrupted(S: any, R: RecScreen, live: any, info: { ms: number; reason: string }) {
+  function interrupted(S: any, R: RecScreen, live: RecLive, info: { ms: number; reason: string }) {
     if (R.live !== live) return;
     clear(live);
     R.live = null;
@@ -180,7 +180,7 @@ export const RecFlow = (function () {
   /**
    * Recording starts on the open microphone: timer running. Called once Get Ready's count is done.
    **/
-  function go(S: any, R: RecScreen, live: any) {
+  function go(S: any, R: RecScreen, live: RecLive) {
     if (R.live !== live || live.state !== 'ready' || !live.handle) return;
     if (live.handle.go) live.handle.go(); // a recorder that has no go() is already recording
     live.state = 'recording';
@@ -192,7 +192,7 @@ export const RecFlow = (function () {
   /**
    * The microphone opened (and the student has said yes to it): the Get Ready screen, nothing recording yet.
    **/
-  function started(S: any, R: RecScreen, live: any, handle: any) {
+  function started(S: any, R: RecScreen, live: RecLive, handle: any) {
     if (R.live !== live) {
       handle.stop();
       return;
@@ -205,7 +205,7 @@ export const RecFlow = (function () {
   /**
    * The microphone would not open: the screen that says why.
    **/
-  function refused(R: RecScreen, live: any, err: any) {
+  function refused(R: RecScreen, live: RecLive, err: any) {
     if (Safe()) Safe().cancel(live);
     clear(live);
     R.live = null;
@@ -318,7 +318,7 @@ export const RecFlow = (function () {
    * Throws a take away, or lets it go once it is a part (`kept`): its object address, what the device kept and the server's safety copy.
    *
    */
-  function drop(take: any, kept?: boolean) {
+  function drop(take: RecTake | RecPending | null, kept?: boolean) {
     if (!take || take.pending) return;
     try {
       URL.revokeObjectURL(take.url);

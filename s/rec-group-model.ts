@@ -10,7 +10,7 @@ export const RecGroupModel = (function () {
   'use strict';
 
   /** More than two people: a pair keeps the screens it has.*/
-  function is(rec: any) {
+  function is(rec: Recording) {
     return !!(rec && rec.members && rec.members.length > 2);
   }
 
@@ -21,7 +21,7 @@ export const RecGroupModel = (function () {
   /**
    * The student's own name is You; others by full name.
    **/
-  function fullName(rec: any, id: string) {
+  function fullName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.name) : 'Someone';
@@ -30,7 +30,7 @@ export const RecGroupModel = (function () {
   /**
    * You, or the first name.
    **/
-  function firstName(rec: any, id: string) {
+  function firstName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     var m = member(rec, id);
     return m ? String(m.name).split(' ')[0] : 'Someone';
@@ -47,7 +47,7 @@ export const RecGroupModel = (function () {
   }
 
   /** Parts someone else added that the student has not looked at yet.*/
-  function newParts(rec: any) {
+  function newParts(rec: Recording) {
     return (rec.parts || []).filter((p: any) => p.isNew && p.by !== rec.me);
   }
 
@@ -67,7 +67,7 @@ export const RecGroupModel = (function () {
   }
 
   /** The parts the student recorded.*/
-  function mine(rec: any) {
+  function mine(rec: Recording) {
     return (rec.parts || []).filter((p: any) => p.by === rec.me);
   }
 
@@ -75,7 +75,7 @@ export const RecGroupModel = (function () {
    * The parts to list for a filter, each with its place in the whole recording (its number).
    *@param mode 'all' | 'mine'
    */
-  function view(rec: any, mode: string) {
+  function view(rec: Recording, mode: string) {
     return (rec.parts || [])
       .map((p: any, i: number) => ({ p: p, i: i }))
       .filter((x: any) => mode !== 'mine' || x.p.by === rec.me);
@@ -93,7 +93,7 @@ export const RecGroupModel = (function () {
   /**
    * The words under a part's name, without its length: the recorder alone is a name; two who include the recorder are "A and B"; anyone else is "Recorded by A · A, B, C".
    **/
-  function whoLine(rec: any, p: any) {
+  function whoLine(rec: Recording, p: any) {
     var who = speakersOf(p);
     if (who.length <= 1 && (!who[0] || who[0] === p.by)) return fullName(rec, p.by);
     if (who.length === 2 && who.indexOf(p.by) >= 0) return fullName(rec, who[0]) + ' and ' + fullName(rec, who[1]);
@@ -121,7 +121,7 @@ export const RecGroupModel = (function () {
   /**
    * The order in Who's Speaking: the recorder, then the people already ticked, then the rest, each as the group lists them.
    **/
-  function whoOrder(rec: any, p: any) {
+  function whoOrder(rec: Recording, p: RecPart) {
     var ids = (rec.members || []).map((m: any) => m.id);
     var on = speakersOf(p);
     var rest = ids.filter((id: string) => id !== p.by);

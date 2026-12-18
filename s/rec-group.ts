@@ -46,7 +46,7 @@ export const RecGroup = (function () {
   /**
    * The circles of a part's speakers, three at most and a "+N" for the rest.
    **/
-  function faces(rec: any, ids: string[]) {
+  function faces(rec: Recording, ids: string[]) {
     var shown = ids.slice(0, 3).map(id => face(rec, id));
     if (ids.length > 3) shown.push('<span class="sp-rec-face sp-rec-face-more">+' + (ids.length - 3) + '</span>');
     return (
@@ -59,7 +59,7 @@ export const RecGroup = (function () {
   }
 
   /** The group in the header: the first faces and the count (not a button: nothing opens from it).*/
-  function people(rec: any) {
+  function people(rec: Recording) {
     var n = rec.members.length;
     return (
       '<span class="sp-rec-people" role="img" aria-label="' +
@@ -75,7 +75,7 @@ export const RecGroup = (function () {
   }
 
   /** The line for the new parts, with Play New.*/
-  function banner(rec: any) {
+  function banner(rec: Recording) {
     var b = G.banner(rec);
     if (!b) return '';
     return (

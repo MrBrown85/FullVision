@@ -52,7 +52,7 @@ export const RecWide = (function () {
   }
 
   /** The status chip, with how much of the length is used when there is one.*/
-  function chip(rec: any) {
+  function chip(rec: Recording) {
     var M = window.RecordingModel;
     var text = (STATUS as any)[rec.status] || STATUS.draft;
     if (rec.targetMs) {

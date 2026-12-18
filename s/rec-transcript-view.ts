@@ -7,6 +7,7 @@ import type { RecScreen } from './rec.ts';
    progress rows of the making screen (update) and the lit line (lit).
    Everything typed, spoken or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
+import type { RecTrView } from './rec-transcript.ts';
 
 export const RecTranscriptView = (function () {
   'use strict';
@@ -55,7 +56,7 @@ export const RecTranscriptView = (function () {
    * What a run says on Your Recording while the student is elsewhere.
    *@param v the run's state
    */
-  function statusChip(kind: 'making' | 'ready' | 'failed', v: any) {
+  function statusChip(kind: 'making' | 'ready' | 'failed', v: RecTrView | undefined | null) {
     if (kind === 'making') {
       let pct = X.percent(v);
       return (
@@ -218,7 +219,7 @@ export const RecTranscriptView = (function () {
    *@param s a section
    * @param count runs through the lines
    */
-  function section(rec: any, s: any, count: { n: number }) {
+  function section(rec: Recording, s: any, count: { n: number }) {
     let M = window.RecordingModel;
     let c = M.colour(rec.members, s.part.by, rec.me);
     let lines = s.lines.length

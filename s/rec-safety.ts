@@ -1,5 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
+import type { RecLive } from './rec-flow.ts';
 /* rec-safety.js — the recorder's side of the safety copy (docs/plans/audio-submissions-plan.md, "A take is saved to
    the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md). Behind the `recordings`
    flag, through TakeSync (s/take-sync.js) only; nothing here is ever shown.
@@ -61,7 +62,7 @@ export const RecSafety = (function () {
   /**
    * A new take begins: its TakeSync take, and its id for the device key ('' without TakeSync).
    **/
-  function begin(R: RecScreen, live: any) {
+  function begin(R: RecScreen, live: RecLive) {
     var t = T();
     var A = window.AudioRecorder;
     live.batch = { blobs: [], bytes: 0 };
@@ -118,7 +119,7 @@ export const RecSafety = (function () {
   }
 
   /** Cancel, or the microphone never opened: the take is thrown away.*/
-  function cancel(live: any) {
+  function cancel(live: RecLive) {
     var t = T();
     open = open.filter(l => l !== live);
     if (!live || !live.sync || live.gone) return;
