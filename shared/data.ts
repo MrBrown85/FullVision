@@ -124,8 +124,8 @@ import { _moveWithNeverSent, _sendWithdrawnNeverSent } from './withdrawn-never-s
 import { scoreTypeFor } from './data-write-scores.ts';
 
 export let _cache: DataCache = {
-  courses: null as Record<string, any> | null, // COURSES object (global)
-  config: null as Record<string, any> | null, // gb-config (global)
+  courses: null as Record<string, FvCourse> | null, // COURSES object (global)
+  config: null as Record<string, unknown> | null, // gb-config (global)
   students: {}, // keyed by cid
   categories: {}, // keyed by cid
   assessments: {}, // keyed by cid
@@ -4006,7 +4006,7 @@ export function loadCourses() {
   // Otherwise fall back to localStorage (pre-init or file:// mode)
   return _loadCoursesFromLS();
 }
-export function saveCourses(obj: Record<string, any>) {
+export function saveCourses(obj: Record<string, FvCourse>) {
   bumpGradeData();
   _cache.courses = obj;
   COURSES = obj;
@@ -4014,7 +4014,7 @@ export function saveCourses(obj: Record<string, any>) {
   // The grade level sets the course %'s rounding, and the method and grading style are read from the class too.
 }
 
-export let COURSES: Record<string, any> = loadCourses();
+export let COURSES: Record<string, FvCourse> = loadCourses();
 if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 /* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in

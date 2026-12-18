@@ -10,7 +10,7 @@
 /** The in-memory cache (shared/data.ts `_cache`): two global fields, then one object per course-keyed field. */
 type DataCache = {
   courses: Record<string, FvCourse> | null;
-  config: Record<string, any> | null;
+  config: Record<string, unknown> | null;
   // Every field below is keyed by course id.
   students: Record<string, FvStudent[]>;
   categories: Record<string, FvCategory[]>;
@@ -66,6 +66,20 @@ interface FvCourse {
   block?: string;
   curriculumTags?: string[];
   gradeLevel?: string;
+  // What createCourse and _canonicalCoursesToBlob set.
+  description?: string;
+  color?: string;
+  archived?: boolean;
+  displayOrder?: number;
+  calcMethod?: string | null;
+  decayWeight?: number | string | null;
+  timezone?: string | null;
+  lateWorkPolicy?: string | null;
+  // The class's order of levels when the row carries one (levelOrder in shared/constants.ts reads either spelling).
+  levelOrder?: string;
+  level_order?: string;
+  /** The local id a class had before the server named it (the curriculum wizard finds the new id by it). */
+  __pendingLocalId?: string;
 }
 
 /** A student in a class: the enrollment's id is the student's id (shared/data.ts _canonicalRosterRowsToStudents). */

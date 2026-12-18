@@ -242,7 +242,11 @@ export function _canonicalLearningMapToCache(cid: string, payload: Partial<FvLea
 
   (payload.subjects || []).forEach(function (subject: FvSubject, subjectIdx: number) {
     if (!subject || !subject.id) return;
-    var subjectColor = subject.color || (SUBJECT_COLOURS as Record<string, string>)[course.subjectCode] || '#6366f1';
+    // bug?: nothing sets course.subjectCode, so this colour is always the default
+    var subjectColor =
+      subject.color ||
+      (SUBJECT_COLOURS as Record<string, string>)[(course as Loose<FvCourse>).subjectCode as string] ||
+      '#6366f1';
     subjects.push({
       id: subject.id,
       name: subject.name || course.name || 'Learning Outcomes',

@@ -23,7 +23,7 @@ interface B20CourseInput {
   description?: string;
   gradeLevel?: string;
   timezone?: string;
-  lateWorkPolicy?: any; // an object the policy editor makes, or null
+  lateWorkPolicy?: string | null; // the policy's text
   block?: string | null;
 }
 
