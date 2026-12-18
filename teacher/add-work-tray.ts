@@ -101,7 +101,7 @@ export const AddWorkTray = (function () {
       if (!e || full() || String(e.name || '').charAt(0) === '.' || e.name === '__MACOSX') return Promise.resolve();
       if (e.isFile) {
         return new Promise(function (done) {
-          e.file(
+          e.file!(
             function (f) {
               if (!full()) {
                 out.push(f);

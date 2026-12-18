@@ -199,11 +199,8 @@ interface AwtGiven {
 }
 
 /** What placing one piece answers. */
-interface AwtPlaced {
-  ok?: boolean;
-  reason?: string;
-  piece: { id: string };
-}
+type AwtPlaced =
+  { ok?: true; reason?: undefined; piece: { id: string } } | { ok: false; reason?: string; piece?: undefined };
 
 /** What the page says about two classes (B6). */
 interface AwtMore {
@@ -237,7 +234,7 @@ interface AwtEntry {
   name?: string;
   isFile?: boolean;
   isDirectory?: boolean;
-  file(ok: (f: File) => void, fail: () => void): void;
+  file?(ok: (f: File) => void, fail: () => void): void;
   createReader?(): { readEntries(ok: (list: AwtEntry[]) => void, fail: () => void): void };
 }
 

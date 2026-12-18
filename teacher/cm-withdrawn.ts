@@ -4,6 +4,12 @@
    over what this file uses through configure(). It loads before dash-class-manager.js. */
 import { esc } from '../shared/html.ts';
 
+/** What get_withdrawn_student_records answers with: the records, or the error. */
+type WithdrawnReply = {
+  error?: Error | null;
+  data?: import('../types/strict/L1-15').WithdrawnServerRecords | null;
+};
+
 export const CmWithdrawn = (function () {
   'use strict';
 
@@ -125,7 +131,7 @@ export const CmWithdrawn = (function () {
       (photos ? '<span>Photos of their work are not in this file.</span>' : '') +
       '</span>' +
       '<button type="button" class="cm-action-btn" id="cm-keep-copy-btn">Download Records</button>';
-    (card as any).insertBefore(keep, actions);
+    (card as Element).insertBefore(keep, actions);
     (keep.querySelector('#cm-keep-copy-btn') as HTMLElement).addEventListener('click', function (e: Event) {
       e.preventDefault();
       _cmDownloadWithdrawnRecords(
@@ -156,9 +162,9 @@ export const CmWithdrawn = (function () {
      pieceTotal, with what the class bundle says its dropped questions are worth taken off (12 for a 13-point quiz
      with a 1-point question dropped). The row names its piece by title only, so the dropped points are the class's
      one points piece of that title; with none or two of them, nothing is taken off. */
-  function _cmServerOutOf(cid: string, r: any) {
+  function _cmServerOutOf(cid: string, r: import('../types/strict/L1-15').WithdrawnServerRow) {
     if (r.out_of) return r.out_of;
-    const same = getAssessments(cid).filter(function (a: any) {
+    const same = getAssessments(cid).filter(function (a: FvAssessment) {
       return a && a.title === r.assessment && isPointsScored(a) && !isCompletionScored(a);
     });
     const dropped = same.length === 1 ? same[0].quizDroppedPoints : 0;
@@ -207,10 +213,9 @@ export const CmWithdrawn = (function () {
       });
       return Promise.resolve(rows);
     }
-    return (window.v2 as any).getWithdrawnStudentRecords(entry.student.id).then(function (res: {
-      error?: Error | null;
-      data?: import('../types/strict/L1-15').WithdrawnServerRecords | null;
-    }) {
+    return (window.v2.getWithdrawnStudentRecords as (enrollmentId: string) => Promise<WithdrawnReply>)(
+      entry.student.id,
+    ).then(function (res) {
       if (res.error || !res.data) throw res.error || new Error('No records came back.');
       var d = res.data;
       var day = function (v: string | null | undefined) {

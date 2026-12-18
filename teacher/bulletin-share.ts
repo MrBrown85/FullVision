@@ -4,12 +4,16 @@
    Messages) where there is one, and are copied where there is not; the item
    then reads Copied for a moment. Nothing is sent from FullVision. */
 import { esc } from '../shared/html.ts';
+import type { Bulletin } from '../shared/data-bulletins.ts';
+
+/** The bulletin fields a share reads. */
+type ShareBulletin = Pick<Bulletin, 'kind' | 'body' | 'link_url' | 'link_title'> | null | undefined;
 
 export const BulletinShare = (function () {
   'use strict';
 
   /** What is shared: the words, then the link.*/
-  function text(b: any) {
+  function text(b: ShareBulletin) {
     var parts = [String((b && b.body) || '').trim()];
     if (b && b.link_url) parts.push((b.link_title ? b.link_title + ': ' : '') + b.link_url);
     return parts.filter(Boolean).join('\n');
@@ -17,7 +21,7 @@ export const BulletinShare = (function () {
 
   /** The menu item, on a reminder with something to share.*/
   // html-safe: the text goes through esc
-  function itemHtml(b: any) {
+  function itemHtml(b: ShareBulletin) {
     if (!b || b.kind !== 'reminder' || !text(b)) return '';
     return (
       '<button type="button" role="menuitem" class="bulletin-menu-item" data-bulletin-share="' +
@@ -51,8 +55,8 @@ export const BulletinShare = (function () {
     document.addEventListener(
       'click',
       function (e) {
-        var t = e.target as any;
-        var btn = t && t.closest && t.closest('[data-bulletin-share]');
+        var t = e.target as HTMLElement | null;
+        var btn = t && t.closest && t.closest<HTMLElement>('[data-bulletin-share]');
         if (!btn) return;
         e.preventDefault();
         e.stopPropagation();

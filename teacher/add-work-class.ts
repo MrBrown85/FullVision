@@ -772,11 +772,11 @@ export const AddWorkClass = (function () {
      their students, with no draw. → [{ ok, piece, reason }], one each. */
   function _placeAll(s: AwcState, pieces: AwcGiven[] | null) {
     return (pieces || []).map(function (given) {
-      if (!given || s.busy || s.view !== 'stage') return { ok: false, reason: 'busy' };
+      if (!given || s.busy || s.view !== 'stage') return { ok: false as const, reason: 'busy' };
       var placed = s.stage.place(given.sid, { from: given.from, pages: given.pages });
       if (!placed.ok) return placed;
       // A For choice the teacher made, kept while the file waited (B6).
-      if (given.forAid && _two()) placed = AddWorkTwoClasses.carryFor(s, given, placed);
+      if (given.forAid && _two()) placed = AddWorkTwoClasses.carryFor(s, given, placed) as typeof placed;
       // Off a scan: its place in the pile, for Grade in Scan Order.
       if (given.scan && s.scanOrder.indexOf(given.sid) < 0) s.scanOrder.push(given.sid);
       // Placed by the app from the file's name (the tray), not by the teacher's hand.
@@ -1333,12 +1333,12 @@ export const AddWorkClass = (function () {
       onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
     } as unknown as AwcState;
     var course = ((typeof COURSES !== 'undefined' && COURSES[cid]) || {}) as FvCourse;
-    s.stage = (AddWorkTargets as any).create(
+    s.stage = AddWorkTargets.create(
       { cid: cid, aid: aid, a: a, list: list, subs: _subsOf(cid, aid, list), name: course.name || '' },
       _read,
     );
     s.subs = s.stage.subs();
-    s.tray = (AddWorkTray as any).create({
+    s.tray = AddWorkTray.create({
       cid: cid,
       aid: aid,
       alive: function () {
@@ -1367,7 +1367,14 @@ export const AddWorkClass = (function () {
       },
       // Split the Scan with two classes: both lists, each name with its class.
       split: function () {
-        return _two() ? (AddWorkTwoClasses as any).splitOpts(s, _ctx) : null;
+        return _two()
+          ? (
+              AddWorkTwoClasses.splitOpts as (
+                s: AwcState,
+                ctx: AwcCtx,
+              ) => ReturnType<typeof AddWorkTwoClasses.splitOpts>
+            )(s, _ctx)
+          : null; // splitOpts ignores the second argument
       },
       classes: function () {
         return s.stage.classes().map(function (t) {
