@@ -11,7 +11,7 @@
 export const QuizCardQuestion = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const Z: Record<string, { n: number; open: Record<string, boolean>; only: Record<string, boolean>; ps?: boolean }> =
     {}; // aid → what this page has open on that card's By Question
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
@@ -253,7 +253,7 @@ export const QuizCardQuestion = (function () {
         const text = x && x.v && x.v.note;
         return _then(
           mount,
-          text ? G.QuizOverrides.note(v.m.cid, v.m.aid, el.dataset.attempt, q.q.id, text, only) : null,
+          text ? G.QuizOverrides.note(v.m.cid, v.m.aid, el.dataset.attempt!, q.q.id, text, only) : null,
           _same(el),
         );
       }
@@ -271,12 +271,12 @@ export const QuizCardQuestion = (function () {
     const z = _z(v.m.aid);
     const act = el.dataset.qq;
     if (act === 'view') {
-      st.view = el.dataset.view;
+      st.view = el.dataset.view!;
       return _then(mount, null, '.quiz-grade-title');
     }
     if (act === 'student') {
       st.view = 'student';
-      st.sid = el.dataset.sid;
+      st.sid = el.dataset.sid!;
       return _then(mount, null, '.quiz-grade-title');
     }
     if (act === 'question' || act === 'step') {
@@ -346,8 +346,8 @@ export const QuizCardQuestion = (function () {
       G.QuizOverrides.note(
         v.m.cid,
         v.m.aid,
-        el.dataset.attempt,
-        el.dataset.q,
+        el.dataset.attempt!,
+        el.dataset.q!,
         (el as HTMLTextAreaElement).value,
         el.dataset.only === 'true' || !!G.QuizCardGrade.state(v.m.aid).only[el.dataset.attempt + '|' + el.dataset.q],
       );
@@ -365,7 +365,7 @@ export const QuizCardQuestion = (function () {
       e.preventDefault();
       const z = _z(mount.dataset.aid || '');
       z.n = to;
-      G.QuizCardGrade.redraw(mount.dataset.aid, '.quiz-grade-row[aria-current="true"]');
+      G.QuizCardGrade.redraw(mount.dataset.aid!, '.quiz-grade-row[aria-current="true"]');
     } else if (e.key === 'Enter' && el.dataset.qq === 'typed') {
       e.preventDefault();
       _change({ target: el } as any);

@@ -86,7 +86,7 @@ export var QuizResults = (function () {
   function model(
     cid: string,
     aid: string,
-    changes: Record<string, QuizWant>,
+    changes?: Record<string, QuizWant> | null,
     swap?: QuizQuestion[],
   ): QzResultsModel | null {
     var a = _piece(cid, aid);

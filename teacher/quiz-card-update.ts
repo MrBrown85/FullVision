@@ -18,7 +18,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardUpdate = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const F: Record<string, { only: boolean; said: string }> = {}; // aid → what this page has on that card: the Changed filter, and the words after an Update and Return
   const _f = (aid: string) => F[aid] || (F[aid] = { only: false, said: '' });
   const plural = G.QuizCardGradeDraw.kit.plural;

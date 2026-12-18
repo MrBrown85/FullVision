@@ -16,7 +16,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardGrade = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const S: Record<
     string,
     {
@@ -206,7 +206,7 @@ export const QuizCardGrade = (function () {
     const d = el.dataset;
     const held = v.s.cells.find((c: any) => c.tagId === d.tag).held;
     const same = held && held.level === Number(d.level) && !held.mod;
-    G.Grader.setLevel(v.m.cid, d.sid, v.m.aid, d.tag, same ? 0 : Number(d.level), 0);
+    G.Grader.setLevel(v.m.cid, d.sid!, v.m.aid, d.tag!, same ? 0 : Number(d.level), 0);
   }
 
   /**
@@ -222,9 +222,9 @@ export const QuizCardGrade = (function () {
     const d = el.dataset;
     G.Grader.setStatus(
       v.m.cid,
-      d.sid,
+      d.sid!,
       v.m.aid,
-      G.getAssignmentStatus(v.m.cid, d.sid, v.m.aid) === d.status ? null : d.status,
+      G.getAssignmentStatus(v.m.cid, d.sid!, v.m.aid) === d.status ? null : d.status!,
     );
   }
 
@@ -258,7 +258,7 @@ export const QuizCardGrade = (function () {
     const x = v.answers.find((a: any) => a.q.id === d.q);
     if (x.noteOpen) {
       st.open[key] = false;
-      G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt, d.q, null, false).then(() => _redraw(v.m.aid, _same(el)));
+      G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt!, d.q!, null, false).then(() => _redraw(v.m.aid, _same(el)));
     } else {
       st.open[key] = true;
       _redraw(v.m.aid, '.quiz-grade-note textarea[data-q="' + _cssq(d.q || '') + '"]');
@@ -275,7 +275,7 @@ export const QuizCardGrade = (function () {
     S[v.m.aid].only[d.attempt + '|' + d.q] = only;
     const saved =
       text && text.value.trim()
-        ? G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt, d.q, text.value, only)
+        ? G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt!, d.q!, text.value, only)
         : Promise.resolve();
     saved.then(() => _redraw(v.m.aid, _same(el)));
   }
@@ -284,7 +284,7 @@ export const QuizCardGrade = (function () {
   function _note(el: HTMLTextAreaElement) {
     const mine = el.closest('.quiz-grade') as HTMLElement;
     const d = el.dataset;
-    G.QuizOverrides.note(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, el.value, d.only === 'true');
+    G.QuizOverrides.note(mine.dataset.cid!, mine.dataset.aid!, d.attempt!, d.q!, el.value, d.only === 'true');
   }
 
   /**

@@ -7,7 +7,7 @@
 export const QuizCardOverride = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   /** The reasons that belong to one student alone, which a row's points never replace. */
   const OWN = ['changed', 'right', 'out'];
   const all = (list: any[], f: (x: any) => Promise<any>) => Promise.all(list.map(f));
@@ -82,7 +82,7 @@ export const QuizCardOverride = (function () {
   /** Change Points for one student's answer (a number), Count As Right, Doesn't Count, or Back to the Key (null).
    * */
   function review(m: QzResultsModel, q: any, x: any, reason: string | null, pts?: number | null) {
-    return G.QuizOverrides.review(m.cid, m.aid, x.attempt, q.id, reason, reason === 'changed' ? pts : null);
+    return G.QuizOverrides.review(m.cid, m.aid, x.attempt, q.id, reason, reason === 'changed' ? (pts as number | null) : null);
   }
 
   /** Back to the Key for the points set on an answer: everyone in the row who has some, given by hand or changed.

@@ -122,7 +122,7 @@ export const AssignCardOpen = (function () {
 
   /* The cards' header counts and the bar's To Grade as they are now: what opening or closing a card brings up to date,
      and what grading inside a quiz's card moves (a Confirm, an Update, a Return or an Undo; teacher/quiz-card-grade.js). */
-  function refreshCounts(byId: Record<string, any>, students: FvStudent[]) {
+  function refreshCounts(byId?: Record<string, any>, students?: FvStudent[]) {
     const cid = pageState && pageState.activeCourse;
     if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
     const pieces: Record<string, any> = byId || {};

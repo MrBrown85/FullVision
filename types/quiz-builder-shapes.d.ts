@@ -332,11 +332,44 @@ interface QzResultsStudent {
   status: string | null;
   locked: boolean;
   row: { sent: number; tries: QuizTryRow[]; in_progress: boolean; reopened: boolean };
-  sug: QzSuggestions;
+  sug: QzSug;
   cells: QzCell[];
   heldPoints: { value: number | null; outOf: number | null | undefined } | null;
   confirmed: QuizTryRow | null;
   changedSince: boolean;
+}
+
+/** What a student gave for one question of a sent try, as list_quiz_tries answers it. */
+interface QzTryAnswer {
+  question_id: string;
+  answer?: QzAnswer;
+  given_points?: number | null;
+  given_level?: number | null;
+  note?: string;
+  before_change?: boolean;
+}
+
+/** The teacher's review of one answer of a try: Change Points, Count As Right, Doesn't Count, Full Points, and the comment. */
+interface QzReview {
+  question_id: string;
+  reason?: string | null;
+  points?: number | null;
+  note?: string | null;
+  note_only_me?: boolean;
+}
+
+/** A fix a student sent for one answer after the quiz came back. */
+interface QzFixSent {
+  question_id: string;
+  answer?: QzAnswer;
+  why?: string | null;
+}
+
+/** What confirm_quiz keeps for a counted try: its points and how each question went. */
+interface QzMarked {
+  earned: number;
+  possible: number;
+  questions?: Record<string, CalcQuizMark>;
 }
 
 /** One sent try as list_quiz_tries gives it. */
@@ -344,9 +377,84 @@ interface QuizTryRow {
   attempt_id: string;
   try: number;
   sent_at?: string;
-  marked?: { earned: number; possible: number; questions?: Record<string, { earned: number; result: string }> } | null;
-  answers?: { question_id: string; answer?: unknown; given_points?: number | null; note?: string }[];
-  reviews?: { question_id: string }[];
+  marked?: QzMarked | null;
+  answers?: QzTryAnswer[];
+  reviews?: QzReview[];
+  fixes?: QzFixSent[];
+}
+
+/** One try as calc.js's quizSuggestions marks it (_quizMarkTry): points, how each question went, and what waits. */
+interface QzMarkedTry {
+  attempt_id: string;
+  try: number;
+  sent_at: string;
+  possible: number;
+  earned: number;
+  waiting: number;
+  blank: number;
+  questions: Record<string, CalcQuizMark>;
+  fixed: Record<string, string>;
+}
+
+/** What quizSuggestions answers for one student's tries, with its tries as calc.js marks them. */
+type QzSug = Omit<QzSuggestions, 'tries' | 'counted'> & { tries: QzMarkedTry[]; counted: QzMarkedTry | null };
+
+/** An answer in the stored form set_quiz_accepted keeps (a Choice's sorted ids, True or False, a Number, a Short Answer's
+ *  words, a Matching or Ordering or Blanks form). */
+type QzAcceptedForm = QzAnswer | { id: string; text: string }[];
+
+/** One student's answer to one question, with the student, the try, the review and how it was marked
+ *  (teacher/quiz-card-groups.ts entries). */
+interface QzEntry {
+  s: QzResultsStudent;
+  attempt: string;
+  a: QzTryAnswer | null;
+  v: QzReview | null;
+  r: CalcQuizMark;
+  text?: string;
+}
+
+/** Answers that fold into one row of By Question. */
+interface QzBucket {
+  k: string;
+  who: QzEntry[];
+  texts: Record<string, number>;
+  form: QzAcceptedForm | null;
+  plain?: string;
+}
+
+/** One answer the teacher can count as right, as the row holds it. */
+interface QzTake {
+  raw: string;
+  form: QzAcceptedForm | null;
+}
+
+/** One row of By Question: the answers it holds and what the teacher can do with it. */
+interface QzAnswerRow {
+  id: string;
+  who: QzEntry[];
+  text: string;
+  texts: Record<string, number>;
+  e: number | null;
+  chg: string;
+  out: boolean;
+  form?: QzAcceptedForm | null;
+  accept?: QzTake | null;
+  take?: QzTake[];
+  right?: boolean;
+  other?: boolean;
+  others?: QzAnswerRow[];
+  fixed?: boolean;
+  plain?: string;
+}
+
+/** One question's answers folded (teacher/quiz-card-groups.ts layout). */
+interface QzLayout {
+  es: QzEntry[];
+  done: number;
+  right: number;
+  rows: QzAnswerRow[];
+  once: QzAnswerRow[];
 }
 
 /** What the results screen draws (teacher/quiz-results.ts model). */

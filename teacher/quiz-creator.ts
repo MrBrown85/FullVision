@@ -128,11 +128,11 @@ export var QuizCreator = (function () {
      null while their tries are not read. */
   function _moved(was: QzQuestion, now: QzQuestion) {
     let S = _S();
-    let R = (window as any).QuizResults;
+    let R = window.QuizResults;
     if (!R || !now.id || ui().reading || ui().unread) return null;
     let saved = (qs: any[]) => qs.map(_asSaved).filter(x => !!x.id);
-    let before = R.model(S.cid, S.aid, null, saved(S.qs.map(x => (x.k === now.k ? was : x))));
-    let after = R.model(S.cid, S.aid, null, saved(S.qs));
+    let before = R.model(S.cid, S.aid!, null, saved(S.qs.map(x => (x.k === now.k ? was : x))));
+    let after = R.model(S.cid, S.aid!, null, saved(S.qs));
     if (!before || !after) return null;
     let had: Record<string, number> = {};
     before.students.forEach((s: any) => (had[s.sid] = s.sug.total.earned));

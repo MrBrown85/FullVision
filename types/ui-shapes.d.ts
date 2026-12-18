@@ -162,4 +162,8 @@ interface QuizDone {
   after: Record<string, FvScoreEntry[]> | null;
   record: Record<string, QuizWant>;
   undoMarks: QuizPlanMark['undo'][];
+  /** What the quiz's card adds after a Confirm or an Update (teacher/quiz-card-undo.ts, quiz-card-update.ts). */
+  drafts?: string[];
+  word?: string;
+  said?: string;
 }
