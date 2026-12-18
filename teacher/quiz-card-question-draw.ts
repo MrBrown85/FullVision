@@ -16,12 +16,12 @@ export const QuizCardQuestionDraw = (function () {
 
   /** How a row reads: what its answers share, or on a question with Full Points for everyone how the key marks them, so
    * the right answer still shows.*/
-  const _result = (r: any, max: number) => r.plain || G.quizResult(r.e, max);
+  const _result = (r: QzAnswerRow, max: number) => r.plain || G.quizResult(r.e, max);
 
   /**
    * The mark of a row, or a dash when none of its answers counts.
    **/
-  function _mark(r: any, max: number) {
+  function _mark(r: QzAnswerRow, max: number) {
     return r.out
       ? '<span class="quiz-mk is-waiting" role="img" aria-label="Doesn’t count">–</span>'
       : G.QuizResults.parts.mark(_result(r, max));
@@ -29,17 +29,17 @@ export const QuizCardQuestionDraw = (function () {
 
   /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is, n the question's number.
    **/
-  const _pts = (attrs: string, e: any, max: number, label: string, n: number) =>
+  const _pts = (attrs: string, e: number | null, max: number, label: string, n: number) =>
     ptsBox({ ns: 'qq', step: 'pts', typed: 'typed', attrs: attrs, n: n }, e, max, label + ' on Question ' + n);
 
   const _attrs = (qid: string, row: string) => ' data-q="' + esc(qid) + '" data-row="' + esc(row) + '"';
 
   /** The questions down the left.*/
-  function _list(z: any) {
+  function _list(z: QzQuestionView) {
     return (
       '<ul class="quiz-grade-list" aria-label="Questions">' +
       z.questions
-        .map((x: any, i: number) => {
+        .map((x, i) => {
           const fig = x.dropped
             ? 'Dropped'
             : x.full
@@ -74,11 +74,11 @@ export const QuizCardQuestionDraw = (function () {
   /**
    * Back to the Key, on a row whose points were changed.
    **/
-  function _back(q: any, r: any) {
+  function _back(q: QuizQuestion, r: QzAnswerRow) {
     return !r.other &&
       !r.fixed &&
       q.kind !== 'text' &&
-      r.who.some((x: any) => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'))
+      r.who.some((x) => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'))
       ? _btn(
           'quiz-grade-link',
           'data-qq="back" data-q="' + esc(q.id) + '" data-row="' + esc(r.id) + '"',
@@ -91,7 +91,7 @@ export const QuizCardQuestionDraw = (function () {
   /**
    * The row's bar, and the count of who gave it with the name card over it.
    **/
-  function _count(r: any, open: boolean, total: number) {
+  function _count(r: QzAnswerRow, open: boolean, total: number) {
     return (
       '<span class="qq-gbar" aria-hidden="true"><span style="width: ' +
       (100 * r.who.length) / total +
@@ -115,12 +115,12 @@ export const QuizCardQuestionDraw = (function () {
   /**
    * One row of folded answers.
    **/
-  function _group(z: any, r: any) {
+  function _group(z: QzQuestionView, r: QzAnswerRow) {
     const q = z.q;
     const max = Number(q.points) || 0;
     const open = !!z.open[q.id + '|' + r.id];
     const total = z.total;
-    const sids = r.who.map((x: any) => x.s.sid).join(' ');
+    const sids = r.who.map((x) => x.s.sid).join(' ');
     const res = _result(r, max);
     const cls = r.out || res === 'wrong' ? '' : res === 'waiting' ? ' is-wait' : ' is-' + res;
     const fixed = r.fixed ? (q.for_everyone === 'full_points' ? pts(max) + ' / ' + pts(max) : 'Dropped') : '';
@@ -157,7 +157,7 @@ export const QuizCardQuestionDraw = (function () {
   /**
    * A Text answer given once: the student, the points box, the answer and the comment.
    **/
-  function _once(z: any, r: any) {
+  function _once(z: QzQuestionView, r: QzAnswerRow) {
     const q = z.q;
     const x = r.who[0];
     const max = Number(q.points) || 0;
@@ -203,7 +203,7 @@ export const QuizCardQuestionDraw = (function () {
   }
 
   /** The bar over the answers: how many of those assessed are right.*/
-  function _meter(z: any) {
+  function _meter(z: QzQuestionView) {
     const l = z.layout;
     return z.q.for_everyone || quizByLevel(z.q)
       ? ''
@@ -223,7 +223,7 @@ export const QuizCardQuestionDraw = (function () {
   }
 
   /** The panel's own buttons, or what has been done to the whole question.*/
-  function _acts(z: any) {
+  function _acts(z: QzQuestionView) {
     const q = z.q;
     if (q.for_everyone)
       return (
@@ -247,7 +247,7 @@ export const QuizCardQuestionDraw = (function () {
   /** The passage the open question sits under (slice T7): its title, and Show Passage or Hide Passage with its text.
    * A passage scores nothing.*/
   // html-safe: the passage's title and text through esc
-  function _passage(z: any) {
+  function _passage(z: QzQuestionView) {
     const p = z.passage;
     if (!p) return '';
     const id = 'qq-ps-' + esc(z.aid);
@@ -273,7 +273,7 @@ export const QuizCardQuestionDraw = (function () {
   }
 
   /** The open question's heading and its Previous and Next buttons.*/
-  function _head(z: any) {
+  function _head(z: QzQuestionView) {
     const q = z.q;
     return (
       '<section class="quiz-grade-panel" aria-labelledby="quiz-grade-title-' +
@@ -297,7 +297,7 @@ export const QuizCardQuestionDraw = (function () {
   }
 
   /** The card's body for a question: the questions and the one open. @param z what teacher/quiz-card-question.js reads */
-  function panel(z: any) {
+  function panel(z: QzQuestionView) {
     const q = z.q;
     const l = z.layout;
     const meter = _meter(z);
@@ -311,7 +311,7 @@ export const QuizCardQuestionDraw = (function () {
       meter +
       _acts(z) +
       G.QuizCardOverride.undoBar(z.aid, q.id) +
-      (l.rows.length ? '<ul class="qq-groups">' + l.rows.map((r: any) => _group(z, r)).join('') + '</ul>' : '') +
+      (l.rows.length ? '<ul class="qq-groups">' + l.rows.map((r) => _group(z, r)).join('') + '</ul>' : '') +
       (l.once.length
         ? (l.rows.length
             ? '<h4 class="qq-subhead">' +
@@ -319,7 +319,7 @@ export const QuizCardQuestionDraw = (function () {
               '</h4>'
             : '') +
           '<ol class="qq-col">' +
-          l.once.map((r: any) => _once(z, r)).join('') +
+          l.once.map((r) => _once(z, r)).join('') +
           '</ol>'
         : '') +
       '</div></section></div>'

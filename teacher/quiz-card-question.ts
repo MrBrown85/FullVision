@@ -329,7 +329,7 @@ export const QuizCardQuestion = (function () {
         if (a)
           _then(
             mount,
-            O.review(v.m, a.q, { attempt: el.dataset.attempt, v: a.review }, to === null ? null : 'changed', to),
+            O.review(v.m, a.q, { attempt: el.dataset.attempt!, v: a.review }, to === null ? null : 'changed', to),
             '.quiz-grade-pts-box[data-q="' + _id(el.dataset.q || '') + '"]',
           );
         return;
