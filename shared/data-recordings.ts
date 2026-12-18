@@ -52,7 +52,7 @@ export const RecordingData = (function () {
     return wrapped.api;
   }
   var SYNC_MS = 30000;
-  var reads: Record<string, { at: number; running: Promise<any> | null }> = {};
+  var reads: Record<string, { at: number; running: Promise<unknown> | null }> = {};
 
   function sync(cid: string, opts: { force?: boolean }) {
     var BF = window.BuildFlags;
@@ -63,9 +63,10 @@ export const RecordingData = (function () {
     st.running = Promise.resolve()
       .then(() => live()!.refresh!(cid) as Promise<unknown>)
       .then(
-        function (res: any) {
+        function (res: unknown) {
           st.at = Date.now();
-          if (res && res.changed && typeof _invalidateAndRerender === 'function') _invalidateAndRerender();
+          if (res && (res as { changed?: boolean }).changed && typeof _invalidateAndRerender === 'function')
+            _invalidateAndRerender();
         },
         function () {
           /* a read that failed changes nothing; the next one tries again */
@@ -114,19 +115,19 @@ export const RecordingData = (function () {
     );
   }
 
-  function copy(v: any) {
+  function copy<T>(v: T): T {
     return v == null ? v : JSON.parse(JSON.stringify(v));
   }
 
-  function viaLive(name: string, empty: any): (...args: any[]) => any {
+  function viaLive<R>(name: string, empty: R): (...args: string[]) => R {
     return function (...args) {
       var l = live();
-      if (l && typeof l[name] === 'function') return l[name].apply(l, args);
+      if (l && typeof l[name] === 'function') return l[name].apply(l, args) as R;
       return empty;
     };
   }
 
-  function liveWrite(name: string, args: any[]) {
+  function liveWrite(name: string, args: unknown[]) {
     var l = live();
     if (!l || typeof l[name] !== 'function') return Promise.reject(new Error('not_ready'));
     return Promise.resolve(l[name].apply(l, args));
@@ -145,7 +146,9 @@ export const RecordingData = (function () {
    * An opened part whose file came with it ({ url, blob, release }): the player is told which file the
    * URL stands for (AudioPlayer.remember), so a device that cannot play its type can still decode it,
    * and release() forgets it.*/
-  function kept(r: any) {
+  /** An opened part's sound: its address, the file if it came with it, and the call that lets it go. */
+  type RecOpened = { url: string; blob?: Blob; release: () => void };
+  function kept(r: RecOpened): RecOpened {
     var AP = window.AudioPlayer;
     if (!r || !r.blob || !AP || !AP.remember) return r;
     AP.remember(r.url, r.blob);
@@ -165,7 +168,7 @@ export const RecordingData = (function () {
    * object URL, so Demo Mode runs the same path. When it cannot be fetched it plays from its address.
    **/
   function demoPart(path: string) {
-    var none = { url: path, release: function () {} };
+    var none: RecOpened = { url: path, release: function () {} };
     if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function') return Promise.resolve(none);
     return fetch(path)
       .then(function (r) {
@@ -184,9 +187,9 @@ export const RecordingData = (function () {
   var api = {
     /** The sent recording of one student for one piece, or null. */
     of: function (cid: string, aid: string, sid: string) {
-      if (!demo()) return live() && live()!.of ? live()!.of!(cid, aid, sid) : null;
+      if (!demo()) return live() && live()!.of ? (live()!.of!(cid, aid, sid) as Recording | null) : null;
       var i = item(cid, aid, sid);
-      return i && i.rec ? copy(i.rec) : null;
+      return i && i.rec ? (copy(i.rec) as Recording) : null;
     },
     refresh: function (cid: string) {
       if (demo()) return Promise.resolve();
@@ -197,13 +200,13 @@ export const RecordingData = (function () {
       if (!demo()) {
         var l = live();
         return l && l.openPart
-          ? Promise.resolve(l.openPart(cid, part)).then(kept)
+          ? (Promise.resolve(l.openPart(cid, part)) as Promise<RecOpened>).then(kept)
           : Promise.reject(new Error('not_ready'));
       }
       return demoPart(part && part.url ? part.url : SAMPLE + ((part && part.sample) || 1) + '.wav');
     },
     comments: function (cid: string, aid: string, sid: string) {
-      if (!demo()) return viaLive('comments', [])(cid, aid, sid);
+      if (!demo()) return viaLive<RecComment[]>('comments', [])(cid, aid, sid);
       var i = item(cid, aid, sid);
       return i ? copy(i.comments || []) : [];
     },
@@ -216,10 +219,10 @@ export const RecordingData = (function () {
     },
     /** The students' transcript first, else the teacher's. */
     transcript: function (cid: string, aid: string, sid: string) {
-      if (!demo()) return viaLive('transcript', null)(cid, aid, sid);
+      if (!demo()) return viaLive<RecTranscript | null>('transcript', null)(cid, aid, sid);
       var i = item(cid, aid, sid);
       if (!i) return null;
-      return copy((i.rec && i.rec.transcript) || i.transcript || null);
+      return copy((i.rec && i.rec.transcript) || i.transcript || null) as RecTranscript | null;
     },
     saveTranscript: function (cid: string, aid: string, sid: string, t: RecTranscript) {
       if (!demo()) return liveWrite('saveTranscript', [cid, aid, sid, t]);
@@ -230,7 +233,7 @@ export const RecordingData = (function () {
     },
     /** Minutes of listening still to grade for one piece. */
     minutes: function (cid: string, aid: string) {
-      if (!demo()) return viaLive('minutes', 0)(cid, aid);
+      if (!demo()) return viaLive<number>('minutes', 0)(cid, aid);
       var recs = read(cid)
         .items.filter((i: DemoRecItem) => i.aid === aid && i.rec)
         .map((i: DemoRecItem) => i.rec);
@@ -254,21 +257,21 @@ export const RecordingData = (function () {
     /** The class's recordings read again (see the top): what refreshStudentWork calls. */
     sync: sync,
     /** A piece's recording and group settings ({ takes_recording, ... } keys, any of them), signed in. */
-    saveSettings: function (cid: string, aid: string, patch: any) {
+    saveSettings: function (cid: string, aid: string, patch: Record<string, unknown>) {
       if (demo()) return Promise.resolve();
       return liveWrite('saveSettings', [cid, aid, patch]);
     },
     /** The New Assessment form's recording and group keys, as saveAssessmentStudentWork is given them: what stays in
         the Student Work row. Demo Mode keeps them all there; signed in none stays (set_assessment_student_work
         refuses them) and the ones that differ from `now` go through saveSettings, a failure only on the sync dot. */
-    settingsOut: function (cid: string, aid: string, keys: Record<string, any>, now: Record<string, any>) {
+    settingsOut: function (cid: string, aid: string, keys: Record<string, unknown>, now: Record<string, unknown>) {
       if (demo()) return keys;
-      var patch: Record<string, any> = {};
+      var patch: Record<string, unknown> = {};
       Object.keys(keys || {}).forEach(function (k) {
         if (!now || !(k in now) || keys[k] !== now[k]) patch[k] = keys[k];
       });
       if (Object.keys(patch).length) {
-        api.saveSettings(cid, aid, patch).catch((e: any) => console.warn('settings not saved:', e));
+        api.saveSettings(cid, aid, patch).catch((e: unknown) => console.warn('settings not saved:', e));
       }
       return {};
     },
