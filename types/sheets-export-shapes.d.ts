@@ -320,7 +320,7 @@ interface RsNow {
   ctx: ReportBlockCtx;
   paper: string;
   set: unknown;
-  model: { perStudent: Record<string, unknown>; [k: string]: unknown };
+  model: ROModel | { perStudent: Record<string, unknown>; [k: string]: unknown };
   day: unknown;
 }
 

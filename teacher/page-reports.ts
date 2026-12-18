@@ -36,7 +36,7 @@ export interface PageReportsState {
   previewAuto: boolean;
   _oneForStudent: boolean;
   _savedCache: { rc: any; read: any };
-  _oneCache: { rc: any; one: any; model: any };
+  _oneCache: { rc: RORc | null; one: unknown; model: ROModel };
   _classFit: ReportsFitSummary | null | undefined;
   _classFitKey: string | undefined;
   _resizeTimer: number | null | undefined;
@@ -614,8 +614,8 @@ export const PageReports = (function () {
     output.innerHTML = _layoutHtml();
     output.classList.add('has-studio');
     // The panel and the page listen on these two, made new each time.
-    ReportOnePanel.mount(document.getElementById('studio-palette'), _oneApi as any);
-    ReportOnePage.mount(document.getElementById('rb-preview'), _oneApi as any);
+    ReportOnePanel.mount(document.getElementById('studio-palette'), _oneApi);
+    ReportOnePage.mount(document.getElementById('rb-preview'), _oneApi);
     renderStudioPanels();
     (renderReportPreview as any)(keep);
 
@@ -779,7 +779,7 @@ export const PageReports = (function () {
       ReportOneZoom.apply(preview, pageState.studioView);
       // The page's own controls (Hide, a row left off, a heading renamed,
       // the comment): never on a printed copy.
-      if (!pageState.viewingIssue) ReportOnePage.decorate(preview, _oneApi() as any);
+      if (!pageState.viewingIssue) ReportOnePage.decorate(preview, _oneApi());
     }
   }
 
@@ -1456,7 +1456,7 @@ export const PageReports = (function () {
       pageState._savedCache = { rc: pageState.reportConfig, read: ReportOne.readSaved(pageState.reportConfig) };
     return pageState._savedCache.read;
   }
-  pageState._oneCache = { rc: null, one: null, model: null };
+  pageState._oneCache = { rc: null, one: null, model: null! };
   function _oneModel() {
     // Worked out again only when the class's settings or its saved model change.
     if (pageState._oneCache.rc !== pageState.reportConfig || pageState._oneCache.one !== pageState.reportConfig!.one) {
@@ -1551,9 +1551,9 @@ export const PageReports = (function () {
       },
       // The whole class laid out (sheets per student), once it is measured.
       fit: function () {
-        return pageState._classFitKey === _classFitKeyNow() ? pageState._classFit : null;
+        return pageState._classFitKey === _classFitKeyNow() ? (pageState._classFit as ROFit | null | undefined) : null;
       },
-      redraw: function (sid: string) {
+      redraw: function (sid?: string) {
         _kept.dirty(sid); // a change of data: one student's (a saved comment), or the class's
         pageState._classFitKey = '';
         _redrawStudio();
@@ -1630,7 +1630,7 @@ export const PageReports = (function () {
   function renderStudioPanelsBare() {
     var palette = document.getElementById('studio-palette');
     var refocus = _focusedPaletteControl(palette);
-    if (palette) ReportOnePanel.render(palette, _oneApi() as any);
+    if (palette) ReportOnePanel.render(palette, _oneApi());
     var again = (refocus && palette && palette.querySelector(refocus)) as HTMLElement | null;
     if (again && again.focus) again.focus();
     _renderFitLine();
@@ -1642,7 +1642,7 @@ export const PageReports = (function () {
     // A saved copy's line is what its paper needs.
     if (pageState.viewingIssue) line.textContent = ReportPrintPaper.sentence(pageState.viewingIssue.paper);
     // html-safe: ReportOnePanel.fitHtml escapes the names it prints
-    else line.innerHTML = ReportOnePanel.fitHtml(_oneApi() as any);
+    else line.innerHTML = ReportOnePanel.fitHtml(_oneApi());
     line.classList.toggle('ok', !line.querySelector('.one-fit-over'));
   }
 
@@ -1815,7 +1815,7 @@ export const PageReports = (function () {
     // One Report's own controls (data-action="one…") go to its panel and page.
     if (/^one[A-Z]/.test(action)) {
       if ((ReportOnePanel as any).handle(action, el, _oneApi(), e)) return;
-      if (ReportOnePage.handle(action, el, _oneApi() as any, e)) return;
+      if (ReportOnePage.handle(action, el, _oneApi(), e)) return;
     }
     var handlers = {
       switchTab: function () {
@@ -1892,7 +1892,7 @@ export const PageReports = (function () {
       },
       printReports: function () {
         // A comment edited on the page is saved or discarded first.
-        if (ReportOnePage.beforePrint(_oneApi() as any) === false) return;
+        if (ReportOnePage.beforePrint(_oneApi()) === false) return;
         // A chosen copy prints as it is; the live reports save a copy, then print.
         var t = _tab();
         if (pageState.viewingIssue) _printIssue();
@@ -1997,7 +1997,7 @@ export const PageReports = (function () {
     var a = el.dataset.action;
     // One Report's own controls (data-action="one…").
     if (a && /^one[A-Z]/.test(a)) {
-      if (ReportOnePanel.change && ReportOnePanel.change(a, el as any, _oneApi() as any)) return;
+      if (ReportOnePanel.change && ReportOnePanel.change(a, el as any, _oneApi())) return;
       if ((ReportOnePage as any).change) (ReportOnePage as any).change(a, el, _oneApi());
     }
   }
