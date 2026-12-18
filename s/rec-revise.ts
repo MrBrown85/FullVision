@@ -121,10 +121,10 @@ export const RecRevise = (function () {
   }
 
   // Leaving the recording screens that Record It Again opened comes back here, not to Assignments.
-  var RS = (window as any).RecStudent;
+  var RS = window.RecStudent;
   var baseExit = RS && RS.exit;
   if (baseExit) {
-    RS.exit = function (list: boolean) {
+    RS.exit = function (list?: boolean) {
       var R = S && S.rec;
       var aid = R && R.from === 'revise' && on() ? R.aid : '';
       baseExit(list);

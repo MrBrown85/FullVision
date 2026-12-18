@@ -130,7 +130,7 @@ export const SendWaysHeld = (function () {
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
-  function reread(send: StudentSendJob, before: Record<string, boolean> | null) {
+  function reread(send?: StudentSendJob | null, before?: Record<string, boolean> | null) {
     var R = window.RecStudent;
     if (R && R.refresh) R.refresh();
     var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
@@ -139,7 +139,7 @@ export const SendWaysHeld = (function () {
       var S = W.state();
       if (!S || S.screen !== 'send') return;
       var p = send && S.send === send ? W.piece(send) : null;
-      if (p && !send.busy) send.message = afterWords(send, p, before);
+      if (p && !send!.busy) send!.message = afterWords(send!, p, before!);
       StudentPage.paint(p ? '.sp-send-msg' : undefined);
     });
   }
