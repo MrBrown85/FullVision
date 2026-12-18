@@ -311,3 +311,63 @@ interface QzCreatorActions {
   commit: () => string | null;
   rowSel: (k: string) => string;
 }
+
+/** What calc.js quizSuggestions answers for one student's tries. */
+type QzSuggestions = ReturnType<typeof import('../shared/calc.ts').quizSuggestions>;
+
+/** One competency (or the points) cell of a student's row on the results screen, with what the screen adds. */
+type QzCell = QzSuggestions['competencies'][number] & {
+  held: { level: number; mod: number; outOf?: number | null } | null;
+  suggested: { level: number; mod: number } | null;
+  shown: { level: number; mod: number } | null;
+  changed: boolean;
+  newer: boolean;
+};
+
+/** One student on the results screen (teacher/quiz-results.ts model). */
+interface QzResultsStudent {
+  sid: string;
+  name: string;
+  first: string;
+  status: string | null;
+  locked: boolean;
+  row: { sent: number; tries: QuizTryRow[]; in_progress: boolean; reopened: boolean };
+  sug: QzSuggestions;
+  cells: QzCell[];
+  heldPoints: { value: number | null; outOf: number | null | undefined } | null;
+  confirmed: QuizTryRow | null;
+  changedSince: boolean;
+}
+
+/** One sent try as list_quiz_tries gives it. */
+interface QuizTryRow {
+  attempt_id: string;
+  try: number;
+  sent_at?: string;
+  marked?: { earned: number; possible: number; questions?: Record<string, { earned: number; result: string }> } | null;
+  answers?: { question_id: string; answer?: unknown; given_points?: number | null; note?: string }[];
+  reviews?: { question_id: string }[];
+}
+
+/** What the results screen draws (teacher/quiz-results.ts model). */
+interface QzResultsModel {
+  cid: string;
+  aid: string;
+  a: FvAssessment;
+  points: boolean;
+  quiz: NonNullable<QuizReply['quiz']>;
+  questions: QuizQuestion[];
+  tags: QzTag[];
+  students: QzResultsStudent[];
+  sent: number;
+  toAssess: number;
+}
+
+/** One student's entry of list_quiz_tries. */
+interface QzTriesStudent {
+  enrollment_id: string;
+  sent: number;
+  in_progress: boolean;
+  reopened: boolean;
+  tries: QuizTryRow[];
+}

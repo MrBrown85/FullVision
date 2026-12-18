@@ -83,7 +83,12 @@ export var QuizResults = (function () {
    * tries are not read yet.
    *@param [swap] questions in their place
    */
-  function model(cid: string, aid: string, changes: Record<string, any>, swap?: any[]) {
+  function model(
+    cid: string,
+    aid: string,
+    changes: Record<string, QuizWant>,
+    swap?: QuizQuestion[],
+  ): QzResultsModel | null {
     var a = _piece(cid, aid);
     var quiz = a && !!G.QuizData ? G.QuizData.get(cid, aid) : null;
     var tries = quiz && quiz.quiz && !!G.QuizTries ? G.QuizTries.get(cid, aid) : null; // none read for a non-quiz
@@ -111,7 +116,7 @@ export var QuizResults = (function () {
     };
     var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
     var rows: Record<string, any> = {};
-    (tries.students || []).forEach(function (s: any) {
+    (tries.students || []).forEach(function (s: QzTriesStudent) {
       rows[s.enrollment_id] = s;
     });
     var scores = getScores(cid);
@@ -198,12 +203,12 @@ export var QuizResults = (function () {
   /* What Confirm would confirm: one row a student who sent it, for
      GraderWork.quizConfirmPlan. A changed level goes in its place. A
      student with an answer still waiting is left out whole (waiting 1). */
-  function confirmRows(m: any) {
+  function confirmRows(m: QzResultsModel) {
     return m.students
-      .filter(function (s: any) {
+      .filter(function (s: QzResultsStudent) {
         return s.sug.tries.length > 0;
       })
-      .map(function (s: any) {
+      .map(function (s: QzResultsStudent) {
         var waiting = s.sug.waiting > 0 ? 1 : 0;
         var levels = s.cells
           .filter(function (c: any) {
@@ -243,7 +248,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _cellHtml(m: any, s: any, c: any) {
+  function _cellHtml(m: QzResultsModel, s: QzResultsStudent, c: any) {
     var figure = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (s.locked) return '<span class="quiz-none">' + (s.status === 'EXC' ? 'Excused' : 'Missing') + '</span>';
     if (c.held)
@@ -299,7 +304,7 @@ export var QuizResults = (function () {
     );
   }
 
-  function _sentText(s: any) {
+  function _sentText(s: QzResultsStudent) {
     var t = s.sug.tries;
     if (!t.length) return s.row.reopened ? 'Reopened' : s.row.in_progress ? 'Answering Now' : 'Not Sent';
     var last = t[t.length - 1];
@@ -310,7 +315,7 @@ export var QuizResults = (function () {
 
   /* One try's own figures, for the rows under a student with two or more. */
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _tryRow(m: any, s: any, t: any) {
+  function _tryRow(m: QzResultsModel, s: QzResultsStudent, t: any) {
     var one = quizSuggestions(
       m.questions,
       null,
@@ -356,7 +361,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _byCompetency(m: any) {
+  function _byCompetency(m: QzResultsModel) {
     var head =
       '<tr><th scope="col">Student</th>' +
       m.tags
@@ -367,7 +372,7 @@ export var QuizResults = (function () {
       (m.points ? '<th scope="col">Total</th>' : '') +
       '<th scope="col">Sent</th></tr>';
     var rows = m.students
-      .map(function (s: any) {
+      .map(function (s: QzResultsStudent) {
         var many = s.sug.tries.length > 1;
         var sel = R && R.sel && R.sel.sid === s.sid;
         var name =
@@ -409,7 +414,7 @@ export var QuizResults = (function () {
               (s.locked
                 ? ''
                 : s.heldPoints != null
-                  ? '<b>' + esc(_pts(s.heldPoints.value)) + '</b> / ' + esc(_pts(s.heldPoints.outOf || tot.possible))
+                  ? '<b>' + esc(_pts(s.heldPoints.value!)) + '</b> / ' + esc(_pts(s.heldPoints.outOf || tot.possible))
                   : tot.state === 'level'
                     ? '<span class="quiz-total is-suggested">' +
                       esc(_pts(tot.earned)) +
@@ -566,7 +571,7 @@ export var QuizResults = (function () {
   /* One student's answers, for By Student and the side panel: in the key's order and numbered by it, as By Question
      and the quiz's card number them, whatever order the student saw. */
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _studentHtml(m: any, s: any, wide: boolean) {
+  function _studentHtml(m: QzResultsModel, s: QzResultsStudent, wide: boolean) {
     var t = s.sug.tries;
     var head =
       '<div class="quiz-who-head"><h3 class="quiz-h3" id="quiz-who-title">' +
@@ -682,7 +687,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _byQuestion(m: any) {
+  function _byQuestion(m: QzResultsModel) {
     return (
       '<ol class="quiz-q-list">' +
       m.questions
@@ -690,8 +695,8 @@ export var QuizResults = (function () {
           var right = 0;
           var of = 0;
           var picks: Record<string, number> = {};
-          var texts: { s: any; raw: any; a: any; many: boolean }[] = [];
-          m.students.forEach(function (s: any) {
+          var texts: { s: QzResultsStudent; raw: any; a: any; many: boolean }[] = [];
+          m.students.forEach(function (s: QzResultsStudent) {
             var t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
             if (!t) return;
             var r = t.questions[q.id];
@@ -765,7 +770,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _confirmHtml(m: any) {
+  function _confirmHtml(m: QzResultsModel) {
     var plan = G.GraderWork.quizConfirmPlan(m.cid, m.aid, confirmRows(m));
     var n = plan.cells.length;
     var unit = m.points ? ['Score', 'Scores'] : ['Suggested Level', 'Suggested Levels'];
@@ -800,7 +805,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _stepperHtml(m: any) {
+  function _stepperHtml(m: QzResultsModel) {
     if (!R || !R.sel || !R.sel.tagId || m.points) return '';
     var s = m.students.find(function (x: any) {
       return x.sid === R.sel!.sid;
@@ -817,7 +822,7 @@ export var QuizResults = (function () {
     var i = _step(c.shown);
     return (
       '<div class="quiz-panel"><h3 class="quiz-h3">' +
-      esc((tag.code ? tag.code + ' ' : '') + tag.name + ' · ' + s.name) +
+      esc((tag!.code ? tag!.code + ' ' : '') + tag!.name + ' · ' + s!.name) +
       '</h3><div class="quiz-stepper"><button type="button" class="btn btn-ghost" data-quiz-act="step" data-by="-1"' +
       (i === 0 ? ' disabled' : '') +
       '>Step Down</button>' +
@@ -900,9 +905,9 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _whoListHtml(m: any) {
+  function _whoListHtml(m: QzResultsModel) {
     return m.students
-      .map(function (s: any) {
+      .map(function (s: QzResultsStudent) {
         var t = s.sug.tries;
         var fig = t.length ? _pts(t[t.length - 1].earned) + ' / ' + _pts(s.sug.total.possible) : _sentText(s);
         return [

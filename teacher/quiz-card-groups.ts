@@ -56,9 +56,9 @@ export const QuizCardGroups = (function () {
 
   /** One question's answers from every student whose sent try counts and who is not Excused: each with the student, the
    * try, the answer, the teacher's review of it and how it was marked.*/
-  function entries(m: any, q: any) {
+  function entries(m: QzResultsModel, q: any) {
     const out: any[] = [];
-    m.students.forEach((s: any) => {
+    m.students.forEach((s: QzResultsStudent) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
       const { t, raw } = G.QuizCardKit.shownTry(s);
       if (!raw) return;
@@ -190,7 +190,7 @@ export const QuizCardGroups = (function () {
    * once: a Text or Short Answer question's answers given once. done and right count the answers that are assessed, for the
    * question's meter.
    **/
-  function layout(m: any, q: any) {
+  function layout(m: QzResultsModel, q: any) {
     const es = entries(m, q);
     const done = es.filter(x => x.r.result !== 'waiting' && x.r.result !== 'out');
     const out = {

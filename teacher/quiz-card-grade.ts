@@ -43,10 +43,10 @@ export const QuizCardGrade = (function () {
    * The card's own state, pointed at a student the card lists.
    *
    */
-  function _state(m: any, list: any[] = m.students) {
+  function _state(m: QzResultsModel, list: any[] = m.students) {
     const st = _of(m.aid);
-    if (!list.some((s: any) => s.sid === st.sid)) {
-      const first = list.find((s: any) => s.sug.tries.length) || list[0];
+    if (!list.some((s: QzResultsStudent) => s.sid === st.sid)) {
+      const first = list.find((s: QzResultsStudent) => s.sug.tries.length) || list[0];
       st.sid = first ? first.sid : '';
     }
     return st;
@@ -56,7 +56,7 @@ export const QuizCardGrade = (function () {
    * it, as By Question and Class Results number them, whatever order the student saw. On a question with Full Points
    * for everyone, `plain` is how it marks without them, so the card can still show the right answer.
    **/
-  function _answers(m: any, st: any, t: any, raw: any) {
+  function _answers(m: QzResultsModel, st: any, t: any, raw: any) {
     const by: Record<string, any> = {};
     const said: Record<string, any> = {};
     (raw.answers || []).forEach((a: any) => (by[a.question_id] = a));
@@ -89,7 +89,7 @@ export const QuizCardGrade = (function () {
     if (!m) return null;
     const list = G.QuizCardKit.listed(m); // Assignments' To Grade or Not In, as on every card
     const st = _state(m, list);
-    const at = list.findIndex((s: any) => s.sid === st.sid);
+    const at = list.findIndex((s: QzResultsStudent) => s.sid === st.sid);
     const s = list[at];
     if (!s) return null;
     const sent = (x: any) => x.sug.tries.length > 0;
@@ -397,7 +397,7 @@ export const QuizCardGrade = (function () {
     e.preventDefault();
     _mark(v, v.s.sid, mark);
     const after = v.list.slice(v.list.indexOf(v.s) + 1);
-    const next = after.find((s: any) => s.sug.tries.length && s.heldPoints == null && s !== v.s) || v.next;
+    const next = after.find((s: QzResultsStudent) => s.sug.tries.length && s.heldPoints == null && s !== v.s) || v.next;
     _pick(v.m.cid, aid, (next || v.s).sid);
   }
 

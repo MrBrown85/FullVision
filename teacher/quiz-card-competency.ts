@@ -14,7 +14,7 @@ export const QuizCardCompetency = (function () {
   /** The answer a waiting cell waits on, numbered by the key as every view numbers it, or 0: on the try that matters
    * (the one that counts, or under Best of N the try the best waits on, as By Student shows it), this competency's
    * first answer To Assess, else the try's first.*/
-  function _waiting(m: any, s: any, tagId: string) {
+  function _waiting(m: QzResultsModel, s: QzResultsStudent, tagId: string) {
     const { t } = G.QuizCardKit.shownTry(s);
     if (!t) return 0;
     const qs = G.QuizCardKit.keyOrder(m);
@@ -26,7 +26,7 @@ export const QuizCardCompetency = (function () {
   /**
    * One cell: the level as a button to its student, or what keeps it from one.
    **/
-  function _cell(m: any, s: any, c: any) {
+  function _cell(m: QzResultsModel, s: QzResultsStudent, c: any) {
     const who = 'data-qq="student" data-sid="' + esc(s.sid) + '"';
     const fig = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (c.state === 'waiting') {
@@ -55,7 +55,7 @@ export const QuizCardCompetency = (function () {
   /**
    * One student's row.
    **/
-  function _row(m: any, s: any) {
+  function _row(m: QzResultsModel, s: QzResultsStudent) {
     const name =
       '<th scope="row" class="quiz-name"><button type="button" class="quiz-rowbtn" data-qq="student" data-sid="' +
       esc(s.sid) +
@@ -94,7 +94,7 @@ export const QuizCardCompetency = (function () {
       '<div class="quiz-panel quiz-panel-flush quiz-grade-table"><table class="quiz-rt"><caption class="sr-only">Levels by competency</caption><thead><tr><th scope="col">Student</th>' +
       m.tags.map((t: any) => '<th scope="col">' + esc(t.name) + '</th>').join('') +
       '<th scope="col">Total</th></tr></thead><tbody>' +
-      v.list.map((s: any) => _row(m, s)).join('') +
+      v.list.map((s: QzResultsStudent) => _row(m, s)).join('') +
       '</tbody></table></div>'
     );
   }

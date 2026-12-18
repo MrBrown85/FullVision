@@ -155,7 +155,7 @@ export const QuizCardKit = (function () {
   /** The try a student's answers are read from and its row, or nulls: the one that counts; under Best of N while an
    * answer waits, the latest try with one waiting, as that is the try the best waits on; else the last sent.
    * @param s a QuizResults.model student */
-  function shownTry(s: any) {
+  function shownTry(s: QzResultsStudent) {
     const tries = s.sug.tries as any[];
     const t =
       s.sug.counted ||
@@ -170,18 +170,18 @@ export const QuizCardKit = (function () {
   }
 
   /** A quiz's questions in the key's order, as every view numbers them, whatever order a student saw.*/
-  const keyOrder = (m: any) => m.questions.filter((q: any) => !q.archived_at);
+  const keyOrder = (m: QzResultsModel) => m.questions.filter((q: any) => !q.archived_at);
 
   /** The students the card lists: under Assignments' To Grade, Submitted or Not In (teacher/assign-show.js) only the
    * ones it counts or has shown, as every other card lists them; else, or when that leaves none, the class.
    * @param m a QuizResults model */
-  function listed(m: any) {
+  function listed(m: QzResultsModel) {
     const show = G.AssignShow;
     if (!show || !show.on()) return m.students;
     const keep: Record<string, boolean> = {};
-    const ids = m.students.map((s: any) => ({ id: s.sid }));
+    const ids = m.students.map((s: QzResultsStudent) => ({ id: s.sid }));
     show.students(m.cid, m.a, ids).forEach((st: { id: string }) => (keep[st.id] = true));
-    const out = m.students.filter((s: any) => keep[s.sid]);
+    const out = m.students.filter((s: QzResultsStudent) => keep[s.sid]);
     return out.length ? out : m.students;
   }
 
