@@ -42,6 +42,8 @@ const MARKS = [
   'set_score_status',
   'save_score_comment',
   'set_rubric_check',
+  'clear_row_scores',
+  'clear_column_scores',
 ];
 const AID = 'e0000000-0000-4000-8000-000000000300';
 const T0 = new Date('2026-12-16T17:00:00Z').getTime();

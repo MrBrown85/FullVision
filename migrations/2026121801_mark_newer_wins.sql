@@ -43,9 +43,12 @@
 --    No age (null, what the released app sends) is now: exactly today's behaviour for a save that arrives at once.
 --    clear_score clears only the parts no newer than it, and keeps its time as `marks`.
 --    save_score_comment now takes the same lock first as every other mark save (2026121101); it took none.
--- 6. clear_row_scores and clear_column_scores keep their own time as `all` for every cell they clear (no age: a
---    Clear Row or Clear Column counts as made when it arrives, as today), so an older mark sent later stays cleared.
--- Each old signature of the seven is dropped in the same transaction: PostgREST finds a function by its argument
+-- 6. clear_row_scores and clear_column_scores take p_made_ms_ago too (fv_private.mark_clear_all): of each cell, they
+--    clear only the parts no newer than them, and keep their time as `all`, so an older mark sent later stays cleared
+--    and a newer one made before they arrive stays.
+-- 7. fv_private.mark_rule_since(): when this file was applied (a row 'marks' in fv_newer_wins_marker, 2026121601).
+--    A part with no time of its own counts as changed then at the latest: since then, a save of it keeps one.
+-- Each old signature of the nine is dropped in the same transaction: PostgREST finds a function by its argument
 -- names, and the released app's calls, which name no age, find the new one by its default.
 --
 -- == What it does to existing rows ==
@@ -129,15 +132,15 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('upsert_score', 'public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'c5d60f5578e24438ff3f1b96ebdc7421', 'public.upsert_score(uuid,uuid,numeric,smallint,numeric,bigint)', 'ba061ca501944c814dff75b1089f15ab'),
-            ('upsert_tag_score', 'public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text)', '77934e0ac739b95a4fb7beba156aa0a8', 'public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text,bigint)', '6aba283919be65472323752efe587b5b'),
-            ('upsert_rubric_score', 'public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text)', '5d4d5352bf7ce3900d0a9d73ab741e07', 'public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text,bigint)', '3c275652682d43e8e7e8506e6703836c'),
-            ('clear_score', 'public.clear_score(uuid,uuid)', '240259c561c43e6f40d4f114f3d1b707', 'public.clear_score(uuid,uuid,bigint)', '77bd27b3abbc218fa42bc158d6775520'),
-            ('set_score_status', 'public.set_score_status(uuid,uuid,text)', '622c9b837b7488eec7dc432d3b6bbd38', 'public.set_score_status(uuid,uuid,text,bigint)', 'e4c689b43c0509904b2621f3e9a19fd8'),
-            ('save_score_comment', 'public.save_score_comment(uuid,uuid,text)', '26a6f288a2594c54c7e94f4a8b5b5c21', 'public.save_score_comment(uuid,uuid,text,bigint)', 'c87f1004f1c6dbee0213bceeb3ddf464'),
-            ('set_rubric_check', 'public.set_rubric_check(uuid,uuid,uuid,boolean)', '01e587ee4a729550f753f0cc4406ba49', 'public.set_rubric_check(uuid,uuid,uuid,boolean,bigint)', 'ffdf9d520d8232650f7f2a5b3e1a6fc1'),
-            ('clear_row_scores', 'public.clear_row_scores(uuid,uuid)', '3d6b515718937edebaa81b2a4c368e52', 'public.clear_row_scores(uuid,uuid)', '947873bd2469f050731ee39387e73b69'),
-            ('clear_column_scores', 'public.clear_column_scores(uuid)', '69002c81b7888cf2eab3dce2dc70b78c', 'public.clear_column_scores(uuid)', '350c1915b85f4dd9c167c6d797f54836')
+            ('upsert_score', 'public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'c5d60f5578e24438ff3f1b96ebdc7421', 'public.upsert_score(uuid,uuid,numeric,smallint,numeric,bigint)', 'cc11636e91476d4a717d09074f5ab17a'),
+            ('upsert_tag_score', 'public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text)', '77934e0ac739b95a4fb7beba156aa0a8', 'public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text,bigint)', 'b5a546ebf6f22106fa02ccaaa45e3d48'),
+            ('upsert_rubric_score', 'public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text)', '5d4d5352bf7ce3900d0a9d73ab741e07', 'public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text,bigint)', '9c43fba8c0e60c07b6ed4279e7d7793b'),
+            ('clear_score', 'public.clear_score(uuid,uuid)', '240259c561c43e6f40d4f114f3d1b707', 'public.clear_score(uuid,uuid,bigint)', '7958d48626719fa774658703fdf2c29c'),
+            ('set_score_status', 'public.set_score_status(uuid,uuid,text)', '622c9b837b7488eec7dc432d3b6bbd38', 'public.set_score_status(uuid,uuid,text,bigint)', '70ecdf18ac146752cb307dbf50e835d0'),
+            ('save_score_comment', 'public.save_score_comment(uuid,uuid,text)', '26a6f288a2594c54c7e94f4a8b5b5c21', 'public.save_score_comment(uuid,uuid,text,bigint)', 'b9359354eeb617c70f1b36cfbaee1ca0'),
+            ('set_rubric_check', 'public.set_rubric_check(uuid,uuid,uuid,boolean)', '01e587ee4a729550f753f0cc4406ba49', 'public.set_rubric_check(uuid,uuid,uuid,boolean,bigint)', '57b63bb0955149c71228428f59dc4646'),
+            ('clear_row_scores', 'public.clear_row_scores(uuid,uuid)', '3d6b515718937edebaa81b2a4c368e52', 'public.clear_row_scores(uuid,uuid,bigint)', '9580d353fcc2d2d66db56c30c2339b19'),
+            ('clear_column_scores', 'public.clear_column_scores(uuid)', '69002c81b7888cf2eab3dce2dc70b78c', 'public.clear_column_scores(uuid,bigint)', '20966bdaeb78ba67f17f96d2169d7fde')
             -- FINGERPRINTS-END
         ) as v(name, was, md5, fn, becomes)
     loop
@@ -161,9 +164,11 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN makes
-            ('fv_private.mark_held(uuid,uuid,text,timestamp with time zone)', '4f0da2bcf8b4508400cbde24e5465df4'),
+            ('fv_private.mark_held(uuid,uuid,text,timestamp with time zone)', '2220dfa67c563c29ba38084630a58614'),
             ('fv_private.mark_stamp(uuid,uuid,text,timestamp with time zone)', 'ac260e58d3ce04707edafbad9cfd2e0a'),
-            ('fv_private.mark_freeze_score(uuid,uuid,timestamp with time zone)', '168631fb5cf0ad3a2a210cdc9a6dfb9f')
+            ('fv_private.mark_freeze_score(uuid,uuid,timestamp with time zone)', 'b010f583a279d120027cd08fda77e9be'),
+            ('fv_private.mark_rule_since()', '351ddcda6cebafeafc0bed3d359629fe'),
+            ('fv_private.mark_clear_all(uuid[],uuid[],timestamp with time zone)', '8346174c78c1873c7fb4fa7a365df052')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -174,6 +179,9 @@ begin
     end loop;
     if (select relowner from pg_class where oid = to_regclass('public.score')) is distinct from _me then
         raise exception 'Run this as the owner of score (% is not). Nothing was changed.', current_user;
+    end if;
+    if (select relowner from pg_class where oid = to_regclass('public.fv_newer_wins_marker')) is distinct from _me then
+        raise exception 'public.fv_newer_wins_marker (2026121601) is missing or % does not own it. Nothing was changed.', current_user;
     end if;
     if to_regclass('public.mark_change') is not null
        and (select relowner from pg_class where oid = to_regclass('public.mark_change')) is distinct from _me then
@@ -201,6 +209,22 @@ create policy mark_change_same_class on public.mark_change as permissive for all
 revoke all on table public.mark_change from public, anon, authenticated, service_role;
 grant select, insert, update on table public.mark_change to authenticated;
 
+-- When this rule started (2026121601 keeps one row per rule; a second run does not move it).
+insert into public.fv_newer_wins_marker (name, applied_at) values ('marks', now())
+on conflict (name) do nothing;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_rule_since()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Owner only by its table: no role can read the row but through this. It names no row of any teacher's.
+    select applied_at from public.fv_newer_wins_marker where name = 'marks';
+$function$;
+revoke all on function fv_private.mark_rule_since() from public, anon, authenticated, service_role;
+grant execute on function fv_private.mark_rule_since() to authenticated, service_role;
+
 -- == 3. The helpers ==
 CREATE OR REPLACE FUNCTION fv_private.mark_held(p_enrollment_id uuid, p_assessment_id uuid, p_part text, p_row_at timestamp with time zone)
  RETURNS timestamp with time zone
@@ -208,12 +232,14 @@ CREATE OR REPLACE FUNCTION fv_private.mark_held(p_enrollment_id uuid, p_assessme
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    -- The part's own time, else its row's; never earlier than a Clear that covers it (the check boxes have none).
+    -- The part's own time, else its row's, but never later than this rule's start: a part with no time of its own
+    -- was last changed before it (a save since would have kept one), or never (a row made by a save of another part).
+    -- Never earlier than a Clear that covers it (the check boxes have none).
     -- Row security keeps it to the caller's own marks.
     select greatest(
         coalesce((select m.changed_at from public.mark_change m
                    where m.enrollment_id = p_enrollment_id and m.assessment_id = p_assessment_id and m.part = p_part),
-                 p_row_at),
+                 least(p_row_at, fv_private.mark_rule_since())),
         (select max(m.changed_at) from public.mark_change m
           where m.enrollment_id = p_enrollment_id and m.assessment_id = p_assessment_id
             and (m.part = 'all' and p_part not like 'check:%'
@@ -242,9 +268,10 @@ CREATE OR REPLACE FUNCTION fv_private.mark_freeze_score(p_enrollment_id uuid, p_
  LANGUAGE sql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    -- The score row's three parts with no time of their own take the row's, before a save moves it.
+    -- The score row's three parts with no time of their own keep the one mark_held gives them, before a save moves
+    -- the row's updated_at.
     insert into public.mark_change (enrollment_id, assessment_id, part, changed_at)
-    select p_enrollment_id, p_assessment_id, p.part, p_row_at
+    select p_enrollment_id, p_assessment_id, p.part, least(p_row_at, fv_private.mark_rule_since())
       from unnest(array['value', 'status', 'comment']) as p(part)
      where p_row_at is not null
     on conflict (enrollment_id, assessment_id, part) do nothing;
@@ -263,13 +290,15 @@ declare
     _id uuid; _old_v numeric; _old_m smallint; _old_o numeric; _row_at timestamptz;
     _m smallint := coalesce(p_modifier, 0);
     _o numeric;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
     if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
         raise exception 'bad_out_of' using errcode = '22023',
             detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
@@ -321,13 +350,15 @@ CREATE OR REPLACE FUNCTION public.upsert_tag_score(p_enrollment_id uuid, p_asses
 AS $function$
 declare _id uuid; _rubric uuid; _mode text; _note text; _row_at timestamptz;
     _part text := 'tag:' || p_tag_id::text;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, the competency, then the class, before any mark or score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id, p_tag_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select rubric_id, score_mode into _rubric, _mode from assessment where id = p_assessment_id;
     if _rubric is not null then
@@ -335,6 +366,12 @@ begin
     end if;
 
     if _mode in ('points', 'complete') then
+        -- Checked before the competency rows go: an older save deletes nothing.
+        select id, updated_at into _id, _row_at from score
+         where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+        if fv_private.mark_held(p_enrollment_id, p_assessment_id, 'value', _row_at) > _at then
+            return _id;
+        end if;
         delete from tag_score
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and tag_id = p_tag_id;
         return upsert_score(p_enrollment_id, p_assessment_id, p_value, p_made_ms_ago => p_made_ms_ago);
@@ -388,13 +425,15 @@ CREATE OR REPLACE FUNCTION public.upsert_rubric_score(p_enrollment_id uuid, p_as
 AS $function$
 declare _id uuid; _note text; _beyond text; _own text; _row_at timestamptz;
     _part text := 'crit:' || p_criterion_id::text;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select id, comment, beyond, own_comment, updated_at into _id, _note, _beyond, _own, _row_at from rubric_score
      where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and criterion_id = p_criterion_id
@@ -446,13 +485,15 @@ CREATE OR REPLACE FUNCTION public.clear_score(p_enrollment_id uuid, p_assessment
  SET search_path TO 'public'
 AS $function$
 declare _id uuid; _keep boolean; _row_at timestamptz;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score or mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select id,
            status is not null
@@ -490,13 +531,15 @@ CREATE OR REPLACE FUNCTION public.set_score_status(p_enrollment_id uuid, p_asses
  SET search_path TO 'public'
 AS $function$
 declare _id uuid; _row_at timestamptz;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
     if p_status is not null and p_status not in ('NS','EXC','LATE') then
         raise exception 'invalid status %', p_status using errcode = '22023';
     end if;
@@ -530,13 +573,15 @@ CREATE OR REPLACE FUNCTION public.save_score_comment(p_enrollment_id uuid, p_ass
  SET search_path TO 'public'
 AS $function$
 declare _id uuid; _row_at timestamptz;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select id, updated_at into _id, _row_at from score
      where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
@@ -568,13 +613,15 @@ CREATE OR REPLACE FUNCTION public.set_rubric_check(p_enrollment_id uuid, p_asses
 AS $function$
 declare _row_at timestamptz; _found boolean;
     _part text := 'check:' || p_check_id::text;
-    _at timestamptz := fv_private.change_time(p_made_ms_ago);
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     -- The check must sit in the rubric the assessment uses. Row security on
     -- the joined tables keeps this to the teacher's own classes.
@@ -614,65 +661,100 @@ $function$;
 revoke all on function public.set_rubric_check(uuid, uuid, uuid, boolean, bigint) from public, anon, authenticated, service_role;
 grant execute on function public.set_rubric_check(uuid, uuid, uuid, boolean, bigint) to authenticated, service_role;
 
--- == 5. Clear Row and Clear Column keep their time, so an older mark sent later stays cleared ==
-CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid)
+-- == 5. Clear Row and Clear Column: the newer change wins, cell by cell ==
+-- Each clears, of every cell it covers, only the parts no newer than it, and keeps its time as `all`.
+CREATE OR REPLACE FUNCTION fv_private.mark_clear_all(p_enrollment_ids uuid[], p_assessment_ids uuid[], p_at timestamp with time zone)
  RETURNS integer
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int;
+declare _n int; _s record; _v boolean; _st boolean; _c boolean;
+begin
+    -- A score with no part newer than the Clear goes whole, as before (its Note for the Report with it).
+    delete from score s
+     where s.enrollment_id = any(p_enrollment_ids) and s.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'value', s.updated_at) > p_at)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'status', s.updated_at) > p_at)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'comment', s.updated_at) > p_at);
+    get diagnostics _n = row_count;
+    -- One with a newer part keeps that part and loses the rest.
+    for _s in
+        select s.id, s.enrollment_id, s.assessment_id, s.updated_at from score s
+         where s.enrollment_id = any(p_enrollment_ids) and s.assessment_id = any(p_assessment_ids)
+    loop
+        _v := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'value', _s.updated_at) > p_at;
+        _st := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'status', _s.updated_at) > p_at;
+        _c := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'comment', _s.updated_at) > p_at;
+        perform fv_private.mark_freeze_score(_s.enrollment_id, _s.assessment_id, _s.updated_at);
+        update score
+           set value = case when _v then value end,
+               modifier = case when _v then modifier else 0 end,
+               out_of = case when _v then out_of end,
+               status = case when _st then status end,
+               comment = case when _c then comment end,
+               updated_at = now()
+         where id = _s.id;
+        _n := _n + 1;
+    end loop;
+    delete from rubric_score r
+     where r.enrollment_id = any(p_enrollment_ids) and r.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(r.enrollment_id, r.assessment_id, 'crit:' || r.criterion_id::text, r.updated_at) > p_at);
+    delete from tag_score t
+     where t.enrollment_id = any(p_enrollment_ids) and t.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(t.enrollment_id, t.assessment_id, 'tag:' || t.tag_id::text, t.updated_at) > p_at);
+    insert into mark_change (enrollment_id, assessment_id, part, changed_at)
+    select e, a, 'all', p_at
+      from unnest(p_enrollment_ids) as e, unnest(p_assessment_ids) as a
+     where fv_owns_score_cell(e, a)
+    on conflict (enrollment_id, assessment_id, part)
+    do update set changed_at = greatest(mark_change.changed_at, excluded.changed_at);
+    return _n;
+end; $function$;
+revoke all on function fv_private.mark_clear_all(uuid[], uuid[], timestamptz) from public, anon, authenticated, service_role;
+grant execute on function fv_private.mark_clear_all(uuid[], uuid[], timestamptz) to authenticated, service_role;
+
+drop function if exists public.clear_column_scores(uuid);
+CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
     perform fv_private.class_lock_first(array(select course_id from assessment where id = p_assessment_id));
-
-    delete from score        where assessment_id = p_assessment_id;
-    get diagnostics _n = row_count;
-    delete from rubric_score where assessment_id = p_assessment_id;
-    delete from tag_score    where assessment_id = p_assessment_id;
-    -- 2026121801: the Clear's time for every student of the class, as made when it arrives.
-    insert into mark_change (enrollment_id, assessment_id, part, changed_at)
-    select en.id, a.id, 'all', fv_private.change_time(null)
-      from assessment a join enrollment en on en.course_id = a.course_id
-     where a.id = p_assessment_id and fv_owns_score_cell(en.id, a.id)
-    on conflict (enrollment_id, assessment_id, part)
-    do update set changed_at = greatest(mark_change.changed_at, excluded.changed_at);
-    return _n;
+    -- The newer change wins (2026121801), its time read once the lock is held.
+    _at := fv_private.change_time(p_made_ms_ago);
+    return fv_private.mark_clear_all(
+        array(select en.id from assessment a join enrollment en on en.course_id = a.course_id where a.id = p_assessment_id),
+        array[p_assessment_id], _at);
 end; $function$;
+revoke all on function public.clear_column_scores(uuid, bigint) from public, anon, authenticated, service_role;
+grant execute on function public.clear_column_scores(uuid, bigint) to authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid)
+drop function if exists public.clear_row_scores(uuid, uuid);
+CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS integer
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int;
+declare _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
     perform fv_private.class_lock_first(array[p_course_id]);
+    -- The newer change wins (2026121801), its time read once the lock is held.
+    _at := fv_private.change_time(p_made_ms_ago);
     -- 2026121715: a piece in Recently Deleted keeps its marks, to come back whole.
-
-    delete from score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    get diagnostics _n = row_count;
-    delete from rubric_score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    delete from tag_score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    -- 2026121801: the Clear's time for every piece it cleared, as made when it arrives.
-    insert into mark_change (enrollment_id, assessment_id, part, changed_at)
-    select p_enrollment_id, a.id, 'all', fv_private.change_time(null)
-      from assessment a
-     where a.course_id = p_course_id and a.deleted_at is null and fv_owns_score_cell(p_enrollment_id, a.id)
-    on conflict (enrollment_id, assessment_id, part)
-    do update set changed_at = greatest(mark_change.changed_at, excluded.changed_at);
-    return _n;
+    return fv_private.mark_clear_all(
+        array[p_enrollment_id],
+        array(select id from assessment where course_id = p_course_id and deleted_at is null), _at);
 end; $function$;
+revoke all on function public.clear_row_scores(uuid, uuid, bigint) from public, anon, authenticated, service_role;
+grant execute on function public.clear_row_scores(uuid, uuid, bigint) to authenticated, service_role;
 
 -- == 6. The last check: everything as written ==
 do $final$
@@ -685,18 +767,20 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('fv_private.mark_held(uuid,uuid,text,timestamp with time zone)', '4f0da2bcf8b4508400cbde24e5465df4', 'authenticated, service_role'),
+            ('fv_private.mark_held(uuid,uuid,text,timestamp with time zone)', '2220dfa67c563c29ba38084630a58614', 'authenticated, service_role'),
             ('fv_private.mark_stamp(uuid,uuid,text,timestamp with time zone)', 'ac260e58d3ce04707edafbad9cfd2e0a', 'authenticated, service_role'),
-            ('fv_private.mark_freeze_score(uuid,uuid,timestamp with time zone)', '168631fb5cf0ad3a2a210cdc9a6dfb9f', 'authenticated, service_role'),
-            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric,bigint)', 'ba061ca501944c814dff75b1089f15ab', 'authenticated, service_role'),
-            ('public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text,bigint)', '6aba283919be65472323752efe587b5b', 'authenticated, service_role'),
-            ('public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text,bigint)', '3c275652682d43e8e7e8506e6703836c', 'authenticated, service_role'),
-            ('public.clear_score(uuid,uuid,bigint)', '77bd27b3abbc218fa42bc158d6775520', 'authenticated, service_role'),
-            ('public.set_score_status(uuid,uuid,text,bigint)', 'e4c689b43c0509904b2621f3e9a19fd8', 'authenticated, service_role'),
-            ('public.save_score_comment(uuid,uuid,text,bigint)', 'c87f1004f1c6dbee0213bceeb3ddf464', 'authenticated, service_role'),
-            ('public.set_rubric_check(uuid,uuid,uuid,boolean,bigint)', 'ffdf9d520d8232650f7f2a5b3e1a6fc1', 'authenticated, service_role'),
-            ('public.clear_row_scores(uuid,uuid)', '947873bd2469f050731ee39387e73b69', 'authenticated, service_role'),
-            ('public.clear_column_scores(uuid)', '350c1915b85f4dd9c167c6d797f54836', 'authenticated, service_role')
+            ('fv_private.mark_freeze_score(uuid,uuid,timestamp with time zone)', 'b010f583a279d120027cd08fda77e9be', 'authenticated, service_role'),
+            ('fv_private.mark_rule_since()', '351ddcda6cebafeafc0bed3d359629fe', 'authenticated, service_role'),
+            ('fv_private.mark_clear_all(uuid[],uuid[],timestamp with time zone)', '8346174c78c1873c7fb4fa7a365df052', 'authenticated, service_role'),
+            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric,bigint)', 'cc11636e91476d4a717d09074f5ab17a', 'authenticated, service_role'),
+            ('public.upsert_tag_score(uuid,uuid,uuid,integer,smallint,text,bigint)', 'b5a546ebf6f22106fa02ccaaa45e3d48', 'authenticated, service_role'),
+            ('public.upsert_rubric_score(uuid,uuid,uuid,integer,smallint,text,text,text,bigint)', '9c43fba8c0e60c07b6ed4279e7d7793b', 'authenticated, service_role'),
+            ('public.clear_score(uuid,uuid,bigint)', '7958d48626719fa774658703fdf2c29c', 'authenticated, service_role'),
+            ('public.set_score_status(uuid,uuid,text,bigint)', '70ecdf18ac146752cb307dbf50e835d0', 'authenticated, service_role'),
+            ('public.save_score_comment(uuid,uuid,text,bigint)', 'b9359354eeb617c70f1b36cfbaee1ca0', 'authenticated, service_role'),
+            ('public.set_rubric_check(uuid,uuid,uuid,boolean,bigint)', '57b63bb0955149c71228428f59dc4646', 'authenticated, service_role'),
+            ('public.clear_row_scores(uuid,uuid,bigint)', '9580d353fcc2d2d66db56c30c2339b19', 'authenticated, service_role'),
+            ('public.clear_column_scores(uuid,bigint)', '20966bdaeb78ba67f17f96d2169d7fde', 'authenticated, service_role')
             -- FINGERPRINTS-END
         ) as v(fn, becomes, may)
     loop

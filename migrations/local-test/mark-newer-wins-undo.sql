@@ -1,5 +1,6 @@
 -- Undo of ../2026121801_mark_newer_wins.sql: the nine mark saves as they were before it, and the helpers and
--- mark_change dropped. It deletes only mark_change's rows (when each part of a mark was changed), never a mark.
+-- mark_change dropped. It deletes only mark_change's rows (when each part of a mark was changed) and the rule's start
+-- (fv_newer_wins_marker 'marks'), never a mark.
 -- Only while the released app sends no age (p_made_ms_ago): the old functions do not take it, and a save naming it
 -- would be refused as "no such function" (the app then stops sending it, shared/change-age.ts, ChangeAge.refused).
 -- Safe to run twice; without the file applied it changes nothing (the functions are put back as they are).
@@ -1305,6 +1306,7 @@ $function$;
 revoke all on function public.set_rubric_check(uuid, uuid, uuid, boolean) from public, anon, authenticated, service_role;
 grant execute on function public.set_rubric_check(uuid, uuid, uuid, boolean) to authenticated, service_role;
 
+drop function if exists public.clear_row_scores(uuid, uuid, bigint);
 CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -1330,6 +1332,8 @@ begin
        and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
     return _n;
 end; $function$;
+revoke all on function public.clear_row_scores(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.clear_row_scores(uuid, uuid) to authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.clear_score(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS void
@@ -1410,6 +1414,7 @@ begin
 end;
 $function$;
 
+drop function if exists public.clear_column_scores(uuid, bigint);
 CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -1428,6 +1433,8 @@ begin
     delete from tag_score    where assessment_id = p_assessment_id;
     return _n;
 end; $function$;
+revoke all on function public.clear_column_scores(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.clear_column_scores(uuid) to authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.clear_data()
  RETURNS jsonb
@@ -1560,6 +1567,9 @@ $function$;
 drop function if exists fv_private.mark_held(uuid, uuid, text, timestamptz);
 drop function if exists fv_private.mark_stamp(uuid, uuid, text, timestamptz);
 drop function if exists fv_private.mark_freeze_score(uuid, uuid, timestamptz);
+drop function if exists fv_private.mark_clear_all(uuid[], uuid[], timestamptz);
+drop function if exists fv_private.mark_rule_since();
+delete from public.fv_newer_wins_marker where name = 'marks';
 drop table if exists public.mark_change;
 
 notify pgrst, 'reload schema';

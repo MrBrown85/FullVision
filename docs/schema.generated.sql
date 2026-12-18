@@ -2537,9 +2537,9 @@ function public.bulk_apply_pronouns(p_student_ids uuid[], p_pronouns text) retur
 function public.bulk_attendance(p_enrollment_ids uuid[], p_date date, p_status text) returns integer
 function public.cancel_revision(p_request_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.change_groups(p_assessment_id uuid, p_groups jsonb, p_idempotency_key uuid) returns jsonb security definer
-function public.clear_column_scores(p_assessment_id uuid) returns integer
+function public.clear_column_scores(p_assessment_id uuid, p_made_ms_ago bigint) returns integer
 function public.clear_data() returns jsonb
-function public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid) returns integer
+function public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid, p_made_ms_ago bigint) returns integer
 function public.clear_score(p_enrollment_id uuid, p_assessment_id uuid, p_made_ms_ago bigint) returns void
 function public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) returns void
 function public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) returns jsonb security definer

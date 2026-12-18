@@ -18,4 +18,8 @@ select v.fn, v.md5 as expected, coalesce(md5(pg_get_functiondef(to_regprocedure(
   ) as v(fn, md5)
  where coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') <> v.md5
 union all
-select 'public.mark_change', 'absent', 'present' where to_regclass('public.mark_change') is not null;
+select 'public.mark_change', 'absent', 'present' where to_regclass('public.mark_change') is not null
+union all
+select 'public.fv_newer_wins_marker', 'present, no row marks', 'missing or has marks'
+ where to_regclass('public.fv_newer_wins_marker') is null
+    or exists (select 1 from public.fv_newer_wins_marker where name = 'marks');

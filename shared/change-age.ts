@@ -40,7 +40,7 @@ export const FV_AGED_RPCS = {
   delete_assessment: true,
   restore_assessment: true,
   // 2026121801: marks. Each part of a cell (its score, status, Overall Comment, a criterion, a competency, a check box)
-  // keeps its own time, and a Clear keeps one for what it cleared.
+  // keeps its own time, and a Clear (of a cell, a row or a column) keeps one for what it cleared.
   upsert_score: true,
   upsert_tag_score: true,
   upsert_rubric_score: true,
@@ -48,6 +48,8 @@ export const FV_AGED_RPCS = {
   set_score_status: true,
   save_score_comment: true,
   set_rubric_check: true,
+  clear_row_scores: true,
+  clear_column_scores: true,
 } as Record<string, boolean>;
 
 /* Step 2's functions never had a form without the age, so they always go with it: a first send that went without

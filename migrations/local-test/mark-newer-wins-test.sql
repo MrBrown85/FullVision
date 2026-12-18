@@ -19,6 +19,14 @@ begin
     raise notice 'ok: %', p_case;
 end $$;
 
+-- The rule started `ago` before now.
+create function pg_temp.since(p_ago interval) returns void language plpgsql as $$
+begin
+    perform set_config('role', 'postgres', true);
+    update public.fv_newer_wins_marker set applied_at = now() - p_ago where name = 'marks';
+    perform set_config('role', 'authenticated', true);
+end $$;
+
 -- Back to a cell's state before this file: no times of its own, its row last written `ago` before now.
 create function pg_temp.aged(p_e uuid, p_a uuid, p_ago interval) returns void language plpgsql as $$
 begin
@@ -27,6 +35,8 @@ begin
     update public.score set updated_at = now() - p_ago where enrollment_id = p_e and assessment_id = p_a;
     update public.rubric_score set updated_at = now() - p_ago where enrollment_id = p_e and assessment_id = p_a;
     update public.tag_score set updated_at = now() - p_ago where enrollment_id = p_e and assessment_id = p_a;
+    -- ... and the rule started after it was written.
+    update public.fv_newer_wins_marker set applied_at = now() where name = 'marks';
     perform set_config('role', 'authenticated', true);
 end $$;
 
@@ -51,6 +61,7 @@ declare
     hour bigint := 3600000;
 begin
     perform set_config('role', 'authenticated', true);
+    perform pg_temp.since(interval '1 day');
 
     -- 1. Points: the laptop's change an hour old reaches the server after the phone's from now.
     perform public.upsert_score(e, pts, 7, p_made_ms_ago => 0);            -- the phone, now
@@ -81,6 +92,8 @@ begin
     perform pg_temp.expect('taking Late off an hour ago, after it was set now, is not saved', (select status from score where enrollment_id = e and assessment_id = pts), 'LATE'::text);
     perform public.set_score_status(e, pts, null, p_made_ms_ago => 0);
     perform pg_temp.expect('taking it off now is', (select status from score where enrollment_id = e and assessment_id = pts), null::text);
+
+    perform pg_temp.since(interval '1 day');
 
     -- 4. The Overall Comment.
     perform public.save_score_comment(e, pts, 'Alpha newer', p_made_ms_ago => 0);
@@ -134,7 +147,40 @@ begin
     perform public.upsert_tag_score(e, pts, tg, 3, 0::smallint, null, p_made_ms_ago => hour);
     perform pg_temp.expect('an older points mark through upsert_tag_score keeps the newer', (select value from score where enrollment_id = e and assessment_id = pts), 7::numeric);
 
-    -- 10. Another teacher's marks: as before this file.
+    -- 10. Review of Dec 18. A part's row made by a save of another part: each part keeps its own change.
+    perform pg_temp.aged(e2, prof, interval '0');  -- a fresh cell: no Clear from the cases above covers it
+    perform pg_temp.since(interval '1 day');
+    perform public.set_score_status(e2, prof, 'LATE', p_made_ms_ago => 0);            -- the phone, now, makes the row
+    perform public.upsert_score(e2, prof, 3, p_made_ms_ago => hour);                  -- the laptop's level from an hour ago
+    perform pg_temp.expect('Late on the phone and a level on the laptop: the level stays', (select value from score where enrollment_id = e2 and assessment_id = prof), 3::numeric);
+    perform pg_temp.expect('and Late stays', (select status from score where enrollment_id = e2 and assessment_id = prof), 'LATE'::text);
+    perform public.save_score_comment(e2, prof, 'Alpha laptop', p_made_ms_ago => 2 * hour);
+    perform pg_temp.expect('and an Overall Comment from two hours ago is saved too', (select comment from score where enrollment_id = e2 and assessment_id = prof), 'Alpha laptop'::text);
+    -- A Clear Row made offline, then a mark made after it on the same device: both go, and the mark stays.
+    perform public.clear_row_scores(e2, (a->>'course')::uuid, p_made_ms_ago => hour);
+    perform pg_temp.expect('an offline Clear Row clears what was older (the comment)', (select comment from score where enrollment_id = e2 and assessment_id = prof), null::text);
+    perform pg_temp.expect('and keeps what was newer (Late)', (select status from score where enrollment_id = e2 and assessment_id = prof), 'LATE'::text);
+    perform public.upsert_score(e2, prof, 2, p_made_ms_ago => hour / 2);
+    perform pg_temp.expect('a mark made after the offline Clear Row and sent after it stays', (select value from score where enrollment_id = e2 and assessment_id = prof), 2::numeric);
+    -- A Clear Column made offline an hour ago leaves a mark another device made since, and clears the rest.
+    perform public.upsert_score(e, pts, 8, p_made_ms_ago => 0);
+    perform public.upsert_score(e2, pts, 4, p_made_ms_ago => 0);
+    perform pg_temp.aged(e2, pts, interval '2 hours');
+    perform pg_temp.since(interval '1 day');
+    perform public.clear_column_scores(pts, p_made_ms_ago => hour);
+    perform pg_temp.expect('a newer mark stays through an older Clear Column', (select value from score where enrollment_id = e and assessment_id = pts), 8::numeric);
+    perform pg_temp.expect('the other student''s older mark goes', (select count(*)::int from score where enrollment_id = e2 and assessment_id = pts), 0);
+    -- A points save through upsert_tag_score that is refused deletes no competency row.
+    perform set_config('role', 'postgres', true);
+    insert into tag_score (enrollment_id, assessment_id, tag_id, value, modifier) values (e, pts, tg, 2, 0);
+    perform set_config('role', 'authenticated', true);
+    perform public.upsert_tag_score(e, pts, tg, 1, 0::smallint, null, p_made_ms_ago => 2 * hour);
+    perform pg_temp.expect('an older points save through upsert_tag_score deletes nothing', (select count(*)::int from tag_score where enrollment_id = e and assessment_id = pts), 1);
+    -- No age (the released app): a Clear Column clears everything, as before.
+    perform public.clear_column_scores(p_assessment_id => pts);
+    perform pg_temp.expect('a Clear Column with no age clears the column, as before', (select count(*)::int from score where assessment_id = pts), 0);
+
+    -- 11. Another teacher's marks: as before this file.
     perform public.clear_score(eb, pb, p_made_ms_ago => 0);
     begin
         perform public.set_rubric_check(eb, (b->>'assessment_rubric')::uuid, (b->>'criterion_check')::uuid, false);
@@ -158,7 +204,7 @@ begin
         raise notice 'ok: A setting a status on B''s student is refused, as before';
     end;
 
-    -- 11. A visitor sees nothing.
+    -- 12. A visitor sees nothing.
     perform set_config('role', 'anon', true);
     begin
         perform 1 from mark_change limit 1;
