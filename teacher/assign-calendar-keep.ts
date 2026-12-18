@@ -63,7 +63,11 @@ export const AssignCalendarKeep = (function () {
 
   /* ── No School days ────────────────────────────────────── */
   function noSchool(cid: string): Record<string, { aid: string; from: Dates; to: Dates }[]> {
-    var v = ClassCopies.parsed('assign-cal-noschool', cid, null);
+    var v = ClassCopies.parsed<Record<string, { aid: string; from: Dates; to: Dates }[]> | null>(
+      'assign-cal-noschool',
+      cid,
+      null,
+    );
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   }
   /* The one writer: the device's copy, then the server (shared/data-no-school.js; nothing in Demo Mode). */

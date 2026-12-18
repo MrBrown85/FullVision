@@ -280,7 +280,7 @@ interface BackupRemap {
 }
 
 /** One server row, whose columns depend on the table. */
-type BackupRow = Record<string, any>;
+type BackupRow = Record<string, unknown>;
 
 /** The server rows import_json_restore takes, by table name. */
 type BackupPayload = Record<string, BackupRow[]>;
@@ -289,7 +289,7 @@ type BackupPayload = Record<string, BackupRow[]>;
 interface BackupPlan {
   cid: string;
   course: BackupCourseRow;
-  cache: Record<string, any>;
+  cache: Record<string, unknown>;
   payload: BackupPayload;
   ids: Record<string, string>;
 }

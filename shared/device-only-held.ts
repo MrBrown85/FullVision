@@ -6,7 +6,12 @@ import { ClassCopies } from './class-copies.ts';
 import { storageRowOf } from './storage-kinds.ts';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** What JSON.parse gives back from storage: a value of no known shape, read only after isObj or Array.isArray. */
+export type Json = string | number | boolean | null | Json[] | Bag;
+export interface Bag {
+  [key: string]: Json;
+}
+export const isObj = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v);
 export const keysOf = (v: unknown) => (isObj(v) ? Object.keys(v) : []);
 const filled = (v: unknown) => (isObj(v) ? Object.keys(v).length > 0 : Array.isArray(v) ? v.length > 0 : !!v);
 
@@ -16,10 +21,10 @@ export type Counts = Record<string, number>;
  **/
 function countCopies(held: Counts) {
   ClassCopies.classes('term-ratings').forEach(cid => {
-    const all = ClassCopies.parsed('term-ratings', cid, {});
+    const all = ClassCopies.parsed<Bag>('term-ratings', cid, {});
     keysOf(all).forEach(sid => {
       keysOf(all[sid]).forEach(termId => {
-        const r = all[sid][termId];
+        const r = (all[sid] as Bag)[termId];
         if (!isObj(r)) return;
         if (filled(r.dims)) held.A1++;
         if (!UUID.test(sid)) held.A2++;
@@ -35,12 +40,12 @@ function countCopies(held: Counts) {
   ];
   records.forEach(([part, label, depth]) => {
     ClassCopies.classes(part).forEach(cid => {
-      const all = ClassCopies.parsed(part, cid, {});
+      const all = ClassCopies.parsed<Bag>(part, cid, {});
       keysOf(all).forEach(sid => {
         if (UUID.test(sid)) return;
         const mine = all[sid];
-        const each = depth === 2 ? keysOf(mine).map(t => mine[t]) : [mine];
-        each.forEach(group => keysOf(group).forEach(k => filled(group[k]) && held[label]++));
+        const each = depth === 2 ? keysOf(mine).map(t => (mine as Bag)[t]) : [mine];
+        each.forEach(group => keysOf(group).forEach(k => filled((group as Bag)[k]) && held[label]++));
       });
     });
   });
@@ -80,11 +85,11 @@ const ONLY_HERE_ITEMS = [
   {
     start: 'gb-assign-cal-noschool-',
     item: 'D',
-    add: (v: any, held: Counts, cid: string) =>
+    add: (v: Json, held: Counts, cid: string) =>
       sentUp(cid + ':noschool') ||
       keysOf(v).forEach(day => {
         held['D days']++;
-        held['D moves'] += Array.isArray(v[day]) ? v[day].length : 0;
+        held['D moves'] += Array.isArray((v as Bag)[day]) ? ((v as Bag)[day] as Json[]).length : 0;
       }),
   },
   {
@@ -93,7 +98,7 @@ const ONLY_HERE_ITEMS = [
     /**
      *@param rest the class, a colon, the report
      */
-    add: (v: any, held: Counts, rest: string) => {
+    add: (v: Json, held: Counts, rest: string) => {
       // Once sent up, only what is under a student with no server id is still only here.
       const sent = sentUp(rest.replace(':', ':bank:'));
       const here = (sid: string) => !sent || !UUID.test(sid);
@@ -102,7 +107,7 @@ const ONLY_HERE_ITEMS = [
       if (!isObj(v) || (sent && !by.length && !decided.length)) return;
       held['E reports']++;
       by.forEach(sid => {
-        const items = isObj(v.by[sid]) ? v.by[sid].items : null;
+        const items = isObj((v.by as Bag)[sid]) ? ((v.by as Bag)[sid] as Bag).items : null;
         held['E offered'] += Array.isArray(items) ? items.length : 0;
       });
       held['E answers'] += decided.length;
@@ -111,43 +116,47 @@ const ONLY_HERE_ITEMS = [
   {
     start: 'gb_rowStatus_',
     item: 'F',
-    add: (v: any, held: Counts) => Array.isArray(v) && v.length && held['F rows']++,
+    add: (v: Json, held: Counts) => Array.isArray(v) && v.length && held['F rows']++,
   },
   {
     start: 'gb_bulkStatus_',
     item: 'F',
-    add: (v: any, held: Counts) => Array.isArray(v) && v.length && held['F columns']++,
+    add: (v: Json, held: Counts) => Array.isArray(v) && v.length && held['F columns']++,
   },
   {
     start: 'gb-quiz-written-',
     item: 'G',
-    add: (v: any, held: Counts, cid: string) =>
+    add: (v: Json, held: Counts, cid: string) =>
       keysOf(v).forEach(aid => {
         if (sentUp(cid + ':quiz-written:' + aid)) return;
         held['G quizzes']++;
-        held['G cells'] += keysOf(v[aid]).length;
+        held['G cells'] += keysOf((v as Bag)[aid]).length;
       }),
   },
   {
     start: 'gb-category-draft-',
     item: 'H',
-    add: (v: any, held: Counts) => isObj(v) && held['H drafts']++,
+    add: (v: Json, held: Counts) => isObj(v) && held['H drafts']++,
   },
   {
     start: 'gb-core-self-held-',
     item: 'C held',
-    add: (v: any, held: Counts) =>
-      keysOf(v).forEach(sid => keysOf(v[sid]).forEach(term => (held['C self held'] += keysOf(v[sid][term]).length))),
+    add: (v: Json, held: Counts) =>
+      keysOf(v).forEach(sid =>
+        keysOf((v as Bag)[sid]).forEach(
+          term => (held['C self held'] += keysOf(((v as Bag)[sid] as Bag)[term]).length),
+        ),
+      ),
   },
   {
     start: 'gb-goal-dates-held-',
     item: 'C held',
-    add: (v: any, held: Counts) => keysOf(v).forEach(sid => (held['C dates held'] += keysOf(v[sid]).length)),
+    add: (v: Json, held: Counts) => keysOf(v).forEach(sid => (held['C dates held'] += keysOf((v as Bag)[sid]).length)),
   },
   {
     start: 'gb-mig-bak-',
     item: 'I',
-    add: (v: any, held: Counts) => v != null && held['I backups']++,
+    add: (v: Json, held: Counts) => v != null && held['I backups']++,
   },
 ];
 
