@@ -953,8 +953,9 @@ export var QuizResults = (function () {
     if (!m || m.a.isDraft) return;
     var plan = G.GraderWork.quizConfirmPlan(R.cid, R.aid, confirmRows(m));
     var mine = R;
-    showConfirm(plan.ask.title, plan.ask.message, plan.ask.button, 'primary', function () {
-      if (R !== mine || plan.ask.none) return;
+    // bug?: quizConfirmPlan leaves ask out when the piece is gone; the piece is open here, so it is always set
+    showConfirm(plan.ask!.title, plan.ask!.message, plan.ask!.button, 'primary', function () {
+      if (R !== mine || plan.ask!.none) return;
       var done = G.Grader.confirmQuiz(R.cid, R.aid, plan);
       R.done = done;
       // What was confirmed is a score now: the teacher's changes go with it.

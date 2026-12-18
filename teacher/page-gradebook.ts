@@ -1111,7 +1111,7 @@ export const PageGradebook = (function () {
     var cid = state.activeCourse;
     var klass = getReturnSettings(cid);
     if (!klass.student_page || !GradeState.holds(klass)) return false;
-    var waiting = GraderWork.draftsIn(cid, aid, _rowIds());
+    var waiting = GraderWork.draftsIn(cid, aid, _rowIds() as string[]);
     if (!waiting.length) return false;
     Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
     render();
@@ -1129,7 +1129,7 @@ export const PageGradebook = (function () {
   function _askReturnDrafts(button: HTMLElement) {
     var cid = state.activeCourse;
     var aid = button.dataset.aid as string;
-    var waiting = state._drafts ? GraderWork.draftsReturned(cid, aid, _rowIds()) : [];
+    var waiting = state._drafts ? GraderWork.draftsReturned(cid, aid, _rowIds() as string[]) : [];
     var n = waiting.length;
     if (!n) return;
     // The dialog gives the focus back to what had it when it opened. Safari
@@ -3375,7 +3375,7 @@ export const PageGradebook = (function () {
     // Print Rubrics (or Print Scores), as on Class Results and the grader.
     var printLabel = window.RubricPrint ? RubricPrint.printLabel(state.activeCourse, assess) : '';
     // Return N Graded and who is waiting, when the column has drafts (S1-F1).
-    var waiting = state._drafts ? GraderWork.draftsReturned(state.activeCourse, aid, _rowIds()) : [];
+    var waiting = state._drafts ? GraderWork.draftsReturned(state.activeCourse, aid, _rowIds() as string[]) : [];
     // html-safe: the hint is a figure from calc.js, escaped; the drafts line's names go through esc
     menu.innerHTML =
       (waiting.length

@@ -126,7 +126,7 @@ export const GraderTop = (function () {
   function showMenuHtml(
     keys: string[],
     labels: Record<string, string>,
-    counts: Record<string, number>,
+    counts: Partial<Record<string, number>>,
     cid: string,
     a: FvAssessment,
     waiting: string[],
@@ -191,7 +191,7 @@ export const GraderTop = (function () {
       ? units
           .filter(function (u) {
             return (u.linked || [u.sid]).some(function (id: string | undefined) {
-              return waiting.indexOf(id) >= 0;
+              return waiting.indexOf(id as string) >= 0;
             });
           })
           .map(function (u) {

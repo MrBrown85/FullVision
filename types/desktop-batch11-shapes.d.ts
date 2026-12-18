@@ -57,6 +57,7 @@ interface DashWorkCounts {
   groups?: number;
   revised?: number;
   oldest?: string | null;
+  pieces?: { aid: string; tograde: number; toreturn: number; notin: number }[];
 }
 
 /** A student's question the Inbox holds (DashInboxQuestions.questionsIn). */

@@ -350,10 +350,10 @@ export const DashOverview = (function () {
     return Array.isArray(studentIds) ? studentIds.map(String).join('\u0001') : String(studentIds);
   }
   function classWorkCounts(cid: string, studentIds: string[] | string): DashWorkCounts {
-    if (!_draw || _draw.cid !== cid) return GraderWork.classWorkCounts(cid, studentIds);
+    if (!_draw || _draw.cid !== cid) return GraderWork.classWorkCounts(cid, studentIds as string[]);
     var key = _idsKey(studentIds);
     if (!Object.prototype.hasOwnProperty.call(_draw.counts, key))
-      _draw.counts[key] = GraderWork.classWorkCounts(cid, studentIds);
+      _draw.counts[key] = GraderWork.classWorkCounts(cid, studentIds as string[]);
     return _draw.counts[key];
   }
 
