@@ -407,12 +407,12 @@ export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIn
   });
   return Object.assign(ix, maps) as DataStudentWorkIndex;
 }
+type SentInWork = any[]; // any: the callers (data-markup, data-writing-comments, grader) type a submission with enrollment_id required, which FvWorkSubmission holds optional
 /* Handed-in submissions of pieces still in the class, in stored order, not
    copied (for reading only), by 'piece', 'student', 'sub' (its id) or 'file'
    (a page's id) under `key`, or by 'pair': piece `key`, student `sid`. [] at
    once when there are none. */
-export function _workSentIn(cid: string, by: string, key: string, sid?: string): any[] {
-  // any: each reader (Mark Up, writing comments, the grader) takes these as its own submission type
+export function _workSentIn(cid: string, by: string, key: string, sid?: string): SentInWork {
   var ix = _workIndexOf(cid);
   var map =
     ix && (by === 'pair' ? ix.pair.get(key) : ((ix as Record<string, unknown>)[by] as Map<string, FvWorkSubmission[]>));
@@ -439,7 +439,7 @@ export function _newestSubmissionsOf(cid: string, sids: string[], aid: string) {
   });
   var ix = there ? _workIndexOf(cid) : null;
   if (!ix) return [];
-  var out: any[] = []; // any: the readers each take it as their own submission type
+  var out: ReturnType<typeof _studentWorkReadable>[] = [];
   sids.forEach(function (sid: string) {
     var mine = (ix as DataStudentWorkIndex).by[aid + '|' + sid]; // ix is checked above
     if (mine) out.push(_studentWorkReadable(mine));
@@ -467,11 +467,15 @@ export function groupWorkIn(cid: string, sid: string, aid: string) {
    it: an id, never a name), submission_id and mine (sent in `sid`'s own
    submission). Members in order, each one's pages in order. */
 export function getGroupWorkFiles(cid: string, sid: string, aid: string) {
-  var out: any[] = []; // any: the readers each take it as their own file type
+  var out: (FvWorkFile & { id: string; enrollment_id: string; submission_id: string; mine: boolean })[] = [];
   getGroupSubmissions(cid, sid, aid).forEach(function (s) {
     (s.files || []).forEach(function (f: FvWorkFile) {
       out.push(
-        Object.assign({}, f, { enrollment_id: s.enrollment_id, submission_id: s.id, mine: s.enrollment_id === sid }),
+        Object.assign({}, f as FvWorkFile & { id: string }, {
+          enrollment_id: s.enrollment_id,
+          submission_id: s.id,
+          mine: s.enrollment_id === sid,
+        }),
       );
     });
   });

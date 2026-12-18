@@ -297,7 +297,7 @@ export function saveCourseConfig(cid: string, obj: import('../types/strict/L6-30
     read && read.of === _cache.courseConfigs[cid]
       ? read.copy
       : _hasServerState('courseConfigs', cid)
-        ? _serverState.courseConfigs[cid]
+        ? _serverState.courseConfigs![cid]
         : _readCopy('courseconfig', cid, null);
   _saveCourseField('courseConfigs', cid, obj);
   if (_writesEnabled() && _isUuid(cid)) {
@@ -497,7 +497,7 @@ export function _settingsNotSent(
   before: import('../types/strict/L6-30').CourseSettings,
 ) {
   if (!_hasServerState('courseConfigs', cid)) return;
-  var base = _serverState.courseConfigs[cid];
+  var base = _serverState.courseConfigs![cid];
   if (!_plainObject(base)) return;
   columns.forEach(function (col) {
     var field = _COURSE_SETTING_FIELDS[col];

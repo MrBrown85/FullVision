@@ -335,7 +335,7 @@ export const PageObservations = (function () {
       });
     if (filterSentiment.length)
       f = f.filter(function (o) {
-        return filterSentiment.includes(o.sentiment);
+        return filterSentiment.includes(o.sentiment as string);
       });
     if (filterContext.length)
       f = f.filter(function (o) {

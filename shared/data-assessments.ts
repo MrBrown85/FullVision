@@ -609,8 +609,8 @@ export function _cleanOrphanedScores(cid: string, validArr: FvAssessment[]) {
   var dibels = getDibelsScores(cid);
   if (dropStatuses(dibels)) _saveCourseField('dibels', cid, dibels);
   _dropGradeReturnsNotIn(cid, validIds);
-  if (_hasServerState('scores', cid)) dropScores(_serverState.scores[cid]);
-  if (_hasServerState('statuses', cid)) dropStatuses(_serverState.statuses[cid]);
+  if (_hasServerState('scores', cid)) dropScores(_serverState.scores![cid]);
+  if (_hasServerState('statuses', cid)) dropStatuses(_serverState.statuses![cid]);
 }
 
 // The bridge: the classic files read these as globals until each imports them.

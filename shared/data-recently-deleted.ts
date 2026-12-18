@@ -256,7 +256,7 @@ export const RecentlyDeleted = {
     if (left.length === list.length) return false;
     _persistLoadedField(cid, 'assessments', left);
     if (_hasServerState('assessments', cid))
-      _rememberServerState('assessments', cid, (_serverState.assessments[cid] as FvAssessment[]).filter(kept));
+      _rememberServerState('assessments', cid, (_serverState.assessments![cid] as FvAssessment[]).filter(kept));
     _cleanOrphanedScores(cid, left);
     return true;
   },

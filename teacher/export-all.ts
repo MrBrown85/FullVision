@@ -615,7 +615,7 @@ export const ExportAll = (function () {
           if (!st) return;
           var kind =
             (typeof OBS_SENTIMENTS !== 'undefined' &&
-              (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment]) ||
+              (OBS_SENTIMENTS as Record<string, { label: string }>)[ob.sentiment as string]) ||
             null;
           var ctx = ob.assignmentContext || null;
           var linked = ctx ? ctx.assessmentTitle || (byId[ctx.assessmentId] || {}).title || '' : '';

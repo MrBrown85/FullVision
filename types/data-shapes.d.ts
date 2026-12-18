@@ -30,15 +30,18 @@ type DataCache = {
   goalDates: Record<string, Record<string, Record<string, string>>>; // sid → section → ISO
   coreSelf: Record<string, Record<string, Record<string, Record<string, import('./strict/L5-29').CoreSelfEntry>>>>; // sid → term → core
   reflections: Record<string, Record<string, unknown>>;
-  overrides: Record<string, Record<string, Record<string, any>>>; // sid → section → override. any: the override's fields differ by section kind and are read by name in many files
+  overrides: Record<string, Record<string, Record<string, DataSectionOverride>>>; // cid → sid → section → override
   statuses: Record<string, Record<string, string>>; // cid → 'sid:aid' → status code
   observations: Record<string, Record<string, FvObservation[]>>;
-  termRatings: Record<string, Record<string, Record<string, any>>>; // sid → term → rating. any: as overrides
+  termRatings: Record<string, Record<string, Record<string, ReportTermRating>>>; // cid → sid → term → rating
   customTags: Record<string, string[]>;
   observationTemplates: Record<string, FvObsTemplate[]>;
   notes: Record<string, Record<string, string>>;
   reportConfig: Record<string, Record<string, unknown> | null>;
-  studentProfileSummaries: Record<string, Record<string, any>>; // any: the profile's fields are the server's and read by name
+  studentProfileSummaries: Record<
+    string,
+    Record<string, ReturnType<typeof import('../shared/data-profile-summaries.ts')._normalizeStudentProfileSummary>>
+  >;
   withdrawn: Record<string, import('./strict/L5-29').WithdrawnEntry[]>;
   v2Gradebook: Record<string, FvGradebookPayload>;
 };
@@ -53,6 +56,17 @@ interface LocalWriteRecord {
 type ClickTarget = (Omit<HTMLElement, 'closest'> & { closest?: HTMLElement['closest'] }) | null;
 
 /** Any object whose keys are ids or names and whose values this file does not look into. */
+/** One hand-set section level (setSectionOverride in shared/calc.ts). */
+interface DataSectionOverride {
+  level?: number | string | null;
+  reason?: string | null;
+  date?: string;
+  calculated?: number | null;
+}
+
+/** What a write's reply carries to _onFeedbackWriteEvent (shared/data-feedback-live.ts). */
+type FbData = Parameters<typeof import('../shared/data-feedback-live.ts')._onFeedbackWriteEvent>[3];
+
 type AnyMap = Record<string, any>; // any: the values are whatever the server or the caller stored; each reader names what it expects
 
 /** A class (an entry of COURSES). */
@@ -276,7 +290,7 @@ interface FvObservation {
   date?: string;
   modified?: string;
   dims?: string[];
-  sentiment?: any; // any: a sentiment key or null; typed open because teacher/export-all.ts indexes a map by it
+  sentiment?: string | null;
   context?: string | null;
   competencyId?: string;
   level?: number;

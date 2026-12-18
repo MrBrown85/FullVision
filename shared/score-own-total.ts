@@ -77,7 +77,7 @@ export function _bundleScoreOf(r: (string | number | null | undefined)[]) {
    null.*/
 export function _sentOwnTotal(cid: string, sid: string, aid: string) {
   if (!_hasServerState('scores', cid)) return null;
-  var held = (_serverState.scores[cid][sid] || []).find(function (e: FvScoreEntry) {
+  var held = (_serverState.scores![cid][sid] || []).find(function (e: FvScoreEntry) {
     return e && e.assessmentId === aid && _ownTotal(e.outOf) !== null;
   });
   return held ? _ownTotal(held.outOf) : null;

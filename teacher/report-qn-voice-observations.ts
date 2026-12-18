@@ -63,7 +63,7 @@ export const ReportQnVoiceObservations = (function () {
       out[k] = 0;
     });
     list.forEach(function (ob) {
-      if (out[ob.sentiment] != null) out[ob.sentiment]++;
+      if (out[ob.sentiment as string] != null) out[ob.sentiment as string]++;
     });
     return out;
   }

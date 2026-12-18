@@ -405,7 +405,7 @@ interface B20Bundle {
   learning_map?: B20ServerRow;
   withdrawn_students?: unknown;
   observations?: B20ServerRow;
-  profiles?: AnyMap[];
+  profiles?: NonNullable<RpcResult<'list_course_student_profiles'>['data']>;
   term_ratings?: B20BundleTermRating[];
   report_config?: B20ServerRow | null;
   custom_tags?: string[];

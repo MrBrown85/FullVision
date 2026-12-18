@@ -159,7 +159,7 @@ function _merge(field: string, cid: string, now: Record<string, unknown>, back: 
 function _baselineBack(snap: RdSnap) {
   const cid = snap.cid;
   if (_hasServerState('assessments', cid)) {
-    const base = _serverState.assessments[cid] as FvAssessment[];
+    const base = _serverState.assessments![cid] as FvAssessment[];
     if (
       !base.some(function (a) {
         return a.id === snap.aid;
@@ -168,7 +168,7 @@ function _baselineBack(snap: RdSnap) {
       base.splice(Math.min(snap.index, base.length), 0, structuredClone(snap.assessment));
   }
   if (_hasServerState('scores', cid)) {
-    const base = _serverState.scores[cid] as Record<string, FvScoreEntry[]>;
+    const base = _serverState.scores![cid] as Record<string, FvScoreEntry[]>;
     Object.keys(snap.scores).forEach(function (sid) {
       base[sid] = (base[sid] || [])
         .filter(function (e) {
@@ -177,5 +177,5 @@ function _baselineBack(snap: RdSnap) {
         .concat(structuredClone(snap.scores[sid]));
     });
   }
-  if (_hasServerState('statuses', cid)) Object.assign(_serverState.statuses[cid], structuredClone(snap.statuses));
+  if (_hasServerState('statuses', cid)) Object.assign(_serverState.statuses![cid], structuredClone(snap.statuses));
 }

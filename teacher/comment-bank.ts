@@ -6930,7 +6930,7 @@ export const CommentBank = (function () {
   /* A comment's sentences, as the realiser splits them (a title such as
      Ms., e.g. or an initial never ends one). */
   /** @type {(text: string) => string[]} */
-  function _sentencesOf(text: string): string[] {
+  function _sentencesOf(text: string | null | undefined): string[] {
     return R.sentences(text);
   }
 
@@ -6977,7 +6977,7 @@ export const CommentBank = (function () {
       .toLowerCase();
   }
   function _classLineKeys(cid: string, lines: string[] | undefined) {
-    var texts = (lines || []).slice();
+    var texts: (string | null | undefined)[] = (lines || []).slice();
     if (cid != null) {
       var cs = classSettings(cid);
       texts.push(cs.closing);
@@ -6988,7 +6988,7 @@ export const CommentBank = (function () {
         texts.push(l.text);
       });
       var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-      texts.push(course.lateWorkPolicy as string); // bug?: null or undefined when the class has no late work policy
+      texts.push(course.lateWorkPolicy); // null or undefined when the class has no late work policy; _sentencesOf reads that as ''
     }
     var out: Record<string, boolean> = {};
     texts.forEach(function (t) {

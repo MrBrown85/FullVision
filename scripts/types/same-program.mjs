@@ -32,7 +32,8 @@ for (const f of files) {
   try {
     now = readFileSync(f, 'utf8');
   } catch {
-    continue; // deleted
+    different.push(`${f} (deleted)`);
+    continue;
   }
   if (shape(f, before) !== shape(f, now)) different.push(f);
 }

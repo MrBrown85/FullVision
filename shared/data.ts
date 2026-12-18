@@ -386,7 +386,7 @@ export function _markLoadSynced() {
 }
 
 export function _trackPendingSync(
-  promise: any, // any: each caller passes the promise of its own call and gets that same promise back; a generic here broke ~60 typed callers
+  promise: any, // any: each caller passes the promise of its own call and gets that same promise back; a generic returns the caller's type but _writeRpc's untyped result then fails ~38 per-RPC wrappers in data-rpc-wrappers.ts
 ) {
   if (!promise || typeof promise.finally !== 'function') return promise;
   _pendingSyncs += 1;
@@ -413,7 +413,7 @@ export function _trackWriteSync(name: string, promise: Promise<unknown>) {
    the .catch() error wrapper used by the same call site, so existing
    error-handling forEach loops degrade gracefully (treat as missing row). */
 export function _withTimeout(
-  promise: any, // any: as _trackPendingSync: the caller's own promise comes back
+  promise: any, // any: a generic gives callers a union with the timeout's { error }; data-profile-summaries.ts reads .data off it, and its catch wrapper is an untyped any
   ms: number,
   label: string,
 ) {
@@ -1614,7 +1614,7 @@ type ServerBaselineField = Exclude<keyof DataCache, 'courses' | 'config' | 'v2Gr
 export type ServerState = { [F in ServerBaselineField]: DataCache[F] };
 // The same, reached by a field name held in a variable.
 export type ServerStateByName = Record<string, Record<string, unknown>>;
-export var _serverState = {} as ServerState; // field → cid → value
+export var _serverState = {} as Partial<ServerState>; // field → cid → value
 
 export function _cloneValue<T>(value: T): T {
   if (value === undefined) return undefined as T;
@@ -2867,14 +2867,14 @@ export function _onOutboxEvent(evt: QueueEvent) {
     if (_WORK_ENDPOINTS[meta.endpoint as string])
       _onWorkWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as QueuePayload);
     if (_FB_ENDPOINTS[meta.endpoint as string])
-      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as AnyMap);
+      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as FbData);
     if (_RES_ENDPOINTS[meta.endpoint as string])
       _onResourceWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
   } else if (evt.kind === 'flush:dead-letter') {
     if (_WORK_ENDPOINTS[meta.endpoint as string])
       _onWorkWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as QueuePayload);
     if (_FB_ENDPOINTS[meta.endpoint as string])
-      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as AnyMap);
+      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data as FbData);
     if (_RES_ENDPOINTS[meta.endpoint as string])
       _onResourceWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
     var undo = _baselineUndo[meta.id as string];
@@ -3881,12 +3881,7 @@ export function _loadCourseFromLS(cid: string) {
 }
 
 // keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
-export function _safeParseLS(
-  key: string,
-  fallback: any, // any: handed back as parsed or as given; every caller names what it expects
-  keep?: boolean | undefined,
-  read?: () => string | null,
-) {
+export function _safeParseLS<F>(key: string, fallback: F, keep?: boolean | undefined, read?: () => string | null) {
   try {
     const raw = read ? read() : localStorage.getItem(key);
     if (keep) _keepText(key, raw);
@@ -3941,12 +3936,7 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
  * A saved copy (shared/class-copies.js), read as above.
  *
  */
-export function _readCopy(
-  part: string,
-  cid: string | null,
-  fallback: any, // any: as _safeParseLS
-  keep?: boolean,
-) {
+export function _readCopy<F>(part: string, cid: string | null, fallback: F, keep?: boolean) {
   return _safeParseLS(ClassCopies.key(part, cid), fallback, keep, () => ClassCopies.get(part, cid));
 }
 /**
@@ -4045,7 +4035,7 @@ export function _canonicalCoursesToBlob(
   prev: Record<string, FvCourse> | null | undefined,
 ) {
   var out: Record<string, FvCourse> = {};
-  var unsent: Record<string, B20ServerRow> = _unsentCourseChangesByClass();
+  var unsent = _unsentCourseChangesByClass();
   (rows || []).forEach(function (r) {
     if (!r || !r.id) return;
     var mine = (

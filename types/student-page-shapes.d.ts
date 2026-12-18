@@ -473,7 +473,7 @@ interface SvView {
   learning: SvLearning | null;
   reflectOn: boolean;
   /** The bulletins the server sent, when the class has them (s/bulletins.ts). */
-  bulletins?: any; // any: the teacher's preview builds list rows without seen_at and reaction (teacher/preview-student.ts _bulletinsOf), which the student page's SBulletinsModel requires
+  bulletins?: any; // any: the teacher's preview (teacher/preview-student.ts _bulletinsOf) builds rows short of SBulletin: no seen_at, files without position and paths, posted_at not narrowed past the filter
 }
 
 /** One questionnaire in a view (shared/student-view.ts): when it opens, closes and was sent are days or ''. */

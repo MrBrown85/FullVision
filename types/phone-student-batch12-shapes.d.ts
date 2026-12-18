@@ -331,8 +331,8 @@ interface SdSrvRubric {
 interface SdSrvRow {
   id?: string;
   title?: string;
-  date?: string;
-  due_date?: string;
+  date?: string | null;
+  due_date?: string | null;
   score_mode?: string;
   max_points?: number | null;
   quiz_dropped_points?: number | null;

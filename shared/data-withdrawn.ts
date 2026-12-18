@@ -311,7 +311,7 @@ export function _applyBundleWithdrawn(cid: string, rows: unknown) {
    scores. */
 export function forgetStudentServerState(cid: string, sid: string) {
   if (Array.isArray(_serverStateOr('students', cid, null))) {
-    _serverState.students[cid] = _serverState.students[cid].filter(function (s: FvStudent | null) {
+    _serverState.students![cid] = _serverState.students![cid].filter(function (s: FvStudent | null) {
       return !s || s.id !== sid;
     });
   }

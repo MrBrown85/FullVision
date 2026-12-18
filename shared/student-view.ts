@@ -1778,7 +1778,7 @@ export const StudentView = (function () {
         return row && row.id === aid && row.returned_at ? Object.assign({}, row, { grade: firstGrade }) : row;
       }),
     });
-    var other = StudentData.fromServer(swapped as Parameters<typeof StudentData.fromServer>[0]); // bug?: a reply's date may be null where the student data reader's row types it string or undefined
+    var other = StudentData.fromServer(swapped);
     if (!(other.grades as Record<string, unknown>)[aid]) return null;
     var a = other.assessments.find(function (x) {
       return x.id === aid;

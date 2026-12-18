@@ -12,7 +12,7 @@ export interface Score {
 }
 
 export interface ReportTerm {
-  ordinal: number | null;
+  ordinal: number;
   label?: string;
   ends_on?: string;
   endsOn?: string;
@@ -348,8 +348,8 @@ export function setActiveTerm(cid: string, ordinal: number | string | null | und
   _activeTerm[cid] = {
     ordinal: Number(term.ordinal),
     label: term.label,
-    startsOn: (term.startsOn || term.starts_on) as string,
-    endsOn: (term.endsOn || term.ends_on) as string,
+    startsOn: term.startsOn || term.starts_on,
+    endsOn: term.endsOn || term.ends_on,
   };
   return _activeTerm[cid];
 }
@@ -429,7 +429,7 @@ export function previousReportTerm(cid: string): ReportTerm | null {
   var prev = null as ReportTerm | null;
   if (active) {
     terms.forEach(function (t: ReportTerm) {
-      // bug?: a single day has no ordinal (null), so this compares with 0 and no term is ever "previous" for it
+      // A single day (_readAsOfDate) holds a null ordinal here, but no caller runs previousReportTerm inside one, so `active.ordinal` is a number.
       if (Number(t.ordinal) < active.ordinal! && (!prev || Number(t.ordinal) > Number(prev.ordinal))) prev = t;
     });
     return prev;
@@ -1024,8 +1024,8 @@ export function quizBlanksRight(
   ans: CalcQuizValue | undefined,
   k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
-  const parts = ((q.body && q.body.parts) || []) as { id?: string }[];
-  const ids = parts.filter(p => p && p.id).map(p => String(p.id));
+  const parts = (q.body && q.body.parts) || [];
+  const ids = parts.filter(p => p && (p as { id?: string }).id).map(p => String((p as { id: string }).id));
   const said = (ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {}) as Record<string, string | string[]>;
   const sp = (w: unknown) => (typeof w === 'string' ? quizSpelled(w, k.rules || {}) : '');
   const want = (id: string) =>
@@ -4177,7 +4177,7 @@ export function _classGradeMeans(cid: string, studentIds: string[]) {
 }
 
 /* "Report 2": a reporting term by the number the Reports page gives it. */
-export function reportName(term: ReportTerm | null | undefined) {
+export function reportName(term: { ordinal: number | null } | null | undefined) {
   return term ? 'Report ' + Number(term.ordinal) : '';
 }
 

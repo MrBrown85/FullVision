@@ -957,7 +957,7 @@ export var QuizResults = (function () {
     if (!m || m.a.isDraft) return;
     var plan = G.GraderWork.quizConfirmPlan(R.cid, R.aid, confirmRows(m)) as QuizPlan;
     var mine = R;
-    // bug?: quizConfirmPlan leaves ask out when the piece is gone; the piece is open here, so it is always set
+    // quizConfirmPlan leaves ask out when the piece is gone; the piece is open here, so it is always set
     showConfirm(plan.ask!.title, plan.ask!.message, plan.ask!.button, 'primary', function () {
       if (R !== mine || plan.ask!.none) return;
       var done = G.Grader.confirmQuiz(R.cid, R.aid, plan);
