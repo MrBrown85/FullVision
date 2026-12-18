@@ -31,7 +31,7 @@ export const SendWriting = (function () {
 
   /** Whether writing can go with this piece: the flag on, the piece takes work, and Text Editor is on
       (s/send-ways.js).*/
-  function on(p: any) {
+  function on(p: SvPiece) {
     return !!(
       writing() &&
       W.on() &&
@@ -45,30 +45,30 @@ export const SendWriting = (function () {
   /** The writing on this device for a send, if it holds anything and the piece takes writing. A draft of a
       piece whose Text Editor was turned off stays the student's draft; it does not go with a send.
      */
-  function draft(send: any) {
+  function draft(send: StudentSendJob) {
     var d = writing() && (!window.SendWays || window.SendWays.sendTakes(send, 'writing')) ? W.draftOf(send) : null;
     return d && d.chars > 0 ? d : null;
   }
 
-  function has(send: any) {
+  function has(send: StudentSendJob) {
     return !!draft(send);
   }
 
   /**
    * Write It Here, while there is no writing yet.
    **/
-  function startHtml(send: any, p: any) {
+  function startHtml(send: StudentSendJob, p: SvPiece) {
     if (!on(p) || has(send) || send.busy) return '';
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
-      (window as any).SendWays.iconFor('Write It Here') +
+      window.SendWays.iconFor('Write It Here') +
       'Write It Here</button>'
     );
   }
 
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
       drawn, its draft is asked for, and Check and Send drawn again when it is in.*/
-  function cardHtml(send: any, p: any) {
+  function cardHtml(send: any, p: SvPiece) {
     if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     if (!send.writingAsked) {
@@ -106,7 +106,7 @@ export const SendWriting = (function () {
   /** Text Editor turned off while the student has writing for this piece: the writing stays their draft, and one
       line says it won't be sent (s/send-ways-held.js). The draft is asked for once, as cardHtml does.
      */
-  function heldHtml(send: any, p: any) {
+  function heldHtml(send: any, p: SvPiece) {
     if (!writing() || !W.on() || !p || !p.send || !p.send.takes) return '';
     if (!send.writingAsked) {
       send.writingAsked = true;
@@ -145,7 +145,7 @@ export const SendWriting = (function () {
   /**
    * The start's route and body for a send with writing; '' when there is none.
    **/
-  function route(send: any, body: any) {
+  function route(send: StudentSendJob, body: StudentRouteBody) {
     var d = draft(send);
     if (!d) return '';
     body.intent = send.revision ? 'revision' : send.replace ? 'replace' : 'new';
@@ -154,14 +154,14 @@ export const SendWriting = (function () {
   }
 
   /** Whether the writing has a save still to go in.*/
-  function waiting(send: any) {
+  function waiting(send: StudentSendJob) {
     var d = writing() ? W.draftOf(send) : null;
     return !!(d && d.waiting);
   }
 
   /** The words for a refusal about the writing, or '' for send.js's own. The draft is asked for again.
    */
-  function refusal(send: any, e: string) {
+  function refusal(send: StudentSendJob, e: string) {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
     if (writing()) W.prefetch(send);
     return e === 'no_writing'
@@ -170,7 +170,7 @@ export const SendWriting = (function () {
   }
 
   /** Demo Mode: the writing that goes with the work sent, taken from the drafts.*/
-  function demoTake(send: any) {
+  function demoTake(send: StudentSendJob) {
     var d = draft(send);
     if (!d) return null;
     if (writing()) W.sent(send);
@@ -189,9 +189,9 @@ export const SendWriting = (function () {
 
   /** Handed in: the draft is not this device's to show any more; a Word file it came from is kept for the
       teacher (s/send-word.js).*/
-  function sent(send: any) {
+  function sent(send: StudentSendJob) {
     if (writing()) W.sent(send);
-    var word = (window as any).SendWord;
+    var word = window.SendWord;
     if (word) word.handedIn(send);
   }
 

@@ -30,7 +30,7 @@ export const AssignCalendarKeep = (function () {
   /**
    *@param value empty or null removes it
    */
-  function _write(key: string, value: any) {
+  function _write(key: string, value: string[] | number | null) {
     try {
       var empty =
         value == null ||

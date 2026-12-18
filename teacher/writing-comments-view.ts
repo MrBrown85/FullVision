@@ -196,7 +196,7 @@ export const WritingCommentsView = (function () {
   /**
    * The Comment button just above the end of the selection's first line; null takes it away.
    **/
-  function floatAt(on: any, range: any) {
+  function floatAt(on: any, range: Range | null) {
     var pages = on && pagesOf(on);
     if (!pages) return;
     var f = pages.querySelector('.wc-float');

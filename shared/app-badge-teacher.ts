@@ -38,7 +38,7 @@
 export const AppBadgeTeacher = (function () {
   'use strict';
 
-  var w: any = window;
+  var w = window;
   var KEY = 'fv-app-badge';
   var SENT_KEY = 'fv-app-badge-sent'; // the subscription the server last accepted: endpoint and keys
   var SOON_MS = 1500;

@@ -19,12 +19,12 @@
 export const AssignDraft = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   // The Draft being assigned from its edit form (its id), until the save goes ahead.
   var assigning: string | null = null;
 
-  function isDraft(a: any) {
+  function isDraft(a: FvAssessment) {
     return !!(a && a.isDraft);
   }
 
@@ -32,7 +32,7 @@ export const AssignDraft = (function () {
     return typeof G.courseToday === 'function' ? G.courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
 
-  function _dateOf(a: any) {
+  function _dateOf(a: FvAssessment) {
     return String((a && (a.dateAssigned || a.date)) || '').slice(0, 10);
   }
 
@@ -63,7 +63,7 @@ export const AssignDraft = (function () {
   }
 
   /* Sets `a` to assigned: a Date Assigned already past moves to today. */
-  function assignInto(cid: string, a: any) {
+  function assignInto(cid: string, a: FvAssessment) {
     var today = _today(cid);
     delete a.isDraft;
     if (_dateOf(a) < today) {
@@ -101,7 +101,7 @@ export const AssignDraft = (function () {
 
   /* ── What the page draws ─────────────────────────────────── */
 
-  function _ids(cid: string, a: any) {
+  function _ids(cid: string, a: FvAssessment) {
     return 'data-cid="' + G.esc(cid) + '" data-aid="' + G.esc(a.id) + '"';
   }
 
@@ -136,7 +136,7 @@ export const AssignDraft = (function () {
   /* The card's chip: Draft, or on assigned work whose day hasn't come,
      "Students See It Nov 20" (only with the student page on). */
   // html-safe: fixed words and a formatted date
-  function chipHtml(cid: string, a: any) {
+  function chipHtml(cid: string, a: FvAssessment) {
     if (isDraft(a)) return '<span class="draft-badge" title="Only you see it until you assign it">Draft</span>';
     var d = _dateOf(a);
     var today = _today(cid);
@@ -145,7 +145,7 @@ export const AssignDraft = (function () {
   }
 
   // html-safe: fixed label; the id and title go through esc
-  function assignButtonHtml(cid: string, a: any) {
+  function assignButtonHtml(cid: string, a: FvAssessment) {
     if (!isDraft(a)) return '';
     return (
       '<button type="button" class="btn btn-primary draft-assign-btn" data-draft-act="assign" ' +
@@ -158,7 +158,7 @@ export const AssignDraft = (function () {
 
   /* An open Draft's body, in place of the grading grid. */
   // html-safe: fixed words; the id is ours
-  function bodyHtml(cid: string, a: any) {
+  function bodyHtml(cid: string, a: FvAssessment) {
     var d = _dateOf(a);
     var today = _today(cid);
     var when = d > today ? ' Once assigned, students see it from ' + G.esc(G.formatShortDate(d, today)) + '.' : '';
@@ -176,7 +176,7 @@ export const AssignDraft = (function () {
   // html-safe: fixed labels; the id is ours
   function menuItemsHtml(
     cid: string,
-    a: any,
+    a: FvAssessment,
     item: (attrs: string, icon: string | null, label: string, cls?: string) => string,
   ) {
     var aid = _ids(cid, a);
@@ -206,7 +206,7 @@ export const AssignDraft = (function () {
     if (G.PageAssignments) G.PageAssignments.render();
   }
 
-  function listen(add: (type: string, fn: (e: Event) => void, opts?: any) => void) {
+  function listen(add: (type: string, fn: (e: Event) => void, opts?: boolean) => void) {
     add('click', _onClick, true);
   }
 

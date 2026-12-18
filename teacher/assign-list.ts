@@ -252,7 +252,7 @@ export const AssignList = (function () {
   }
 
   /* Sets one field on each of `ids`; returns what each held before. */
-  function setField(cid: string, ids: string[], field: string, value: any) {
+  function setField(cid: string, ids: string[], field: string, value: string) {
     var before: Record<string, any> = {};
     _write(cid, ids, function (a) {
       before[a.id] = _getField(a, field);
@@ -820,7 +820,7 @@ export const AssignList = (function () {
 
   /* Saves one field on `ids`. A change that moves grades asks first; it and
      every change to ticked rows (bulk) can be undone. */
-  function apply(cid: string, ids: string[], field: string, value: any, bulk: boolean) {
+  function apply(cid: string, ids: string[], field: string, value: string, bulk: boolean) {
     var list = G.getAssessments(cid);
     var pieces = ids
       .map(function (id) {

@@ -127,7 +127,7 @@ export const DashInbox = (function () {
     if (isNaN(d.getTime())) return '';
     var tz = 'America/Vancouver';
     try {
-      var c = (COURSES as any)[cid];
+      var c = COURSES[cid];
       if (c && typeof c.timezone === 'string' && c.timezone) tz = c.timezone;
     } catch (e) {
       /* the default zone */
@@ -165,7 +165,7 @@ export const DashInbox = (function () {
   /** A class with nothing to grade: DashInboxDrop's drop area (D5), else one line.
    **/
   function emptyHtml(cid: string, model: any) {
-    var drop = (window as any).DashInboxDrop;
+    var drop = window.DashInboxDrop;
     if (drop) return drop.emptyHtml(cid, model);
     return '<li class="dash-inbox-caught" id="dash-inbox-caught">All Caught Up</li>';
   }
@@ -174,7 +174,7 @@ export const DashInbox = (function () {
   /** Whether the tile takes the slot: the class's student page and Send Work.
    **/
   function shows(cid: string) {
-    return !!((window.GraderWork && (window as any).GraderWork.workOnInClass(cid)) as any);
+    return !!((window.GraderWork && window.GraderWork.workOnInClass(cid)) as any);
   }
 
   function seenOf(cid: string) {
@@ -205,7 +205,7 @@ export const DashInbox = (function () {
   /** The targets file, when it is loaded.
    **/
   function _T(): any {
-    return (window as any).DashInboxTargets;
+    return window.DashInboxTargets;
   }
 
   /** The one-line tile.
@@ -259,12 +259,12 @@ export const DashInbox = (function () {
    **/
   function glideColumn(change: () => void) {
     var col = document.querySelector('.dash-row-left');
-    if (!col || _reduced() || !(col as any).animate) return change();
+    if (!col || _reduced() || !col.animate) return change();
     var from = _rowsOf(col);
     change();
     var to = _rowsOf(col);
     if (from === to) return;
-    (col as any).animate([{ gridTemplateRows: from }, { gridTemplateRows: to }], {
+    col.animate([{ gridTemplateRows: from }, { gridTemplateRows: to }], {
       duration: 200,
       easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
     });
@@ -389,10 +389,10 @@ export const DashInbox = (function () {
     var was = _colWas;
     _colWas = null;
     var col = document.querySelector('.dash-row-left');
-    if (!was || was.cid !== cid || !col || _reduced() || !(col as any).animate) return;
+    if (!was || was.cid !== cid || !col || _reduced() || !col.animate) return;
     var to = _rowsOf(col);
     if (was.rows === to) return;
-    (col as any).animate([{ gridTemplateRows: was.rows }, { gridTemplateRows: to }], {
+    col.animate([{ gridTemplateRows: was.rows }, { gridTemplateRows: to }], {
       duration: 200,
       easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
     });
@@ -519,11 +519,11 @@ export const DashInbox = (function () {
       return true;
     }
     if (kind === 'targets-open' || kind === 'targets-close' || kind === 'target' || kind === 'target-other') {
-      var T = (window as any).DashInboxTargets;
+      var T = window.DashInboxTargets;
       return !!T && T.click(el, { cid: cid, redraw: redraw });
     }
     if (kind === 'chip') {
-      var RC = (window as any).DashInboxRollCall;
+      var RC = window.DashInboxRollCall;
       if (RC && RC.show) RC.show(cid, aid);
       return true;
     }

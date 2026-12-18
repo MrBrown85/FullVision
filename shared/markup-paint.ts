@@ -19,7 +19,7 @@
 export const MarkupPaint = (function () {
   'use strict';
 
-  function _has(marks: any) {
+  function _has(marks: FlMarks | undefined | null) {
     return !!(marks && Array.isArray(marks.marks) && marks.marks.length);
   }
 
@@ -37,7 +37,7 @@ export const MarkupPaint = (function () {
     return 'x' + at(pos[0]) + 'Y' + at(pos[1] || '50%') + (fit === 'cover' ? ' slice' : ' meet');
   }
 
-  function paint(img: HTMLImageElement, marks: any) {
+  function paint(img: HTMLImageElement, marks: FlMarks | null | undefined) {
     if (!img || !img.parentNode) return;
     const held = img as any;
     const next = img.nextElementSibling;

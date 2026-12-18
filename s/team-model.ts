@@ -33,8 +33,8 @@ export const TeamModel = (function () {
   }
 
   /** What a student typed, as a code: capitals, the code's letters only, four at most.*/
-  function clean(text: any) {
-    var T = (window as any).TeamData;
+  function clean(text: string) {
+    var T = window.TeamData;
     return T && T.cleanCode
       ? T.cleanCode(text)
       : String(text || '')

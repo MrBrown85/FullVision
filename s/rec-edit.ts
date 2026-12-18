@@ -257,7 +257,7 @@ export const RecEdit = (function () {
         snapshot: snapshot,
       });
     },
-    share: function (state: any, el: Element) {
+    share: function (state, el: Element) {
       if (S && state !== S) window.RecEditPlay.stopAll();
       S = state;
       root = el;

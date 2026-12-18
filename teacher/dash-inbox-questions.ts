@@ -108,7 +108,7 @@ export const DashInboxQuestions = (function () {
   function html(cid: string) {
     var list = rows(cid);
     if (!list.length) return '';
-    var F = (window as any).DashRowFit;
+    var F = window.DashRowFit;
     var first = Math.min(list.length, 2);
     var lines = list.slice(0, 2).map(function (row, i) {
       return _line(cid, row, i + 1);

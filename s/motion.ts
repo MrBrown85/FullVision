@@ -340,7 +340,7 @@ export const StudentMotion = (function () {
   if (window.StudentPage) {
     let inner = StudentPage.paint;
     StudentPage.paint = function (focusSel: any) {
-      let m = null as any;
+      let m = null;
       try {
         m = before();
       } catch (e) {
@@ -356,7 +356,7 @@ export const StudentMotion = (function () {
     StudentPage.addScreens({
       render: {},
       test: {},
-      share: function (s: any, r: HTMLElement) {
+      share: function (s, r: HTMLElement) {
         S = s;
         root = r;
         if (r && motionOK(true)) G.ensureHost();

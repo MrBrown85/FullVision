@@ -75,7 +75,7 @@ export const StudentPageReflections = (function () {
   }
 
   // One questionnaire as a card: when, its title, what it asks and how long, Start.
-  function formCard(view: any, q: any, desk: any) {
+  function formCard(view: SvView, q: any, desk: boolean) {
     var sub = desk
       ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
       : [q.line, aboutMinutes(q)].filter(Boolean).join(SEP);
@@ -96,7 +96,7 @@ export const StudentPageReflections = (function () {
   }
 
   // A row of the phone's list: a mark, the title and its line; a button when it opens something.
-  function formRow(x: any, line: any, mark: any, act: any) {
+  function formRow(x: any, line: string, mark: string[], act: string) {
     var inner =
       (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
       '<span class="sp-row-text"><span class="sp-row-title">' +
@@ -121,13 +121,13 @@ export const StudentPageReflections = (function () {
   }
 
   // A heading over one part of the phone's list: Open Now, Done, Coming Up.
-  function formsPartHtml(title: any, html: any) {
+  function formsPartHtml(title: string, html: string) {
     return html ? '<h2 class="sp-list-head">' + esc(title) + '</h2>' + html : '';
   }
 
-  function questionnairesBody(view: any, ui: any) {
+  function questionnairesBody(view: SvView, ui: SvUi) {
     var items = view.questionnaires;
-    var of = function (state: any) {
+    var of = function (state: string) {
       return items.filter(function (q: any) {
         return q.state === state;
       });
@@ -135,7 +135,7 @@ export const StudentPageReflections = (function () {
     var open = of('open');
     var done = of('sent');
     var soon = of('soon');
-    var rows = function (list: any, mark: any) {
+    var rows = function (list: any, mark: string[]) {
       return list.length
         ? '<ul class="sp-list">' +
             list

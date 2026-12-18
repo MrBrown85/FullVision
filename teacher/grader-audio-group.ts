@@ -223,7 +223,7 @@ export const GraderAudioGroup = (function () {
   /**
    * The line under the rubric: "One grade for all 8." and who has not recorded.
    **/
-  function hint(card: HTMLElement | null, rec: any, view: any) {
+  function hint(card: HTMLElement | null, rec: any, view: GraderGroupView) {
     var el = card && card.querySelector('.grader-members-hint');
     if (!el) return;
     var rows = GM.whoRows(rec.parts, rec.members, RM.fmt, RM.talkTime);
@@ -253,7 +253,7 @@ export const GraderAudioGroup = (function () {
   /** The grader drew a group: when its work is a group's recording, the words under the rubric and on Return are new
       (who has not recorded; how many Return reaches). Nothing about how the group is graded changes.
      */
-  function words(dialog: HTMLElement, cid: string, a: any, sid: string, view: any) {
+  function words(dialog: HTMLElement, cid: string, a: FvAssessment, sid: string, view: GraderGroupView) {
     var rec = window.GraderAudio && window.GraderAudio.recOf(cid, a.id, sid);
     if (!rec || !on(rec)) return;
     hint(dialog.querySelector('.grader-members'), rec, view);

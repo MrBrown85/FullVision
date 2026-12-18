@@ -12,7 +12,7 @@
    .m-revision-fix, .m-revision-by and .m-revision-crit). */
 (function () {
   'use strict';
-  var w: any = window;
+  var w = window;
 
   /** html-safe: names, titles and criterion names go through MComponents.esc; ids are ours; labels are fixed words.
    *@param a the assessment @param st the student */

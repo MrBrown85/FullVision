@@ -9,7 +9,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardCompetency = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /** The answer a waiting cell waits on, numbered by the key as every view numbers it, or 0: on the try that matters
    * (the one that counts, or under Best of N the try the best waits on, as By Student shows it), this competency's

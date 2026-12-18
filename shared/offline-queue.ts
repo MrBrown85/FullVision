@@ -146,7 +146,7 @@ export const v2Queue = (function () {
   var _listeners: QueueListener[] = [];
 
   // In-memory state for this page. Entries themselves live in localStorage.
-  var _send: ((endpoint: string, payload: any, options?: any) => any) | null = null; // (endpoint, payload, options) → Promise<{data, error}>
+  var _send: ((endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any) | null = null; // (endpoint, payload, options) → Promise<{data, error}>
   var _isPaused = function () {
     return false;
   };

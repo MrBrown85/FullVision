@@ -173,7 +173,7 @@ export const TakeSyncDemo = (function () {
       return sync.lose();
     },
     secondDevice: function (student: string) {
-      var w = window as any;
+      var w = window;
       var other = 'demo-device-' + Math.random().toString(36).slice(2);
       return w.TakeSyncMake({ demo: true, store: w.TakeSyncDevice.memoryStore(), student: student, deviceId: other });
     },

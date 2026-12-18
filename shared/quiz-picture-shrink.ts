@@ -127,4 +127,4 @@ export const QuizPictureShrink = (() => {
 
   return { prepare, sizeFor, browserSurface, WORDS, LONG_SIDE, MAX_BYTES, QUALITY };
 })();
-(window as any).QuizPictureShrink = QuizPictureShrink;
+window.QuizPictureShrink = QuizPictureShrink;

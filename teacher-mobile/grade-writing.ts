@@ -88,7 +88,7 @@ export const MGradeWriting = (function () {
   }
 
   /** Every place on the page not yet filled.*/
-  function fillAll(root: any) {
+  function fillAll(root: Document) {
     if (!on() || !root || !root.querySelectorAll) return;
     root.querySelectorAll('.m-wr:not([data-drawn])').forEach(fill);
   }

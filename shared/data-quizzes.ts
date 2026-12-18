@@ -472,7 +472,7 @@ export function _quizSamePiece(e: QuizUnsent, aid: string) {
 }
 /* The outbox's dead letter for a save, or null. */
 export function _quizDeadFor(id: string) {
-  var q = typeof window !== 'undefined' ? (window as any).v2Queue : null;
+  var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
     q.deadLetter().find(function (e: any) {
@@ -482,7 +482,7 @@ export function _quizDeadFor(id: string) {
 }
 /* Whether the outbox still holds a save: null when there is no outbox to ask. */
 export function _quizQueued(id: string) {
-  var q = typeof window !== 'undefined' ? (window as any).v2Queue : null;
+  var q = typeof window !== 'undefined' ? window.v2Queue : null;
   return q && typeof q.has === 'function' ? !!q.has(id) : null;
 }
 
@@ -542,7 +542,7 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
 export function quizDropUnsent(cid: string, aid: string) {
   var all = _quizUnsentLoad(cid);
   var n = Object.keys(all).length;
-  var q = typeof window !== 'undefined' ? (window as any).v2Queue : null;
+  var q = typeof window !== 'undefined' ? window.v2Queue : null;
   Object.keys(all).forEach(function (k) {
     if (!_quizSamePiece(all[k], aid)) return;
     if (q && typeof q.has === 'function' && q.has(k) && typeof q.remove === 'function') q.remove(k);
@@ -582,7 +582,7 @@ export function _quizUnsentFind(id: string): { cid: string; all: Record<string, 
 }
 
 /* The outbox's answer to a save, whichever page load sent it. */
-export var _quizListening: any = null; // the queue whose answers this page hears
+export var _quizListening = null; // the queue whose answers this page hears
 export function _quizListen() {
   var q = typeof window !== 'undefined' ? (window as any).v2Queue : null;
   if (!q || typeof q.subscribe !== 'function' || _quizListening === q) return;
@@ -958,7 +958,7 @@ export function copyQuiz(
         Object.keys(settings).forEach(function (k) {
           payload[k] = k in (reply.quiz as any) ? (reply.quiz as any)[k] : (settings as any)[k];
         });
-        payload.questions = reply.questions.map(function (q: any) {
+        payload.questions = reply.questions.map(function (q) {
           var tag = q.tag_id ? mapTag(q.tag_id) : null;
           if (tag && tags.indexOf(tag) < 0) tag = null;
           if (q.tag_id && !tag) unmatched += 1;
@@ -972,7 +972,7 @@ export function copyQuiz(
           };
           if (q.body) out.body = JSON.parse(JSON.stringify(q.body));
           if (QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0) {
-            out.choices = (q.choices || []).map(function (c: any) {
+            out.choices = (q.choices || []).map(function (c) {
               return { id: c.id, text: c.text };
             });
           }
@@ -1034,7 +1034,7 @@ Object.defineProperties(window, {
 });
 
 if (typeof window !== 'undefined') {
-  (window as any).QuizData = {
+  window.QuizData = {
     offered: quizzesOffered,
     onServer: _quizOnServer,
     probe: probeQuizzes,

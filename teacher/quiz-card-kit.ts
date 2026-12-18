@@ -10,7 +10,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardKit = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /** The points box: −, the box, / max and +; typed, or by half a point; dashed while it has no points. `ns` names
    * the data attribute the card's handlers read (qg or qq), `step` and `typed` the action of the buttons and of the box,

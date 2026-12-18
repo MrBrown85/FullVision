@@ -27,13 +27,13 @@ export const WritingWork = (function () {
   }
 
   /** Whether a submission carries writing.*/
-  function has(sub: any) {
+  function has(sub: GraderWorkSub | FvWorkSubmission | undefined | null) {
     return !!(sub && sub.writing && sub.writing.chars > 0);
   }
 
   /** The grader's line for what came in: "Writing · 2 photos", "3 photos · 1 link".
      @param photos (the grader's words for the photos)*/
-  function words(sub: any, photos: string, links: number) {
+  function words(sub: GraderWorkSub | PhoneWorkAnswer | undefined | null, photos: string, links: number) {
     var n = ((sub && sub.files) || []).length;
     var parts = [];
     if (has(sub)) parts.push('Writing');
@@ -48,7 +48,7 @@ export const WritingWork = (function () {
   /**
    * Its first lines, for a sheet: the title line, then up to `more` lines after it.
    **/
-  function firstLines(sub: any, more: number) {
+  function firstLines(sub: FvWorkSubmission | undefined | null, more: number) {
     var lines = String((sub && sub.writing && sub.writing.start) || '')
       .split('\n')
       .map(function (l) {
@@ -60,7 +60,7 @@ export const WritingWork = (function () {
 
   /** A small white sheet of its first lines, where a photo's thumbnail would be; '' with no writing.
      @param label (what a screen reader says: whose writing) */
-  function thumbHtml(sub: any, label: string) {
+  function thumbHtml(sub: FvWorkSubmission | undefined | null, label: string) {
     if (!has(sub)) return '';
     var f = firstLines(sub, 6);
     return (
@@ -94,7 +94,7 @@ export const WritingWork = (function () {
   }
 
   /** The grader's first page: a sheet the writing is drawn into (fill); '' with no writing.*/
-  function sheetHtml(sub: any) {
+  function sheetHtml(sub: GraderWorkSub) {
     if (!has(sub)) return '';
     return (
       '<section class="grader-work-sheet is-writing" aria-label="Writing" data-sub="' +
@@ -107,7 +107,7 @@ export const WritingWork = (function () {
 
   /** The pages the grader's pane shows: the writing's sheet and the photos. Notes on `w` how many are photos
       (w.photoPages), for the tool bar's Rotate.*/
-  function pages(sub: any, w: any) {
+  function pages(sub: GraderWorkSub | null, w: any) {
     var n = ((sub && sub.files) || []).length;
     if (w) {
       w.photoPages = n;
@@ -182,7 +182,7 @@ export const WritingWork = (function () {
   /** Download the Word File, above the sheet, when the Word file the writing came from is kept (Colin, Dec 1
       2026). It saves the file; the writing stays what is graded.*/
   function originalButton(box: any, cid: string, sub: any, got: any) {
-    var w = window as any;
+    var w = window;
     var page = box.closest && box.closest('.grader-work-page');
     if (!page || typeof w.studentWorkOriginal !== 'function' || !w.studentWorkOriginal(sub, got)) return;
     var old = page.parentNode.querySelector('.grader-original');

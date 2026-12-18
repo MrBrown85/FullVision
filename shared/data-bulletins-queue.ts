@@ -61,7 +61,7 @@ export var _bltDevicePictures: Record<string, { url: string; release: () => void
 
 /** Sign Out has begun (shared/supabase.js): nothing more is written to this device. */
 export function _bltSigningOut() {
-  var w = window as any;
+  var w = window;
   return typeof w.isSigningOut === 'function' && !!w.isSigningOut();
 }
 
@@ -86,7 +86,7 @@ export function _bltOutboxHas(key: string) {
  * The outbox's dead letter for a key, if it gave up on it.
  **/
 export function _bltDeadFor(key: string): any {
-  var q = window.v2Queue as any;
+  var q = window.v2Queue;
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
     (q.deadLetter() || []).filter(function (e: any) {
@@ -162,7 +162,7 @@ export function _bltPagesOf(q: any, entry: { key: string }) {
 
 /** Remove a waiting bulletin's pages from the queue: nothing is left behind.*/
 export function _bltForgetPages(entry: { key: string }) {
-  var q = window.PhotoQueue as any;
+  var q = window.PhotoQueue;
   if (!q || typeof q.pages !== 'function' || typeof q.remove !== 'function') return Promise.resolve();
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
@@ -182,7 +182,7 @@ export function _bltForgetPages(entry: { key: string }) {
  * that could not read the waiting entries.
  */
 export function _bltSweepOrphans() {
-  var q = window.PhotoQueue as any;
+  var q = window.PhotoQueue;
   if (!q || typeof q.pages !== 'function' || typeof q.remove !== 'function' || _bltSigningOut())
     return Promise.resolve();
   return Promise.resolve(q.ready && q.ready())
@@ -532,7 +532,7 @@ export async function _bltQueueCommit(batch: {
       }
       var missing = Array.isArray(data.missing) ? data.missing.map(Number) : [];
       if (missing.length) {
-        var q = window.PhotoQueue as any;
+        var q = window.PhotoQueue;
         var again = (batch.files || []).filter(function (f) {
           return f.file === fid && missing.indexOf(Number(f.page)) >= 0;
         });
@@ -758,7 +758,7 @@ export function _bltQueuedTakeBack(cid: string, key: string): boolean | null {
 export function getBulletinWaitingPicture(key: string) {
   if (!key || _isDemoSession()) return Promise.resolve(null);
   if (_bltDevicePictures[key]) return Promise.resolve(_bltDevicePictures[key]);
-  var q = window.PhotoQueue as any;
+  var q = window.PhotoQueue;
   if (!q || typeof q.pages !== 'function' || typeof q.blobs !== 'function') return Promise.resolve(null);
   return Promise.resolve(q.ready && q.ready())
     .then(function () {

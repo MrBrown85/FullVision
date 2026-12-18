@@ -70,7 +70,7 @@ export const WordWriting = (function () {
   }
 
   /** A file a student may mean as writing: by its name or type, before its bytes are read.*/
-  function isWordish(file: any) {
+  function isWordish(file: File) {
     return !!file && (WORDISH.test(String(file.name || '')) || WORD_TYPES.test(String(file.type || '')));
   }
 
@@ -257,7 +257,7 @@ export const WordWriting = (function () {
     });
   }
 
-  function convert(file: any, opts?: any) {
+  function convert(file: File, opts?: any) {
     opts = opts || {};
     if (!file || !file.size) return Promise.resolve({ ok: false, reason: 'unreadable' });
     if (file.size > MAX_BYTES) return Promise.resolve({ ok: false, reason: 'too_big' });

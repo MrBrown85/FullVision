@@ -297,7 +297,7 @@ export function deleteAssessmentObservations(cid: string, aid: string) {
 export function updateQuickOb(
   cid: string,
   sid: any,
-  obId: any,
+  obId: string | null,
   updates: {
     text?: string;
     dims?: string[];

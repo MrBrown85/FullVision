@@ -39,7 +39,7 @@ export const KeptFile = (function () {
   /**
    * The kept file's kind, when the submission is one: 'doc' | 'pages' | ''.
    **/
-  function kindOf(sub: any): 'doc' | 'pages' | '' {
+  function kindOf(sub: GraderWorkSub): 'doc' | 'pages' | '' {
     var k = sub && sub.kept && typeof sub.kept === 'object' ? sub.kept.kind : '';
     return k === 'doc' || k === 'pages' ? k : '';
   }
@@ -52,7 +52,7 @@ export const KeptFile = (function () {
 
   /** The grader's work pane: the kept file, or the grader's own box for work handed in on paper.
    */
-  function paneOr(cid: string, sub: any, paper: string) {
+  function paneOr(cid: string, sub: GraderWorkSub, paper: string) {
     var k = kindOf(sub);
     if (!k) return '<div class="grader-work-empty"><p>' + esc(paper) + '</p></div>';
     var says = KINDS[k];
@@ -83,7 +83,7 @@ export const KeptFile = (function () {
    * The link that downloads it: { url, name, local } or null.
    **/
   function link(cid: string, id: string, kind: string) {
-    var w = window as any;
+    var w = window;
     var mine = w._demoOriginals && w._demoOriginals[id];
     var demo = typeof w._isDemoSession === 'function' && w._isDemoSession();
     if (!mine && demo) {
@@ -92,7 +92,7 @@ export const KeptFile = (function () {
         .then(function (res) {
           return res.ok ? res.blob() : null;
         })
-        .then(function (blob: any) {
+        .then(function (blob) {
           return blob ? { url: URL.createObjectURL(blob), name: name, local: true } : null;
         })
         .then(null, function () {

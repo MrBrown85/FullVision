@@ -144,7 +144,7 @@ export var QuizCreatorPassage = (function () {
     C.commit();
     psClose(S);
     S.seq += 1;
-    const p = { k: 'p' + S.seq, id: (window as any).QuizData.newId(), title: '', text: '', left: false };
+    const p = { k: 'p' + S.seq, id: window.QuizData.newId(), title: '', text: '', left: false };
     S.passages = (S.passages || []).concat([p]);
     S.psOpen = p.k;
     Object.assign(C.ui(), { undo: null, ev: '' });

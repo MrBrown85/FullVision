@@ -177,7 +177,7 @@ export const StudentQuizPicture = (function () {
   function ready(quiz: any, aid: string): Promise<boolean> {
     const pids = namedIn(quiz).filter(pid => !known[pid]);
     pids.forEach(pid => ask(pid, aid, ''));
-    let timer: any = 0;
+    let timer = 0;
     const late = new Promise(done => (timer = setTimeout(done, 1500)));
     return Promise.race([Promise.all(pids.map(pid => asking[pid])), late]).then(() => {
       clearTimeout(timer);

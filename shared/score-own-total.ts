@@ -16,7 +16,7 @@ export function _ownTotal(v: any): number | null {
 
 /** An entry's + / − and own total as one value, so two copies of a cell that differ in either are told apart.
  */
-export function _modAndOwnTotal(e: any) {
+export function _modAndOwnTotal(e: FvScoreEntry | QuizWant) {
   return (e && e.mod ? e.mod : 0) + ':' + ((e && _ownTotal(e.outOf)) || '');
 }
 
@@ -34,7 +34,7 @@ export function _ownTotalOf(cid: string, sid: string, aid: string) {
    the one the score has (a score typed in the gradebook keeps it). True when an entry changed, before the one
    save.
   */
-export function _ownTotalPass(list: any[], aid: string, outOf: any) {
+export function _ownTotalPass(list: any[], aid: string, outOf: number | undefined | null) {
   var mine = (list || []).filter(function (e: any) {
     return e && e.assessmentId === aid;
   });
@@ -120,7 +120,7 @@ export function _quizWithOwn(cell: any, own: number | null | undefined) {
 
 /** What Confirm records for a points row: its score and suggestion, and its own total (and the suggestion's) when
    it has one.*/
-export function _quizWant(row: any) {
+export function _quizWant(row: QuizConfirmRow) {
   var own = _ownTotal(row.outOf);
   var want = { score: row.points, mod: 0, sugg: row.points } as any;
   if (own !== null) want.outOf = want.suggOutOf = own;
@@ -129,7 +129,7 @@ export function _quizWant(row: any) {
 
 /** Whether the suggestion a cell was confirmed from (`rec`) has moved from `sugg` (a score or level) and its own
    total `suggOutOf`.*/
-export function _quizSuggMoved(rec: any, sugg: any, suggOutOf: any) {
+export function _quizSuggMoved(rec: any, sugg: number | undefined, suggOutOf: number | undefined) {
   return Number(rec.sugg) !== Number(sugg) || _ownTotal(rec.suggOutOf) !== _ownTotal(suggOutOf);
 }
 

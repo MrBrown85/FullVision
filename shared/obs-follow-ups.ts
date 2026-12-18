@@ -361,7 +361,7 @@ export const ObsFollowUps = (function () {
   ) {
     var ob = _obOf(cid, obId, sid);
     if (!ob) return;
-    var f: any = null;
+    var f: FvFollowUp | null | undefined = null;
     if (fuId) {
       f = getObservationFollowUps(cid, obId).find(function (x) {
         return x.id === fuId;

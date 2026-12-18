@@ -1000,7 +1000,7 @@ export const PageStudent = (function () {
       '</h2></div><button type="button" class="stu-ov-btn" data-action="stuOvFull">Full Screen</button></div>' +
       // The grade, its line over the year and the competencies under it, pointing at each other.
       '<div class="stu-gp"><div class="stu-ov-top">' +
-      _ovGradeHtml(ov as any, window.StudentOverview ? StudentOverview.lineHtml(pic) : '') +
+      _ovGradeHtml(ov, window.StudentOverview ? StudentOverview.lineHtml(pic) : '') +
       _ovMissingTileHtml(ov as any) +
       '</div>' +
       (window.StudentComps ? StudentComps.html(pic) : '') +
@@ -1730,7 +1730,7 @@ export const PageStudent = (function () {
       _grCourseHtml(ctx) +
       _grControlsHtml(ov as any, ctx) +
       '<div class="stu-gr-list">' +
-      _grGroupsHtml(ov as any, ctx) +
+      _grGroupsHtml(ov, ctx) +
       '</div><p class="stu-gr-foot">Class averages are off unless you turn them on: a grade compares a student to the criteria, not to classmates.</p></div>'
     );
   }

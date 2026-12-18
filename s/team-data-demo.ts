@@ -261,7 +261,7 @@ export const TeamDataDemo = (function () {
   }
 
   function cleanCode(text: string) {
-    return (window as any).TeamData.cleanCode(text);
+    return window.TeamData.cleanCode(text);
   }
 
   return {

@@ -49,7 +49,7 @@ export const AudioRecorder = (function () {
   }
 
   function deviceMime() {
-    var MR = (window as any).MediaRecorder;
+    var MR = window.MediaRecorder;
     if (!MR || typeof MR.isTypeSupported !== 'function') return null;
     return pickMime(function (t) {
       return MR.isTypeSupported(t);

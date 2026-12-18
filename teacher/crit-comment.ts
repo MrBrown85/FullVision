@@ -58,7 +58,7 @@ export const CritComment = (function () {
   function _saveNote(cid: string, aid: string, sid: string, crit: FvCriterion, under: boolean, text: string): boolean {
     if (text === _note(cid, aid, sid, crit, under)) return false;
     var own = !!_deps.mine(aid, sid, crit.id) !== !!under;
-    (window as any).Grader[own ? 'setCriterionOwn' : 'setCriterionComment'](cid, sid, aid, crit.id, text);
+    window.Grader[own ? 'setCriterionOwn' : 'setCriterionComment'](cid, sid, aid, crit.id, text);
     return true;
   }
   // One short note per rubric criterion, printed under its row on the rubric

@@ -7,7 +7,7 @@
    (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
 export const MBulletinsWrite = (function () {
   'use strict';
-  const W: any = window;
+  const W = window;
   const MAX_WORDS = 2000;
   const esc: (s: string) => string = W.MComponents.esc;
 

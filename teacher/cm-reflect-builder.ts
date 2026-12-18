@@ -33,7 +33,7 @@ export var CmReflectBuilder = (function () {
   /* The page's other modules (DashClassManager, Questionnaires,
      showConfirm), read where they are used. */
   function _g() {
-    return globalThis as any;
+    return globalThis;
   }
 
   function _rerender() {

@@ -42,7 +42,7 @@ export const RecActions = (function () {
     }
     var t = key === 'take' ? R.take : R.saved;
     var keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
-    return P.oneSource({ id: key, ms: t.ms, keep: keep }, { [key]: t.url } as any);
+    return P.oneSource({ id: key, ms: t.ms, keep: keep }, { [key]: t.url });
   }
 
   function play(R: any, key: string) {

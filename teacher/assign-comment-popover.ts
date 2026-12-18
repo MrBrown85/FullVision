@@ -179,7 +179,7 @@ export const AssignCommentPopover = (function () {
       // Enter saves, Shift+Enter starts a new line, Escape cancels the edit
       // without closing the dialog.
       input.addEventListener('keydown', function (e: KeyboardEvent) {
-        if ((e as any).key === 'Enter' && !(e as any).shiftKey) {
+        if ((e as any).key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           saveCommentEdit();
         } else if ((e as any).key === 'Escape') {
@@ -241,7 +241,7 @@ export const AssignCommentPopover = (function () {
     pageState._commentEditId = null;
     if (pageState._commentCapture) pageState._commentCapture.destroy();
     pageState._commentCapture = null;
-    var overlay: any = document.getElementById('comment-popover-overlay');
+    var overlay = document.getElementById('comment-popover-overlay');
     if (overlay) {
       overlay.style.display = 'none';
       overlay.replaceChildren();

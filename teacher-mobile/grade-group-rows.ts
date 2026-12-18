@@ -50,19 +50,19 @@ export const MGroupRows = (function () {
 
   /* True when `a` carries the two keys but its rows can't be worked out (its rubric is not loaded): the group's
      copy then writes no member. G1's own answer (shared/data-group-rows.js _groupRowsBlocked, fail closed). */
-  function blocked(cid: string, a: any) {
+  function blocked(cid: string, a: FvAssessment) {
     return !!a && _groupRowsBlocked(cid, a);
   }
 
   /* Whose rows row `rowId` is on a card: 'each' (graded for each student), or the members apart on it. */
-  function _apartOn(cid: string, a: any, linked: string[], rowId: string) {
+  function _apartOn(cid: string, a: FvAssessment, linked: string[], rowId: string) {
     return linked.filter(function (m) {
       return isApartOnRow(cid, a, m, rowId);
     });
   }
 
   /* True on a group's card when a row of the piece is graded for each student or a member is apart on one. */
-  function on(cid: string, a: any, unit: any) {
+  function on(cid: string, a: FvAssessment, unit: any) {
     if (!unit || !unit.view || !a) return false;
     var rows = groupRowIds(cid, a);
     return (
@@ -81,7 +81,7 @@ export const MGroupRows = (function () {
 
   // The ⋯ beside a row: a group row's (no sid) or a member's row they are apart on.
   // html-safe: the name goes through _esc; ids are ours; the icon is fixed markup
-  function _moreBtn(cid: string, a: any, rowId: string, sid: string) {
+  function _moreBtn(cid: string, a: FvAssessment, rowId: string, sid: string) {
     return (
       '<button type="button" class="m-gr-more" data-action="m-gr-row" data-aid="' +
       a.id +
@@ -98,7 +98,7 @@ export const MGroupRows = (function () {
   }
 
   // One row, drawn for `sid` by tab-grade.js: a rubric criterion, or a competency.
-  function _row(cid: string, a: any, sid: string, rowId: string, more: string) {
+  function _row(cid: string, a: FvAssessment, sid: string, rowId: string, more: string) {
     var st = _st(cid, sid);
     if (!st) return '';
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
@@ -137,7 +137,7 @@ export const MGroupRows = (function () {
       '</span>'
     );
   }
-  function _head(cid: string, a: any, ids: string[], name: string) {
+  function _head(cid: string, a: FvAssessment, ids: string[], name: string) {
     var faces = ids
       .map(function (m) {
         var st = _st(cid, m);
@@ -168,7 +168,7 @@ export const MGroupRows = (function () {
      first), then each member with rows of their own. `today` (the card's marks as always) when the piece is not
      split; with a sentence above them when its rubric is not loaded. */
   // html-safe: _head, _row and _moreBtn are checked; names go through _esc
-  function marks(cid: string, st: any, a: any, unit: any, today: string) {
+  function marks(cid: string, st: FvStudent, a: FvAssessment, unit: any, today: string) {
     if (unit && unit.view && blocked(cid, a))
       return (
         '<p class="m-gr-note">' +

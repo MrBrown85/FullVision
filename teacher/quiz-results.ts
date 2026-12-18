@@ -174,7 +174,7 @@ export var QuizResults = (function () {
       };
     });
     var toAssess = 0;
-    students.forEach(function (s: any) {
+    students.forEach(function (s) {
       (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (t: any) {
         toAssess += t.waiting;
       });
@@ -188,7 +188,7 @@ export var QuizResults = (function () {
       questions: questions,
       tags: tags,
       students: students,
-      sent: students.filter(function (s: any) {
+      sent: students.filter(function (s) {
         return s.sug.tries.length > 0 && s.status !== 'EXC';
       }).length,
       toAssess: toAssess,
@@ -858,7 +858,7 @@ export var QuizResults = (function () {
       });
       R.sel = { sid: first ? first.sid : m.students[0] ? m.students[0].sid : '', tagId: '' };
     }
-    var who = m.students.find(function (s: any) {
+    var who = m.students.find(function (s) {
       return s.sid === R.sel.sid;
     });
     var cls = (typeof COURSES !== 'undefined' && COURSES[R.cid] && COURSES[R.cid].name) || '';
@@ -973,7 +973,7 @@ export var QuizResults = (function () {
   function _reopen(sid: string, at: { x: number; y: number } | null) {
     var m = model(R.cid, R.aid, R.changes);
     if (!m || m.a.isDraft) return;
-    var s = m.students.find(function (x: any) {
+    var s = m.students.find(function (x) {
       return x.sid === sid;
     });
     if (!s) return;
@@ -1054,7 +1054,7 @@ export var QuizResults = (function () {
     if (act === 'step' || act === 'reset') {
       var m = model(R.cid, R.aid, R.changes);
       if (!m) return;
-      var s = m.students.find(function (x: any) {
+      var s = m.students.find(function (x) {
         return x.sid === R.sel.sid;
       });
       var c =
@@ -1199,7 +1199,7 @@ export var QuizResults = (function () {
    * The line on a quiz piece's card ("12 Answered · Confirm Levels"), drawn
    * by teacher/quiz-card-line.js. '' until that file has loaded.
    **/
-  function cardLine(cid: string, a: any) {
+  function cardLine(cid: string, a: FvAssessment) {
     return G.QuizCardLine.html(cid, a);
   }
 
@@ -1223,4 +1223,4 @@ export var QuizResults = (function () {
     markPlain: _markPlain,
   };
 })();
-if (typeof window !== 'undefined') (window as any).QuizResults = QuizResults;
+if (typeof window !== 'undefined') window.QuizResults = QuizResults;

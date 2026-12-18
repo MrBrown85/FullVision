@@ -8,7 +8,7 @@
 export const StudentQuizFixDemo = (function () {
   'use strict';
 
-  const F = (window as any).StudentQuizFix;
+  const F = window.StudentQuizFix;
   const KINDS = F.KINDS;
   const BACKS = F.BACKS;
   const WHY_MAX = F.WHY_MAX;

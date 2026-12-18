@@ -51,7 +51,7 @@ export const TeamTeacherModel = (function () {
   /**
    * @param ask a TeamAsk
    **/
-  function noteOf(ask: any, phone: boolean) {
+  function noteOf(ask: TeamAsk, phone: boolean) {
     return askedText(ask.askedAt, !phone) + ' · ' + addedText(ask.added, ask.members.length, phone);
   }
 
@@ -85,7 +85,7 @@ export const TeamTeacherModel = (function () {
       out.photos = Array.isArray(sub.files) ? sub.files.length : 0;
       out.writing = !!sub.writing;
     }
-    var RD = (window as any).RecordingData;
+    var RD = window.RecordingData;
     var rec = RD && typeof RD.of === 'function' ? RD.of(cid, aid, sid) : null;
     if (rec && Array.isArray(rec.parts))
       out.parts = rec.parts.filter(function (p: any) {

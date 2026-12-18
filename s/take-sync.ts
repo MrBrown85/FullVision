@@ -194,7 +194,7 @@
     // Made the first time it is needed, not as the page loads: a page that never records keeps nothing.
     c.devId = '';
     Object.defineProperty(c, 'deviceId', { get: () => c.devId || (c.devId = tsDeviceId(o)) });
-    c.device = window.TakeSyncDevice.make(() => o.store || (window as any).AudioRecStore);
+    c.device = window.TakeSyncDevice.make(() => o.store || window.AudioRecStore);
     c.engine = window.TakeSyncQueue.create({ half: () => tsHalf(c), device: c.device });
     var kept = (take: any) => quiet(() => c.engine.drop(take));
     return {
@@ -227,7 +227,7 @@
     };
   }
 
-  var w = window as any;
+  var w = window;
   w.TakeSyncMake = make;
   w.TakeSync = make();
   if (typeof w.addEventListener === 'function')

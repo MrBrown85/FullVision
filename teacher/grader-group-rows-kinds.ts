@@ -12,7 +12,7 @@ import { esc } from '../shared/html.ts';
 
 export const GraderRowKinds = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   /* The rubric of `a` when it has columns of its own, else null. */
   function scaled(cid: string, a: FvAssessment | null | undefined) {

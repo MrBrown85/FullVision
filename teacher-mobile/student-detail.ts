@@ -687,7 +687,7 @@ export const MStudentDetail = (function () {
         obs: obs,
         allObs: allObs,
         obsHtml: function (ob: FvObservation) {
-          return MObserve.cardHtml(cid, Object.assign({ studentId: sid }, ob), obsCtx as any, {
+          return MObserve.cardHtml(cid, Object.assign({ studentId: sid }, ob), obsCtx, {
             showStudent: false,
             when: 'date',
           });

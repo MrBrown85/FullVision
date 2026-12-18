@@ -210,7 +210,7 @@ export function _registerRubricRows(cid: string, rubrics: FvRubric[] | null | un
       if (!crit || !crit.id) return;
       register('criterion', crit.id, { parent: rubric.id, index: idx });
       const perLevel: Record<number, number> = {};
-      (crit.checks || []).forEach(function (check: any) {
+      (crit.checks || []).forEach(function (check) {
         if (!check || !check.id) return;
         const level = Number(check.level);
         const at = perLevel[level] || 0;

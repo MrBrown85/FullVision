@@ -29,11 +29,11 @@ export const RecFlow = (function () {
   'use strict';
   var seq = 0;
   function A() {
-    return (window as any).AudioRecorder;
+    return window.AudioRecorder;
   }
   /** The safety copy (s/rec-safety.js), when it is there.*/
   function Safe(): any {
-    return (window as any).RecSafety || null;
+    return window.RecSafety || null;
   }
   function prefix(S: any, R: { aid: string }) {
     return 'fvrec:' + S.page.student.id + ':' + R.aid + ':';
@@ -42,7 +42,7 @@ export const RecFlow = (function () {
   function clear(live: any) {
     if (!live) return;
     clearInterval(live.timer);
-    if ((window as any).RecReady) (window as any).RecReady.stop(live);
+    if (window.RecReady) window.RecReady.stop(live);
     window.RecScript.stop();
   }
 
@@ -57,12 +57,12 @@ export const RecFlow = (function () {
       ms: saved.ms,
       peaks: [] as number[],
       // The player is told which file this is, so a device that cannot play Opus can decode it (AudioPlayer.remember).
-      url: (window as any).AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
+      url: window.AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
       key: key,
       ready: null as any,
     };
-    take.ready = (window as any).AudioPeaks.fromBlob(saved.blob, 240).then(
-      function (p: any) {
+    take.ready = window.AudioPeaks.fromBlob(saved.blob, 240).then(
+      function (p) {
         take.peaks = p.peaks || [];
         take.lead = p.lead || 0;
         take.tail = p.tail || 0;
@@ -81,7 +81,7 @@ export const RecFlow = (function () {
   function toStopped(S: any, R: any, key: string) {
     return A()
       .recover(key)
-      .then(function (saved: any) {
+      .then(function (saved) {
         if (!saved) return false;
         R.saved = takeFrom(saved, key);
         R.step = 'stopped';
@@ -106,7 +106,7 @@ export const RecFlow = (function () {
    * A cut-short recording from an earlier visit, if there is one: shown first. Without one on the device, the safety copy's.
    **/
   function check(S: any, R: any) {
-    var back = (window as any).RecRecover;
+    var back = window.RecRecover;
     return leftOver(S, R)
       .then((key: string) => key || (back ? back.restore(S, R) : ''))
       .then((key: string) => (key ? toStopped(S, R, key) : false));
@@ -192,11 +192,11 @@ export const RecFlow = (function () {
         deviceId: R.deviceId || undefined,
         onLevel: (l: number) => window.RecRecord.level(R, l),
         onSilent: () => window.RecRecord.showQuiet(R),
-        onStopped: (info: any) => interrupted(S, R, live, info),
+        onStopped: info => interrupted(S, R, live, info),
         onPiece: (b: Blob, n: number, ms: number) => Safe() && Safe().piece(live, b, ms),
       })
       .then(
-        (handle: any) => started(S, R, live, handle),
+        handle => started(S, R, live, handle),
         (err: any) => refused(R, live, err),
       );
   }
@@ -267,7 +267,7 @@ export const RecFlow = (function () {
     if (!take || take.pending) return;
     try {
       URL.revokeObjectURL(take.url);
-      (window as any).AudioPlayer.forget(take.url);
+      window.AudioPlayer.forget(take.url);
     } catch (e) {
       /* gone */
     }

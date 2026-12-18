@@ -98,7 +98,7 @@ export const GraderQuiz = (function () {
       if (last && (!out.from || last < out.from)) out.from = last;
     });
     // Kept on the piece for a page that reads no quiz (QuizPiece.keepAssessing).
-    if ((window as any).QuizPiece) QuizPiece.keepAssessing(cid, aid, out.assessing);
+    if (window.QuizPiece) QuizPiece.keepAssessing(cid, aid, out.assessing);
     return out;
   }
 
@@ -178,7 +178,7 @@ export const GraderQuiz = (function () {
           _loading--;
           if (had) {
             if (next.changed) next.changed();
-            const badge = (window as any).AppBadgeTeacher;
+            const badge = window.AppBadgeTeacher;
             if (badge && badge.soon) badge.soon();
           }
           _pump();

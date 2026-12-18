@@ -672,7 +672,7 @@ export const AssignLedger = (function () {
       (row.querySelectorAll('.student-status-btn, .ldg-chip') as NodeListOf<HTMLElement>).forEach(function (btn) {
         btn.classList.remove('active-excused', 'active-ns', 'active-late');
         if (btn.classList.contains('ldg-chip'))
-          btn.setAttribute('aria-pressed', String((btn as any).dataset.status === newStatus));
+          btn.setAttribute('aria-pressed', String(btn.dataset.status === newStatus));
       });
       // The grid's Missing | Excused | Late control.
       (row.querySelectorAll('.grader-status-btn') as NodeListOf<HTMLElement>).forEach(function (btn) {

@@ -15,7 +15,7 @@ export const QuizPiece = (function () {
 
   /** Whether quizzes count in To Grade on this device: the quizCard and quizzes build switches. */
   function on() {
-    const flags = (window as any).BuildFlags;
+    const flags = window.BuildFlags;
     return !!flags && flags.on('quizCard') && flags.on('quizzes');
   }
 
@@ -25,7 +25,7 @@ export const QuizPiece = (function () {
    * before 2026120507, keeps the shape it had.
    * @param gb the bundle's gradebook @param raw one of its assessments
    */
-  function fromBundle(gb: any, raw: any) {
+  function fromBundle(gb: B20BundleGradebook, raw: B20BundleAssessment) {
     const roster = (gb && gb.students) || [];
     const ids = (raw.quiz_assessing || []).map((ix: number) => roster[ix] && roster[ix].enrollment_id);
     const out: { quizDroppedPoints?: number; quizAssessing?: string[]; quizLater?: Record<string, string> } = {};
@@ -79,7 +79,7 @@ export const QuizPiece = (function () {
    **/
   function assessing(cid: string, aid: string): Record<string, boolean> {
     if (!on()) return {};
-    const read = (window as any).GraderQuiz ? GraderQuiz.work(cid, aid) : null;
+    const read = window.GraderQuiz ? GraderQuiz.work(cid, aid) : null;
     if (read) return read.assessing;
     const out: Record<string, boolean> = {};
     const a = (getAssessments(cid) || []).find((x: any) => x && x.id === aid);

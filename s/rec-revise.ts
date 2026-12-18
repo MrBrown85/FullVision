@@ -122,10 +122,10 @@ export const RecRevise = (function () {
     file: 'rec-revise',
     render: { 'rec-revise': (state: any) => (state.rcr ? window.RecReviseView.html(state.rcr) : '') },
     click: click,
-    drawn: function (root: Element, state: any) {
+    drawn: function (root: Element, state) {
       if (state.screen === 'rec-revise') window.RecPlay.apply(root);
     },
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) window.RecPlay.stop();
       S = state;
     },

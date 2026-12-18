@@ -181,7 +181,7 @@ export function _isLeftOut(sid: string, aid: string) {
    student whose scores are not a list would not throw further down. Each
    would read as "this student has no scores", and every grade would come
    out blank with no error. */
-export function _isScoreMap(value: any) {
+export function _isScoreMap(value: Record<string, Score[]>) {
   if (!value || typeof value !== 'object') return false;
   // A plain object only: a list, a Map, a promise each has its own prototype.
   var proto = Object.getPrototypeOf(value);
@@ -945,7 +945,7 @@ export function quizResult(earned: number | null, worth: number) {
   return earned == null ? 'waiting' : earned >= worth ? 'right' : earned > 0 ? 'partly' : 'wrong';
 }
 /** Points a teacher gives an answer: to the nearest half point, from 0 to what the question is worth. */
-export function quizGivenPoints(n: number, worth: any) {
+export function quizGivenPoints(n: number, worth: string | undefined) {
   return Math.min(Number(worth) || 0, Math.max(0, Math.round(n * 2) / 2));
 }
 
@@ -992,7 +992,7 @@ export function quizMatchRight(q: any, ans: any, k: any): { right: number; of: n
    Only the right order has them all. An answer the teacher counted as right (one of the key's accepted answers) has
    them all when it is that order exactly. With the ids of the items whose right neighbour follows them.
   */
-export function quizOrderRight(q: any, ans: any, k: any): { right: number; of: number; ids: string[] } {
+export function quizOrderRight(q: any, ans: string[], k: any): { right: number; of: number; ids: string[] } {
   const key = (Array.isArray(k.answer) ? k.answer.map(String) : []) as string[];
   const said = (Array.isArray(ans) ? ans : []) as unknown[];
   const firsts = key.slice(0, -1);
@@ -1063,7 +1063,7 @@ export function _quizRightAnswer(q: any, ans: any, k: any) {
 export function _quizMarkAnswer(q: any, a: any, v: any, k: any) {
   const worth = _quizWorth(q);
   const r = (earned: number, result: string) => ({ earned, result });
-  const given = (p: any) => {
+  const given = (p: number) => {
     const e = Math.min(Number(p), worth);
     return r(e, quizResult(e, worth));
   };
@@ -1828,7 +1828,7 @@ export function classColumnAverage(cid: string, students: CalcStudent[], col: Ca
     if (asPoints) {
       total += v.earned;
       possible += v.possible;
-      if (_onPaper((v as any).possible) !== _onPaper(pieceTotal(col.assessment) || 100)) mixed = true;
+      if (_onPaper(v.possible) !== _onPaper(pieceTotal(col.assessment) || 100)) mixed = true;
     } else {
       total += v.value;
     }
@@ -3589,14 +3589,14 @@ export function levelBarPercent(cid: string, value: number | null | undefined) {
 /* A level from 0 to 4 as a figure, "3.3", for a block that prints the
    score out of 4 whatever the class's grading style; `empty` when there is
    none. The one place a level is rounded to a decimal. */
-export function levelFigure(value: any, empty?: string) {
+export function levelFigure(value: number, empty?: string) {
   if (!(value > 0)) return empty === undefined ? '\u2014' : empty;
   return _figureText(value);
 }
 
 /* The change between two printed figures, so 3.1 to 3.0 reads "−0.1";
    "—" when either side has no level. */
-export function levelChange(before: any, after: any) {
+export function levelChange(before: number, after: number) {
   if (!(before > 0 && after > 0)) return '\u2014';
   var d = Math.round(_onPaper(after * 10)) - Math.round(_onPaper(before * 10));
   return (d > 0 ? '+' : d < 0 ? '\u2212' : '') + (Math.abs(d) / 10).toFixed(1);
@@ -3606,7 +3606,7 @@ export function levelChange(before: any, after: any) {
    Proficiency or Both class ("+0.2", levelChange), points of a percent for a
    Letter class ("+5%", each level's percent rounded first, as formatLevel
    prints it). "—" when either side has no level. */
-export function levelChangeAs(cid: string, before: any, after: any) {
+export function levelChangeAs(cid: string, before: number, after: number) {
   if (courseGradeMode(cid) !== 'letter') return levelChange(before, after);
   if (!(before > 0 && after > 0)) return '\u2014';
   var d = _wholePercent(levelToPercent(cid, after)) - _wholePercent(levelToPercent(cid, before));
@@ -3617,7 +3617,7 @@ export function levelChangeAs(cid: string, before: any, after: any) {
    'percent' gives "75%" (the percent the level counts as in the class),
    anything else the proficiency, "3.0". The printed grade sheet's Scores
    choice. */
-export function formatLevelAs(cid: string | null | undefined, value: any, as: string, empty?: string) {
+export function formatLevelAs(cid: string | null | undefined, value: number, as: string, empty?: string) {
   if (!(value > 0)) return empty === undefined ? '\u2014' : empty;
   if (as === 'percent') return _wholePercent(levelToPercent(cid as string, value) as number) + '%';
   return _figureText(value);
@@ -3631,7 +3631,13 @@ export function formatPointsOutOf(points: number | null | undefined, outOf: numb
 
 /* One student's points score as the class reads it, out of their own total, or `outOf` when given (a quiz's
    suggestion's own total, null for the piece's): { score: '8', outOf: '9', percent: '89%', text: '8 / 9 · 89%' }. */
-export function studentPointsReading(cid: string, sid: string, assessment: any, points: number, outOf?: number | null) {
+export function studentPointsReading(
+  cid: string,
+  sid: string,
+  assessment: FvAssessment,
+  points: number,
+  outOf?: number | null,
+) {
   const total =
     (outOf === undefined ? pointsPossibleFor(cid, sid, assessment) : outOf || pieceTotal(assessment)) || 100;
   const percent = formatPointsPercent(points, total);
@@ -3769,7 +3775,7 @@ export function levelWord(cid: string, value: any) {
    on its own: the proficiency word, or the level's % in a Letter class,
    which doesn't use proficiency words. `empty` (default '') with no level.
    One assessment's score keeps its level name (scoreLevelText). */
-export function levelText(cid: string, value: any, empty?: string) {
+export function levelText(cid: string, value: number, empty?: string) {
   if (!(value > 0)) return empty === undefined ? '' : empty;
   return levelWord(cid, value) || formatLevel(cid, value);
 }
@@ -3793,7 +3799,7 @@ export function levelText(cid: string, value: any, empty?: string) {
 /* An average (a student's, a competency's, a folder's), as a student reads
    it: the proficiency word; with its % in a Both class; the % in a Letter
    class (formatLevel). `empty` (default "—") with none. */
-export function studentLevelText(cid: string, value: any, empty?: string) {
+export function studentLevelText(cid: string, value: number, empty?: string) {
   if (!(value > 0)) return empty === undefined ? '—' : empty;
   var mode = courseGradeMode(cid);
   if (mode === 'letter') return formatLevel(cid, value);
@@ -3809,7 +3815,7 @@ export function studentLevelText(cid: string, value: any, empty?: string) {
    (default "—") with none. Points and Complete/Incomplete work keep their
    own wording (Colin, 2026-11-12: "points and complete/incomplete should
    remain as is"). */
-export function studentMarkText(cid: string, value: any, percentText: string | null | undefined, empty?: string) {
+export function studentMarkText(cid: string, value: number, percentText: string | null | undefined, empty?: string) {
   if (!(value > 0)) return empty === undefined ? '—' : empty;
   var mode = courseGradeMode(cid);
   var pct = percentText || _wholePercent(levelToPercent(cid, value)) + '%';
@@ -3822,7 +3828,7 @@ export function studentMarkText(cid: string, value: any, percentText: string | n
    "↓ Down" or "Same", by the proficiency each reads as (the whole level its
    word comes from), so no figure shows. A Letter class keeps
    levelChangeAs's % ("+5%"). "—" when either side has no level. */
-export function studentLevelChange(cid: string, before: any, after: any) {
+export function studentLevelChange(cid: string, before: number, after: number) {
   if (!(before > 0 && after > 0)) return '—';
   if (courseGradeMode(cid) === 'letter') return levelChangeAs(cid, before, after);
   var d = _wordLevel(after) - _wordLevel(before);
@@ -3859,7 +3865,7 @@ export function studentGroupGradeText(cid: string, g: any) {
    Proficiency class by whole proficiency (a quarter a level), so its
    length never shows the figure behind the word; levelBarPercent in a
    Letter or Both class, whose % is printed beside it. */
-export function studentLevelBarPercent(cid: string, value: any) {
+export function studentLevelBarPercent(cid: string, value: number) {
   if (!(value > 0)) return 0;
   if (courseGradeMode(cid) !== 'proficiency') return levelBarPercent(cid, value);
   return _wordLevel(value) * 25;
@@ -3868,7 +3874,7 @@ export function studentLevelBarPercent(cid: string, value: any) {
 /* A level placed on a chart a student reads: the step it is named by (a
    whole level, a + or − a third of one), as nearestScoreLevelName names
    it, so a dot's height says no more than its name. */
-export function studentLevelStep(value: any) {
+export function studentLevelStep(value: number) {
   if (!(value > 0)) return 0;
   var near = _nearestStep(value);
   return near.level + normalizeScoreMod(near.level, near.mod) * SCORE_MOD_STEP;
@@ -3957,13 +3963,13 @@ export function studentGradeBadges(cid: string, sid: string, termId?: string | n
 }
 
 /* A level as its short code: EXT, PRF, DEV or EMG for the level it rounds to (2.67, 3−, is PRF), IE with none. */
-export function levelCode(value: any) {
+export function levelCode(value: number) {
   if (!(value > 0)) return PROF_CODES[0];
   return PROF_CODES[Math.max(1, Math.min(4, roundLevel(value))) as 0 | 1 | 2 | 3 | 4];
 }
 
 /* One score's level as its code with its + or −, "DEV+", where the whole name would be cut (Colin, Nov 30 2026). */
-export function scoreLevelCode(level: any, mod: number | string | null | undefined) {
+export function scoreLevelCode(level: number, mod: number | string | null | undefined) {
   return level > 0 && PROF_CODES[level as 0 | 1 | 2 | 3 | 4]
     ? PROF_CODES[level as 0 | 1 | 2 | 3 | 4] + scoreModSuffix(normalizeScoreMod(level, mod))
     : '';
@@ -4123,7 +4129,7 @@ export function monthAgoDate(today: string) {
    of a term ending that day (assessmentInYearToDate, getTagScores,
    sectionOverrideInView read it as they read a term). What was in view is
    put back after, also when `read` throws. */
-export function _readAsOfDate(cid: string, day: any, read: () => any) {
+export function _readAsOfDate(cid: string, day: string | null, read: () => any) {
   var had = Object.prototype.hasOwnProperty.call(_activeTerm, cid);
   var was = _activeTerm[cid];
   _activeTerm[cid] = { ordinal: null, label: '', startsOn: '', endsOn: day, asOf: day };
@@ -4393,7 +4399,7 @@ export function classColumnAverageText(cid: string, assessment: CalcAssessment, 
    of a column nobody counts in (Nov 3 bug sweep). It says 0% where the
    column prints proficiency figures too (the CSV, the printed sheet), as
    the screen does: a Letter class has no 0.0 level (Colin, 2026-11-03). */
-export function formatColumnAverageLevel(cid: string, avg: any, as?: string) {
+export function formatColumnAverageLevel(cid: string, avg: number, as?: string) {
   if (!(avg > 0) && courseGradeMode(cid) === 'letter') return '0%';
   return as ? formatLevelAs(cid, avg, as) : formatLevel(cid, avg);
 }
@@ -4474,7 +4480,12 @@ export function formatCoursePercent(cid: string, R: number | null | undefined) {
    example. Runs the class's own math under the new method and puts the
    saved method back. recentLimit, when given, previews "Count Only the Most
    Recent N" too (null: all scores). */
-export function previewCalcMethodChange(cid: string, method: string, decayWeight?: number, recentLimit?: any) {
+export function previewCalcMethodChange(
+  cid: string,
+  method: string,
+  decayWeight?: number,
+  recentLimit?: number | null,
+) {
   var cc = getCourseConfig(cid);
   var keep = { calcMethod: cc.calcMethod, decayWeight: cc.decayWeight, recentScoreLimit: cc.recentScoreLimit };
   var students = getStudents(cid);
@@ -4620,7 +4631,7 @@ export function previewCoursesEqualChange(cid: string, on: boolean) {
 /* Runs the class's own math with target[field] = value and puts the saved
    value back: how many students' overall proficiency changes, out of how
    many, and one example. */
-export function _previewOverallChange(cid: string, target: any, field: string, value: any) {
+export function _previewOverallChange(cid: string, target: any, field: string, value: boolean) {
   var students = getStudents(cid);
   var shown = function (v: number) {
     return v > 0 ? _figureText(v) : '';
@@ -4690,7 +4701,7 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col) as { earned: number; possible: number; value: number } | null;
     if (!v) return;
-    if (asPoints && _onPaper((v as any).possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
+    if (asPoints && _onPaper(v.possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
     if (asPoints)
       values.push({
         sid: s.id,
@@ -5135,21 +5146,26 @@ export function classSpreadText(
 }
 
 /* A Class Average short enough for a narrow row: points work as its pooled %, the rest as classColumnAverageText. */
-export function classColumnAverageShortText(cid: string, assessment: any, res: any) {
+export function classColumnAverageShortText(cid: string, assessment: FvAssessment, res: any) {
   if (res && isPointsScored(assessment) && !isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
   return classColumnAverageText(cid, assessment, res);
 }
 
 /* A points Class Average (classColumnAverage's result) as "6/10", or its pooled % ("76%") when some student's
    total is not the piece's. */
-export function classPointsAverageText(assessment: any, stats: any) {
+export function classPointsAverageText(assessment: FvAssessment, stats: any) {
   if (stats.mixed) return _wholePercent(stats.pct) + '%';
   return formatPoints(_oneDecimal(stats.avg)) + '/' + formatPoints(pieceTotal(assessment) || 100);
 }
 
 /* The median, lowest or highest (`which`) of a points spread as the class reads it: "38/50", or its % ("76%")
    when some student's total is not the piece's, since points out of different totals cannot be lined up. */
-export function classSpreadFigureText(cid: string, assessment: any, spread: any, which: 'median' | 'low' | 'high') {
+export function classSpreadFigureText(
+  cid: string,
+  assessment: FvAssessment,
+  spread: any,
+  which: 'median' | 'low' | 'high',
+) {
   if (!spread) return '—';
   if (spread.mixed) return _wholePercent(spread[which + 'Pct']) + '%';
   return classSpreadText(cid, assessment, spread[which], true);

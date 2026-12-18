@@ -32,7 +32,7 @@ export const RecordingData = (function () {
   var wrapped = { src: null as any, api: null as any };
   function live() {
     var L = (window as any).RecordingDataLive || null;
-    var Shape = (window as any).RecordingShape;
+    var Shape = window.RecordingShape;
     if (!L || !Shape) return L;
     if (wrapped.src !== L) wrapped = { src: L, api: Shape.wrap(L) };
     return wrapped.api;
@@ -132,7 +132,7 @@ export const RecordingData = (function () {
    * URL stands for (AudioPlayer.remember), so a device that cannot play its type can still decode it,
    * and release() forgets it.*/
   function kept(r: any) {
-    var AP = (window as any).AudioPlayer;
+    var AP = window.AudioPlayer;
     if (!r || !r.blob || !AP || !AP.remember) return r;
     AP.remember(r.url, r.blob);
     var release = r.release;
@@ -220,7 +220,7 @@ export const RecordingData = (function () {
       var recs = read(cid)
         .items.filter((i: any) => i.aid === aid && i.rec)
         .map((i: any) => i.rec);
-      return (window as any).RecordingModel.minutesToGrade(recs);
+      return window.RecordingModel.minutesToGrade(recs);
     },
     /** What the piece asks for, from its Student Work answers. */
     settings: function (cid: string, aid: string) {

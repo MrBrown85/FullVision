@@ -8,7 +8,7 @@
 export const GradebookNameWidth = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var PREF = 'gb_nameWidth';
   var MIN = 140;
   var MAX = 480;

@@ -29,15 +29,15 @@ export const SendWord = (function () {
   var fetching: Promise<void> | null = null;
 
   /** What Choose a File adds for a piece that takes writing.*/
-  function accept(p: any) {
+  function accept(p: SvPiece) {
     return SW.on(p) ? ACCEPT : '';
   }
 
   /**
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
-  function split(files: any[], p: any) {
-    var WW = (window as any).WordWriting;
+  function split(files: any[], p: SvPiece) {
+    var WW = window.WordWriting;
     var isWord = function (f: any) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
     };
@@ -70,7 +70,7 @@ export const SendWord = (function () {
       first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
       in place of the writing. Otherwise null, and send.js adds the files as pages.
      */
-  function onFiles(send: any, files: any[], retake: string, host: any) {
+  function onFiles(send: any, files: any[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
@@ -89,7 +89,7 @@ export const SendWord = (function () {
 
   /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
       opened. More than one Word file at once is one sentence.*/
-  function choose(send: any, files: any[], host: any) {
+  function choose(send: any, files: any[], host: StudentSendHost) {
     if (files.length > 1) {
       send.message = 'Choose one Word file at a time.';
       StudentPage.paint();
@@ -114,7 +114,7 @@ export const SendWord = (function () {
   /**
    * Replace It, or Keep What I Have.
    **/
-  function answer(send: any, yes: boolean, host: any) {
+  function answer(send: any, yes: boolean, host: StudentSendHost) {
     var ask = send.wordAsk;
     send.wordAsk = null;
     if (ask && yes) return open(send, ask.file, host);
@@ -172,7 +172,7 @@ export const SendWord = (function () {
    * The file read into writing and its pictures made pages.
    **/
   function read(send: any, file: any, host: any) {
-    var w = window as any;
+    var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
         return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
@@ -189,7 +189,7 @@ export const SendWord = (function () {
 
   /** Edit or Send pressed on Check Your Writing: kept first if it was not, then the editor or the send.
    */
-  function use(send: any, then: 'edit' | 'send', host: any) {
+  function use(send: any, then: 'edit' | 'send', host: StudentSendHost) {
     var word = send.word;
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {
@@ -231,7 +231,7 @@ export const SendWord = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: any) {
+  function press(act: string, send: any, host: StudentSendHost) {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
     var from = /^word-from-(docs|word|pages)$/.exec(act);
     if (from) {
@@ -285,10 +285,10 @@ export const SendWord = (function () {
       return V.hintHtml(words);
     },
     /** The Help button in the header, where writing is taken.*/
-    helpHtml: function (p: any) {
+    helpHtml: function (p: SvPiece) {
       return V.helpHtml(SW.on(p));
     },
-    extrasHtml: function (send: any, acceptAll: string, host: any) {
+    extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
     checkHtml: function (send: any, at: any) {

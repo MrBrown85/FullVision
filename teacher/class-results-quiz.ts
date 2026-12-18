@@ -300,7 +300,7 @@ export const ClassResultsQuiz = (function () {
    * read yet (they are asked for once, and the panel redraws when they land).
    * html-safe: every name, prompt and id through esc; otherwise numbers and this file's fixed markup.
    **/
-  function html(cid: string, a: any) {
+  function html(cid: string, a: FvAssessment) {
     if (!G.QuizResults || !G.QuizResults.offered(cid, a)) return '';
     const m = G.QuizResults.model(cid, a.id);
     if (!m) {

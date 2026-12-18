@@ -726,7 +726,7 @@ export const GradingSetupCopy = (function () {
 
   // The small picture of a class's markers (grading-setup-copy-dialog.js draws it; both load together).
   function mini(scale: unknown, label: string) {
-    return (window as any).GradingSetupCopyDialog.mini(scale, label);
+    return window.GradingSetupCopyDialog.mini(scale, label);
   }
 
   return {

@@ -101,7 +101,7 @@ export function seedDemoRecordings(cid: string) {
 }
 
 export function _demoSeedSample(cid: string) {
-  var data = (window as any).RecordingData;
+  var data = window.RecordingData;
   if (!data || !cid || typeof getStudents !== 'function' || !COURSES[cid]) return false;
   if (
     typeof getAssessments !== 'function' ||
@@ -340,7 +340,7 @@ export function _demoWaitingItems(byName: Record<string, any>) {
 
 /** Recordings waiting to be graded, only with the recordings flag on, each added once to a class seeded before.*/
 export function seedDemoWaitingRecordings(cid: string) {
-  var data = (window as any).RecordingData;
+  var data = window.RecordingData;
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('recordings') || !data || cid !== 'sci8') return false;
   if (typeof getStudents !== 'function' || typeof saveAssessments !== 'function' || !COURSES[cid]) return false;
   var byName: Record<string, any> = {};

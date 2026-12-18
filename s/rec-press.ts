@@ -66,7 +66,7 @@ export const RecPress = (function () {
       'rec-unsend': () => A.unsend(R),
       'rec-up-retry': () => A.upload(S, R, el.getAttribute('data-up') || '', true),
       'rec-up-drop': () => A.upload(S, R, el.getAttribute('data-up') || '', false),
-      'rec-edit': () => (window as any).RecEdit.open({ aid: R.aid, partId: R.sheet }),
+      'rec-edit': () => window.RecEdit.open({ aid: R.aid, partId: R.sheet }),
     };
     return T[act];
   }

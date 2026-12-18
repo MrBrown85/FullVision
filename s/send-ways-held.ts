@@ -45,7 +45,7 @@ export const SendWaysHeld = (function () {
 
   /** The send's pages, with those the piece no longer takes moved to `send.held` (and back when it takes them
       again). Only while nothing is going up. → the pages that go.*/
-  function hold(send: any, p: any) {
+  function hold(send: any, p: SvPiece) {
     var held = send.held || [];
     if (!W.kinds(p) || send.busy) return send.pages;
     var ok = function (pg: any) {
@@ -112,7 +112,7 @@ export const SendWaysHeld = (function () {
   /**
    * What the line says once the piece is read again after kind_off.
    **/
-  function afterWords(send: any, p: any, before: any) {
+  function afterWords(send: any, p: any, before: Record<string, boolean> | null) {
     var after = W.kinds(p);
     var off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];
@@ -122,7 +122,7 @@ export const SendWaysHeld = (function () {
       return KIND_OFF + ASK;
     }
     send.blocked = '';
-    var SW = (window as any).SendWriting;
+    var SW = window.SendWriting;
     var going = hold(send, p).length > 0 || (SW && SW.has(send));
     var ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
     return notTaking(off) + (going ? ' You can still send your other work.' : ways ? ANOTHER : ASK);
@@ -130,8 +130,8 @@ export const SendWaysHeld = (function () {
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
-  function reread(send: any, before: any) {
-    var R = (window as any).RecStudent;
+  function reread(send: StudentSendJob, before: Record<string, boolean> | null) {
+    var R = window.RecStudent;
     if (R && R.refresh) R.refresh();
     var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
     if (!asked || !asked.then) return;
@@ -146,7 +146,7 @@ export const SendWaysHeld = (function () {
 
   /** The words for a send refused because the ticks changed (`kind_off`), or ''. The pages and the writing draft
       stay; the next press is a new send.*/
-  function refusal(send: any, e: string) {
+  function refusal(send: StudentSendJob, e: string) {
     if (e !== 'kind_off') return '';
     send.request = '';
     reread(send, W.kinds(W.piece(send)));
@@ -192,8 +192,8 @@ export const SendWaysHeld = (function () {
 
   /** Hand It In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
-  function footHtml(send: any, n: number, late: boolean) {
-    var SW = (window as any).SendWriting;
+  function footHtml(send: StudentSendJob, n: number, late: boolean) {
+    var SW = window.SendWriting;
     var off = (!n && !SW.has(send)) || send.busy || SW.waiting(send) || blocked(send, W.piece(send));
     return (
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +

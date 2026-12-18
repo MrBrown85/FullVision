@@ -60,7 +60,7 @@ export const GradeChange = (function () {
   }
 
   /* Whether setting `field` to `value` on `a` moves grades. */
-  function moves(cid: string, a: any, field: string, value: any) {
+  function moves(cid: string, a: any, field: string, value: string) {
     if (!a || G.isDibelsScored(a)) return false;
     if (field === 'factor') return Number(value) !== G.getAssessmentWeight(a);
     if (field === 'category') {
@@ -80,7 +80,7 @@ export const GradeChange = (function () {
     var info = G.assessmentCategoryShare(cid, a);
     return info && info.kind === 'share' ? G.formatShare(info.share, true) : '';
   }
-  function _quoted(a: any) {
+  function _quoted(a: FvAssessment) {
     return '“' + ((a && a.title) || 'Untitled') + '”';
   }
 
@@ -160,14 +160,14 @@ export const GradeChange = (function () {
   }
 
   /* The fields a save from `before` to `after` changes that move grades. */
-  function _formFields(cid: string, before: any, after: any) {
+  function _formFields(cid: string, before: FvAssessment, after: FvAssessment) {
     return ['factor', 'category', 'date'].filter(function (f) {
       return moves(cid, before, f, valueOf(after, f));
     });
   }
 
   /* The question before the form saves `after` over `before`, or null. */
-  function formQuestion(cid: string, before: any, after: any) {
+  function formQuestion(cid: string, before: FvAssessment, after: FvAssessment) {
     var fields = _formFields(cid, before, after);
     if (!fields.length) return null;
     return {
@@ -189,7 +189,7 @@ export const GradeChange = (function () {
      after it, and the save runs again) until the save is done (offerUndo)
      or a form opens (forget). */
   var _approved: string | null = null;
-  function askFirst(cid: string, before: any, after: any, retry: () => void) {
+  function askFirst(cid: string, before: FvAssessment, after: FvAssessment, retry: () => void) {
     var q = formQuestion(cid, before, after);
     if (!q || typeof G.showConfirm !== 'function') return false;
     var said = cid + '|' + (before && before.id) + '|' + q.message;
@@ -203,7 +203,7 @@ export const GradeChange = (function () {
 
   /* Puts back what moved grades on piece `aid`: the fields of `before`
      for each of `fields`. */
-  function restore(cid: string, aid: string, before: any, fields: string[]) {
+  function restore(cid: string, aid: string, before: FvAssessment, fields: string[]) {
     var list = G.getAssessments(cid);
     var a = list.find(function (x: any) {
       return x && x.id === aid;
@@ -226,8 +226,8 @@ export const GradeChange = (function () {
      Undo undoes both, so neither replaces the other. */
   function offerUndo(
     cid: string,
-    before: any,
-    after: any,
+    before: FvAssessment,
+    after: FvAssessment,
     redraw: () => void,
     also: { text: string; undo: () => void } | null,
   ) {

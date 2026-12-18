@@ -162,7 +162,7 @@ export const BulletinsFormat = (function () {
    **/
   function _applyFocus(root: Element | null, spec: Record<string, string> | null) {
     if (!root || !spec) return false;
-    var found: any = null;
+    var found: HTMLElement | null = null;
     if (spec.id) found = document.getElementById(spec.id);
     else {
       var all = root.querySelectorAll('[data-bulletin]');

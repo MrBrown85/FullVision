@@ -54,7 +54,7 @@ export function closeQuizFixes(cid: string, aid: string) {
     .then((r: { ok: boolean }) => {
       if (!r.ok) {
         _qfPut(cid, aid, null);
-        const card = (window as any).QuizCardGrade;
+        const card = window.QuizCardGrade;
         if (card && card.redraw) card.redraw(aid);
       }
       return r;

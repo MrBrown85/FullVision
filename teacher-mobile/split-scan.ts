@@ -1057,7 +1057,7 @@ export const MSplitScan = (function () {
           if (line) line.textContent = (s.run as SscRun).line as string;
         },
       },
-    ).then(function (out: any) {
+    ).then(function (out) {
       if (Object.keys(sent).length) _filed(cid, aid);
       if (_s !== s || !s.m) return;
       s.added += out.added;

@@ -43,7 +43,7 @@ export const DashBulletins = (function () {
   var _lastHtml = '';
   var _timer = 0;
   /** Watches the drawn tile's size so it becomes notes, or rows again, as its form changes.*/
-  var _ro: any = null;
+  var _ro: ResizeObserver | null = null;
   /** The tile has become available while there is no slot for it: the row is drawn once more when nothing is open. */
   var _wantRow = false;
   var _retry = 0;
@@ -91,8 +91,8 @@ export const DashBulletins = (function () {
     return (lead ? [lead] : []).concat(rest).slice(0, MAX_ROWS);
   }
 
-  function _helpers(): any {
-    return (window as any).BulletinsFormat || null;
+  function _helpers() {
+    return window.BulletinsFormat || null;
   }
 
   /** "Reminder", "Announcement" or "Photo of the Board".*/
@@ -351,9 +351,9 @@ export const DashBulletins = (function () {
       return;
     }
     _wantRow = false;
-    var page = (window as any).PageDashboard;
+    var page = window.PageDashboard;
     if (!page || typeof page.render !== 'function') return;
-    var held = document.activeElement as any;
+    var held = document.activeElement;
     var heldId = held && held !== document.body && held.id ? held.id : '';
     var main = document.getElementById('main');
     var top = main ? main.scrollTop : 0;
@@ -391,7 +391,7 @@ export const DashBulletins = (function () {
     var t = document.querySelector('.dash-bulletins-tile');
     if (!t) return;
     var head = t.querySelector('.dash-bulletins-head');
-    var cs = (head ? getComputedStyle(head) : null) as any;
+    var cs = head ? getComputedStyle(head) : null;
     var notes =
       !!cs && typeof cs.getPropertyValue === 'function' && cs.getPropertyValue('--dash-bulletins-cards').trim() === '1';
     t.classList.toggle('is-notes', notes);
@@ -405,16 +405,16 @@ export const DashBulletins = (function () {
     var list = getBulletins(cid);
     t.querySelectorAll('img.dash-bulletins-pic:not([data-asked])').forEach(function (img: any) {
       img.setAttribute('data-asked', '1');
-      var b = list.filter(function (x: any) {
+      var b = list.filter(function (x) {
         return String(x.id) === img.getAttribute('data-bulletin-id');
       })[0];
       var f =
         b &&
-        (b.files || []).filter(function (x: any) {
+        (b.files || []).filter(function (x) {
           return String(x.id) === img.getAttribute('data-file');
         })[0];
       if (!f) return;
-      getBulletinPage(cid, f, 0).then(function (pic: any) {
+      getBulletinPage(cid, f, 0).then(function (pic) {
         if (!pic || cid !== _cid || !img.isConnected) return;
         img.src = pic.url;
         if (img.parentElement) img.parentElement.classList.add('has-pic');
@@ -440,7 +440,7 @@ export const DashBulletins = (function () {
     var slot = _slot();
     if (!t || !slot || !slot.contains(t)) return;
     var url = t.getAttribute('data-dash-bulletins-go');
-    var router = (window as any).Router;
+    var router = window.Router;
     if (url && router && typeof router.navigate === 'function') router.navigate(url);
   }
 
@@ -469,7 +469,7 @@ export const DashBulletins = (function () {
    * 30-second tick.
    **/
   function html(cid: string) {
-    var flags = (window as any).BuildFlags;
+    var flags = window.BuildFlags;
     if (!(flags && flags.on('dashRow') && flags.on('bulletins'))) return '';
     if (!_listening) {
       document.addEventListener('fv:bulletins-changed', _onChanged);

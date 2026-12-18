@@ -72,7 +72,7 @@ export const DashComingUp = (function () {
     cid: string,
     skip: string[],
   ): { aid: string; title: string; due: string; dueText: string; got: number; of: number; href: string }[] {
-    var GW = (window as any).GraderWork;
+    var GW = window.GraderWork;
     if (!cid || !GW || !GW.workOnInClass(cid)) return [];
     var ids = (getStudents(cid) || []).map(function (s: FvStudent) {
       return s.id;

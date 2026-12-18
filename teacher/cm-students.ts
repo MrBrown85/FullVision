@@ -798,7 +798,7 @@ export const CmStudents = (function () {
     var at = function () {
       return box.scrollLeft + ',' + box.scrollTop + ',' + (detail ? detail.scrollTop : 0);
     };
-    var start: any = null;
+    var start: string | null = null;
     var onScroll = function () {
       if (start === null || at() === start) return;
       box.removeEventListener('scroll', onScroll);
@@ -821,9 +821,7 @@ export const CmStudents = (function () {
     if (typeof StudentPageStudents !== 'undefined') StudentPageStudents.closeAll();
     _cmNoteOpened(cid);
     if (typeof setActiveCourse === 'function') setActiveCourse(cid);
-    (Router as any as any as any).navigate(
-      '/student?course=' + encodeURIComponent(cid) + '&id=' + encodeURIComponent(sid),
-    );
+    Router.navigate('/student?course=' + encodeURIComponent(cid) + '&id=' + encodeURIComponent(sid));
   }
 
   return {

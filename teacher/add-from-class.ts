@@ -428,7 +428,7 @@ export const AddFromClass = (function () {
     function tick(id: string, on: boolean) {
       if (on) sel.add(id);
       else sel.delete(id);
-      var row = Array.from<Element>(listEl.querySelectorAll('[data-afrom-row]')).filter(function (el: any) {
+      var row = Array.from<Element>(listEl.querySelectorAll('[data-afrom-row]')).filter(function (el) {
         return el.getAttribute('data-afrom-row') === id;
       })[0];
       if (!row) return;

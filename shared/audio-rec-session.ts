@@ -114,10 +114,10 @@ export const AudioRecSession = (function () {
     }
 
     _takeLock() {
-      var wl = (navigator as any).wakeLock;
+      var wl = navigator.wakeLock;
       if (!wl || this.state === 'stopped' || document.visibilityState !== 'visible') return;
       wl.request('screen').then(
-        (lock: any) => {
+        lock => {
           if (this.state === 'stopped') lock.release().catch(() => {});
           else this.lock = lock;
         },

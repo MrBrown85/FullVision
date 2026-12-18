@@ -378,7 +378,7 @@ export const DashInboxStacks = (function () {
     if (!was) return;
     const calm = _reduced(); // Reduce Motion: what moved, or opened, fades up where it is
     var o = root.getBoundingClientRect();
-    root.querySelectorAll('[data-flip]').forEach(function (el: any) {
+    root.querySelectorAll('[data-flip]').forEach(function (el) {
       var key = el.getAttribute('data-flip') || '';
       var from = was && was[key];
       if (!from || !el.animate) return;
@@ -400,7 +400,7 @@ export const DashInboxStacks = (function () {
   }
 
   function _redrawNow() {
-    var PD = (window as any).PageDashboard;
+    var PD = window.PageDashboard;
     if (document.querySelector('#main .dash-glance') && PD) PD.render();
   }
 
@@ -499,7 +499,7 @@ export const DashInboxStacks = (function () {
   /** Open the grader on one piece's student, with the whole queue behind it.
    **/
   function _grade(cid: string, aid: string, sid: string, redraw: () => void) {
-    var PA = (window as any).PageAssignments;
+    var PA = window.PageAssignments;
     if (!PA || !PA.openGrader) return;
     var queue = DashInboxQueue.order(cid);
     var mine = queue.filter(function (q) {
@@ -534,7 +534,7 @@ export const DashInboxStacks = (function () {
     var kind = el.getAttribute('data-dash-inbox') || '';
     var aid = el.getAttribute('data-aid') || '';
     var cid = ctx.cid;
-    var RC = (window as any).DashInboxRollCall;
+    var RC = window.DashInboxRollCall;
     var PA = (window as any).PageAssignments;
     if (kind === 'stack-open') {
       _set(cid, _st.open === aid ? null : aid, ctx.redrawTile || ctx.redraw);

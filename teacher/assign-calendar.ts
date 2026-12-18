@@ -26,7 +26,7 @@ import { NoSchoolDays } from '../shared/data-no-school.ts';
 export const AssignCalendar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var VIEW_KEY = 'fv-assign-calendar';
   var HIDDEN_KEY = 'gb-assign-cal-hidden-';
 

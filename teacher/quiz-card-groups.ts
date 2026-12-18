@@ -15,7 +15,7 @@ import { quizOrderForm } from '../shared/quiz-order.ts';
 export const QuizCardGroups = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /**
    * What two answers must share to be one row.

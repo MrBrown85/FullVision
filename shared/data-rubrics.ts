@@ -215,7 +215,7 @@ export function _canonicalRubricRowsToCache(
   criterionTagRows: Record<string, any>[],
   criterionCheckRows: Record<string, any>[],
   rubricTagRows: Record<string, any>[],
-): any {
+) {
   rubricRows = (rubricRows || []).slice().sort(function (a, b) {
     var aKey = a.created_at || a.id || '';
     var bKey = b.created_at || b.id || '';

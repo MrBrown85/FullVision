@@ -239,7 +239,7 @@ export const RubricCommentLines = (function () {
   /* ── Draft changes ───────────────────────────────────────────── */
 
   /* A line left empty is nothing to save. Works on a held copy of the rubric. */
-  function dropBlank(rubric: any) {
+  function dropBlank(rubric: FvRubric) {
     if (!rubric) return;
     (rubric.criteria || []).forEach(function (c: any) {
       if (c && Array.isArray(c.comments)) {

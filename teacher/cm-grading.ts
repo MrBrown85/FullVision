@@ -228,7 +228,7 @@ export const CmGrading = (function () {
       '<div class="cm-rule-text">A category with no marked work for a student is left out, and the other categories share its weight.</div>' +
       '<div class="cm-rule-text">A category set to Average of Percentages turns each assessment into a percent first, so each counts the same however many points it has.</div>' +
       '<div class="cm-rule-text">Proficiency work counts as the percent set under Counts As in Points and Proficiency. Proficient counts as ' +
-      CmPtsModel.pctText((CmPtsModel.stepValues(getGradingScale(cid)) as any)['3']) +
+      CmPtsModel.pctText(CmPtsModel.stepValues(getGradingScale(cid))['3']) +
       '% now.</div>' +
       '<div class="cm-rule-text">The letter comes from the % as shown. Shown as a whole number, 85.5% becomes 86% and an A. Shown to one decimal, 85.94% stays 85.9% and a B.</div>' +
       '</div>' +
@@ -453,7 +453,7 @@ export const CmGrading = (function () {
     var list = sortStudents(getStudents(cid), 'lastName');
     return (
       list.find(function (s) {
-        return s.id === (_cmCheckSid as any)[cid];
+        return s.id === _cmCheckSid[cid];
       }) ||
       list[0] ||
       null
@@ -516,7 +516,7 @@ export const CmGrading = (function () {
       '<h2 class="cm-grade-title">Check With a Student</h2>' +
       '<div class="cm-hint">One student’s grade with the settings on the left. Change a setting and it updates.</div>';
     if (!students.length) return head + '<div class="cm-hint">Add students to see a grade here.</div></aside>';
-    var sid = (_cmCheckSid as any)[cid];
+    var sid = _cmCheckSid[cid];
     if (
       !students.some(function (s) {
         return s.id === sid;
@@ -602,7 +602,7 @@ export const CmGrading = (function () {
 
   function cmCheckStudent(sid: string) {
     if (!state.cmSelectedCourse) return;
-    (_cmCheckSid as any)[state.cmSelectedCourse] = sid;
+    _cmCheckSid[state.cmSelectedCourse] = sid;
     renderClassManager();
   }
 

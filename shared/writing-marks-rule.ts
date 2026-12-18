@@ -69,7 +69,7 @@ export const WritingMarkRule = (function () {
 
   function on() {
     try {
-      var F = (window as any).BuildFlags;
+      var F = window.BuildFlags;
       return !!(F && F.on('writingMarks'));
     } catch (e) {
       return false;

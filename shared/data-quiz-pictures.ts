@@ -163,13 +163,13 @@ export const QuizPictureStore = (() => {
         return res.ok ? res.blob() : null;
       }
       if (file.indexOf('photo-queue:') === 0) {
-        const q = window.PhotoQueue as any;
+        const q = window.PhotoQueue;
         const found = q ? await q.blobs(file.slice(12)) : null;
         return found && found.photo ? new Blob([found.photo], { type: r.mime }) : null;
       }
       const own = pathOf(cid, r.aid, pid, r.mime);
       if (!live() || r.path !== own || !PATH.test(own)) return null;
-      const sb = getSupabase() as any;
+      const sb = getSupabase();
       if (!sb || !sb.storage) return null;
       await _signInWait;
       const link = await sb.storage.from(BUCKET).createSignedUrl(own, LINK_SECONDS);
@@ -336,7 +336,7 @@ export const QuizPictureStore = (() => {
     const at = classes().find(c => load(c)[pid]);
     if (at) return { cid: at, aid: load(at)[pid].aid };
     const named = Object.keys(_quizHeld).find(a =>
-      (_quizHeld[a].questions || []).some((q: any) => q.body && q.body.picture === pid),
+      (_quizHeld[a].questions || []).some(q => q.body && q.body.picture === pid),
     );
     const piece = aid || named || '';
     return { cid: piece ? _classOfAssessment(piece) || '' : '', aid: piece };

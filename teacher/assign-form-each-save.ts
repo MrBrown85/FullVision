@@ -21,14 +21,14 @@ export const AssignFormEachSave = (function () {
   function E() {
     return AssignFormEach._in;
   }
-  function grouped(a: any) {
+  function grouped(a: FvAssessment) {
     return !!a && (a.collaboration === 'pair' || a.collaboration === 'group') && !isDibelsScored(a);
   }
 
   /* Save Changes, before anything is written: `next` is the piece as it will be saved over `before`. Individual work
      keeps no rows of its own (the server drops them), so `next` loses them when it is Individual or was. True while
      a question waits; Yes calls `retry`, which saves. */
-  function askFirst(ps: any, before: any, next: any, retry: () => void) {
+  function askFirst(ps: any, before: FvAssessment, next: FvAssessment, retry: () => void) {
     if (!grouped(before) || !grouped(next)) {
       delete next.eachStudent;
       delete next.apart;
@@ -47,7 +47,7 @@ export const AssignFormEachSave = (function () {
 
   /* The question, or null when no grade would move. Edit a Copy on scored work moves the marks onto the copy's rows
      after Save: until then they sit on the original's rows, so those are asked about. */
-  function question(ps: any, s: any, before: any, next: any) {
+  function question(ps: any, s: any, before: FvAssessment, next: FvAssessment) {
     var cid = ps.activeCourse;
     // Asked before the copy is saved (assign-past.js), so a copy still held for the form counts too.
     var held = ps._pendingFormRubric;
@@ -66,7 +66,7 @@ export const AssignFormEachSave = (function () {
         var moves = row ? groupRowMovesOn(cid, piece, row) : null;
         if (!moves || !moves.takes.length) return;
         var name = E().rowName(cid, next, id);
-        var takes = moves.takes.map(function (t: any) {
+        var takes = moves.takes.map(function (t) {
           return t.sid;
         });
         said.push(

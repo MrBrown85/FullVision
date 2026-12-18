@@ -78,14 +78,14 @@ export const SendWays = (function () {
 
   /** Whether piece `p` takes kind `n`. Without kinds, as before: Files from students_send, the rest yes (Recording
       and Link are then the recording list's to say).*/
-  function takes(p: any, n: string) {
+  function takes(p: SvPiece, n: string) {
     var k = kinds(p);
     if (k) return k[n] === true;
     return n === 'files' ? !!(p && p.send && p.send.takes === 'photos_files') : true;
   }
 
   /** The piece a send is for, as the page draws it now.*/
-  function pieceOf(send: any) {
+  function pieceOf(send: StudentSendJob) {
     var v = S && send && typeof StudentPage.viewOf === 'function' ? StudentPage.viewOf(S) : null;
     return (
       (v &&
@@ -115,7 +115,7 @@ export const SendWays = (function () {
   /**
    * Whether piece `p` takes a page that came from `f`.
    **/
-  function takesPage(p: any, f: string | undefined) {
+  function takesPage(p: SvPiece, f: string | undefined) {
     return needs(from({ from: f })).some(function (n) {
       return takes(p, n);
     });
@@ -144,15 +144,15 @@ export const SendWays = (function () {
 
   /** Whether the piece takes a recording, for this page: the tick when the read carries it, else the recording
       list (s/rec.js).*/
-  function recording(p: any) {
-    var R = (window as any).RecStudent;
+  function recording(p: SvPiece) {
+    var R = window.RecStudent;
     if (!R || !R.on()) return false;
     return kinds(p) ? takes(p, 'recording') : R.takes(p.id);
   }
 
   /** What Choose a File and Add Page or File take; '' for nothing.*/
-  function accept(p: any) {
-    var w = window as any;
+  function accept(p: SvPiece) {
+    var w = window;
     var own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
     var word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.js)
     var audio = w.RecFile && recording(p) ? ',audio/*' : ''; // a piece that takes a recording (s/rec-file.js)
@@ -167,8 +167,8 @@ export const SendWays = (function () {
   }
 
   /** Record Here, in Preview as Student only: the student page draws its own block (s/rec.js).*/
-  function previewRecHtml(p: any) {
-    var R = (window as any).RecStudent;
+  function previewRecHtml(p: SvPiece) {
+    var R = window.RecStudent;
     return !R && S && S.preview && takes(p, 'recording') && kinds(p)
       ? shownOnly(MIC_ICON, 'Record Here', 'sp-btn-primary')
       : '';
@@ -177,8 +177,8 @@ export const SendWays = (function () {
   /**
    * Paste a Link, here, for a piece that takes a link and has no Record Here block.
    **/
-  function linkHtml(p: any, cls: string) {
-    var R = (window as any).RecStudent;
+  function linkHtml(p: SvPiece, cls: string) {
+    var R = window.RecStudent;
     if (!kinds(p) || !takes(p, 'link') || recording(p)) return '';
     if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Paste a Link', cls) : '';
     if (!R.on()) return '';
@@ -194,11 +194,11 @@ export const SendWays = (function () {
   }
 
   /** The line under the ways in: today's, for the ticks it was written for; '' for any other.*/
-  function hint(p: any) {
+  function hint(p: SvPiece) {
     var k = kinds(p);
     var photos = takes(p, 'photos');
     var files = takes(p, 'files');
-    var SW = (window as any).SendWriting;
+    var SW = window.SendWriting;
     var writing = !!(SW && SW.on(p));
     // Photos alone: what this page can take of the five (Write It Here only where the editor is loaded).
     var alone = !k || !(files || writing || k.recording || k.link);
@@ -214,8 +214,8 @@ export const SendWays = (function () {
    * The ways in, before any page is chosen.
    *@param pick s/send.js's file chooser button
    */
-  function startHtml(send: any, p: any, pick: Function) {
-    var w = window as any;
+  function startHtml(send: StudentSendJob, p: SvPiece, pick: Function) {
+    var w = window;
     var file = accept(p);
     var rec = recording(p);
     if (rec && file === 'audio/*') file = ''; // Choose an Audio File is in Record Here's block, above
@@ -252,8 +252,8 @@ export const SendWays = (function () {
 
   /** Whether the send has no pages or writing to go and its piece takes none: no note and no send button then
       (a piece that takes only a recording or a link sends from its own screen).*/
-  function pagesOff(send: any, p: any) {
-    var SW = (window as any).SendWriting;
+  function pagesOff(send: StudentSendJob, p: SvPiece) {
+    var SW = window.SendWriting;
     if (!kinds(p) || send.pages.length || SW.has(send)) return false;
     return !takes(p, 'photos') && !takes(p, 'files') && !SW.on(p);
   }

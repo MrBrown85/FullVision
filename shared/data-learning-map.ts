@@ -486,7 +486,7 @@ export function _persistLearningMapToCanonical(
   cid: string,
   prevMap: FvLearningMap,
   nextMap: FvLearningMap | null | undefined,
-): any {
+) {
   if (!window.v2 || !window.v2.upsertSubject || !window.v2.upsertSection || !window.v2.upsertTag) return;
   // Every write is in the outbox before this returns (shared/data-list-saves.js).
   var next = _runListSave(_learningMapSaveQueue, cid, async function () {
@@ -795,7 +795,7 @@ export function getSubjects(cid: string) {
 // Cached flat tag list — keyed by learning map object reference so any direct
 // write to _cache.learningMaps[cid] (including test setup) naturally busts the cache.
 export var _allTagsCache: Record<string, any> = {}; // cid → { mapRef, tags }
-export function getAllTags(cid: any) {
+export function getAllTags(cid: string) {
   const map: FvLearningMap = getLearningMap(cid);
   const c = _allTagsCache[cid];
   if (c && c.mapRef === map) return c.tags;
@@ -814,7 +814,7 @@ export function getTagById(cid: any, tagId: string | null | undefined): any {
 // getFocusAreas() calls this once per tag; without the index it was O(tags² × sections).
 // Same reference-based invalidation as _allTagsCache.
 export var _tagToSectionCache: Record<string, any> = {}; // cid → { mapRef, index: { tagId: section } }
-export function getSectionForTag(cid: any, tagId: string | null | undefined) {
+export function getSectionForTag(cid: string, tagId: string | null | undefined) {
   const map: FvLearningMap = getLearningMap(cid);
   const c = _tagToSectionCache[cid];
   if (!c || c.mapRef !== map) {

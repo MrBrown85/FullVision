@@ -98,7 +98,7 @@ export var QuizBuilder = (function () {
 
   /* ── The model ─────────────────────────────────────────────────────────── */
 
-  function _fresh(cid: string, assess: any) {
+  function _fresh(cid: string, assess: FvAssessment | null) {
     var d = _data();
     return {
       cid: cid,
@@ -548,7 +548,7 @@ export var QuizBuilder = (function () {
       }
     });
     var win = box.ownerDocument && box.ownerDocument.defaultView;
-    var Ev = (win && (win as any).Event) || Event;
+    var Ev = (win && win.Event) || Event;
     if (!tie && S.maxBefore != null) {
       // The tie let go (a score arrived, or the class's scores are no longer known): Max Points goes back.
       box.value = S.maxBefore;
@@ -1033,7 +1033,7 @@ export var QuizBuilder = (function () {
    * Send at Nothing), or the teacher is being asked first before a saved quiz
    * comes off (again() runs after Yes). False: the page goes on as before.
    **/
-  function takeAnswer(value: string, w: any, again: () => void) {
+  function takeAnswer(value: string, w: AssignFormWorkState | null, again: () => void) {
     if (!S || !_offered(S.cid)) return false;
     // While the saved quiz is read, the answers wait: no mixed state.
     if (S.loading) return true;
@@ -1093,7 +1093,7 @@ export var QuizBuilder = (function () {
    * drew its own Student Work card. '' where a quiz is not offered, so with
    * the switch off the form is exactly as before.
    **/
-  function mountHtml(cid: string, assess: any, pageCard: boolean) {
+  function mountHtml(cid: string, assess: FvAssessment | null, pageCard: boolean) {
     S = null;
     var d = _data();
     if (!_on() || !d) return '';
@@ -1205,7 +1205,7 @@ export var QuizBuilder = (function () {
     if (!form || form.style.display === 'none' || !$('af-title')) return false;
     return !form.dataset.cid || form.dataset.cid === cid;
   }
-  function _lateMount(cid: string, assess: any, pageCard: boolean) {
+  function _lateMount(cid: string, assess: FvAssessment | null, pageCard: boolean) {
     var html = mountHtml(cid, assess, pageCard);
     if (!html) return;
     var where = document.querySelector('#new-assess-form .af-actions');
@@ -1463,4 +1463,4 @@ export var QuizBuilder = (function () {
     },
   };
 })();
-if (typeof window !== 'undefined') (window as any).QuizBuilder = QuizBuilder;
+if (typeof window !== 'undefined') window.QuizBuilder = QuizBuilder;

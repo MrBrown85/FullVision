@@ -24,7 +24,7 @@ export const TeamPhone = (function () {
   var _warmed = 0;
 
   function on() {
-    var BF = (window as any).BuildFlags;
+    var BF = (window as any).BuildFlags; // as any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
     return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
   }
 
@@ -47,7 +47,7 @@ export const TeamPhone = (function () {
     );
   }
 
-  function pill(cid: string, a: any) {
+  function pill(cid: string, a: FvAssessment) {
     if (!on() || !a) return '';
     if (Date.now() - _warmed > WARM_MS) {
       _warmed = Date.now();

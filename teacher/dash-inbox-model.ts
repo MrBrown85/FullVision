@@ -32,7 +32,7 @@ export const DashInboxModel = (function () {
       var key = s.enrollment_id;
       if (!newest[key] || (s.version || 1) > (newest[key].version || 1)) newest[key] = s;
     });
-    var group = (window as any).getGroupSubmissions;
+    var group = window.getGroupSubmissions;
     // A send with no time (or one that does not read as a time) goes after
     // every timed one; two of them keep the class list's order.
     function time(s: any) {

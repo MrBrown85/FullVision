@@ -70,7 +70,7 @@ export const PhotoExpiry = (function () {
     Promise.resolve()
       .then(function () {
         // Untyped: types/database.d.ts has the function once 2026111705 is applied.
-        return (_callRpcWithAuthGuard as any)('list_course_photo_expiry', {});
+        return _callRpcWithAuthGuard('list_course_photo_expiry', {});
       })
       .then(
         function (res) {

@@ -13,7 +13,7 @@
 export const AssignCalendarSelbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var CHEVRON =
     '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
 
@@ -32,12 +32,12 @@ export const AssignCalendarSelbar = (function () {
       return x && x.id === piece.id;
     });
     var now = a ? LW.chosen(cid, a) : piece.late;
-    var list = LW.CHOICES.filter(function (c: any) {
+    var list = LW.CHOICES.filter(function (c) {
       return !a || LW.offered(cid, a, c);
-    }).map(function (c: any) {
+    }).map(function (c) {
       return { value: c.value, icon: LW.icon(c), label: LW.choiceLabel(cid, piece.id, c), on: c.value === now };
     });
-    var cur = LW.CHOICES.filter(function (c: any) {
+    var cur = LW.CHOICES.filter(function (c) {
       return c.value === now;
     })[0];
     return {
@@ -97,7 +97,7 @@ export const AssignCalendarSelbar = (function () {
   }
 
   // html-safe: the title and id through esc; dates are ISO days; the rest fixed words
-  function html(cid: string, piece: any, askUntil: boolean, icons: any) {
+  function html(cid: string, piece: any, askUntil: boolean, icons: Record<string, string>) {
     if (!piece) return '';
     // Once the page is drawn, before it is painted.
     if (!_queued && typeof queueMicrotask === 'function') {

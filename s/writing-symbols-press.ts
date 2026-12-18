@@ -10,7 +10,7 @@
   var X = window.WritingSymbols;
   var ME = window.WritingMarkEdit;
   var E = window.WritingEdit;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
 
   function sheetOf() {
     var st = X.state();
@@ -175,7 +175,7 @@
     drawn: function () {
       colours();
     },
-    share: function (state: any, el: any) {
+    share: function (state, el) {
       // A new state is a sign-out: the row and the panel close, and the last selection is forgotten.
       if (state !== X.state().S) X.set({ open: '', tab: 'math', saved: null });
       X.set({ S: state, root: el });

@@ -23,7 +23,7 @@ export type Choice = { value: string; label: string; icon: string };
 export const LateWork = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var ICONS = LINE_ICONS as Record<string, string>;
 

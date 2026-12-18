@@ -55,7 +55,7 @@ export const StudentDemoLearning = (function () {
      my-learning-contract.md): the class's calculation settings, its
      categories, and its learning map, in get_class_bundle's own shapes,
      as the server sends them when Show My Learning is on. */
-  function demoLearning(cls: any, system: string) {
+  function demoLearning(cls: StudentDemoClass, system: string) {
     let tagIds = [] as string[];
     cls.work.forEach(function (w: any) {
       (w.tag_ids || []).forEach(function (id: string) {

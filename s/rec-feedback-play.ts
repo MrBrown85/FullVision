@@ -145,7 +145,7 @@ export const RecHear = (function () {
     var rec = window.RecCard.store.recs[aid];
     if (!S || !rec || !on()) return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var piece = view && view.work.filter((x: any) => x.id === aid)[0];
+    var piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got: any[]) {
       var s = window.RecCardModel.split(got[1].comments);
       window.RecPlay.stop();
@@ -220,7 +220,7 @@ export const RecHear = (function () {
         state.rch = null;
       }
     },
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) release(S.rch);
       S = state;
     },

@@ -22,7 +22,7 @@
   var known: Record<string, TeamState> = {}; // what TeamData last said, by piece
   var notes: Record<string, string> = {}; // a refusal to show under the block, by piece
   var asked: Record<string, boolean> = {};
-  var timer: any = 0;
+  var timer = 0;
 
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.

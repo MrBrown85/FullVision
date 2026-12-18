@@ -568,7 +568,7 @@ export function upsertScore(
   sid: string,
   aid: string,
   tid: string,
-  scoreVal: any,
+  scoreVal: number | undefined | null,
   date: string,
   type: string | undefined,
   note: string,

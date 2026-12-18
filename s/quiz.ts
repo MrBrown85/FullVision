@@ -361,7 +361,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. */
   function demoMarked(out: string) {
     const qs = JSON.parse(JSON.stringify(DEMO_TRY.questions));
-    const gone = DEMO_QUESTIONS.filter(function (x: any) {
+    const gone = DEMO_QUESTIONS.filter(function (x) {
       return x.id === out;
     })[0];
     if (gone) qs[out || ''] = { earned: 0, result: 'out' };
@@ -442,7 +442,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     const fixed = w.StudentQuizFixDemo ? w.StudentQuizFixDemo.demo(out, r.quizFix || {}, { fixes: r.fixes }) : out; // Corrections
     return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
-  function has(map: any, key: string) {
+  function has(map: Record<string, string>, key: string) {
     return !!map && Object.prototype.hasOwnProperty.call(map, key);
   }
 
@@ -974,7 +974,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: any, qu: any, value: any, quick: boolean) {
+  function changed(q: any, qu: any, value: string[], quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
@@ -1128,7 +1128,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   // Closing the tab asks first, only while a save is waiting.
   if (typeof window.addEventListener === 'function') {
-    window.addEventListener('beforeunload', function (e: any) {
+    window.addEventListener('beforeunload', function (e) {
       if (!asksBeforeClosing()) return;
       e.preventDefault();
       e.returnValue = '';

@@ -60,7 +60,7 @@ export const StudentSettings = (function () {
      iconCountView: { on, busy, line }. html-safe: fixed words; the line
      through esc. */
   function iconCountHtml(v: { on: boolean; busy: boolean; line: string }) {
-    var w: any = window;
+    var w = window;
     return (
       '<button type="button" class="sp-set-row sp-set-switch" role="switch" data-act="icon-count" aria-checked="' +
       (v.on ? 'true' : 'false') +

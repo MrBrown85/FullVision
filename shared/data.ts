@@ -348,7 +348,7 @@ window.markLongFormSessionExpired = markLongFormSessionExpired;
     Passing a numeric timeout preserves the old bounded-wait behavior for tests
     or diagnostics; sign-out intentionally calls this without a ceiling.
  * */
-export function waitForPendingSyncs(timeoutMs: any) {
+export function waitForPendingSyncs(timeoutMs: number) {
   if (_pendingSyncs <= 0) return Promise.resolve();
   return new Promise((resolve: (v?: any) => void) => {
     const start = Date.now();
@@ -402,8 +402,8 @@ export function _trackWriteSync(name: string, promise: any) {
    not block the whole sign-in. The timeout result has the same shape as
    the .catch() error wrapper used by the same call site, so existing
    error-handling forEach loops degrade gracefully (treat as missing row). */
-export function _withTimeout(promise: any, ms: any, label: any) {
-  var timer: any;
+export function _withTimeout(promise: any, ms: number, label: string) {
+  var timer: number;
   var timeout = new Promise(function (resolve) {
     timer = setTimeout(function () {
       resolve({ error: new Error((label || 'request') + ' timed out after ' + ms + 'ms') });
@@ -726,8 +726,8 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
    ══════════════════════════════════════════════════════════════════ */
 export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
-export let _courseSyncChannel: any = null;
-export let _courseSyncCourseId: any = null;
+export let _courseSyncChannel = null;
+export let _courseSyncCourseId: string | null = null;
 export let _courseSyncState: Record<string, any> = {};
 
 export function _isGradebookField(field: string) {
@@ -897,7 +897,7 @@ export function _noteOutboxSend(info: any) {
   if (!info || !info.fromThisTab || !_ECHO_SAFE_RPCS[info.endpoint]) _echoNeedsReload = true;
 }
 
-export function _isOwnChangeEcho(cid: string, row: Record<string, any>, version: any) {
+export function _isOwnChangeEcho(cid: string, row: Record<string, any>, version: number) {
   var me = typeof window !== 'undefined' ? window.__fvClientId : null;
   if (!me || !row || row.last_client !== me) return false;
   if (_echoNeedsReload || _classVersion[cid] == null) return false;
@@ -1321,7 +1321,7 @@ export function preloadClasses() {
   return _preloadRun;
 }
 
-export async function initData(cid: any) {
+export async function initData(cid: string) {
   if (!cid) return;
   if (window.v2Queue && window.v2Queue.ready) await window.v2Queue.ready(); // the load reads the outbox
   if (ClassCopies.cached(cid)) await ClassCopies.ready(cid); // its saved copy is in memory (IndexedDB answers late)
@@ -1433,7 +1433,7 @@ export function _hasLocalCopy(cid: string) {
  * T-UI-03 default 'America/Vancouver'). Callers pass the course id; we
  * look up the timezone, fall back to the course default, fall back again
  * to UTC. Intl.DateTimeFormat is used because it handles DST correctly. */
-export function courseDayOf(cid: string, when: any) {
+export function courseDayOf(cid: string, when: string | Date) {
   var at = when instanceof Date ? when : new Date(when);
   if (isNaN(at.getTime())) return '';
   var tz = 'America/Vancouver';
@@ -1597,7 +1597,7 @@ export var _keptText: Record<string, any> = {}; // 'gb-scores-<cid>' or 'gb-stat
    the saved copy (_gradeBefore). In memory only. */
 export var _scoresApart: Record<string, any> = {};
 
-export function _keepText(key: any, text: any) {
+export function _keepText(key: string, text: string | null) {
   if (key.indexOf('gb-scores-') !== 0 && key.indexOf('gb-statuses-') !== 0) return;
   if (typeof text === 'string') {
     _keptText[key] = text;
@@ -1642,7 +1642,7 @@ export function _sameOnServer(a: any, b: any) {
   return !_scoreEntryRemoteChanged(a, b) && (a.reportNote || '') === (b.reportNote || '');
 }
 
-export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: any) {
+export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: Record<string, FvScoreEntry[]>) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
   Object.keys(_rejectedScoreWrites).forEach(function (id) {
@@ -1650,7 +1650,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
     if (w.cid !== cid) return;
     var sid = w.row.p_enrollment_id;
     var aid = w.row.p_assessment_id;
-    var cell = function (blob: any) {
+    var cell = function (blob: Record<string, FvScoreEntry[]>) {
       var out: Record<string, any> = {};
       ((blob && blob[sid]) || []).forEach(function (e: any) {
         if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e) as string] = e;
@@ -1679,7 +1679,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
    server has it dismisses the rejected write. */
 export var _rejectedStatusWrites: Record<string, any> = {}; // dead-letter entry id → { cid, row: its payload }
 
-export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next: any) {
+export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next: Record<string, string>) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
   Object.keys(_rejectedStatusWrites).forEach(function (id) {
@@ -1801,7 +1801,7 @@ export function _revertBaselineRow(undo: Record<string, any>, name: string, para
    refused (it happens synchronously, inside the save). */
 export var _writeRefusals = 0;
 
-export function _onWriteRefused(name: any, params: any, undo: any, reason: any, entryId: any) {
+export function _onWriteRefused(name: string, params: any, undo: any, reason: any, entryId: any) {
   _writeRefusals++;
   _warnWriteRefused(name, reason);
   // A refused create is forgotten, and its row leaves the baseline, so the
@@ -1951,7 +1951,13 @@ export function _pendingKey(kind: string, localId: string) {
    already is one. extra: { index } for a row inside save_categories,
    { parent, index } for a criterion inside upsert_rubric, { row } for a
    course (so the class can be put back after a reload). */
-export function _registerPendingCreate(cid: any, kind: any, localId: any, endpoint: any, extra?: any) {
+export function _registerPendingCreate(
+  cid: string,
+  kind: string,
+  localId: string | undefined | null,
+  endpoint: string,
+  extra?: any,
+) {
   if (!cid || !kind || !localId || _isUuid(localId)) return null;
   var map = _idmap();
   var course = map[cid] || (map[cid] = {});
@@ -2105,7 +2111,7 @@ export function _paramKind(endpoint: string, name: string) {
 /* Local ids in this payload whose create is still pending. */
 export function _blockedLocalIds(endpoint: string, params: Record<string, any>) {
   var ids: any[] = [];
-  _mapIdParams(endpoint, params, function (kind: string, value: any) {
+  _mapIdParams(endpoint, params, function (kind: string, value) {
     if (!_isUuid(value) && _pendingCreateFor(kind, value) && ids.indexOf(value) < 0) ids.push(value);
     return value;
   });
@@ -2149,7 +2155,7 @@ export function _rewriteQueuedIds(kind: string, localId: string, serverId: strin
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
   q.rewrite(function (entry: FvScoreEntry) {
-    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k: any, value: any) {
+    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k, value) {
       return k === kind && value === localId ? serverId : value;
     });
     var waiting = Array.isArray(entry.blocked_on) && entry.blocked_on.indexOf(localId) >= 0;
@@ -2267,7 +2273,12 @@ export function _rekeyStatusKeys(statuses: Record<string, any>, localId: string,
   return changed;
 }
 
-export function _rekeyScoreEntries(scores: Record<string, FvScoreEntry[]>, prop: any, localId: any, serverId: any) {
+export function _rekeyScoreEntries(
+  scores: Record<string, FvScoreEntry[]>,
+  prop: string,
+  localId: string,
+  serverId: string,
+) {
   var changed = false;
   Object.keys(scores || {}).forEach(function (sid) {
     (Array.isArray(scores[sid]) ? scores[sid] : []).forEach(function (e) {
@@ -2387,7 +2398,7 @@ export function _rekeyAssessmentReference(cid: string, kind: string, localId: st
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
-export function _rekey(cid: any, kind: any, localId: any, serverId: any, extra?: any) {
+export function _rekey(cid: any, kind: any, localId: any, serverId: string, extra?: any) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
   if (_LEARNING_MAP_KINDS[kind]) {
@@ -2580,7 +2591,7 @@ export function _serverIdFrom(rec: Record<string, any>, data: Record<string, any
 
 /* The outbox entry `entryId` succeeded with `data`, having sent `sent`: re-key every local id
    it created. Safe to call twice; the second call finds no record. */
-export function _onCreateLanded(entryId: any, data: any, sent?: any) {
+export function _onCreateLanded(entryId: string, data: any, sent?: any) {
   sent = sent || _sentDirect[entryId];
   delete _sentDirect[entryId];
   var recs = _pendingCreatesByEntry(entryId);
@@ -2649,7 +2660,7 @@ export function _onCourseCreated(rec: Record<string, any>, canonicalId: string) 
 
 /* A create that will never land: forget it, and drop the writes waiting on
    it. `failed` dead-letters them so the loss is visible. */
-export function _onCreateAbandoned(entryId: string, failed: any, error?: any) {
+export function _onCreateAbandoned(entryId: string, failed: boolean, error?: any) {
   var q = window.v2Queue;
   _pendingCreatesByEntry(entryId).forEach(function (rec) {
     _unregisterPendingCreate(rec);
@@ -2782,7 +2793,7 @@ export function _prunePendingCreates(q: any) {
 /* Rows in a saved array that still have local ids and no pending create get
    one now, before the save's chain runs, so a write made in the same tick
    already waits on them. */
-export function _registerLocalRows(cid: any, kind: any, rows: any, endpoint: any) {
+export function _registerLocalRows(cid: string, kind: string, rows: any, endpoint: string) {
   if (!_isUuid(cid)) return;
   (rows || []).forEach(function (row: Record<string, any>, idx: number) {
     if (!row || !row.id || _isUuid(row.id)) return;
@@ -2925,7 +2936,7 @@ export function _pushHydratedScore(scores: Record<string, FvScoreEntry[]>, sid: 
 export function _scoreEntryFromCanonical(
   cid: string,
   assessment: Record<string, any>,
-  tagId: any,
+  tagId: string,
   value: any,
   comment: any,
   modifier?: any,
@@ -3637,7 +3648,7 @@ export function _loadCourseFromLS(cid: string) {
 }
 
 // keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
-export function _safeParseLS(key: any, fallback: any, keep?: any, read?: () => string | null) {
+export function _safeParseLS(key: string, fallback: any, keep?: boolean | undefined, read?: () => string | null) {
   try {
     const raw = read ? read() : localStorage.getItem(key);
     if (keep) _keepText(key, raw);
@@ -3655,7 +3666,7 @@ export function _safeParseLS(key: any, fallback: any, keep?: any, read?: () => s
 /**
  *@param [write] how, for a saved copy
  */
-export function _safeLSSet(key: string, value: any, kind?: any, write?: () => void) {
+export function _safeLSSet(key: string, value: string, kind?: string | undefined, write?: () => void) {
   function save() {
     if (write) write();
     else localStorage.setItem(key, value);
@@ -3692,14 +3703,14 @@ export function _safeLSSet(key: string, value: any, kind?: any, write?: () => vo
  * A saved copy (shared/class-copies.js), read as above.
  *
  */
-export function _readCopy(part: string, cid: any, fallback: any, keep?: any) {
+export function _readCopy(part: string, cid: string | null, fallback: any, keep?: boolean) {
   return _safeParseLS(ClassCopies.key(part, cid), fallback, keep, () => ClassCopies.get(part, cid));
 }
 /**
  * And saved as above.
  *
  */
-export function _saveCopy(part: string, cid: any, text: string, kind?: any) {
+export function _saveCopy(part: string, cid: string | null, text: string, kind?: string) {
   if (_GRADE_PARTS.has(part)) bumpGradeData();
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
 }
@@ -4095,7 +4106,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
       }
       var scoped: Record<string, any> = Object.assign({}, base!);
       scoped[first.sid] = (base![first.sid] || [])
-        .filter(function (e: any) {
+        .filter(function (e) {
           return !(e && e.assessmentId === (first as NonNullable<typeof first>).aid);
         })
         .concat(first.entries as import('./calc.ts').Score[]);
@@ -4129,7 +4140,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
         });
       });
       if (anyDraft) {
-        set = GradeState.returnedScores(working, rows, function (sid: string, aid: string, copy: any, own: any) {
+        set = GradeState.returnedScores(working, rows, function (sid: string, aid: string, copy, own) {
           return _gradeCopyEntries(cid, sid, aid, copy, own, working);
         });
       }
@@ -4415,7 +4426,7 @@ export function _outbox() {
    Every entry remembers the baseline row its write was diffed against, so
    a rejection can put it back (_baselineUndo). A write the outbox refuses
    (full) resolves { error: { refused } } and counts in _writeRefusals. */
-export function _writeRpc(name: any, params: any, options?: any) {
+export function _writeRpc(name: string, params: any, options?: any) {
   if (_isDemoSession()) return Promise.resolve({ data: null, error: null });
   params = params || {};
   options = options || {};
@@ -4464,7 +4475,7 @@ export function _writeRpc(name: any, params: any, options?: any) {
   return _callRpcWithAuthGuard(name, params, options);
 }
 
-export function _rpcOrNoop(name: any, params: any, options?: any) {
+export function _rpcOrNoop(name: string, params: any, options?: any) {
   var sb = getSupabase();
   if (!sb || _isDemoSession()) return Promise.resolve({ data: null, error: null });
   var call = _isReadRpc(name) ? _callRpcWithAuthGuard(name, params, options) : _writeRpc(name, params, options);

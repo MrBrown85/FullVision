@@ -17,10 +17,10 @@
 export const MStudentCard = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var WORK_ROWS = 5;
 
-  function esc(s: any) {
+  function esc(s: string) {
     return W.MComponents.esc(s);
   }
   var CHEVRON =

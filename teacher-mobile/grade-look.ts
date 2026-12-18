@@ -21,7 +21,7 @@ export const MGradeLook = (function () {
   function _esc(s: string) {
     return W.MComponents.esc(s);
   }
-  function _first(st: any) {
+  function _first(st: FvStudent) {
     return displayNameFirst(st) || displayName(st);
   }
 
@@ -65,7 +65,7 @@ export const MGradeLook = (function () {
   }
 
   // "Comment for Maya": the Overall Comment, named for who it is to.
-  function commentLabel(cid: string, st: any, unit: any) {
+  function commentLabel(cid: string, st: FvStudent, unit: PhoneGradeUnit) {
     if (unit && unit.view) return 'Comment for ' + (unit.view.members.length === 2 ? 'Both' : 'the Group');
     return 'Comment for ' + _first(st);
   }

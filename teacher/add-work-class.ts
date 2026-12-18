@@ -56,7 +56,7 @@ export const AddWorkClass = (function () {
      classes and a late paper's assessment are drawn by
      teacher/add-work-two-classes.js (AddWorkTwoClasses) when it is there. */
   function _two() {
-    return (window as any).AddWorkTwoClasses || null;
+    return window.AddWorkTwoClasses || null;
   }
   // What the two-classes screen may use of this page.
   var _ctx: AwcCtx = {
@@ -717,7 +717,7 @@ export const AddWorkClass = (function () {
           if (_s !== s) return;
           var name = String((file && file.name) || '');
           return AddWorkFiles.prepare([file]).then(
-            function (got: any) {
+            function (got) {
               if (_s !== s) return;
               s.reading[sid] = Math.max(0, (s.reading[sid] || 0) - 1);
               if (got.said || !got.pages.length) {
@@ -966,7 +966,7 @@ export const AddWorkClass = (function () {
   // One button per class with students off the scan: "Grade Block A in Scan Order".
   // html-safe: class names go through esc; ids are ours (esc too)
   function _gradeButtons(s: AwcState) {
-    var pa = (window as any).PageAssignments;
+    var pa = window.PageAssignments;
     if (!pa || !pa.openGrader) return '';
     var classes = s.stage.classes();
     return classes
@@ -999,14 +999,14 @@ export const AddWorkClass = (function () {
       }) ||
         s.stage.main())) as AwcTarget;
     var ids = s ? scanOrder(s, t) : [];
-    var pa = (window as any).PageAssignments;
+    var pa = window.PageAssignments;
     if (!s || !ids.length || !pa || !pa.openGrader) return;
-    var router = (window as any).Router;
+    var router = window.Router;
     var over = !!(router && router.getCurrentPage && router.getCurrentPage() === pa);
     var after = s.onClose;
     close(true);
     if (t !== s.stage.main()) {
-      var wall = (window as any).WorkWall;
+      var wall = window.WorkWall;
       if (wall && wall.isOpen && wall.isOpen()) wall.close();
       return Promise.resolve(pa.switchCourse(t.cid)).then(function () {
         pa.openGrader(t.cid, t.aid, ids[0], { studentIds: ids, overPage: over });
@@ -1243,7 +1243,7 @@ export const AddWorkClass = (function () {
     var s = _s;
     if (!s || e.defaultPrevented) return;
     // Split the Scan, over this page, has the keys while it is open.
-    var split = (window as any).AddWorkSplit;
+    var split = window.AddWorkSplit;
     if (split && typeof split.isOpen === 'function' && split.isOpen()) return;
     if (s.tray.keydown(e)) return;
     if (s.moveMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -1418,7 +1418,7 @@ export const AddWorkClass = (function () {
       _release(s, r.pieces);
     });
     s.tray.release();
-    var split = (window as any).AddWorkSplit;
+    var split = window.AddWorkSplit;
     if (split && typeof split.isOpen === 'function' && split.isOpen()) split.close();
     s.overlay.remove();
     if (quiet) return;

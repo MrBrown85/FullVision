@@ -295,7 +295,7 @@ export const RecHome = (function () {
 
   /** "Was due Fri, Dec 5", in the page's late style, while the piece is late and still open (artboard 24).*/
   function lateHtml(R: any) {
-    var C = (window as any).RecCard;
+    var C = window.RecCard;
     var day = R.rec.window === 'late' && C ? C.dueOf(R.aid) : '';
     if (!day) return '';
     return (

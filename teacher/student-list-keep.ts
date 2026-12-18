@@ -26,7 +26,7 @@
 export const StudentListKeep = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var HERE = 'The Student List Is Hidden Here';
   var BUTTON = '[data-action="toggleSidebar"]';
 

@@ -21,7 +21,7 @@ import { esc } from '../shared/html.ts';
 export const MGradeQuiz = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const LAPTOP = '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>';
   const PENCIL = '<path d="M4 20l4-1 11-11-3-3L5 16z"/>';
 
@@ -33,20 +33,20 @@ export const MGradeQuiz = (function () {
   /**
    * Whether `a` is a quiz this device has read, with the switch on.
    **/
-  function isQuiz(cid: string, a: any) {
+  function isQuiz(cid: string, a: FvAssessment) {
     return !!a && !!G.GraderQuiz && !!G.GraderQuiz.work(cid, a.id);
   }
 
   /** How many students wait on a quiz piece (GraderWork's count); 0 on any other piece, or before the quiz is read.
    **/
-  function waiting(cid: string, a: any) {
+  function waiting(cid: string, a: FvAssessment) {
     return isQuiz(cid, a) ? G.GraderWork.workCounts(cid, a.id).tograde : 0;
   }
 
   /**
    * Whether anything waits on the piece: sent work (grade-photos.js) or a quiz's answers.
    **/
-  function anyWaiting(cid: string, a: any) {
+  function anyWaiting(cid: string, a: FvAssessment) {
     return G.MGradePhotos.toGrade(cid, a).length > 0 || waiting(cid, a) > 0;
   }
 

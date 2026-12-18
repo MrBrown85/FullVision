@@ -8,7 +8,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardGradeDraw = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const SVG = '<svg class="quiz-grade-icon" viewBox="0 0 16 16" aria-hidden="true">';
   const ICONS: Record<string, string> = {
     person: LINE_ICONS.student,

@@ -1282,7 +1282,7 @@ export const AddWorkSplit = (function () {
   }
 
   function _students(cid: string, a: FvAssessment) {
-    var awc = (window as any).AddWorkClass;
+    var awc = window.AddWorkClass;
     if (awc && typeof awc.students === 'function') return awc.students(cid, a);
     return sortStudents(getStudents(cid) || [], 'lastName');
   }

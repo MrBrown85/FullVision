@@ -45,7 +45,7 @@ export const MGradeWritingComments = (function () {
 
   /* ── The Comment button beside a sentence or the words selected ─────────── */
 
-  function offer(box: any, at: any, range: any) {
+  function offer(box: any, at: any, range: Range) {
     clearOffer();
     if (!at || !range) return;
     pending = { box: box, at: at };
@@ -80,7 +80,7 @@ export const MGradeWritingComments = (function () {
 
   function clearOffer() {
     pending = null;
-    document.querySelectorAll('.m-wr-hover-layer, .m-wr-comment-btn').forEach(function (el: any) {
+    document.querySelectorAll('.m-wr-hover-layer, .m-wr-comment-btn').forEach(function (el) {
       el.remove();
     });
   }
@@ -102,7 +102,7 @@ export const MGradeWritingComments = (function () {
     var out: any[] = [];
     (rubric.criteria || []).forEach(function (c: any) {
       var used = RubricComments.uses(cid, rubric.id, c) || {};
-      RubricComments.all(c).forEach(function (x: any) {
+      RubricComments.all(c).forEach(function (x) {
         out.push({
           text: RubricComments.fill(x.text, first),
           label: scoreLevelText(x.level, 0) + ' · ' + c.name,
@@ -166,7 +166,7 @@ export const MGradeWritingComments = (function () {
     var got = subOf(box);
     if (!got.sub) return;
     clearOffer();
-    getWritingComments(got.cid, got.sub).then(function (row: any) {
+    getWritingComments(got.cid, got.sub).then(function (row) {
       var comments = (row && row.comments) || [];
       var c = id
         ? comments.find(function (x: any) {

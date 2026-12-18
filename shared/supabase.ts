@@ -476,7 +476,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
       console.warn('Could not commit the pending Undo:', e);
     }
     // This device off the App Icon Count's push; its delete goes out with the writes below.
-    await (window as any).AppBadgeTeacher?.signingOut();
+    await window.AppBadgeTeacher?.signingOut();
     // Give in-flight writes a moment to land. Anything still unsent after
     // that sits in the outbox, which the check below reports.
     if (typeof waitForPendingSyncs === 'function') {

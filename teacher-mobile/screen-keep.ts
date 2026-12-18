@@ -13,7 +13,7 @@
    back at its top with its open row shut. */
 export const MScreenKeep = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   function _all(screen: Element, sel: string): Element[] {
     return Array.prototype.slice.call(screen.querySelectorAll(sel));

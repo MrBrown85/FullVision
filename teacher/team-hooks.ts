@@ -25,7 +25,7 @@ export const TeamHooks = (function () {
   var WARM_MS = 30000;
 
   function on() {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
   }
 
@@ -58,7 +58,7 @@ export const TeamHooks = (function () {
 
   function menuItem(
     cid: string,
-    a: any,
+    a: FvAssessment,
     itemFn: (attrs: string, icon: string | null, label: string, cls?: string) => string,
   ) {
     if (!on() || !a || a.isDraft || TeamTeacherModel.isQuiz(cid, a.id)) return '';
@@ -85,7 +85,7 @@ export const TeamHooks = (function () {
     );
   }
 
-  function cardButton(cid: string, a: any) {
+  function cardButton(cid: string, a: FvAssessment) {
     if (!on() || !a) return '';
     void load(cid);
     return buttonHtml(cid, a.id);
@@ -178,7 +178,7 @@ export const TeamHooks = (function () {
    **/
   function syncInbox(cid: string) {
     var html = cardsFor(cid);
-    var page = (window as any).PageDashboard;
+    var page = window.PageDashboard;
     var tile = document.getElementById('dash-inbox');
     if (!tile || tile.querySelector('.dash-inbox-stacks.has-open')) return;
     var cards = tile.querySelector('.dash-inbox-stacks-cards');
@@ -206,7 +206,7 @@ export const TeamHooks = (function () {
   function changed(cid: string, result?: any) {
     if (!on()) return;
     load(cid, true);
-    var page = (window as any).PageAssignments;
+    var page = window.PageAssignments;
     if (result && page && document.querySelector('#main .assess-card')) page.render();
   }
 

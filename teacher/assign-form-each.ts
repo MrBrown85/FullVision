@@ -90,7 +90,7 @@ export const AssignFormEach = (function () {
     });
   }
   /* Edit a Copy made criteria with new ids: `from` maps each to the criterion it copies, scored work or not. */
-  function copied(ps: any, from: Record<string, string>) {
+  function copied(ps: AssignPageState, from: Record<string, string>) {
     Object.assign(state(ps).from, from);
   }
   function isOn(s: any, id: string) {
@@ -298,13 +298,13 @@ export const AssignFormEach = (function () {
      answered on another form carries over. */
   function reset(ps: any) {
     ps._formEach = null;
-    var G = window as any;
+    var G = window;
     if (G.AssignFormEachSave) G.AssignFormEachSave.reset();
     if (G.GradeChange) G.GradeChange.forget(); // nor the Factor's
   }
 
   // A script loaded twice (the tests do) takes its earlier listener off first.
-  var G = window as any;
+  var G = window;
   if (G.AssignFormEach && G.AssignFormEach.off) G.AssignFormEach.off();
   function onClick(e: Event) {
     var t = e.target as any;

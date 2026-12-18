@@ -5,7 +5,7 @@
 export const QuizCardUndo = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /**
    * Keep what Confirm or an Update did on the card, for its Undo; null for none.

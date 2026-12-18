@@ -17,7 +17,7 @@
 export const AssignCalendarMenu = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var CARET =
     '<svg class="acal-caret" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
   /** The bar or day a menu was opened from, for the keyboard after it.*/

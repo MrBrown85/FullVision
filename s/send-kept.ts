@@ -164,7 +164,7 @@ export const SendKept = (function () {
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
           cache: 'no-store',
-        }).then(function (res: any) {
+        }).then(function (res) {
           return res.ok ? ask('file-finish', { submission_id: r.submission_id }) : null;
         });
       })
@@ -195,7 +195,7 @@ export const SendKept = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: any) {
+  function press(act: string, send: any, host: StudentSendHost) {
     if (act !== 'word-keep-send' || !on()) return false;
     go(send, host);
     return true;

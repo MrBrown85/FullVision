@@ -20,13 +20,13 @@
 /** The writing as a submission carries it: its length in characters and its first 280 of plain text.
  */
 export function _teacherWritingSummary(doc: any) {
-  var M = (window as any).WritingModel;
+  var M = window.WritingModel;
   var plain = M.plainText(doc);
   return { chars: M.cpLength(plain), start: Array.from(plain).slice(0, 280).join('') };
 }
 
 export function _teacherWritingOk(doc: any) {
-  var w = window as any;
+  var w = window;
   return !!(
     w.WritingRule &&
     w.WritingModel &&
@@ -136,11 +136,11 @@ export var _DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordproce
 /** One call to the student-submit edge function as the signed-in teacher. → Promise of its answer, or null. */
 export function _teacherEdge(route: string, body: any) {
   var sb = typeof getSupabase === 'function' ? getSupabase() : null;
-  var w = window as any;
+  var w = window;
   var base = ((w.__ENV && w.__ENV.SUPABASE_URL) || '').replace(/\/$/, '');
   if (!sb || !sb.auth || !base || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(sb.auth.getSession())
-    .then(function (r: any) {
+    .then(function (r) {
       var token = r && r.data && r.data.session && r.data.session.access_token;
       if (!token) return null;
       return fetch(base + '/functions/v1/student-submit?forceFunctionRegion=ca-central-1', {
@@ -150,7 +150,7 @@ export function _teacherEdge(route: string, body: any) {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
-      }).then(function (res: any) {
+      }).then(function (res) {
         return res.json();
       });
     })
@@ -159,7 +159,7 @@ export function _teacherEdge(route: string, body: any) {
     });
 }
 
-export function keepStudentWorkOriginal(cid: string, sub: string, file: any) {
+export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
   if (!file || !sub) return Promise.resolve({ result: 'failed' });
   if (!_workOnServer(cid)) {
     if (!_isDemoSession()) return Promise.resolve({ result: 'failed' });
@@ -176,7 +176,7 @@ export function keepStudentWorkOriginal(cid: string, sub: string, file: any) {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
-      }).then(function (res: any) {
+      }).then(function (res) {
         return res.ok ? _teacherEdge('teacher-original-finish', { submission_id: sub }) : null;
       });
     })

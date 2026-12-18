@@ -74,7 +74,7 @@ export const ReportWcCard = (function () {
 
   // html-safe: the observation cards come from ObsCard.html, which escapes every value
   function observations(rq: import('../types/strict/L1-17').WcCardRq, student: FvStudent, f: QnFacts) {
-    return (window as any).ReportQnVoiceObservations._obsBody(rq.cid(), student, f);
+    return window.ReportQnVoiceObservations._obsBody(rq.cid(), student, f);
   }
 
   /* ── The parts of the Teacher Comment card the main file keeps ── */

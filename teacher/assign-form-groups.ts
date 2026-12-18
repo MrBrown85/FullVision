@@ -66,7 +66,7 @@ export const AssignFormGroups = (function () {
   }
 
   /** The switches for the Students row, or '' where they are not offered.*/
-  function html(w: any) {
+  function html(w: AssignFormWorkState) {
     if (!offered(w)) return '';
     var mode = collab();
     var on = w.self_groups !== 'no';
@@ -89,7 +89,7 @@ export const AssignFormGroups = (function () {
    * The row drawn again where it is; `focusSel` is where the keyboard goes after.
    *
    */
-  function refresh(w: any, focusSel?: string) {
+  function refresh(w: AssignFormWorkState, focusSel?: string) {
     var mount = document.getElementById('af-own-groups');
     var inner = html(w);
     // The row's third place, beside Individual / Pair / Group; a form without the switches is as it was.
@@ -111,7 +111,7 @@ export const AssignFormGroups = (function () {
     if (to) to.focus({ preventScroll: true });
   }
 
-  function setMax(w: any, n: number | null) {
+  function setMax(w: AssignFormWorkState, n: number | null) {
     w.self_group_max = n;
     w.group_cap = n == null ? 'any' : 'upto';
   }
@@ -134,7 +134,7 @@ export const AssignFormGroups = (function () {
   }
 
   /** Before a save: a piece made a pair on this form keeps no size; a pair stored with one keeps it.*/
-  function forSave(w: any) {
+  function forSave(w: AssignFormWorkState) {
     if (w && 'self_groups' in w && collab() === 'pair' && w._collabWas !== 'pair') setMax(w, null);
   }
 

@@ -701,8 +701,8 @@ export const CmOtherClasses = (function () {
 
     // Render group folders (reuses .mod-folder pattern from assignments page)
     _cmGrouped.groups.forEach(function (gi) {
-      var grp = (gi as any).group;
-      var secs = (gi as any).sections;
+      var grp = gi.group;
+      var secs = gi.sections;
       if (secs.length)
         html += _cmLooseRun(
           Math.min.apply(

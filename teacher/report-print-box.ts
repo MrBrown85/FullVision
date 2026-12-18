@@ -23,7 +23,7 @@ export const ReportPrintBox = (function () {
   'use strict';
 
   function _paperRows(): any {
-    return (window as any).ReportPrintPaper;
+    return window.ReportPrintPaper;
   }
 
   /** The student on the canvas, if their report is in the counts; else null.
@@ -61,7 +61,7 @@ export const ReportPrintBox = (function () {
       out.push({
         value: 'changed',
         label: 'Changed Since the Last Print · ' + c.changed.length,
-        help: (window as any).ReportIssues.label(c.last).replace(/^Printed /, ''),
+        help: window.ReportIssues.label(c.last).replace(/^Printed /, ''),
       });
     }
     return out;

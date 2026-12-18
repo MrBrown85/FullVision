@@ -21,7 +21,7 @@ export const RecEditSplit = (function () {
   'use strict';
 
   function newKey() {
-    var c = (globalThis as any).crypto;
+    var c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     var b = new Uint8Array(16);
     c.getRandomValues(b);

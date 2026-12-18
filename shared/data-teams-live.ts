@@ -160,16 +160,13 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
       return t.assessment_id === aid && t.state === 'asking';
     });
     return list
-      .reduce(
-        function (chain, t) {
-          return chain.then(function () {
-            return answer(cid, aid, String(t.id), 'ok', t.asked_at).catch(function () {
-              return null;
-            });
+      .reduce(function (chain, t) {
+        return chain.then(function () {
+          return answer(cid, aid, String(t.id), 'ok', t.asked_at).catch(function () {
+            return null;
           });
-        },
-        Promise.resolve(null as any),
-      )
+        });
+      }, Promise.resolve(null))
       .then(function () {
         return { ok: true, count: list.length };
       });
@@ -184,7 +181,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
     return write('change_groups', { p_assessment_id: aid, p_groups: groups }).then(function (data) {
       var saved = Array.isArray(data.groups) ? data.groups : [];
       layGroups(cid, aid, saved);
-      var TG = (window as any).TeamGroups;
+      var TG = window.TeamGroups;
       var started = function (sid: string) {
         var sub = typeof getStudentSubmission === 'function' ? getStudentSubmission(cid, sid, aid) : null;
         return !!sub;

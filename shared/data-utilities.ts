@@ -296,13 +296,13 @@ export function _read(key: string) {
   }
 }
 
-export function _had(sub: any) {
+export function _had(sub: AwcSubmission | null) {
   if (!sub) return 'none';
   return sub.on_paper ? 'paper' : 'work';
 }
 
 export function _gw(): any {
-  return (window as any).GraderWork || null;
+  return window.GraderWork || null;
 }
 
 export function _dayNum(dateStr: string) {
@@ -329,7 +329,7 @@ export function _piece(cid: string, aid: string) {
   );
 }
 
-export function obDay(ob: any) {
+export function obDay(ob: FvObservation) {
   return ob.date || (ob.created || '').slice(0, 10);
 }
 

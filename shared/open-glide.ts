@@ -79,7 +79,7 @@ export const OpenGlide = (function () {
   /** The box of what was pressed: the element, or the nearest one around it
    * big enough to be the cell, row or button itself.
    **/
-  function boxOf(el: any): DOMRect | null {
+  function boxOf(el: EventTarget | null): DOMRect | null {
     var node = el instanceof Element ? el : null;
     while (node && node !== document.body) {
       var r = node.getBoundingClientRect();
@@ -91,7 +91,7 @@ export const OpenGlide = (function () {
 
   /** Notes the box of what was pressed, read now, before anything redraws.
    **/
-  function note(el: any) {
+  function note(el: EventTarget | null) {
     // A press inside an open dialog (the grader's next piece) opens it again in place: no glide.
     var inDialog =
       el instanceof Element &&

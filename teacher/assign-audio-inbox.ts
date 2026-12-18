@@ -7,7 +7,7 @@
    and dash-inbox-stacks.js (sheetHtml, minHtml). */
 export const AssignAudioInbox = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   /**
    * The recording of a student's work in a piece the Inbox lists, or null.

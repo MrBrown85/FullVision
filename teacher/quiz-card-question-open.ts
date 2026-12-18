@@ -7,7 +7,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardQuestionOpen = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const { pts: _pts, attrs: _attrs, btn: _btn } = G.QuizCardQuestionDraw.kit;
   const NAMES_SHOWN = 12;
 

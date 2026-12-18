@@ -132,7 +132,7 @@ export const GradebookToolbar = (function () {
       if (on.length && on.length === g.secs.length)
         out.push(_chip('toggleFolderFilter', ' data-grpid="' + G.esc(g.id) + '"', g.name));
       else
-        on.forEach(function (k: any) {
+        on.forEach(function (k) {
           out.push(_chip('toggleSectionFilter', ' data-secid="' + G.esc(k.id) + '"', k.name));
         });
     });
@@ -327,7 +327,7 @@ export const GradebookToolbar = (function () {
             (open ? '' : ' hidden') +
             '>' +
             g.secs
-              .map(function (k: any) {
+              .map(function (k) {
                 return kid(k, 'gbf-kid');
               })
               .join('') +

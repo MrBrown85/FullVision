@@ -50,7 +50,7 @@ export const SendNote = (function () {
   function input(el: HTMLTextAreaElement, max: number) {
     var note = String(el.value || '').slice(0, max);
     var wrap = el.parentNode;
-    var page = (window as any).StudentPage;
+    var page = window.StudentPage;
     if (page && page.grow) page.grow(el);
     var count = wrap && (wrap as Element).querySelector('#sp-send-count');
     if (count) count.textContent = left(note, max);
@@ -66,7 +66,7 @@ export const SendNote = (function () {
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /** Your Plan From Last Time and Did You Do It? (S10-F2), above the note. Moved here from s/send.js.
    **/
-  function planAsk(send: any, p: any, FOLLOWED: Record<string, string>) {
+  function planAsk(send: StudentSendJob, p: SvPiece, FOLLOWED: Record<string, string>) {
     if (!p.plan || !p.plan.text) return '';
     return (
       '<section class="sp-send-plan" aria-labelledby="sp-send-plan-title"><h2 class="sp-plan-title" id="sp-send-plan-title">' +
@@ -99,9 +99,9 @@ export const SendNote = (function () {
 
   /** The button, and the assignment under it when open.
    * @param p the piece*/
-  function about(p: any, open: boolean) {
-    var view = (window as any).StudentPageView;
-    var rubric = (window as any).StudentRubric;
+  function about(p: SvPiece, open: boolean) {
+    var view = window.StudentPageView;
+    var rubric = window.StudentRubric;
     var body =
       (p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '') +
       // A handout opens from the Assignments list only: send.js keeps the draft first (send-handout).
@@ -134,7 +134,7 @@ export const SendNote = (function () {
   var drafts: Record<string, any> = {};
   /** Back from Check and Send: a send not started, with something in it, is kept for its piece.
    **/
-  function keep(send: any) {
+  function keep(send: StudentSendJob) {
     var key = send.student + ':' + send.id + ':' + !!send.replace;
     if (send.step === 'check' && !send.busy && (send.pages.length || send.note)) drafts[key] = send;
     else delete drafts[key];
@@ -164,7 +164,7 @@ export const SendNote = (function () {
       S.handoutMenu = false;
       S.handoutPiece = '';
       S.handoutPage = 0;
-      const SP = (window as any).StudentPage;
+      const SP = window.StudentPage;
       SP.paint('[data-act="send-handout"][data-resource="' + String(from.resource).replace(/["\\]/g, '') + '"]');
       if (typeof window.scrollTo === 'function') window.scrollTo(0, from.y);
       return true;
@@ -173,7 +173,7 @@ export const SendNote = (function () {
     if (S.screen !== 'send' || !S.send) return false;
     if (act === 'send-about') {
       S.send.about = !S.send.about;
-      (window as any).StudentPage.paint('[data-act="send-about"]');
+      window.StudentPage.paint('[data-act="send-about"]');
       return true;
     }
     if (act !== 'send-handout') return false;

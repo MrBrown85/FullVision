@@ -12,7 +12,7 @@
 export const WritingPasteLines = (function () {
   'use strict';
 
-  function kids(node: any) {
+  function kids(node: Element) {
     return Array.prototype.slice.call(node.childNodes || []);
   }
 

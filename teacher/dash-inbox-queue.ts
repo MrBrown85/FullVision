@@ -68,14 +68,14 @@ export const DashInboxQueue = (function () {
   function _holds(cid: string) {
     if (!cid || typeof getReturnSettings !== 'function') return false;
     var klass = getReturnSettings(cid);
-    var GS = (window as any).GradeState;
+    var GS = window.GradeState;
     return !!klass.student_page && !!GS && !!GS.holds(klass);
   }
 
   /** When the piece stops taking work.
    **/
   function _takingOpen(cid: string, a: any) {
-    var win = (window as any)._studentWorkWindow;
+    var win = window._studentWorkWindow;
     if (typeof win !== 'function' || typeof getAssessmentStudentWork !== 'function') return true;
     return !!win(cid, a, getAssessmentStudentWork(cid, a.id)).open;
   }
@@ -287,7 +287,7 @@ export const DashInboxQueue = (function () {
       });
     });
     // Class-list order, as the Students list and Roll Call have it.
-    var DI = (window as any).DashInsights;
+    var DI = window.DashInsights;
     var sorted =
       DI && DI.sortStudents
         ? DI.sortStudents(cid, students.slice(), 'last-asc', {})

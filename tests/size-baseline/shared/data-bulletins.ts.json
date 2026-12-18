@@ -1,10 +1,10 @@
 {
   "lines": 1434,
   "functions": {
+    "_bltChange": 51,
     "_bltSend": 76,
     "_bltUploadFiles": 102,
     "getBulletinSeen": 77,
-    "refreshBulletins": 72,
-    "_bltChange": 51
+    "refreshBulletins": 72
   }
 }

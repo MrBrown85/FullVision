@@ -99,7 +99,7 @@ function nameOf(cid: string, sid: string) {
 
 /** Everything that shows a grade's state is drawn again. */
 function redraw() {
-  const parts = (window as any).AssignGraderParts;
+  const parts = window.AssignGraderParts;
   const g = (window as any).pageState;
   if (g && g._grader && parts && typeof parts._refreshGraderChrome === 'function') parts._refreshGraderChrome();
   _invalidateAndRerender();

@@ -46,7 +46,7 @@ export const WritingEdit = (function () {
   /**
    * A point on the page as {line, offset}: the line's own text from its start to the point.
    **/
-  function pointOf(sheet: any, node: any, off: number) {
+  function pointOf(sheet: any, node: Node, off: number) {
     var line = lineOf(node, sheet);
     if (!line) return { line: 0, offset: 0 };
     var pre = sheet.ownerDocument.createRange();
@@ -254,7 +254,7 @@ export const WritingEdit = (function () {
     } else {
       next = [{ t: blk.t === kind ? 'p' : kind, c: line }];
     }
-    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next) as any);
+    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next));
     doc = Rule.normalize(doc);
     draw(sheet, doc, at);
     return doc;
