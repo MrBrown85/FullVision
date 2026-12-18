@@ -16,7 +16,7 @@
    Demo Mode asks nothing: there is no teacher to change anything. */
 export const StudentPageReread = (function () {
   'use strict';
-  const w = window as any;
+  const w = window;
   const SP = w.StudentPage;
   const SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1, not_found: 1 };
   const TABS = { assignments: 1, learning: 1 };
@@ -25,8 +25,8 @@ export const StudentPageReread = (function () {
     FRESH_MS: 20000, // what is on screen is read again once it is older than this; tests lower it
     look: look,
   };
-  let S: any = null;
-  let readPage: any = null; // the page object `at` belongs to
+  let S: StudentPageState = null!; // set once the page is up (share)
+  let readPage: unknown = null; // the page object `at` belongs to
   let at = 0; // when that page arrived
   let asking = false;
 
@@ -51,7 +51,7 @@ export const StudentPageReread = (function () {
     if (S.page === readPage && Date.now() - at < api.FRESH_MS) return;
     if (!SP || typeof SP.askClass !== 'function') return;
     const state = S;
-    const page = S.page;
+    const page = S.page!;
     asking = true;
     Promise.resolve(SP.askClass('page', {}, page.student && page.student.id)).then(
       function (res: StudentRouteReply) {
@@ -76,14 +76,14 @@ export const StudentPageReread = (function () {
 
   /** The new page in place of the old, drawn where the student is.*/
   function apply(res: StudentRouteReply) {
-    let read: any;
+    let read: ReturnType<typeof StudentData.fromServer>;
     try {
-      read = w.StudentData.fromServer(res);
+      read = w.StudentData.fromServer(res as SdSrvReply);
     } catch (e) {
       return; // a reply the page cannot read: the page stays as it was
     }
     w.StudentData.use(read);
-    S.reply = res;
+    S.reply = res as SvReplyPage;
     S.page = read;
     readPage = read;
     at = Date.now();

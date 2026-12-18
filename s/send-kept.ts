@@ -15,16 +15,23 @@
    s/send-word.js and s/send-word-view.js call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
 
+/** A kind of file kept as it is: what the server calls it, the app that opens it, and its type. */
+interface KeptKind {
+  kind: string;
+  app: string;
+  type: string;
+}
+
 export const SendKept = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
-  var KINDS = {
+  var StudentPage = window.StudentPage;
+  var KINDS: Record<string, KeptKind | undefined> = {
     pages: { kind: 'pages', app: 'Pages', type: 'application/vnd.apple.pages' },
     old_doc: { kind: 'doc', app: 'Word', type: 'application/msword' },
   };
   var MAX_BYTES = 20 * 1024 * 1024;
   var SEND_ICON = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>';
-  var SAYS = {
+  var SAYS: Record<string, string> = {
     already_sent: 'This is already in. Your teacher has it.',
     work_closed: 'This one is closed. Hand it in on paper.',
     grading_started: 'Your teacher has started grading this. Ask your teacher instead.',
@@ -45,7 +52,7 @@ export const SendKept = (function () {
 
   function takes(send: StudentSendJob, reason: string) {
     var c = send && send.wordCant;
-    var k = (KINDS as any)[reason];
+    var k = KINDS[reason];
     return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
   }
 
@@ -53,7 +60,7 @@ export const SendKept = (function () {
      @param steps (the copy steps for this device) */
   function card(send: StudentSendJob, reason: string, steps: string) {
     if (!takes(send, reason)) return null;
-    var k = (KINDS as any)[reason];
+    var k = KINDS[reason]!;
     return {
       how:
         'Your teacher gets this file, but it can’t become writing here, so your teacher can’t comment on it. ' +
@@ -112,14 +119,14 @@ export const SendKept = (function () {
       return StudentPage.sessionRefused({ ok: false, error: e });
     }
     if (e === 'not_kept' || e === 'expired') send.keptRequest = '';
-    send.keptMessage = (SAYS as any)[e] || NOT_SENT;
+    send.keptMessage = SAYS[e] || NOT_SENT;
     StudentPage.paint('.sp-wd-cant .sp-msg');
   }
 
   /**
    * Demo Mode: kept on this device, as Demo Mode's sends are; nothing is sent.
    **/
-  function demo(send: StudentSendJob, host: any, kind: string) {
+  function demo(send: StudentSendJob, host: StudentSendHost, kind: string) {
     var S = host.state();
     var p = host.pieceOf(send.id);
     var due = p && p.dueDate ? String(p.dueDate).slice(0, 10) : '';
@@ -140,8 +147,8 @@ export const SendKept = (function () {
   /**
    * A real card: file-start, the file to its link, file-finish.
    **/
-  function real(send: StudentSendJob, file: File, k: any) {
-    var ask = function (route: string, body: any) {
+  function real(send: StudentSendJob, file: File, k: KeptKind) {
+    var ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, body, send.student);
     };
     send.keptRequest = send.keptRequest || newId();
@@ -171,7 +178,7 @@ export const SendKept = (function () {
       .then(null, function () {
         return null;
       })
-      .then(function (r: StudentRouteReply) {
+      .then(function (r: StudentRouteReply | null) {
         if (r && r.ok === true) return done(send);
         refused(send, r);
       });
@@ -183,7 +190,7 @@ export const SendKept = (function () {
   function go(send: StudentSendJob, host: StudentSendHost) {
     var c = send.wordCant;
     if (send.busy || !c || !takes(send, c.reason)) return Promise.resolve();
-    var k = (KINDS as any)[c.reason];
+    var k = KINDS[c.reason]!;
     send.busy = true;
     send.keptMessage = '';
     StudentPage.paint();

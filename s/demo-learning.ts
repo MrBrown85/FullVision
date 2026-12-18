@@ -6,16 +6,19 @@ export const StudentDemoLearning = (function () {
   'use strict';
 
   /* Handed over by s/app.js (configure). */
-  let DEMO_TAGS: any;
-  let demoCategoryId: any;
-  function configure(h: any) {
-    if ('DEMO_TAGS' in h) DEMO_TAGS = h.DEMO_TAGS;
-    if ('demoCategoryId' in h) demoCategoryId = h.demoCategoryId;
+  let DEMO_TAGS: Record<string, { label: string; code: string; i_can: string[] }>;
+  let demoCategoryId: (name: string) => string | null;
+  function configure(h: {
+    DEMO_TAGS?: Record<string, { label: string; code: string; i_can: string[] }>;
+    demoCategoryId?: (name: string) => string | null;
+  }) {
+    if ('DEMO_TAGS' in h) DEMO_TAGS = h.DEMO_TAGS!;
+    if ('demoCategoryId' in h) demoCategoryId = h.demoCategoryId!;
   }
 
   /* The Next Step sentences of the sample's competencies, as the class's
      comment bank holds them (learning.next_steps). */
-  let DEMO_STEPS: Record<string, any> = {
+  let DEMO_STEPS: Record<string, { Emerging: string; Developing: string; Proficient: string }> = {
     'demo-qp': {
       Emerging: 'write one question you could test with a simple experiment',
       Developing: 'say what you think will happen and why before you start',
@@ -62,7 +65,7 @@ export const StudentDemoLearning = (function () {
         if (DEMO_TAGS[id] && tagIds.indexOf(id) < 0) tagIds.push(id);
       });
     });
-    let steps = {} as Record<string, any>;
+    let steps = {} as Record<string, { Emerging: string; Developing: string; Proficient: string }>;
     tagIds.forEach(function (id) {
       if (DEMO_STEPS[id]) steps['bank-' + id] = DEMO_STEPS[id];
     });

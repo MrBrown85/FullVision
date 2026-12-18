@@ -740,7 +740,7 @@ import { esc } from '../shared/html.ts';
     if (kind === 'text') {
       state.answers[id] = el.value;
     } else if (kind === 'short_set') {
-      var arr = Array.isArray(state.answers[id]) ? state.answers[id].slice() : [];
+      var arr = Array.isArray(state.answers[id]) ? (state.answers[id] as string[]).slice() : [];
       var n = ((q.options || {}).labels || ['']).length;
       while (arr.length < n) arr.push('');
       arr[Number(el.dataset.i)] = el.value;
@@ -760,7 +760,7 @@ import { esc } from '../shared/html.ts';
         state.answers[id] = v ? [v] : [];
       }
     } else if (kind === 'why') {
-      var cur = Object.assign({}, state.answers[id] || {});
+      var cur: SqScaleAnswer = Object.assign({}, (state.answers[id] || {}) as SqScaleAnswer);
       if (el.dataset.core === '_') cur.why = el.value;
       else
         cur.why = Object.assign({}, typeof cur.why === 'object' && cur.why ? cur.why : {}, {
@@ -772,7 +772,7 @@ import { esc } from '../shared/html.ts';
 
   function toggleChoice(state: StudentPageState, q: SqQuestion, value: string) {
     var single = (q.options || {}).multiple === false;
-    var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id].slice() : [];
+    var cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
     var at = cur.indexOf(value);
     if (single) cur = at >= 0 ? [] : [value];
     else if (at >= 0) cur.splice(at, 1);
@@ -787,7 +787,7 @@ import { esc } from '../shared/html.ts';
     if (!Kinds) return;
     var single = (q.options || {}).multiple === false;
     var list = Kinds.choicesOf(q);
-    var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id].slice() : [];
+    var cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
     if (single) {
       (state.otherOn || (state.otherOn = {}))[q.id] = false;
       state.answers[q.id] = cur.indexOf(value) >= 0 ? [] : [value];
@@ -807,7 +807,7 @@ import { esc } from '../shared/html.ts';
     ons[q.id] = on;
     var single = (q.options || {}).multiple === false;
     var list = Kinds.choicesOf(q);
-    var cur: string[] = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+    var cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []) as string[];
     state.answers[q.id] =
       on && single
         ? []
@@ -853,9 +853,12 @@ import { esc } from '../shared/html.ts';
     if (!Kinds) return;
     var s = Kinds.statementsOf(q)[si];
     if (s == null) return;
-    var cur = Object.assign(
+    var cur: Record<string, string> = Object.assign(
       {},
-      state.answers[q.id] && typeof state.answers[q.id] === 'object' ? state.answers[q.id] : {},
+      (state.answers[q.id] && typeof state.answers[q.id] === 'object' ? state.answers[q.id] : {}) as Record<
+        string,
+        string
+      >,
     );
     if (cur[s] === choice) delete cur[s];
     else cur[s] = choice;
@@ -876,7 +879,7 @@ import { esc } from '../shared/html.ts';
   }
 
   function setStep(state: StudentPageState, q: SqQuestion, core: string, step: number) {
-    var cur = Object.assign({}, state.answers[q.id] || {});
+    var cur: SqScaleAnswer = Object.assign({}, (state.answers[q.id] || {}) as SqScaleAnswer);
     if (core === '_') cur.level = cur.level === step ? undefined : step;
     else {
       var lv = Object.assign({}, cur.levels || {});
@@ -1029,11 +1032,11 @@ import { esc } from '../shared/html.ts';
       );
     } else if (act === 'starter' && q) {
       var box = root.querySelector('#q-' + q.id) as HTMLTextAreaElement | null;
-      var cur = (S.answers[q.id] || '').replace(/\s+$/, '');
+      var cur = ((S.answers[q.id] || '') as string).replace(/\s+$/, '');
       var add = el.dataset.text.replace(/\u2026$/, '').trim() + ' ';
       S.answers[q.id] = cur ? cur + '\n' + add : add;
       if (box) {
-        box.value = S.answers[q.id];
+        box.value = S.answers[q.id] as string;
         grow(box);
         box.focus();
         box.setSelectionRange(box.value.length, box.value.length);
@@ -1050,7 +1053,7 @@ import { esc } from '../shared/html.ts';
       var input = root.querySelector('#q-' + q.id + '-other') as HTMLInputElement | null;
       var val = input ? input.value.trim().slice(0, 60) : '';
       if (val) {
-        var list = Array.isArray(S.answers[q.id]) ? S.answers[q.id].slice() : [];
+        var list = Array.isArray(S.answers[q.id]) ? (S.answers[q.id] as string[]).slice() : [];
         if (list.indexOf(val) < 0) list.push(val);
         S.answers[q.id] = list;
         saveDraft();

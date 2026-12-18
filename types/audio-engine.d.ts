@@ -56,7 +56,10 @@ interface AudioPlayerApi {
   boost(on: boolean): boolean;
   loop(a: number | null, b?: number): number[] | null;
   preview(a: number, b: number): void;
-  on(name: 'time' | 'part' | 'end' | 'error', fn: (...args: any[]) => void): () => void;
+  on(name: 'time', fn: (ms: number) => void): () => void;
+  on(name: 'part', fn: (index: number, segment: AudioSegment) => void): () => void;
+  on(name: 'end', fn: () => void): () => void;
+  on(name: 'error', fn: (err: unknown) => void): () => void;
   mediaSession(info: { title: string; artist?: string }): void;
   destroy(): void;
 }

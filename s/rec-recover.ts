@@ -148,7 +148,7 @@ export const RecRecover = (function () {
     var id = String(S.page.student.id || '');
     if (!id || id === who.student) return;
     // Another of this session's classes is the same student: nothing of theirs is wiped.
-    var same = !!who.student && (S.page.classes || []).some((c: any) => c.enrollmentId === who.student);
+    var same = !!who.student && (S.page.classes || []).some(c => c.enrollmentId === who.student);
     who.turn++;
     who.student = id;
     Safe.calm(function () {

@@ -11,7 +11,7 @@ export const RecPress = (function () {
   function table(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     var F = window.RecFlow;
     var A = window.RecActions;
-    var T: Record<string, () => any> = {
+    var T: Record<string, () => unknown> = {
       'rec-back': () => window.RecStudent.exit(),
       'rec-done': () => window.RecStudent.exit(true),
       'rec-reload': () => window.RecStudent.enter(R.aid, R.from),
@@ -44,7 +44,7 @@ export const RecPress = (function () {
   function changes(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     var A = window.RecActions;
     var id = el.getAttribute('data-part') || R.sheet || '';
-    var T: Record<string, () => any> = {
+    var T: Record<string, () => unknown> = {
       'rec-sheet': () => A.openSheet(R, id),
       'rec-sheet-close': () => A.closeSheet(R),
       'rec-rename': () => A.startRename(R),

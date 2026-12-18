@@ -74,7 +74,7 @@
         typeof (StudentPage as StudentPageFull).groupOf === 'function'
           ? (StudentPage as StudentPageFull).groupOf(state)
           : null;
-      let view = StudentView.fromPage(reply, state.page, work, feedback as any, groups);
+      let view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
       let bulletins =
         typeof (StudentPage as StudentPageFull).bulletinsOf === 'function'
@@ -144,7 +144,7 @@
     };
     let page =
       typeof StudentPageView !== 'undefined'
-        ? StudentPageView.html(view as any, ui as any)
+        ? StudentPageView.html(view!, ui)
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Opening your page…</p>';
     return (
       page +
@@ -239,7 +239,7 @@
     test: {
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
-        return (StudentPageView as any).rowView(p);
+        return (StudentPageView.rowView as (p: SvPiece) => unknown)(p); // bug?: the second argument (the view) is left out; timeStatus reads it for a due piece that is not late
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);

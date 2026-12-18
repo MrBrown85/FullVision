@@ -69,6 +69,15 @@ export type StudentAppSession = {
   size?: string;
   badge?: boolean;
 };
+/** What the Assignments press hands back (page-view.ts press): the screen's new keys, where to focus, and how it moves. */
+interface PressOut {
+  ui: Record<string, unknown>;
+  focus?: string;
+  slide?: boolean;
+  piece?: unknown;
+  stay?: boolean;
+}
+
 export interface StudentAppState {
   S: StudentPageState;
   scanning: { stream: MediaStream | null; timer: number } | null;
@@ -78,7 +87,7 @@ export interface StudentAppState {
   adding: { from: string } | null;
   timer: number;
   tick: number;
-  watching: { stop: Function; lookAgain: Function; tell: Function } | null;
+  watching: SBulletinSeenWatcher | null;
   logoutAt: number;
   formsAsked: number;
   formAsked: number;
@@ -1798,18 +1807,18 @@ export interface StudentAppState {
   function showPart(act: string, el: HTMLElement | null | undefined) {
     if (!pageState.S.page || pageState.S.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(pageState.S) : null;
-    var out = StudentPageView.press(uiOf(), view as any, act, el) as any;
+    var out = StudentPageView.press(uiOf(), view!, act, el) as PressOut | null;
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      (pageState.S as unknown as Record<string, unknown>)[k] = out.ui[k];
+      (pageState.S as unknown as Record<string, unknown>)[k] = out!.ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
-    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document as any);
+    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
@@ -2604,7 +2613,7 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
-  (StudentPage as any).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
+  (StudentPage as StudentPageFull).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
     if (pageState.session && typeof on === 'boolean') {

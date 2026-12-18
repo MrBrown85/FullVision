@@ -13,7 +13,18 @@
    A caret is kept across a redraw as a line and an offset in it. A line
    is a paragraph, a heading, a list item or a table cell, in page order:
    the same before and after, since the page is drawn from the document. */
-import type { WritingDoc } from '../types/strict/L0-04';
+import type { WritingRun, WritingDoc } from '../types/strict/L0-04';
+
+/** A place in the page as a line and an offset in it (a line is a paragraph, heading, list item or table cell). */
+export interface WritingPoint {
+  line: number;
+  offset: number;
+}
+/** A point as the DOM has it: a node and an offset in it. */
+type DomPoint = [Node, number];
+
+/** The part of a `Text` the page reads. */
+type TextNode = Text;
 export const WritingEdit = (function () {
   'use strict';
   var M = window.WritingModel;
@@ -27,19 +38,19 @@ export const WritingEdit = (function () {
   /**
    * The line a node is in (its nearest paragraph, heading, list item or cell).
    **/
-  function lineOf(node: any, sheet: any) {
+  function lineOf(node: Node | null, sheet: HTMLElement | null): HTMLElement | null {
     for (var n = node; n && n !== sheet; n = n.parentNode) {
-      if (n.nodeType === 1 && n.matches(LINES)) return n;
+      if (n.nodeType === 1 && (n as HTMLElement).matches(LINES)) return n as HTMLElement;
     }
     return null;
   }
 
   /** The text nodes that belong to `line` itself: not those of a list inside a list item.*/
-  function ownText(line: any) {
-    var out = [];
+  function ownText(line: HTMLElement) {
+    var out: Text[] = [];
     var walk = line.ownerDocument.createTreeWalker(line, 4);
     for (var t = walk.nextNode(); t; t = walk.nextNode()) {
-      if (lineOf(t, null) === line) out.push(t);
+      if (lineOf(t, null) === line) out.push(t as Text);
     }
     return out;
   }
@@ -47,7 +58,7 @@ export const WritingEdit = (function () {
   /**
    * A point on the page as {line, offset}: the line's own text from its start to the point.
    **/
-  function pointOf(sheet: any, node: Node, off: number) {
+  function pointOf(sheet: HTMLElement, node: Node, off: number) {
     var line = lineOf(node, sheet);
     if (!line) return { line: 0, offset: 0 };
     var pre = sheet.ownerDocument.createRange();
@@ -62,7 +73,7 @@ export const WritingEdit = (function () {
   }
 
   /** The caret as {line, offset}, or null when it is not on the page.*/
-  function caret(sheet: any) {
+  function caret(sheet: HTMLElement) {
     var sel = sheet.ownerDocument.getSelection();
     if (!sel || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0);
@@ -73,7 +84,7 @@ export const WritingEdit = (function () {
   /**
    * {line, offset} as a DOM point (clamped to the page): [node, offset], or null with no lines.
    **/
-  function spot(sheet: any, at: any) {
+  function spot(sheet: HTMLElement, at: WritingPoint | null): DomPoint | null {
     var lines = linesOf(sheet);
     if (!lines.length || !at) return null;
     var line = lines[Math.max(0, Math.min(at.line, lines.length - 1))];
@@ -90,7 +101,7 @@ export const WritingEdit = (function () {
    * The selection put back from `at` to `to` (both {line, offset}); the caret alone with no `to`.
    *
    */
-  function place(sheet: any, at: any, to?: any) {
+  function place(sheet: HTMLElement, at: WritingPoint | null, to?: WritingPoint | null) {
     var a = spot(sheet, at);
     if (!a) return;
     var doc = sheet.ownerDocument;
@@ -100,31 +111,31 @@ export const WritingEdit = (function () {
     if (b) range.setEnd(b[0], b[1]);
     else range.collapse(true);
     var sel = doc.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
+    sel!.removeAllRanges();
+    sel!.addRange(range);
   }
 
   /**
    * The page as a document, by the rule.
    **/
-  function read(sheet: HTMLElement): any {
-    return Rule.normalize(spaces(window.WritingPaste.fromDOM(sheet)));
+  function read(sheet: HTMLElement): WmDoc {
+    return Rule.normalize(spaces(window.WritingPaste.fromDOM(sheet) as WmDoc)) as WmDoc;
   }
 
   /** A no-break space the browser typed for a plain one, plain again (the sheet keeps spaces as typed).*/
-  function spaces(doc: any) {
-    var fix = function (runs: any[]) {
+  function spaces(doc: WmDoc) {
+    var fix = function (runs: WritingRun[] | undefined) {
       (runs || []).forEach(function (r) {
         r.x = r.x.replace(/\u00a0/g, ' ');
       });
     };
-    doc.blocks.forEach(function (b: any) {
+    doc.blocks.forEach(function (b) {
       if (b.items)
-        b.items.forEach(function (it: any) {
+        b.items.forEach(function (it) {
           fix(it.c);
         });
       else if (b.rows)
-        b.rows.forEach(function (row: any[]) {
+        b.rows.forEach(function (row) {
           row.forEach(function (c) {
             fix(c.c);
           });
@@ -138,7 +149,7 @@ export const WritingEdit = (function () {
    * The page drawn from `doc`, the caret kept (or put at `at`).
    *
    */
-  function draw(sheet: any, doc: WritingDoc, at?: any) {
+  function draw(sheet: HTMLElement, doc: WritingDoc, at?: WritingPoint | null) {
     var keep = at || caret(sheet);
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     sheet.innerHTML = window.WritingHtml.toHTML(doc) || '<p><br></p>';
@@ -146,21 +157,21 @@ export const WritingEdit = (function () {
   }
 
   /** Read and drawn again: what the browser made, put in the rule's shape.*/
-  function tidy(sheet: any) {
+  function tidy(sheet: HTMLElement) {
     var doc = read(sheet);
     draw(sheet, doc);
     return doc;
   }
 
   /* Which block, and which line in it, a page line is: the lines of a document in page order. */
-  function blockAt(doc: any, n: number) {
+  function blockAt(doc: WmDoc, n: number) {
     for (var b = 0; b < doc.blocks.length; b++) {
       var blk = doc.blocks[b];
       var count =
         blk.t === 'ul' || blk.t === 'ol'
-          ? blk.items.length
+          ? blk.items!.length
           : blk.t === 'table'
-            ? blk.rows.length * blk.rows[0].length
+            ? blk.rows!.length * blk.rows![0].length
             : 1;
       if (n < count) return { b: b, i: n };
       n -= count;
@@ -171,15 +182,15 @@ export const WritingEdit = (function () {
   /**
    * The number of lines before block b.
    **/
-  function linesBefore(doc: any, b: number) {
+  function linesBefore(doc: WmDoc, b: number) {
     var n = 0;
     for (var k = 0; k < b; k++) {
       var blk = doc.blocks[k];
       n +=
         blk.t === 'ul' || blk.t === 'ol'
-          ? blk.items.length
+          ? blk.items!.length
           : blk.t === 'table'
-            ? blk.rows.length * blk.rows[0].length
+            ? blk.rows!.length * blk.rows![0].length
             : 1;
     }
     return n;
@@ -188,7 +199,7 @@ export const WritingEdit = (function () {
   /**
    * Bold, Italic, Underline: the browser's own, then tidied.
    **/
-  function toggleMark(sheet: any, mark: string) {
+  function toggleMark(sheet: HTMLElement, mark: string) {
     var doc = sheet.ownerDocument;
     doc.execCommand('styleWithCSS', false, 'false');
     doc.execCommand(mark === 'b' ? 'bold' : mark === 'i' ? 'italic' : 'underline');
@@ -198,7 +209,7 @@ export const WritingEdit = (function () {
   /**
    * Whether the caret's text is bold, italic or underlined.
    **/
-  function marked(sheet: any, mark: string) {
+  function marked(sheet: HTMLElement, mark: string) {
     var X = window.WritingMarkEdit; // Superscript and Subscript (s/writing-marks-edit.js)
     if (X && X.has(mark)) return X.marked(sheet, mark);
     try {
@@ -220,7 +231,7 @@ export const WritingEdit = (function () {
   /**
    * A heading, a smaller heading or a list, on or off where the caret is.
    **/
-  function toggleBlock(sheet: any, kind: string) {
+  function toggleBlock(sheet: HTMLElement, kind: string) {
     var at = caret(sheet) || { line: 0, offset: 0 };
     var doc = read(sheet);
     var where = blockAt(doc, at.line);
@@ -230,10 +241,10 @@ export const WritingEdit = (function () {
     }
     var blk = doc.blocks[where.b];
     if (blk.t === 'table') return doc;
-    var line = blk.t === 'ul' || blk.t === 'ol' ? blk.items[where.i].c : blk.c;
+    var line = blk.t === 'ul' || blk.t === 'ol' ? blk.items![where.i].c : blk.c!;
     var lines =
       blk.t === 'ul' || blk.t === 'ol'
-        ? blk.items.map(function (it: any) {
+        ? blk.items!.map(function (it) {
             return it.c;
           })
         : [blk.c];
@@ -242,27 +253,27 @@ export const WritingEdit = (function () {
       // On a list of this kind: its lines become paragraphs. Otherwise the line becomes (or joins) a list.
       next =
         blk.t === kind
-          ? lines.map(function (c: any) {
+          ? lines.map(function (c) {
               return { t: 'p', c: c };
             })
           : [{ t: kind, items: blk.t === 'ul' || blk.t === 'ol' ? blk.items : [{ c: line }] }];
     } else if (blk.t === 'ul' || blk.t === 'ol') {
       // A heading inside a list: that item alone, the list split around it.
       next = [];
-      if (where.i > 0) next.push({ t: blk.t, items: blk.items.slice(0, where.i) });
+      if (where.i > 0) next.push({ t: blk.t, items: blk.items!.slice(0, where.i) });
       next.push({ t: kind, c: line });
-      if (where.i < blk.items.length - 1) next.push({ t: blk.t, items: blk.items.slice(where.i + 1) });
+      if (where.i < blk.items!.length - 1) next.push({ t: blk.t, items: blk.items!.slice(where.i + 1) });
     } else {
       next = [{ t: blk.t === kind ? 'p' : kind, c: line }];
     }
-    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next));
-    doc = Rule.normalize(doc);
+    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next as never) as [number, number, ...WmDoc['blocks']]);
+    doc = Rule.normalize(doc) as WmDoc;
     draw(sheet, doc, at);
     return doc;
   }
 
   /** A table of two rows of two cells after the caret's block; the caret in its first cell.*/
-  function addTable(sheet: any) {
+  function addTable(sheet: HTMLElement) {
     var at = caret(sheet) || { line: 0, offset: 0 };
     var doc = read(sheet);
     var where = blockAt(doc, at.line);
@@ -271,7 +282,7 @@ export const WritingEdit = (function () {
       return [{ c: [] }, { c: [] }];
     };
     doc.blocks.splice(b, 0, { t: 'table', rows: [row(), row()] }, { t: 'p', c: [] });
-    doc = Rule.normalize(doc);
+    doc = Rule.normalize(doc) as WmDoc;
     draw(sheet, doc, { line: linesBefore(doc, b), offset: 0 });
     return doc;
   }
@@ -286,8 +297,8 @@ export const WritingEdit = (function () {
     if (!where) return null;
     var blk = doc.blocks[where.b];
     if (blk.t === 'ul' || blk.t === 'ol') {
-      var it = blk.items[where.i];
-      var before = where.i > 0 ? blk.items[where.i - 1].lvl || 0 : -1;
+      var it = blk.items![where.i];
+      var before = where.i > 0 ? blk.items![where.i - 1].lvl || 0 : -1;
       var lvl = (it.lvl || 0) + (back ? -1 : 1);
       if (lvl < 0 || lvl > M.LIMITS.level || lvl > before + 1) return doc;
       if (lvl) it.lvl = lvl;
@@ -297,12 +308,12 @@ export const WritingEdit = (function () {
     }
     if (blk.t !== 'table') return null;
     var first = linesBefore(doc, where.b);
-    var cells = blk.rows.length * blk.rows[0].length;
+    var cells = blk.rows!.length * blk.rows![0].length;
     var n = where.i + (back ? -1 : 1);
     if (n < 0) n = 0;
-    if (n >= cells && blk.rows.length < M.LIMITS.rows) {
-      blk.rows.push(
-        blk.rows[0].map(function () {
+    if (n >= cells && blk.rows!.length < M.LIMITS.rows) {
+      blk.rows!.push(
+        blk.rows![0].map(function () {
           return { c: [] };
         }),
       );
@@ -314,16 +325,16 @@ export const WritingEdit = (function () {
   }
 
   /** A paste as a document: the copied page's markup, or its plain text. @param data (a DataTransfer) */
-  function pasted(data: any) {
+  function pasted(data: DataTransfer | null) {
     var html = data && data.getData ? data.getData('text/html') : '';
     var text = data && data.getData ? data.getData('text/plain') : '';
-    return html ? window.WritingPaste.fromHTML(html) : window.WritingPaste.fromText(text || '');
+    return (html ? window.WritingPaste.fromHTML(html) : window.WritingPaste.fromText(text || '')) as WmDoc;
   }
 
   /**
    * The pasted document put in at the caret, then tidied.
    **/
-  function insert(sheet: HTMLElement, doc: any) {
+  function insert(sheet: HTMLElement, doc: WmDoc) {
     var d = sheet.ownerDocument;
     var one = doc.blocks.length === 1 && doc.blocks[0].t === 'p';
     var html = one ? window.WritingHtml.toHTML(doc).replace(/^<p>|<\/p>$/g, '') : window.WritingHtml.toHTML(doc);

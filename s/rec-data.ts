@@ -399,22 +399,22 @@ export const RecData = (function () {
     },
   };
 
-  var api: Record<string, any> = { demo: demo, presets: Object.keys(PRESETS) };
+  var api: Record<string, any> = { demo: demo, presets: Object.keys(PRESETS) }; // any: the seam's calls are made by name from demoApi's keys; callers read each reply as the seam's own type (RecPart, Recording, RecListRow), and typing the map by key shows about fifteen mismatches in other files
   Object.keys(demoApi).forEach(function (name) {
     api[name] = function () {
-      var args = arguments;
+      var args = arguments as ArrayLike<unknown> as unknown[];
       return new Promise(function (resolve, reject) {
         if (isDemo()) {
-          resolve((demoApi as any)[name].apply(null, args));
+          resolve((demoApi[name as keyof typeof demoApi] as (...a: unknown[]) => unknown).apply(null, args));
           return;
         }
-        var liveApi = (window as any).RecDataLive;
+        var liveApi = window.RecDataLive as Record<string, unknown> | undefined;
         var Shape = window.RecShape;
         if (!liveApi || typeof liveApi[name] !== 'function' || !Shape) return reject(new Error('not_ready'));
         // A part's id is the server's: one made on this page (RecordingModel.split's '<id>~2') never goes to it.
         if (/Part$/.test(name) && name !== 'addPart' && /~/.test(String(args[1])))
           return reject(Shape.refusal('not_found'));
-        Promise.resolve(liveApi[name].apply(liveApi, args)).then(
+        Promise.resolve((liveApi[name] as (...a: unknown[]) => unknown).apply(liveApi, args)).then(
           (v: unknown) => resolve(Shape.answer(name, v)),
           (e: Error) => reject(Shape.refusal(e)),
         );

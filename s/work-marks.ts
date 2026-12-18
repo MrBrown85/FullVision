@@ -3,6 +3,7 @@
    highlights over the photo, ticks and crosses, each note's number as a button that opens it beside the number,
    and the notes written out under the page. Moved from s/page-work.js on 2026-12-06, unchanged. */
 import { esc } from '../shared/html.ts';
+import type { WorkMark } from '../types/strict/L1-09';
 
 export const WorkMarks = (function () {
   'use strict';
@@ -11,18 +12,18 @@ export const WorkMarks = (function () {
   const MARK_TYPES: Record<string, number> = { pen: 1, highlight: 1, note: 1, tick: 1, cross: 1 };
 
   // A place on the page, 0 to 1 from its top left, as a percent; null when it is not one.
-  function placeOf(v: any) {
+  function placeOf(v: unknown) {
     return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1 ? Math.round(v * 10000) / 100 : null;
   }
-  function inkOf(m: any, fallback: string) {
-    return 'sp-ink-' + (INKS[m.color] || fallback);
+  function inkOf(m: WorkMark, fallback: string) {
+    return 'sp-ink-' + (INKS[m.color!] || fallback);
   }
   function placed(x: number, y: number) {
     return ' style="left:' + x + '%;top:' + y + '%"';
   }
 
   // One mark that is a line or a highlight, as a polyline over the page; '' when it is not one.
-  function lineOf(m: any) {
+  function lineOf(m: WorkMark) {
     let pts = (Array.isArray(m.points) ? m.points : [])
       .map(function (pt: unknown) {
         let x = Array.isArray(pt) ? placeOf(pt[0]) : null;
@@ -77,12 +78,12 @@ export const WorkMarks = (function () {
   /* One page's marks, drawn over the photo: lines and highlights in one drawing the size of the page; ticks,
      crosses and numbered notes placed on it. The notes' words are listed under the page, by number. Anything
      that is not a mark of the contract's five kinds, or has no place on the page, is left out. */
-  function marksHtml(marks: any, open: number) {
+  function marksHtml(marks: FbMarks | null | undefined, open: number) {
     var all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
     var lines = '';
     var over = '';
     var notes: string[] = [];
-    all.forEach(function (m: import('../types/strict/L1-09').WorkMark | null) {
+    all.forEach(function (m: WorkMark | null) {
       if (!m || typeof m !== 'object' || !MARK_TYPES[m.type]) return;
       if (m.type === 'pen' || m.type === 'highlight') return void (lines += lineOf(m));
       var x = placeOf(m.x);

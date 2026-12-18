@@ -13,6 +13,14 @@
    - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
 import { esc } from '../shared/html.ts';
 
+/** What PhotoShrink says of a file it refused (the fields the words read). */
+interface WordRefusal {
+  reason?: string;
+  kind?: string;
+  locked?: boolean;
+  limit?: number;
+}
+
 export const SendWordView = (function () {
   'use strict';
   var EDIT_ICON = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
@@ -132,7 +140,7 @@ export const SendWordView = (function () {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /** Replace Your Writing? (67).*/
-  function askHtml(ask: any) {
+  function askHtml(ask: NonNullable<StudentSendJob['wordAsk']>) {
     var day = '';
     if (ask.savedAt) {
       var d = new Date(ask.savedAt);
@@ -168,7 +176,7 @@ export const SendWordView = (function () {
   }
 
   /** What changed, folded under the one line.*/
-  function changed(word: any) {
+  function changed(word: StudentSendWord) {
     var found = word.pages.length;
     return [
       found ? count(found, 'picture goes', 'pictures go') + ' after your writing, as photos.' : '',
@@ -187,7 +195,7 @@ export const SendWordView = (function () {
   /**
    * What didn't come across, in one amber row with Send a PDF; '' when everything did.
    **/
-  function missed(word: any, pick: Function) {
+  function missed(word: StudentSendWord, pick: Function) {
     var lines = [
       word.equations ? count(word.equations, 'equation', 'equations') + ' didn’t come across.' : '',
       word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
@@ -206,14 +214,14 @@ export const SendWordView = (function () {
   }
 
   /** Saved · Not Sent Yet, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't.*/
-  function status(word: any) {
+  function status(word: StudentSendWord) {
     if (word.saving) return '<p class="sp-wd-status" role="status">Saving…</p>';
     if (!word.saved) return '<p class="sp-wd-status sp-wd-status-off" role="status">Not Saved</p>';
     return '<p class="sp-wd-status sp-wd-status-ok" role="status">' + icon(TICK, 14) + 'Saved · Not Sent Yet</p>';
   }
 
   /** The pictures that go along, as small photos under the writing, so the send button's count is no surprise.*/
-  function picturesHtml(word: any) {
+  function picturesHtml(word: StudentSendWord) {
     if (!word.pages.length) return '';
     return (
       '<section class="sp-wd-pics" aria-label="Pictures From Your File"><h2 class="sp-wd-pics-title">' +
@@ -243,15 +251,15 @@ export const SendWordView = (function () {
     // Always "All": the words did come across; what didn't has its own line above (64).
     var all = 'All ' + count(word!.words, 'word', 'words') + ' came across.';
     return (
-      at.head('Check Your Writing', 'From ' + word!.name, status(word)) +
+      at.head('Check Your Writing', 'From ' + word!.name, status(word!)) +
       '<div class="sp-wd-said">' +
-      missed(word, pick) +
+      missed(word!, pick) +
       '<details class="sp-wd-more"><summary>' +
       icon(TICK, 16) +
       '<span>' +
       esc(all) +
       '</span><span class="sp-wd-more-link">What Changed</span></summary><ul class="sp-wd-changed">' +
-      changed(word) +
+      changed(word!) +
       '</ul></details>' +
       '<p class="sp-wd-teacher">' +
       esc('Your teacher also gets ' + word!.name + '.') +
@@ -259,7 +267,7 @@ export const SendWordView = (function () {
       '<div class="sp-wr-sheet sp-wd-sheet-words" role="article" aria-label="Your writing from the Word file">' +
       window.WritingHtml.toHTML(word!.doc) +
       '</div>' +
-      picturesHtml(word) +
+      picturesHtml(word!) +
       (word!.message ? '<p class="sp-send-msg sp-msg sp-wd-msg" role="alert">' + esc(word!.message) + '</p>' : '') +
       '<div class="sp-send-foot sp-wd-foot"><button type="button" class="sp-btn sp-btn-line sp-wd-edit" data-act="word-edit"' +
       off +
@@ -275,7 +283,7 @@ export const SendWordView = (function () {
 
   /** What a refused photo or PDF says. "Save it as a PDF first" is the plan's; the rest are the build's.
       @param res PhotoShrink's refusal @param at the PDF and send page limits */
-  function refusal(res: any, at: { pdf: number; max: number }) {
+  function refusal(res: WordRefusal, at: { pdf: number; max: number }) {
     // PhotoShrink.REASONS' values, named here so the words do not wait on the file.
     var R = {
       OFFICE: 'office',

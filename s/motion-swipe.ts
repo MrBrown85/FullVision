@@ -47,7 +47,22 @@
   // Open over the list: no swipe (s/student.js, overList).
   let OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
 
-  let d: any = null;
+  /** A finger down on a tab's page: where it began, and, once it turns sideways, the pages it drags. */
+  interface Drag {
+    id: number;
+    x: number;
+    y: number;
+    on: boolean;
+    main: HTMLElement;
+    bar: Element;
+    dx: number;
+    v: number;
+    t: number;
+    n: { prev: string; next: string };
+    w: number;
+    stage: HTMLElement;
+  }
+  let d: Drag | null = null;
 
   function sideways(el: Element, main: Element) {
     for (let e = el as Element | null; e && e !== main; e = e.parentElement) {
@@ -90,7 +105,7 @@
   /** The page of tab `id` beside the one on (side -1 left, 1 right), in the ghost. */
   function besideOf(st: HTMLElement, id: string, side: number) {
     let S = M.state();
-    let SP = window.StudentPage as any;
+    let SP = window.StudentPage;
     let PV = window.StudentPageView;
     if (!id || !PV || !SP || typeof SP.viewOf !== 'function') return;
     let ui = Object.assign({}, S, CLOSED, { tab: id });
@@ -130,24 +145,24 @@
       dx: 0,
       v: 0,
       t: e.timeStamp,
-    };
+    } as Drag;
   }
 
   // Sideways first: the page and the ones beside it are taken.
   function begin() {
-    let n = neighbours(d.bar);
+    let n = neighbours(d!.bar);
     if (!n || !G.ensureHost()) {
       d = null;
       return;
     }
     M.end();
-    d.n = n;
-    d.w = d.main.getBoundingClientRect().width;
-    d.stage = G.stage(false);
-    besideOf(d.stage, n.prev, -1);
-    besideOf(d.stage, n.next, 1);
+    d!.n = n;
+    d!.w = d!.main.getBoundingClientRect().width;
+    d!.stage = G.stage(false);
+    besideOf(d!.stage, n.prev, -1);
+    besideOf(d!.stage, n.next, 1);
     G.show('1');
-    d.on = true;
+    d!.on = true;
   }
 
   function move(e: PointerEvent) {
@@ -201,7 +216,7 @@
   }
 
   // Short of the line: the page slides back to where it was, and the pages beside it with it.
-  function back(g: any) {
+  function back(g: Drag) {
     g.main.style.transform = '';
     let frames = [{ transform: 'translateX(' + g.dx + 'px)' }, { transform: 'none' }];
     let opts = { duration: Math.round(80 + (M.TAB_MS - 80) * Math.min(Math.abs(g.dx) / g.w, 1)), easing: M.EASE };

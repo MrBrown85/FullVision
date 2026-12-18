@@ -2,17 +2,52 @@
 /* bulletins-demo.js — Bulletins: Demo Mode's sample bulletins. Moved from s/bulletins.js
    on 2026-12-06 with scripts/split/cut.mjs, as text, unchanged. s/bulletins.js hands
    over what this file uses through configure(). It loads before bulletins.js. */
+/** One file on a sample bulletin: its pictures are drawn sample pages. */
+interface DemoBulletinFile {
+  id: string;
+  kind: string;
+  title: unknown;
+  page_count: unknown;
+  position: unknown;
+  paths: string[];
+}
+
+/** A bulletin as the `bulletins` route sends it a student. */
+type DemoBulletin = {
+  id: string;
+  kind: string;
+  body: string;
+  link_url: string | null;
+  link_title: string | null;
+  pinned: boolean;
+  pinned_until: string | null;
+  assessment_id: string | null;
+  reactions_on: boolean;
+  edited_at: string | null;
+  files: DemoBulletinFile[];
+  seen_at: string | null;
+  reaction: string | null;
+  posted_at?: string;
+};
+
+/** What s/bulletins.ts hands over (configure). */
+interface DemoBulletinsDeps {
+  demoMemory: { seen: Record<string, string>; reactions: Record<string, string | null> };
+  w: SBulletinsWindow;
+  has: (map: object, key: unknown) => key is string;
+}
+
 export const StudentBulletinsDemo = (function () {
   'use strict';
 
   /* Handed over by s/bulletins.js (configure). */
-  let demoMemory: any;
-  let w: any;
-  let has: any;
-  function configure(h: any) {
-    if ('demoMemory' in h) demoMemory = h.demoMemory;
-    if ('w' in h) w = h.w;
-    if ('has' in h) has = h.has;
+  let demoMemory: DemoBulletinsDeps['demoMemory'];
+  let w: SBulletinsWindow;
+  let has: DemoBulletinsDeps['has'];
+  function configure(h: Partial<DemoBulletinsDeps>) {
+    if ('demoMemory' in h) demoMemory = h.demoMemory!;
+    if ('w' in h) w = h.w!;
+    if ('has' in h) has = h.has!;
   }
 
   /* ── Demo Mode: answered on this device ────────────────────── */
@@ -31,7 +66,7 @@ export const StudentBulletinsDemo = (function () {
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     );
   }
-  function sample(n: number, more: any) {
+  function sample(n: number, more: Partial<DemoBulletin>): DemoBulletin {
     return Object.assign(
       {
         id: 'demo-bulletin-' + n,
@@ -104,15 +139,18 @@ export const StudentBulletinsDemo = (function () {
     ];
   }
   // The sample class's bulletins (the second sample class has none, so it opens on Assignments).
-  function demoList(student: string): any[] {
+  function demoList(student: string): DemoBulletin[] {
     if (student !== 'demo-cece') return [];
-    let kept: any = null;
+    let kept: DemoBulletin[] | null = null;
     try {
-      kept = w.StudentData && w.StudentData.demoBulletins ? w.StudentData.demoBulletins(localStorage) : null;
+      kept =
+        w.StudentData && w.StudentData.demoBulletins
+          ? (w.StudentData.demoBulletins(localStorage) as DemoBulletin[] | null)
+          : null;
     } catch (e) {
       kept = null;
     }
-    return (kept && kept.length ? kept : demoSamples()).map(function (b: any) {
+    return (kept && kept.length ? kept : demoSamples()).map(function (b) {
       let out = Object.assign({}, b);
       if (has(demoMemory.seen, b.id)) out.seen_at = demoMemory.seen[b.id];
       if (has(demoMemory.reactions, b.id)) out.reaction = demoMemory.reactions[b.id];
@@ -120,15 +158,15 @@ export const StudentBulletinsDemo = (function () {
     });
   }
   function demoFile(student: string, fid: string) {
-    let f: any = null;
+    let f: DemoBulletinFile | null = null;
     demoList(student).forEach(function (b) {
-      (b.files || []).forEach(function (x: any) {
+      (b.files || []).forEach(function (x) {
         if (x.id === fid) f = x;
       });
     });
     return f;
   }
-  function demoAnswer(route: string, body: any, student: string) {
+  function demoAnswer(route: string, body: StudentRouteBody, student: string): SBulletinAnswer {
     if (route === 'bulletins') {
       let unseen = function (who: string) {
         return demoList(who).filter(function (b) {
@@ -145,13 +183,13 @@ export const StudentBulletinsDemo = (function () {
       };
     }
     if (route === 'bulletin-seen') {
-      (body.bulletin_ids || []).forEach(function (id: string) {
+      ((body.bulletin_ids || []) as string[]).forEach(function (id) {
         if (!has(demoMemory.seen, id)) demoMemory.seen[id] = new Date().toISOString();
       });
-      return { ok: true, seen: (body.bulletin_ids || []).length };
+      return { ok: true, seen: ((body.bulletin_ids || []) as string[]).length };
     }
     if (route === 'bulletin-react') {
-      demoMemory.reactions[body.bulletin_id] = body.word;
+      demoMemory.reactions[body.bulletin_id as string] = body.word as string;
       return { ok: true, reaction: body.word };
     }
     return { ok: false, error: 'not_found' };

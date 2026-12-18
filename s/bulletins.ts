@@ -155,7 +155,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── Asking ────────────────────────────────────────────────── */
 
-  function askRoute(route: string, body: object, student: string): Promise<SBulletinAnswer> {
+  function askRoute(route: string, body: StudentRouteBody, student: string): Promise<SBulletinAnswer> {
     if (answerFn) return Promise.resolve(answerFn(route, body)).then(null, network);
     if (!S || S.demo)
       return Promise.resolve(S && S.demo ? demoAnswer(route, body, student) : { ok: false, error: 'signed_out' });

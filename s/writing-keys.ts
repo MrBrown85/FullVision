@@ -33,7 +33,7 @@ export const WritingKeys = (function () {
       if (!w) return;
       var doc = E.pasted(e.clipboardData);
       var room = M.LIMITS.chars - M.charCount(E.read(el));
-      if (M.charCount(doc as any) > room) {
+      if (M.charCount(doc) > room) {
         return h.say(
           'That’s too long to paste here. There is room for ' +
             Math.max(0, room).toLocaleString('en-CA') +

@@ -14,7 +14,7 @@
   var TYPED = /^(INPUT|TEXTAREA|SELECT)$/;
   var SETTLE_MS = 120;
 
-  function typing(el: any) {
+  function typing(el: (Element & { isContentEditable?: boolean }) | null | undefined) {
     return !!el && (TYPED.test(el.tagName || '') || el.isContentEditable === true);
   }
 
@@ -71,7 +71,7 @@
   document.addEventListener(
     'focusout',
     function (e) {
-      if (typing(e.target)) setTimeout(settle, SETTLE_MS);
+      if (typing(e.target as Element | null)) setTimeout(settle, SETTLE_MS);
     },
     true,
   );

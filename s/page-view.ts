@@ -2193,7 +2193,7 @@ export const StudentPageView = (function () {
      bottom on a phone, down from the gear on a Chromebook (page-view.css).
      Only on the drawing that opened it: drawn again under it (a text size
      chosen, the page's data arriving), it stays still. */
-  function slideIn(root: HTMLElement) {
+  function slideIn(root: ParentNode) {
     var sheet = root && root.querySelector ? root.querySelector('.sp-set') : null;
     if (sheet) sheet.classList.add('sp-set-in');
   }

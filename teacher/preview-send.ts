@@ -41,11 +41,9 @@ export type Screen = {
   render?: { send?: (state: unknown) => string };
 };
 /** The student page as this file sees it: the stand-in below has the two extras. */
-type PreviewHost = Omit<StudentPageFull, 'sendDialog'> & {
+type PreviewHost = StudentPageFull & {
   _screens: Screen[];
   _set: (s: unknown, fn: ((focus?: string | null) => void) | null) => void;
-  /** s/send.js sets it; it is given the preview's state, which has what it reads. */
-  sendDialog?: (state: PreviewSendState) => string;
 };
 // Only where the student page itself is not loaded (it never is in the teacher app).
 // Set on window here, at once: PreviewSend below reads it as it loads.
@@ -177,7 +175,7 @@ export const PreviewSend = (function () {
   function dialogHtml(view: unknown) {
     if (!state || !state.sendAsk || typeof SP.sendDialog !== 'function') return '';
     state.view = view;
-    return SP.sendDialog(state);
+    return SP.sendDialog(state as StudentSendDialogState);
   }
 
   return {

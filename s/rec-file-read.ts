@@ -68,7 +68,7 @@ export const RecFileRead = (function () {
     var mime = window.RecFileKind.mimeOf(file);
     return new Promise<{ blob: Blob; mime: string; ms: number; peaks: number[] }>(function (resolve, reject) {
       var done = false;
-      var settle = (p: Promise<any>) =>
+      var settle = (p: Promise<{ blob: Blob; mime: string; ms: number; peaks: number[] }>) =>
         p.then(
           v => {
             if (!done) resolve(v);

@@ -203,8 +203,8 @@ export const RecUi = (function () {
   /**
    * The markup a later slice adds at a hook point (window.RecFile, RecLink, RecEdit), or '' while it is not there.
    **/
-  function hook(owner: string, fn: string, ctx: any) {
-    var o = (window as any)[owner];
+  function hook(owner: string, fn: string, ctx: unknown) {
+    var o = (window as any)[owner]; // any: a global read by a name chosen at run time (RecFile, RecLink, RecEdit)
     return o && typeof o[fn] === 'function' ? String(o[fn](ctx) || '') : '';
   }
 
