@@ -1,10 +1,10 @@
 {
   "lines": 1411,
   "functions": {
+    "_onPointerDown": 51,
     "_onPointerMove": 51,
     "_save": 52,
     "handleAction": 106,
-    "render": 99,
-    "_onPointerDown": 51
+    "render": 99
   }
 }

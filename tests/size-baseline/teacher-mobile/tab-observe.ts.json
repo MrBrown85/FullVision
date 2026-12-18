@@ -2,8 +2,8 @@
   "lines": 1264,
   "functions": {
     "_pickerRowsHtml": 52,
+    "cardHtml": 52,
     "renderFeed": 62,
-    "saveObservation": 91,
-    "cardHtml": 52
+    "saveObservation": 91
   }
 }
