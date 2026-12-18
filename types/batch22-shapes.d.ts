@@ -53,18 +53,18 @@ interface SscCrop {
 /** One student's row in the check step (teacher/add-work-stage.ts, as the phone reads it). */
 interface SscRow {
   sid: string;
-  pieces: { id: string; from: string; pages: unknown[] }[];
-  choice?: string;
+  pieces: { id: string; from?: string; pages: unknown[] }[];
+  choice?: string | null;
   note?: string;
 }
 
 /** The staging model the phone's check step draws and runs. */
 interface SscStage {
   rows(): SscRow[];
-  row(sid: string): SscRow | undefined;
+  row(sid: string): SscRow | null | undefined;
   choices(sid: string): string[];
   choose(sid: string, choice: string): boolean;
-  counts(): { ready: boolean };
+  counts(): { ready: number };
   buttonLabel(): string;
 }
 
@@ -199,11 +199,8 @@ interface AwtGiven {
 }
 
 /** What placing one piece answers. */
-interface AwtPlaced {
-  ok?: boolean;
-  reason?: string;
-  piece: { id: string };
-}
+type AwtPlaced =
+  { ok?: true; reason?: undefined; piece: { id: string } } | { ok: false; reason?: string; piece?: undefined };
 
 /** What the page says about two classes (B6). */
 interface AwtMore {
@@ -237,7 +234,7 @@ interface AwtEntry {
   name?: string;
   isFile?: boolean;
   isDirectory?: boolean;
-  file(ok: (f: File) => void, fail: () => void): void;
+  file?(ok: (f: File) => void, fail: () => void): void;
   createReader?(): { readEntries(ok: (list: AwtEntry[]) => void, fail: () => void): void };
 }
 

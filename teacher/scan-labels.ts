@@ -53,7 +53,7 @@ export var ScanLabels = (function () {
 
   var _s: import('../types/strict/L1-17').ScanLabelsState | null = null;
   // The app's globals this screen uses (vendor/qrcode.js, teacher/ui.js), which this check does not see.
-  var G: any = typeof window !== 'undefined' ? window : globalThis;
+  var G = typeof window !== 'undefined' ? window : globalThis;
 
   /* ── The sheet (pure) ── */
 
@@ -519,13 +519,16 @@ export var ScanLabels = (function () {
       unbind: null as null | (() => void),
     };
     _s = s;
-    s.unbind = (PrintBox as any).bind(overlay, _handlers);
+    s.unbind = (PrintBox as typeof PrintBox & { bind: (overlay: HTMLElement, h: typeof _handlers) => () => void }).bind(
+      overlay,
+      _handlers,
+    );
     // The QR maker loads with the screen (router.js _onDemand), as a card sheet's does.
-    var router = (window as any).Router;
+    var router = window.Router;
     var ready =
       typeof G.qrcode === 'function' || !router || typeof router.withScripts !== 'function'
         ? Promise.resolve()
-        : new Promise(function (done) {
+        : new Promise<void>(function (done) {
             router.withScripts('qrcode', done);
           });
     _draw();

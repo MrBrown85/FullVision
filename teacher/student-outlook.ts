@@ -64,7 +64,7 @@ export const StudentOutlook = (function () {
     });
     var thin = missing.length > 0 && assigned.length > 0 && marked.length / assigned.length < THIN;
     var lg = courseShowsLetterGrades(COURSES[cid]) ? getCourseLetterData(cid, sid) : null;
-    var proj: any = null;
+    var proj: { lg: NonNullable<ReturnType<typeof getCourseLetterData>>; cost: number } | null = null;
     var gains: Record<string, number> = {};
     if (lg && lg.R != null && missing.length && !thin) {
       var p = withMissingLeftOut(sid, null, function () {

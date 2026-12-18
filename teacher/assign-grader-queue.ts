@@ -543,7 +543,7 @@ export const AssignGraderQueue = (function () {
 
   /* The grader dialog over this page, on `sid` or the first student whose
      work waits, with Show on To Grade when work waits. */
-  function _openGraderOnWork(aid: string, sid: string) {
+  function _openGraderOnWork(aid: string, sid: string | null) {
     var cid = pageState.activeCourse;
     if (pageState._grader || !aid || !_assessmentById(cid, aid)) return;
     var ids = (sortStudents(getStudents(cid), 'lastName') as FvStudent[]).map(function (s) {

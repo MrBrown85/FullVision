@@ -37,7 +37,7 @@ export type KeepOptions = {
   shallow?: (el: Element) => boolean;
   keepClasses?: string[];
   keepTyped?: boolean;
-  began?: (box: Element) => string;
+  began?(box: Element): string;
 };
 
 export const KeepDom = (function () {

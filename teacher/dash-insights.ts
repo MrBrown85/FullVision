@@ -262,7 +262,7 @@ export const DashInsights = (function () {
 
   /* The gradebook on some students (all of them when `ids` is empty) and,
      for a single competency, scrolled to it. */
-  function _gradebookHref(cid: string, ids: string[] | undefined, col: DashCol | null | undefined) {
+  function _gradebookHref(cid: string, ids: string[] | undefined, col: Pick<DashCol, 'sectionIds'> | null | undefined) {
     return (
       '/gradebook?course=' +
       cid +

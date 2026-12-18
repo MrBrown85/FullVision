@@ -48,6 +48,7 @@ export const CmTerms = (function () {
   function _cmSaved(cid: string): CtTerm[] {
     return _draft && cid === _draft.key ? _draft.saved() : getReportingTerms(cid);
   }
+  function _entry<F extends (...args: never[]) => unknown>(fn: F): F;
   function _entry(fn: Function): (...args: unknown[]) => unknown {
     return /** @this {unknown} */ function (this: unknown) {
       cmSelectedCourse = _draft && _draft.active() ? _draft.key : _host ? _host.selectedCourse() : null;
@@ -683,7 +684,7 @@ export const CmTerms = (function () {
     );
   }
 
-  function _cmRenderReportingTermsField(cid: string) {
+  function _cmRenderReportingTermsField(cid: string | null | undefined) {
     if (!cid) return '';
     var st = _cmTermRows(cid);
     var rows = st.rows;

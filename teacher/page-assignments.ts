@@ -555,7 +555,11 @@ export const PageAssignments = (function () {
     _untaggedNote: _untaggedNote,
     _afGroupBox: _afGroupBox,
   });
-  AssignFormWork.configure({ pageState: pageState, _studentPageOn: _studentPageOn, _weekAfter: _weekAfter } as any);
+  AssignFormWork.configure({
+    pageState: pageState,
+    _studentPageOn: _studentPageOn,
+    _weekAfter: _weekAfter,
+  } as Partial<AssignFormWorkHandover> as AssignFormWorkHandover);
   AssignFormHelpers.configure({
     pageState: pageState,
     _blankWritten: _blankWritten,
@@ -685,7 +689,7 @@ export const PageAssignments = (function () {
     renderAssessForm: renderAssessForm,
     setScoreMode: setScoreMode,
     showNewForm: showNewForm,
-  } as any);
+  } as Partial<AssignPastHandover> as AssignPastHandover);
   AssignRubricCriteria.configure({
     pageState: pageState,
     _cancelBlank: _cancelBlank,
@@ -846,7 +850,7 @@ export const PageAssignments = (function () {
     _scoreTagObjs: _scoreTagObjs,
     render: render,
     renderAssessForm: renderAssessForm,
-  } as any);
+  } as Partial<DibelsHandover> as DibelsHandover);
   AssignLedger.configure({
     pageState: pageState,
     _assignmentCommentCount: _assignmentCommentCount,
@@ -860,7 +864,7 @@ export const PageAssignments = (function () {
     _workIconHtml: _workIconHtml,
     syncModRow: syncModRow,
     render: render,
-  } as any);
+  } as Partial<AssignLedgerHandover> as AssignLedgerHandover);
   AssignLevels.configure({
     pageState: pageState,
     _checksButtonHtml: _checksButtonHtml,
@@ -903,7 +907,7 @@ export const PageAssignments = (function () {
     rowScoreState: rowScoreState,
     syncModRow: syncModRow,
     syncModRows: syncModRows,
-  } as any);
+  } as Partial<AssignRubricGradingHandover> as AssignRubricGradingHandover);
   AssignCommentPopover.configure({ pageState: pageState });
   AssignGraderKeys.configure({
     pageState: graderPage,
@@ -999,7 +1003,7 @@ export const PageAssignments = (function () {
     _printMarkHtml: _printMarkHtml,
     _scoreTagObjs: _scoreTagObjs,
     render: render,
-  } as any);
+  } as Partial<GraderPartsHandover> as GraderPartsHandover);
   AssignGraderQueue.configure({
     pageState: pageState,
     _workLineText: _workLineText,
@@ -1037,9 +1041,9 @@ export const PageAssignments = (function () {
     _writeSixScore: _writeSixScore,
     getRubricCriterion: getRubricCriterion,
     render: render,
-  } as any);
+  } as Partial<AssignGraderNotesHandover> as AssignGraderNotesHandover);
   AssignReturns.configure({
-    pageState: pageState as any,
+    pageState: pageState as GraderPageState,
     _graderRevisionReturnHtml: _graderRevisionReturnHtml,
     _graderGroupView: _graderGroupView,
     _graderSteps: _graderSteps,
@@ -1069,7 +1073,7 @@ export const PageAssignments = (function () {
     _showFillUndo: _showFillUndo,
     _unitIds: _unitIds,
     render: render,
-  } as any);
+  } as Partial<GraderWorkHandover> as GraderWorkHandover);
   AssignRevisions.configure({
     pageState: graderPage,
     _criterionState: _criterionState,
@@ -1082,9 +1086,9 @@ export const PageAssignments = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   pageState._listeners = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    pageState._listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    pageState._listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -1106,7 +1110,10 @@ export const PageAssignments = (function () {
   // aid:sid:critId. In All mode every one is open except those closed.
   var _openChecklists = new Set();
   var _closedChecklists = new Set();
-  AssignGraderNotes.configure({ _closedChecklists: _closedChecklists, _openChecklists: _openChecklists } as any);
+  AssignGraderNotes.configure({
+    _closedChecklists: _closedChecklists,
+    _openChecklists: _openChecklists,
+  } as Partial<AssignGraderNotesHandover> as AssignGraderNotesHandover);
   // Checklists: Show | Hide on Advanced rubrics (decision 2, Oct 27): Show
   // opens every checklist, Hide closes them; a row's ☑ opens or closes one.
   var CHECKLIST_MODE_KEY = 'rsg-checklists';
@@ -1132,8 +1139,8 @@ export const PageAssignments = (function () {
   // Collaboration delegation (now in assign-collab.js)
   var AC = AssignCollab;
   AssignDragEvents.configure({ AC: AC });
-  AssignPast.configure({ AC: AC } as any);
-  AssignFormWork.configure({ AC: AC } as any);
+  AssignPast.configure({ AC: AC } as Partial<AssignPastHandover> as AssignPastHandover);
+  AssignFormWork.configure({ AC: AC } as Partial<AssignFormWorkHandover> as AssignFormWorkHandover);
   pageState.newCollaboration = undefined as unknown as string; // alias for reads in save logic
   pageState.collabExcluded = undefined as unknown as Set<string>;
   pageState.collabPairs = undefined as unknown as string[][];
@@ -1190,11 +1197,15 @@ export const PageAssignments = (function () {
     AC.collabSetGroupCount(delta);
     _syncCollabState();
   }
-  function collabDragStart(e: DragEvent, sid: string, fromGroup: unknown) {
-    AC.collabDragStart(e as any, sid, fromGroup as any);
+  function collabDragStart(
+    e: DragEvent & { target: HTMLElement; dataTransfer: DataTransfer },
+    sid: string,
+    fromGroup: number,
+  ) {
+    AC.collabDragStart(e, sid, fromGroup);
   }
-  function collabDrop(e: DragEvent, toGroup: unknown) {
-    AC.collabDrop(e as any, toGroup as any);
+  function collabDrop(e: DragEvent & { target: HTMLElement }, toGroup: number) {
+    AC.collabDrop(e, toGroup);
     _syncCollabState();
   }
   function loadCollabData(assess: FvAssessment) {
@@ -1532,9 +1543,9 @@ export const PageAssignments = (function () {
     assessments.push(newAssess);
     saveAssessments(pageState.activeCourse, assessments);
     AssignFormEachSave.toast(AssignFormEachSave.save(pageState, id, render));
-    _saveFormWork(pageState.activeCourse, id, formWork as any);
+    _saveFormWork(pageState.activeCourse, id, formWork);
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, id);
-    _saveFormRes(pageState.activeCourse, id, formRes as any);
+    _saveFormRes(pageState.activeCourse, id, formRes);
     var keep = addAnother ? _formKeepForNext() : null;
     pageState.openAssessIds.clear();
     pageState.openAssessIds.add(id);
@@ -1552,7 +1563,7 @@ export const PageAssignments = (function () {
     // Once the copies exist, the card can show "Also in …". A form reopened
     // for the next one stays open through that render.
     if (copyTargets.length)
-      AssessmentCopy.copyToClasses(srcCid, newAssess, copyTargets as any).then(function () {
+      AssessmentCopy.copyToClasses(srcCid, newAssess, copyTargets).then(function () {
         // A form reopened for the next one is left as the teacher has it;
         // the "Also in …" chips show at the next render.
         if (keep && pageState._showingNewForm && !pageState._editingAssessId) return;
@@ -1564,7 +1575,7 @@ export const PageAssignments = (function () {
   /* A fill's Undo toast. While it is up, Cmd+Z (Ctrl+Z) outside a text
      field takes the same Undo (_handleKeydown). */
   pageState._fillUndoOpen = false;
-  AssignLedger.configure({ _groupRows: _groupRows } as any);
+  AssignLedger.configure({ _groupRows: _groupRows } as Partial<AssignLedgerHandover> as AssignLedgerHandover);
   // Set while the rubric view draws its Additional Tags rows.
   pageState._groupStripOff = false;
 
@@ -1653,7 +1664,7 @@ export const PageAssignments = (function () {
         if (window.AddFromClass) AddFromClass.open(pageState.activeCourse, render);
       },
       copyTargetToggle: function () {
-        if (window.AssessmentCopy) AssessmentCopy.toggleTarget(el as any);
+        if (window.AssessmentCopy) AssessmentCopy.toggleTarget(el);
       },
       copyDatesMode: function () {
         if (window.AssessmentCopy) AssessmentCopy.setDatesMode(el);
@@ -1874,7 +1885,7 @@ export const PageAssignments = (function () {
         if (again) again.focus({ preventScroll: true });
       },
       gradeSubmissions: function () {
-        _openGraderOnWork(el.dataset.aid, (el.dataset.sid || null) as any);
+        _openGraderOnWork(el.dataset.aid, el.dataset.sid || null);
       },
       // The + on a student's row (Attach Work).
       attachWorkFiles: function () {
@@ -2029,7 +2040,7 @@ export const PageAssignments = (function () {
         confirmFillRubricAll(el.dataset.aid, parseInt(el.dataset.score, 10), el.dataset.label);
       },
       setDibelsPeriod: function () {
-        setDibelsPeriod(el.dataset.aid, el.dataset.period as any);
+        setDibelsPeriod(el.dataset.aid, el.dataset.period as DibelsPeriod);
       },
       printDibels: function () {
         printDibels(el.dataset.aid);
@@ -2120,7 +2131,7 @@ export const PageAssignments = (function () {
         // Grading one student: their rubric. Every student showing: everyone's.
         if (window.RubricPrint)
           RubricPrint.open(pageState.activeCourse, el.dataset.aid, {
-            studentId: pageState.focusStudentId as any,
+            studentId: pageState.focusStudentId as string | undefined,
           });
       },
       toggleSectionTags: function () {
@@ -2295,13 +2306,13 @@ export const PageAssignments = (function () {
       ldgRow &&
       (document.activeElement as HTMLElement).tagName !== 'TEXTAREA' &&
       !(document.activeElement as HTMLElement).closest('.rsg-attach') &&
-      handleLedgerKey(e, ldgRow as any)
+      handleLedgerKey(e, ldgRow as HTMLElement)
     )
       return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement as HTMLElement).tagName)) {
       // Handle points keyboard navigation
       if ((document.activeElement as HTMLElement).classList.contains('gb-pts-input')) {
-        handlePointsKey(e, document.activeElement as any);
+        handlePointsKey(e, document.activeElement as AssignDataInput);
       }
       return;
     }
@@ -2380,7 +2391,7 @@ export const PageAssignments = (function () {
       e.preventDefault();
       setScoreMod(pageState._kbFocusEl, key === '+' || key === '=' ? 1 : -1);
       // Its keyup lands on what has the browser's focus, perhaps another row.
-      _afterGradingEvent({ type: 'keydown', target: pageState._kbFocusEl } as any);
+      _afterGradingEvent({ type: 'keydown', target: pageState._kbFocusEl } as GraderEvent);
       return;
     }
     if (key === '0' || key === 'Backspace' || key === 'Delete') {
@@ -2416,14 +2427,14 @@ export const PageAssignments = (function () {
   pageState._grader = null;
   // True from a dialog over this page closing until the page is next drawn.
   pageState._pageBehind = false;
-  AssignDibels.configure({ _NOT_SCORED_ICON: _NOT_SCORED_ICON } as any);
+  AssignDibels.configure({ _NOT_SCORED_ICON: _NOT_SCORED_ICON } as Partial<DibelsHandover> as DibelsHandover);
   AssignCards.configure({ _NOT_SCORED_ICON: _NOT_SCORED_ICON });
   AssignRubricGrading.configure({
     CHECKLIST_MODE_KEY: CHECKLIST_MODE_KEY,
     _GRADER_MORE_ICON: _GRADER_MORE_ICON,
     _closedChecklists: _closedChecklists,
     _openChecklists: _openChecklists,
-  } as any);
+  } as Partial<AssignRubricGradingHandover> as AssignRubricGradingHandover);
 
   /* Brings the page's marks, counts and buttons up to date without a
      redraw, after an event that may have saved a grade. Each piece is
@@ -2484,7 +2495,7 @@ export const PageAssignments = (function () {
     pageState.showUngraded = false;
     pageState._toReturnOnly = false;
     // The dashboard's To Grade cell opens the page with To Grade on.
-    AssignShow.reset((params && params.show) as any);
+    AssignShow.reset((params && params.show) as string | undefined);
     AssignList.reset();
     AssignToolbar.reset();
     pageState.rubricViewStates = {};
@@ -2569,7 +2580,9 @@ export const PageAssignments = (function () {
     _addDocListener('input', _startSearch);
     _addDocListener('input', _blankInput);
     if (window.RubricCommentLines)
-      RubricCommentLines.init({ render: _blankRender, get: () => pageState._blank } as any);
+      RubricCommentLines.init({ render: _blankRender, get: () => pageState._blank } as Parameters<
+        typeof RubricCommentLines.init
+      >[0]);
     _addDocListener('pointerdown', _blankOutside, true);
     _addDocListener('mouseover', _afTipOver);
     _addDocListener('mouseout', _afTipOut);
@@ -2686,7 +2699,7 @@ export const PageAssignments = (function () {
     ...AssignGroupLines.critDeps(() => pageState.activeCourse),
     criterion: getRubricCriterion,
     scrollIntoView: _scrollIntoViewIfNeeded,
-    level: (cid: string, sid: string, aid: string, crit: any) =>
+    level: (cid: string, sid: string, aid: string, crit: FvCriterion) =>
       _sixRubricOf(cid, aid) ? _sixScoreNow(cid, sid, aid, crit) : _criterionState(cid, sid, aid, crit).level,
   });
 

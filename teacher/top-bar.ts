@@ -15,7 +15,7 @@ export const TopBar = (function () {
    **/
   function _litTab(mount: HTMLElement) {
     var seg = mount.querySelector('.tb-seg');
-    var on = seg && seg.querySelector('.tb-seg-active');
+    var on = seg && seg.querySelector<HTMLElement>('.tb-seg-active');
     if (!seg || !on) return null;
     var glide = seg.querySelector('.seg-glide');
     var box = (glide || on).getBoundingClientRect();
@@ -59,8 +59,8 @@ export const TopBar = (function () {
   }
 
   function draw(activePage: string) {
-    var w = window as any;
-    var mount = document.getElementById('dock-mount') as any;
+    var w = window;
+    var mount = document.getElementById('dock-mount') as (HTMLElement & { _fvDock?: string }) | null;
     if (!mount || typeof w.renderDock !== 'function') return;
     var was = typeof mount.querySelector === 'function' ? _litTab(mount) : null;
     var html = w.renderDock(activePage);
@@ -69,8 +69,8 @@ export const TopBar = (function () {
     // html-safe: renderDock's tabs, labels and icons are fixed markup (ui.js)
     if (!kept) mount.innerHTML = html;
     // On a phone the tabs scroll sideways; keep the open one in view.
-    var seg = typeof mount.querySelector === 'function' ? mount.querySelector('.tb-seg') : null;
-    var on = seg && seg.querySelector('.tb-seg-active');
+    var seg = typeof mount.querySelector === 'function' ? mount.querySelector<HTMLElement>('.tb-seg') : null;
+    var on = seg && seg.querySelector<HTMLElement>('.tb-seg-active');
     if (!seg || !on) return finish(kept);
     if (seg.scrollWidth > seg.clientWidth) {
       seg.scrollLeft = on.offsetLeft - seg.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;

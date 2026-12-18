@@ -24,7 +24,7 @@ export const TeamPhone = (function () {
   var _warmed = 0;
 
   function on() {
-    var BF = (window as any).BuildFlags; // as any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
+    var BF = window.BuildFlags; // as any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
     return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
   }
 
@@ -184,7 +184,7 @@ export const TeamPhone = (function () {
       function () {
         return redraw(cid, aid);
       },
-      function (err: any) {
+      function (err: { code?: string; teamId?: string } | null | undefined) {
         return redraw(cid, aid, err && err.code === 'changed' ? err.teamId || id : '');
       },
     );

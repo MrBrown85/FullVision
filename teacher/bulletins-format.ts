@@ -38,7 +38,7 @@ export const BulletinsFormat = (function () {
    * six days, else the date ("Fri, Dec 4"), as every phone and desktop list words a day.
    *
    */
-  function dayHeading(iso: string, now: Date) {
+  function dayHeading(iso: string, now?: Date) {
     var at = new Date(iso);
     if (isNaN(at.getTime())) return '';
     var today = now || new Date();
@@ -63,7 +63,7 @@ export const BulletinsFormat = (function () {
    * today, else the day with it ("yesterday at 12:17 p.m.", "Monday at 12:17 p.m.").
    *
    */
-  function returnedWhen(iso: string, now: Date) {
+  function returnedWhen(iso: string, now?: Date) {
     var day = dayHeading(iso, now);
     var t = _timeOf(iso);
     if (!day || day === 'Today') return t;
@@ -74,7 +74,7 @@ export const BulletinsFormat = (function () {
    * The time on a bulletin: the time today, else the weekday and time.
    *
    */
-  function timeLabel(iso: string, now: Date) {
+  function timeLabel(iso: string, now?: Date) {
     var h = dayHeading(iso, now);
     if (!h) return '';
     var t = _timeOf(iso);
@@ -130,7 +130,7 @@ export const BulletinsFormat = (function () {
    * after that markup is drawn anew (a redraw must not drop focus on the page).
    **/
   function _focusSpec(root: Element | null): Record<string, string> | null {
-    var a = document.activeElement as any;
+    var a = document.activeElement as HTMLElement | null;
     if (!a || a === document.body || !root || !root.contains(a)) return null;
     var art = a.closest ? a.closest('[data-bulletin-id]') : null;
     return {
@@ -139,20 +139,21 @@ export const BulletinsFormat = (function () {
       did: a.getAttribute('data-id') || '',
       kind: a.getAttribute('data-kind') || '',
       index: a.getAttribute('data-index') || '',
-      art: art ? art.getAttribute('data-bulletin-id') : '',
+      art: art ? (art.getAttribute('data-bulletin-id') as string) : '',
     };
   }
 
   /**
    * The control of a bulletin, found by its action.
    **/
-  function _controlOf(root: Element | null, bid: string, action: string): any {
+  function _controlOf(root: Element | null, bid: string, action: string): HTMLElement | null {
     if (!root) return null;
     var cards = root.querySelectorAll('[data-bulletin-id]');
     for (var i = 0; i < cards.length; i++) {
       if (cards[i].getAttribute('data-bulletin-id') !== bid) continue;
       var all = cards[i].querySelectorAll('[data-bulletin]');
-      for (var j = 0; j < all.length; j++) if (all[j].getAttribute('data-bulletin') === action) return all[j];
+      for (var j = 0; j < all.length; j++)
+        if (all[j].getAttribute('data-bulletin') === action) return all[j] as HTMLElement;
     }
     return null;
   }
@@ -168,7 +169,7 @@ export const BulletinsFormat = (function () {
     else {
       var all = root.querySelectorAll('[data-bulletin]');
       for (var i = 0; i < all.length && !found; i++) {
-        var n = all[i] as any;
+        var n = all[i] as HTMLButtonElement;
         if (
           n.getAttribute('data-bulletin') === spec.action &&
           (n.getAttribute('data-id') || '') === spec.did &&
@@ -193,15 +194,17 @@ export const BulletinsFormat = (function () {
    * ArrowUp wrap; Home and End go to the ends), or null when the key is not
    * one of those or focus is not in a menu.
    **/
-  function menuStep(from: Element | null, key: string): any {
+  function menuStep(from: Element | null, key: string) {
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(key) < 0) return null;
     var menu = from && from.closest ? from.closest('.bulletin-menu') : null;
     if (!menu) return null;
-    var items: (Element | null)[] = [].slice.call(menu.querySelectorAll('[role="menuitem"]')).filter(function (n: any) {
+    var items: (HTMLElement | null)[] = [].slice.call(menu.querySelectorAll('[role="menuitem"]')).filter(function (
+      n: HTMLButtonElement,
+    ) {
       return !n.disabled;
     });
     if (!items.length) return null;
-    var at = items.indexOf(from);
+    var at = items.indexOf(from as HTMLElement | null);
     var to =
       key === 'Home'
         ? 0
@@ -219,8 +222,8 @@ export const BulletinsFormat = (function () {
    * leaving.
    * @param to the element that took focus, or null
    */
-  function leftMenu(to: any) {
-    return !!to && !!to.closest && !to.closest('.bulletin-more');
+  function leftMenu(to: EventTarget | null) {
+    return !!to && !!(to as Element).closest && !(to as Element).closest('.bulletin-more');
   }
 
   /**

@@ -1144,7 +1144,7 @@ export var QuizResults = (function () {
    * Open the results of one quiz. opts.onClose runs when it closes.
    *
    */
-  function open(cid: string, aid: string, opts: { onClose?: () => void }) {
+  function open(cid: string, aid: string, opts?: { onClose?: () => void }) {
     if (!_on() || !_piece(cid, aid)) return false;
     close(true);
     var a = _piece(cid, aid);

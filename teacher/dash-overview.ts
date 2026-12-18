@@ -40,7 +40,7 @@ export const DashOverview = (function () {
     function option(show: string, label: string, pressed: boolean, extra: string, badge: string) {
       return (
         '<button type="button" class="seg-btn"' +
-        (segAttr as any)(pressed) +
+        segAttr(pressed) +
         ' data-action="dashShow" data-show="' +
         show +
         '"' +
@@ -186,7 +186,7 @@ export const DashOverview = (function () {
     html += '</a>';
 
     html += toGrade;
-    html += DashInsights.missingGlanceHtml((opts.missing || []) as any[], cid);
+    html += DashInsights.missingGlanceHtml((opts.missing || []) as DashMissingItem[], cid);
 
     html += window.DashNextReport ? DashNextReport.html(cid, allStudents) : '';
     return html + '</section>';

@@ -451,7 +451,7 @@ export const MMarkUp = (function () {
     if (_s.editing) return;
     // The stage changed size since the page was laid out (the bar below it,
     // the phone turned): lay it out again, so a finger lands where it looks.
-    var b: any = _base();
+    var b: any = _base(); // any: shares the name `b` with a MkPoint further down; a rename changes the code
     if (!_s.laid || _s.laid.w !== b.w || _s.laid.h !== b.h || _s.laid.ox !== b.ox || _s.laid.oy !== b.oy) _drawPage();
     _s.held = b;
     if ((e.target as HTMLElement).setPointerCapture && e.pointerId != null) {
@@ -471,7 +471,7 @@ export const MMarkUp = (function () {
       _s.stroke = null;
       _s.erasing = null;
       var a = _s.ptrs[ids[0]];
-      var b: any = _s.ptrs[ids[1]];
+      var b: any = _s.ptrs[ids[1]]; // any: two `var b` in one function with different shapes (MkBase above, MkPoint here); a rename changes the code
       _s.gesture = {
         kind: 'two',
         d0: Math.hypot(a.x - b.x, a.y - b.y) || 1,

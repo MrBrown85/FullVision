@@ -81,7 +81,7 @@ export const CmCompetencyCards = (function () {
       state._cmBankPlaces = {};
       state._cmBankPlacesOf = CURRICULUM_INDEX;
       Object.keys(CURRICULUM_INDEX).forEach(function (key) {
-        var course = (CURRICULUM_INDEX as any)[key];
+        var course = CURRICULUM_INDEX![key];
         (course.categories || []).forEach(function (
           cat: import('../shared/data-curriculum-index.ts').CurriculumCategory & { path?: string[] },
         ) {

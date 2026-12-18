@@ -1114,7 +1114,7 @@ export const ExportAll = (function () {
     return 'FullVision – ' + safe + ' – ' + date + '.xlsx';
   }
 
-  var _lib: Promise<any> | null = null;
+  var _lib: Promise<typeof ExcelJS> | null = null;
   function library() {
     if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
     if (_lib) return _lib;

@@ -35,7 +35,7 @@ export var CmReflectAnswers = (function () {
   'use strict';
 
   // The other parts of the app this reads, as the page has them.
-  var G = (typeof window !== 'undefined' ? window : globalThis) as any;
+  var G = (typeof window !== 'undefined' ? window : globalThis) as any; // any: the page's globals; typed, the questionnaire and response shapes disagree with this file's in eight places
 
   var STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];
   var SHOWN = 3; // text answers shown before See All

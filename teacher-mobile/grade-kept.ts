@@ -15,16 +15,16 @@ export const MKeptFile = (function () {
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
 
   /** Whether a submission is a kept file.*/
-  function has(sub: any) {
-    return !!(window.KeptFile && window.KeptFile.kindOf(sub));
+  function has(sub: Parameters<typeof WritingWork.has>[0]) {
+    return !!(window.KeptFile && window.KeptFile.kindOf(sub as GraderWorkSub));
   }
 
   /**
    * The kept file's place on a card.
    **/
-  function html(cid: string, sub: any) {
+  function html(cid: string, sub: Parameters<typeof WritingWork.has>[0]) {
     var K = window.KeptFile;
-    var k = has(sub) ? K.kindOf(sub) : '';
+    var k = has(sub) ? K.kindOf(sub as GraderWorkSub) : '';
     if (!k) return '';
     var says = K.KINDS[k as 'doc' | 'pages'];
     return (
@@ -39,7 +39,7 @@ export const MKeptFile = (function () {
       '</p><button type="button" class="m-kept-get kept-file-get" data-kept-cid="' +
       esc(cid) +
       '" data-kept-sub="' +
-      esc(String(sub.id)) +
+      esc(String(sub!.id)) +
       '" data-kept-kind="' +
       k +
       '">' +

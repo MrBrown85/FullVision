@@ -26,6 +26,7 @@ export const CmPctEdit = (function () {
   'use strict';
 
   function A(): any {
+    // any: the CmEditActions facade; typed, its category and notice shapes disagree with this file's in several places
     return window.CmEditActions;
   }
   function cat(cid: string | null) {
@@ -207,7 +208,7 @@ export const CmPctEdit = (function () {
         showSyncToast('Category weights must total 100% to save.', 'info');
       return Promise.resolve();
     }
-    var out: Promise<any> = Promise.resolve();
+    var out: Promise<unknown> = Promise.resolve();
     ask(cid, function () {
       out = send(cid);
     });

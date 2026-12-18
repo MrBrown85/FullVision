@@ -257,7 +257,7 @@ export const MBulletinsEdit = (function () {
    * Save with a file added or taken off: it needs a connection, so the sheet stays (Save greyed) until the server
    * has it all, then closes; a refusal or no connection says so in the sheet, with the edit kept.
    **/
-  function saveFiles(ed: BulletinEditing, patch: Record<string, any>) {
+  function saveFiles(ed: BulletinEditing, patch: ReturnType<typeof patchOf>) {
     const d = ed.d;
     d.busy = true;
     d.msg = '';

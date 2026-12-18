@@ -14,7 +14,7 @@ interface PhoneCollabGroup {
 interface PhoneGroupView {
   group: PhoneCollabGroup;
   members: string[];
-  linked: any;
+  linked: string[];
 }
 
 /** One card on the grader's strip: a student, or a group shown once under its first member. */
@@ -23,7 +23,7 @@ interface PhoneGradeUnit {
   label: string;
   thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: any;
+  separateFrom?: GradingGroup | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
@@ -132,11 +132,11 @@ interface PhoneRevisionReply {
 /** How a grading screen is opened (renderSwiper's `opts`). */
 interface PhoneSwiperOpts {
   keep?: boolean;
-  pinned?: string[];
+  pinned?: (string | null)[] | null;
   student?: string;
   aids?: string[];
   kinds?: string[];
-  only?: string;
+  only?: string | null;
   ids?: string[];
 }
 

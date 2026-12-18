@@ -233,7 +233,7 @@ export const MStudentDetail = (function () {
   function _answerText(q: SdQuestion, v: SdAnswer | null): string {
     if (!v) return '';
     if (q.kind === 'scale4') {
-      var j = v.json || {};
+      var j = (v.json || {}) as import('../types/strict/L1-09').SvJsonObject;
       var levels = j.levels || {};
       var why = j.why && typeof j.why === 'object' ? j.why : {};
       var steps = (typeof CONFIDENCE_LABELS !== 'undefined' ? CONFIDENCE_LABELS : {}) as Record<string, string>;

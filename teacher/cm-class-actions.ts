@@ -195,7 +195,7 @@ export const CmClassActions = (function () {
       var info = backup.courseInfo || {};
       var students = (backup.students || []).length;
       var assessments = (backup.assessments || []).length;
-      var saved = (backup as any).savedAt ? new Date((backup as any).savedAt) : null;
+      var saved = backup.savedAt ? new Date(backup.savedAt) : null;
       var line = plural(students, 'Student') + ' · ' + plural(assessments, 'Assessment');
       if (saved && !isNaN(saved.getTime()))
         line += ' · Saved ' + saved.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });

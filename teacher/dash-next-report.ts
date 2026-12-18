@@ -18,7 +18,7 @@ export const DashNextReport = (function () {
     if (!terms.length) return null;
     var today = typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
     var names = typeof reportingTermReportNames === 'function' ? reportingTermReportNames(terms) : null;
-    var i = terms.findIndex(function (t: any) {
+    var i = terms.findIndex(function (t: FvReportingTerm) {
       return String(t.ends_on || '') >= today;
     });
     var ended = i < 0;
@@ -45,7 +45,7 @@ export const DashNextReport = (function () {
 
   /** How many of these students have an approved comment for the term.
    **/
-  function ready(cid: string, students: any[], ordinal: number) {
+  function ready(cid: string, students: FvStudent[], ordinal: number) {
     var termId = 'term-' + ordinal;
     return students.filter(function (s) {
       var r = typeof getStudentTermRating === 'function' ? getStudentTermRating(cid, s.id, termId) : null;
@@ -57,7 +57,7 @@ export const DashNextReport = (function () {
    * The card.
    **/
   // html-safe: the report's name and the date esc()'d; the rest numbers and fixed words
-  function html(cid: string, students: any[]) {
+  function html(cid: string, students: FvStudent[]) {
     var t = nextTerm(cid);
     var total = students.length;
     var done = t ? ready(cid, students, t.ordinal) : 0;

@@ -24,7 +24,7 @@ export const CmPtsSave = (function () {
      device): Undo is never offered where it could do nothing. A class's settings
      replaced from the server redraw Class Settings, and every redraw asks here
      (CmPtsEdit.keep). The same check guards the button itself, as a backstop. */
-  var _pending: { cid: string; wrote: any } | null = null;
+  var _pending: { cid: string; wrote: ReturnType<typeof getGradingScale> } | null = null;
   function undoStillWorks() {
     return !!_pending && M.stored(getGradingScale(_pending.cid)) === M.stored(_pending.wrote);
   }

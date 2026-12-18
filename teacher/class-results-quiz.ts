@@ -16,8 +16,14 @@ import { quizOrderForm, quizOrderText } from '../shared/quiz-order.ts';
 export const ClassResultsQuiz = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const asked: Record<string, boolean> = {};
+  /** One row of By Question: a question's counts, from stats(). */
+  type CrqRow = ReturnType<typeof stats>[number];
+  /** One student's answer to one question, and one row of answers, as the quiz card groups them. */
+  type CrqLayout = ReturnType<typeof QuizCardGroups.layout>;
+  type CrqEntry = CrqLayout['es'][number];
+  type CrqAnswerRow = CrqLayout['rows'][number];
 
   /** How the students' counted tries answered one question, from the card's own grouping (QuizCardGroups): the
    * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most, counting only
@@ -25,30 +31,30 @@ export const ClassResultsQuiz = (function () {
    * question Dropped for everyone, counts for no one. On a question given Full Points the answers are marked again
    * without that, so the counts are what the students really answered.
    **/
-  function _tally(m: any, q: any) {
+  function _tally(m: QzResultsModel, q: QuizQuestion) {
     const lay = G.QuizCardGroups.layout(m, q);
     if (q.for_everyone === 'full_points') {
-      lay.es.forEach(function (x: any) {
+      lay.es.forEach(function (x: CrqEntry) {
         if (x.r.result === 'out') return;
-        const tries = x.s.row.tries.filter((t: any) => t.attempt_id === x.attempt);
+        const tries = x.s.row.tries.filter((t: QuizTryRow) => t.attempt_id === x.attempt);
         x.r = G.QuizResults.markPlain(q, tries);
       });
     }
     const n = { right: 0, partly: 0, wrong: 0, waiting: 0, levels: [0, 0, 0, 0] };
-    lay.es.forEach(function (x: any) {
+    lay.es.forEach(function (x: CrqEntry) {
       const r = x.r.result as string;
       if (r === 'out') return;
-      if (r === 'level') n.levels[x.r.level - 1]++;
+      if (r === 'level') n.levels[x.r.level! - 1]++;
       else n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
     if (q.kind === 'text') return { n: n, top: null };
     if (q.kind === 'blanks' || q.kind === 'match') return { n: n, top: _partTop(lay.es, q) };
     if (q.kind === 'order') return { n: n, top: _stepTop(lay.es, q) };
     const wrong: { text: string; count: number }[] = [];
-    lay.rows.forEach(function (r: any) {
-      (r.other ? r.others : [r]).forEach(function (o: any) {
+    lay.rows.forEach(function (r) {
+      (r.other ? r.others! : [r]).forEach(function (o: CrqAnswerRow) {
         // Only answers marked Not Right: one To Assess, or Partly Right, is no wrong pick.
-        const wrongs = o.who.filter((x: any) => x.r.result === 'wrong');
+        const wrongs = o.who.filter((x: CrqEntry) => x.r.result === 'wrong');
         if (o.id !== 'none' && wrongs.length) wrong.push({ text: o.text, count: wrongs.length });
       });
     });
@@ -61,10 +67,10 @@ export const ClassResultsQuiz = (function () {
   /** Ordering: the wrong neighbour placed most, "Charge laid → Trial": an item and the one an answer puts just after it
    * where the right order has another (calc.js says which items keep their neighbour), the first named wins a tie.
    **/
-  function _stepTop(es: any[], q: any) {
+  function _stepTop(es: CrqEntry[], q: QuizQuestion) {
     const by: Record<string, { text: string; count: number }> = {};
     const wrong: { text: string; count: number }[] = [];
-    es.forEach(function (x: any) {
+    es.forEach(function (x: CrqEntry) {
       const said = x.r.result === 'out' || !x.a ? null : quizOrderForm(q, x.a.answer);
       if (!said) return;
       const kept = quizOrderRight(q, said, q.key || {}).ids;
@@ -83,7 +89,7 @@ export const ClassResultsQuiz = (function () {
    * the key does not take there (calc.js says which blanks or items an answer has right), the first named wins a tie;
    * an empty blank or an item not matched is not a pick. A match reads "Chloroplast → Stores water".
    **/
-  function _partTop(es: any[], q: any) {
+  function _partTop(es: CrqEntry[], q: QuizQuestion) {
     const match = q.kind === 'match';
     const ids = match ? quizMatchItems(q.body).map(i => i.id) : quizBlankIds(q.body);
     const words = (id: string, said: string) =>
@@ -95,11 +101,12 @@ export const ClassResultsQuiz = (function () {
         : said;
     const by: Record<string, { text: string; count: number }> = {};
     const wrong: { text: string; count: number }[] = [];
-    es.forEach(function (x: any) {
+    es.forEach(function (x: CrqEntry) {
       if (x.r.result === 'out' || !x.a || !x.a.answer) return;
       const right = (match ? quizMatchRight : quizBlanksRight)(q, x.a.answer, q.key || {}).ids;
+      const given = x.a.answer as Record<string, string | string[]>;
       ids.forEach(function (id) {
-        const said = match ? String(x.a.answer[id] || '') : quizAnswerText(x.a.answer[id]);
+        const said = match ? String(given[id] || '') : quizAnswerText(given[id]);
         if (!said || right.indexOf(id) >= 0) return;
         const k = id + '|' + (match ? said : quizSpelled(said, (q.key && q.key.rules) || {}));
         if (!by[k]) wrong.push((by[k] = { text: words(id, said), count: 0 }));
@@ -114,12 +121,12 @@ export const ClassResultsQuiz = (function () {
    * students' counted tries, Text answers waiting, the share right of those assessed, and the wrong
    * answer picked most.
    **/
-  function stats(m: any) {
+  function stats(m: QzResultsModel) {
     const held = G.QuizData ? G.QuizData.get(m.cid, m.aid) : null;
-    return (m.questions || []).map(function (q: any, i: number) {
+    return (m.questions || []).map(function (q, i) {
       const t = _tally(m, q);
       const assessed = t.n.right + t.n.partly + t.n.wrong;
-      const tag = (m.tags || []).find(function (x: any) {
+      const tag = (m.tags || []).find(function (x) {
         return x.id === q.tag_id;
       });
       return {
@@ -158,7 +165,7 @@ export const ClassResultsQuiz = (function () {
     );
   }
 
-  function _say(r: any, top: string) {
+  function _say(r: CrqRow, top: string) {
     const under = r.ps ? 'under the passage ' + r.ps + ', ' : '';
     if (r.dropped) return 'Question ' + r.n + ', ' + under + r.prompt + '. Dropped. Open this question';
     return (
@@ -212,7 +219,7 @@ export const ClassResultsQuiz = (function () {
 
   /** The stacked bar: Right, Partly Right, Not Right, then waiting; by level, the four levels, No Answer, then waiting.
    **/
-  function _bar(r: any) {
+  function _bar(r: CrqRow) {
     const seg = function (cls: string, n: number) {
       return n ? '<i class="' + cls + '" style="flex:' + n + '"></i>' : '';
     };
@@ -236,7 +243,7 @@ export const ClassResultsQuiz = (function () {
 
   /** A row's counts after its bar; then its share right and the wrong answer picked most, or by level (no share right,
    * no wrong answer) the named counts on a line of their own under the bar.*/
-  function _figures(r: any, top: string) {
+  function _figures(r: CrqRow, top: string) {
     return (
       '<span class="crq-nums' +
       (r.levels ? ' crq-lvs' : '') +
@@ -263,13 +270,13 @@ export const ClassResultsQuiz = (function () {
 
   /** The row's number, its question's words and its picture (T6), if it has one.*/
   // html-safe: the words through esc; the picture through StudentQuizPicture.thumb
-  function _stem(r: any, cid: string, aid: string) {
+  function _stem(r: CrqRow, cid: string, aid: string) {
     const words = esc(r.prompt);
     const pic = StudentQuizPicture.thumb(r.pic, { aid: aid, cid: cid });
     return `<span class="crq-q"><b>${r.n}</b><span class="crq-stem" title="${words}">${words}</span>${pic}`;
   }
 
-  function _row(r: any, cid: string, aid: string) {
+  function _row(r: CrqRow, cid: string, aid: string) {
     const top = r.top ? 'Most Picked Wrong: “' + r.top.text + '” (' + r.top.count + ')' : '';
     const say = _say(r, top);
     return (
@@ -320,11 +327,11 @@ export const ClassResultsQuiz = (function () {
       rows.length +
       (rows.length === 1 ? ' Question' : ' Questions') +
       '</span></h3>' +
-      _key(rows.some((r: any) => !!r.levels)) +
+      _key(rows.some(r => !!r.levels)) +
       '</div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
       rows
-        .map(function (r: any, i: number) {
+        .map(function (r, i) {
           // A passage's title above the first of its questions.
           const head = r.ps && (i === 0 || rows[i - 1].ps !== r.ps);
           return (
@@ -363,7 +370,7 @@ export const ClassResultsQuiz = (function () {
     if (view.getAttribute('aria-pressed') !== 'true') view.click();
     const m = G.QuizResults.model(cid, aid);
     const at = m
-      ? m.questions.findIndex(function (q: any) {
+      ? m.questions.findIndex(function (q) {
           return q.id === qid;
         })
       : -1;

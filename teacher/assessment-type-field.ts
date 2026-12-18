@@ -151,7 +151,7 @@ export const AssessmentTypeField = (function () {
   }
 
   function _onChange(ev: Event) {
-    var t = ev.target as any;
+    var t = ev.target as HTMLInputElement | null;
     if (!t) return;
     if (t.id === 'af-evidence') {
       if (t.value === ADD) _open();
@@ -163,7 +163,7 @@ export const AssessmentTypeField = (function () {
   }
 
   function _onClick(ev: MouseEvent) {
-    var t = ev.target as any;
+    var t = ev.target as HTMLElement | null;
     if (!t || !t.closest) return;
     if (t.closest('#af-type-add-btn')) _commit();
     else if (t.closest('#af-type-cancel')) _close();
@@ -171,13 +171,13 @@ export const AssessmentTypeField = (function () {
 
   // Cancel keeps the focus in the box, so leaving it doesn't add the word first.
   function _onMouseDown(ev: MouseEvent) {
-    var t = ev.target as any;
+    var t = ev.target as HTMLElement | null;
     if (t && t.closest && t.closest('#af-type-cancel')) ev.preventDefault();
   }
 
   // Enter adds; Escape closes the box, not the form.
   function _onKeyDown(ev: KeyboardEvent) {
-    var t = ev.target as any;
+    var t = ev.target as HTMLElement | null;
     if (!t || t.id !== 'af-type-new' || ev.isComposing) return;
     if (ev.key === 'Enter') {
       ev.preventDefault();

@@ -61,4 +61,7 @@ declare var UI: typeof import('../../../teacher/ui.ts').UI;
 
 // The open page's class switch: each page (page-dashboard.js, page-gradebook.js and the rest) sets it
 // while it is open and deletes it on leaving; this file's class menu calls it.
-declare var _pageSwitchCourse: any;
+interface Window {
+  /** Set by the assignments and bulletins pages while open; the course switcher calls it. */
+  _pageSwitchCourse?: (cid: string) => Promise<void>;
+}

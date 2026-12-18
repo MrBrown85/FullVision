@@ -180,7 +180,7 @@ export const CmWizard = (function () {
           sub:
             p.tags
               .map(function (tag) {
-                return (CURRICULUM_INDEX as any)[tag].course_name;
+                return CURRICULUM_INDEX![tag].course_name;
               })
               .join(' and ') + ', taught together',
           counts: _cwCourseCounts(p.tags),
@@ -373,7 +373,7 @@ export const CmWizard = (function () {
     var note = '';
     if (state.cwSelectedTags.length > 1) {
       var names = state.cwSelectedTags.map(function (tag) {
-        return (CURRICULUM_INDEX as any)[tag] ? (CURRICULUM_INDEX as any)[tag].course_name : tag;
+        return CURRICULUM_INDEX![tag] ? CURRICULUM_INDEX![tag].course_name : tag;
       });
       note = _cwGrading().coursesCountEqually
         ? names.length === 2
@@ -534,8 +534,8 @@ export const CmWizard = (function () {
       });
       var body = '';
       cats.forEach(function (cat, ci) {
-        var rows = (cat.competencies as any)
-          .map(function (comp: import('../shared/data-curriculum-index.ts').CurriculumCompetency) {
+        var rows = cat
+          .competencies!.map(function (comp: import('../shared/data-curriculum-index.ts').CurriculumCompetency) {
             var key = curriculumCompKey(tag, comp);
             var ticked = !state.cwSkipped[key];
             return (
@@ -561,7 +561,7 @@ export const CmWizard = (function () {
           body += '<div class="cw-cc-loose"><div class="cw-cc-rows">' + rows + '</div></div>';
           return;
         }
-        var fOn = (cat.competencies as any).filter(function (
+        var fOn = cat.competencies!.filter(function (
           comp: import('../shared/data-curriculum-index.ts').CurriculumCompetency,
         ) {
           return !state.cwSkipped[curriculumCompKey(tag, comp)];
@@ -574,7 +574,7 @@ export const CmWizard = (function () {
           '</span><span class="cw-cc-folder-fig">' +
           fOn +
           ' of ' +
-          (cat.competencies as any).length +
+          cat.competencies!.length +
           '</span><span class="cw-cc-folder-acts">' +
           '<button type="button" class="cw-cc-btn" data-action="cwFolderAll" data-tag="' +
           esc(tag) +
@@ -696,9 +696,7 @@ export const CmWizard = (function () {
         return (c.competencies || []).length;
       })[idx];
     if (!cat) return;
-    (cat.competencies as any).forEach(function (
-      comp: import('../shared/data-curriculum-index.ts').CurriculumCompetency,
-    ) {
+    cat.competencies!.forEach(function (comp: import('../shared/data-curriculum-index.ts').CurriculumCompetency) {
       var key = curriculumCompKey(tag, comp);
       if (ticked) delete state.cwSkipped[key];
       else state.cwSkipped[key] = true;
@@ -800,7 +798,7 @@ export const CmWizard = (function () {
     if (!CURRICULUM_INDEX) return '';
     return state.cwSelectedTags
       .map(function (tag) {
-        return (CURRICULUM_INDEX as any)[tag];
+        return CURRICULUM_INDEX![tag];
       })
       .filter(Boolean)
       .map(function (c) {

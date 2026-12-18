@@ -13,7 +13,7 @@ export const MLevelSheet = (function () {
   var MC = W.MComponents;
 
   var HOLD_MS = 450;
-  var _hold: { btn: Element; x: number; y: number; shown: boolean; timer: any } | null = null;
+  var _hold: { btn: Element; x: number; y: number; shown: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
 
   function _levelSheetHtml(cid: string, tag: { label?: string; code?: string }, level: number) {
     var l = W.CompetencyWording.lines(tag, level);

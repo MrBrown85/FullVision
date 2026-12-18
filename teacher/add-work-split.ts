@@ -51,8 +51,8 @@ export const AddWorkSplit = (function () {
      another piece (add-work-split-move.js), Turn Every Page
      (add-work-split-turn.js), a page full size (add-work-page-view.js).
      B4's stickers name pieces (add-work-split-stickers.js). */
-  function _t(name: string) {
-    return (window as any)[name] || null;
+  function _t(name: keyof (Window & typeof globalThis)) {
+    return window[name] || null;
   }
   function _turningAll(s: AwsState) {
     return !!(_t('AddWorkSplitTurn') && AddWorkSplitTurn.busy(s));
@@ -132,8 +132,8 @@ export const AddWorkSplit = (function () {
         : null;
     return Promise.resolve()
       .then(function () {
-        return shrink(file as any, {
-          openPdf: guarded as any,
+        return shrink(file as File, {
+          openPdf: guarded as PsOpenPdf | null,
           maxPages: MAX_SCAN_PAGES,
           onProgress: function (p: { page: number; pages: number }) {
             progress({ page: p.page, pages: p.pages, step: 'read' });
@@ -256,7 +256,7 @@ export const AddWorkSplit = (function () {
         p.name = page.name;
         // A scan's page is never called blurry; turning changes nothing else.
         p.blurry = false;
-        p.sharpness = page.sharpness as any;
+        p.sharpness = page.sharpness as number | null;
         return p;
       });
   }
@@ -726,7 +726,7 @@ export const AddWorkSplit = (function () {
       var el = s.overlay.querySelector(sel);
       return el ? el.scrollTop : 0;
     });
-    var active = document.activeElement as any;
+    var active = document.activeElement as HTMLInputElement | null;
     var key = opts.focus || (active && s.overlay.contains(active) ? active.getAttribute('data-key') : null);
     var typing =
       !opts.focus && active && active.classList && active.classList.contains('aws-name') && s.combo
@@ -745,7 +745,7 @@ export const AddWorkSplit = (function () {
     });
     _fill(s);
     if (key) {
-      var el = s.overlay.querySelector('[data-key="' + key + '"]') as any;
+      var el = s.overlay.querySelector('[data-key="' + key + '"]') as HTMLInputElement | null;
       if (!el || el.disabled) el = opts.fallback ? s.overlay.querySelector(opts.fallback) : null;
       if (el && !el.disabled) {
         el.focus({ preventScroll: !opts.focus });
@@ -1062,7 +1062,7 @@ export const AddWorkSplit = (function () {
     if (what === 'leave') return _leave();
     if (what === 'close') return close();
     if (s.phase !== 'split') return;
-    var touched = ['AddWorkSplitMove', 'AddWorkSplitSetup', 'AddWorkSplitTurn', 'AddWorkSplitStickers'].some(
+    var touched = (['AddWorkSplitMove', 'AddWorkSplitSetup', 'AddWorkSplitTurn', 'AddWorkSplitStickers'] as const).some(
       function (name) {
         return _t(name) && _t(name).click(s, what, btn, _ctx);
       },
@@ -1246,7 +1246,7 @@ export const AddWorkSplit = (function () {
     if (document.querySelector('.confirm-overlay')) return;
     e.preventDefault();
     e.stopPropagation();
-    var active = document.activeElement as any;
+    var active = document.activeElement as HTMLInputElement | null;
     if (
       active &&
       active.classList &&

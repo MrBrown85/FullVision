@@ -58,7 +58,7 @@ export type StickerResolved = import('../types/strict/L1-10').StickerResolved;
 export const AddWorkSplitStickers = (function () {
   'use strict';
 
-  var W = window as any;
+  var W = window as any; // any: the window as the scan-label files fill it; typed, its list and read answers disagree with the shapes here in six places
   function _defaultList(cid: string) {
     return W.listScanLabels(cid);
   }

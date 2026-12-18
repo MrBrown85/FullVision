@@ -380,7 +380,7 @@ export const MSplitScan = (function () {
         var p = res.pages[0];
         p.name = page.name;
         p.blurry = false;
-        p.sharpness = page.sharpness as any;
+        p.sharpness = page.sharpness as number | null;
         return p;
       });
   }
@@ -789,7 +789,7 @@ export const MSplitScan = (function () {
         }, 0);
         var from = r.pieces
           .map(function (pc) {
-            return pc.from.replace(/^Scan, /, '');
+            return pc.from!.replace(/^Scan, /, '');
           })
           .join(', ');
         var firstNo = s.firsts[r.pieces[0].id];
@@ -990,7 +990,7 @@ export const MSplitScan = (function () {
   function _toCheck(s: SscState) {
     if (s.phase !== 'split' || !s.m.canMatch() || _busy(s)) return;
     var built = MSplitScanModel.stageFor(s.cid, s.aid, s.m, s.list, s.choices);
-    s.stage = built.stage as any;
+    s.stage = built.stage;
     s.firsts = built.firsts;
     s.run = null;
     s.added = 0;

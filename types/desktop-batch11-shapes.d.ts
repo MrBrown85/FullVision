@@ -5,7 +5,8 @@
 
 /** A page module the router opens: what it calls on the page. */
 interface RouterPage {
-  init?: (params: Record<string, string>) => void;
+  /** A method, so a page whose init reads its own known params (the student page needs an id) still fits. */
+  init?(params: Record<string, string>): void;
   destroy?: Function;
   /** Draws the page again; the data layer calls it after a change (shared/data.ts). */
   render?: () => void;
@@ -105,7 +106,7 @@ interface AwcRow {
   pieces: AwcPiece[];
   onPaper?: boolean;
   had: string;
-  choice?: string;
+  choice?: string | null;
   note?: string;
 }
 
@@ -119,12 +120,14 @@ interface AwcSubmission {
 }
 
 /** What placing or moving a piece answers. */
-interface AwcPlaced {
-  ok: boolean;
-  reason?: string;
-  piece: AwcPiece;
-  moved: AwcPiece[];
-}
+type AwcPlaced =
+  | { ok: true; piece: AwcPiece; moved?: undefined; reason?: undefined }
+  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
+
+/** What moving pieces answers. */
+type AwcMoved =
+  | { ok: true; moved: AwcPiece[]; piece?: undefined; reason?: undefined }
+  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
 
 /** A class and assessment as a target takes them. */
 interface AwcClassRead {
@@ -140,7 +143,12 @@ interface AwcClassRead {
 interface AwcTarget extends AwcClassRead {
   key?: string;
   home?: boolean;
-  stage: AwcStage;
+  /** One class's own staging: what the whole set (AwcStage) asks of it. */
+  stage: Pick<
+    AwcStage,
+    'rows' | 'row' | 'choices' | 'place' | 'move' | 'takeOff' | 'choose' | 'setOnPaper' | 'note' | 'counts'
+  > &
+    import('./strict/L0-05').StageRunTarget;
 }
 
 /** What a run answers (AddWorkTargets.run). */
@@ -154,15 +162,15 @@ interface AwcRunOut {
 /** The staging model and the set of targets (teacher/add-work-stage.ts, add-work-targets.js). */
 interface AwcStage {
   rows(): AwcRow[];
-  row(sid: string): AwcRow | undefined;
+  row(sid: string): AwcRow | null | undefined;
   choices(sid: string): string[];
   place(sid: string, given: { from?: string; pages: AwcPage[] }): AwcPlaced;
-  move(from: string, to: string, pid: string): AwcPlaced;
+  move(from: string, to: string, pid: string): AwcMoved;
   takeOff(sid: string, pid: string): AwcPiece[];
   choose(sid: string, choice: string): void;
   setOnPaper(sid: string, on: boolean): void;
   note(sid: string, text: string): void;
-  counts(): { ready: boolean; files: number; paper: number };
+  counts(): { ready: number; files: number; paper: number };
   buttonLabel(): string;
   footerText(): string;
   targets(): AwcTarget[];
@@ -183,9 +191,9 @@ interface AwcTray {
   input(el: EventTarget | null): void;
   keydown(e: KeyboardEvent): boolean;
   placeItem(item: string, sid: string): void;
-  hasFolder(dt: DataTransfer): boolean;
-  takeDrop(dt: DataTransfer): void;
-  take(files: unknown): Promise<void>;
+  hasFolder(dt: AwtDrop | null | undefined): boolean;
+  takeDrop(dt: AwtDrop | null | undefined): void;
+  take(files: unknown): Promise<unknown>;
   placeOrHold(pieces: AwcGiven[]): { placed: number; waiting: number };
   release(): void;
   items(): unknown[];

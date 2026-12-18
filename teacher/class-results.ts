@@ -1656,7 +1656,7 @@ export const ClassResults = (function () {
 
   // The panel slides as the Help panel does (it fades in place with Reduce Motion); print says not to.
   function _slides() {
-    const ui = window as any;
+    const ui = window as Partial<Pick<typeof globalThis, '_panelMotionOK' | '_helpSlide'>>;
     return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());
   }
 
@@ -1673,7 +1673,7 @@ export const ClassResults = (function () {
     if (panel) {
       const layout = document.getElementById('page-layout');
       const shut = panel;
-      const anyPanel = panel as any;
+      const anyPanel = panel as import('./ui.ts').UiSettleElement;
       if (animate && layout && _slides()) {
         _helpSlide(layout, panel, false, function () {
           if (!_state) shut.remove();

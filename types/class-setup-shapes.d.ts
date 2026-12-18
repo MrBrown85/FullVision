@@ -207,9 +207,9 @@ interface CePreview {
 }
 
 /** DashClassManager's document listener helper. */
-type CeAddListener = (
+type CeAddListener = <E>(
   type: string,
-  handler: (e: any) => void,
+  handler: (e: E) => void,
   options?: boolean | AddEventListenerOptions | undefined,
 ) => void;
 
