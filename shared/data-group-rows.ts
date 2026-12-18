@@ -438,7 +438,7 @@ export function _groupAsideEntries(
   var noted = mine.find(function (e) {
     return !!e.note;
   });
-  if (noted && !entries.some((e: any) => !!e.note)) {
+  if (noted && !entries.some((e: FvScoreEntry) => !!e.note)) {
     var bare = { assessmentId: noted.assessmentId, tagId: noted.tagId, score: 0, date: noted.date, type: noted.type };
     entries.push(Object.assign(bare, { note: noted.note, created: noted.created }));
   }

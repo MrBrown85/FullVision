@@ -37,7 +37,7 @@ export function untilNotBeforeDue<T extends { after_due?: unknown; accept_until?
   w: T,
 ): T {
   if (!w || w.after_due !== 'until' || !w.accept_until) return w;
-  var a = (getAssessments(cid) || []).find(function (x: any) {
+  var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
     return x && x.id === aid;
   });
   var due = a && (a.dueDate || a.due_date) ? String(a.dueDate || a.due_date).slice(0, 10) : '';

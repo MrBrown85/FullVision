@@ -118,7 +118,7 @@ export function getLearningMap(cid: string) {
   }
   return map;
 }
-export function saveLearningMap(cid: string, map: FvLearningMap): any {
+export function saveLearningMap(cid: string, map: FvLearningMap) {
   var prev = _loadPersistedCourseFieldSnapshot(
     'learningMaps',
     cid,

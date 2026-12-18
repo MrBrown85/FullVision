@@ -41,7 +41,7 @@ export const TeamRequests: TeamRequestsApi = (function () {
   }
 
   function flagOn() {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     return !!(BF && BF.on('workTogether'));
   }
 
