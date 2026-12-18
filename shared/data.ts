@@ -2519,7 +2519,7 @@ export function _rekey(cid: string, kind: any, localId: any, serverId: string, e
       });
       return changed;
     });
-    _rekeyField('rubricChecks', cid, function (checks) {
+    _rekeyField('rubricChecks', cid, function (checks: any) {
       var changed = false;
       Object.keys(checks || {}).forEach(function (key) {
         var list = checks[key];
