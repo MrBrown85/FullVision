@@ -15,6 +15,7 @@
  */
 import { esc } from '../shared/html.ts';
 import { MarkupSnap } from '../shared/markup-snap.ts';
+import { across, answerLine } from './markup-lines.ts';
 
 export const MarkUp = (function () {
   'use strict';
@@ -262,7 +263,7 @@ export const MarkUp = (function () {
           var y = Math.min(1, Math.max(0, Number(n.y) || 0));
           return (
             '<span class="markup-callout' +
-            (_across(x, y, turn) > 0.6 ? ' is-left' : '') +
+            (across(x, y, turn) > 0.6 ? ' is-left' : '') +
             '" style="left:' +
             Math.round(x * 10000) / 100 +
             '%;top:' +
@@ -283,13 +284,10 @@ export const MarkUp = (function () {
     );
   }
 
-  // The page's turn on screen, and where a place on it falls across the screen once turned.
+  // The page's turn on screen.
   function _turnOf(surface: HTMLElement): number {
     var sheet = surface.closest('.grader-work-sheet') as HTMLElement | null;
     return (((Number(sheet && sheet.dataset.turn) || 0) % 360) + 360) % 360;
-  }
-  function _across(x: number, y: number, t: number): number {
-    return t === 90 ? 1 - y : t === 180 ? 1 - x : t === 270 ? y : x;
   }
 
   /* A note being written: its box at the pin, Save Note and Cancel, on the side toward the page's middle. */
@@ -301,7 +299,7 @@ export const MarkUp = (function () {
     if (box && box._at === p) return;
     if (box) box.remove();
     box = document.createElement('div');
-    box.className = 'markup-note-edit' + (_across(p.x, p.y, _turnOf(surface)) > 0.6 ? ' is-left' : '');
+    box.className = 'markup-note-edit' + (across(p.x, p.y, _turnOf(surface)) > 0.6 ? ' is-left' : '');
     box.style.left = Math.round(p.x * 10000) / 100 + '%';
     box.style.top = Math.round(p.y * 10000) / 100 + '%';
     box._at = p;
@@ -333,12 +331,6 @@ export const MarkUp = (function () {
     _save(s!, fileId, _hist(fileId).now());
   }
 
-  function _answerLine(res: { result: string }): string {
-    if (res.result === 'not_available') return 'Mark Up is not on for this class.';
-    if (res.result === 'not_found') return 'This page is no longer handed in, so its marks can’t be saved.';
-    return 'These marks couldn’t be saved. Try again.';
-  }
-
   /* One save at a time for each page, in order, each with the rev the last
      one answered. Another save that came first (changed) wins: its marks
      are shown, and saves queued behind on the old marks are dropped. The
@@ -361,7 +353,7 @@ export const MarkUp = (function () {
           _hist(id).reset(res.marks);
           s.pending = null;
           s.msg = 'These marks were changed somewhere else. The newest are shown.';
-        } else s.msg = _answerLine(res);
+        } else s.msg = answerLine(res);
         _drawSurfaces();
         _drawTray();
       });
@@ -458,8 +450,7 @@ export const MarkUp = (function () {
     if (!d) return;
     s!.drag = null;
     var now = _hist(d.fileId).now();
-    // A highlight settles onto the line of writing it was drawn along (shared/markup-snap.ts).
-    if (d.line) MarkupSnap.settle(d.line, d.surface.querySelector<HTMLImageElement>('.grader-work-img'));
+    if (d.line) MarkupSnap.settle(d.line, d.surface.querySelector<HTMLImageElement>('.grader-work-img')); // snaps a highlight to its line
     if (d.line) _commit(d.fileId, D.plus(now, d.line));
     else if (d.erased && d.erased.length) _commit(d.fileId, D.without(now, d.erased));
     else drawSurface(d.surface, s!.cid, d.fileId);
