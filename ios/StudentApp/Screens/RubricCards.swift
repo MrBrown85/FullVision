@@ -5,6 +5,7 @@ import SwiftUI
 /// teacher's words under it, the next one up is open, and the rest fold to their names.
 struct CriterionCard: View {
   let row: ResultRow
+  var whose: Whose?
 
   var body: some View {
     let levels = Array((row.whole ?? []).reversed())
@@ -17,7 +18,8 @@ struct CriterionCard: View {
       }
       .font(.headline)
       .padding(.horizontal, 8)
-      .padding(.bottom, 8)
+      .padding(.bottom, whose == nil ? 8 : 2)
+      if whose != nil { WhoseLine(whose: whose).padding([.horizontal, .bottom], 8) }
       if let was = row.was {
         Text("Was " + was).font(.subheadline).foregroundStyle(Color.ink2).padding([.horizontal, .bottom], 8)
       }
@@ -122,6 +124,7 @@ private struct LevelWords: View {
 /// A Single-Point Rubric's criterion: the level, and the teacher's two notes.
 struct SinglePointCard: View {
   let row: ResultRow
+  var whose: Whose?
 
   var body: some View {
     Card {
@@ -130,6 +133,7 @@ struct SinglePointCard: View {
       } trailing: {
         Text(row.text).foregroundStyle(LevelLook(row.level).text)
       }.font(.headline)
+      WhoseLine(whose: whose)
       note("Went Beyond", row.beyond, LevelLook(4))
       note("Work On", row.comment, LevelLook(2))
       if let own = row.own, !own.isEmpty { Said(text: own).padding(.top, 8) }
