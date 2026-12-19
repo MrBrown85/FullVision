@@ -240,21 +240,7 @@ export const SendWord = (function () {
    */
   function press(act: string, send: StudentSendJob, host: StudentSendHost) {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
-    var from = /^word-from-(docs|word|pages)$/.exec(act);
-    if (from) {
-      send.wordFrom = from[1];
-      return (StudentPage.paint('#sp-wd-from-title'), true);
-    }
-    if (act === 'word-help') {
-      send.wordFrom = 'docs';
-      return (StudentPage.paint('#sp-wd-from-title'), true);
-    }
-    if (act === 'word-from-close') {
-      send.wordFrom = null;
-      return (StudentPage.paint('.sp-wd-help'), true);
-    }
     if (act === 'word-paste') {
-      send.wordFrom = null;
       send.wordCant = null;
       var writing = window.Writing;
       const gone = host.pieceOf(send.id);
@@ -275,7 +261,6 @@ export const SendWord = (function () {
     send.word = null;
     send.wordCant = null;
     send.wordAsk = null;
-    send.wordFrom = null;
     send.reading = '';
   }
 
@@ -292,10 +277,6 @@ export const SendWord = (function () {
     /** The line under the ways in.*/
     hintHtml: function (words: string) {
       return V.hintHtml(words);
-    },
-    /** The Help button in the header, where writing is taken.*/
-    helpHtml: function (p: SvPiece) {
-      return V.helpHtml(SW.on(p));
     },
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);

@@ -26,7 +26,6 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - **Play All** on Your Recording (`s/rec-home.ts`). The app plays one part at a time.
 - **A take kept on the server as it is recorded** (`s/take-sync-live.ts`, the `rec-take-*` routes): a recording begun on a laptop goes on on a phone ("Last Recorded on a Computer"). The app keeps a take on the phone until Done.
 - **Highlight, Superscript, Subscript and Symbols** in Write It Here (`s/writing-symbols.ts`, `s/writing-marks-edit.ts`; on for every student, build flag `writingMarks`). The app keeps them when it reads a piece of writing but can't add them.
-- **Where Is Your Work?** (`s/send-word-from.ts`): the help sheet on Check and Hand In with the steps from Google Docs, Word and Pages.
 - PowerPoint, Excel, Keynote and Numbers files: PR 2847.
 
 Done another way, not gaps: Add to Home Screen (web only), Text Size (the app follows the iPhone's own), Making It Smaller (the app always sends M4A), Default Microphone (computers only), Open as PDF and Save to Phone (the share sheet), a bulletin's pages (swiped).

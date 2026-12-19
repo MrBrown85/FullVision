@@ -3,7 +3,7 @@
    "Word Files Become Writing", artboards 63 to 67, as Colin approved them after the student review of Dec 1 2026).
    s/send-word.js keeps the state; every text is escaped.
 
-   - hintHtml (63): the line under the ways in; helpHtml: the Help button in the header.
+   - hintHtml (63): the line under the ways in.
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
    - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
      sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
@@ -27,8 +27,6 @@ export const SendWordView = (function () {
   var TICK = '<path d="M5 12l5 5L20 7"/>';
   var WARN =
     '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>';
-  var ASK =
-    '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/><path d="M12 17h.01"/>';
   var COPY =
     '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
   var X = '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>';
@@ -49,20 +47,9 @@ export const SendWordView = (function () {
     return n.toLocaleString('en-CA') + ' ' + (n === 1 ? one : many);
   }
 
-  /** The line under the ways in. The It's in Google Docs and It's in Word buttons are gone: one Help button in the
-      header (helpHtml) opens the sheet.*/
+  /** The line under the ways in.*/
   function hintHtml(words: string) {
     return words ? '<p class="sp-send-hint">' + esc(words) + '</p>' : '';
-  }
-
-  /** The circled question mark at the top right of Check and Hand In, where a Word file is taken: opens "Where Is
-      Your Work?" (s/send-word-from.js).*/
-  function helpHtml(word: boolean) {
-    return word
-      ? '<button type="button" class="sp-head-icon sp-wd-help" data-act="word-help" aria-label="Help">' +
-          icon(ASK, 24) +
-          '</button>'
-      : '';
   }
 
   /** While a file is being made ready: the Word file's card, or the photos' line.*/
@@ -165,14 +152,10 @@ export const SendWordView = (function () {
     );
   }
 
-  /** What can't become writing, the sheet, and the question: each only while it is up.
+  /** What can't become writing, and the question: each only while it is up.
    */
   function extrasHtml(send: StudentSendJob, accept: string, pick: Function) {
-    return (
-      cantHtml(send, accept, pick) +
-      (send.wordFrom ? window.SendWordFrom.html(send.wordFrom) : '') +
-      (send.wordAsk ? askHtml(send.wordAsk) : '')
-    );
+    return cantHtml(send, accept, pick) + (send.wordAsk ? askHtml(send.wordAsk) : '');
   }
 
   /** What changed, folded under the one line.*/
@@ -311,7 +294,6 @@ export const SendWordView = (function () {
 
   return {
     hintHtml: hintHtml,
-    helpHtml: helpHtml,
     busyHtml: busyHtml,
     extrasHtml: extrasHtml,
     checkHtml: checkHtml,
