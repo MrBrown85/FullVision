@@ -1,6 +1,6 @@
 # The Teachers' iPhone App: What It Must Match
 
-The feature-parity checklist for the Swift teacher app (`docs/plans/swift-teacher-app-plan.md`, Stage 0). Nothing is built. Each line is one thing the phone page (`teacher-mobile/`) does, with its web file, the server calls it makes, and the students' app part (`ios/StudentApp/`) to start from, or "new". Tick a line when the Swift app does it in Demo Mode and signed in.
+The feature-parity checklist for the Swift teacher app (`docs/plans/swift-teacher-app-plan.md`, Stage 0). Stage 1 is built (`ios/TeacherApp`). Each line is one thing the phone page (`teacher-mobile/`) does, with its web file, the server calls it makes, and the students' app part (`ios/StudentApp/`) to start from, or "new". Tick a line when the Swift app does it in Demo Mode and signed in.
 
 Made on Dec 19 2026 by `scripts/feature-inventory.mjs --teacher`, run twice: once, then checked by hand against `teacher-mobile/` and a walk of the phone page in Demo Mode at iPhone size, then again with the script fixed for what the walk found (labels in `aria-label` and `title`, labels ending in "…", text after an icon, and the student page's bulletin files the phone draws with). Run it again to see what is left:
 
@@ -22,36 +22,36 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 ## What Every Screen Stands On (Stage 1)
 
-- [ ] **The server calls as Swift types.** The 104 RPCs and 5 storage calls the phone reaches (the script's list), typed from `types/database.d.ts` and generated, as `ios/StudentAPI/` is from `docs/api/student-app.json`. Reuse: `StudentAPI/Package.swift` (the pattern).
-- [ ] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
-- [ ] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`.
-- [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
-- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
-- [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
-- [ ] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
+- [x] **The server calls written down.** The 106 RPCs and 5 storage calls the phone reaches, in `docs/api/teacher-app.json`. The app makes them through the web's data layer (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`), so no Swift types are generated.
+- [x] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
+- [x] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`. Done by the web's own, in the engine.
+- [x] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`. The web's own, in the engine.
+- [x] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
+- [x] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern). The web's own, in the engine.
+- [x] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
 - [ ] **The version check** (Stage 9). `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
-- [ ] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
-- [ ] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
-- [ ] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names.
-- [ ] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
+- [x] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
+- [x] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
+- [x] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names.
+- [x] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
 
 ## Sign In
 
-- [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only.
-- [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only.
-- [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only.
+- [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only. Built; not yet tried signed in.
+- [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only. Built; not yet tried signed in.
+- [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only. Built; not yet tried signed in. Needs `ca.fullvision.teacher://sign-in` in Supabase Auth's redirect URLs (the plan's Server Changes).
 - [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Stage 9, before App Review. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
-- [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only.
-- [ ] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
-- [ ] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
+- [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only. Built; not yet tried signed in.
+- [x] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
+- [x] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
 
 ## The Frame
 
-- [ ] **The tab bar**: Students, Observe, Grade with To Grade's count, Bulletins. `teacher-mobile/tab-bar.ts`. RPCs: none. Reuse: `StudentApp/StudentApp.swift` (its tab view), the tab icons in `StudentApp/Assets.xcassets`.
-- [ ] **The top bar**: the class, the Demo badge, Sort on Students, ⋯ for Settings. `teacher-mobile/components.ts`. RPCs: none. Reuse: `StudentApp/Screens/ClassHeader.swift`.
-- [ ] **The sync dot** (Sync Status, All Changes Saved), the only place a failure shows (rule 5); a tap tries again. `teacher-mobile/components.ts`. RPCs: the queue's own. Reuse: new.
+- [x] **The tab bar**: Students, Observe, Grade with To Grade's count, Bulletins. `teacher-mobile/tab-bar.ts`. RPCs: none. Reuse: `StudentApp/StudentApp.swift` (its tab view), the tab icons in `StudentApp/Assets.xcassets`.
+- [ ] **The top bar**: the class, the Demo badge, Sort on Students, ⋯ for Settings. `teacher-mobile/components.ts`. RPCs: none. Reuse: `StudentApp/Screens/ClassHeader.swift`. Built but for Sort, which comes with Students (Stage 3).
+- [x] **The sync dot** (Sync Status, All Changes Saved), the only place a failure shows (rule 5); a tap tries again. `teacher-mobile/components.ts`. RPCs: the queue's own. Reuse: new.
 - [ ] **Undo** on a change's toast (Back to Group Grade). `teacher-mobile/components.ts`, `teacher-mobile/grade-group-moves.ts`. RPCs: the change's own. Reuse: new.
-- [ ] Pull to refresh, the page kept when drawn again, one tab sliding to the next: done by SwiftUI. `teacher-mobile/pull-refresh.ts`, `screen-keep.ts`, `pin-page.ts`, `tab-slide.ts`, `tab-room.ts`. Reuse: `StudentApp/Design/Parts.swift`.
+- [x] Pull to refresh, the page kept when drawn again, one tab sliding to the next: done by SwiftUI. `teacher-mobile/pull-refresh.ts`, `screen-keep.ts`, `pin-page.ts`, `tab-slide.ts`, `tab-room.ts`. Reuse: `StudentApp/Design/Parts.swift`.
 
 ## Students
 

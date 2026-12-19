@@ -12,19 +12,21 @@
 // Built, never committed, like scripts/build-student-math.mjs's: pull requests that touch calc.ts would all collide on
 // it. ios/test.sh builds it before the app.
 //
-//   node scripts/build-teacher-pack.mjs                 writes the file
+//   node scripts/build-teacher-pack.mjs [--out DIR]     writes teacher-pack.js and the curriculum bank
+//                                                       (curriculum.json, from curriculum_by_course.json) into DIR
 //   node scripts/build-teacher-pack.mjs --fingerprint   prints the fingerprint only
 //
 // The fingerprint is a hash of every source file the pack holds: two copies with the same one work grades out the
 // same way.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const OUT = 'ios/TeacherApp/Engine/teacher-pack.gen.js';
+// The app's build (ios/TeacherApp.xcodeproj, Pack the Web's Data Layer) writes it into the app with --out.
+export const OUT = 'ios/build/teacher-pack';
 const LAST = '../shared/rubric-scale.ts';
 const ENTRY = '\0teacher-pack-entry';
 
@@ -90,8 +92,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--fingerprint')) {
     console.log(fingerprint);
   } else {
-    mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true });
-    writeFileSync(resolve(ROOT, OUT), text);
-    console.log(`wrote ${OUT}, ${Math.round(text.length / 1024)} KB, math ${fingerprint}, ${sources.length} files`);
+    const at = process.argv.indexOf('--out');
+    const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, OUT));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, 'teacher-pack.js'), text);
+    copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
+    console.log(
+      `wrote ${dir}/teacher-pack.js, ${Math.round(text.length / 1024)} KB, ${fingerprint}, ${sources.length} files`,
+    );
   }
 }

@@ -1,6 +1,6 @@
-# SwiftLint for the students' iPhone app: its default rules, with the house limits (docs/decisions, "Size limits for
+# SwiftLint for the iPhone apps: its default rules, with the house limits (docs/decisions, "Size limits for
 # new code": 400 lines a file, 50 a function) and the line length Apple's formatter wraps to (.swift-format).
-included: [FullVisionKit/Sources, StudentApp, StudentAppTests, StudentAPI/Sources]
+included: [FullVisionKit/Sources, StudentApp, StudentAppTests, StudentAPI/Sources, TeacherApp, TeacherAppTests, TeacherAppUITests]
 excluded: [build]
 file_length: { warning: 400, error: 400, ignore_comment_only_lines: false }
 function_body_length: { warning: 50, error: 50 }

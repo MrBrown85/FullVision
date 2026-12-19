@@ -84,3 +84,31 @@ g.TextEncoder =
 // fv-sync-owner-v1) that the last run held when the app was closed is let go, so this run sends at once rather than
 // waiting for it to run out.
 if (g.localStorage) g.localStorage.removeItem('fv-sync-owner-v1');
+
+// Base64, as the browser's btoa and atob make it: uploads are sent as base64 text (host.mjs).
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+g.btoa =
+  g.btoa ||
+  function btoa(bin) {
+    let out = '';
+    for (let i = 0; i < bin.length; i += 3) {
+      const n = (bin.charCodeAt(i) << 16) | ((bin.charCodeAt(i + 1) || 0) << 8) | (bin.charCodeAt(i + 2) || 0);
+      out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
+      out += i + 1 < bin.length ? B64[(n >> 6) & 63] : '=';
+      out += i + 2 < bin.length ? B64[n & 63] : '=';
+    }
+    return out;
+  };
+g.atob =
+  g.atob ||
+  function atob(text) {
+    const clean = String(text).replace(/[^A-Za-z0-9+/]/g, '');
+    let out = '';
+    for (let i = 0; i < clean.length; i += 4) {
+      const n = [0, 1, 2, 3].reduce((acc, k) => (acc << 6) | Math.max(0, B64.indexOf(clean[i + k] || 'A')), 0);
+      out += String.fromCharCode((n >> 16) & 255);
+      if (clean[i + 2]) out += String.fromCharCode((n >> 8) & 255);
+      if (clean[i + 3]) out += String.fromCharCode(n & 255);
+    }
+    return out;
+  };

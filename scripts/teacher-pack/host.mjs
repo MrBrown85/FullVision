@@ -75,7 +75,7 @@ function base64(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let bin = '';
   for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-  return g.btoa ? g.btoa(bin) : host().base64(bin);
+  return g.btoa(bin);
 }
 
 function storage(bucket, headers) {

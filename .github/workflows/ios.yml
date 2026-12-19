@@ -1,4 +1,7 @@
-# The students' iPhone app (ios/): builds it and runs its tests in the simulator, only for a change it can feel.
+# The iPhone apps (ios/), the students' and the teachers': builds them and runs their tests in the simulator, only for a
+# change they can feel. The teacher app packs the phone page's data layer (scripts/build-teacher-pack.mjs), which the
+# Node tests already check on every pull request (tests/teacher-pack.test.js); a change to the pack's own glue runs it
+# here too.
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides whether the
 # Mac runs, and iphone-app passes when it ran and passed or was not needed (as browser-tests does in ci.yml).
 name: iPhone app
@@ -7,7 +10,15 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['ios/**', 'docs/api/**', 'assets/sample-handouts/**', '.github/workflows/ios.yml']
+    paths:
+      [
+        'ios/**',
+        'docs/api/**',
+        'assets/sample-handouts/**',
+        'scripts/teacher-pack/**',
+        'scripts/build-teacher-pack.mjs',
+        '.github/workflows/ios.yml',
+      ]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +48,7 @@ jobs:
           if [ "${{ github.event_name }}" = pull_request ]; then
             # The checkout is the merge into the base, so its first parent is the base.
             git diff --name-only HEAD^1 HEAD > changed.txt
-            if ! grep -q -E '^(ios/|docs/api/|assets/sample-handouts/|\.github/workflows/ios\.yml$)' changed.txt; then
+            if ! grep -q -E '^(ios/|docs/api/|assets/sample-handouts/|scripts/teacher-pack/|scripts/build-teacher-pack\.mjs$|\.github/workflows/ios\.yml$)' changed.txt; then
               ios=false
             fi
           fi
@@ -52,6 +63,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Node (the teacher app packs the web's data layer as it builds)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Format and SwiftLint
         run: bash ios/lint.sh
