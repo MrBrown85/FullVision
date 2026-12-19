@@ -28,6 +28,31 @@ import UIKit
     #expect(RichText.body(text) == body)
   }
 
+  @Test func aHighlightRaisedTextAndASymbolSetHereAreKeptAsTheWebPageKeepsThem() {
+    let draft = Writing(server: FakeServer(), me: SignedIn(token: "t", enrollment: "e"), piece: "p", revising: false)
+    let editing = Editing(draft)
+    let view = UITextView(usingTextLayoutManager: true)
+    editing.view = view
+    view.attributedText = RichText.string(WritingBody(plain: "CO2 is a gas"), width: 320)
+    view.selectedRange = NSRange(location: 0, length: 2)
+    editing.highlight("g")
+    view.selectedRange = NSRange(location: 2, length: 1)
+    editing.raise("sub")
+    view.selectedRange = NSRange(location: 12, length: 0)
+    view.insertText(" ≈")
+    #expect(
+      RichText.body(view.attributedText)
+        == WritingBody(
+          v: 1, blocks: [.init(t: "p", c: [.init(x: "CO", h: "g"), .init(x: "2", sub: true), .init(x: " is a gas ≈")])])
+    )
+    // Chosen again, each goes back.
+    view.selectedRange = NSRange(location: 2, length: 1)
+    editing.raise("sub")
+    view.selectedRange = NSRange(location: 0, length: 2)
+    editing.highlight(nil)
+    #expect(RichText.body(view.attributedText) == WritingBody(plain: "CO2 is a gas ≈"))
+  }
+
   @Test func aTitleAndANumberedListAreReadFromHowTheyLook() {
     let text = NSMutableAttributedString(string: "Lab\n", attributes: RichText.base("h1"))
     let list = NSTextList(markerFormat: .numbered, options: 0)

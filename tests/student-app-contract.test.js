@@ -707,6 +707,52 @@ describe('what student-submit answers is what the contract says', () => {
     check('RecFeedbackReply', (await ask('/rec-feedback', piece, feedback)).body);
   });
 
+  it('a take kept on the server as it is recorded: started, its links, the list, read back and dropped', async () => {
+    const device = 'd0d0d0d0-0000-4000-8000-000000000001';
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const at = seq => ({ seq, path: `${id(5)}/${id(30)}/${id(1)}/${id(60)}/${seq}` });
+    const take = {
+      take_id: id(60),
+      assessment_id: id(30),
+      mime: 'audio/mp4',
+      started_at: '2026-12-19T18:00:00+00:00',
+      last_at: '2026-12-19T18:00:20+00:00',
+      pieces: 2,
+      ms: 20000,
+      landed: 2,
+      bytes: 160000,
+      elsewhere: false,
+    };
+    const store = {
+      signUpload: async path => 'https://up.example/' + path,
+      signDownloads: async paths => Object.fromEntries(paths.map(p => [p, 'https://dl.example/' + p])),
+    };
+    const start = { ...me, device, assessment_id: id(30), take_id: id(60), mime: 'audio/mp4' };
+    check('TakeStartReply', (await ask('/rec-take-start', start, { ok: true, replayed: false, take })).body);
+    const exists = { ok: false, error: 'take_exists', take_id: id(61), started_at: '2026-12-19T17:00:00+00:00' };
+    check('Error', (await ask('/rec-take-start', start, exists)).body);
+    check('TakeStartRequest', { ...start, replace_take: id(61) });
+    const links = { ...me, device, take_id: id(60), from: 0, count: 2, ms: [[0, 10000]] };
+    const named = { ok: true, take, bucket: 'student-takes', paths: [at(0), at(1)], landed: [[0, 80000]] };
+    const linked = (await ask('/rec-take-links', links, named, store)).body;
+    check('TakeLinksReply', linked);
+    expect(linked.links.map(l => l.seq)).toEqual([0, 1]);
+    check(
+      'TakeListReply',
+      (await ask('/rec-take-list', { ...me, device, assessment_id: id(30) }, { ok: true, takes: [take] })).body,
+    );
+    const pieces = [
+      { ...at(0), bytes: 80000 },
+      { ...at(1), bytes: 80000 },
+    ];
+    const read = { ok: true, take, bucket: 'student-takes', pieces, more: false };
+    check(
+      'TakeReadReply',
+      (await ask('/rec-take-read', { ...me, device, take_id: id(60), from: 0 }, read, store)).body,
+    );
+    check('TakeDropReply', (await ask('/rec-take-drop', { ...me, take_id: id(60) }, { ok: true, dropped: true })).body);
+  });
+
   it('a refusal, with the tries left, and a malformed request', async () => {
     const wrong = { ok: false, error: 'wrong_identity', tries_left: 3 };
     const { body } = await ask('/verify', { code: 'P3R8-WD4K', birthday: '2012-05-15' }, wrong);

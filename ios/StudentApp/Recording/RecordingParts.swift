@@ -4,7 +4,7 @@ import SwiftUI
 /// One part: play, its name, who recorded it and its length, its waveform, the teacher's comments when it came back for
 /// revision, and a menu of what can be done to it.
 struct PartRow: View {
-  enum Action { case rename, trim, split, up, down, who, again }
+  enum Action { case rename, trim, cut, split, up, down, who, again }
 
   let recording: Recording
   let part: RecPart
@@ -13,7 +13,7 @@ struct PartRow: View {
   @State private var askingToThrow = false
 
   var body: some View {
-    let playing = recording.player.playing == part.id
+    let playing = recording.player.playing == part.id || recording.player.sounding == part.id
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 12) {
         Button {
@@ -66,11 +66,12 @@ struct PartRow: View {
     }
   }
 
-  /// The kept stretch, 0 to 1 of the whole part.
-  private var kept: ClosedRange<Double> {
-    let (from, to) = Recording.span(part)
+  /// The kept stretches, 0 to 1 of the whole part.
+  private var kept: [ClosedRange<Double>] {
     let ms = Double(max(1, part.ms ?? 1))
-    return min(1, Double(from) / ms)...max(min(1, Double(from) / ms), min(1, Double(to) / ms))
+    return Recording.spans(part).map {
+      min(1, Double($0.0) / ms)...max(min(1, Double($0.0) / ms), min(1, Double($0.1) / ms))
+    }
   }
 
   /// Only the person who recorded a part changes its sound; anyone may move it or say who speaks in it.
@@ -81,6 +82,7 @@ struct PartRow: View {
       if mine {
         Button("Rename", systemImage: "pencil") { act(.rename) }
         Button("Trim", systemImage: "scissors") { act(.trim) }
+        Button("Cut Selection", systemImage: "scissors.badge.ellipsis") { act(.cut) }
         Button("Split", systemImage: "square.split.2x1") { act(.split) }
       }
       if recording.parts.count > 1 {
@@ -124,10 +126,10 @@ struct UploadRow: View {
   }
 }
 
-/// A part's loudness as bars; what is trimmed off is pale.
+/// A part's loudness as bars; what is trimmed or cut off is pale.
 struct Waveform: View {
   let peaks: [Double]
-  var kept: ClosedRange<Double> = 0...1
+  var kept: [ClosedRange<Double>] = [0...1]
 
   var body: some View {
     Canvas { context, size in
@@ -140,17 +142,18 @@ struct Waveform: View {
         let bar = Path(
           roundedRect: CGRect(x: x, y: (size.height - height) / 2, width: max(1, step * 0.6), height: height),
           cornerRadius: 1)
-        context.fill(bar, with: .color(kept.contains(place) ? Color.action : Color.action.opacity(0.2)))
+        context.fill(
+          bar, with: .color(kept.contains { $0.contains(place) } ? Color.action : Color.action.opacity(0.2)))
       }
     }
     .accessibilityHidden(true)
   }
 }
 
-/// Edit a Part: Trim keeps from one moment to another; Split cuts it in two at a moment. Whole tenths of a second, and
-/// at least half a second each side.
+/// Edit a Part (s/rec-edit-view.ts): Trim keeps from one moment to another; Cut Selection takes a stretch out of the
+/// middle; Split cuts it in two at a moment. Whole tenths of a second, and at least half a second each side of a split.
 struct PartEditor: View {
-  enum Mode { case trim, split }
+  enum Mode { case trim, cut, split }
   let recording: Recording
   let part: RecPart
   let mode: Mode
@@ -158,13 +161,15 @@ struct PartEditor: View {
   @State private var from: Double = 0
   @State private var to: Double = 0
   @State private var cut: Double = 0
+  @State private var cutFrom: Double = 0
+  @State private var cutTo: Double = 0
 
   var body: some View {
     let ms = Double(max(1, part.ms ?? 1))
     NavigationStack {
       Form {
         Section {
-          Waveform(peaks: part.peaks.map { $0 ?? 0 }, kept: (from / ms)...(max(from, to) / ms))
+          Waveform(peaks: part.peaks.map { $0 ?? 0 }, kept: shown(ms))
             .frame(height: 48)
             .overlay(alignment: .leading) {
               if mode == .split {
@@ -184,6 +189,15 @@ struct PartEditor: View {
             Slider(value: $to, in: 0...ms) { Text("Ends At") }
               .onChange(of: to) { if to - from < 500 { to = min(ms, from + 500) } }
           }
+        } else if mode == .cut {
+          Section("Cut From " + Recording.clock(Int(cutFrom))) {
+            Slider(value: $cutFrom, in: from...max(from, to)) { Text("Cut From") }
+              .onChange(of: cutFrom) { if cutTo < cutFrom { cutTo = cutFrom } }
+          }
+          Section("Cut To " + Recording.clock(Int(cutTo))) {
+            Slider(value: $cutTo, in: from...max(from, to)) { Text("Cut To") }
+              .onChange(of: cutTo) { if cutTo < cutFrom { cutFrom = cutTo } }
+          }
         } else {
           Section("Split At " + Recording.clock(Int(cut))) {
             Slider(value: $cut, in: from...max(from, to)) { Text("Split At") }
@@ -191,31 +205,55 @@ struct PartEditor: View {
           if !recording.message.isEmpty { Message(text: recording.message) }
         }
       }
-      .navigationTitle((mode == .trim ? "Trim " : "Split ") + recording.name(part))
+      .navigationTitle(title + recording.name(part))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) { Button(mode == .trim ? "Save" : "Split Here", action: save) }
+        ToolbarItem(placement: .confirmationAction) {
+          Button(mode == .split ? "Split Here" : mode == .cut ? "Cut" : "Save", action: save)
+            .disabled(mode == .cut && cutTo - cutFrom < 100)
+        }
       }
       .onAppear {
         let (start, end) = Recording.span(part)
         (from, to, cut) = (Double(start), Double(end), Double(start + end) / 2)
+        (cutFrom, cutTo) = (Double(start) + Double(end - start) / 3, Double(start) + Double(end - start) * 2 / 3)
         recording.message = ""
       }
     }
     .presentationDetents([.medium, .large])
   }
 
+  private var title: String { mode == .trim ? "Trim " : mode == .cut ? "Cut From " : "Split " }
+
   private var words: String {
-    mode == .trim
-      ? "Keeps " + Recording.clock(Int(to - from))
-      : Recording.clock(Int(cut - from)) + " and " + Recording.clock(Int(to - cut))
+    switch mode {
+    case .trim: "Keeps " + Recording.clock(Int(to - from))
+    case .cut: "Takes out " + Recording.clock(Int(cutTo - cutFrom))
+    case .split: Recording.clock(Int(cut - from)) + " and " + Recording.clock(Int(to - cut))
+    }
+  }
+
+  /// What stays: Trim's one stretch, or what is kept now less the stretch being cut.
+  private func shown(_ ms: Double) -> [ClosedRange<Double>] {
+    guard mode == .cut else { return [(from / ms)...(max(from, to) / ms)] }
+    return Recording.spans(part).flatMap { span -> [ClosedRange<Double>] in
+      let (start, end) = (Double(span.0), Double(span.1))
+      var out: [ClosedRange<Double>] = []
+      if cutFrom > start { out.append((start / ms)...(min(end, cutFrom) / ms)) }
+      if cutTo < end { out.append((max(start, cutTo) / ms)...(end / ms)) }
+      return out
+    }
   }
 
   private func save() {
     let tenth = { (value: Double) in Int((value / 100).rounded()) * 100 }
     if mode == .trim {
       Task { await recording.trim(part, from: tenth(from), to: tenth(to)) }
+      return dismiss()
+    }
+    if mode == .cut {
+      Task { await recording.cut(part, from: tenth(cutFrom), to: tenth(cutTo)) }
       return dismiss()
     }
     guard cut - from >= 500, to - cut >= 500 else {

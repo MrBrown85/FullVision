@@ -26,6 +26,21 @@ import Testing
     return Take(file: file, ms: ms, peaks: [10, 50, 90], bytes: 100)
   }
 
+  @Test func cutSelectionTakesAStretchOutOfTheMiddle() async throws {
+    let (session, piece) = try await signIn()
+    let recording = try #require(session.recordings?.recording(piece))
+    await recording.read()
+    await recording.add(try take(10_000))
+    let part = try #require(recording.parts.first)
+    await recording.cut(part, from: 3000, to: 5000)
+    let cut = try #require(recording.parts.first)
+    #expect(cut.keep == [[0, 3000], [5000, 10_000]])
+    #expect(Recording.keptMs(cut) == 8000)
+    #expect(Recording.spans(cut).map { [$0.0, $0.1] } == [[0, 3000], [5000, 10_000]])
+    await recording.cut(cut, from: 2000, to: 6000)
+    #expect(recording.parts.first?.keep == [[0, 2000], [6000, 10_000]])
+  }
+
   @Test func aPartGoesUpIsChangedSentAndUnsent() async throws {
     let (session, piece) = try await signIn()
     #expect(piece.takesSound && !piece.takesWork)

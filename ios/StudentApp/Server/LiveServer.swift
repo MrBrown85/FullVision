@@ -261,11 +261,12 @@ struct LiveServer: StudentServer {
     let draft: Draft?
     let opens_on: String?
     let question_id: String?
+    let take_id: String?
 
     var refusal: Refusal {
       Refusal(
         code: error ?? "network", triesLeft: tries_left, closedOn: closed_on, wait: retry_after_s, room: room,
-        missing: missing, draft: draft, opensOn: opens_on, question: question_id)
+        missing: missing, draft: draft, opensOn: opens_on, question: question_id, take: take_id)
     }
   }
 

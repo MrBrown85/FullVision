@@ -95,7 +95,7 @@ private struct Gather: View {
     .fullScreenCover(isPresented: $camera) {
       PageCamera { scans in
         camera = false
-        Task { await handIn.add(scans) }
+        Task { await handIn.add(scans, straightening: false) }
       }
       .ignoresSafeArea()
     }
@@ -242,6 +242,9 @@ private struct Pages: View {
               }
               if at < handIn.pages.count - 1 {
                 Button("Move Later", systemImage: "arrow.right") { withAnimation { handIn.move(page, by: 1) } }
+              }
+              if !page.whole.isEmpty {
+                Button("Use the Whole Photo", systemImage: "crop") { withAnimation { handIn.useWhole(page) } }
               }
               Button("Remove", systemImage: "trash", role: .destructive) { withAnimation { handIn.remove(page) } }
             }

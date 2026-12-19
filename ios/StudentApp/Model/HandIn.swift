@@ -70,14 +70,19 @@ final class HandIn: Identifiable {
 
   // MARK: The pages
 
-  /// Photos and PDFs, in the order chosen. One that cannot be used is left out, and the message says so.
-  func add(_ files: [Data]) async {
+  /// Photos and PDFs, in the order chosen. One that cannot be used is left out, and the message says so. A photo is
+  /// squared up to the page in it unless it came from the document camera, which has done that already.
+  func add(_ files: [Data], straightening: Bool = true) async {
     guard step == .check, !files.isEmpty else { return }
     isReading = true
     message = nil
     for file in files {
       let read = await Task.detached { () -> Result<[WorkPage], Unreadable> in
-        do throws(Unreadable) { return .success(try WorkPage.pages(ofFile: file)) } catch { return .failure(error) }
+        do throws(Unreadable) {
+          return .success(try WorkPage.pages(ofFile: file, straightening: straightening))
+        } catch {
+          return .failure(error)
+        }
       }.value
       switch read {
       case .success(let more):
@@ -96,6 +101,11 @@ final class HandIn: Identifiable {
   func remove(_ page: WorkPage) {
     pages.removeAll { $0.id == page.id }
     if case .pageFailed = step { step = .check }
+  }
+  /// Use the Whole Photo: a page squared up by mistake goes back to the photo as it was, in the same place.
+  func useWhole(_ page: WorkPage) {
+    guard let at = pages.firstIndex(where: { $0.id == page.id }), let whole = page.whole.first else { return }
+    pages[at] = whole
   }
   func move(_ page: WorkPage, by steps: Int) {
     guard let at = pages.firstIndex(where: { $0.id == page.id }), pages.indices.contains(at + steps) else { return }

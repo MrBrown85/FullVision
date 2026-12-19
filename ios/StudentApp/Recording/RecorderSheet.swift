@@ -2,8 +2,10 @@ import StudentAPI
 import SwiftUI
 import UIKit
 
-/// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. Done keeps it and it starts uploading;
-/// Throw It Away drops it. The sheet can't be swiped away while a part is being made.
+/// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. It opens on Get Ready
+/// (docs/decisions/2026-12-04-record-get-ready.md): the microphone is open and says whether it hears the student, and
+/// Start Recording counts 3, 2, 1 before anything is kept. Done keeps the part and it starts uploading; Throw It Away
+/// drops it. The sheet can't be swiped away while a part is being made.
 struct RecorderSheet: View {
   let recording: Recording
   /// Record It Again: the part the new take replaces.
@@ -23,7 +25,7 @@ struct RecorderSheet: View {
         if showingScript {
           if let script {
             Teleprompter(words: script, running: recorder.state == .recording)
-              .overlay { if let countdown { Counting(number: countdown) } }
+              .overlay { if let countdown, showingScript { Counting(number: countdown) } }
           } else {
             NoScript { writingScript = recording.scriptDraft() }
           }
@@ -31,15 +33,20 @@ struct RecorderSheet: View {
             Text(Recording.clock(Int(recorder.seconds * 1000)))
               .font(.system(size: 28, weight: .light).monospacedDigit())
               .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
-            Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 24)
+            Meter(level: recorder.level, on: recorder.state == .recording || recorder.ready).frame(height: 24)
           }
+          if recorder.state == .idle { ReadyLine(recorder: recorder, counting: countdown) }
         } else {
           Spacer()
           Text(Recording.clock(Int(recorder.seconds * 1000)))
             .font(.system(size: 64, weight: .light).monospacedDigit())
             .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
-          Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 48)
-          Text(said).font(.headline).foregroundStyle(Color.ink2)
+          Meter(level: recorder.level, on: recorder.state == .recording || recorder.ready).frame(height: 48)
+          if recorder.state == .idle {
+            ReadyLine(recorder: recorder, counting: countdown)
+          } else {
+            Text(said).font(.headline).foregroundStyle(Color.ink2)
+          }
           Spacer()
         }
         if recorder.denied {
@@ -86,12 +93,13 @@ struct RecorderSheet: View {
       }
     }
     .task { script = await recording.script() }
-    .onDisappear { if recorder.state != .idle { keep() } }
+    .task { await recorder.open() }
+    .onDisappear { recorder.state != .idle ? keep() : recorder.close() }
   }
 
   private var said: String {
     switch recorder.state {
-    case .idle: "Press Start Recording when you’re ready."
+    case .idle: ""
     case .recording: "Recording"
     case .paused: "Paused"
     }
@@ -100,20 +108,20 @@ struct RecorderSheet: View {
   @ViewBuilder private var controls: some View {
     switch recorder.state {
     case .idle:
-      BigButton("Start Recording", systemImage: "record.circle", prominent: true) {
+      BigButton(
+        countdown.map { "Starting in \($0)" } ?? "Start Recording", systemImage: "record.circle", prominent: true
+      ) {
         let before = Double(recording.totalMs - (replacing.map(Recording.keptMs) ?? 0)) / 1000
         let aim = Double(recording.rec?.target_ms ?? 0) / 1000
         recorder.about = (RecordingAttributes(title: recording.title, aim: aim), before)
         Task {
-          // With the teleprompter up, 3, 2, 1 first, so the student is ready for the first line.
-          if showingScript, script != nil {
-            for number in [3, 2, 1] {
-              countdown = number
-              try? await Task.sleep(for: .seconds(1))
-            }
-            countdown = nil
+          // 3, 2, 1 first, every time, so the start is never sudden; nothing before it is kept.
+          for number in [3, 2, 1] {
+            countdown = number
+            try? await Task.sleep(for: .seconds(1))
           }
-          await recorder.start()
+          countdown = nil
+          await recorder.start(recording.piece, takes: recording.session.takes)
         }
       }
       .tint(Color.missing)
@@ -142,8 +150,32 @@ struct RecorderSheet: View {
 
   /// Done: the part goes up while the student carries on.
   private func keep() {
-    if let take = recorder.stop() { Task { await recording.add(take, replacing: replacing?.id) } }
+    let (recorder, recording, replacing) = (recorder, recording, replacing)
+    Task { if let take = await recorder.stop() { await recording.add(take, replacing: replacing?.id) } }
     dismiss()
+  }
+}
+
+/// Get Ready's words under the level: whether the microphone hears the student (s/rec-ready.ts).
+private struct ReadyLine: View {
+  let recorder: Recorder
+  let counting: Int?
+
+  var body: some View {
+    Group {
+      if counting != nil {
+        Text("Get Ready…").foregroundStyle(Color.ink2)
+      } else if recorder.heard {
+        Label("We Can Hear You", systemImage: "checkmark.circle.fill").foregroundStyle(Color.handedIn)
+      } else if recorder.quiet {
+        Label("We Can’t Hear You", systemImage: "mic.slash.fill").foregroundStyle(Color.orange)
+      } else if recorder.ready {
+        Text("Say Something to Test Your Microphone").foregroundStyle(Color.ink2)
+      }
+    }
+    .font(.headline)
+    .multilineTextAlignment(.center)
+    .accessibilityAddTraits(.updatesFrequently)
   }
 }
 

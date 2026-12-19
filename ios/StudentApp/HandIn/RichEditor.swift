@@ -69,7 +69,7 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
     view.typingAttributes = RichText.base("p")
   }
 
-  private func changed() {
+  func changed() {
     guard let view else { return }
     draft.edit(RichText.body(view.attributedText))
   }
@@ -126,7 +126,10 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
       image: UIImage(systemName: "keyboard.chevron.compact.down"),
       primaryAction: UIAction { [weak view] _ in view?.resignFirstResponder() })
     done.accessibilityLabel = "Hide Keyboard"
-    bar.items = [format, .fixedSpace(8), lists, .fixedSpace(8), table, .flexibleSpace(), done]
+    bar.items = [
+      format, .fixedSpace(8), lists, .fixedSpace(8), marksItem, .fixedSpace(8), symbolsItem, .fixedSpace(8), table,
+      .flexibleSpace(), done,
+    ]
     bar.sizeToFit()
     return bar
   }
