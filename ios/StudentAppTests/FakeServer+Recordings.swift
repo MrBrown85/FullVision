@@ -37,9 +37,21 @@ extension FakeServer {
     try note("rec-links")
     return await demo.recLinks(piece, me)
   }
-  func recSend(_ piece: String, request: String, _ me: SignedIn) async throws(Refusal) {
-    try note("rec-send", request)
-    try await demo.recSend(piece, request: request, me)
+  func recSend(_ piece: String, request: String, transcript: RecTranscriptSent?, _ me: SignedIn) async throws(Refusal) {
+    try note("rec-send", transcript.map { "with \($0.lines.count) lines" } ?? request)
+    try await demo.recSend(piece, request: request, transcript: transcript, me)
+  }
+  func recPartMove(_ part: String, before: String?, _ me: SignedIn) async throws(Refusal) -> [String] {
+    try note("rec-part-move")
+    return try await demo.recPartMove(part, before: before, me)
+  }
+  func recPartSplit(_ part: String, at: Int, request: String, _ me: SignedIn) async throws(Refusal) -> RecSplitReply {
+    try note("rec-part-split")
+    return try await demo.recPartSplit(part, at: at, request: request, me)
+  }
+  func recFeedback(_ piece: String, _ me: SignedIn) async throws(Refusal) -> RecFeedbackReply {
+    try note("rec-feedback")
+    return try await demo.recFeedback(piece, me)
   }
   func recUnsend(_ piece: String, _ me: SignedIn) async throws(Refusal) {
     try note("rec-unsend")

@@ -40,6 +40,17 @@ extension DemoServer {
       reply.assessments[at].revision?.state = "sent"
       reply.assessments[at].revision?.revision_version = 2
     }
+    // A recording returned for revision is asked for again as photos are: To Do has it, with what to fix.
+    if let rec = recordings.values.first ?? (try? DemoClass.recording(recordingSample))?.rec, rec.status == "revise",
+      let piece = rec.assessment_id, let fix = rec.revise
+    {
+      let revision = Revision(state: "open", what_to_fix: fix.what_to_fix, revise_by: fix.revise_by)
+      if let at = reply.assessments.firstIndex(where: { $0.id == piece }) {
+        reply.assessments[at].revision = revision
+      } else {
+        reply.assessments.append(PieceFeedback(id: piece, revision: revision))
+      }
+    }
     for (piece, kept) in reflected {
       if let at = reply.assessments.firstIndex(where: { $0.id == piece }) {
         reply.assessments[at].reflection = kept

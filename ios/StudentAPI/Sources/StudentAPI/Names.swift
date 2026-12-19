@@ -140,3 +140,13 @@ public typealias Takes = Components.Schemas.Takes
 public typealias RecSentLink = Components.Schemas.RecSentLink
 public typealias RecRevise = Components.Schemas.RecRevise
 extension Components.Schemas.RecPart: Identifiable {}
+public typealias RecTranscriptSent = Components.Schemas.RecTranscriptSent
+public typealias RecTranscriptLine = Components.Schemas.RecTranscriptLine
+public typealias RecMoveRequest = Components.Schemas.RecMoveRequest
+public typealias RecOrderReply = Components.Schemas.RecOrderReply
+public typealias RecSplitRequest = Components.Schemas.RecSplitRequest
+public typealias RecSplitReply = Components.Schemas.RecSplitReply
+public typealias RecComment = Components.Schemas.RecComment
+public typealias RecCriterion = Components.Schemas.RecCriterion
+public typealias RecFeedbackReply = Components.Schemas.RecFeedbackReply
+public typealias RecTranscript = Components.Schemas.RecTranscript

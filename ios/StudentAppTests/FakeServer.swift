@@ -12,7 +12,9 @@ actor FakeServer: StudentServer {
   private var waiting: CheckedContinuation<Void, Never>?
   private var holding = false
   let demo: DemoServer
-  init(revising: Bool = false) { demo = DemoServer(grading: .both, revising: revising) }
+  init(revising: Bool = false, recording: DemoClass.RecSample = .none) {
+    demo = DemoServer(grading: .both, revising: revising, recording: recording)
+  }
 
   func refuse(_ route: String, _ code: String?, left: Int? = nil) {
     refusals[route] = code.map { Refusal(code: $0, triesLeft: left) }

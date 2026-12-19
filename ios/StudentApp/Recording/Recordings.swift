@@ -31,7 +31,8 @@ final class Recordings {
   func button(_ piece: String) -> (words: String, icon: String) {
     switch summary(piece)?.status ?? "none" {
     case "draft": ("Keep Going", "waveform")
-    case "sent", "returned", "revise": ("Your Recording", "waveform")
+    case "revise": ("Revise Your Recording", "arrow.clockwise")
+    case "sent", "returned": ("Your Recording", "waveform")
     default: ("Record Your Work", "mic")
     }
   }

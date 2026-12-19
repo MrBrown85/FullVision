@@ -48,8 +48,24 @@ extension LiveServer {
     let reply: RecLinksReply = try await ask("rec-links", recRequest(piece, me))
     return reply.links.additionalProperties.compactMapValues(URL.init(string:))
   }
-  func recSend(_ piece: String, request: String, _ me: SignedIn) async throws(Refusal) {
-    let _: RecSendReply = try await ask("rec-send", recRequest(piece, me, request: request))
+  func recSend(_ piece: String, request: String, transcript: RecTranscriptSent?, _ me: SignedIn) async throws(Refusal) {
+    var asked = recRequest(piece, me, request: request)
+    asked.transcript = transcript
+    let _: RecSendReply = try await ask("rec-send", asked)
+  }
+  func recPartMove(_ part: String, before: String?, _ me: SignedIn) async throws(Refusal) -> [String] {
+    let reply: RecOrderReply = try await ask(
+      "rec-part-move", RecMoveRequest(session: me.token, enrollment_id: me.enrollment, part_id: part, before_id: before)
+    )
+    return reply.order
+  }
+  func recPartSplit(_ part: String, at: Int, request: String, _ me: SignedIn) async throws(Refusal) -> RecSplitReply {
+    try await ask(
+      "rec-part-split",
+      RecSplitRequest(session: me.token, enrollment_id: me.enrollment, part_id: part, at: at, request_id: request))
+  }
+  func recFeedback(_ piece: String, _ me: SignedIn) async throws(Refusal) -> RecFeedbackReply {
+    try await ask("rec-feedback", recRequest(piece, me))
   }
   func recUnsend(_ piece: String, _ me: SignedIn) async throws(Refusal) {
     let _: RecUnsendReply = try await ask("rec-unsend", recRequest(piece, me))

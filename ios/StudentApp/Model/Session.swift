@@ -21,6 +21,7 @@ final class Session {
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
   private(set) var demoRevises = false
+  private(set) var demoRecording = DemoClass.RecSample.none
 
   private(set) var server: any StudentServer
   private let live: any StudentServer
@@ -84,15 +85,16 @@ final class Session {
   }
 
   func startDemo(check: String = "identity") {
-    (demo, demoRevises) = (.proficiency, false)
+    (demo, demoRevises, demoRecording) = (.proficiency, false, .none)
     server = DemoServer(check: check)
   }
 
   /// Changes the sample: its grading, or whether a returned lab is asked for again. What was handed in starts over.
-  func setDemo(_ grading: DemoClass.Grading, revising: Bool) async {
+  func setDemo(_ grading: DemoClass.Grading, revising: Bool, recording: DemoClass.RecSample? = nil) async {
     guard let signedIn, let page, demo != nil else { return }
-    (demo, demoRevises) = (grading, revising)
-    server = DemoServer(grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id))
+    (demo, demoRevises, demoRecording) = (grading, revising, recording ?? demoRecording)
+    server = DemoServer(
+      grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
     await open(signedIn, staying: true)
   }
 
