@@ -129,6 +129,86 @@ actor DemoServer: StudentServer {
     return answered[id]
   }
 
+  // MARK: The sample quiz, the first class's alone (s/quiz.ts, demoStep). It never comes back here.
+
+  private struct Attempt {
+    let number: Int
+    let order: [String]
+    var answers: [String: JSON] = [:]
+    let at: String
+    var sentAt: String?
+  }
+  private var attempts: [Attempt] = []
+
+  func quizList(_ signedIn: SignedIn) throws(Refusal) -> QuizListReply {
+    guard signedIn.enrollment == opened.first, let sample = try? DemoClass.quiz() else { return QuizListReply(ok: true, quizzes: []) }
+    let open = attempts.last.map { $0.sentAt == nil } ?? false
+    let row = QuizListRow(
+      assessment_id: sample.aid, tries_left: sample.tries - attempts.count, can_answer: true, closed: false, has_open_try: open)
+    return QuizListReply(ok: true, quizzes: [row])
+  }
+
+  func quiz(_ id: String, newTry: Bool, _ signedIn: SignedIn) throws(Refusal) -> QuizReply {
+    guard let sample = try? DemoClass.quiz(), id == sample.aid else { throw Refusal(code: "not_found") }
+    if attempts.isEmpty || (newTry && attempts.last?.sentAt != nil && attempts.count < sample.tries) {
+      // Mixed as a new try mixes them, a passage's questions together.
+      var units: [[String]] = []
+      for q in sample.questions {
+        if let p = q.passage?.id, let at = units.firstIndex(where: { first in sample.questions.first { $0.id == first[0] }?.passage?.id == p }) {
+          units[at].append(q.id)
+        } else {
+          units.append([q.id])
+        }
+      }
+      attempts.append(Attempt(number: attempts.count + 1, order: units.shuffled().flatMap { $0 }, at: Date().formatted(.iso8601)))
+    } else if newTry {
+      throw Refusal(code: "no_tries_left")
+    }
+    let last = attempts[attempts.count - 1]
+    let left = sample.tries - attempts.count
+    let sent = last.sentAt != nil
+    let byId = Dictionary(uniqueKeysWithValues: sample.questions.map { ($0.id, $0) })
+    let questions = last.order.enumerated().compactMap { at, id -> QuizQuestion? in
+      guard var q = byId[id] else { return nil }
+      q.number = at + 1
+      return q
+    }
+    return QuizReply(
+      ok: true, quiz: QuizInfo(tries: sample.tries, tries_left: left, closed: false),
+      _try: QuizTry(number: last.number, sent: sent, started_at: last.at, sent_at: last.sentAt, reopened: false),
+      sent_tries: attempts.count { $0.sentAt != nil }, can_answer: !sent, can_try_again: sent && left > 0, questions: questions,
+      answers: .init(json: last.answers.compactMapValues(\.data)),
+      versions: .init(additionalProperties: Dictionary(uniqueKeysWithValues: questions.map { ($0.id, 1) })), changed: [])
+  }
+
+  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ signedIn: SignedIn) throws(Refusal)
+    -> QuizSaveReply
+  {
+    guard var last = attempts.last else { throw Refusal(code: "not_found") }
+    guard last.sentAt == nil else { throw Refusal(code: "sent") }
+    last.answers[question] = answer
+    attempts[attempts.count - 1] = last
+    return QuizSaveReply(ok: true, question_id: question, saved_at: Date().formatted(.iso8601), version: 1, changed: [])
+  }
+
+  func quizSend(_ id: String, _ signedIn: SignedIn) throws(Refusal) -> QuizSendReply {
+    guard let sample = try? DemoClass.quiz(), var last = attempts.last else { throw Refusal(code: "not_found") }
+    guard last.sentAt == nil else { throw Refusal(code: "sent") }
+    last.sentAt = Date().formatted(.iso8601)
+    attempts[attempts.count - 1] = last
+    let left = sample.tries - attempts.count
+    return QuizSendReply(ok: true, _try: last.number, sent_at: last.sentAt, tries_left: left, can_try_again: left > 0)
+  }
+
+  func quizResult(_ id: String, _ signedIn: SignedIn) -> QuizResultReply { QuizResultReply(ok: true, returned: false) }
+
+  func quizPicture(_ id: String, quiz: String, _ signedIn: SignedIn) throws(Refusal) -> (URL, String) {
+    guard let sample = try? DemoClass.quiz(), sample.questions.contains(where: { $0.picture == id }) else {
+      throw Refusal(code: "not_found")
+    }
+    return (URL(string: "demo:bean-trial")!, sample.picture.description)
+  }
+
   /// What was handed in here, or the sample's picture as a JPEG as wide as a real page's.
   func file(_ url: URL) throws(Refusal) -> Data {
     if let mine = pictures[url] { return mine }

@@ -1180,6 +1180,276 @@
         }
       }
     },
+    "/quiz-list": {
+      "post": {
+        "operationId": "quizList",
+        "summary": "Which pieces are quizzes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How each stands. Nothing is started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizListReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz": {
+      "post": {
+        "operationId": "quiz",
+        "summary": "Open a quiz",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The try: the first open starts it. quiz_closed, no_tries_left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz-save": {
+      "post": {
+        "operationId": "quizSave",
+        "summary": "Save one answer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved. quiz_closed, sent, bad_answer (with question_id).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizSaveReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz-send": {
+      "post": {
+        "operationId": "quizSend",
+        "summary": "Send the try",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent. quiz_closed, sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizSendReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz-result": {
+      "post": {
+        "operationId": "quizResult",
+        "summary": "A returned quiz",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the quiz shows once it is back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizResultReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz-picture": {
+      "post": {
+        "operationId": "quizPicture",
+        "summary": "A question’s picture",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizPictureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A link to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizPictureReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/version": {
       "post": {
         "operationId": "version",
@@ -3970,6 +4240,626 @@
           },
           "submitted_at": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "QuizValue": {
+        "description": "An answer, a key’s answer or an accepted one, as its kind keeps it: choice and order, an array of ids; true_false, a boolean; number, a number, or with a body the text as typed; text and short, a string (a key’s short answer, an array of strings); blanks, each blank’s id to its text (a key’s, to an array of texts); match, each item’s id to a match’s id. null for none."
+      },
+      "QuizListReply": {
+        "type": "object",
+        "required": ["ok", "quizzes"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "quizzes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizListRow"
+            },
+            "description": "The pieces of the class that are quizzes this student may open. A piece not named is not one."
+          }
+        }
+      },
+      "QuizListRow": {
+        "type": "object",
+        "required": ["assessment_id", "tries_left", "can_answer", "closed", "has_open_try", "opens_on", "writes_on"],
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tries_left": {
+            "type": ["integer", "null"],
+            "description": "null: no limit."
+          },
+          "can_answer": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "has_open_try": {
+            "type": "boolean"
+          },
+          "opens_on": {
+            "type": ["string", "null"],
+            "description": "Writes Later: the day this student writes it, while still to come. YYYY-MM-DD."
+          },
+          "writes_on": {
+            "type": ["string", "null"],
+            "description": "Writes Later: the day this student writes it. YYYY-MM-DD."
+          }
+        }
+      },
+      "QuizRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "new_try": {
+            "type": "boolean",
+            "description": "Try Again: start a new try once one is sent."
+          }
+        }
+      },
+      "QuizReply": {
+        "type": "object",
+        "required": [
+          "ok",
+          "quiz",
+          "try",
+          "sent_tries",
+          "can_answer",
+          "can_try_again",
+          "questions",
+          "answers",
+          "versions",
+          "changed"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/QuizInfo"
+          },
+          "try": {
+            "$ref": "#/components/schemas/QuizTry"
+          },
+          "sent_tries": {
+            "type": "integer"
+          },
+          "can_answer": {
+            "type": "boolean"
+          },
+          "can_try_again": {
+            "type": "boolean"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizQuestion"
+            },
+            "description": "In this student’s order, the server’s. A passage’s questions are together."
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/QuizValue"
+            },
+            "description": "This try’s saved answers, by question id."
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Each question’s version, by id. A save sends back the one shown."
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The questions this try answered before the teacher last changed them."
+          }
+        }
+      },
+      "QuizInfo": {
+        "type": "object",
+        "required": ["tries", "tries_left", "closed", "closes_on", "opens_on", "writes_on"],
+        "properties": {
+          "tries": {
+            "type": ["integer", "null"],
+            "description": "How many tries the quiz allows; 0 for no limit."
+          },
+          "tries_left": {
+            "type": ["integer", "null"]
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "closes_on": {
+            "type": ["string", "null"]
+          },
+          "opens_on": {
+            "type": ["string", "null"]
+          },
+          "writes_on": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "QuizTry": {
+        "type": ["object", "null"],
+        "description": "The student’s try: the open one, or the last one sent. null before the first.",
+        "required": ["number", "sent", "reopened"],
+        "properties": {
+          "number": {
+            "type": ["integer", "null"]
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "started_at": {
+            "type": ["string", "null"]
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "reopened": {
+            "type": "boolean"
+          }
+        }
+      },
+      "QuizQuestion": {
+        "type": "object",
+        "required": ["id", "number", "kind", "prompt", "points", "multiple", "choices"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "description": "Its place in this student’s order, from 1."
+          },
+          "kind": {
+            "type": "string",
+            "description": "choice, true_false, number, text, short, blanks, match or order. An app leaves out a quiz with a kind it does not know."
+          },
+          "prompt": {
+            "type": ["string", "null"]
+          },
+          "points": {
+            "type": ["number", "null"]
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "For choice: more than one may be chosen."
+          },
+          "choices": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/QuizChoice"
+            },
+            "description": "For choice, match (the matches, Extra Matches among them) and order (the items, in this try’s order); null otherwise."
+          },
+          "body": {
+            "$ref": "#/components/schemas/QuizBody"
+          },
+          "passage": {
+            "$ref": "#/components/schemas/QuizPassage"
+          },
+          "picture": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A picture under its words, opened by quiz-picture."
+          }
+        }
+      },
+      "QuizChoice": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "QuizBody": {
+        "type": "object",
+        "description": "What a blanks, match, number or text question needs. Left out when it needs nothing.",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/QuizBlank"
+                }
+              ]
+            },
+            "description": "For blanks: the sentence, text and blanks in turn."
+          },
+          "bank": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "For blanks: the Word Bank, or none."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizItem"
+            },
+            "description": "For match: the items to match."
+          },
+          "reuse": {
+            "type": "boolean",
+            "description": "For match: a match may be used more than once."
+          },
+          "unit": {
+            "type": "string",
+            "description": "For number: printed beside the box."
+          },
+          "unit_hidden": {
+            "type": "boolean",
+            "description": "For number: the student types the unit."
+          },
+          "fractions": {
+            "type": "boolean",
+            "description": "For number: a fraction or mixed number may be typed."
+          },
+          "long": {
+            "type": "boolean",
+            "description": "For text: false is one line."
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For text assessed by level: the four descriptors."
+          }
+        }
+      },
+      "QuizBlank": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "QuizItem": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "QuizPassage": {
+        "type": "object",
+        "description": "The passage a question sits under. Left out under none.",
+        "required": ["id", "title", "text"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "QuizSaveRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "question_id", "answer"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/QuizValue",
+            "description": "null clears it."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The question’s version the app showed."
+          }
+        }
+      },
+      "QuizSaveReply": {
+        "type": "object",
+        "required": ["ok", "question_id", "version", "changed"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saved_at": {
+            "type": "string"
+          },
+          "version": {
+            "type": ["integer", "null"],
+            "description": "The question’s version now."
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "QuizSendReply": {
+        "type": "object",
+        "required": ["ok", "try", "tries_left", "can_try_again"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "try": {
+            "type": ["integer", "null"]
+          },
+          "sent_at": {
+            "type": "string"
+          },
+          "tries_left": {
+            "type": ["integer", "null"]
+          },
+          "can_try_again": {
+            "type": "boolean"
+          }
+        }
+      },
+      "QuizResultReply": {
+        "type": "object",
+        "required": ["ok", "returned"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "returned": {
+            "type": "boolean",
+            "description": "false until the quiz is back and closed to this student. Then nothing else is sent."
+          },
+          "shows": {
+            "type": "string",
+            "description": "grade (no questions), right (which were right) or answers (and the right answers)."
+          },
+          "total": {
+            "$ref": "#/components/schemas/QuizTotal"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizResultQuestion"
+            }
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "A classmate still writes it: each question has the student’s own answer and nothing of right or wrong."
+          },
+          "corrections": {
+            "$ref": "#/components/schemas/QuizCorrections"
+          }
+        }
+      },
+      "QuizTotal": {
+        "type": "object",
+        "description": "With Add a Total.",
+        "required": ["earned", "possible"],
+        "properties": {
+          "earned": {
+            "type": ["number", "null"]
+          },
+          "possible": {
+            "type": ["number", "null"]
+          }
+        }
+      },
+      "QuizCorrections": {
+        "type": "object",
+        "description": "With Corrections on.",
+        "required": ["back", "sent", "closed"],
+        "properties": {
+          "back": {
+            "type": ["string", "null"]
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "QuizResultQuestion": {
+        "type": "object",
+        "required": ["id", "number", "kind", "prompt", "points", "multiple", "choices", "your_answer"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "description": "Its place in this student’s order, from 1."
+          },
+          "kind": {
+            "type": "string",
+            "description": "choice, true_false, number, text, short, blanks, match or order. An app leaves out a quiz with a kind it does not know."
+          },
+          "prompt": {
+            "type": ["string", "null"]
+          },
+          "points": {
+            "type": ["number", "null"]
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "For choice: more than one may be chosen."
+          },
+          "choices": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/QuizChoice"
+            },
+            "description": "For choice, match (the matches, Extra Matches among them) and order (the items, in this try’s order); null otherwise."
+          },
+          "body": {
+            "$ref": "#/components/schemas/QuizBody"
+          },
+          "passage": {
+            "$ref": "#/components/schemas/QuizPassage"
+          },
+          "picture": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A picture under its words, opened by quiz-picture."
+          },
+          "your_answer": {
+            "$ref": "#/components/schemas/QuizValue"
+          },
+          "result": {
+            "type": ["string", "null"],
+            "description": "right, partly, wrong, waiting, out (it does not count) or level."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The teacher’s comment on this answer."
+          },
+          "level": {
+            "type": "integer",
+            "description": "With result level: 1 to 4."
+          },
+          "answer": {
+            "$ref": "#/components/schemas/QuizValue"
+          },
+          "why": {
+            "type": ["string", "null"]
+          },
+          "accepted": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/QuizValue"
+            },
+            "description": "Other right answers."
+          },
+          "can_fix": {
+            "type": "boolean"
+          },
+          "fix": {
+            "$ref": "#/components/schemas/QuizFix"
+          }
+        }
+      },
+      "QuizFix": {
+        "type": ["object", "null"],
+        "description": "A fix sent under Corrections.",
+        "required": ["answer", "why"],
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/QuizValue"
+          },
+          "why": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "QuizPictureRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "picture_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "picture_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "QuizPictureReply": {
+        "type": "object",
+        "required": ["ok", "url"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "url": {
+            "type": "string",
+            "description": "Works for 10 minutes."
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "mime": {
+            "type": "string"
           }
         }
       }

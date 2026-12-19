@@ -19,6 +19,15 @@ enum DemoClass {
     let revise: Sample
     let bulletins: BulletinsReply
     let reflect: Reflect
+    let quiz: Quiz
+  }
+  /// The sample quiz: its piece, how many tries, its questions with no key, and its picture's description.
+  struct Quiz: Decodable {
+    let aid: String
+    let tries: Int
+    let questions: [QuizQuestion]
+    let picture: Words
+    struct Words: Decodable { let description: String }
   }
   /// Reflect's list, and the questions of each that is open, in the list's order.
   struct Reflect: Decodable {
@@ -43,6 +52,7 @@ enum DemoClass {
   static func bulletins(today: Day = .today) throws -> BulletinsReply { try read(today).bulletins }
 
   static func reflect(today: Day = .today) throws -> Reflect { try read(today).reflect }
+  static func quiz(today: Day = .today) throws -> Quiz { try read(today).quiz }
 
   private static func read(_ today: Day) throws -> File {
     guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }

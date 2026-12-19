@@ -30,10 +30,13 @@ final class Session {
   private(set) var handouts: Handouts?
   private(set) var bulletins: Bulletins?
   private(set) var reflections: Reflections?
+  private(set) var quizzes: Quizzes?
   /// The open class's work on its way in.
   private(set) var handIns: HandIns?
   let outbox: Outbox
   let drafts: Drafts
+  /// Quiz answers not yet saved.
+  let quizWaiting: Drafts
   private let device: UserDefaults
   private var opened: Set<String> = []
   private var turn = 0
@@ -44,13 +47,15 @@ final class Session {
 
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
-    drafts: Drafts = Drafts(), device: UserDefaults = .standard
+    drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard
   ) {
     (self.live, self.store, self.outbox, self.drafts, self.device) = (live, store, outbox, drafts, device)
+    self.quizWaiting = quizWaiting
     let kept = store.read()
     if kept == nil {
       outbox.empty()
       drafts.empty()
+      quizWaiting.empty()
       Bulletins.forget(device)
     }
     server = live
@@ -100,6 +105,7 @@ final class Session {
     if demo == nil {
       store.write(nil)
       drafts.empty()
+      quizWaiting.empty()
       Bulletins.forget(device)
     }
     handIns?.stop()
@@ -107,6 +113,8 @@ final class Session {
     bulletins = nil
     reflections?.stop()
     reflections = nil
+    quizzes?.stop()
+    quizzes = nil
     demo = nil
     server = live
     signedIn = nil
@@ -149,6 +157,11 @@ final class Session {
       if let self, mine == turn { end(refusal) }
     }
     self.reflections = reflections
+    quizzes?.stop()
+    let quizzes = Quizzes(server: server, me: next, waiting: demo == nil ? quizWaiting : nil) { [weak self] refusal in
+      if let self, mine == turn { end(refusal) }
+    }
+    self.quizzes = quizzes
     if demo == nil { store.write(next) }
     message = nil
     reading = false
@@ -159,6 +172,7 @@ final class Session {
     }
     Task { await bulletins.read() }
     Task { await reflections.read() }
+    Task { await quizzes.read() }
     async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
@@ -179,6 +193,7 @@ final class Session {
   func tryAgain() {
     handIns?.tryAgain()
     bulletins?.tryAgain()
+    quizzes?.tryAgain()
   }
 
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
@@ -189,6 +204,7 @@ final class Session {
     reading = true
     if let bulletins { Task { await bulletins.read(olderThan: 5) } }
     if let reflections { Task { await reflections.read(olderThan: 5) } }
+    if let quizzes { Task { await quizzes.read() } }
     asks += 1
     let ask = asks
     async let isIn = whatIsIn(server, signedIn)
@@ -227,6 +243,7 @@ final class Session {
     let before = page?.enrollment == reply.student.enrollment_id ? page : nil
     place = .page(ClassPage(reply: reply, today: .today, work: work ?? before?.work, feedback: feedback ?? before?.feedback))
     readAt = page?.work == nil ? .distantPast : Date()
+    quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
   }
 
   private func end(_ refusal: Refusal) {

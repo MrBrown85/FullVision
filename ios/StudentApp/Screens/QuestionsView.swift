@@ -283,19 +283,7 @@ private struct QuestionSection: View {
   // MARK: One of a list, or some of it
 
   private func row(_ title: String, isOn: Bool, one: Bool, _ press: @escaping () -> Void) -> some View {
-    Button(action: press) {
-      HStack(spacing: 12) {
-        Image(systemName: one ? (isOn ? "largecircle.fill.circle" : "circle") : (isOn ? "checkmark.square.fill" : "square"))
-          .font(.title3).foregroundStyle(isOn ? Color.action : Color.quietMark).contentTransition(.symbolEffect(.replace))
-        Text(title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-      }
-      .frame(minHeight: 32)
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isOn ? .isSelected : [])
-    .sensoryFeedback(.selection, trigger: isOn)
+    PickRow(title: title, isOn: isOn, one: one, press: press)
   }
 
   private func picks(_ list: [(value: String, name: String)]) -> some View {

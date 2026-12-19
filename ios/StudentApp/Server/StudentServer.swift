@@ -29,6 +29,18 @@ protocol StudentServer: Sendable {
   /// Sends the answers, once. Answers when they went in.
   func answer(_ id: String, _ answers: [String: Answer], _ signedIn: SignedIn) async throws(Refusal) -> String?
 
+  /// Which pieces are quizzes, and how each stands.
+  func quizList(_ signedIn: SignedIn) async throws(Refusal) -> QuizListReply
+  /// The try: the first open starts one; Try Again asks for a new one.
+  func quiz(_ id: String, newTry: Bool, _ signedIn: SignedIn) async throws(Refusal) -> QuizReply
+  /// One answer saved; nil clears it.
+  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ signedIn: SignedIn) async throws(Refusal)
+    -> QuizSaveReply
+  func quizSend(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizSendReply
+  func quizResult(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizResultReply
+  /// A question's picture: a link to it, and its description.
+  func quizPicture(_ id: String, quiz: String, _ signedIn: SignedIn) async throws(Refusal) -> (URL, String)
+
   /// What each piece takes, and what is in.
   func work(_ signedIn: SignedIn) async throws(Refusal) -> WorkReply
   /// What the teacher wants revised.

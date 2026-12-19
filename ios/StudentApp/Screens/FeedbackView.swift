@@ -13,6 +13,11 @@ struct FeedbackView: View {
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
+      if session.quizzes?.back[piece.id] != nil {
+        BigButton("See Your Quiz", systemImage: "list.bullet.clipboard", prominent: true) {
+          session.quizzes?.showBack(piece, line: piece.feedbackLine)
+        }
+      }
       if let rubric = piece.result.rubric, !rubric.rows.isEmpty {
         Text("Your Rubric").font(.title2.bold()).padding(.top, 4).accessibilityAddTraits(.isHeader)
         ForEach(rubric.rows, id: \.id) { row in
@@ -26,7 +31,7 @@ struct FeedbackView: View {
   }
 }
 
-private struct ResultCard: View {
+struct ResultCard: View {
   let piece: Piece
 
   var body: some View {

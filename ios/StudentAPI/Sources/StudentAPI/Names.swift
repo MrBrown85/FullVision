@@ -1,3 +1,5 @@
+import Foundation
+
 // The contract's names, without the generator's prefix.
 public typealias PageReply = Components.Schemas.PageReply
 public typealias Assessment = Components.Schemas.Assessment
@@ -64,3 +66,36 @@ public typealias CourseGoal = Components.Schemas.CourseGoal
 public typealias Question = Components.Schemas.Question
 public typealias AnswersReply = Components.Schemas.AnswersReply
 public typealias QuestionOptions = Components.Schemas.QuestionOptions
+public typealias QuizListReply = Components.Schemas.QuizListReply
+public typealias QuizListRow = Components.Schemas.QuizListRow
+public typealias QuizReply = Components.Schemas.QuizReply
+public typealias QuizInfo = Components.Schemas.QuizInfo
+public typealias QuizTry = Components.Schemas.QuizTry
+public typealias QuizQuestion = Components.Schemas.QuizQuestion
+public typealias QuizChoice = Components.Schemas.QuizChoice
+public typealias QuizBody = Components.Schemas.QuizBody
+public typealias QuizItem = Components.Schemas.QuizItem
+public typealias QuizPassage = Components.Schemas.QuizPassage
+public typealias QuizSaveReply = Components.Schemas.QuizSaveReply
+public typealias QuizSendReply = Components.Schemas.QuizSendReply
+public typealias QuizResultReply = Components.Schemas.QuizResultReply
+public typealias QuizResultQuestion = Components.Schemas.QuizResultQuestion
+public typealias QuizTotal = Components.Schemas.QuizTotal
+public typealias QuizCorrections = Components.Schemas.QuizCorrections
+public typealias QuizRequest = Components.Schemas.QuizRequest
+public typealias QuizPictureRequest = Components.Schemas.QuizPictureRequest
+public typealias QuizPictureReply = Components.Schemas.QuizPictureReply
+
+// A quiz's answers are free-form, the runtime's own type. They reach the app as JSON bytes: the app links this package,
+// not the runtime.
+extension Components.Schemas.QuizReply.answersPayload {
+  public var json: [String: Data] { additionalProperties.compactMapValues { try? JSONEncoder().encode($0) } }
+  public init(json: [String: Data]) {
+    self.init(additionalProperties: json.compactMapValues { try? JSONDecoder().decode(Components.Schemas.QuizValue.self, from: $0) })
+  }
+}
+extension Components.Schemas.QuizResultQuestion {
+  public var yourAnswerJSON: Data? { try? JSONEncoder().encode(your_answer) }
+  public var answerJSON: Data? { answer.flatMap { try? JSONEncoder().encode($0) } }
+  public var acceptedJSON: [Data] { (accepted ?? []).compactMap { try? JSONEncoder().encode($0) } }
+}

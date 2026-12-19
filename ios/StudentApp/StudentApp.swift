@@ -82,6 +82,7 @@ struct MainView: View {
     .tabBarMinimizeBehavior(.onScrollDown)
     .onChange(of: session.section) { Task { await session.lookAgain() } }
     .modifier(HandInSheet(page: page))
+    .modifier(QuizSheet(page: page))
     .modifier(QuestionsSheet())
   }
 }
@@ -93,6 +94,17 @@ private struct HandInSheet: ViewModifier {
   func body(content: Content) -> some View {
     content.sheet(item: Binding { session.handIns?.showing } set: { session.handIns?.showing = $0 }) { handIn in
       if let piece = page.piece(handIn.piece) { HandInView(handIn: handIn, piece: piece) }
+    }
+  }
+}
+
+private struct QuizSheet: ViewModifier {
+  let page: ClassPage
+  @Environment(Session.self) private var session
+
+  func body(content: Content) -> some View {
+    content.sheet(item: Binding { session.quizzes?.open } set: { session.quizzes?.open = $0 }) { quiz in
+      QuizView(quiz: quiz, top: page.piece(quiz.id))
     }
   }
 }

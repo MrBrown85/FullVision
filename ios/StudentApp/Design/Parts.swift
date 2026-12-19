@@ -158,3 +158,28 @@ struct DidNotLoad: View {
     }
   }
 }
+
+/// One of a list to choose from: a round mark when one is taken, a square when several are.
+struct PickRow: View {
+  let title: String
+  let isOn: Bool
+  let one: Bool
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) {
+      HStack(spacing: 12) {
+        Image(systemName: one ? (isOn ? "largecircle.fill.circle" : "circle") : (isOn ? "checkmark.square.fill" : "square"))
+          .font(.title3).foregroundStyle(isOn ? Color.action : Color.quietMark).contentTransition(.symbolEffect(.replace))
+          .accessibilityHidden(true)
+        Text(title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+      }
+      .frame(minHeight: 32)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+    .sensoryFeedback(.selection, trigger: isOn)
+  }
+}
