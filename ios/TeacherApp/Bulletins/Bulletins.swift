@@ -1,0 +1,219 @@
+import FullVisionKit
+import Foundation
+import Observation
+import WebKit
+
+/// One bulletin as the feed draws it (BulletinScript.feed).
+struct BulletinItem: Decodable, Identifiable, Equatable {
+  struct File: Decodable, Equatable {
+    let id: String
+    let isPhoto: Bool
+    let title: String
+    let pages: Int
+    let ready: Bool
+  }
+  struct Seen: Decodable, Equatable {
+    let waiting: Bool
+    let text: String
+    let main: String
+    let rest: String
+  }
+  let id: String
+  let key: String
+  let waiting: Bool
+  let isReminder: Bool
+  let canTakeBack: Bool
+  let pinned: Bool
+  let until: String
+  let untilText: String
+  let assessmentID: String
+  let linkURL: String
+  let linkTitle: String
+  let body: String
+  let reactions: Bool
+  let edited: Bool
+  let at: String
+  let day: String
+  let seen: Seen
+  let files: [File]
+
+  /// What Share hands the share sheet: the words, then the link with its name.
+  var shareText: String {
+    let link = linkURL.isEmpty ? "" : (linkTitle.isEmpty ? "" : linkTitle + ": ") + linkURL
+    return [body.trimmingCharacters(in: .whitespacesAndNewlines), link].filter { !$0.isEmpty }.joined(separator: "\n")
+  }
+
+  /// What a menu or a screen reader calls it: its first words, else its kind.
+  var name: String {
+    let words = body.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    if words.isEmpty { return isReminder ? "Reminder" : "Announcement" }
+    return words.count > 60 ? words.prefix(59) + "…" : words
+  }
+}
+
+struct BulletinFeed: Decodable, Equatable {
+  struct Piece: Decodable, Equatable, Hashable {
+    let id: String
+    let title: String
+  }
+  let state: String
+  let offered: Bool
+  let pageOn: Bool
+  /// The class's date, as YYYY-MM-DD.
+  let today: String
+  let items: [BulletinItem]
+  /// A refused delete's words, by bulletin.
+  let notes: [String: String]
+  /// Reminders ticked off the bar on this phone.
+  let ticked: [String]
+  let pieces: [Piece]
+
+  /// Of the reminders pinned now and not ticked off, the one due soonest (one with no date after those with one),
+  /// the newest of a tie (s/bulletins-view.ts, pinnedReminder).
+  var reminder: BulletinItem? {
+    items.filter { $0.isReminder && $0.pinned && !ticked.contains($0.id) }
+      .min { a, b in
+        let (x, y) = (a.until.isEmpty ? "9999-12-31" : a.until, b.until.isEmpty ? "9999-12-31" : b.until)
+        return x == y ? a.at > b.at : x < y
+      }
+  }
+}
+
+struct BulletinOutcome: Decodable {
+  let ok: Bool
+  let gone: Bool?
+  let message: String
+}
+
+/// The Bulletins tab's state: what the data layer last said, and a refused save's words on its bubble.
+@MainActor @Observable
+final class Bulletins {
+  private(set) var feed: BulletinFeed?
+  /// A refused edit, pin or delete says so under its bubble.
+  var notes: [String: String] = [:]
+  let drafts = BulletinDrafts()
+  @ObservationIgnored unowned let teacher: Teacher
+  @ObservationIgnored private(set) var pages: SharedPages!
+
+  init(teacher: Teacher) {
+    self.teacher = teacher
+    pages = SharedPages(
+      fetch: { [unowned teacher] url in
+        guard let data = await teacher.picture(url.absoluteString) else { throw URLError(.fileDoesNotExist) }
+        return data
+      },
+      ask: { [unowned teacher] file in await teacher.addresses(ofBulletinFile: file) })
+  }
+
+  var cid: String { teacher.classID ?? "" }
+
+  func read() async {
+    guard !cid.isEmpty else { return }
+    feed = try? await teacher.engine.value(BulletinFeed.self, BulletinScript.feed(cid))
+    for (id, note) in feed?.notes ?? [:] { notes[id] = note }
+  }
+
+  /// The class is read again from the server; the screen reads again when it changed.
+  func refresh() async {
+    guard !cid.isEmpty else { return }
+    _ = try? await teacher.engine.call(BulletinScript.refresh(cid))
+  }
+
+  func release() { Task { _ = try? await teacher.engine.call(BulletinScript.release) } }
+
+  /// A write to the data layer, then the screen reads what changed.
+  func send(_ script: String) async -> BulletinOutcome? {
+    let out = try? await teacher.engine.value(BulletinOutcome.self, script)
+    teacher.changed()
+    return out
+  }
+
+  func hideReminder(_ id: String) async {
+    _ = try? await teacher.engine.call(BulletinScript.tick(id, on: true))
+    teacher.changed()
+  }
+
+  /// Pin or Unpin from ⋯: the students' bar goes up or comes down at once. Pinned again, it shows on this phone too.
+  func pin(_ item: BulletinItem, on: Bool) async {
+    notes[item.id] = nil
+    if on { _ = try? await teacher.engine.call(BulletinScript.tick(item.id, on: false)) }
+    let out = await send(BulletinScript.pin(cid, item.id, on: on))
+    if let out, !out.ok, out.gone != true {
+      notes[item.id] = out.message.isEmpty ? (on ? "It could not be pinned." : "It could not be unpinned.") : out.message
+    }
+  }
+
+  func delete(_ item: BulletinItem) async {
+    notes[item.id] = nil
+    let out = await send(BulletinScript.delete(cid, item.id))
+    if let out, !out.ok, out.gone != true { notes[item.id] = out.message }
+  }
+
+  /// Where Take It Back stands now: waiting, sent or none.
+  func takeBackState(_ key: String) async -> String {
+    (try? await teacher.engine.value(String.self, BulletinScript.takeBackState(cid, key))) ?? "none"
+  }
+
+  /// Takes a post back. One the data layer does not know yet (its answer has not been read) is read for, then tried once
+  /// more; if it cannot be, its card says to delete it.
+  func takeBack(_ item: BulletinItem) async {
+    var done = (try? await teacher.engine.value(Bool.self, BulletinScript.takeBack(cid, item.key))) == true
+    if !done {
+      await refresh()
+      done = (try? await teacher.engine.value(Bool.self, BulletinScript.takeBack(cid, item.key))) == true
+    }
+    if !done { notes[item.id] = "It could not be taken back. Open it and choose Delete This Bulletin." }
+    teacher.changed()
+  }
+}
+
+extension Teacher {
+  /// The bytes at an address the data layer gave: its own files, the sample class's, or a small copy kept in Demo Mode.
+  func picture(_ address: String) async -> Data? {
+    let data: Data?
+    if address.hasPrefix("data:"), let comma = address.firstIndex(of: ",") {
+      data = Data(base64Encoded: String(address[address.index(after: comma)...]))
+    } else {
+      data = engine.picture(address)
+    }
+    guard let data else { return nil }
+    return data.starts(with: Data("<svg".utf8)) ? await SampleSVG.picture(data) : data
+  }
+
+  func addresses(ofBulletinFile file: String) async -> [URL] {
+    let all = try? await engine.value([String].self, BulletinScript.pages(classID ?? "", file: file))
+    return (all ?? []).compactMap { URL(string: $0) }
+  }
+}
+
+/// Demo Mode's sample pictures are drawings (SVG), which a picture view cannot read: each is drawn once into a PNG.
+@MainActor
+enum SampleSVG {
+  static func picture(_ svg: Data) async -> Data? {
+    let size = CGSize(width: 800, height: 600)
+    let page = WKWebView(frame: CGRect(origin: .zero, size: size))
+    let html = "<html><body style=\"margin:0\">" + String(decoding: svg, as: UTF8.self) + "</body></html>"
+    let loaded = Loaded()
+    page.navigationDelegate = loaded
+    page.loadHTMLString(html, baseURL: nil)
+    await loaded.wait()
+    let shot = try? await page.takeSnapshot(configuration: nil)
+    return shot?.pngData()
+  }
+
+  private final class Loaded: NSObject, WKNavigationDelegate {
+    private var done: CheckedContinuation<Void, Never>?
+    private var finished = false
+
+    func wait() async {
+      if finished { return }
+      await withCheckedContinuation { done = $0 }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+      finished = true
+      done?.resume()
+      done = nil
+    }
+  }
+}
