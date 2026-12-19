@@ -281,6 +281,51 @@
         }
       }
     },
+    "/handout-file": {
+      "post": {
+        "operationId": "handoutFile",
+        "summary": "A handout that is a web page, a text file or a book (EPUB)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HandoutFileReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/handout-original": {
       "post": {
         "operationId": "handoutOriginal",
@@ -886,6 +931,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FeedbackReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/markup": {
+      "post": {
+        "operationId": "markup",
+        "summary": "The marks the teacher gave on the student's pages of one piece, once it came back",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MarkupReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
                 }
               }
             }
@@ -7030,6 +7120,120 @@
             "description": "By piece id: a returned revision's first version, as Before and After shows it.",
             "additionalProperties": {
               "$ref": "#/components/schemas/Before"
+            }
+          }
+        }
+      },
+      "HandoutFileReply": {
+        "type": "object",
+        "required": ["ok", "kind", "bytes", "title", "url"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["html", "txt", "epub"]
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "20 MB at most."
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The file. The link works for 60 seconds and takes no session."
+          }
+        }
+      },
+      "Mark": {
+        "type": "object",
+        "required": ["type"],
+        "description": "One mark. A place is a share of the page from its top left, 0 to 1 (shared/markup-draw.ts).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["pen", "highlight", "note", "tick", "cross"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": ["red", "green", "blue"]
+          },
+          "points": {
+            "type": "array",
+            "description": "A pen line or a highlight.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "width": {
+            "type": "number"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string",
+            "description": "A note's words."
+          }
+        }
+      },
+      "PageMarks": {
+        "type": ["object", "null"],
+        "required": ["marks"],
+        "properties": {
+          "v": {
+            "type": "integer"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            }
+          }
+        }
+      },
+      "MarkedFile": {
+        "type": "object",
+        "required": ["file_id", "marks"],
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "given_at": {
+            "type": ["string", "null"]
+          },
+          "marks": {
+            "$ref": "#/components/schemas/PageMarks"
+          }
+        }
+      },
+      "MarkupReply": {
+        "type": "object",
+        "required": ["ok", "files"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "files": {
+            "type": "array",
+            "description": "Only what was given when the work came back: a mark the teacher made since is not here.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedFile"
             }
           }
         }

@@ -106,13 +106,14 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
   const noPictures = (k, v) => (/thumbs$|^teacher_pages$/.test(k) ? undefined : v);
   const handIn = (more, pg = page) => {
     const work = pg.T.workOf(state(more, pg));
-    work.assessments = work.assessments.filter(a => a.students_send !== 'nothing');
+    // What takes work, and what came back with pages in (s/feedback.ts, demoHandedIn), as the server lists them.
+    work.assessments = work.assessments.filter(a => a.students_send !== 'nothing' || a.sent);
     const feedback = pg.T.feedbackOf(state(more, pg));
     // Reflect on Feedback is on, as at the web's #demo-card-reflect: Cece's question, its answer, and her plan.
-    const kept = a => a.revision || a.reflection;
+    const kept = a => a.revision || a.reflection || a.marks;
     feedback.assessments = feedback.assessments
       .filter(kept)
-      .map(a => ({ id: a.id, revision: a.revision ?? null, reflection: a.reflection ?? null }));
+      .map(a => ({ id: a.id, marks: a.marks ?? null, revision: a.revision ?? null, reflection: a.reflection ?? null }));
     return uuids(JSON.stringify({ work, feedback }, noPictures));
   };
   // Its bulletins (s/bulletins-demo.ts), their times as a clock in BC shows them wherever this runs.
@@ -165,6 +166,15 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     const before = feedbackResults(math, { ok: true, ...sample.feedback }, sentOn(revisePage, 'both', CLASSES[0]));
     return { ...sample, feedback: { ...sample.feedback, shape: 2, results: { ...before, math: 'demo' } } };
   };
+  // Cece's pages of each sample piece and the marks Ms. Rivera gave on them (s/feedback.ts, DEMO_MARKUP): none on a
+  // piece set not to show them.
+  const markup = () => {
+    const pages = Object.entries(page.T.demoMarkup()).map(([id, s]) => [
+      id,
+      s.pages.map(pg => ({ image: pg.image.replace(/\.jpg$/, ''), marks: s.see ? pg.given : null })),
+    ]);
+    return uuids(JSON.stringify(Object.fromEntries(pages)));
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
@@ -178,6 +188,7 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     bulletins: bulletins(),
     reflect: await reflect(),
     quiz: quiz(),
+    markup: markup(),
   };
   made.recording = await recordings(page, reply, uuid);
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);

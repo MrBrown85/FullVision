@@ -15,33 +15,34 @@ struct SettingsView: View {
           Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
+        ReminderSetting()
+        Section {
+          Label("Right Now, To Do, This Week and more", systemImage: "square.grid.2x2")
+        } header: {
+          Text("Widgets")
+        } footer: {
+          Text(
+            "Hold your Home Screen, tap Edit, then Add Widget, and choose FullVision. Right Now shows the one thing that matters most. Drop one widget on another to stack them and swipe between them."
+          )
+        }
         if let demo = session.demo {
           Section("Demo Mode") {
             Picker(
               selection: Binding {
                 demo
               } set: { grading in
-                Task { await session.setDemo(grading, revising: session.demoRevises) }
+                Task { await session.setDemo(grading) }
               }
             ) {
               ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
             } label: {
               Label("Grading", systemImage: "percent")
             }
-            Toggle(
-              isOn: Binding {
-                session.demoRevises
-              } set: { on in
-                Task { await session.setDemo(demo, revising: on) }
-              }
-            ) {
-              Label("Work to Revise", systemImage: "arrow.clockwise")
-            }
             Picker(
               selection: Binding {
                 session.demoRecording
               } set: { sample in
-                Task { await session.setDemo(demo, revising: session.demoRevises, recording: sample) }
+                Task { await session.setDemo(demo, recording: sample) }
               }
             ) {
               ForEach(DemoClass.RecSample.allCases) { Text($0.label).tag($0) }

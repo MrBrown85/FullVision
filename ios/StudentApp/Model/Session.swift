@@ -15,12 +15,13 @@ final class Session {
   var section: Section = .assignments
   /// A piece Assignments should bring into view.
   var bringUp: String?
+  /// A piece My Learning should open the feedback of.
+  var feedbackUp: String?
   private(set) var place: Place
   /// Why the card's first screen is showing, when the student did not ask for it.
   private(set) var message: String?
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
-  private(set) var demoRevises = false
   private(set) var demoRecording = DemoClass.RecSample.none
 
   private(set) var server: any StudentServer
@@ -46,6 +47,12 @@ final class Session {
   private var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
+  /// When the page showing was read, when it is the one kept on the phone because the server could not be reached.
+  private(set) var offlineSince: Date?
+  /// Each class's page as last read, for offline.
+  let lastPages: LastPages
+  /// Reminders, the icon's number and the widgets.
+  let outside: Outside
   private var reading = false
   /// Counts the times what is in was asked for, so an older answer never covers a newer one.
   private var asks = 0
@@ -53,8 +60,9 @@ final class Session {
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
-    shelf: Shelf = Shelf()
+    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside()
   ) {
+    (self.lastPages, self.outside) = (lastPages, outside)
     (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
       live, store, outbox, drafts, device, shelf
     )
@@ -66,6 +74,8 @@ final class Session {
       quizWaiting.empty()
       Bulletins.forget(device)
       shelf.forget()
+      lastPages.empty()
+      outside.forget()
     }
     server = live
     signedIn = kept
@@ -84,17 +94,19 @@ final class Session {
     await open(SignedIn(token: token, enrollment: reply.enrollment_id))
   }
 
+  /// Demo Mode always has Work to Revise: the lab asked for again and How Vaccines Work's revision back, so nothing a
+  /// student can meet is hidden behind a switch (Colin, Dec 19).
   func startDemo(check: String = "identity") {
-    (demo, demoRevises, demoRecording) = (.proficiency, false, .none)
-    server = DemoServer(check: check)
+    (demo, demoRecording) = (.proficiency, .none)
+    server = DemoServer(revising: true, check: check)
   }
 
-  /// Changes the sample: its grading, or whether a returned lab is asked for again. What was handed in starts over.
-  func setDemo(_ grading: DemoClass.Grading, revising: Bool, recording: DemoClass.RecSample? = nil) async {
+  /// Changes the sample: its grading, or its recording. What was handed in starts over.
+  func setDemo(_ grading: DemoClass.Grading, recording: DemoClass.RecSample? = nil) async {
     guard let signedIn, let page, demo != nil else { return }
-    (demo, demoRevises, demoRecording) = (grading, revising, recording ?? demoRecording)
+    (demo, demoRecording) = (grading, recording ?? demoRecording)
     server = DemoServer(
-      grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
+      grading: grading, revising: true, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
     await open(signedIn, staying: true)
   }
 
@@ -117,7 +129,9 @@ final class Session {
       drafts.empty()
       quizWaiting.empty()
       Bulletins.forget(device)
+      lastPages.empty()
     }
+    outside.forget()
     handIns?.stop()
     handIns = nil
     shelf.forget()
@@ -180,8 +194,7 @@ final class Session {
       bringUp = nil
       place = .opening
     }
-    Task { await bulletins.read() }
-    Task { await reflections.read() }
+    Task { await readOutside(bulletins, reflections) }
     Task { await quizzes.read() }
     Task { await recordings.read() }
     async let isIn = whatIsIn(server, next)
@@ -197,7 +210,16 @@ final class Session {
       await pickUpShared()
     } catch {
       guard mine == turn else { return }
-      if error.endsSession { end(error) } else { place = .unreached }
+      if error.endsSession { end(error) } else { showKept(next) }
+    }
+  }
+
+  /// The server could not be reached: the page kept on the phone, else the card's way back in.
+  private func showKept(_ me: SignedIn) {
+    if demo == nil, let kept = lastPages.read(me.enrollment) {
+      try? show(kept.page, kept.isIn, asOf: kept.at)
+    } else {
+      place = .unreached
     }
   }
 
@@ -206,33 +228,11 @@ final class Session {
     handIns?.tryAgain()
     bulletins?.tryAgain()
     quizzes?.tryAgain()
-  }
-
-  /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
-  /// fails changes nothing and says nothing.
-  func lookAgain(now: Date = Date(), force: Bool = false) async {
-    guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
-    let mine = turn
-    reading = true
-    if let bulletins { Task { await bulletins.read(olderThan: 5) } }
-    if let reflections { Task { await reflections.read(olderThan: 5) } }
-    if let quizzes { Task { await quizzes.read() } }
-    asks += 1
-    let ask = asks
-    async let isIn = whatIsIn(server, signedIn)
-    let answer: Result<PageReply, Refusal>
-    do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
-    let got = await isIn
-    guard mine == turn else { return }
-    reading = false
-    switch answer {
-    case .success(let reply): try? show(reply, ask == asks ? got : WhatIsIn())
-    case .failure(let refusal): if refusal.endsSession { end(refusal) }
-    }
+    if offlineSince != nil { Task { await lookAgain(force: true) } }
   }
 
   /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
-  nonisolated private func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
+  nonisolated func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
     async let work = try? server.work(me)
     async let feedback = try? server.feedback(me)
     async let groups = try? server.groupWork(me)
@@ -248,6 +248,7 @@ final class Session {
     let got = await whatIsIn(server, signedIn)
     guard mine == turn, ask == asks, let page else { return }
     place = .page(ClassPage(reply: page.reply, today: .today, isIn: got.or(page.isIn)))
+    await showOutside()
   }
 
   /// What is in, changed here once the server took a change (a reflection sent), without asking again. Dropped when
@@ -257,16 +258,21 @@ final class Session {
     var isIn = page.isIn
     edit(&isIn)
     place = .page(ClassPage(reply: page.reply, today: page.today, isIn: isIn))
+    Task { await showOutside() }
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.
-  private func show(_ reply: PageReply, _ got: WhatIsIn) throws(Refusal) {
+  /// `asOf`: when the page kept on the phone was read, shown because the server could not be reached.
+  private func show(_ reply: PageReply, _ got: WhatIsIn, asOf: Date? = nil) throws(Refusal) {
     guard reply.results != nil else { throw Refusal() }
     let before = page?.enrollment == reply.student.enrollment_id ? page : nil
     place = .page(ClassPage(reply: reply, today: .today, isIn: got.or(before?.isIn ?? WhatIsIn())))
-    readAt = page?.work == nil ? .distantPast : Date()
+    offlineSince = asOf
+    readAt = page?.work == nil || asOf != nil ? .distantPast : Date()
+    if asOf == nil, demo == nil, let page { lastPages.keep(reply, page.isIn) }
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
     if let page { shelf.set(page.shareable, for: page.enrollment) }
+    Task { await showOutside() }
   }
 
   /// Photos and PDFs shared onto this class's pieces from another app go into each piece's Check and Hand In, for the
@@ -301,11 +307,48 @@ final class Session {
     guard let signedIn, piece.result.unseen, opened.insert(piece.id).inserted else { return }
     let server = server
     Task { try? await server.seen([piece.id], signedIn) }
+    Task { await showOutside() }
   }
 
   /// Brings a piece's card up on Assignments.
   func showOnAssignments(_ piece: String) {
     section = .assignments
     bringUp = piece
+  }
+}
+
+extension Session {
+
+  /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
+  /// fails changes nothing and says nothing.
+  func lookAgain(now: Date = Date(), force: Bool = false) async {
+    guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
+    let mine = turn
+    reading = true
+    if let bulletins {
+      Task {
+        await bulletins.read(olderThan: 5)
+        await showOutside()
+      }
+    }
+    if let reflections {
+      Task {
+        await reflections.read(olderThan: 5)
+        await showOutside()
+      }
+    }
+    if let quizzes { Task { await quizzes.read() } }
+    asks += 1
+    let ask = asks
+    async let isIn = whatIsIn(server, signedIn)
+    let answer: Result<PageReply, Refusal>
+    do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
+    let got = await isIn
+    guard mine == turn else { return }
+    reading = false
+    switch answer {
+    case .success(let reply): try? show(reply, ask == asks ? got : WhatIsIn())
+    case .failure(let refusal): if refusal.endsSession { end(refusal) }
+    }
   }
 }

@@ -14,6 +14,8 @@ protocol StudentServer: Sendable {
   func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
   /// The PDF those pages were made from, or nil when none was kept.
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL?
+  /// A handout that is a web page, a text file or a book: what it is, and a link to it.
+  func handoutFile(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> HandoutFileReply
   /// What is at a link the server gave.
   func file(_ url: URL) async throws(Refusal) -> Data
 
@@ -97,6 +99,8 @@ protocol StudentServer: Sendable {
   func ownPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
   /// A piece done One per Group: every member's pages, each send in turn; the student's own are `mine`.
   func groupPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
+  /// The marks the teacher gave on the student's pages of a piece, by page, once it came back.
+  func markup(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> MarkupReply
   func writing(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> WritingReply
   /// Saves the draft over the one it was changed from, and answers where it stands now.
   func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int

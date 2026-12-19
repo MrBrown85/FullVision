@@ -84,6 +84,14 @@ final class HandIns {
 
   struct OwnPage: Identifiable {
     let id: String, image: UIImage
+    /// How far the picture is turned to show it, in degrees clockwise: the teacher's marks turn with it.
+    var turn = 0
+  }
+
+  /// The marks given on a piece's pages, by file. Empty when there are none or they did not come.
+  func marks(_ piece: String) async -> [String: [Mark]] {
+    let files = (try? await server.markup(piece, me))?.files ?? []
+    return Dictionary(files.compactMap { f in f.marks.map { (f.file_id, $0.marks) } }) { a, _ in a }
   }
 
   /// The pages handed in, as a version of them stands: the newest when none is named. A piece done One per Group shows
@@ -108,7 +116,8 @@ final class HandIns {
           let picture = image.cgImage
         else { return nil }
         let turn: UIImage.Orientation = [90: .right, 180: .down, 270: .left][file.rotation ?? 0] ?? .up
-        return OwnPage(id: file.file_id, image: UIImage(cgImage: picture, scale: 1, orientation: turn))
+        return OwnPage(
+          id: file.file_id, image: UIImage(cgImage: picture, scale: 1, orientation: turn), turn: file.rotation ?? 0)
       }
     }
     var pages: [OwnPage] = []

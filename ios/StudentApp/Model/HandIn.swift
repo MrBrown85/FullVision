@@ -41,6 +41,8 @@ final class HandIn: Identifiable {
   /// The draft that goes with this send.
   private var keptDraft: Int?
   private var isStopped = false
+  /// Sending, on the Lock Screen and in the Dynamic Island.
+  private var live: String?
 
   init(
     piece: String, title: String, way: Way, writes: Bool, server: any StudentServer, me: SignedIn, outbox: Outbox?,
@@ -122,6 +124,7 @@ final class HandIn: Identifiable {
     step = .sending
     sentNote = note
     keep()
+    if live == nil { live = Live.sending(title, pages: pages.count) }
     let held = HeldOpen()
     defer { held.end() }
     do throws(Refusal) {
@@ -131,10 +134,17 @@ final class HandIn: Identifiable {
       writing?.handedIn()
       keptDraft = nil
       step = .done(at)
+      Live.end(live, done: true)
+      live = nil
       UINotificationFeedbackGenerator().notificationOccurred(.success)
       await changed()
     } catch {
       guard !isStopped else { return }
+      Live.move(live, up: pages.count { $0.isUp }, waiting: ["network", "server"].contains(error.code))
+      if !["network", "server"].contains(error.code) {
+        Live.end(live, done: false)
+        live = nil
+      }
       await refused(error)
     }
   }
@@ -182,6 +192,7 @@ final class HandIn: Identifiable {
         }
         pages[at].isUp = true
         keep()
+        Live.move(live, up: pages.count { $0.isUp })
         if failed == nil, !isStopped, let next = waiting.popFirst() {
           group.addTask { (next.at, await Self.put(next.page, next.link, server)) }
         }
@@ -228,6 +239,8 @@ final class HandIn: Identifiable {
   private func expire() {
     renew(for: nil)
     step = .expired
+    Live.end(live, done: false)
+    live = nil
   }
 
   /// A new send, with two hours of its own. nil: none until the next press.
@@ -253,6 +266,7 @@ final class HandIn: Identifiable {
   func stop() {
     isStopped = true
     writing?.stop()
+    Live.end(live, done: false)
   }
 }
 

@@ -7,9 +7,11 @@ import Testing
 @MainActor @Suite struct SignInTests {
   private let server = FakeServer()
   private let store = FakeStore()
+  private let pages = LastPages(
+    drafts: Drafts(folder: URL.temporaryDirectory.appending(path: "LastPages-" + UUID().uuidString)))
 
   private func signIn() async -> (Session, CardEntry) {
-    let session = Session(live: server, store: store)
+    let session = Session(live: server, store: store, lastPages: pages)
     let entry = CardEntry(adding: false)
     entry.typed = "p3r8 wdk4"
     await entry.open(session)
@@ -72,6 +74,24 @@ import Testing
     await server.refuse("page", nil)
     await session.resume()
     #expect(session.page != nil)
+  }
+
+  @Test func withNoInternetTheLastPageReadOpensAndSaysSoUntilItIsReadAgain() async throws {
+    let (first, _) = await signIn()
+    let read = try #require(first.page)
+    let again = Session(live: server, store: store, lastPages: pages)
+    await server.refuse("page", "network")
+    await again.resume()
+    #expect(again.page?.name == read.name && again.page?.pieces.count == read.pieces.count)
+    #expect(again.offlineSince != nil)
+    #expect(
+      ClassPage.line("Block B", offline: Date(timeIntervalSince1970: 86_400 * 200 + 43_200), now: Date())
+        == "Block B · Offline, from Jul 20")
+    await server.refuse("page", nil)
+    await again.lookAgain(force: true)
+    #expect(again.offlineSince == nil)
+    again.signOut()
+    #expect(pages.read(read.enrollment) == nil)
   }
 
   @Test func aReplyWithNoResultsIsNotDrawn() async {
@@ -147,7 +167,7 @@ import Testing
     await entry.open(session)
     await entry.confirm(session)
     #expect(session.page?.name == "Science 8")
-    await session.setDemo(.both, revising: false)
+    await session.setDemo(.both)
     #expect(session.page?.learning?.mode == .both)
     session.signOut()
     #expect(store.kept == nil && session.demo == nil)

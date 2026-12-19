@@ -64,8 +64,13 @@ struct RecorderSheet: View {
   @ViewBuilder private var controls: some View {
     switch recorder.state {
     case .idle:
-      BigButton("Start Recording", systemImage: "record.circle", prominent: true) { Task { await recorder.start() } }
-        .tint(Color.missing)
+      BigButton("Start Recording", systemImage: "record.circle", prominent: true) {
+        let before = Double(recording.totalMs - (replacing.map(Recording.keptMs) ?? 0)) / 1000
+        let aim = Double(recording.rec?.target_ms ?? 0) / 1000
+        recorder.about = (RecordingAttributes(title: recording.title, aim: aim), before)
+        Task { await recorder.start() }
+      }
+      .tint(Color.missing)
     case .recording, .paused:
       HStack(spacing: 12) {
         Button("Throw It Away", systemImage: "trash", role: .destructive) { askingToThrow = true }

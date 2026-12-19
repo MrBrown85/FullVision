@@ -1,13 +1,19 @@
+import CoreSpotlight
 import Network
 import SwiftUI
+import UserNotifications
 
 @main
 struct StudentApp: App {
   @State private var session: Session
+  private let taps: ReminderTaps
 
   init() {
     Keychain().forgetIfReinstalled()
-    _session = State(initialValue: Session())
+    let session = Session()
+    _session = State(initialValue: session)
+    taps = ReminderTaps(session: session)
+    UNUserNotificationCenter.current().delegate = taps
   }
 
   var body: some Scene {
@@ -19,6 +25,7 @@ struct StudentApp: App {
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .preferredColorScheme(.light)
     }
+    .backgroundTask(.appRefresh(Session.refreshTask)) { await session.refreshInBackground() }
   }
 }
 
@@ -38,7 +45,17 @@ struct RootView: View {
       }
     }
     .task { await session.resume() }
+    // A widget's piece: fullvision://piece/<id>?class=<enrollment>.
+    // A widget, the Hand In control or a reminder: fullvision://<place>/<id>?class=<enrollment> (Glance.link).
+    .onOpenURL { url in Task { await session.follow(url) } }
+    // Search on the phone found an assignment.
+    .onContinueUserActivity(CSSearchableItemActionType) { activity in
+      guard let link = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: link)
+      else { return }
+      Task { await session.follow(url) }
+    }
     .onChange(of: phase) {
+      if phase == .background { session.planRefresh() }
       guard phase == .active else { return }
       session.tryAgain()
       Task { await session.lookAgain() }
@@ -139,5 +156,22 @@ private struct QuestionsSheet: ViewModifier {
     ) {
       QuestionsView(answering: $0)
     }
+  }
+}
+
+/// A reminder shows while FullVision is open too, and tapping one opens its piece.
+final class ReminderTaps: NSObject, UNUserNotificationCenterDelegate, Sendable {
+  private let session: Session
+
+  init(session: Session) { self.session = session }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    let info = response.notification.request.content.userInfo
+    guard let piece = info["piece"] as? String, let enrollment = info["class"] as? String else { return }
+    await session.follow(Glance.link(piece, enrollment, "piece"))
   }
 }

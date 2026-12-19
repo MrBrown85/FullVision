@@ -56,7 +56,7 @@ struct ClassPage {
         reply.results?.pieces.additionalProperties[a.id].map {
           Piece(
             assessment: a, result: $0, work: taken[a.id], revision: asked[a.id]?.revision, group: grouped[a.id],
-            reflection: asked[a.id]?.reflection, before: befores[a.id])
+            reflection: asked[a.id]?.reflection, before: befores[a.id], marks: asked[a.id]?.marks)
         }
       }
       .enumerated()
@@ -146,6 +146,8 @@ struct Piece: Identifiable {
   var plan: Plan?
   /// A returned revision's Before and After, as the server worked it out.
   var before: Before?
+  /// How much the teacher marked on the student's pages, once the work came back.
+  var marks: MarksCount?
 
   var id: String { assessment.id }
   var title: String { assessment.title }

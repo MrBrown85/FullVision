@@ -5,11 +5,13 @@ import SwiftUI
 struct LearningView: View {
   let page: ClassPage
   @Namespace private var rows
+  @Environment(Session.self) private var session
+  @State private var path: [Stop] = []
 
   enum Stop: Hashable { case piece(String), work(String), category(String) }
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       Screen {
         ClassName(page: page)
         if let learning = page.learning, !learning.empty {
@@ -22,6 +24,12 @@ struct LearningView: View {
         DemoNote()
       }
       .modifier(ClassHeader(page: page))
+      // The Came Back widget: that piece's feedback.
+      .onChange(of: session.feedbackUp, initial: true) { _, id in
+        guard let id, page.piece(id) != nil else { return }
+        path = [.piece(id)]
+        session.feedbackUp = nil
+      }
       .navigationDestination(for: Stop.self) { stop in
         switch stop {
         case .piece(let id):

@@ -208,6 +208,10 @@ actor FakeServer: StudentServer {
   func ownPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] {
     try await demo.ownPages(piece, me)
   }
+  func markup(_ piece: String, _ me: SignedIn) async throws(Refusal) -> MarkupReply {
+    try note("markup")
+    return try await demo.markup(piece, me)
+  }
   /// A group-mate's two pages, then the student's own.
   func groupPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] {
     try note("group-links")
@@ -236,7 +240,7 @@ actor FakeServer: StudentServer {
   }
 
   /// A handout: its pages' pictures, by link, and its original when one was kept.
-  private var files: [URL: Data] = [:]
+  var files: [URL: Data] = [:]
   private var pages: [URL] = []
   private var original: URL?
   func keep(_ pictures: [Data?], original pdf: Data? = nil) {
@@ -256,6 +260,8 @@ actor FakeServer: StudentServer {
     try note("handout-original")
     return original
   }
+  /// Handouts that are a web page, a text file or a book, by id.
+  var handoutFiles: [String: HandoutFileReply] = [:]
   func file(_ url: URL) async throws(Refusal) -> Data {
     try note("file", url.lastPathComponent)
     guard let data = files[url] else { throw Refusal() }

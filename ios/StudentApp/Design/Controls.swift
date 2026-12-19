@@ -60,6 +60,8 @@ struct Switcher<Value: Hashable>: View {
   let name: String
   @Binding var chosen: Value
   let choices: [(title: String, value: Value)]
+  /// A choice whose title is red: To Do when something is Missing.
+  var alert: Value?
   @Environment(\.accessibilityReduceMotion) private var still
   @Namespace private var space
 
@@ -72,6 +74,7 @@ struct Switcher<Value: Hashable>: View {
         } label: {
           Text(choice.title)
             .font(.subheadline.weight(isOn ? .semibold : .medium))
+            .foregroundStyle(choice.value == alert ? Color.missing : Color.ink)
             .multilineTextAlignment(.center)
             .padding(6)
             .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)

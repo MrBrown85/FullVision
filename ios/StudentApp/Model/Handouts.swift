@@ -74,6 +74,7 @@ final class Handouts {
   private let signedIn: SignedIn
   private let pages: SharedPages
   private var files: [String: HandoutFile] = [:]
+  private var documents: [String: HandoutDocument] = [:]
 
   init(server: any StudentServer, signedIn: SignedIn) {
     (self.server, self.signedIn) = (server, signedIn)
@@ -92,6 +93,18 @@ final class Handouts {
     let file = HandoutFile(title: handout.title, pdf: pdf)
     files[handout.id] = file
     return file
+  }
+
+  /// A web page, a text file or a book, fetched once and kept in memory until Sign Out or another class.
+  func document(_ handout: Resource) async -> HandoutDocument? {
+    if let kept = documents[handout.id] { return kept }
+    guard let reply = try? await server.handoutFile(handout.id, signedIn), let url = URL(string: reply.url),
+      let data = try? await server.file(url), !data.isEmpty
+    else { return nil }
+    let title = reply.title.isEmpty ? handout.title : reply.title
+    let document = HandoutDocument(kind: reply.kind, title: title, data: data)
+    documents[handout.id] = document
+    return document
   }
 
   private func original(_ id: String) async -> Data? {
@@ -127,4 +140,21 @@ struct HandoutFile: Transferable, Sendable {
       }
     }
   }
+}
+
+/// A handout that is a web page, a text file or a book (s/handouts.ts, `handout-file`). A book goes to the share sheet
+/// as itself, for Apple Books; the app writes no file.
+struct HandoutDocument: Transferable, Sendable {
+  let kind: HandoutFileReply.kindPayload
+  let title: String
+  let data: Data
+
+  /// A text file's words: UTF-8, else the Windows letters an older file may be in.
+  var text: String { String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? "" }
+
+  static var transferRepresentation: some TransferRepresentation {
+    DataRepresentation(exportedContentType: .epub) { $0.data }.suggestedFileName { $0.name }
+  }
+
+  var name: String { title.replacing(/\s*[\/:\\]+\s*/, with: " ") + ".epub" }
 }

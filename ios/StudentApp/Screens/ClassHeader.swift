@@ -9,7 +9,7 @@ struct ClassHeader: ViewModifier {
   func body(content: Content) -> some View {
     content
       .navigationTitle(page.name)
-      .navigationSubtitle(page.block)
+      .navigationSubtitle(ClassPage.line(page.block, offline: session.offlineSince))
       .toolbarTitleDisplayMode(.inlineLarge)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
@@ -25,14 +25,26 @@ struct ClassHeader: ViewModifier {
 struct ClassName: View {
   let page: ClassPage
   @Environment(\.horizontalSizeClass) private var width
+  @Environment(Session.self) private var session
 
   var body: some View {
     if width == .regular {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
         Text(page.name).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-        Text(page.block).font(.title3).foregroundStyle(Color.ink2)
+        Text(ClassPage.line(page.block, offline: session.offlineSince)).font(.title3).foregroundStyle(Color.ink2)
       }
     }
+  }
+}
+
+extension ClassPage {
+  /// The block, and when the page kept on the phone was read when that is what shows: "Block B · Offline, from 8:15 AM".
+  static func line(_ block: String, offline since: Date?, now: Date = Date()) -> String {
+    guard let since else { return block }
+    let when =
+      Calendar.current.isDate(since, inSameDayAs: now)
+      ? since.formatted(date: .omitted, time: .shortened) : since.formatted(.dateTime.month(.abbreviated).day())
+    return [block, "Offline, from " + when].filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }
 
