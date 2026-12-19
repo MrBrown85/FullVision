@@ -28,7 +28,7 @@ struct AssignmentsView: View {
                   if opened.contains(group.kind) { opened.remove(group.kind) } else { opened.insert(group.kind) }
                 }
                 if !group.kind.folds || opened.contains(group.kind) {
-                  ForEach(group.pieces) { AssignmentCard(piece: $0, page: page).id($0.id) }
+                  ForEach(group.pieces) { AssignmentCard(piece: $0, page: page) }
                 }
               }
             }
@@ -36,7 +36,7 @@ struct AssignmentsView: View {
           } else {
             let found = page.found(words)
             Text(found.count == 1 ? "1 Result" : "\(found.count) Results").font(.headline).foregroundStyle(Color.ink2)
-            LazyVStack(spacing: 16) { ForEach(found) { AssignmentCard(piece: $0, page: page).id($0.id) } }
+            LazyVStack(spacing: 16) { ForEach(found) { AssignmentCard(piece: $0, page: page) } }
           }
           DemoNote()
         }

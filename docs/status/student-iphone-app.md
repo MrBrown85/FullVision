@@ -27,5 +27,6 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - **Highlight, Superscript, Subscript and Symbols** in Write It Here, from the bar over the keyboard; kept in the writing as the web page keeps them.
 - **Where Is Your Work?**: removed from the web page instead (PR 2850; `docs/decisions/2026-12-19-no-where-is-your-work.md`).
 - PowerPoint, Excel, Keynote and Numbers files: PR 2847, live Dec 19.
+- **A photo chosen from the library or shared in is squared up to the page in it** (Vision finds the sheet's edges, Core Image straightens and crops it), as Use the Camera already did. A page cropped by mistake has Use the Whole Photo in its menu.
 
 Done another way, not gaps: Add to Home Screen (web only), Text Size (the app follows the iPhone's own), Making It Smaller (the app always sends M4A), Default Microphone (computers only), Open as PDF and Save to Phone (the share sheet), a bulletin's pages (swiped).
