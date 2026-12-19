@@ -230,20 +230,6 @@ actor DemoServer: StudentServer {
     return (URL(string: "demo:bean-trial")!, sample.picture.description)
   }
 
-  /// What was handed in here, or the sample's picture as a JPEG as wide as a real page's.
-  func file(_ url: URL) throws(Refusal) -> Data {
-    if let mine = pictures[url] { return mine }
-    guard let image = UIImage(named: url.absoluteString.replacing("demo:", with: "")) else { throw Refusal() }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    let size = CGSize(width: 1275, height: 1275 * image.size.height / image.size.width)
-    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
-      UIColor.white.setFill()
-      context.fill(CGRect(origin: .zero, size: size))
-      image.draw(in: CGRect(origin: .zero, size: size))
-    }
-  }
-
   // MARK: Handing in, kept here until Sign Out
 
   struct Handed {
@@ -265,6 +251,9 @@ actor DemoServer: StudentServer {
   // Recordings made in Demo Mode, and each part's file on the device, kept until Sign Out (DemoServer+Recordings.swift)
   var recordings: [String: RecReply] = [:]
   var audio: [String: URL] = [:]
+  /// Demo Mode's takes kept as they are recorded, and their pieces by link: in memory, never sent.
+  var takes: [String: DemoTake] = [:]
+  var takePieces: [URL: Data] = [:]
 
   /// Yes with nothing typed goes in. A wrong answer is counted as the server counts it.
   private func accept(_ proof: Proof) throws(Refusal) {
@@ -300,5 +289,23 @@ actor DemoServer: StudentServer {
   private func sample(second: Bool) throws(Refusal) -> PageReply {
     let all = try samples()
     return second ? all[1] : all[0]
+  }
+}
+
+/// A file at a Demo link: what was handed in here, a take's piece, or the sample's picture as a JPEG as wide as a
+/// real page's.
+extension DemoServer {
+  func file(_ url: URL) throws(Refusal) -> Data {
+    if let mine = pictures[url] { return mine }
+    if let piece = takePieces[url] { return piece }
+    guard let image = UIImage(named: url.absoluteString.replacing("demo:", with: "")) else { throw Refusal() }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let size = CGSize(width: 1275, height: 1275 * image.size.height / image.size.width)
+    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+      UIColor.white.setFill()
+      context.fill(CGRect(origin: .zero, size: size))
+      image.draw(in: CGRect(origin: .zero, size: size))
+    }
   }
 }

@@ -38,6 +38,8 @@ final class Session {
   /// The open class's work on its way in.
   private(set) var handIns: HandIns?
   let outbox: Outbox
+  /// Recordings kept on the server as they are made; sent for whoever is signed in.
+  let takes: KeptTakes
   let drafts: Drafts
   /// Quiz answers not yet saved.
   let quizWaiting: Drafts
@@ -60,8 +62,10 @@ final class Session {
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
-    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside()
+    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside(),
+    takes: KeptTakes = KeptTakes()
   ) {
+    self.takes = takes
     (self.lastPages, self.outside) = (lastPages, outside)
     (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
       live, store, outbox, drafts, device, shelf
@@ -132,6 +136,7 @@ final class Session {
       lastPages.empty()
     }
     outside.forget()
+    takes.signedOut()
     handIns?.stop()
     handIns = nil
     shelf.forget()
@@ -168,6 +173,7 @@ final class Session {
     turn += 1
     let mine = turn
     signedIn = next
+    takes.use(server, next)
     handouts = Handouts(server: server, signedIn: next)
     // A refusal from this sign-in's parts ends it, unless another sign-in has come since.
     let ended: (Refusal) -> Void = { [weak self] refusal in

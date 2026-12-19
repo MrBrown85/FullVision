@@ -16,6 +16,8 @@ struct WorkPage: Identifiable, Sendable {
   /// The kind the piece must take: "photo", or "pdf" for a page of a PDF.
   let from: String
   var looksBlurry = false
+  /// The photo as it was, when it was squared up to the page in it: Use the Whole Photo puts it back.
+  var whole: [WorkPage] = []
   /// The server's name for it, once the send has started.
   var file: String?
   var isUp = false
@@ -26,23 +28,26 @@ struct WorkPage: Identifiable, Sendable {
 enum Unreadable: Error { case unsupported, tooLarge, tooManyPages }
 
 extension WorkPage {
-  /// A photo, upright. nil when it cannot be read.
-  static func photo(_ data: Data) -> WorkPage? {
+  /// A photo, upright; with `straightening`, squared up to the page in it (Straighten). nil when it cannot be read.
+  static func photo(_ data: Data, straightening: Bool = false) -> WorkPage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
       kCGImageSourceThumbnailMaxPixelSize: longSide, kCGImageSourceShouldCacheImmediately: true,
     ]
-    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-    return page(CGSize(width: image.width, height: image.height), from: "photo") {
-      UIImage(cgImage: image).draw(in: $0)
+    guard let taken = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    let drawn = { (image: CGImage) in
+      page(CGSize(width: image.width, height: image.height), from: "photo") { UIImage(cgImage: image).draw(in: $0) }
     }
+    guard straightening, let squared = Straighten.page(taken), var page = drawn(squared) else { return drawn(taken) }
+    page.whole = drawn(taken).map { [$0] } ?? []
+    return page
   }
 
   /// A file the student chose: a photo, or a PDF's pages.
-  static func pages(ofFile data: Data) throws(Unreadable) -> [WorkPage] {
+  static func pages(ofFile data: Data, straightening: Bool = false) throws(Unreadable) -> [WorkPage] {
     guard data.starts(with: Data("%PDF-".utf8)) else {
-      guard let photo = photo(data) else { throw .unsupported }
+      guard let photo = photo(data, straightening: straightening) else { throw .unsupported }
       return [photo]
     }
     guard data.count <= 20 * 1024 * 1024 else { throw .tooLarge }

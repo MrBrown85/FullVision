@@ -267,6 +267,7 @@ actor FakeServer: StudentServer {
   var handoutFiles: [String: HandoutFileReply] = [:]
   func file(_ url: URL) async throws(Refusal) -> Data {
     try note("file", url.lastPathComponent)
+    if url.scheme == "demo-take" { return try await demo.file(url) }
     guard let data = files[url] else { throw Refusal() }
     return data
   }
