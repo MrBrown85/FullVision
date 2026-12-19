@@ -24,5 +24,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Format and SwiftLint
+        run: bash ios/lint.sh
+
       - name: Build and test in the simulator
         run: bash ios/test.sh

@@ -56,7 +56,9 @@ struct CardView: View {
           )
           .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
-          if !entry.adding { Button("Leave Demo Mode", systemImage: "xmark") { session.leaveDemo() }.frame(maxWidth: .infinity) }
+          if !entry.adding {
+            Button("Leave Demo Mode", systemImage: "xmark") { session.leaveDemo() }.frame(maxWidth: .infinity)
+          }
         }
       }
       .scrollDismissesKeyboard(.interactively)

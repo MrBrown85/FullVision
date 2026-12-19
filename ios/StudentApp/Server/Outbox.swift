@@ -28,10 +28,13 @@ struct Outbox: Sendable {
     for page in pages {
       for (name, data) in [(page.id.uuidString, page.jpeg), (page.id.uuidString + "-thumb", page.thumb)] {
         let url = place.appending(path: name)
-        if !files.fileExists(atPath: url.path) { try? data.write(to: url, options: [.atomic, .completeFileProtection]) }
+        if !files.fileExists(atPath: url.path) {
+          try? data.write(to: url, options: [.atomic, .completeFileProtection])
+        }
       }
     }
-    try? JSONEncoder().encode(kept).write(to: place.appending(path: "job"), options: [.atomic, .completeFileProtection])
+    try? JSONEncoder().encode(kept).write(
+      to: place.appending(path: "job"), options: [.atomic, .completeFileProtection])
   }
 
   /// What is waiting for this class, with its pages. Anything over a day old, or not whole, is let go.
@@ -39,7 +42,8 @@ struct Outbox: Sendable {
     let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     return all.compactMap { place in
       guard let data = try? Data(contentsOf: place.appending(path: "job")) else { return nil }
-      guard let kept = try? JSONDecoder().decode(Kept.self, from: data), now.timeIntervalSince(kept.startedAt) < 86_400 else {
+      guard let kept = try? JSONDecoder().decode(Kept.self, from: data), now.timeIntervalSince(kept.startedAt) < 86_400
+      else {
         try? FileManager.default.removeItem(at: place)
         return nil
       }
@@ -49,7 +53,8 @@ struct Outbox: Sendable {
           let thumb = try? Data(contentsOf: place.appending(path: page.id.uuidString + "-thumb"))
         else { return nil }
         return WorkPage(
-          id: page.id, jpeg: jpeg, thumb: thumb, width: page.width, height: page.height, from: page.from, file: page.file,
+          id: page.id, jpeg: jpeg, thumb: thumb, width: page.width, height: page.height, from: page.from,
+          file: page.file,
           isUp: page.isUp)
       }
       guard pages.count == kept.pages.count else {

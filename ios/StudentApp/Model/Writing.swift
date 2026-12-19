@@ -35,7 +35,9 @@ final class Writing {
     server: any StudentServer, me: SignedIn, piece: String, revising: Bool, idle: Duration = .seconds(1.5),
     longest: Duration = .seconds(5)
   ) {
-    (self.server, self.me, self.piece, self.revising, self.idle, self.longest) = (server, me, piece, revising, idle, longest)
+    (self.server, self.me, self.piece, self.revising, self.idle, self.longest) = (
+      server, me, piece, revising, idle, longest
+    )
   }
 
   var hasWords: Bool { !body.words.isEmpty }
@@ -145,7 +147,11 @@ final class Writing {
 extension WritingBody {
   /// Each line a paragraph. A tab becomes spaces, and nothing else that cannot be seen is kept.
   init(plain text: String) {
-    let lines = text.isEmpty ? [] : text.replacing("\r\n", with: "\n").replacing("\t", with: "    ").split(separator: "\n", omittingEmptySubsequences: false)
+    let lines =
+      text.isEmpty
+      ? []
+      : text.replacing("\r\n", with: "\n").replacing("\t", with: "    ").split(
+        separator: "\n", omittingEmptySubsequences: false)
     self.init(
       v: 1,
       blocks: lines.map { line in
@@ -161,7 +167,9 @@ extension WritingBody {
   }
 
   /// All its words, trimmed.
-  var words: String { lines.map { String($0.characters) }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
+  var words: String {
+    lines.map { String($0.characters) }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+  }
 
   /// To read: each paragraph, item and row as it looks.
   var lines: [AttributedString] {

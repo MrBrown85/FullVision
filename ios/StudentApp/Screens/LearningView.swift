@@ -14,7 +14,9 @@ struct LearningView: View {
         ClassName(page: page)
         if let learning = page.learning, !learning.empty {
           OverallCard(learning: learning)
-          if learning.mode != .proficiency, !learning.categories.isEmpty { MakesUpCard(categories: learning.categories) }
+          if learning.mode != .proficiency, !learning.categories.isEmpty {
+            MakesUpCard(categories: learning.categories)
+          }
         }
         WorkCard(page: page, pieces: page.listed, rows: rows)
         DemoNote()
@@ -23,7 +25,9 @@ struct LearningView: View {
       .navigationDestination(for: Stop.self) { stop in
         switch stop {
         case .piece(let id):
-          if let piece = page.piece(id) { FeedbackView(piece: piece).navigationTransition(.zoom(sourceID: id, in: rows)) }
+          if let piece = page.piece(id) {
+            FeedbackView(piece: piece).navigationTransition(.zoom(sourceID: id, in: rows))
+          }
         case .work(let id): if let piece = page.piece(id) { HandedInView(piece: piece) }
         case .category(let id):
           if let category = page.learning?.categories.first(where: { $0.id == id }) {
@@ -135,7 +139,11 @@ private struct WorkCard: View {
         Divider()
         let row = WorkRow(piece: piece, countsAsZero: page.missingCountsAsZero, isNew: session.isNew(piece))
         if piece.isMissing {
-          Button { session.showOnAssignments(piece.id) } label: { row }.buttonStyle(.plain)
+          Button {
+            session.showOnAssignments(piece.id)
+          } label: {
+            row
+          }.buttonStyle(.plain)
         } else if piece.stand == .handedIn {
           NavigationLink(value: LearningView.Stop.work(piece.id)) { row }.buttonStyle(.plain)
         } else if piece.hasFeedback {

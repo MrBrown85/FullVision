@@ -20,10 +20,14 @@ struct PageCamera: UIViewControllerRepresentable {
     let taken: ([Data]) -> Void
     init(taken: @escaping ([Data]) -> Void) { self.taken = taken }
 
-    func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+    func documentCameraViewController(
+      _ camera: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan
+    ) {
       taken((0..<scan.pageCount).compactMap { scan.imageOfPage(at: $0).jpegData(compressionQuality: 0.95) })
     }
     func documentCameraViewControllerDidCancel(_ camera: VNDocumentCameraViewController) { taken([]) }
-    func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFailWithError error: any Error) { taken([]) }
+    func documentCameraViewController(_ camera: VNDocumentCameraViewController, didFailWithError error: any Error) {
+      taken([])
+    }
   }
 }

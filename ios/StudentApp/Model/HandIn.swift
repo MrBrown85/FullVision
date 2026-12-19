@@ -106,7 +106,8 @@ final class HandIn: Identifiable {
       await writing.save()
       guard !writing.isUnsaved else {
         step = .check
-        message = writing.message ?? (writing.other == nil ? Refusal().words : Refusal(code: "draft_changed").handInWords)
+        message =
+          writing.message ?? (writing.other == nil ? Refusal().words : Refusal(code: "draft_changed").handInWords)
         return
       }
       keptDraft = writing.rev
@@ -137,11 +138,14 @@ final class HandIn: Identifiable {
 
   private func handIn(again: Bool) async throws(Refusal) -> Date {
     let asked = Sending(
-      way: way, piece: piece, request: request ?? "", pages: pages.map(\.size), note: note.isEmpty ? nil : note, draft: keptDraft)
+      way: way, piece: piece, request: request ?? "", pages: pages.map(\.size), note: note.isEmpty ? nil : note,
+      draft: keptDraft)
     let started = try await server.start(asked, me)
     if started.state == "sent" { return Day.moment(started.sent_at) ?? Date() }
     let links = Dictionary(started.files.map { ($0.file_id, $0) }) { a, _ in a }
-    for at in pages.indices where pages[at].file == nil { pages[at].file = started.files.first { $0.page == at + 1 }?.file_id }
+    for at in pages.indices where pages[at].file == nil {
+      pages[at].file = started.files.first { $0.page == at + 1 }?.file_id
+    }
     guard pages.allSatisfy({ $0.file.flatMap { links[$0] } != nil }) else { throw Refusal() }
     (submission, finishBy) = (started.submission_id, Day.moment(started.finish_by))
     keep()
@@ -185,8 +189,12 @@ final class HandIn: Identifiable {
     throw refusal.code == "refused" ? Refusal(code: "page", room: at) : refusal
   }
 
-  nonisolated private static func put(_ page: WorkPage, _ link: UploadLink, _ server: any StudentServer) async -> Refusal? {
-    guard let full = URL(string: link.upload_url), let small = URL(string: link.thumb_upload_url) else { return Refusal() }
+  nonisolated private static func put(_ page: WorkPage, _ link: UploadLink, _ server: any StudentServer) async
+    -> Refusal?
+  {
+    guard let full = URL(string: link.upload_url), let small = URL(string: link.thumb_upload_url) else {
+      return Refusal()
+    }
     do throws(Refusal) {
       try await server.put(page.jpeg, at: full)
       try await server.put(page.thumb, at: small)
@@ -231,7 +239,9 @@ final class HandIn: Identifiable {
     let kept = Outbox.Kept(
       request: request, enrollment: me.enrollment, piece: piece, title: title, way: way, note: note, draft: keptDraft,
       startedAt: startedAt, submission: submission, finishBy: finishBy,
-      pages: pages.map { .init(id: $0.id, width: $0.width, height: $0.height, from: $0.from, file: $0.file, isUp: $0.isUp) })
+      pages: pages.map {
+        .init(id: $0.id, width: $0.width, height: $0.height, from: $0.from, file: $0.file, isUp: $0.isUp)
+      })
     outbox.keep(kept, pages)
   }
   private func drop() { if let outbox, let request { outbox.drop(request) } }

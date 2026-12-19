@@ -21,8 +21,10 @@ struct HandedInView: View {
     Screen {
       VStack(alignment: .leading, spacing: 2) {
         Text(piece.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-        Text([first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · "))
-          .font(.subheadline).foregroundStyle(Color.ink2)
+        Text(
+          [first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · ")
+        )
+        .font(.subheadline).foregroundStyle(Color.ink2)
         if piece.isLate, !first { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
       }
       if !first { standing }
@@ -65,7 +67,14 @@ struct HandedInView: View {
     } message: {
       Text(unsendWords)
     }
-    .alert("Not Unsent", isPresented: Binding { refused != nil } set: { if !$0 { refused = nil } }) {
+    .alert(
+      "Not Unsent",
+      isPresented: Binding {
+        refused != nil
+      } set: {
+        if !$0 { refused = nil }
+      }
+    ) {
     } message: {
       Text(refused ?? "")
     }
@@ -77,14 +86,18 @@ struct HandedInView: View {
   private var count: Int { piece.work?.sent?.pages ?? 0 }
   private var photos: String { count == 1 ? "Your photo" : "Your \(count) photos" }
   private var replaceWords: String {
-    (count > 0 ? photos + " will be deleted when the new ones are sent. Deleted photos can’t come back." : "What is in stays until the new one is sent.")
+    (count > 0
+      ? photos + " will be deleted when the new ones are sent. Deleted photos can’t come back."
+      : "What is in stays until the new one is sent.")
       + (piece.work?.late_now == true ? " It’s past the due date, so your new work is marked Late." : "")
   }
   private var unsendWords: String {
     if piece.revision != nil {
-      return (count > 0 ? photos + " will be deleted. Deleted photos can’t come back. " : "") + "Your first version and its grade stay."
+      return (count > 0 ? photos + " will be deleted. Deleted photos can’t come back. " : "")
+        + "Your first version and its grade stay."
     }
-    return (count > 0 ? photos + " will be deleted and " + piece.title : piece.title) + " goes back to your Assignments."
+    return (count > 0 ? photos + " will be deleted and " + piece.title : piece.title)
+      + " goes back to your Assignments."
       + (count > 0 ? " Deleted photos can’t come back." : "") + " After grading starts, ask your teacher instead."
   }
 
@@ -96,7 +109,9 @@ struct HandedInView: View {
         Locked(words: "Your teacher is grading this")
       } else if session.handIns?.all[piece.id]?.isUnderWay == true {
         Text("Your new work isn’t in yet. Your teacher still has this one.")
-        BigButton("Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true) { session.handIns?.open(piece, .replace) }
+        BigButton("Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true) {
+          session.handIns?.open(piece, .replace)
+        }
       } else if sent.can_change {
         Text("Your teacher hasn’t started grading it. You can still change it.")
         let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -106,7 +121,9 @@ struct HandedInView: View {
         }
       } else if sent.can_send == true, piece.takesWork {
         Text("Your photos go before the \(sent.pages == 1 ? "page" : "\(sent.pages) pages") your teacher added.")
-        BigButton("Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true) { session.handIns?.open(piece, .new) }
+        BigButton("Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true) {
+          session.handIns?.open(piece, .new)
+        }
       }
     }
   }

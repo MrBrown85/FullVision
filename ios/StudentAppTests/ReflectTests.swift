@@ -9,7 +9,8 @@ import Testing
   private let drafts = Drafts(folder: .temporaryDirectory.appending(path: UUID().uuidString))
 
   private func signIn() async -> Session {
-    let session = Session(live: server, store: store, drafts: drafts, device: UserDefaults(suiteName: UUID().uuidString)!)
+    let session = Session(
+      live: server, store: store, drafts: drafts, device: UserDefaults(suiteName: UUID().uuidString)!)
     let entry = CardEntry(adding: false)
     entry.typed = "P3R8WDK4"
     await entry.open(session)
@@ -24,7 +25,9 @@ import Testing
     await reflections.start(try #require(reflections.list)[row], course: "Science 8")
     return try #require(reflections.answering)
   }
-  private func question(_ kind: String, _ id: String = "q", _ options: QuestionOptions? = nil, cores: [String] = []) -> Question {
+  private func question(_ kind: String, _ id: String = "q", _ options: QuestionOptions? = nil, cores: [String] = [])
+    -> Question
+  {
     Question(id: id, kind: kind, prompt: id, options: options, core_ids: cores)
   }
   /// Every starred question of the teacher-built sample, and one more.
@@ -37,7 +40,8 @@ import Testing
 
   @Test func theTabCountsWhatIsOpen() async throws {
     let reflections = try #require(await signIn().reflections)
-    #expect(reflections.openCount == 2 && reflections.rows("sent").count == 1 && reflections.rows("not_open_yet").count == 1)
+    #expect(
+      reflections.openCount == 2 && reflections.rows("sent").count == 1 && reflections.rows("not_open_yet").count == 1)
   }
 
   @Test func aStarredQuestionComesFirstThenItIsSentOnce() async throws {
@@ -53,8 +57,12 @@ import Testing
     let sent = try #require(await server.answers.first)
     let questions = answering.parts[0].questions
     // Typed the same as a choice, it is that choice.
-    #expect(sent == [questions[0].id: .text("Cells"), questions[1].id: .rating(4), questions[2].id: .choice(["Labs"], other: nil)])
-    #expect(answering.step == .sent && session.reflections?.openCount == 1 && session.reflections?.rows("sent").count == 2)
+    #expect(
+      sent == [
+        questions[0].id: .text("Cells"), questions[1].id: .rating(4), questions[2].id: .choice(["Labs"], other: nil),
+      ])
+    #expect(
+      answering.step == .sent && session.reflections?.openCount == 1 && session.reflections?.rows("sent").count == 2)
     #expect(drafts.isEmpty)
   }
 
@@ -117,7 +125,9 @@ import Testing
   @Test func withNoGoalWrittenItsQuestionsAreNotAsked() async throws {
     let goal = ReflectionPart(
       id: "p", kind: "goal_checkin", title: "Goal",
-      questions: [question("goal_status"), question("text", "next"), question("core_pick", "pick"), question("text", "mine")])
+      questions: [
+        question("goal_status"), question("text", "next"), question("core_pick", "pick"), question("text", "mine"),
+      ])
     await server.setQuestions([goal])
     let answering = try await start(0, await signIn())
     #expect(answering.questions(goal).map(\.id) == ["pick", "mine"] && answering.count.all == 2)
@@ -136,7 +146,9 @@ import Testing
 
   @Test func anAnswerHoldsOnlyWhatItsQuestionTakesNow() {
     let one = question("choice", "q", .init(choices: ["Labs", "Notes"], multiple: false, other: true))
-    #expect(one.clean(.choice(["Gone"], other: nil)) == nil && one.clean(.choice(["Labs"], other: "Music")) == .choice([], other: "Music"))
+    #expect(
+      one.clean(.choice(["Gone"], other: nil)) == nil
+        && one.clean(.choice(["Labs"], other: "Music")) == .choice([], other: "Music"))
     #expect(one.clean(.choice([], other: "  ")) == nil)
     let many = question("choice", "q", .init(choices: ["Labs", "Notes"]))
     #expect(many.clean(.choice(["Notes", "Labs"], other: "Music")) == .choice(["Notes", "Labs"], other: nil))
@@ -146,11 +158,14 @@ import Testing
     #expect(order.clean(nil) == nil && order.clean(.ranking(["c", "gone"])) == .ranking(["c", "a", "b"]))
     let likert = question("likert", "q", .init(choices: ["Never", "Always"], statements: ["I asked", "I checked"]))
     #expect(likert.clean(.likert(["I asked": "Never", "gone": "Never"])) == .likert(["I asked": "Never"]))
-    #expect(!likert.isDone(.likert(["I asked": "Never"])) && likert.isDone(.likert(["I asked": "Never", "I checked": "Always"])))
+    #expect(
+      !likert.isDone(.likert(["I asked": "Never"]))
+        && likert.isDone(.likert(["I asked": "Never", "I checked": "Always"])))
     let scale = question("scale4", "q", cores: ["PAR"])
     #expect(scale.clean(.scale(["PAR": 3, "COM": 2], why: ["PAR": " "])) == .scale(["PAR": 3], why: [:]))
     #expect(question("short_set", "q", .init(labels: ["A", "B"])).clean(.boxes([" ", ""])) == nil)
-    #expect(question("text").clean(.text(String(repeating: "é", count: 2500))) == .text(String(repeating: "é", count: 2000)))
+    #expect(
+      question("text").clean(.text(String(repeating: "é", count: 2500))) == .text(String(repeating: "é", count: 2000)))
     #expect(question("section").clean(.text("x")) == nil)
   }
 }

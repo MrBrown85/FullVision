@@ -67,7 +67,9 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
     #expect(handIn.step == .waiting)
-    #expect(desk.kept.count == 1 && desk.kept[0].1.map(\.jpeg) == handIn.pages.map(\.jpeg) && desk.kept[0].1.allSatisfy(\.isUp))
+    #expect(
+      desk.kept.count == 1 && desk.kept[0].1.map(\.jpeg) == handIn.pages.map(\.jpeg)
+        && desk.kept[0].1.allSatisfy(\.isUp))
     await desk.server.refuse("finish", nil)
     let again = Session(live: desk.server, store: desk.store, outbox: desk.outbox)
     await again.resume()
@@ -196,7 +198,8 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let image = try #require(UIImage(data: picture(4000, 3000))?.cgImage)
     let to = try #require(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
     let gps = [kCGImagePropertyGPSLatitude: 49.1, kCGImagePropertyGPSLatitudeRef: "N"] as [CFString: Any]
-    CGImageDestinationAddImage(to, image, [kCGImagePropertyOrientation: 6, kCGImagePropertyGPSDictionary: gps] as CFDictionary)
+    CGImageDestinationAddImage(
+      to, image, [kCGImagePropertyOrientation: 6, kCGImagePropertyGPSDictionary: gps] as CFDictionary)
     #expect(CGImageDestinationFinalize(to))
     let page = try #require(WorkPage.photo(data as Data))
     #expect((page.width, page.height) == (1500, 2000) && page.from == "photo")
@@ -214,8 +217,10 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let pages = try WorkPage.pages(ofFile: pdf)
     #expect(pages.map(\.from) == ["pdf", "pdf"] && pages.map(\.looksBlurry) == [false, false])
     #expect(pages.map { [$0.width, $0.height] } == [[1545, 2000], [2000, 1545]])
-    let left = try #require(UIImage(data: pages[0].jpeg)?.cgImage?.cropping(to: CGRect(x: 100, y: 100, width: 1, height: 1)))
-    let right = try #require(UIImage(data: pages[0].jpeg)?.cgImage?.cropping(to: CGRect(x: 1400, y: 100, width: 1, height: 1)))
+    let left = try #require(
+      UIImage(data: pages[0].jpeg)?.cgImage?.cropping(to: CGRect(x: 100, y: 100, width: 1, height: 1)))
+    let right = try #require(
+      UIImage(data: pages[0].jpeg)?.cgImage?.cropping(to: CGRect(x: 1400, y: 100, width: 1, height: 1)))
     #expect(brightness(left) < 10 && brightness(right) > 245)
   }
 
@@ -236,11 +241,14 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   @Test func whatCannotBeReadIsRefused() {
     #expect(throws: Unreadable.unsupported) { try WorkPage.pages(ofFile: Data("hello".utf8)) }
     #expect(throws: Unreadable.unsupported) { try WorkPage.pages(ofFile: Data("%PDF-1.7 hello".utf8)) }
-    #expect(throws: Unreadable.tooLarge) { try WorkPage.pages(ofFile: Data("%PDF-".utf8) + Data(count: 21 * 1024 * 1024)) }
+    #expect(throws: Unreadable.tooLarge) {
+      try WorkPage.pages(ofFile: Data("%PDF-".utf8) + Data(count: 21 * 1024 * 1024))
+    }
   }
 
   @Test func aBlurryPhotoIsCalledBlurry() throws {
-    let lines = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).jpegData(withCompressionQuality: 0.9) { context in
+    let lines = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).jpegData(withCompressionQuality: 0.9) {
+      context in
       UIColor.white.setFill()
       context.fill(CGRect(x: 0, y: 0, width: 600, height: 800))
       UIColor.black.setFill()
@@ -248,7 +256,8 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     }
     #expect(try #require(WorkPage.photo(lines)).looksBlurry == false)
     let small = try #require(UIImage(data: lines)?.preparingThumbnail(of: CGSize(width: 30, height: 40)))
-    let soft = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).jpegData(withCompressionQuality: 0.9) { _ in
+    let soft = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).jpegData(withCompressionQuality: 0.9) {
+      _ in
       small.draw(in: CGRect(x: 0, y: 0, width: 600, height: 800))
     }
     #expect(try #require(WorkPage.photo(soft)).looksBlurry)
@@ -257,7 +266,8 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   private func brightness(_ dot: CGImage) -> Int {
     var value: [UInt8] = [0]
     let context = CGContext(
-      data: &value, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+      data: &value, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
+      bitmapInfo: 0)
     context?.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
     return Int(value[0])
   }
@@ -267,11 +277,14 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   private let server = FakeServer()
   private func draft(revising: Bool = false) -> Writing {
     Writing(
-      server: server, me: SignedIn(token: "t", enrollment: "e"), piece: "p", revising: revising, idle: .milliseconds(30),
+      server: server, me: SignedIn(token: "t", enrollment: "e"), piece: "p", revising: revising,
+      idle: .milliseconds(30),
       longest: .milliseconds(100))
   }
   private func saved(_ writing: Writing) async throws {
-    for _ in 0..<200 where writing.isUnsaved || writing.status != .saved { try await Task.sleep(for: .milliseconds(10)) }
+    for _ in 0..<200 where writing.isUnsaved || writing.status != .saved {
+      try await Task.sleep(for: .milliseconds(10))
+    }
   }
 
   @Test func whatIsTypedIsSavedAMomentAfterItStops() async throws {

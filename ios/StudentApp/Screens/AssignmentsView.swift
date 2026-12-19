@@ -77,7 +77,9 @@ struct AssignmentCard: View {
           if let unit = piece.assessment.module_name { Text(unit).font(.subheadline).foregroundStyle(Color.ink2) }
           Text(piece.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
           if piece.isLate { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
-          if piece.isMissing, piece.isClosed { Text(piece.closedWords).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2) }
+          if piece.isMissing, piece.isClosed {
+            Text(piece.closedWords).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
+          }
         }
         if piece.stand == .handedIn {
           NavigationLink(value: Stop.work(piece.id)) {
@@ -94,7 +96,8 @@ struct AssignmentCard: View {
           }
         }
         if piece.hasFeedback {
-          NavigationLink(value: Stop.feedback(piece.id)) { wide("See Your Feedback", "text.bubble") }.buttonStyle(.bordered)
+          NavigationLink(value: Stop.feedback(piece.id)) { wide("See Your Feedback", "text.bubble") }.buttonStyle(
+            .bordered)
         }
       }
       .controlSize(.large)
@@ -111,7 +114,9 @@ struct AssignmentCard: View {
     let criteria = page.toRevise(piece)
     let words = piece.revision?.what_to_fix ?? ""
     if !words.isEmpty || !criteria.isEmpty {
-      Said(text: [words, criteria.isEmpty ? "" : "Revise: " + criteria.joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: "\n\n"))
+      Said(
+        text: [words, criteria.isEmpty ? "" : "Revise: " + criteria.joined(separator: ", ")].filter { !$0.isEmpty }
+          .joined(separator: "\n\n"))
     }
   }
 
@@ -130,11 +135,15 @@ struct AssignmentCard: View {
   @ViewBuilder private var handIn: some View {
     let way: Way = piece.stand == .revise ? .revision : .new
     if let mine = session.handIns?.all[piece.id], mine.isUnderWay {
-      BigButton(mine.step == .sending ? "Handing In…" : "Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true) {
+      BigButton(
+        mine.step == .sending ? "Handing In…" : "Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true
+      ) {
         session.handIns?.open(piece, way)
       }
     } else if piece.takesWork {
-      BigButton(way == .revision ? "Hand In My Revision" : "Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true) {
+      BigButton(
+        way == .revision ? "Hand In My Revision" : "Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true
+      ) {
         session.handIns?.open(piece, way)
       }
     } else if piece.isClosed {

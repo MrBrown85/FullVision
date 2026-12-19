@@ -1,0 +1,16 @@
+# SwiftLint for the students' iPhone app: its default rules, with the house limits (docs/decisions, "Size limits for
+# new code": 400 lines a file, 50 a function) and the line length Apple's formatter wraps to (.swift-format).
+included: [StudentApp, StudentAppTests, StudentAPI/Sources]
+excluded: [build]
+file_length: { warning: 400, error: 400, ignore_comment_only_lines: false }
+function_body_length: { warning: 50, error: 50 }
+# A line that is only a sentence the student reads is left whole, so it can be found and read as written.
+line_length: { warning: 120, error: 120, ignores_comments: true, ignores_urls: true, excluded_lines_patterns: ['^\s*[?:]?\s*"'] }
+# Apple's formatter owns layout: these rules would argue with what `swift format` writes.
+disabled_rules: [trailing_comma, opening_brace, closure_parameter_position]
+# Short names (`at`, `me`, `n`) are kept where the scope is a few lines, and the server's snake_case names are kept as sent.
+identifier_name: { min_length: 1, allowed_symbols: ["_"] }
+# SwiftUI views and wire types nest one level more than the default allows.
+nesting: { type_level: 2 }
+# A switch with one case per question kind is one decision, not one per case.
+cyclomatic_complexity: { ignores_case_statements: true }

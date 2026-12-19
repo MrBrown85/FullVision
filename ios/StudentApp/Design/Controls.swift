@@ -7,8 +7,11 @@ struct BigButton: View {
   var busy = false
   let action: () -> Void
 
-  init(_ title: String, systemImage: String, prominent: Bool = false, busy: Bool = false, action: @escaping () -> Void) {
-    (self.title, self.systemImage, self.prominent, self.busy, self.action) = (title, systemImage, prominent, busy, action)
+  init(_ title: String, systemImage: String, prominent: Bool = false, busy: Bool = false, action: @escaping () -> Void)
+  {
+    (self.title, self.systemImage, self.prominent, self.busy, self.action) = (
+      title, systemImage, prominent, busy, action
+    )
   }
 
   var body: some View {
@@ -64,7 +67,9 @@ struct Switcher<Value: Hashable>: View {
     HStack(spacing: 4) {
       ForEach(choices, id: \.value) { choice in
         let isOn = choice.value == chosen
-        Button { withAnimation(still ? nil : .snappy(duration: 0.25)) { chosen = choice.value } } label: {
+        Button {
+          withAnimation(still ? nil : .snappy(duration: 0.25)) { chosen = choice.value }
+        } label: {
           Text(choice.title)
             .font(.subheadline.weight(isOn ? .semibold : .medium))
             .multilineTextAlignment(.center)

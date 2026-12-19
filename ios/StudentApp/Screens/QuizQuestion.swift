@@ -45,7 +45,8 @@ struct QuizQuestionSection: View {
     if quiz.changed.contains(question.id) {
       ChangedChip(words: "Changed")
     } else if question.isAnswered(value) {
-      Label("Answered", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(LevelLook(3).text)
+      Label("Answered", systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(
+        LevelLook(3).text)
     } else {
       Text("Not Answered").font(.footnote).foregroundStyle(Color.ink2)
     }
@@ -86,7 +87,12 @@ struct QuizQuestionSection: View {
   @ViewBuilder private var words: some View {
     let oneLine = question.kind == .short || !question.long
     TextField(
-      "Your Answer", text: Binding { value?.string ?? "" } set: { set($0.answerTrimmed.isEmpty ? nil : .string(String($0.prefix(5000))), quick: false) },
+      "Your Answer",
+      text: Binding {
+        value?.string ?? ""
+      } set: {
+        set($0.answerTrimmed.isEmpty ? nil : .string(String($0.prefix(5000))), quick: false)
+      },
       axis: oneLine ? .horizontal : .vertical
     )
     .lineLimit(oneLine ? 1...1 : 4...14)
@@ -159,7 +165,9 @@ struct LevelLine: View {
 }
 
 enum QuizLevel {
-  static func name(_ level: Int) -> String { ["Emerging", "Developing", "Proficient", "Extending"][min(max(level, 1), 4) - 1] }
+  static func name(_ level: Int) -> String {
+    ["Emerging", "Developing", "Proficient", "Extending"][min(max(level, 1), 4) - 1]
+  }
 }
 
 // MARK: A number
@@ -171,13 +179,20 @@ private struct NumberBox: View {
   @State private var typed: String?
 
   var body: some View {
-    let text = typed ?? question.words(quiz.answer(question)).replacing(question.unit.isEmpty ? "" : " " + question.unit, with: "")
+    let text =
+      typed
+      ?? question.words(quiz.answer(question)).replacing(question.unit.isEmpty ? "" : " " + question.unit, with: "")
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 10) {
-        TextField("Your Answer", text: Binding { text } set: { new in
-          typed = new
-          quiz.set(question.typedValue(new), for: question, quick: false)
-        })
+        TextField(
+          "Your Answer",
+          text: Binding {
+            text
+          } set: { new in
+            typed = new
+            quiz.set(question.typedValue(new), for: question, quick: false)
+          }
+        )
         .keyboardType(question.hasBody ? .numbersAndPunctuation : .decimalPad)
         .focused(typing)
         .modifier(Field())
@@ -222,11 +237,16 @@ private struct BlanksBox: View {
         case .words(let word): Text(word)
         case .blank(let id):
           let at = (ids.firstIndex(of: id) ?? 0) + 1
-          TextField("", text: Binding { said[id]?.string ?? "" } set: { new in
-            var all = quiz.answer(question)?.pairs ?? [:]
-            all[id] = .string(String(new.prefix(200)))
-            quiz.set(question.kept(.object(all)) == nil ? nil : .object(all), for: question, quick: false)
-          })
+          TextField(
+            "",
+            text: Binding {
+              said[id]?.string ?? ""
+            } set: { new in
+              var all = quiz.answer(question)?.pairs ?? [:]
+              all[id] = .string(String(new.prefix(200)))
+              quiz.set(question.kept(.object(all)) == nil ? nil : .object(all), for: question, quick: false)
+            }
+          )
           .autocorrectionDisabled()
           .textInputAutocapitalization(.never)
           .focused(typing)
@@ -263,7 +283,14 @@ private struct MatchBox: View {
         Pair {
           Text(item.text).fontWeight(.semibold)
         } trailing: {
-          Picker(item.text, selection: Binding { said[item.id]?.string ?? "" } set: { pick(item, $0) }) {
+          Picker(
+            item.text,
+            selection: Binding {
+              said[item.id]?.string ?? ""
+            } set: {
+              pick(item, $0)
+            }
+          ) {
             Text("Choose").tag("")
             ForEach(question.choices, id: \.id) { Text($0.text).tag($0.id) }
           }
@@ -280,7 +307,9 @@ private struct MatchBox: View {
   private func pick(_ item: QuizItemQuestion.Choice, _ match: String) {
     var all = quiz.answer(question)?.pairs ?? [:]
     lost[item.id] = nil
-    if match.isEmpty { all[item.id] = nil } else {
+    if match.isEmpty {
+      all[item.id] = nil
+    } else {
       if !question.reuse {
         for other in question.items where other.id != item.id && all[other.id]?.string == match {
           all[other.id] = nil
@@ -343,7 +372,9 @@ private struct FullPicture: View {
       }
       .defaultScrollAnchor(.center)
       .safeAreaInset(edge: .bottom) {
-        if !words.isEmpty { Text(words).font(.subheadline).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.bar) }
+        if !words.isEmpty {
+          Text(words).font(.subheadline).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.bar)
+        }
       }
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .navigationBarTitleDisplayMode(.inline)

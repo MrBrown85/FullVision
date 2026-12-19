@@ -176,7 +176,9 @@ final class Bulletins {
         if let at = list?.firstIndex(where: { $0.id == id }) { list?[at].reaction = landed }
         if wishes[id] == wish { wishes[id] = nil }
       } catch {
-        if !end(error), ["reactions_off", "not_found", "bad_request", "other_student"].contains(error.code) { wishes[id] = nil }
+        if !end(error), ["reactions_off", "not_found", "bad_request", "other_student"].contains(error.code) {
+          wishes[id] = nil
+        }
         return
       }
     }

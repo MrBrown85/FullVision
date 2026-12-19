@@ -43,7 +43,9 @@ struct ResultCard: View {
         Pair {
           Text(result.word.isEmpty ? result.text : result.word).font(.title.bold()).foregroundStyle(look.text)
         } trailing: {
-          if let beside = result.percent ?? (result.word.isEmpty ? nil : result.text) { Text(beside).font(.title2.weight(.semibold)) }
+          if let beside = result.percent ?? (result.word.isEmpty ? nil : result.text) {
+            Text(beside).font(.title2.weight(.semibold))
+          }
         }
         if let bar = result.bar {
           ProgressView(value: min(max(bar, 0), 100), total: 100)
@@ -55,7 +57,11 @@ struct ResultCard: View {
         if piece.result.rubric == nil {
           ForEach(piece.result.competencies.filter { !$0.text.isEmpty }, id: \.id) { row in
             Divider().padding(.vertical, 10)
-            Pair { Text(row.name) } trailing: { Given(row: row) }
+            Pair {
+              Text(row.name)
+            } trailing: {
+              Given(row: row)
+            }
           }
         }
       }

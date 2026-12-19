@@ -32,7 +32,8 @@ import Testing
   private func question(_ kind: String, _ body: QuizBody? = nil, choices: Int = 0) -> QuizItemQuestion {
     let list = (0..<choices).map { QuizChoice(id: "c\($0)", text: "Choice \($0)") }
     return QuizItemQuestion(
-      id: "q", number: 1, kind: kind, prompt: "Which?", points: 1, multiple: kind == "choice", choices: choices > 0 ? list : nil,
+      id: "q", number: 1, kind: kind, prompt: "Which?", points: 1, multiple: kind == "choice",
+      choices: choices > 0 ? list : nil,
       body: body, passage: nil, picture: nil)!
   }
 
@@ -46,23 +47,30 @@ import Testing
     let plain = question("number", QuizBody(unit: "cm"))
     #expect(plain.read("3/4") == nil && plain.read("4 cm")?.unit == "cm" && plain.read("4 5cm") == nil)
     let bare = question("number")
-    #expect(bare.typedValue("3,5") == .number(3.5) && bare.typedValue("1e3") == .number(1000) && bare.typedValue("3 cm") == nil)
+    #expect(
+      bare.typedValue("3,5") == .number(3.5) && bare.typedValue("1e3") == .number(1000)
+        && bare.typedValue("3 cm") == nil)
     #expect(bare.readBack("abc") == "Type a number, like 3.5." && bare.words(.number(2.5)) == "2.5")
   }
 
   @Test func eachKindKeepsOnlyARealAnswer() {
     let choice = question("choice", choices: 3)
     #expect(choice.kept(.array([.string("c1"), .string("x"), .string("c1")])) == .array([.string("c1")]))
-    #expect(choice.kept(.array([])) == nil && choice.words(.array([.string("c2"), .string("c0")])) == "Choice 2, Choice 0")
+    #expect(
+      choice.kept(.array([])) == nil && choice.words(.array([.string("c2"), .string("c0")])) == "Choice 2, Choice 0")
     let order = question("order", choices: 3)
     #expect(order.kept(.array([.string("c2"), .string("c0")])) == nil)
     #expect(order.words(.array(["c2", "c0", "c1"].map(JSON.string))) == "1. Choice 2; 2. Choice 0; 3. Choice 1")
-    let blanks = question("blanks", QuizBody(parts: [.case1("Plants make "), .QuizBlank(.init(id: "b1")), .QuizBlank(.init(id: "b2"))]))
-    #expect(blanks.kept(.object(["b1": .string("  ")])) == nil && blanks.words(.object(["b2": .string("food")])) == "— / food")
+    let blanks = question(
+      "blanks", QuizBody(parts: [.case1("Plants make "), .QuizBlank(.init(id: "b1")), .QuizBlank(.init(id: "b2"))]))
+    #expect(
+      blanks.kept(.object(["b1": .string("  ")])) == nil && blanks.words(.object(["b2": .string("food")])) == "— / food"
+    )
     let items = [QuizItem(id: "i1", text: "Nucleus"), QuizItem(id: "i2", text: "Wall")]
     let match = question("match", QuizBody(items: items), choices: 2)
     #expect(match.words(.object(["i1": .string("c1")])) == "Nucleus → Choice 1; Wall → —")
-    #expect(question("short").kept(.string(" \u{00A0}")) == nil && question("true_false").words(.bool(false)) == "False")
+    #expect(
+      question("short").kept(.string(" \u{00A0}")) == nil && question("true_false").words(.bool(false)) == "False")
   }
 
   @Test func aPassagesQuestionsStayTogether() {
@@ -82,7 +90,8 @@ import Testing
     let back = try #require(QuizBack(JSONDecoder().decode(QuizResultReply.self, from: Data(json.utf8))))
     #expect(back.total?.earned == 1.5 && back.firstMissed == 2)
     #expect(back.questions[0].answer == nil && back.questions[0].why.isEmpty && back.questions[1].level == 3)
-    #expect(back.questions[1].note == "Say more." && back.questions[0].question.words(back.questions[0].yours) == "True")
+    #expect(
+      back.questions[1].note == "Say more." && back.questions[0].question.words(back.questions[0].yours) == "True")
   }
 
   // MARK: Taking the sample

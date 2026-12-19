@@ -6,13 +6,13 @@ import StudentAPI
 @MainActor @Observable
 final class CardEntry {
   enum Step: Hashable { case check, giveBack }
-  enum By: Hashable { case birthday, number }
+  enum CheckBy: Hashable { case birthday, number }
 
   let adding: Bool
   /// The code as the student types it. Rewriting it while they type loses letters, so it is tidied on Continue.
   var typed = ""
   var steps: [Step] = []
-  var by = By.birthday
+  var by = CheckBy.birthday
   var birthday: Date?
   var number = ""
   private(set) var card: CardReply?

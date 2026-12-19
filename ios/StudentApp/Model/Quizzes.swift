@@ -162,29 +162,39 @@ struct QuizBack: Equatable, Sendable {
   let fixesSent: Bool
   let pointsBack: String?
 
-  static func == (a: QuizBack, b: QuizBack) -> Bool { a.shows == b.shows && a.questions == b.questions && a.wait == b.wait }
+  static func == (a: QuizBack, b: QuizBack) -> Bool {
+    a.shows == b.shows && a.questions == b.questions && a.wait == b.wait
+  }
 
   init?(_ r: QuizResultReply) {
     guard r.returned, let shows = r.shows, ["grade", "right", "answers"].contains(shows) else { return nil }
     self.shows = shows
-    if let t = r.total, let earned = t.earned, let possible = t.possible { total = (earned, possible) } else { total = nil }
+    if let t = r.total, let earned = t.earned, let possible = t.possible {
+      total = (earned, possible)
+    } else {
+      total = nil
+    }
     var asked: [Asked] = []
     if shows != "grade" {
       for raw in r.questions ?? [] {
         guard
           let q = QuizItemQuestion(
-            id: raw.id, number: raw.number, kind: raw.kind, prompt: raw.prompt, points: raw.points, multiple: raw.multiple,
+            id: raw.id, number: raw.number, kind: raw.kind, prompt: raw.prompt, points: raw.points,
+            multiple: raw.multiple,
             choices: raw.choices, body: raw.body, passage: raw.passage, picture: raw.picture)
         else { return nil }
         let answers = shows == "answers"
         asked.append(
           Asked(
             question: q, yours: q.kept(JSON(raw.yourAnswerJSON)),
-            result: raw.result.flatMap { ["right", "partly", "wrong", "waiting", "out", "level"].contains($0) ? $0 : nil },
+            result: raw.result.flatMap {
+              ["right", "partly", "wrong", "waiting", "out", "level"].contains($0) ? $0 : nil
+            },
             level: q.byLevel ? raw.level.flatMap { (1...4).contains($0) ? $0 : nil } ?? 0 : 0,
             answer: answers ? q.keyKept(JSON(raw.answerJSON)) : nil,
             accepted: answers ? raw.acceptedJSON.compactMap { q.keyKept(JSON($0)) } : [],
-            note: String((raw.note ?? "").trimmed.prefix(1000)), why: answers ? String((raw.why ?? "").trimmed.prefix(500)) : "",
+            note: String((raw.note ?? "").trimmed.prefix(1000)),
+            why: answers ? String((raw.why ?? "").trimmed.prefix(500)) : "",
             canFix: raw.can_fix == true))
       }
     }
@@ -201,5 +211,7 @@ struct QuizBack: Equatable, Sendable {
   }
 
   /// The first question that is not right.
-  var firstMissed: Int? { shows == "grade" ? nil : questions.first { $0.result == "wrong" || $0.result == "partly" }?.question.number }
+  var firstMissed: Int? {
+    shows == "grade" ? nil : questions.first { $0.result == "wrong" || $0.result == "partly" }?.question.number
+  }
 }

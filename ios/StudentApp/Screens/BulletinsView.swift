@@ -35,8 +35,10 @@ struct BulletinsView: View {
   private var none: some View {
     ScrollView {
       ClassName(page: page)
-      ContentUnavailableView("No Bulletins Yet", systemImage: "megaphone", description: Text("Bulletins from your teacher will show here."))
-        .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+      ContentUnavailableView(
+        "No Bulletins Yet", systemImage: "megaphone", description: Text("Bulletins from your teacher will show here.")
+      )
+      .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
     }
   }
 }
@@ -58,8 +60,10 @@ private struct Feed: View {
             VStack(alignment: .leading, spacing: 10) {
               if entry.startsNew { NewLine() }
               if let day = entry.day {
-                Text(day).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2).padding(.top, 6).frame(maxWidth: .infinity)
-                  .accessibilityAddTraits(.isHeader)
+                Text(day).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2).padding(.top, 6).frame(
+                  maxWidth: .infinity
+                )
+                .accessibilityAddTraits(.isHeader)
               }
               Bubble(bulletin: entry.bulletin, page: page, bulletins: bulletins)
             }
@@ -77,7 +81,9 @@ private struct Feed: View {
       .scrollPosition($place)
       .safeAreaInset(edge: .top, spacing: 8) {
         if let reminder = bulletins.reminder {
-          ReminderBar(reminder: reminder) { withAnimation(still ? nil : .default) { scroller.scrollTo(reminder.id, anchor: .top) } } hide: {
+          ReminderBar(reminder: reminder) {
+            withAnimation(still ? nil : .default) { scroller.scrollTo(reminder.id, anchor: .top) }
+          } hide: {
             withAnimation(.snappy) { bulletins.hide(reminder) }
           }
           .id(reminder.id)
@@ -117,7 +123,9 @@ private struct ReminderBar: View {
           Image(systemName: "pin.fill").accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
             Text(words).font(.subheadline.bold()).lineLimit(2).multilineTextAlignment(.leading)
-            if let until = Day(reminder.pinned_until) { Text("Until " + until.weekday).font(.footnote.weight(.semibold)) }
+            if let until = Day(reminder.pinned_until) {
+              Text("Until " + until.weekday).font(.footnote.weight(.semibold))
+            }
           }
           Spacer(minLength: 0)
         }
@@ -171,9 +179,12 @@ private struct Bubble: View {
         if !bulletin.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text(verbatim: bulletin.body) }
         if isReminder, let piece = bulletin.assessment_id.flatMap(page.piece) { LinkedPiece(piece: piece, page: page) }
         if let url = Self.webAddress(bulletin.link_url) { WebsiteCard(title: bulletin.link_title ?? "", url: url) }
-        ForEach(bulletin.files.sorted { $0.position < $1.position }, id: \.id) { BulletinFileView(file: $0, pages: bulletins.pages) }
+        ForEach(bulletin.files.sorted { $0.position < $1.position }, id: \.id) {
+          BulletinFileView(file: $0, pages: bulletins.pages)
+        }
         if bulletin.reactions_on { reactions }
-        Text(time).font(.caption).foregroundStyle(Color.ink2).frame(maxWidth: isWide ? .infinity : nil, alignment: .trailing)
+        Text(time).font(.caption).foregroundStyle(Color.ink2).frame(
+          maxWidth: isWide ? .infinity : nil, alignment: .trailing)
       }
       .padding(.horizontal, 14)
       .padding(.vertical, 10)
@@ -200,12 +211,16 @@ private struct Bubble: View {
   }
 
   /// One with something to press takes the width.
-  private var isWide: Bool { !bulletin.files.isEmpty || bulletin.link_url != nil || bulletin.reactions_on || bulletin.assessment_id != nil }
+  private var isWide: Bool {
+    !bulletin.files.isEmpty || bulletin.link_url != nil || bulletin.reactions_on || bulletin.assessment_id != nil
+  }
 
   @ViewBuilder private var kind: some View {
     if isReminder {
-      Label("Reminder" + (Day(bulletin.pinned_until).map { " · Until " + $0.withWeekday } ?? ""), systemImage: "pin.fill")
-        .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0x8A4B00))
+      Label(
+        "Reminder" + (Day(bulletin.pinned_until).map { " · Until " + $0.withWeekday } ?? ""), systemImage: "pin.fill"
+      )
+      .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0x8A4B00))
     } else if bulletin.link_url == nil, bulletin.files.count == 1, bulletin.files[0].kind == "photo" {
       Text("Photo of the Board").font(.footnote.weight(.semibold))
     }
@@ -220,7 +235,9 @@ private struct Bubble: View {
     return Flow(spacing: 6) {
       ForEach(Bulletins.Reaction.allCases, id: \.self) { word in
         let isOn = chosen == word
-        Button { bulletins.react(word, to: bulletin) } label: {
+        Button {
+          bulletins.react(word, to: bulletin)
+        } label: {
           Text(word.label).font(.subheadline.weight(.semibold)).foregroundStyle(isOn ? .white : Color.ink)
             .padding(.horizontal, 12).frame(minHeight: 44)
             .background(isOn ? Color.action : .white, in: .rect(cornerRadius: 12))
@@ -235,7 +252,8 @@ private struct Bubble: View {
 
   /// Nil for anything that is not a web address: then there is no card that could open it.
   static func webAddress(_ text: String?) -> URL? {
-    guard let url = text.flatMap(URL.init(string:)), ["http", "https"].contains(url.scheme?.lowercased()), url.host()?.isEmpty == false
+    guard let url = text.flatMap(URL.init(string:)), ["http", "https"].contains(url.scheme?.lowercased()),
+      url.host()?.isEmpty == false
     else { return nil }
     return url
   }
@@ -249,7 +267,11 @@ private struct LinkedPiece: View {
 
   var body: some View {
     if (page.toDo + page.comingUp).contains(where: { $0.id == piece.id }) {
-      Button { session.showOnAssignments(piece.id) } label: { card(opens: true) }.buttonStyle(.plain)
+      Button {
+        session.showOnAssignments(piece.id)
+      } label: {
+        card(opens: true)
+      }.buttonStyle(.plain)
     } else {
       card(opens: false)
     }
@@ -279,7 +301,9 @@ private struct WebsiteCard: View {
   @State private var asking = false
 
   var body: some View {
-    Button { asking = true } label: {
+    Button {
+      asking = true
+    } label: {
       HStack(spacing: 10) {
         VStack(alignment: .leading, spacing: 2) {
           Text(title.isEmpty ? site : title).fontWeight(.semibold)
@@ -320,11 +344,15 @@ private struct BulletinFileView: View {
     VStack(alignment: .leading, spacing: 6) {
       TabView(selection: $at) {
         ForEach(0..<count, id: \.self) { n in
-          Button { open = true } label: { SharedPage(file: file.id, at: n, open: open, pages: pages) }
-            .buttonStyle(.plain)
-            .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
-            .accessibilityHint("Opens it full size")
-            .tag(n)
+          Button {
+            open = true
+          } label: {
+            SharedPage(file: file.id, at: n, open: open, pages: pages)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
+          .accessibilityHint("Opens it full size")
+          .tag(n)
         }
       }
       .tabViewStyle(.page(indexDisplayMode: .never))

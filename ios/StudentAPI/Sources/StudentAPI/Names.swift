@@ -91,7 +91,10 @@ public typealias QuizPictureReply = Components.Schemas.QuizPictureReply
 extension Components.Schemas.QuizReply.answersPayload {
   public var json: [String: Data] { additionalProperties.compactMapValues { try? JSONEncoder().encode($0) } }
   public init(json: [String: Data]) {
-    self.init(additionalProperties: json.compactMapValues { try? JSONDecoder().decode(Components.Schemas.QuizValue.self, from: $0) })
+    self.init(
+      additionalProperties: json.compactMapValues {
+        try? JSONDecoder().decode(Components.Schemas.QuizValue.self, from: $0)
+      })
   }
 }
 extension Components.Schemas.QuizResultQuestion {

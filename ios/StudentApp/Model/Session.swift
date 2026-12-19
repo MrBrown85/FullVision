@@ -144,23 +144,20 @@ final class Session {
     let mine = turn
     signedIn = next
     handouts = Handouts(server: server, signedIn: next)
-    handIns = HandIns(server: server, me: next, outbox: demo == nil ? outbox : nil) { [weak self] refusal in
+    // A refusal from this sign-in's parts ends it, unless another sign-in has come since.
+    let ended: (Refusal) -> Void = { [weak self] refusal in
       if let self, mine == turn { end(refusal) }
-    } changed: { [weak self] in
+    }
+    let live = demo == nil
+    handIns = HandIns(server: server, me: next, outbox: live ? outbox : nil, ended: ended) { [weak self] in
       await self?.askWhatIsIn()
     }
-    let bulletins = Bulletins(server: server, me: next, device: demo == nil ? device : nil) { [weak self] refusal in
-      if let self, mine == turn { end(refusal) }
-    }
+    let bulletins = Bulletins(server: server, me: next, device: live ? device : nil, ended: ended)
     self.bulletins = bulletins
-    let reflections = Reflections(server: server, me: next, drafts: demo == nil ? drafts : nil) { [weak self] refusal in
-      if let self, mine == turn { end(refusal) }
-    }
+    let reflections = Reflections(server: server, me: next, drafts: live ? drafts : nil, ended: ended)
     self.reflections = reflections
     quizzes?.stop()
-    let quizzes = Quizzes(server: server, me: next, waiting: demo == nil ? quizWaiting : nil) { [weak self] refusal in
-      if let self, mine == turn { end(refusal) }
-    }
+    let quizzes = Quizzes(server: server, me: next, waiting: live ? quizWaiting : nil, ended: ended)
     self.quizzes = quizzes
     if demo == nil { store.write(next) }
     message = nil
@@ -234,14 +231,16 @@ final class Session {
     let ask = asks
     let (work, feedback) = await whatIsIn(server, signedIn)
     guard mine == turn, ask == asks, let page else { return }
-    place = .page(ClassPage(reply: page.reply, today: .today, work: work ?? page.work, feedback: feedback ?? page.feedback))
+    place = .page(
+      ClassPage(reply: page.reply, today: .today, work: work ?? page.work, feedback: feedback ?? page.feedback))
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.
   private func show(_ reply: PageReply, _ work: WorkReply?, _ feedback: FeedbackReply?) throws(Refusal) {
     guard reply.results != nil else { throw Refusal() }
     let before = page?.enrollment == reply.student.enrollment_id ? page : nil
-    place = .page(ClassPage(reply: reply, today: .today, work: work ?? before?.work, feedback: feedback ?? before?.feedback))
+    place = .page(
+      ClassPage(reply: reply, today: .today, work: work ?? before?.work, feedback: feedback ?? before?.feedback))
     readAt = page?.work == nil ? .distantPast : Date()
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
   }

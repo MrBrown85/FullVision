@@ -34,7 +34,8 @@ private struct Camera: UIViewControllerRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(found: found, failed: failed) }
 
   func makeUIViewController(context: Context) -> DataScannerViewController {
-    let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])], isHighlightingEnabled: true)
+    let scanner = DataScannerViewController(
+      recognizedDataTypes: [.barcode(symbologies: [.qr])], isHighlightingEnabled: true)
     scanner.delegate = context.coordinator
     return scanner
   }
@@ -42,14 +43,18 @@ private struct Camera: UIViewControllerRepresentable {
     guard !scanner.isScanning, !context.coordinator.over else { return }
     do { try scanner.startScanning() } catch { context.coordinator.fail() }
   }
-  static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) { scanner.stopScanning() }
+  static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+    scanner.stopScanning()
+  }
 
   @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
     let found: (String) -> Void
     let failed: () -> Void
     private(set) var over = false
 
-    init(found: @escaping (String) -> Void, failed: @escaping () -> Void) { (self.found, self.failed) = (found, failed) }
+    init(found: @escaping (String) -> Void, failed: @escaping () -> Void) {
+      (self.found, self.failed) = (found, failed)
+    }
 
     func fail() {
       guard !over else { return }
@@ -66,6 +71,9 @@ private struct Camera: UIViewControllerRepresentable {
         found(code)
       }
     }
-    func dataScanner(_ scanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) { fail() }
+    func dataScanner(
+      _ scanner: DataScannerViewController,
+      becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable
+    ) { fail() }
   }
 }

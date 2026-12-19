@@ -34,7 +34,9 @@ extension WorkPage {
       kCGImageSourceThumbnailMaxPixelSize: longSide, kCGImageSourceShouldCacheImmediately: true,
     ]
     guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-    return page(CGSize(width: image.width, height: image.height), from: "photo") { UIImage(cgImage: image).draw(in: $0) }
+    return page(CGSize(width: image.width, height: image.height), from: "photo") {
+      UIImage(cgImage: image).draw(in: $0)
+    }
   }
 
   /// A file the student chose: a photo, or a PDF's pages.
@@ -44,7 +46,8 @@ extension WorkPage {
       return [photo]
     }
     guard data.count <= 20 * 1024 * 1024 else { throw .tooLarge }
-    guard let pdf = CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init), pdf.isUnlocked, pdf.numberOfPages > 0
+    guard let pdf = CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init), pdf.isUnlocked,
+      pdf.numberOfPages > 0
     else { throw .unsupported }
     guard pdf.numberOfPages <= 20 else { throw .tooManyPages }
     return try (1...pdf.numberOfPages).map { number throws(Unreadable) in
@@ -56,7 +59,9 @@ extension WorkPage {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         context.translateBy(x: 0, y: box.height)
         context.scaleBy(x: box.width / shape.width, y: -box.height / shape.height)
-        context.concatenate(sheet.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: shape), rotate: 0, preserveAspectRatio: true))
+        context.concatenate(
+          sheet.getDrawingTransform(
+            .cropBox, rect: CGRect(origin: .zero, size: shape), rotate: 0, preserveAspectRatio: true))
         context.drawPDFPage(sheet)
       }
       guard let drawn else { throw .unsupported }
@@ -64,11 +69,13 @@ extension WorkPage {
     }
   }
 
-  private static func page(_ shape: CGSize, from: String, enlarging: Bool = false, draw: (CGRect) -> Void) -> WorkPage? {
+  private static func page(_ shape: CGSize, from: String, enlarging: Bool = false, draw: (CGRect) -> Void) -> WorkPage?
+  {
     guard shape.width > 0, shape.height > 0 else { return nil }
     func drawn(_ side: Double, enlarging: Bool) -> UIImage {
       let scale = min(enlarging ? .infinity : 1, side / max(shape.width, shape.height))
-      let size = CGSize(width: max(1, (shape.width * scale).rounded()), height: max(1, (shape.height * scale).rounded()))
+      let size = CGSize(
+        width: max(1, (shape.width * scale).rounded()), height: max(1, (shape.height * scale).rounded()))
       let format = UIGraphicsImageRendererFormat()
       (format.scale, format.opaque, format.preferredRange) = (1, true, .standard)
       return UIGraphicsImageRenderer(size: size, format: format).image { context in
@@ -81,7 +88,9 @@ extension WorkPage {
     while side > 640 {
       let image = drawn(side, enlarging: enlarging)
       let tries = [0.82, 0.74, 0.66, 0.58, 0.5].lazy.compactMap { image.jpegData(compressionQuality: $0) }
-      if let jpeg = tries.first(where: { $0.count <= aim }) ?? image.jpegData(compressionQuality: 0.5), jpeg.count <= most {
+      if let jpeg = tries.first(where: { $0.count <= aim }) ?? image.jpegData(compressionQuality: 0.5),
+        jpeg.count <= most
+      {
         guard let thumb = drawn(thumbSide, enlarging: false).jpegData(compressionQuality: 0.7) else { return nil }
         return WorkPage(
           jpeg: jpeg, thumb: thumb, width: Int(image.size.width), height: Int(image.size.height), from: from,
@@ -100,7 +109,8 @@ extension WorkPage {
     var grey = [UInt8](repeating: 0, count: w * h)
     let drawn = grey.withUnsafeMutableBytes { bytes in
       let context = CGContext(
-        data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+        data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+        space: CGColorSpaceCreateDeviceGray(),
         bitmapInfo: CGImageAlphaInfo.none.rawValue)
       context?.draw(picture, in: CGRect(x: 0, y: 0, width: w, height: h))
       return context != nil
@@ -110,7 +120,8 @@ extension WorkPage {
     for y in 1..<h - 1 {
       for x in 1..<w - 1 {
         let at = y * w + x
-        let change = Double(Int(grey[at - w]) + Int(grey[at + w]) + Int(grey[at - 1]) + Int(grey[at + 1]) - 4 * Int(grey[at]))
+        let change = Double(
+          Int(grey[at - w]) + Int(grey[at + w]) + Int(grey[at - 1]) + Int(grey[at + 1]) - 4 * Int(grey[at]))
         let tile = y * tiles / h * tiles + x * tiles / w
         sums[tile].sum += change
         sums[tile].squares += change * change

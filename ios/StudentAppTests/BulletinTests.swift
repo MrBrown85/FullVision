@@ -22,7 +22,8 @@ import UIKit
   }
   private func bulletin(_ id: String, kind: String = "announcement", posted: String, until: String? = nil) -> Bulletin {
     Bulletin(
-      id: id, kind: kind, body: id, pinned: kind == "reminder", pinned_until: until, reactions_on: false, posted_at: posted, files: [])
+      id: id, kind: kind, body: id, pinned: kind == "reminder", pinned_until: until, reactions_on: false,
+      posted_at: posted, files: [])
   }
 
   @Test func aClassWithBulletinsOpensOnThemAndOneWithoutOnAssignments() async throws {
@@ -60,9 +61,10 @@ import UIKit
     await bulletins.read()
     #expect(bulletins.newCount == 0 && bulletins.feed().map(\.startsNew) == [false, false, true, false])
     let today = Day("2027-01-02")!
-    #expect(["2027-01-02", "2027-01-01", "2026-12-29", "2026-12-26"].map { Bulletins.heading(Day($0)!, today) } == [
-      "Today", "Yesterday", "Tuesday", "Sat, Dec 26, 2026",
-    ])
+    #expect(
+      ["2027-01-02", "2027-01-01", "2026-12-29", "2026-12-26"].map { Bulletins.heading(Day($0)!, today) } == [
+        "Today", "Yesterday", "Tuesday", "Sat, Dec 26, 2026",
+      ])
   }
 
   @Test func seenIsToldOnceTogetherAndAgainWhenItDidNotLand() async throws {
@@ -141,11 +143,16 @@ import UIKit
 
   @Test func aFilesPagesMakeOnePDFOrNone() async throws {
     let bulletins = try #require(await signIn().bulletins)
-    let picture = UIGraphicsImageRenderer(size: CGSize(width: 85, height: 110)).jpegData(withCompressionQuality: 0.8) { _ in }
+    let picture = UIGraphicsImageRenderer(size: CGSize(width: 85, height: 110)).jpegData(withCompressionQuality: 0.8) {
+      _ in
+    }
     await server.keep([picture, nil])
     #expect(await bulletins.pages.pdf("f") == nil)
     await server.keep([picture, picture])
-    let pdf = try #require(await SharedPages(server: server) { _ in (try? await server.bulletinPages("f", .init(token: "", enrollment: ""))) ?? [] }.pdf("f"))
+    let pdf = try #require(
+      await SharedPages(server: server) { _ in
+        (try? await server.bulletinPages("f", .init(token: "", enrollment: ""))) ?? []
+      }.pdf("f"))
     #expect(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init)?.numberOfPages == 2)
     #expect(await bulletins.pages.preview("f", 0) != nil)
   }

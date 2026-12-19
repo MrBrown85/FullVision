@@ -1,0 +1,2 @@
+# Tests list their cases as tuples, one line each.
+disabled_rules: [large_tuple]

@@ -23,7 +23,8 @@ final class SharedPages {
   func preview(_ id: String, _ at: Int) async -> UIImage? {
     guard let data = await page(id, at), let image = UIImage(data: data), image.size.width > 0 else { return nil }
     let width = min(720, image.size.width)
-    return await image.byPreparingThumbnail(ofSize: CGSize(width: width, height: width * image.size.height / image.size.width))
+    return await image.byPreparingThumbnail(
+      ofSize: CGSize(width: width, height: width * image.size.height / image.size.width))
   }
 
   /// A PDF of every page, or nil when any is missing, so a student never reads part as if it were all of it.
@@ -43,7 +44,9 @@ final class SharedPages {
     let asking = Task { () -> Data? in
       for again in [false, true] {
         let urls = await urls(id, at: .now, again: again)
-        if urls.indices.contains(at), let data = try? await server.file(urls[at]), UIImage(data: data) != nil { return data }
+        if urls.indices.contains(at), let data = try? await server.file(urls[at]), UIImage(data: data) != nil {
+          return data
+        }
       }
       return nil
     }
