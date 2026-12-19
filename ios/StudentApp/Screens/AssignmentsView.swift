@@ -125,7 +125,7 @@ struct AssignmentCard: View {
   /// Record Your Work, Keep Going or Your Recording: prominent when it is the only way to hand it in.
   @ViewBuilder private var recordingLink: some View {
     let button = session.recordings?.button(piece.id) ?? (words: "Record Your Work", icon: "mic")
-    let main = !piece.takesWork && piece.stand != .handedIn
+    let main = !piece.takesWork && piece.stand != .handedIn && piece.stand != .back
     if main {
       NavigationLink(value: Stop.recording(piece.id)) { wide(button.words, button.icon) }.buttonStyle(
         .borderedProminent)

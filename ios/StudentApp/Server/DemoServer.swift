@@ -11,6 +11,7 @@ actor DemoServer: StudentServer {
   static var birthday: Day { Day("\(Day.calendar.component(.year, from: Date()) - 13)-03-14")! }
 
   let grading: DemoClass.Grading
+  let recordingSample: DemoClass.RecSample
   let revising: Bool
   let check: String
   private(set) var opened: [String] = []
@@ -19,9 +20,9 @@ actor DemoServer: StudentServer {
   /// `keeping`: the classes already open, when the sample's grading is changed.
   init(
     grading: DemoClass.Grading = .proficiency, revising: Bool = false, check: String = "identity",
-    keeping: [String] = []
+    keeping: [String] = [], recording: DemoClass.RecSample = .none
   ) {
-    (self.grading, self.revising, self.check) = (grading, revising, check)
+    (self.grading, self.revising, self.check, recordingSample) = (grading, revising, check, recording)
     opened = keeping
   }
 
@@ -282,7 +283,7 @@ actor DemoServer: StudentServer {
   }
 
   func samples() throws(Refusal) -> [PageReply] {
-    do { return try DemoClass.replies(grading) } catch { throw Refusal() }
+    do { return try DemoClass.replies(grading, recording: recordingSample) } catch { throw Refusal() }
   }
   private func sample(second: Bool) throws(Refusal) -> PageReply {
     let all = try samples()

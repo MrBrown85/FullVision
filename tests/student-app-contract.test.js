@@ -565,6 +565,26 @@ describe('what student-submit answers is what the contract says', () => {
     const linked = { ok: true, replayed: false, submission_id: id(45), url: link.url, at: '2026-12-18T17:06:00Z' };
     check('RecLinkReply', (await ask('/rec-link', link, linked)).body);
     check('Error', (await ask('/rec-send', { ...piece, request_id: id(43) }, { ok: false, error: 'no_parts' })).body);
+    const moved = { ...me, part_id: id(40), before_id: null };
+    check('RecOrderReply', (await ask('/rec-part-move', moved, { ok: true, order: [id(46), id(40)] })).body);
+    const split = { ...me, part_id: id(40), at: 2000, request_id: id(47) };
+    const halves = { ok: true, replayed: false, part, second: { ...part, id: id(48) }, order: [id(40), id(48)] };
+    check('RecSplitReply', (await ask('/rec-part-split', split, halves)).body);
+    const who = { ...me, part_id: id(40), patch: { speakers: [id(1), id(2)] } };
+    check('RecPartReply', (await ask('/rec-part-update', who, { ok: true, part })).body);
+    const lines = [{ at: 0, part: id(40), text: 'In 1917 the government brought in conscription.' }];
+    const withWords = { ...piece, request_id: id(49), transcript: { lang: 'en', lines } };
+    check('RecSendReply', (await ask('/rec-send', withWords, sent)).body);
+    const feedback = {
+      ok: true,
+      returned: true,
+      comments: [
+        { id: 'c1', at: 1200, crit: id(50), text: 'Clear opening.', mark: false },
+        { id: 'mk-1', at: 3000, crit: id(50), text: '', mark: true },
+      ],
+      criteria: [{ id: id(50), name: 'Communicating', level: 3, modifier: 0 }],
+    };
+    check('RecFeedbackReply', (await ask('/rec-feedback', piece, feedback)).body);
   });
 
   it('a refusal, with the tries left, and a malformed request', async () => {

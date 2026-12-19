@@ -2,16 +2,30 @@ import StudentAPI
 import SwiftUI
 import UIKit
 
-/// Your Recording (s/rec.ts): the parts in order, each played, renamed, trimmed or thrown away, with Record Another
-/// Part, Send Recording and Paste a Link Instead. Once sent, what went and Unsend while the teacher has not started.
+/// Your Recording (s/rec.ts, s/rec-group.ts, s/rec-revise.ts): the parts in order, each played, renamed, trimmed, split,
+/// moved or thrown away, with Record Another Part, Send Recording and Paste a Link Instead. Returned for revision it
+/// shows what to fix and the teacher's comments on each part, with Record It Again and Send Again. Once sent, what went
+/// and Unsend while the teacher has not started.
 struct RecordingView: View {
   let recording: Recording
   @State private var recordingNow = false
+  @State private var redoing: RecPart?
   @State private var pasting = false
   @State private var renaming: RecPart?
   @State private var newName = ""
-  @State private var trimming: RecPart?
+  @State private var editing: (part: RecPart, mode: PartEditor.Mode)?
+  @State private var choosingWho: RecPart?
+  @State private var transcribing = false
   @State private var askingToUnsend = false
+  @State private var onlyMine = false
+  @State private var feedback: RecFeedback?
+  @State private var groupScreen: TeamScreen.Start?
+  @Environment(Session.self) private var session
+
+  /// Work Together, while nothing is sent (s/team.ts): a group records one recording.
+  private var team: TeamWork? {
+    recording.canChange && !recording.isRevising ? session.handIns?.team(recording.piece) : nil
+  }
 
   var body: some View {
     Screen {
@@ -24,20 +38,32 @@ struct RecordingView: View {
       } else if recording.rec == nil {
         ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
       } else {
-        let link = recording.isSent ? recording.rec?.link : nil
-        if recording.takesRecording, link == nil, !recording.parts.isEmpty || !recording.uploads.isEmpty { parts }
-        if let link { sentLink(link) }
-        if recording.canChange, recording.parts.isEmpty, recording.uploads.isEmpty { aim }
-        buttons
+        content
       }
     }
-    .navigationTitle("Your Recording")
+    .navigationTitle(recording.isRevising ? "Returned for Revision" : "Your Recording")
     .navigationBarTitleDisplayMode(.inline)
-    .task { await recording.read() }
+    .task {
+      await recording.read()
+      if recording.isRevising { feedback = await recording.readFeedback() }
+    }
     .onDisappear { recording.player.stop() }
-    .sheet(isPresented: $recordingNow) { RecorderSheet(recording: recording) }
+    .task { await team?.load() }
+    .navigationDestination(item: $groupScreen) { _ in
+      if let team {
+        TeamScreen(
+          team: team, title: recording.title, open: $groupScreen, recording: true, parts: recording.parts.count)
+      }
+    }
+    .onChange(of: groupScreen) { if groupScreen == nil { Task { await recording.read() } } }
+    .sheet(isPresented: $recordingNow) { RecorderSheet(recording: recording, replacing: nil) }
+    .sheet(item: $redoing) { RecorderSheet(recording: recording, replacing: $0) }
     .sheet(isPresented: $pasting) { LinkSheet(recording: recording) }
-    .sheet(item: $trimming) { TrimSheet(recording: recording, part: $0) }
+    .sheet(isPresented: $transcribing) { TranscriptSheet(recording: recording) }
+    .sheet(item: $choosingWho) { WhoSheet(recording: recording, part: $0) }
+    .sheet(isPresented: .init(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+      if let editing { PartEditor(recording: recording, part: editing.part, mode: editing.mode) }
+    }
     .alert("Rename Part", isPresented: .init(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
       TextField("Name", text: $newName)
       Button("Save") { if let part = renaming { Task { await recording.rename(part, newName) } } }
@@ -53,41 +79,108 @@ struct RecordingView: View {
     }
   }
 
-  /// "Saved · Not Sent Yet", "Sent to Your Teacher · Dec 4, 12:11 PM".
+  @ViewBuilder private var content: some View {
+    let link = recording.isSent ? recording.rec?.link : nil
+    if recording.isRevising { revise }
+    if let team, team.offered { TeamBlock(team: team, open: $groupScreen) }
+    if let banner = recording.newBanner, !recording.isSent { newBanner(banner) }
+    if recording.takesRecording, link == nil, !recording.parts.isEmpty || !recording.uploads.isEmpty { parts }
+    if let link { sentLink(link) }
+    if recording.canChange, recording.parts.isEmpty, recording.uploads.isEmpty { aim }
+    buttons
+  }
+
+  /// "Saved · Not Sent Yet", "Sent to Your Teacher · Dec 4, 12:11 PM", "With Jordan".
   private var standing: String {
     let when = Day.moment(recording.rec?.sent_at).map(Day.withTime) ?? ""
-    switch recording.status {
-    case "sent": return ["Sent to Your Teacher", when].filter { !$0.isEmpty }.joined(separator: " · ")
-    case "returned": return "Returned"
-    case "draft": return "Saved · Not Sent Yet"
-    default: return recording.isOpen ? "Nothing Recorded Yet" : "This one is closed"
+    let state =
+      switch recording.status {
+      case "sent": ["Sent to Your Teacher", when].filter { !$0.isEmpty }.joined(separator: " · ")
+      case "returned": "Returned"
+      case "revise": "Returned for Revision"
+      case "draft": "Saved · Not Sent Yet"
+      default: recording.isOpen ? "Nothing Recorded Yet" : "This one is closed"
+      }
+    return [state, together].filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
+  /// "With Jordan", or "Your Group · 8".
+  private var together: String {
+    let members = recording.rec?.members ?? []
+    guard members.count > 1 else { return "" }
+    if members.count == 2, let other = members.first(where: { $0.id != recording.rec?.me }) {
+      return "With " + recording.firstName(other.id)
     }
+    return "Your Group · \(members.count)"
+  }
+
+  /// What the teacher wants fixed, and by when.
+  @ViewBuilder private var revise: some View {
+    let fix = recording.rec?.revise?.what_to_fix ?? ""
+    let by = Day(recording.rec?.revise?.revise_by).map { "Send it again by " + $0.withWeekday + "." } ?? ""
+    if !fix.isEmpty { Said(text: fix) }
+    if !by.isEmpty { Text(by).fontWeight(.semibold) }
+  }
+
+  private func newBanner(_ banner: (title: String, from: String)) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.action)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(banner.title).fontWeight(.semibold)
+        Text("From " + banner.from).font(.subheadline).foregroundStyle(Color.ink2)
+      }
+      Spacer()
+      if let first = recording.newParts.first {
+        Button("Play New", systemImage: "play.fill") { Task { await recording.play(first) } }.buttonStyle(.bordered)
+      }
+    }
+    .padding(16)
+    .background(Color.said, in: .rect(cornerRadius: 16))
+    .accessibilityElement(children: .combine)
   }
 
   private var parts: some View {
-    Card {
+    let shown = onlyMine ? recording.parts.filter(recording.mine) : recording.parts
+    return Card {
       HStack(alignment: .firstTextBaseline) {
         CardTitle(recording.parts.count == 1 ? "1 Part" : "\(recording.parts.count) Parts")
         Spacer()
         Text(length).font(.subheadline.monospacedDigit()).foregroundStyle(Color.ink2)
       }
+      if (recording.rec?.members.count ?? 0) > 2 {
+        Switcher(name: "Show", chosen: $onlyMine, choices: [("All", false), ("Mine", true)]).padding(.bottom, 8)
+      }
       VStack(spacing: 0) {
-        ForEach(recording.parts, id: \.id) { part in
-          PartRow(recording: recording, part: part, rename: { startRename(part) }, trim: { trimming = part })
-          if part.id != recording.parts.last?.id || !recording.uploads.isEmpty { Divider() }
+        ForEach(shown, id: \.id) { part in
+          PartRow(recording: recording, part: part, comments: comments(part), act: { act($0, part) })
+          if part.id != shown.last?.id || !recording.uploads.isEmpty { Divider() }
         }
         ForEach(recording.uploads) { UploadRow(recording: recording, upload: $0) }
       }
     }
   }
 
-  /// What the teacher asked for, before anything is recorded.
-  private var aim: some View {
-    let target = recording.rec?.target_ms ?? 0
-    let minutes = Int((Double(target) / 60_000).rounded())
-    let length = target > 0 ? "Aim for about \(minutes) \(minutes == 1 ? "minute" : "minutes"). " : ""
-    return Text(
-      length + (recording.takesRecording ? "Record it in parts if you like: each part is saved as you go." : ""))
+  /// The teacher's comments that fall in a part, when it was returned for revision.
+  private func comments(_ part: RecPart) -> [RecComment] {
+    guard let feedback, let index = recording.parts.firstIndex(where: { $0.id == part.id }) else { return [] }
+    let from = recording.parts.prefix(index).reduce(0) { $0 + Recording.keptMs($1) }
+    return feedback.on(from, Recording.keptMs(part), last: index == recording.parts.count - 1)
+  }
+
+  private func act(_ action: PartRow.Action, _ part: RecPart) {
+    switch action {
+    case .rename:
+      newName = part.name ?? ""
+      renaming = part
+    case .trim: editing = (part, .trim)
+    case .split: editing = (part, .split)
+    case .up: Task { await recording.move(part, by: -1) }
+    case .down: Task { await recording.move(part, by: 1) }
+    case .who: choosingWho = part
+    case .again:
+      recording.player.stop()
+      redoing = part
+    }
   }
 
   /// "4:05 of about 8:00"
@@ -97,9 +190,13 @@ struct RecordingView: View {
     return total + " of about " + Recording.clock(target)
   }
 
-  private func startRename(_ part: RecPart) {
-    newName = part.name ?? ""
-    renaming = part
+  /// What the teacher asked for, before anything is recorded.
+  private var aim: some View {
+    let target = recording.rec?.target_ms ?? 0
+    let minutes = Int((Double(target) / 60_000).rounded())
+    let length = target > 0 ? "Aim for about \(minutes) \(minutes == 1 ? "minute" : "minutes"). " : ""
+    return Text(
+      length + (recording.takesRecording ? "Record it in parts if you like: each part is saved as you go." : ""))
   }
 
   private func sentLink(_ link: RecSentLink) -> some View {
@@ -126,11 +223,17 @@ struct RecordingView: View {
           }
         }
         if !recording.parts.isEmpty {
-          BigButton("Send Recording", systemImage: "paperplane.fill", prominent: true, busy: recording.busy) {
-            Task { await recording.send() }
+          BigButton(
+            recording.isRevising ? "Send Again" : "Send Recording", systemImage: "paperplane.fill", prominent: true,
+            busy: recording.busy
+          ) { Task { await recording.send(transcript: recording.transcript?.sending) } }
+          BigButton(
+            recording.transcript == nil ? "Check With a Transcript" : "Your Transcript", systemImage: "text.quote"
+          ) {
+            transcribing = true
           }
         }
-        if recording.takesLink {
+        if recording.takesLink, !recording.isRevising {
           BigButton(recording.takesRecording ? "Paste a Link Instead" : "Paste a Link", systemImage: "link") {
             pasting = true
           }

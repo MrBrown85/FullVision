@@ -20,6 +20,30 @@ enum DemoClass {
     let bulletins: BulletinsReply
     let reflect: Reflect
     let quiz: Quiz
+    let recording: [String: RecPreset]
+  }
+  /// The web's recording presets (#demo-card-rec-<preset>): the recording, its feedback, and for a returned one Science
+  /// 8's page with its grade.
+  struct RecPreset: Decodable {
+    let rec: RecReply
+    let feedback: RecFeedbackReply
+    let page: Pages?
+    struct Pages: Decodable { let both: PageReply, proficiency: PageReply }
+  }
+  /// Which sample recording The Conscription Crisis has, chosen in Settings.
+  enum RecSample: String, CaseIterable, Identifiable, Sendable {
+    case none, partner, sent, returned, revise, group
+    var id: Self { self }
+    var label: String {
+      switch self {
+      case .none: "Not Started"
+      case .partner: "With a Partner"
+      case .sent: "Sent"
+      case .returned: "Returned"
+      case .revise: "Returned for Revision"
+      case .group: "Group of Eight"
+      }
+    }
   }
   /// The sample quiz: its piece, how many tries, its questions with no key, and its picture's description.
   struct Quiz: Decodable {
@@ -40,9 +64,16 @@ enum DemoClass {
     let feedback: FeedbackReply
   }
 
-  static func replies(_ grading: Grading, today: Day = .today) throws -> [PageReply] {
+  static func replies(_ grading: Grading, recording: RecSample = .none, today: Day = .today) throws -> [PageReply] {
     let file = try read(today)
-    return grading == .both ? file.both : file.proficiency
+    var all = grading == .both ? file.both : file.proficiency
+    if let page = file.recording[recording.rawValue]?.page {
+      all[0] = grading == .both ? page.both : page.proficiency
+    }
+    return all
+  }
+  static func recording(_ sample: RecSample, today: Day = .today) throws -> RecPreset? {
+    try read(today).recording[sample.rawValue]
   }
   static func sample(revising: Bool, today: Day = .today) throws -> Sample {
     let file = try read(today)
@@ -54,7 +85,20 @@ enum DemoClass {
   static func reflect(today: Day = .today) throws -> Reflect { try read(today).reflect }
   static func quiz(today: Day = .today) throws -> Quiz { try read(today).quiz }
 
+  /// Read once a day: the file is large, and Demo Mode asks it often.
+  nonisolated(unsafe) private static var kept: (Day, File)?
+  private static let keeping = NSLock()
+
   private static func read(_ today: Day) throws -> File {
+    keeping.lock()
+    defer { keeping.unlock() }
+    if let kept, kept.0 == today { return kept.1 }
+    let file = try readFile(today)
+    kept = (today, file)
+    return file
+  }
+
+  private static func readFile(_ today: Day) throws -> File {
     guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else {
       throw CocoaError(.fileNoSuchFile)
     }

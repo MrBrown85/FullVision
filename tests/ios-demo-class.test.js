@@ -16,6 +16,68 @@ const DAY = '2026-12-18';
 const NOW = DAY + 'T20:00:00Z'; // noon in BC
 const CLASSES = ['demo-cece', 'demo-cece-hum'];
 
+/* The web's recording presets (#demo-card-rec-<preset>, s/rec-data.ts) as student-submit's rec and rec-feedback answer
+   them, and for a returned one Science 8's page with its grade. A part someone else added since this student's last
+   one is new (s/rec-data-live.ts): those the web marks new are dated after the student's own. Last, as each preset
+   changes the page. */
+async function recordings(page, reply, uuid) {
+  const out = {};
+  for (const preset of ['partner', 'sent', 'returned', 'revise', 'group']) {
+    await page.start('#demo-card-rec-' + preset);
+    const aid = page.ctx.RecStudent.DEMO_ID;
+    const rec = await page.ctx.RecData.load(aid);
+    const feedback = await page.ctx.RecData.feedback(aid);
+    const part = (p, i) => ({
+      id: p.id,
+      name: p.name || null,
+      by: p.by,
+      speakers: p.speakers,
+      ms: p.ms,
+      keep: p.keep,
+      peaks: p.peaks,
+      mime: 'audio/mp4',
+      at: p.isNew ? '2026-12-17T2' + (i % 10) + ':00:00Z' : p.at.replace('.000Z', 'Z'),
+      state: 'ready',
+      bytes: null,
+    });
+    out[preset] = {
+      rec: {
+        ok: true,
+        assessment_id: uuid(aid),
+        me: rec.me,
+        status: rec.status,
+        sent_at: rec.sentAt,
+        sent_by: rec.sentBy,
+        can_unsend: rec.canUnsend,
+        target_ms: rec.targetMs,
+        target_per: rec.targetPer,
+        parts: rec.parts.map(part),
+        members: rec.members,
+        link: null,
+        revise: rec.revise ? { revise_by: rec.revise.sendBy, what_to_fix: rec.revise.fix } : null,
+        transcript: null,
+        settings: {
+          takes_recording: true,
+          takes_link: true,
+          minutes: rec.targetMs / 60000,
+          per: rec.targetPer,
+          open: rec.window !== 'closed',
+          closes_on: rec.closesOn,
+          late_now: rec.window === 'late',
+          self_groups: false,
+          self_group_max: null,
+        },
+      },
+      feedback: { ok: true, returned: rec.status === 'returned' || rec.status === 'revise', ...feedback },
+      page:
+        preset === 'returned' || preset === 'revise'
+          ? { both: reply('both', CLASSES[0]), proficiency: reply('proficiency', CLASSES[0]) }
+          : null,
+    };
+  }
+  return out;
+}
+
 it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would send it', async () => {
   const math = await packedMath({ now: NOW });
   const page = openStudentPage();
@@ -99,6 +161,7 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     reflect: await reflect(),
     quiz: quiz(),
   };
+  made.recording = await recordings(page, reply, uuid);
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');
 });

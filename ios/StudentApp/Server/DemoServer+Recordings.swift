@@ -19,10 +19,11 @@ extension DemoServer {
   }
 
   private func held(_ piece: String) -> RecReply {
-    recordings[piece]
-      ?? RecReply(
-        ok: true, assessment_id: piece, me: nil, status: "none", can_unsend: false, target_ms: 480_000,
-        target_per: "all", parts: [], members: [], link: nil, revise: nil, transcript: nil, settings: settings)
+    if let made = recordings[piece] { return made }
+    if let preset = try? DemoClass.recording(recordingSample) { return preset.rec }
+    return RecReply(
+      ok: true, assessment_id: piece, me: nil, status: "none", can_unsend: false, target_ms: 480_000,
+      target_per: "all", parts: [], members: [], link: nil, revise: nil, transcript: nil, settings: settings)
   }
 
   func recList(_ me: SignedIn) throws(Refusal) -> RecListReply {
@@ -49,7 +50,7 @@ extension DemoServer {
   }
 
   private func openOnly(_ rec: RecReply) throws(Refusal) {
-    if rec.status == "sent" { throw Refusal(code: "already_sent") }
+    if rec.status == "sent" || rec.status == "returned" { throw Refusal(code: "already_sent") }
   }
 
   func recPartStart(_ piece: String, _ part: NewPart, _ me: SignedIn) throws(Refusal) -> RecPartStartReply {
@@ -78,9 +79,7 @@ extension DemoServer {
   }
 
   private func partChange(_ id: String, _ edit: (inout RecPart) -> Void) throws(Refusal) -> RecPart {
-    guard let piece = recordings.first(where: { $0.value.parts.contains { $0.id == id } })?.key else {
-      throw Refusal(code: "gone")
-    }
+    guard let piece = pieceOf(id) else { throw Refusal(code: "gone") }
     var out: RecPart?
     _ = try change(piece) { (rec: inout RecReply) throws(Refusal) in
       try openOnly(rec)
@@ -101,11 +100,12 @@ extension DemoServer {
     try partChange(part) { found in
       if let name = patch.name { found.name = name.isEmpty ? nil : name }
       if let keep = patch.keep { found.keep = keep.map { $0.map(Optional.some) } }
+      if let speakers = patch.speakers { found.speakers = speakers }
     }
   }
 
   func recPartDelete(_ part: String, _ me: SignedIn) throws(Refusal) {
-    guard let piece = recordings.first(where: { $0.value.parts.contains { $0.id == part } })?.key else { return }
+    guard let piece = pieceOf(part) else { return }
     _ = try change(piece) { (rec: inout RecReply) throws(Refusal) in
       try openOnly(rec)
       rec.parts.removeAll { $0.id == part }
@@ -114,16 +114,74 @@ extension DemoServer {
   }
 
   func recLinks(_ piece: String, _ me: SignedIn) -> [String: URL] {
-    held(piece).parts.reduce(into: [:]) { links, part in links[part.id] = audio[part.id] }
+    // The sample's own parts play the web page's two sample sounds, turn about (assets/sample-audio).
+    held(piece).parts.enumerated().reduce(into: [:]) { links, item in
+      let sample = Bundle.main.url(forResource: "sample-part-\(item.offset % 2 + 1)", withExtension: "m4a")
+      links[item.element.id] = audio[item.element.id] ?? sample
+    }
   }
 
-  func recSend(_ piece: String, request: String, _ me: SignedIn) throws(Refusal) {
+  func recSend(_ piece: String, request: String, transcript: RecTranscriptSent?, _ me: SignedIn) throws(Refusal) {
     _ = try change(piece) { (rec: inout RecReply) throws(Refusal) in
       try openOnly(rec)
       if rec.parts.isEmpty { throw Refusal(code: "no_parts") }
       if rec.parts.contains(where: { $0.state == .uploading }) { throw Refusal(code: "uploading") }
       (rec.status, rec.sent_at, rec.sent_by, rec.can_unsend) = ("sent", Date().formatted(.iso8601), me.enrollment, true)
+      // Sent again after a revision: what to fix is done with.
+      rec.revise = nil
+      if let transcript {
+        rec.transcript = RecTranscript(by: "students", lang: transcript.lang, lines: transcript.lines)
+      }
     }
+  }
+
+  func recPartMove(_ part: String, before: String?, _ me: SignedIn) throws(Refusal) -> [String] {
+    guard let piece = pieceOf(part) else { throw Refusal(code: "gone") }
+    let rec = try change(piece) { (rec: inout RecReply) throws(Refusal) in
+      try openOnly(rec)
+      guard let from = rec.parts.firstIndex(where: { $0.id == part }) else { throw Refusal(code: "gone") }
+      let moving = rec.parts.remove(at: from)
+      rec.parts.insert(moving, at: before.flatMap { b in rec.parts.firstIndex { $0.id == b } } ?? rec.parts.count)
+    }
+    return rec.parts.map(\.id)
+  }
+
+  /// Split at `at` ms into the file: the first half keeps its id and name, the second is new and unnamed. Both play the
+  /// one file, each keeping its own side of the moment.
+  func recPartSplit(_ part: String, at: Int, request: String, _ me: SignedIn) throws(Refusal) -> RecSplitReply {
+    guard let piece = pieceOf(part) else { throw Refusal(code: "gone") }
+    var halves: (RecPart, RecPart)?
+    let rec = try change(piece) { (rec: inout RecReply) throws(Refusal) in
+      try openOnly(rec)
+      guard let index = rec.parts.firstIndex(where: { $0.id == part }) else { throw Refusal(code: "gone") }
+      var first = rec.parts[index]
+      let (from, to) = Recording.span(first)
+      guard at - from >= 500, to - at >= 500 else { throw Refusal(code: "bad_split") }
+      var second = first
+      (second.id, second.name, second.at) = (request, nil, Date().formatted(.iso8601))
+      first.keep = [[from, at]]
+      second.keep = [[at, to]]
+      rec.parts[index] = first
+      rec.parts.insert(second, at: index + 1)
+      audio[request] = audio[part]
+      halves = (first, second)
+    }
+    guard let halves else { throw Refusal(code: "gone") }
+    return RecSplitReply(ok: true, replayed: false, part: halves.0, second: halves.1, order: rec.parts.map(\.id))
+  }
+
+  func recFeedback(_ piece: String, _ me: SignedIn) throws(Refusal) -> RecFeedbackReply {
+    let status = held(piece).status
+    guard status == "returned" || status == "revise", let preset = try? DemoClass.recording(recordingSample) else {
+      return RecFeedbackReply(ok: true, returned: false, comments: [], criteria: [])
+    }
+    return preset.feedback
+  }
+
+  private func pieceOf(_ part: String) -> String? {
+    if let found = recordings.first(where: { $0.value.parts.contains { $0.id == part } })?.key { return found }
+    let preset = try? DemoClass.recording(recordingSample)
+    return preset?.rec.parts.contains { $0.id == part } == true ? preset?.rec.assessment_id : nil
   }
 
   func recUnsend(_ piece: String, _ me: SignedIn) throws(Refusal) {

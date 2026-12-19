@@ -5,6 +5,7 @@ struct FeedbackView: View {
   let piece: Piece
   @Environment(Session.self) private var session
   @State private var reflecting = false
+  @State private var listening = false
 
   var body: some View {
     Screen {
@@ -14,6 +15,31 @@ struct FeedbackView: View {
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
+      if piece.takesSound, let summary = session.recordings?.summary(piece.id), (summary.parts ?? 0) > 0 {
+        Button {
+          listening = true
+        } label: {
+          Card {
+            HStack(spacing: 12) {
+              Image(systemName: "headphones").font(.title2).foregroundStyle(Color.action)
+              VStack(alignment: .leading, spacing: 2) {
+                Text("Listen to Your Work").fontWeight(.semibold).foregroundStyle(Color.ink)
+                Text(
+                  [
+                    (summary.parts ?? 0) == 1 ? "1 Part" : "\(summary.parts ?? 0) Parts",
+                    Recording.clock(summary.ms ?? 0),
+                  ]
+                  .joined(separator: " · ")
+                )
+                .font(.subheadline).foregroundStyle(Color.ink2)
+              }
+              Spacer()
+              Chevron()
+            }
+          }
+        }
+        .buttonStyle(.plain)
+      }
       if let page = session.page, page.canReflect(piece) {
         BigButton(
           Reflecting.buttonTitle(page.piece(piece.id)?.reflection), systemImage: "bubble.left.and.text.bubble.right",
@@ -35,6 +61,9 @@ struct FeedbackView: View {
     .navigationTitle("Your Feedback")
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $reflecting) { ReflectFeedbackView(piece: piece) }
+    .navigationDestination(isPresented: $listening) {
+      if let recordings = session.recordings { ListenView(recording: recordings.recording(piece)) }
+    }
     .onAppear { session.open(piece) }
   }
 }

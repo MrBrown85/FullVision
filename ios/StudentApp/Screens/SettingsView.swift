@@ -37,6 +37,17 @@ struct SettingsView: View {
             ) {
               Label("Work to Revise", systemImage: "arrow.clockwise")
             }
+            Picker(
+              selection: Binding {
+                session.demoRecording
+              } set: { sample in
+                Task { await session.setDemo(demo, revising: session.demoRevises, recording: sample) }
+              }
+            ) {
+              ForEach(DemoClass.RecSample.allCases) { Text($0.label).tag($0) }
+            } label: {
+              Label("Sample Recording", systemImage: "waveform")
+            }
           }
         }
         Section { SignOutButton().foregroundStyle(Color.missing, Color.missing) }
