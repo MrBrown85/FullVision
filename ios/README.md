@@ -8,7 +8,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `StudentApp/Model/`: what the server sent, and which list and band a piece goes in. No grade is worked out or worded here.
 - `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, the Keychain, and the work waiting to go (`Outbox`).
 - `StudentApp/SignIn/`: the card, the scanner and Is This You?
-- `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules, as `Bulletins` does for bulletins.
+- `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules, as `Bulletins` does for bulletins and `Reflections` and `Answer` for Reflect.
 - `StudentApp/Screens/`, `StudentApp/Design/`: what is drawn, and the web page's colours.
 - `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
 

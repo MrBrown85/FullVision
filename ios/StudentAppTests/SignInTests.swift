@@ -76,6 +76,28 @@ actor FakeServer: StudentServer {
     return pages
   }
 
+  // Reflect is Demo Mode's, or the questions a test sets.
+  private(set) var answers: [[String: Answer]] = []
+  private var questions: [ReflectionPart]?
+  private var rows: [ReflectionRow]?
+  func setQuestions(_ parts: [ReflectionPart]) { questions = parts }
+  func setReflections(_ list: [ReflectionRow]?) { rows = list }
+  func reflections(_ me: SignedIn) async throws(Refusal) -> ReflectionsReply {
+    if let refusal = refusals["forms"] { throw refusal }
+    if let rows { return ReflectionsReply(ok: true, questionnaires: rows) }
+    return try await demo.reflections(me)
+  }
+  func reflection(_ id: String, _ me: SignedIn) async throws(Refusal) -> ReflectionReply {
+    try note("form")
+    if let questions { return ReflectionReply(ok: true, parts: questions) }
+    return try await demo.reflection(id, me)
+  }
+  func answer(_ id: String, _ answers: [String: Answer], _ me: SignedIn) async throws(Refusal) -> String? {
+    self.answers.append(answers)
+    try note("answer")
+    return await demo.answer(id, answers, me)
+  }
+
   // Handing in is Demo Mode's, noted and refused here.
   private(set) var sent: [Sending] = []
   /// The puts to refuse, counted from 0.
@@ -396,6 +418,24 @@ private final class Wire: URLProtocol, @unchecked Sendable {
     #expect(Wire.request?.url?.lastPathComponent == "bulletin-react")
     let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
     #expect(body["word"] is NSNull && body["bulletin_id"] as? String == "b" && body["session"] as? String == "t")
+  }
+
+  @Test func eachAnswerGoesInItsQuestionsShape() async throws {
+    Wire.reply = #"{"ok":true,"submitted_at":"2026-12-18T20:00:00Z"}"#
+    let answers: [String: Answer] = [
+      "text": .text("Labs"), "boxes": .boxes(["a", ""]), "choice": .choice(["Labs"], other: "Music"), "rating": .rating(4),
+      "order": .ranking(["b", "a"]), "likert": .likert(["I asked": "Never"]), "core": .scale(["PAR": 3], why: ["PAR": "Yes"]),
+      "plain": .scale(["": 2], why: [:]),
+    ]
+    #expect(try await server.answer("q", answers, SignedIn(token: "t", enrollment: "e")) == "2026-12-18T20:00:00Z")
+    let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
+    #expect(Wire.request?.url?.lastPathComponent == "answer" && body["questionnaire_id"] as? String == "q")
+    let sent = try #require(body["answers"] as? NSDictionary)
+    let wanted: NSDictionary = [
+      "text": "Labs", "boxes": ["a", ""], "choice": ["Labs", "Music"], "rating": 4, "order": ["b", "a"],
+      "likert": ["I asked": "Never"], "core": ["levels": ["PAR": 3], "why": ["PAR": "Yes"]], "plain": ["level": 2],
+    ]
+    #expect(sent == wanted)
   }
 
   @Test func aPageIsUpWhenItIsTakenOrIsThereAlready() async throws {

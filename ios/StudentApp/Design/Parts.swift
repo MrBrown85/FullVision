@@ -107,3 +107,54 @@ struct Flow: Layout {
     }
   }
 }
+
+/// As many equal columns as the widest of them fits, in even rows.
+struct Columns: Layout {
+  var spacing: CGFloat = 8
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? ideal(subviews) * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
+    let heights = rows(subviews, width).map(\.height)
+    return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    var y = bounds.minY
+    for row in rows(subviews, bounds.width) {
+      for (at, view) in row.views.enumerated() {
+        let x = bounds.minX + CGFloat(at) * (row.column + spacing)
+        view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: row.column, height: row.height))
+      }
+      y += row.height + spacing
+    }
+  }
+
+  private func ideal(_ subviews: Subviews) -> CGFloat { subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0 }
+
+  private func rows(_ subviews: Subviews, _ width: CGFloat) -> [(views: ArraySlice<LayoutSubview>, column: CGFloat, height: CGFloat)] {
+    guard !subviews.isEmpty else { return [] }
+    let fit = max(1, min(subviews.count, Int((width + spacing) / (ideal(subviews) + spacing))))
+    let count = Int((Double(subviews.count) / (Double(subviews.count) / Double(fit)).rounded(.up)).rounded(.up))
+    let column = max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
+    let all = Array(subviews)
+    return stride(from: 0, to: all.count, by: count).map { at in
+      let views = all[at..<min(at + count, all.count)]
+      return (views, column, views.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0)
+    }
+  }
+}
+
+/// A list that did not come.
+struct DidNotLoad: View {
+  let title: String
+  let again: () async -> Void
+
+  var body: some View {
+    ContentUnavailableView {
+      Label(title, systemImage: "wifi.exclamationmark")
+    } description: {
+      Text("Check your internet and try again.")
+    } actions: {
+      Button("Try Again", systemImage: "arrow.clockwise") { Task { await again() } }.buttonStyle(.borderedProminent)
+    }
+  }
+}

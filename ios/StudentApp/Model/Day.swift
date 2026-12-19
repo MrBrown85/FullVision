@@ -50,6 +50,8 @@ struct Day: Comparable, Hashable {
   var short: String { date.formatted(Self.style.month(.abbreviated).day()) }
   /// "Fri, Dec 18"
   var withWeekday: String { date.formatted(Self.style.weekday(.abbreviated).month(.abbreviated).day()) }
+  /// "September"
+  var month: String { date.formatted(Self.style.month(.wide)) }
   /// "Tuesday"
   var weekday: String { date.formatted(Self.style.weekday(.wide)) }
   /// "March 14, 2013"

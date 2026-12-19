@@ -1045,6 +1045,141 @@
         }
       }
     },
+    "/forms": {
+      "post": {
+        "operationId": "forms",
+        "summary": "The class’s reflections",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Those open, coming up and sent. One that closed unanswered is left out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ReflectionsReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/form": {
+      "post": {
+        "operationId": "form",
+        "summary": "One reflection’s questions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Its parts. Once sent it is refused: already_sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ReflectionReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/answer": {
+      "post": {
+        "operationId": "answer",
+        "summary": "Send the answers, once",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent. already_sent: an earlier try landed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AnswersReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/version": {
       "post": {
         "operationId": "version",
@@ -1144,6 +1279,15 @@
           "max": {
             "type": "integer",
             "description": "After too_long."
+          },
+          "opens_on": {
+            "type": ["string", "null"],
+            "description": "After not_open_yet: the day it opens, YYYY-MM-DD."
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "After invalid: the question whose answer the server would not take."
           }
         },
         "description": "A refusal. It comes with status 200, as a good reply does."
@@ -3533,6 +3677,299 @@
             "items": {
               "$ref": "#/components/schemas/HandoutPage"
             }
+          }
+        }
+      },
+      "ReflectionsReply": {
+        "type": "object",
+        "required": ["ok", "questionnaires"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "v": {
+            "type": "integer"
+          },
+          "questionnaires": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReflectionRow"
+            }
+          }
+        }
+      },
+      "ReflectionRow": {
+        "type": "object",
+        "required": ["id", "title", "state"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "minutes": {
+            "type": ["integer", "null"]
+          },
+          "state": {
+            "type": "string",
+            "description": "open, not_open_yet or sent. An app leaves out a state it does not know."
+          },
+          "opens_on": {
+            "type": ["string", "null"],
+            "description": "YYYY-MM-DD."
+          },
+          "closes_on": {
+            "type": ["string", "null"],
+            "description": "Its last day, YYYY-MM-DD."
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ReflectionRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "questionnaire_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionnaire_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReflectionReply": {
+        "type": "object",
+        "required": ["ok", "parts"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReflectionPart"
+            },
+            "description": "The reflection, then its Goal Check-In when it has one."
+          },
+          "context": {
+            "$ref": "#/components/schemas/ReflectionContext"
+          }
+        }
+      },
+      "ReflectionContext": {
+        "type": "object",
+        "properties": {
+          "course_goal": {
+            "$ref": "#/components/schemas/CourseGoal"
+          }
+        }
+      },
+      "CourseGoal": {
+        "type": "object",
+        "description": "The goal the student wrote last, for a Goal Check-In. Left out when there is none.",
+        "properties": {
+          "text": {
+            "type": ["string", "null"]
+          },
+          "at": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ReflectionPart": {
+        "type": "object",
+        "required": ["id", "kind", "title", "questions"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "about_me, core_reflection, goal_checkin or custom (the teacher’s own)."
+          },
+          "title": {
+            "type": "string"
+          },
+          "theme": {
+            "type": ["string", "null"]
+          },
+          "closes_on": {
+            "type": ["string", "null"]
+          },
+          "grade": {
+            "type": ["integer", "null"]
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            }
+          }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "required": ["id", "kind", "prompt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "text, short_set, choice, scale4, goal_status, core_pick, rating, date, ranking, likert, or section (a heading, with no answer)."
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "prompt_translations": {
+            "type": ["object", "null"],
+            "description": "The prompt in other languages, by code."
+          },
+          "options": {
+            "$ref": "#/components/schemas/QuestionOptions"
+          },
+          "core_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Core Competencies: COM, COL, CT, CRT, PPI, PAR or SAR."
+          },
+          "teacher_only": {
+            "type": "boolean",
+            "description": "Only the teacher sees the answer."
+          }
+        }
+      },
+      "QuestionOptions": {
+        "type": ["object", "null"],
+        "description": "What the kind of question needs.",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "subtitle": {
+            "type": ["string", "null"]
+          },
+          "starters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For text: ways to begin."
+          },
+          "long": {
+            "type": "boolean",
+            "description": "For text: false is one line."
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For short_set: one box for each."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For choice, goal_status and ranking, and a likert’s columns."
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "For choice: false takes one."
+          },
+          "other": {
+            "type": "boolean",
+            "description": "For choice: one typed answer, of at most 60 characters."
+          },
+          "shuffle": {
+            "type": "boolean"
+          },
+          "dropdown": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For scale4: the words for 1 to 4."
+          },
+          "why": {
+            "type": ["string", "null"],
+            "description": "For scale4: what to ask under it."
+          },
+          "levels": {
+            "type": "integer",
+            "description": "For rating: 2 to 10, and 5 when left out."
+          },
+          "low": {
+            "type": ["string", "null"]
+          },
+          "high": {
+            "type": ["string", "null"]
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For likert."
+          }
+        }
+      },
+      "AnswersRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "questionnaire_id", "answers"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionnaire_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answers": {
+            "type": "object",
+            "description": "By question id, at most 80 and 100,000 bytes. text, goal_status, core_pick and date: a string. short_set, choice and ranking: an array of strings. rating: a number. likert: {statement: choice}. scale4: {level, why}, or with core_ids {levels: {id: 1 to 4}, why: {id: text}}."
+          }
+        }
+      },
+      "AnswersReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "submitted_at": {
+            "type": ["string", "null"]
           }
         }
       }

@@ -9,7 +9,7 @@
  * Work handed in is kept in memory by the send tests' stand-in, after the function's own check of every photo. Science
  * 8's microscope lab is asked for again.
  *
- * Science 8 has the web page's four sample bulletins; `post` adds another.
+ * Science 8 has the web page's four sample bulletins (`post` adds another) and its reflections.
  *
  * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type a word and press Return: `down`
  * turns everything off, `full` has the storage take no photo, `stop` replaces the cards, `up` puts it all right.
@@ -48,6 +48,18 @@ const post = () =>
     posted_at: new Date().toISOString(),
     seen_at: null,
   });
+
+// Reflect: the web page's list, and the two that are open.
+globalThis.window ??= globalThis; // the templates file still hands itself to the page's window
+const { QUESTIONNAIRE_TEMPLATES } = await import('../shared/questionnaire-templates.ts');
+Object.assign(ctx, { QUESTIONNAIRE_TEMPLATES });
+const isoDay = n => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const reflections = uuids(
+  ctx.StudentPage.demoFormList(isoDay).questionnaires.map(q => ({
+    ...q,
+    form: q.state === 'open' && ctx.StudentPage.demoData(ctx.StudentPage.demoFormKind(q.id)),
+  })),
+);
 
 const sessions = new Map(); // the token's hash -> the enrollments it has opened
 const seen = new Set();
@@ -219,6 +231,23 @@ const ANSWERS = {
     const count = e => ({ enrollment_id: e, count: e === SCIENCE ? unseen : 0 });
     const list = enrollment === SCIENCE ? bulletins.map(({ ...b }) => b) : [];
     return { ok: true, bulletins: list, new: [...sessions.get(session)].map(count) };
+  },
+  forms([session, enrollment]) {
+    if (!sessions.has(session)) return no('signed_out');
+    return { ok: true, v: 1, questionnaires: enrollment === SCIENCE ? reflections : [] };
+  },
+  form([, , id]) {
+    const q = reflections.find(x => x.id === id);
+    if (!q?.form) return no('not_found');
+    return q.state === 'sent' ? no('already_sent') : { ok: true, parts: q.form.parts, context: q.form.context };
+  },
+  answer([, , id, answers]) {
+    const q = reflections.find(x => x.id === id);
+    if (!q?.form) return no('not_found');
+    if (q.state === 'sent') return no('already_sent');
+    console.log(answers);
+    Object.assign(q, { state: 'sent', sent_at: new Date().toISOString() });
+    return { ok: true, submitted_at: q.sent_at };
   },
   bulletin_seen([, , list]) {
     const news = bulletins.filter(b => !b.seen_at && list.includes(b.id));
