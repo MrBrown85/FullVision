@@ -46,6 +46,9 @@ final class Session {
   private var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
+  /// When the page showing was read, when it is the one kept on the phone because the server could not be reached.
+  private(set) var offlineSince: Date?
+  private let lastPages: LastPages
   private var reading = false
   /// Counts the times what is in was asked for, so an older answer never covers a newer one.
   private var asks = 0
@@ -53,8 +56,9 @@ final class Session {
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
-    shelf: Shelf = Shelf()
+    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages()
   ) {
+    self.lastPages = lastPages
     (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
       live, store, outbox, drafts, device, shelf
     )
@@ -66,6 +70,7 @@ final class Session {
       quizWaiting.empty()
       Bulletins.forget(device)
       shelf.forget()
+      lastPages.empty()
     }
     server = live
     signedIn = kept
@@ -117,6 +122,7 @@ final class Session {
       drafts.empty()
       quizWaiting.empty()
       Bulletins.forget(device)
+      lastPages.empty()
     }
     handIns?.stop()
     handIns = nil
@@ -197,7 +203,13 @@ final class Session {
       await pickUpShared()
     } catch {
       guard mine == turn else { return }
-      if error.endsSession { end(error) } else { place = .unreached }
+      if error.endsSession {
+        end(error)
+      } else if demo == nil, let kept = lastPages.read(next.enrollment) {
+        try? show(kept.page, kept.isIn, asOf: kept.at)
+      } else {
+        place = .unreached
+      }
     }
   }
 
@@ -206,6 +218,7 @@ final class Session {
     handIns?.tryAgain()
     bulletins?.tryAgain()
     quizzes?.tryAgain()
+    if offlineSince != nil { Task { await lookAgain(force: true) } }
   }
 
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
@@ -260,11 +273,14 @@ final class Session {
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.
-  private func show(_ reply: PageReply, _ got: WhatIsIn) throws(Refusal) {
+  /// `asOf`: when the page kept on the phone was read, shown because the server could not be reached.
+  private func show(_ reply: PageReply, _ got: WhatIsIn, asOf: Date? = nil) throws(Refusal) {
     guard reply.results != nil else { throw Refusal() }
     let before = page?.enrollment == reply.student.enrollment_id ? page : nil
     place = .page(ClassPage(reply: reply, today: .today, isIn: got.or(before?.isIn ?? WhatIsIn())))
-    readAt = page?.work == nil ? .distantPast : Date()
+    offlineSince = asOf
+    readAt = page?.work == nil || asOf != nil ? .distantPast : Date()
+    if asOf == nil, demo == nil, let page { lastPages.keep(reply, page.isIn) }
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
     if let page { shelf.set(page.shareable, for: page.enrollment) }
   }

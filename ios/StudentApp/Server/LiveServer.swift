@@ -70,6 +70,10 @@ struct LiveServer: StudentServer {
     return reply.original ? reply.url.flatMap(URL.init(string:)) : nil
   }
 
+  func handoutFile(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> HandoutFileReply {
+    try await ask("handout-file", request(id, signedIn))
+  }
+
   private func request(_ id: String, _ signedIn: SignedIn) -> HandoutRequest {
     HandoutRequest(session: signedIn.token, enrollment_id: signedIn.enrollment, resource_id: id)
   }

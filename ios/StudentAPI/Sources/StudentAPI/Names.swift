@@ -22,6 +22,7 @@ public typealias HandoutRequest = Components.Schemas.HandoutRequest
 public typealias HandoutPage = Components.Schemas.HandoutPage
 public typealias HandoutLinksReply = Components.Schemas.HandoutLinksReply
 public typealias HandoutOriginalReply = Components.Schemas.HandoutOriginalReply
+public typealias HandoutFileReply = Components.Schemas.HandoutFileReply
 public typealias DoneRequest = Components.Schemas.DoneRequest
 public typealias DoneReply = Components.Schemas.DoneReply
 public typealias ClassRequest = Components.Schemas.ClassRequest

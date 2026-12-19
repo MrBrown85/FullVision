@@ -73,4 +73,18 @@ import UIKit
     #expect(session.handouts == nil)
     #expect(await server.asked.isEmpty)
   }
+
+  @Test func aTextFileOrBookIsFetchedOnceAndKeepsTheCardsTitle() async throws {
+    let handouts = handouts
+    let text = Resource(id: "t", kind: .txt, title: "Reading Notes", url: nil, page_count: nil)
+    await server.offer("t", .txt, Data("Caf\u{e9} au lait".utf8))
+    let document = try #require(await handouts.document(text))
+    #expect(document.text == "Caf\u{e9} au lait")
+    #expect(document.title == "Reading Notes")
+    _ = await handouts.document(text)
+    #expect(await asked("handout-file") == 1)
+    let book = Resource(id: "b", kind: .epub, title: "Unit 2: The Body", url: nil, page_count: nil)
+    await server.offer("b", .epub, Data("PK".utf8))
+    #expect(try #require(await handouts.document(book)).name == "Unit 2 The Body.epub")
+  }
 }

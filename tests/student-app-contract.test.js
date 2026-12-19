@@ -151,6 +151,16 @@ describe('what student-submit answers is what the contract says', () => {
     expect(original.body.url).toMatch(/\.pdf$/);
     check('HandoutOriginalReply', original.body);
     check('HandoutOriginalReply', (await ask('/handout-original', sent, { ok: true, has_original: false })).body);
+    const page = {
+      bucket: 'handout-files',
+      path: `${id(4)}/${id(3)}.html`,
+      bytes: 120,
+      title: 'Reading',
+      kind: 'html',
+    };
+    const opened = await ask('/handout-file', sent, { ok: true, ...page });
+    expect(opened.body.url).toMatch(/\.html$/);
+    check('HandoutFileReply', opened.body);
   });
 
   it('bulletins: the list, Seen, a reaction and a file’s pages', async () => {

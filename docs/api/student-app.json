@@ -281,6 +281,51 @@
         }
       }
     },
+    "/handout-file": {
+      "post": {
+        "operationId": "handoutFile",
+        "summary": "A handout that is a web page, a text file or a book (EPUB)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HandoutFileReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/handout-original": {
       "post": {
         "operationId": "handoutOriginal",
@@ -6808,6 +6853,31 @@
             "items": {
               "$ref": "#/components/schemas/RecCriterion"
             }
+          }
+        }
+      },
+      "HandoutFileReply": {
+        "type": "object",
+        "required": ["ok", "kind", "bytes", "title", "url"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["html", "txt", "epub"]
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "20 MB at most."
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The file. The link works for 60 seconds and takes no session."
           }
         }
       }

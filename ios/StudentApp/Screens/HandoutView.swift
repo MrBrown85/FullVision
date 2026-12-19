@@ -35,10 +35,13 @@ struct HandoutView: View {
         PagesReader(title: handout.title, shares: true) { await session.handouts?.file(handout)?.pdf }
       }
     case .html, .txt, .epub:
-      VStack(alignment: .leading, spacing: 2) {
-        Label(handout.title, systemImage: "doc.text").font(.subheadline.weight(.semibold))
-        Text("This one opens on the web page, not in the app yet.").font(.footnote).foregroundStyle(Color.ink2)
+      Button {
+        open = true
+      } label: {
+        name(icon: handout.kind == .html ? "globe" : handout.kind == .epub ? "book.closed" : "doc.plaintext")
       }
+      .buttonStyle(.plain)
+      .sheet(isPresented: $open) { HandoutDocumentView(handout: handout) }
     }
   }
 

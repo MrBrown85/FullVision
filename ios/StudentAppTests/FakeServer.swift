@@ -236,6 +236,18 @@ actor FakeServer: StudentServer {
     try note("handout-original")
     return original
   }
+  /// Handouts that are a web page, a text file or a book, by id.
+  var handoutFiles: [String: HandoutFileReply] = [:]
+  func offer(_ id: String, _ kind: HandoutFileReply.kindPayload, _ data: Data) {
+    let url = URL(string: "https://store.test/\(id).\(kind.rawValue)")!
+    handoutFiles[id] = HandoutFileReply(ok: true, kind: kind, bytes: data.count, title: "", url: url.absoluteString)
+    files[url] = data
+  }
+  func handoutFile(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> HandoutFileReply {
+    try note("handout-file")
+    guard let reply = handoutFiles[id] else { throw Refusal() }
+    return reply
+  }
   func file(_ url: URL) async throws(Refusal) -> Data {
     try note("file", url.lastPathComponent)
     guard let data = files[url] else { throw Refusal() }

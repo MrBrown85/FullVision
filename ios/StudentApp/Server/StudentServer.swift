@@ -14,6 +14,8 @@ protocol StudentServer: Sendable {
   func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
   /// The PDF those pages were made from, or nil when none was kept.
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL?
+  /// A handout that is a web page, a text file or a book: what it is, and a link to it.
+  func handoutFile(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> HandoutFileReply
   /// What is at a link the server gave.
   func file(_ url: URL) async throws(Refusal) -> Data
 
