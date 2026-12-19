@@ -301,7 +301,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     #expect(writing.rev == 1 && writing.hasWords)
   }
 
-  @Test func formattingFromTheWebPageIsReadAndNeverRewritten() async throws {
+  @Test func formattingFromTheWebPageIsKeptAsItIs() async throws {
     let body = WritingBody(
       v: 1,
       blocks: [
@@ -311,7 +311,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     await server.setDraft(Draft(body: body, rev: 4))
     let writing = draft()
     await writing.open()
-    #expect(!writing.canEdit && writing.body == body && writing.rev == 4)
+    #expect(writing.body == body && writing.rev == 4)
     #expect(writing.body.lines.map { String($0.characters) } == ["Lab", "1. one", "a  |  b"])
     await writing.save()
     #expect(await server.saves.isEmpty)

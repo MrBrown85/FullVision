@@ -5,8 +5,8 @@ import SwiftUI
 /// A student's typed work for one piece. The draft is the server's: it is saved a moment after typing stops, and at
 /// least every few seconds while it goes on, and is never kept on the device (s/writing.ts).
 ///
-/// The app edits plain paragraphs. A draft with anything more in it (bold, a list, a table) was written on the web page:
-/// it is shown as it is, and can be handed in, so nothing a student set is ever lost here.
+/// The editor (HandIn/RichEditor.swift) edits it as Apple's rich text, through RichText: headings, bold, lists and tables,
+/// as on the web page. `text` is the same writing as plain paragraphs.
 @MainActor @Observable
 final class Writing {
   enum Status { case opening, unopened, saved, saving, unsaved }
@@ -18,10 +18,10 @@ final class Writing {
   private(set) var message: String?
   /// Another device's draft, when both have words the other has not.
   private(set) var other: Draft?
-  /// What the box holds.
-  var text = "" { didSet { if text != oldValue, !settingText { typed() } } }
-  /// nil when the box cannot hold all of it.
-  private(set) var canEdit = true
+  /// The writing as plain paragraphs.
+  var text = "" { didSet { if text != oldValue, !settingText { edit(WritingBody(plain: text)) } } }
+  /// Goes up each time the writing is put on the screen from elsewhere (opened, the other device's, handed in).
+  private(set) var shown = 0
 
   private let server: any StudentServer, me: SignedIn, piece: String, revising: Bool
   private let idle: Duration, longest: Duration
@@ -71,15 +71,16 @@ final class Writing {
 
   private func show(_ body: WritingBody) {
     self.body = body
-    let plain = body.plain
-    canEdit = plain != nil
+    shown += 1
     settingText = true
-    text = plain ?? ""
+    text = body.plain ?? ""
     settingText = false
   }
 
-  private func typed() {
-    body = WritingBody(plain: text)
+  /// What the student changed, saved a moment later.
+  func edit(_ body: WritingBody) {
+    guard body != self.body else { return }
+    self.body = body
     message = count > Self.most ? "Your writing is too long to save. It can be 60,000 characters at most." : nil
     let now = ContinuousClock.now
     let since = unsavedSince ?? now

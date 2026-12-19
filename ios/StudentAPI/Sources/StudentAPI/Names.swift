@@ -43,6 +43,7 @@ public typealias FileLinksReply = Components.Schemas.FileLinksReply
 public typealias WritingRun = Components.Schemas.WritingRun
 public typealias WritingBlock = Components.Schemas.WritingBlock
 public typealias WritingBody = Components.Schemas.WritingBody
+public typealias WritingItem = Components.Schemas.WritingItem
 public typealias Draft = Components.Schemas.Draft
 public typealias SentWriting = Components.Schemas.SentWriting
 public typealias WritingReply = Components.Schemas.WritingReply

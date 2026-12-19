@@ -273,7 +273,7 @@ private struct WritingCard: View {
       Pair {
         Text("Your Writing").font(.headline)
       } trailing: {
-        Button(draft.canEdit ? "Edit" : "Read", action: edit).buttonStyle(.bordered)
+        Button("Edit", action: edit).buttonStyle(.bordered)
       }
       Text(draft.body.words).lineLimit(4).padding(.top, 6)
       if !sends {

@@ -1,10 +1,9 @@
 import StudentAPI
 import SwiftUI
 
-/// Write It Here: one box, saved as the student types.
+/// Write It Here: a word processor (RichEditor), saved as the student types.
 struct WritingView: View {
   @Bindable var draft: Writing
-  @FocusState private var typing: Bool
 
   var body: some View {
     Group {
@@ -12,30 +11,16 @@ struct WritingView: View {
         ProgressView("Opening your writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if draft.status == .unopened {
         DidNotLoad(title: "Your Writing Didn’t Open") { await draft.open() }
-      } else if draft.canEdit {
+      } else {
         VStack(alignment: .leading, spacing: 0) {
           if let message = draft.message { Message(text: message).padding(.horizontal, 16).padding(.bottom, 12) }
-          TextEditor(text: $draft.text)
-            .focused($typing)
-            .scrollContentBackground(.hidden)
-            .contentMargins(12, for: .scrollContent)
-            .background(.white)
-            .accessibilityLabel("Your Writing")
+          RichEditor(draft: draft).background(.white)
           if draft.count > Writing.most - 5000 {
             Text("\(draft.count.formatted()) of 60,000 characters").font(.footnote).foregroundStyle(Color.ink2).padding(
               12)
           }
         }
         .frame(maxWidth: 720)
-        .onAppear { typing = true }
-      } else {
-        Screen {
-          Text(
-            "This has bold words, lists or a table, so it can be read and handed in here. Change it on the web page, at fullvision.ca/s."
-          )
-          .padding(.top, 8)
-          Card { WritingText(writing: draft.body) }
-        }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
