@@ -83,5 +83,3 @@ function proposalRubric() {
 export function demoScienceRubrics() {
   return [labRubric(), proposalRubric()];
 }
-
-window.demoScienceRubrics = demoScienceRubrics; // bridge until the classic files that read it import it
