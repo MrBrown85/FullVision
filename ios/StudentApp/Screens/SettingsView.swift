@@ -21,27 +21,18 @@ struct SettingsView: View {
               selection: Binding {
                 demo
               } set: { grading in
-                Task { await session.setDemo(grading, revising: session.demoRevises) }
+                Task { await session.setDemo(grading) }
               }
             ) {
               ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
             } label: {
               Label("Grading", systemImage: "percent")
             }
-            Toggle(
-              isOn: Binding {
-                session.demoRevises
-              } set: { on in
-                Task { await session.setDemo(demo, revising: on) }
-              }
-            ) {
-              Label("Work to Revise", systemImage: "arrow.clockwise")
-            }
             Picker(
               selection: Binding {
                 session.demoRecording
               } set: { sample in
-                Task { await session.setDemo(demo, revising: session.demoRevises, recording: sample) }
+                Task { await session.setDemo(demo, recording: sample) }
               }
             ) {
               ForEach(DemoClass.RecSample.allCases) { Text($0.label).tag($0) }

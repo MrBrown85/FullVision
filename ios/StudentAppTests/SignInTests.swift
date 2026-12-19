@@ -167,7 +167,7 @@ import Testing
     await entry.open(session)
     await entry.confirm(session)
     #expect(session.page?.name == "Science 8")
-    await session.setDemo(.both, revising: false)
+    await session.setDemo(.both)
     #expect(session.page?.learning?.mode == .both)
     session.signOut()
     #expect(store.kept == nil && session.demo == nil)

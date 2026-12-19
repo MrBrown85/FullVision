@@ -20,7 +20,6 @@ final class Session {
   private(set) var message: String?
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
-  private(set) var demoRevises = false
   private(set) var demoRecording = DemoClass.RecSample.none
 
   private(set) var server: any StudentServer
@@ -89,17 +88,19 @@ final class Session {
     await open(SignedIn(token: token, enrollment: reply.enrollment_id))
   }
 
+  /// Demo Mode always has Work to Revise: the lab asked for again and How Vaccines Work's revision back, so nothing a
+  /// student can meet is hidden behind a switch (Colin, Dec 19).
   func startDemo(check: String = "identity") {
-    (demo, demoRevises, demoRecording) = (.proficiency, false, .none)
-    server = DemoServer(check: check)
+    (demo, demoRecording) = (.proficiency, .none)
+    server = DemoServer(revising: true, check: check)
   }
 
-  /// Changes the sample: its grading, or whether a returned lab is asked for again. What was handed in starts over.
-  func setDemo(_ grading: DemoClass.Grading, revising: Bool, recording: DemoClass.RecSample? = nil) async {
+  /// Changes the sample: its grading, or its recording. What was handed in starts over.
+  func setDemo(_ grading: DemoClass.Grading, recording: DemoClass.RecSample? = nil) async {
     guard let signedIn, let page, demo != nil else { return }
-    (demo, demoRevises, demoRecording) = (grading, revising, recording ?? demoRecording)
+    (demo, demoRecording) = (grading, recording ?? demoRecording)
     server = DemoServer(
-      grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
+      grading: grading, revising: true, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
     await open(signedIn, staying: true)
   }
 
