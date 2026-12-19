@@ -1192,16 +1192,11 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       quizSendNow: function () {
         if (Q) sendNow(Q);
       },
-      quizOf: function () {
-        return Q;
-      },
-      quizBack: function () {
-        return back;
-      },
+      quizOf: () => Q,
+      quizBack: () => back,
       quizDemoReturn: demoReturn,
       quizDemoChange: StudentQuizChangedDemo.changer(demoLoad, demoKeep),
-      // The sample as the iPhone app's Demo Mode answers it (tests/ios-demo-class.test.js): its questions, no key.
-      quizDemoSample: () => ({ aid: DEMO_AID, tries: DEMO_TRIES, questions: DEMO_QUESTIONS }),
+      quizDemoSample: () => ({ aid: DEMO_AID, tries: DEMO_TRIES, questions: DEMO_QUESTIONS }), // the iPhone app's Demo Mode
     },
   });
 })();
