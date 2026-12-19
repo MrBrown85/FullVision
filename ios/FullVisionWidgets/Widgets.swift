@@ -2,12 +2,13 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// FullVision's widgets (Colin, Dec 19): To Do, This Week, the newest bulletin, work that came back, and Reflect, each for
+/// FullVision's widgets (Colin, Dec 19): Right Now, To Do, This Week, the newest bulletin, work that came back, and Reflect, each for
 /// every class or one; the Hand In control; and the Live Activities for sending and recording. They read what the app
 /// last wrote (Shared/Glance.swift) and ask nothing of the server.
 @main
 struct FullVisionWidgets: WidgetBundle {
   var body: some Widget {
+    RightNowWidget()
     ToDoWidget()
     WeekWidget()
     BulletinWidget()

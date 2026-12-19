@@ -16,6 +16,15 @@ struct SettingsView: View {
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
         ReminderSetting()
+        Section {
+          Label("Right Now, To Do, This Week and more", systemImage: "square.grid.2x2")
+        } header: {
+          Text("Widgets")
+        } footer: {
+          Text(
+            "Hold your Home Screen, tap Edit, then Add Widget, and choose FullVision. Right Now shows the one thing that matters most. Drop one widget on another to stack them and swipe between them."
+          )
+        }
         if let demo = session.demo {
           Section("Demo Mode") {
             Picker(

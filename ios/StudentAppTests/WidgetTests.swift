@@ -60,4 +60,17 @@ import Testing
     #expect(lab.ask?.isEmpty == false && lab.takes == true)
     #expect(glance.items.contains { $0.plan != nil })
   }
+
+  @Test func rightNowPutsMissingFirstThenWhatCameBackThenTomorrow() {
+    var science = glance([
+      item("Proposal", .due, "2026-12-23"), item("Quick Check", .missing, nil), item("Lab", .revise, "2026-12-24"),
+      item("Poster", .due, "2026-12-30"),
+    ])
+    science.back = [Glance.Back(id: "b", title: "Cell Quiz", enrollment: "Science 8")]
+    science.news = Glance.News(id: "n", body: "Bring a question.", at: nil, new: true, photo: false)
+    let list = RightNow.list([science], on: day("2026-12-22"))
+    #expect(list.map(\.title) == ["Quick Check", "Lab", "Cell Quiz", "Bring a question.", "Proposal", "Poster"])
+    #expect(list[0].label == "Missing" && list[2].link.absoluteString.hasPrefix("fullvision://feedback/b"))
+    #expect(RightNow.list([glance([])], on: day("2026-12-22")).map(\.kind) == [.done])
+  }
 }
