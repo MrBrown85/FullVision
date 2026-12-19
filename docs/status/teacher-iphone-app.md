@@ -10,7 +10,7 @@ node scripts/feature-inventory.mjs --teacher --swift ios/TeacherApp
 
 It prints every server call the phone reaches and every label and sentence each screen shows, marking what the Swift app at `--swift` already names. Until that folder exists, every line is still to do.
 
-The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math is Colin's call before Stage 1. Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
+The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math runs `shared/calc.ts` on the phone (Colin, Dec 19). Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
 
 ## What the List Found for the Plan
 
@@ -26,7 +26,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
 - [ ] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`.
 - [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
-- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. Colin's call before Stage 1 (the plan's pick: run `calc.ts` in JavaScriptCore). Reuse: new.
+- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
 - [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
 - [ ] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
 - [ ] **The version check.** `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
