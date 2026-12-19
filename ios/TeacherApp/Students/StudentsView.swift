@@ -17,7 +17,13 @@ struct StudentsView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { sortMenu }
       .task(id: Reading(version: teacher.version, sort: model.sort, class: teacher.classID)) { await read() }
-      .onChange(of: model.sort) { current = model.list?.students.first?.id }
+      // A new order starts at its first card, as the phone page's does.
+      .onChange(of: model.sort) {
+        Task {
+          await read()
+          current = model.list?.students.first?.id
+        }
+      }
       .onChange(of: links.pending, initial: true) { _, link in openLink(link) }
       .sheet(isPresented: $everyone) {
         if let list = model.list {

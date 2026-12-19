@@ -165,7 +165,11 @@ extension StudentsReader {
       if (by.open) lines.push(n('open') + ' assigned but not yet scored');
       if (lines.length) insight = { kind: 'alert', text: lines.join('\n') };
     }
-    return { id: sec.id, name: sec.shortName || sec.name, level: roundLevel(prof), text: formatLevel(cid, prof), recent, insight };
+    // Where the student is now and the next step, as the phone page words them at the top of an opened competency.
+    const l = prof > 0 && sec.tags[0] ? CompetencyWording.lines(sec.tags[0], Math.max(1, Math.min(4, roundLevel(prof)))) : null;
+    const word = l ? levelWord(cid, prof) : '';
+    return { id: sec.id, name: sec.shortName || sec.name, level: roundLevel(prof), text: formatLevel(cid, prof), recent, insight,
+      nowLabel: 'Now' + (word ? ' · ' + word : ''), now: l ? l.descriptor : '', next: l ? l.next : '' };
   };
 
   const competencies = (cid, sid) => {
@@ -196,6 +200,7 @@ extension StudentsReader {
     const st = getStudents(cid).find(s => s.id === sid);
     if (!st) return null;
     const term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
+    const rows = work(cid, sid);
     const inTerm = ob => !term || !term.startsOn || !term.endsOn || (day(ob).slice(0, 10) >= term.startsOn && day(ob).slice(0, 10) <= term.endsOn);
     const allObs = getStudentQuickObs(cid, sid);
     const ctx = obsContext(cid);
@@ -227,7 +232,7 @@ extension StudentsReader {
       aboutWhen: voiceDay(a && a.at), about: body,
       observations: allObs.filter(o => inTerm(o) && hidden.indexOf(o.id) < 0).map(o => observation(cid, o, sid, ctx)),
       reflections: loaded ? reflections(cid, entries) : null,
-      work: work(cid, sid), missing: Object.keys(getAssignmentStatuses(cid)).filter(k => k.indexOf(sid + ':') === 0 && getAssignmentStatuses(cid)[k] === 'NS').length,
+      work: rows, missing: rows.filter(w => w.status === 'NS').length,
       competencies: competencies(cid, sid),
     };
   };

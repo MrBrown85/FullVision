@@ -57,6 +57,9 @@ export async function packTeacherPack() {
     // The words for work a student sent, on a Students card (Stage 3).
     'shared/writing-work.ts',
     'shared/kept-file.ts',
+    // A competency's Now and Next Step wording on the Profile (Stage 3); the bank's two files come with it.
+    'shared/rubric-draft.ts',
+    'shared/competency-wording.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];

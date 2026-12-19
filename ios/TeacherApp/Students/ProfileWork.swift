@@ -69,6 +69,8 @@ private struct CompetencyRow: View {
   var body: some View {
     DisclosureGroup {
       VStack(alignment: .leading, spacing: 10) {
+        if !section.now.isEmpty { line(section.nowLabel, section.now) }
+        if !section.next.isEmpty { line("Next step", section.next) }
         if section.recent.count > 1 { Sparkline(evidence: section.recent) }
         if section.recent.isEmpty { Text("No evidence scored yet").foregroundStyle(Color.ink2) }
         ForEach(section.recent) { item in
@@ -98,6 +100,10 @@ private struct CompetencyRow: View {
       .frame(minHeight: 44)
     }
   }
+
+  private func line(_ label: String, _ words: String) -> some View {
+    Text("\(Text("\(label):").bold()) \(words)").font(.subheadline).foregroundStyle(Color.ink)
+  }
 }
 
 /// How a competency's scores moved, one point for each of the same scores the list under it names (the five newest).
@@ -112,7 +118,9 @@ struct Sparkline: View {
       PointMark(x: .value("Assessment", index), y: .value("Level", item.score))
         .foregroundStyle(LevelLook(item.level).line)
     }
-    .chartYScale(domain: 1...4)
+    // Room for the end dots, and for one at Emerging or Extending.
+    .chartXScale(range: .plotDimension(padding: 6))
+    .chartYScale(domain: 1...4, range: .plotDimension(padding: 6))
     .chartXAxis(.hidden)
     .chartYAxis(.hidden)
     .frame(height: 48)

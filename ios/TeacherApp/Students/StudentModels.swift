@@ -109,6 +109,7 @@ struct StudentProfile: Decodable, Equatable {
     let level: Int
     let recent: [Evidence]
     let insight: Insight?
+    let nowLabel, now, next: String
   }
   struct Group: Decodable, Equatable, Identifiable {
     let name: String, note: String, text: String

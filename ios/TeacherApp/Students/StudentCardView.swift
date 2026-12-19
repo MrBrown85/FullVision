@@ -4,7 +4,6 @@ import SwiftUI
 /// One student's card (teacher-mobile/student-card.ts): the name, the level and its bars, + Observe and Profile, what is
 /// still to grade or return, then the five newest pieces with a result and All N Pieces.
 struct StudentCardView: View {
-  @Environment(Teacher.self) private var teacher
   let student: StudentCard
   let model: StudentsModel
   let open: (Stop) -> Void
