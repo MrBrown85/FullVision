@@ -1,7 +1,130 @@
 import FullVisionKit
 import SwiftUI
 
-/// The Students tab (teacher-mobile/tab-students.ts). Stage 3 fills this folder.
+/// The Students tab (teacher-mobile/tab-students.ts): a card for each student, swiped through, with the class list a tap
+/// on the name away and Sort on the top bar.
 struct StudentsView: View {
-  var body: some View { NotBuilt(name: "Students", stage: 3) }
+  @Environment(Teacher.self) private var teacher
+  @State private var model = StudentsModel()
+  @State private var current: String?
+  @State private var pushed: Stop?
+  @State private var everyone = false
+  private let links = StudentLinks.shared
+
+  var body: some View {
+    content
+      .background(Color.page)
+      .toolbar { sortMenu }
+      .task(id: Reading(version: teacher.version, sort: model.sort, class: teacher.classID)) { await read() }
+      .onChange(of: model.sort) { current = model.list?.students.first?.id }
+      .onChange(of: links.pending, initial: true) { _, link in openLink(link) }
+      .sheet(isPresented: $everyone) {
+        if let list = model.list {
+          AllStudentsView(students: list.students) { id in
+            everyone = false
+            withAnimation { current = id }
+          }
+        }
+      }
+      .navigationDestination(item: $pushed) { stop in
+        switch stop {
+        case .profile(let sid): ProfileView(student: sid, model: model, open: open)
+        case .grade(let aid, let sid): GraderView(assessment: aid, student: sid)
+        case .everyone: EmptyView()
+        }
+      }
+  }
+
+  @ViewBuilder private var content: some View {
+    if let list = model.list {
+      if list.students.isEmpty {
+        ContentUnavailableView("No Students", systemImage: "person.2", description: Text("Add students on the desktop app"))
+      } else {
+        VStack(spacing: 0) {
+          PhotoLines(list: list)
+          cards(list.students)
+        }
+      }
+    } else {
+      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+
+  private func cards(_ students: [StudentCard]) -> some View {
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: 0) {
+        ForEach(students) { student in
+          StudentCardView(student: student, model: model, open: open)
+            .containerRelativeFrame(.horizontal)
+            .id(student.id)
+        }
+      }
+      .scrollTargetLayout()
+    }
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $current)
+    .scrollIndicators(.hidden)
+  }
+
+  @ToolbarContentBuilder private var sortMenu: some ToolbarContent {
+    ToolbarItem(placement: .topBarTrailing) {
+      Menu {
+        Picker("Sort Students", selection: $model.sort) {
+          ForEach(StudentSort.allCases) { Text($0.title).tag($0) }
+        }
+      } label: {
+        Label("Sort Students", systemImage: "arrow.up.arrow.down")
+      }
+    }
+  }
+
+  private func open(_ stop: Stop) {
+    if stop == .everyone { everyone = true } else { pushed = stop }
+  }
+
+  private func read() async {
+    await model.read(teacher)
+    if let list = model.list { StudentSpotlight.show(list.students, course: teacher.className, cid: teacher.classID) }
+  }
+
+  /// A student found in Spotlight: their Profile, in the class it was found in.
+  private func openLink(_ link: StudentLinks.Link?) {
+    guard let link else { return }
+    Task {
+      if link.cid != teacher.classID { await teacher.switchClass(link.cid) }
+      links.pending = nil
+      current = link.sid
+      pushed = .profile(link.sid)
+    }
+  }
+
+  private struct Reading: Equatable {
+    let version: Int, sort: StudentSort, `class`: String?
+  }
+}
+
+/// A class about to lose its photos (shared/photo-expiry.ts): one quiet line each, at most three.
+struct PhotoLines: View {
+  @Environment(Teacher.self) private var teacher
+  let list: StudentsList
+
+  var body: some View {
+    if !list.photoLines.isEmpty {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(list.photoLines) { line in
+          HStack(spacing: 12) {
+            Text(line.text).font(.subheadline).foregroundStyle(Color.ink)
+            Button("Open Class") { Task { await teacher.switchClass(line.cid) } }.buttonStyle(.bordered)
+          }
+        }
+        if list.photoMore > 0 {
+          Text("And \(list.photoMore) more \(list.photoMore == 1 ? "class" : "classes").")
+            .font(.subheadline).foregroundStyle(Color.ink2)
+        }
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color.said)
+    }
+  }
 }

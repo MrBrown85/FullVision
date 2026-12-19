@@ -1,3 +1,4 @@
+import CoreSpotlight
 import FullVisionKit
 import SwiftUI
 
@@ -21,6 +22,7 @@ struct FrameView: View {
       }
     }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
+    .onContinueUserActivity(CSSearchableItemActionType) { StudentLinks.shared.open($0) }
   }
 
   private func page(@ViewBuilder _ screen: () -> some View) -> some View {

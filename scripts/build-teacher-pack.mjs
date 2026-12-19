@@ -50,6 +50,10 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    // What a student told their teacher in a questionnaire, for the Students profile (Stage 3).
+    'shared/questionnaire-templates.ts',
+    'shared/questionnaires.ts',
+    'shared/student-voice.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];

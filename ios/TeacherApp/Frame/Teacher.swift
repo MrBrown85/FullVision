@@ -170,6 +170,7 @@ final class Teacher {
     watching?.cancel()
     engine = makeEngine()
     rekeyed = [:]
+    StudentSpotlight.forget()
     version += 1
     classes = []
     classID = nil
