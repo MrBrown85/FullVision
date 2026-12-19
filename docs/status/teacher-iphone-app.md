@@ -153,7 +153,7 @@ On Colin's word (`docs/decisions/2026-12-19-teacher-app-notifications.md`); how 
 - [ ] **Short Answers to Assess.** Stage 8. Reuse: new.
 - [ ] **Groups Asking.** Stage 8. Reuse: new.
 - [ ] **A Question on Feedback.** Stage 8. Reuse: new.
-- [ ] **Each notice's switch** in Settings, and school hours only. Stage 8. Apple: `UNUserNotificationCenter`. Reuse: `StudentApp/Screens/ReminderOffer.swift` (asking once, from the teacher's tap).
+- [ ] **Each notice's switch** in Settings; no hours of the app's own. Stage 8. Apple: `UNUserNotificationCenter`. Reuse: `StudentApp/Screens/ReminderOffer.swift` (asking once, from the teacher's tap).
 
 ## What the Script Cannot See
 

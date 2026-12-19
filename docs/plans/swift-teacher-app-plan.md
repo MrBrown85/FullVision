@@ -62,7 +62,7 @@ Colin, Dec 19 2026: in (`docs/decisions/2026-12-19-teacher-app-notifications.md`
   1. `push_subscription` takes an APNs device token beside a Web Push endpoint, and `save_push_subscription` takes the token (a migration, tested on a branch).
   2. `badge-push` also sends through APNs, with a key from Colin's developer account kept as a function secret: a badge-only push `{aps: {badge: N}}`, silent, when the number goes up with the app closed.
   3. A notice is a push carrying only its id and kind. The app's Notification Service Extension, on the phone, asks the server for its words with the teacher's own session and shows them ("6 handed in Light Refraction Lab"). Names and titles reach the phone from Canada only, never through Apple's servers. A notice it can't read shows "New work in FullVision".
-  4. The notices, each its own switch in Settings, all on: **Work Handed In** (one notice per assessment, gathered over 10 minutes), **Revision Sent**, **Short Answers to Assess**, **Groups Asking**, **A Question on Feedback**. Only between 7 AM and 6 PM on school days in BC time; anything later waits for the morning. A tap opens the screen it is about.
+  4. The notices, each its own switch in Settings, all on: **Work Handed In** (one notice per assessment, gathered over 10 minutes), **Revision Sent**, **Short Answers to Assess**, **Groups Asking**, **A Question on Feedback**. No hours of the app's own (Colin, Dec 19): a notice goes when its event happens, and the iPhone's Focus, Do Not Disturb and Scheduled Summary decide when it shows. A tap opens the screen it is about.
   5. A notice is never sent to the web page: the web keeps the count alone (Colin, Nov 30: push is for teachers only).
 
 ## Better Than the Web
