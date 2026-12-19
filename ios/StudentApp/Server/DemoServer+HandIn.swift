@@ -115,6 +115,11 @@ extension DemoServer {
       }
   }
 
+  /// Demo Mode has no group-mate's pictures: the web page's demo shows the student's own here too.
+  func groupPages(_ piece: String, _ signedIn: SignedIn) throws(Refusal) -> [WorkFile] {
+    try ownPages(piece, signedIn)
+  }
+
   func writing(_ piece: String, _ signedIn: SignedIn) -> WritingReply {
     let sent = handed[piece].flatMap { mine in
       mine.writing.map { SentWriting(submission_id: mine.submission, version: mine.way == .revision ? 2 : 1, body: $0) }

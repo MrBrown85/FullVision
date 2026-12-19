@@ -27,6 +27,8 @@ final class HandIn: Identifiable {
   private(set) var room = 30
   private(set) var finishBy: Date?
   var note = "" { didSet { if note.count > Self.noteRoom { note = String(note.prefix(Self.noteRoom)) } } }
+  /// Did You Do It?, on Your Plan From Last Time (s/send-note.ts, planAsk): yes, partly, no, or not answered.
+  var followed: String?
 
   private let server: any StudentServer, me: SignedIn
   private let outbox: Outbox?
@@ -53,6 +55,7 @@ final class HandIn: Identifiable {
   func pickUp(_ kept: Outbox.Kept, _ pages: [WorkPage]) {
     (request, submission, finishBy, startedAt) = (kept.request, kept.submission, kept.finishBy, kept.startedAt)
     (note, sentNote, keptDraft, self.pages) = (kept.note, kept.note, kept.draft, pages)
+    followed = kept.followed
   }
 
   var hasSomething: Bool { !pages.isEmpty || writing?.hasWords == true || keptDraft != nil }
@@ -139,7 +142,7 @@ final class HandIn: Identifiable {
   private func handIn(again: Bool) async throws(Refusal) -> Date {
     let asked = Sending(
       way: way, piece: piece, request: request ?? "", pages: pages.map(\.size), note: note.isEmpty ? nil : note,
-      draft: keptDraft)
+      draft: keptDraft, followed: way == .revision ? nil : followed)
     let started = try await server.start(asked, me)
     if started.state == "sent" { return Day.moment(started.sent_at) ?? Date() }
     let links = Dictionary(started.files.map { ($0.file_id, $0) }) { a, _ in a }
@@ -238,7 +241,7 @@ final class HandIn: Identifiable {
     guard let outbox, let request, !isStopped else { return }
     let kept = Outbox.Kept(
       request: request, enrollment: me.enrollment, piece: piece, title: title, way: way, note: note, draft: keptDraft,
-      startedAt: startedAt, submission: submission, finishBy: finishBy,
+      followed: followed, startedAt: startedAt, submission: submission, finishBy: finishBy,
       pages: pages.map {
         .init(id: $0.id, width: $0.width, height: $0.height, from: $0.from, file: $0.file, isUp: $0.isUp)
       })

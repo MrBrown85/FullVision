@@ -128,6 +128,14 @@ actor FakeServer: StudentServer {
     try note("quiz-result")
     return result ?? QuizResultReply(ok: true, returned: false)
   }
+  private(set) var fixed: [QuizFixing] = []
+  var fixRefusal: Refusal?
+  func refuseFixes(_ refusal: Refusal?) { fixRefusal = refusal }
+  func quizFix(_ id: String, _ fixes: [QuizFixing], _ me: SignedIn) async throws(Refusal) {
+    try note("quiz-fix")
+    if let fixRefusal { throw fixRefusal }
+    fixed = fixes
+  }
   func quizPicture(_ id: String, quiz: String, _ me: SignedIn) async throws(Refusal) -> (URL, String) {
     try note("quiz-picture")
     return try await demo.quizPicture(id, quiz: quiz, me)
@@ -199,6 +207,18 @@ actor FakeServer: StudentServer {
   }
   func ownPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] {
     try await demo.ownPages(piece, me)
+  }
+  /// A group-mate's two pages, then the student's own.
+  func groupPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] {
+    try note("group-links")
+    guard let picture = URL(string: "demo:cell-lab-cece-1") else { throw Refusal() }
+    files[picture] = try await demo.file(picture)
+    let other = (1...2).map {
+      WorkFile(
+        file_id: "mate-\($0)", submission_id: "mate", version: 1, page: $0, url: "demo:cell-lab-cece-1",
+        thumb_url: "demo:cell-lab-cece-1", mine: false)
+    }
+    return other + (try await demo.ownPages(piece, me))
   }
   var draft: Draft?
   private(set) var saves: [WritingBody] = []

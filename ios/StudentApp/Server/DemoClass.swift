@@ -21,6 +21,9 @@ enum DemoClass {
     let reflect: Reflect
     let quiz: Quiz
     let recording: [String: RecPreset]
+    /// Work to Revise's pages: How Vaccines Work, its revision back, is on them too.
+    let revisePages: Pages
+    struct Pages: Decodable { let proficiency: [PageReply], both: [PageReply] }
   }
   /// The web's recording presets (#demo-card-rec-<preset>): the recording, its feedback, and for a returned one Science
   /// 8's page with its grade.
@@ -64,9 +67,12 @@ enum DemoClass {
     let feedback: FeedbackReply
   }
 
-  static func replies(_ grading: Grading, recording: RecSample = .none, today: Day = .today) throws -> [PageReply] {
+  static func replies(
+    _ grading: Grading, recording: RecSample = .none, revising: Bool = false, today: Day = .today
+  ) throws -> [PageReply] {
     let file = try read(today)
-    var all = grading == .both ? file.both : file.proficiency
+    let pages = revising ? (file.revisePages.both, file.revisePages.proficiency) : (file.both, file.proficiency)
+    var all = grading == .both ? pages.0 : pages.1
     if let page = file.recording[recording.rawValue]?.page {
       all[0] = grading == .both ? page.both : page.proficiency
     }
@@ -110,7 +116,7 @@ enum DemoClass {
 
   static func pages(_ grading: Grading, revising: Bool = false, today: Day = .today) throws -> [ClassPage] {
     let sample = try sample(revising: revising, today: today)
-    return try replies(grading, today: today).map {
+    return try replies(grading, revising: revising, today: today).map {
       ClassPage(reply: $0, today: today, work: sample.work, feedback: sample.feedback)
     }
   }

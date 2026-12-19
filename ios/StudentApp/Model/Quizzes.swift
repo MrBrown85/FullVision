@@ -123,6 +123,24 @@ final class Quizzes {
     }
   }
 
+  /// Send Fixes, once (s/quiz-fix.ts, send): then the returned view is asked for again, with the fixes and, where the
+  /// quiz shows them, the right answers. The sentence to show when they did not go.
+  func sendFixes(_ quiz: TakingQuiz, _ fixes: [QuizFixing]) async -> String? {
+    do throws(Refusal) {
+      try await server.quizFix(quiz.id, fixes, me)
+    } catch {
+      if end(error) { return nil }
+      return QuizFixing.words(error, quiz.back)
+    }
+    let again = (try? await server.quizResult(quiz.id, me)).flatMap(QuizBack.init)
+    let got = again?.fixesSent == true ? again : quiz.back?.with(fixes)
+    if let got {
+      back[quiz.id] = got
+      quiz.show(got)
+    }
+    return nil
+  }
+
   // MARK: Pictures
 
   /// A question's picture and its description, asked for once a visit.
@@ -148,18 +166,25 @@ struct QuizBack: Equatable, Sendable {
     let accepted: [JSON]
     let note: String
     let why: String
-    let canFix: Bool
+    var canFix: Bool
+    /// The fix sent under Corrections, and What Went Wrong.
+    var fix: (answer: JSON, why: String)?
     var id: String { question.id }
+
+    static func == (a: Asked, b: Asked) -> Bool {
+      a.question == b.question && a.yours == b.yours && a.result == b.result && a.canFix == b.canFix
+        && a.fix?.answer == b.fix?.answer && a.fix?.why == b.fix?.why
+    }
   }
 
   let shows: String
   let total: (earned: Double, possible: Double)?
-  let questions: [Asked]
+  var questions: [Asked]
   /// A classmate still writes it.
   let wait: Bool
   /// Corrections: how many to fix, and whether the fixes are sent.
-  let toFix: Int
-  let fixesSent: Bool
+  var toFix: Int
+  var fixesSent: Bool
   let pointsBack: String?
 
   static func == (a: QuizBack, b: QuizBack) -> Bool {
@@ -195,7 +220,8 @@ struct QuizBack: Equatable, Sendable {
             accepted: answers ? raw.acceptedJSON.compactMap { q.keyKept(JSON($0)) } : [],
             note: String((raw.note ?? "").trimmed.prefix(1000)),
             why: answers ? String((raw.why ?? "").trimmed.prefix(500)) : "",
-            canFix: raw.can_fix == true))
+            canFix: raw.can_fix == true && [.choice, .trueFalse, .number, .short].contains(q.kind),
+            fix: q.kept(JSON(raw.fixJSON)).map { ($0, String((raw.fix?.why ?? "").trimmed.prefix(500))) }))
       }
     }
     // A passage's questions together, numbered as shown.
@@ -208,6 +234,20 @@ struct QuizBack: Equatable, Sendable {
     fixesSent = r.corrections?.sent == true
     toFix = r.corrections == nil || fixesSent || r.corrections?.closed == true ? 0 : questions.count { $0.canFix }
     pointsBack = r.corrections?.back
+  }
+
+  /// The fixes just sent, where the server's view did not come again.
+  func with(_ fixes: [QuizFixing]) -> QuizBack {
+    var out = self
+    out.fixesSent = true
+    out.toFix = 0
+    for at in out.questions.indices {
+      out.questions[at].canFix = false
+      if let sent = fixes.first(where: { $0.question_id == out.questions[at].id }) {
+        out.questions[at].fix = (sent.answer, sent.why ?? "")
+      }
+    }
+    return out
   }
 
   /// The first question that is not right.

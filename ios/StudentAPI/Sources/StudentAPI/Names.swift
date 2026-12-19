@@ -108,6 +108,7 @@ extension Components.Schemas.QuizResultQuestion {
   public var yourAnswerJSON: Data? { try? JSONEncoder().encode(your_answer) }
   public var answerJSON: Data? { answer.flatMap { try? JSONEncoder().encode($0) } }
   public var acceptedJSON: [Data] { (accepted ?? []).compactMap { try? JSONEncoder().encode($0) } }
+  public var fixJSON: Data? { fix.flatMap { try? JSONEncoder().encode($0.answer) } }
 }
 public typealias ReflectRequest = Components.Schemas.ReflectRequest
 public typealias ReflectionSent = Components.Schemas.ReflectionSent
@@ -151,3 +152,7 @@ public typealias RecComment = Components.Schemas.RecComment
 public typealias RecCriterion = Components.Schemas.RecCriterion
 public typealias RecFeedbackReply = Components.Schemas.RecFeedbackReply
 public typealias RecTranscript = Components.Schemas.RecTranscript
+public typealias QuizFixReply = Components.Schemas.QuizFixReply
+public typealias FeedbackRequest = Components.Schemas.FeedbackRequest
+public typealias Before = Components.Schemas.Before
+public typealias BeforeRow = Components.Schemas.BeforeRow

@@ -644,6 +644,44 @@
         }
       }
     },
+    "/group-links": {
+      "post": {
+        "operationId": "groupLinks",
+        "summary": "The group's pages of one piece done One per Group: each member's, the student's own marked mine",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every version’s pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLinksReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/revise-start": {
       "post": {
         "operationId": "reviseStart",
@@ -881,7 +919,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClassRequest"
+                "$ref": "#/components/schemas/FeedbackRequest"
               }
             }
           }
@@ -1428,6 +1466,51 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/QuizResultReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quiz-fix": {
+      "post": {
+        "operationId": "quizFix",
+        "summary": "Send Fixes, once, under Corrections",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizFixRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent. not_fixable, bad_fixes, bad_answer (with question_id), too_many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizFixReply"
                     },
                     {
                       "$ref": "#/components/schemas/Error"
@@ -4333,6 +4416,10 @@
           },
           "thumb_url": {
             "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "On group-links: the student's own page (false: a group-mate's)."
           }
         }
       },
@@ -4610,6 +4697,12 @@
           },
           "last_plan": {
             "$ref": "#/components/schemas/LastPlan"
+          },
+          "shape": {
+            "type": "integer"
+          },
+          "results": {
+            "$ref": "#/components/schemas/FeedbackResults"
           }
         }
       },
@@ -6852,6 +6945,136 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RecCriterion"
+            }
+          }
+        }
+      },
+      "QuizFixSent": {
+        "type": "object",
+        "required": ["question_id", "answer"],
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/QuizValue"
+          },
+          "why": {
+            "type": "string",
+            "description": "What Went Wrong, up to 500 characters; left out when empty."
+          }
+        }
+      },
+      "QuizFixRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "fixes"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fixes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizFixSent"
+            }
+          }
+        }
+      },
+      "QuizFixReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "sent_at": {
+            "type": "string"
+          }
+        }
+      },
+      "FeedbackRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "shape"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shape": {
+            "type": "integer",
+            "enum": [2],
+            "description": "Asks for results: each returned revision's Before and After. An app always sends it."
+          }
+        }
+      },
+      "BeforeRow": {
+        "type": "object",
+        "required": ["name", "before", "after", "same"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string",
+            "description": "Ready to show; empty when it had no level then."
+          },
+          "beforeLevel": {
+            "type": ["integer", "null"],
+            "description": "0 to 4, for the colour only."
+          },
+          "after": {
+            "type": "string"
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "same": {
+            "type": "boolean",
+            "description": "No change."
+          }
+        }
+      },
+      "Before": {
+        "type": "object",
+        "required": ["result", "rows"],
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BeforeRow"
+            }
+          }
+        }
+      },
+      "FeedbackResults": {
+        "type": ["object", "null"],
+        "description": "null when they would not work out: show the rest, and Before and After is left out.",
+        "required": ["math", "before"],
+        "properties": {
+          "math": {
+            "type": "string"
+          },
+          "before": {
+            "type": "object",
+            "description": "By piece id: a returned revision's first version, as Before and After shows it.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Before"
             }
           }
         }

@@ -47,10 +47,12 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     #expect(desk.session.page?.comingUpCount == 2)
     let handIn = try await desk.handIn(fair, pages: 4)
     handIn.note = "Page 2 is the back."
+    handIn.followed = "partly"
     await handIn.go()
     guard case .done = handIn.step else { Issue.record("\(handIn.step)"); return }
     #expect(await desk.server.sent.first?.pages.map(\.width) == [100, 101, 102, 103])
     #expect(await desk.server.sent.first?.note == "Page 2 is the back.")
+    #expect(await desk.server.sent.first?.followed == "partly")
     #expect(await desk.count("put") == 8)
     #expect(await desk.count("finish 4") == 1)
     let piece = try desk.piece(fair)
