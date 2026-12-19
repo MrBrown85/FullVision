@@ -69,12 +69,13 @@ struct MainView: View {
 
   var body: some View {
     @Bindable var session = session
+    // The student page's four pictures (s/page-view.ts TABS), solid, as Apple draws a tab's.
     TabView(selection: $session.section) {
-      Tab("Bulletins", systemImage: "text.rectangle.page", value: .bulletins) { NotBuilt(name: "Bulletins") }
-      Tab("Assignments", systemImage: "checklist", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
-      Tab("My Learning", systemImage: "chart.bar.fill", value: .learning) { LearningView(page: page).id(page.enrollment) }
+      Tab("Bulletins", image: "tab-bulletins", value: .bulletins) { NotBuilt(name: "Bulletins") }
+      Tab("Assignments", image: "tab-assignments", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
+      Tab("My Learning", image: "tab-learning", value: .learning) { LearningView(page: page).id(page.enrollment) }
         .badge(session.newCount)
-      Tab("Reflect", systemImage: "bubble.and.pencil", value: .reflect) { NotBuilt(name: "Reflect") }
+      Tab("Reflect", image: "tab-reflect", value: .reflect) { NotBuilt(name: "Reflect") }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onChange(of: session.section) { Task { await session.lookAgain() } }
