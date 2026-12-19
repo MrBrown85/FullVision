@@ -14,8 +14,39 @@ protocol StudentServer: Sendable {
   func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
   /// The PDF those pages were made from, or nil when none was kept.
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL?
-  /// What is at one of those two's links.
+  /// What is at a link the server gave.
   func file(_ url: URL) async throws(Refusal) -> Data
+
+  /// What each piece takes, and what is in.
+  func work(_ signedIn: SignedIn) async throws(Refusal) -> WorkReply
+  /// What the teacher wants revised.
+  func feedback(_ signedIn: SignedIn) async throws(Refusal) -> FeedbackReply
+  /// Starts a hand-in, or asks for the same one again. A draft handed in with no pages is in at once.
+  func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
+  /// Puts one JPEG at the link it was given. "refused": the link would not take it.
+  func put(_ jpeg: Data, at url: URL) async throws(Refusal)
+  func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) async throws(Refusal) -> FinishReply
+  func unsend(_ piece: String, revision: Bool, _ signedIn: SignedIn) async throws(Refusal)
+  /// The student's own pages of one piece, every version's.
+  func ownPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
+  func writing(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> WritingReply
+  /// Saves the draft over the one it was changed from, and answers where it stands now.
+  func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int
+}
+
+/// Why work goes in: for the first time, in place of what is in, or because the teacher asked for it again.
+enum Way: String, Codable { case new, replace, revision }
+
+/// One hand-in, as it is asked for.
+struct Sending {
+  var way: Way
+  var piece: String
+  /// The same on every try, so a try whose answer was lost is never a second hand-in.
+  var request: String
+  var pages: [SendPage]
+  var note: String?
+  /// The draft to hand in with it.
+  var draft: Int?
 }
 
 /// What the student gave to show the card is theirs.
@@ -35,6 +66,11 @@ struct SignedIn: Codable, Equatable {
 struct Refusal: Error, Equatable {
   var code = "network"
   var triesLeft: Int?
+  var closedOn: String?
+  var wait: Int?
+  var room: Int?
+  var missing: [String]?
+  var draft: Draft?
 
   /// The session is over, or its card or class can no longer open.
   var endsSession: Bool { ["signed_out", "not_found", "card_stopped", "card_expired", "closed"].contains(code) }
@@ -58,6 +94,41 @@ struct Refusal: Error, Equatable {
   /// The same for a page that was open: there, not_found is a class that is gone and not a mistyped code.
   var pageWords: String {
     code == "not_found" ? "Your page for this class can’t be opened any more. Ask your teacher." : words
+  }
+  /// The same for handing in, where not_found is one piece, and not the class (s/send.ts).
+  var handInWords: String {
+    switch code {
+    case "not_found": "This one can’t take your work right now. Ask your teacher."
+    case "bad_request", "bad_writing": "Something went wrong sending this. Try again later, or ask your teacher."
+    case "send_off": "Your teacher has turned off sending work in this class."
+    case "not_taking_work": "Your teacher isn’t taking work for this one."
+    case "kind_off": "Your teacher changed how to send this assignment. Choose another way to send it below."
+    case "already_sent": "Your work for this one is already in."
+    case "nothing_sent": "There’s nothing sent to replace. Go back and send it."
+    case "cannot_change": "Your teacher added this work, so it can’t be changed here. Ask your teacher."
+    case "grading_started": "Your teacher has started grading this. Ask your teacher instead."
+    case "class_full": "Your class can’t take any more photos right now. Ask your teacher."
+    case "no_revision":
+      "Your teacher isn’t asking for a revision of this one now. Ask your teacher if you’re not sure."
+    case "request_changed": "Your teacher changed what to fix. Read it again, then send your revision."
+    case "work_closed":
+      (Day(closedOn).map { "This one closed \($0.short)." } ?? "This one is closed.") + " Hand it in on paper."
+    case "too_many_pages":
+      switch room ?? 0 {
+      case ...0: "No more pages fit with the pages your teacher added. Ask your teacher."
+      case 1: "Only 1 page fits with the pages your teacher added. Remove some, then send again."
+      case let room: "Only \(room) pages fit with the pages your teacher added. Remove some, then send again."
+      }
+    case "too_many":
+      switch max(1, ((wait ?? 60) + 59) / 60) {
+      case 1: "You’ve sent a lot this hour. Try again in 1 minute."
+      case let minutes: "You’ve sent a lot this hour. Try again in \(minutes) minutes."
+      }
+    case "bad_file": "One of your pages couldn’t be sent. Check your pages, then send again."
+    case "draft_changed": "Your writing was changed on another device. Check it, then send again."
+    case "no_writing": "There’s nothing in your writing yet. Write something, then send it."
+    default: words
+    }
   }
   var triesWords: String {
     switch triesLeft {

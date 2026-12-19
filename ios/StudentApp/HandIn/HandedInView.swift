@@ -1,0 +1,148 @@
+import StudentAPI
+import SwiftUI
+
+/// What the student handed in, with Replace and Unsend while the teacher has not started on it. For work to revise, the
+/// first version.
+struct HandedInView: View {
+  let piece: Piece
+  @Environment(Session.self) private var session
+  @Environment(\.dynamicTypeSize) private var size
+  @State private var pages: [HandIns.OwnPage]?
+  @State private var writing: WritingBody?
+  @State private var failed = false
+  @State private var tries = 0
+  @State private var replacing = false
+  @State private var askingToUnsend = false
+  @State private var unsending = false
+  @State private var refused: String?
+
+  var body: some View {
+    let sent = piece.work?.sent
+    Screen {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(piece.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+        Text([first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · "))
+          .font(.subheadline).foregroundStyle(Color.ink2)
+        if piece.isLate, !first { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
+      }
+      if !first { standing }
+      if let note = sent?.note, !note.isEmpty, !first {
+        Card {
+          Text("Note for Your Teacher").font(.headline).padding(.bottom, 4)
+          Text(note)
+        }
+      }
+      if let writing { Card { WritingText(writing: writing) } }
+      if let pages {
+        ForEach(Array(pages.enumerated()), id: \.element.id) { at, page in
+          Image(uiImage: page.image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
+            .accessibilityLabel("Page \(at + 1)")
+        }
+      } else if failed {
+        VStack(spacing: 12) {
+          Text("Your pages didn’t load. Check your internet and try again.").multilineTextAlignment(.center)
+          Button("Try Again", systemImage: "arrow.clockwise") { tries += 1 }.buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
+      } else if sent?.on_paper != true {
+        ProgressView("Getting your work…").frame(maxWidth: .infinity).padding(.vertical, 32)
+      }
+    }
+    .navigationTitle("Your Work")
+    .navigationBarTitleDisplayMode(.inline)
+    .task(id: Asked(sent: sent?.submission_id, tries: tries)) { await fetch() }
+    .alert("Replace Your Work?", isPresented: $replacing) {
+      Button("Replace") { session.handIns?.open(piece, piece.revision?.state == "sent" ? .revision : .replace) }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(replaceWords)
+    }
+    .alert("Unsend Your Work?", isPresented: $askingToUnsend) {
+      Button("Unsend", role: .destructive, action: unsend)
+      Button("Keep It Handed In", role: .cancel) {}
+    } message: {
+      Text(unsendWords)
+    }
+    .alert("Not Unsent", isPresented: Binding { refused != nil } set: { if !$0 { refused = nil } }) {
+    } message: {
+      Text(refused ?? "")
+    }
+  }
+
+  private struct Asked: Equatable { let sent: String?, tries: Int }
+
+  private var first: Bool { piece.stand == .revise }
+  private var count: Int { piece.work?.sent?.pages ?? 0 }
+  private var photos: String { count == 1 ? "Your photo" : "Your \(count) photos" }
+  private var replaceWords: String {
+    (count > 0 ? photos + " will be deleted when the new ones are sent. Deleted photos can’t come back." : "What is in stays until the new one is sent.")
+      + (piece.work?.late_now == true ? " It’s past the due date, so your new work is marked Late." : "")
+  }
+  private var unsendWords: String {
+    if piece.revision != nil {
+      return (count > 0 ? photos + " will be deleted. Deleted photos can’t come back. " : "") + "Your first version and its grade stay."
+    }
+    return (count > 0 ? photos + " will be deleted and " + piece.title : piece.title) + " goes back to your Assignments."
+      + (count > 0 ? " Deleted photos can’t come back." : "") + " After grading starts, ask your teacher instead."
+  }
+
+  @ViewBuilder private var standing: some View {
+    if let sent = piece.work?.sent {
+      if sent.on_paper {
+        Text("Handed in on paper")
+      } else if sent.grading {
+        Locked(words: "Your teacher is grading this")
+      } else if session.handIns?.all[piece.id]?.isUnderWay == true {
+        Text("Your new work isn’t in yet. Your teacher still has this one.")
+        BigButton("Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true) { session.handIns?.open(piece, .replace) }
+      } else if sent.can_change {
+        Text("Your teacher hasn’t started grading it. You can still change it.")
+        let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        row {
+          BigButton("Replace", systemImage: "arrow.2.squarepath") { replacing = true }
+          BigButton("Unsend", systemImage: "arrow.uturn.backward", busy: unsending) { askingToUnsend = true }
+        }
+      } else if sent.can_send == true, piece.takesWork {
+        Text("Your photos go before the \(sent.pages == 1 ? "page" : "\(sent.pages) pages") your teacher added.")
+        BigButton("Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true) { session.handIns?.open(piece, .new) }
+      }
+    }
+  }
+
+  private func fetch() async {
+    guard let handIns = session.handIns, piece.work?.sent != nil || first else { return }
+    failed = false
+    let version = first ? piece.revision?.first_version ?? 1 : nil
+    async let pages = handIns.pages(piece.id, version: version)
+    async let writing = piece.work?.sent?.writing == nil ? nil : handIns.writing(piece.id, version: version)
+    let (got, words) = await (pages, writing)
+    guard !Task.isCancelled else { return }
+    (self.pages, self.writing, failed) = (got, words, got == nil)
+  }
+
+  private func unsend() {
+    unsending = true
+    Task {
+      refused = await session.handIns?.unsend(piece)
+      unsending = false
+      guard refused == nil, session.page != nil else { return }
+      session.showOnAssignments(piece.id)
+    }
+  }
+}
+
+/// What the student cannot change, and why.
+struct Locked: View {
+  let words: String
+
+  var body: some View {
+    Label(words, systemImage: "lock.fill")
+      .foregroundStyle(Color.ink2)
+      .padding(.vertical, 12)
+      .padding(.horizontal, 14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color.page, in: .rect(cornerRadius: 12))
+  }
+}

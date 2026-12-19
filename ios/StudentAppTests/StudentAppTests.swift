@@ -19,11 +19,11 @@ private let madeOn = Day("2026-12-18")!
     #expect(page.toDo.map(\.title) == ["Immune System Quick Check", "Disease Research Poster", "Data Patterns Quick Check"])
     #expect(page.comingUp.map(\.title) == ["Science Fair Proposal"])
     #expect(
-      page.work.map(\.title) == [
+      page.listed.map(\.title) == [
         "Immune System Quick Check", "Energy Transfer Investigation", "Cell Structure Quiz", "Cell Microscope Lab",
         "Ecosystem Connections Essay", "KMT & States of Matter Lab", "Lab Safety Contract",
       ])
-    let lines = page.work.map { $0.standing(countsAsZero: page.missingCountsAsZero) }
+    let lines = page.listed.map { $0.standing(countsAsZero: page.missingCountsAsZero) }
     #expect(lines[0] == "Due Dec 13 · counts as 0 until it’s in")
     #expect(lines[5] == "Returned Nov 29 · Late")
     #expect(lines[6] == "Updated Dec 15 · was Incomplete")
@@ -31,7 +31,7 @@ private let madeOn = Day("2026-12-18")!
 
   @Test func missingCountsAsZeroOnlyWithAPercentage() throws {
     let page = try DemoClass.pages(.proficiency, today: madeOn)[0]
-    #expect(page.work[0].standing(countsAsZero: page.missingCountsAsZero) == "Due Dec 13")
+    #expect(page.listed[0].standing(countsAsZero: page.missingCountsAsZero) == "Due Dec 13")
   }
 
   @Test func datesMoveToTodaySoTheSampleNeverGoesStale() throws {

@@ -6,7 +6,7 @@ struct LearningView: View {
   let page: ClassPage
   @Namespace private var rows
 
-  enum Stop: Hashable { case piece(String), category(String) }
+  enum Stop: Hashable { case piece(String), work(String), category(String) }
 
   var body: some View {
     NavigationStack {
@@ -16,7 +16,7 @@ struct LearningView: View {
           OverallCard(learning: learning)
           if learning.mode != .proficiency, !learning.categories.isEmpty { MakesUpCard(categories: learning.categories) }
         }
-        WorkCard(page: page, pieces: page.work, rows: rows)
+        WorkCard(page: page, pieces: page.listed, rows: rows)
         DemoNote()
       }
       .modifier(ClassHeader(page: page))
@@ -24,6 +24,7 @@ struct LearningView: View {
         switch stop {
         case .piece(let id):
           if let piece = page.piece(id) { FeedbackView(piece: piece).navigationTransition(.zoom(sourceID: id, in: rows)) }
+        case .work(let id): if let piece = page.piece(id) { HandedInView(piece: piece) }
         case .category(let id):
           if let category = page.learning?.categories.first(where: { $0.id == id }) {
             CategoryView(page: page, category: category, rows: rows)
@@ -113,7 +114,7 @@ private struct CategoryView: View {
         }
         .padding(.vertical, 8)
       }
-      WorkCard(page: page, pieces: page.work.filter { $0.assessment.category_id == category.id }, rows: rows)
+      WorkCard(page: page, pieces: page.listed.filter { $0.assessment.category_id == category.id }, rows: rows)
     }
     .navigationTitle(category.name)
     .navigationBarTitleDisplayMode(.inline)
@@ -134,7 +135,9 @@ private struct WorkCard: View {
         Divider()
         let row = WorkRow(piece: piece, countsAsZero: page.missingCountsAsZero, isNew: session.isNew(piece))
         if piece.isMissing {
-          Button { session.showOnAssignments(piece) } label: { row }.buttonStyle(.plain)
+          Button { session.showOnAssignments(piece.id) } label: { row }.buttonStyle(.plain)
+        } else if piece.stand == .handedIn {
+          NavigationLink(value: LearningView.Stop.work(piece.id)) { row }.buttonStyle(.plain)
         } else if piece.hasFeedback {
           NavigationLink(value: LearningView.Stop.piece(piece.id)) { row }
             .buttonStyle(.plain)
@@ -166,7 +169,7 @@ private struct WorkRow: View {
         if !standing.isEmpty { Text(standing).font(.subheadline).foregroundStyle(Color.ink2) }
       }
       Spacer(minLength: 8)
-      if piece.isMissing || piece.hasFeedback { Chevron() }
+      if piece.isMissing || piece.stand == .handedIn || piece.hasFeedback { Chevron() }
     }
     .padding(.vertical, 10)
     .contentShape(.rect)
@@ -181,6 +184,8 @@ private struct WorkRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .background(Color.missing, in: .rect(cornerRadius: 8))
+    } else if piece.stand == .handedIn {
+      Text("Handed In").fontWeight(.semibold).foregroundStyle(Color.handedIn)
     } else if !piece.result.result.text.isEmpty {
       Text(piece.result.result.text).fontWeight(.semibold).foregroundStyle(LevelLook(piece.level).text)
     } else if piece.isExcused {

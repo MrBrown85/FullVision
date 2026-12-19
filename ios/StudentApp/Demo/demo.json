@@ -2458,5 +2458,155 @@
     }
    }
   }
- ]
+ ],
+ "handIn": {
+  "work": {
+   "ok": true,
+   "v": 1,
+   "send_work": true,
+   "assessments": [
+    {
+     "id": "7e570000-0000-4000-8000-000000000020",
+     "students_send": "photos_files",
+     "open": true,
+     "closes_on": null,
+     "late_now": false,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000023",
+     "students_send": "photos",
+     "open": true,
+     "closes_on": null,
+     "late_now": true,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000025",
+     "students_send": "photos",
+     "open": false,
+     "closes_on": "2026-12-13",
+     "late_now": true,
+     "sent": null,
+     "sending": null
+    }
+   ]
+  },
+  "feedback": {
+   "ok": true,
+   "v": 1,
+   "reflect_on_feedback": false,
+   "show_my_learning": false,
+   "assessments": [],
+   "last_plan": null
+  }
+ },
+ "revise": {
+  "work": {
+   "ok": true,
+   "v": 1,
+   "send_work": true,
+   "assessments": [
+    {
+     "id": "7e570000-0000-4000-8000-000000000020",
+     "students_send": "photos_files",
+     "open": true,
+     "closes_on": null,
+     "late_now": false,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000023",
+     "students_send": "photos",
+     "open": true,
+     "closes_on": null,
+     "late_now": true,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000025",
+     "students_send": "photos",
+     "open": false,
+     "closes_on": "2026-12-13",
+     "late_now": true,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000029",
+     "students_send": "photos",
+     "open": true,
+     "closes_on": null,
+     "late_now": false,
+     "sent": {
+      "submission_id": "7e570000-0000-4000-8000-000000000041",
+      "sent_at": "2026-12-04T02:10:00.000Z",
+      "sent_by": "student",
+      "on_paper": false,
+      "is_late": false,
+      "note": null,
+      "pages": 1,
+      "grading": true,
+      "can_change": false
+     },
+     "sending": null
+    }
+   ]
+  },
+  "feedback": {
+   "ok": true,
+   "v": 1,
+   "reflect_on_feedback": false,
+   "show_my_learning": false,
+   "assessments": [
+    {
+     "id": "7e570000-0000-4000-8000-000000000029",
+     "revision": {
+      "state": "open",
+      "what_to_fix": "Write the magnification beside each drawing, then send it again.",
+      "revise_by": "2026-12-21",
+      "criterion_ids": [
+       "7e570000-0000-4000-8000-000000000019"
+      ],
+      "keep_grade": true,
+      "grade_hidden": false,
+      "first_version": 1,
+      "first_sent_at": "2026-12-04T02:10:00.000Z",
+      "first_grade": {
+       "v": 1,
+       "value": null,
+       "modifier": 0,
+       "comment": "Careful focusing. Label the nucleus next time.",
+       "tags": {},
+       "criteria": {
+        "7e570000-0000-4000-8000-000000000018": {
+         "value": 3,
+         "modifier": 0,
+         "comment": "Every step is there, in order.",
+         "beyond": null
+        },
+        "7e570000-0000-4000-8000-000000000019": {
+         "value": 2,
+         "modifier": 1,
+         "comment": "Label the nucleus and the cell wall.",
+         "beyond": null
+        }
+       },
+       "checks": []
+      },
+      "revision_version": null,
+      "revision_sent_at": null,
+      "revision_note": null,
+      "revision_late": null,
+      "asked_at": "2026-12-17T22:10:00.000Z"
+     }
+    }
+   ],
+   "last_plan": null
+  }
+ }
 }

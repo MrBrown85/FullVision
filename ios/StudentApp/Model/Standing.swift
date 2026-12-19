@@ -1,9 +1,9 @@
 import Foundation
 
-/// Where work still to do stands, as the band across the top of its card says it (s/page-view.ts, statusOf).
+/// Where work on Assignments stands, as the band across the top of its card says it (s/page-view.ts, statusOf).
 /// Missing is the teacher's word: a date that has passed never turns a card red.
 struct Standing: Equatable {
-  enum Kind { case missing, past, soon, later }
+  enum Kind { case missing, past, soon, later, closed, revise, handedIn }
   let kind: Kind
   let word: String
   let when: String
@@ -14,6 +14,20 @@ struct Standing: Equatable {
     let past = (days ?? 0) < 0
     if piece.isMissing {
       (kind, word) = (.missing, "Missing")
+      when = due.map { (past ? "Was due " : "Due ") + $0.short } ?? ""
+      return
+    }
+    if piece.stand == .handedIn {
+      (kind, word, when) = (.handedIn, "Handed In", piece.sentAt)
+      return
+    }
+    if piece.stand == .revise {
+      (kind, when) = (.revise, "")
+      word = Day(piece.revision?.revise_by).map { "Revise by " + $0.withWeekday } ?? "Needs Revision"
+      return
+    }
+    if piece.isClosed {
+      (kind, word) = (.closed, piece.closedWords)
       when = due.map { (past ? "Was due " : "Due ") + $0.short } ?? ""
       return
     }

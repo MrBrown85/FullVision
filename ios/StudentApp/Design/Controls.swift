@@ -50,3 +50,42 @@ struct Message: View {
       .onChange(of: text) { AccessibilityNotification.Announcement(text).post() }
   }
 }
+
+/// Two or more lists, one shown at a time: the student page's switch. Apple's own is a full pill whose words do not grow
+/// with the text size.
+struct Switcher<Value: Hashable>: View {
+  let name: String
+  @Binding var chosen: Value
+  let choices: [(title: String, value: Value)]
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Namespace private var space
+
+  var body: some View {
+    HStack(spacing: 4) {
+      ForEach(choices, id: \.value) { choice in
+        let isOn = choice.value == chosen
+        Button { withAnimation(still ? nil : .snappy(duration: 0.25)) { chosen = choice.value } } label: {
+          Text(choice.title)
+            .font(.subheadline.weight(isOn ? .semibold : .medium))
+            .multilineTextAlignment(.center)
+            .padding(6)
+            .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
+            .background {
+              if isOn {
+                RoundedRectangle(cornerRadius: 8).fill(.white).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+                  .matchedGeometryEffect(id: "thumb", in: space)
+              }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(3)
+    .background(Color(hex: 0x767680).opacity(0.12), in: .rect(cornerRadius: 10))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(name)
+  }
+}

@@ -2,7 +2,7 @@ import Foundation
 import StudentAPI
 
 /// Demo Mode's two classes: the web page's own sample, as the server would send it. tests/ios-demo-class.test.js makes
-/// demo.json and holds it to the web's. The file is as of one day, so its dates are moved to today.
+/// demo.json and holds it to the web's. Science 8's also says what each piece takes. The file is as of one day, so its dates are moved to today.
 enum DemoClass {
   enum Grading: String, CaseIterable, Identifiable {
     case proficiency, both
@@ -14,19 +14,35 @@ enum DemoClass {
     let madeOn: String
     let proficiency: [PageReply]
     let both: [PageReply]
+    let handIn: Sample
+    let revise: Sample
+  }
+  /// What Science 8 takes, and what its teacher wants revised.
+  struct Sample: Decodable {
+    let work: WorkReply
+    let feedback: FeedbackReply
   }
 
   static func replies(_ grading: Grading, today: Day = .today) throws -> [PageReply] {
+    let file = try read(today)
+    return grading == .both ? file.both : file.proficiency
+  }
+  static func sample(revising: Bool, today: Day = .today) throws -> Sample {
+    let file = try read(today)
+    return revising ? file.revise : file.handIn
+  }
+
+  private static func read(_ today: Day) throws -> File {
     guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
     let text = try String(contentsOf: url, encoding: .utf8)
     let file = try JSONDecoder().decode(File.self, from: Data(text.utf8))
     guard let madeOn = Day(file.madeOn) else { throw CocoaError(.fileReadCorruptFile) }
-    let moved = try JSONDecoder().decode(File.self, from: Data(move(text, by: today.days(from: madeOn)).utf8))
-    return grading == .both ? moved.both : moved.proficiency
+    return try JSONDecoder().decode(File.self, from: Data(move(text, by: today.days(from: madeOn)).utf8))
   }
 
-  static func pages(_ grading: Grading, today: Day = .today) throws -> [ClassPage] {
-    try replies(grading, today: today).map { ClassPage(reply: $0, today: today) }
+  static func pages(_ grading: Grading, revising: Bool = false, today: Day = .today) throws -> [ClassPage] {
+    let sample = try sample(revising: revising, today: today)
+    return try replies(grading, today: today).map { ClassPage(reply: $0, today: today, work: sample.work, feedback: sample.feedback) }
   }
 
   /// Every date in the text, moved by so many days.

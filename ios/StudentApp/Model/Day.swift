@@ -26,8 +26,15 @@ struct Day: Comparable, Hashable {
     self.init(date)
   }
 
-  private static func moment(_ text: String) -> Date? {
-    (try? Date(text, strategy: .iso8601)) ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+  /// "Dec 4, 12:11 PM"
+  static func withTime(_ moment: Date) -> String {
+    let time = Date.FormatStyle(locale: Locale(identifier: "en_CA"), calendar: calendar, timeZone: calendar.timeZone)
+    return Day(moment).short + ", " + moment.formatted(time.hour().minute())
+  }
+
+  static func moment(_ text: String?) -> Date? {
+    guard let text else { return nil }
+    return (try? Date(text, strategy: .iso8601)) ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
   }
 
   static var today: Day { Day(Date()) }

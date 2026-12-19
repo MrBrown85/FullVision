@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 
 @main
@@ -14,6 +15,8 @@ struct StudentApp: App {
       RootView()
         .environment(session)
         .tint(.action)
+        // The student page's corners. Apple's own are full pills, which FullVision does not use (Colin, Dec 6 and 18 2026).
+        .buttonBorderShape(.roundedRectangle(radius: 12))
         .preferredColorScheme(.light)
     }
   }
@@ -34,7 +37,12 @@ struct RootView: View {
       }
     }
     .task { await session.resume() }
-    .onChange(of: phase) { if phase == .active { Task { await session.lookAgain() } } }
+    .onChange(of: phase) {
+      guard phase == .active else { return }
+      session.handIns?.tryAgain()
+      Task { await session.lookAgain() }
+    }
+    .task { for await path in NWPathMonitor() where path.status == .satisfied { session.handIns?.tryAgain() } }
   }
 }
 
@@ -61,15 +69,28 @@ struct MainView: View {
 
   var body: some View {
     @Bindable var session = session
+    // The student page's four pictures (s/page-view.ts TABS), solid, as Apple draws a tab's.
     TabView(selection: $session.section) {
-      Tab("Bulletins", systemImage: "text.rectangle.page", value: .bulletins) { NotBuilt(name: "Bulletins") }
-      Tab("Assignments", systemImage: "checklist", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
-      Tab("My Learning", systemImage: "chart.bar.fill", value: .learning) { LearningView(page: page).id(page.enrollment) }
+      Tab("Bulletins", image: "tab-bulletins", value: .bulletins) { NotBuilt(name: "Bulletins") }
+      Tab("Assignments", image: "tab-assignments", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
+      Tab("My Learning", image: "tab-learning", value: .learning) { LearningView(page: page).id(page.enrollment) }
         .badge(session.newCount)
-      Tab("Reflect", systemImage: "bubble.and.pencil", value: .reflect) { NotBuilt(name: "Reflect") }
+      Tab("Reflect", image: "tab-reflect", value: .reflect) { NotBuilt(name: "Reflect") }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onChange(of: session.section) { Task { await session.lookAgain() } }
+    .modifier(HandInSheet(page: page))
+  }
+}
+
+private struct HandInSheet: ViewModifier {
+  let page: ClassPage
+  @Environment(Session.self) private var session
+
+  func body(content: Content) -> some View {
+    content.sheet(item: Binding { session.handIns?.showing } set: { session.handIns?.showing = $0 }) { handIn in
+      if let piece = page.piece(handIn.piece) { HandInView(handIn: handIn, piece: piece) }
+    }
   }
 }
 
