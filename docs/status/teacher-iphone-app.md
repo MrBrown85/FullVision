@@ -1,0 +1,121 @@
+# The Teachers' iPhone App: What It Must Match
+
+The feature-parity checklist for the Swift teacher app (`docs/plans/swift-teacher-app-plan.md`, Stage 0). Nothing is built. Each line is one thing the phone page (`teacher-mobile/`) does, with its web file, the server calls it makes, and the students' app part (`ios/StudentApp/`) to start from, or "new". Tick a line when the Swift app does it in Demo Mode and signed in.
+
+Made on Dec 19 2026 by `scripts/feature-inventory.mjs --teacher`, run twice: once, then checked by hand against `teacher-mobile/` and a walk of the phone page in Demo Mode at iPhone size, then again with the script fixed for what the walk found (labels in `aria-label` and `title`, labels ending in "…", text after an icon, and the student page's bulletin files the phone draws with). Run it again to see what is left:
+
+```bash
+node scripts/feature-inventory.mjs --teacher --swift ios/TeacherApp
+```
+
+It prints every server call the phone reaches and every label and sentence each screen shows, marking what the Swift app at `--swift` already names. Until that folder exists, every line is still to do.
+
+The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math is Colin's call before Stage 1.
+
+## What the List Found for the Plan
+
+- **The tabs are Students, Observe, Grade and Bulletins.** The plan's scope line names "Room" and "Slide", but `tab-room.ts` only measures how much the tab bar covers and `tab-slide.ts` only slides one tab's page into the next. Neither is a screen; SwiftUI's own tab view does both. The other screens are Sign In, Add Work and Settings.
+- **The phone does not grade quizzes.** A quiz counts in To Grade, and its sheet says it is graded in its card on a computer, with Grade Everyone (levels by hand) the only way in. The phone loads `teacher/quiz-results.ts` for its model only, so the desktop's quiz calls in that file (`confirm_quiz`, `mark_quiz_answer`, `level_quiz_answer`, `reopen_quiz`, `save_quiz`) are not phone features.
+- **The phone's Bulletins already use the students' bulletin view** (`s/bulletins-view.ts`). The students' Swift `BulletinsView` is the natural start.
+- **About 30 write calls are reached only by loading, by Demo Mode's seeding, or by sending what another screen of the same browser left unsent**, never by a phone screen: the roster (`create_student_and_enroll`, `update_student`, `withdraw_student`, `reenrol_student`), the learning map (`upsert_`/`delete_` `subject`, `section`, `tag`, `competency_group`, `remove_section`), rubrics and categories (`upsert_rubric`, `delete_rubric`, `save_categories`, `upsert_module`), records (`set_student_note`, `save_term_attendance`, `save_term_rating`, `save_report_config`, `upsert_goal`, `upsert_reflection`, `upsert_core_self_assessment`, `upsert_section_override`), `delete_course`, `set_course_feedback_options`, `patch_teacher_preferences`. A Swift app sends only its own changes, so it needs none of them.
+- **Demo Mode does not show** sign-in, Create Account and Google, Restore Account, the sync dot's failures, uploads, App Icon Count, photo expiry or groups asking live. Their lines say "live only"; check them against a real account.
+
+## What Every Screen Stands On (Stage 1)
+
+- [ ] **The server calls as Swift types.** The 104 RPCs and 5 storage calls the phone reaches (the script's list), typed from `types/database.d.ts` and generated, as `ios/StudentAPI/` is from `docs/api/student-app.json`. Reuse: `StudentAPI/Package.swift` (the pattern).
+- [ ] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
+- [ ] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`.
+- [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
+- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. Colin's call before Stage 1 (the plan's pick: run `calc.ts` in JavaScriptCore). Reuse: new.
+- [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
+- [ ] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
+
+## Sign In
+
+- [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only.
+- [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only.
+- [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only.
+- [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only.
+- [ ] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
+- [ ] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
+
+## The Frame
+
+- [ ] **The tab bar**: Students, Observe, Grade with To Grade's count, Bulletins. `teacher-mobile/tab-bar.ts`. RPCs: none. Reuse: `StudentApp/StudentApp.swift` (its tab view), the tab icons in `StudentApp/Assets.xcassets`.
+- [ ] **The top bar**: the class, the Demo badge, Sort on Students, ⋯ for Settings. `teacher-mobile/components.ts`. RPCs: none. Reuse: `StudentApp/Screens/ClassHeader.swift`.
+- [ ] **The sync dot** (Sync Status, All Changes Saved), the only place a failure shows (rule 5); a tap tries again. `teacher-mobile/components.ts`. RPCs: the queue's own. Reuse: new.
+- [ ] **Undo** on a change's toast (Back to Group Grade). `teacher-mobile/components.ts`, `teacher-mobile/grade-group-moves.ts`. RPCs: the change's own. Reuse: new.
+- [ ] Pull to refresh, the page kept when drawn again, one tab sliding to the next: done by SwiftUI. `teacher-mobile/pull-refresh.ts`, `screen-keep.ts`, `pin-page.ts`, `tab-slide.ts`, `tab-room.ts`. Reuse: `StudentApp/Design/Parts.swift`.
+
+## Students
+
+- [ ] **The student card stack**, swiped: the level and its bars, + Observe, Profile, To Grade with Add Work on each piece, every piece with its result, All N Pieces. `teacher-mobile/card-stack.ts`, `teacher-mobile/student-card.ts`. RPCs: none (the class copy; results from `shared/calc.ts`). Reuse: `StudentApp/Screens/LearningView.swift`.
+- [ ] **To Return on a student's card**: Draft, Return. `teacher-mobile/student-card.ts`. RPCs: `return_grades`. Reuse: new.
+- [ ] **All Students** (the name at the top), No Students, and how long photos are kept (Photos In…, Open Class). `teacher-mobile/students-list.ts`, `shared/photo-expiry.ts`. RPCs: `list_course_photo_expiry`. Reuse: new. Photo expiry live only.
+- [ ] **Sort Students**: Name, Proficiency, Missing Work, Last Observed. `teacher-mobile/tab-students.ts`. RPCs: none. Reuse: new.
+- [ ] **Profile, the top**: how to say the name, pronouns, languages, Learns Best With…, + Observe. `teacher-mobile/student-detail.ts`. RPCs: `list_course_student_profiles`. Reuse: `StudentApp/Screens/LearningView.swift`.
+- [ ] **A Private Note From** the student. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: new.
+- [ ] **The student's goal**, its check-ins (Working On It) and Core Competency. `teacher-mobile/student-detail.ts`. RPCs: `list_course_goal_dates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift` (answers shown, not asked).
+- [ ] **About Me**: Good At, Hard Right Now, Outside School. `teacher-mobile/student-detail.ts`. RPCs: `list_course_questionnaires`, `list_questionnaire_templates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`.
+- [ ] **What You've Noticed**: the student's observations, Open Concerns, Flagged, All N Observations. `teacher-mobile/student-detail.ts`, `shared/obs-card.ts`. RPCs: `get_observations`, `delete_observation`. Reuse: new.
+- [ ] **Follow Up** on an observation: + Follow Up, Edit Follow-Up, Delete Follow-Up, Resolved. `shared/obs-follow-ups.ts`, `teacher-mobile/student-detail.ts`. RPCs: `create_observation_follow_up`, `update_observation_follow_up` (found by hand), `delete_observation`. Reuse: new.
+- [ ] **Reflections**: the student's answers to each reflection. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`, `QuestionSection+Scales.swift`.
+- [ ] **All Work**, each piece opening the grader. `teacher-mobile/student-detail.ts`. RPCs: none. Reuse: `StudentApp/Screens/LearningView.swift`.
+- [ ] **Competencies**: each one's levels over time, Improving From, Dropped From, Consistently Across N Assessments. `teacher-mobile/student-detail.ts`. RPCs: none (grade math). Reuse: `StudentApp/Screens/RubricCards.swift`.
+
+## Observe
+
+- [ ] **The feed** by day, the student strip, All, Strength, Growth, Concern and Note, Show More, Quoted in Report on a card. `teacher-mobile/tab-observe.ts`, `shared/obs-card.ts`. RPCs: `get_observations`. Reuse: new.
+- [ ] **New Observation**: the kind, Student, What Did You Notice?, Context, Tags with + Add Tag, Also Save as Starter, Assessment, Competency, Add. `teacher-mobile/tab-observe.ts`, `shared/obs-capture.ts`. RPCs: `create_observation`, `upsert_observation_template`. Reuse: `StudentApp/Design/Controls.swift`.
+- [ ] **Starters**: Most Used, Suggestions, Save Starter, Edit My Starters…. `shared/obs-capture.ts`, `teacher-mobile/tab-observe.ts`. RPCs: `upsert_observation_template`, `delete_observation_template`. Reuse: new.
+- [ ] **Edit and Delete Observation**. `teacher-mobile/tab-observe.ts`. RPCs: `update_observation`, `delete_observation`. Reuse: new.
+- [ ] **Flag a student** (Concern Added). `teacher-mobile/tab-observe.ts`. RPCs: `update_enrollment`. Reuse: new.
+- [ ] **Sweep**: N of 27 Observed Today, Roster Order or Longest Since Observed, each student's kind and starters, Write Instead…, Save and Next, Skip. `teacher-mobile/sweep.ts`. RPCs: `create_observation`. Reuse: new.
+
+## Grade
+
+- [ ] **The assessment list**: To Grade, To Return and All (Recent, See All Assessments), N to Grade and N Not In on each, All Caught Up, No Assessments. `teacher-mobile/tab-grade.ts`. RPCs: none. Reuse: `StudentApp/Model/AssignmentGroups.swift` (the pattern).
+- [ ] **Filter**: Status (Needs Grading, All Graded), Date (This Week, Last 30 Days, each term), Category, Module, Clear All. `teacher-mobile/tab-grade.ts`. RPCs: none (kept per class on the device). Reuse: new.
+- [ ] **An assessment's ⋯**: Grade the N Waiting, Add Work for the N Not In, Split a Scan, Work Wall, Grade Everyone. `teacher-mobile/tab-grade.ts`. RPCs: none. Reuse: new.
+- [ ] **The grader's frame**: who is on screen and the switcher, the progress bar, Next Student, Return and Next, Return and Finish, All Caught Up. `teacher-mobile/tab-grade.ts`, `teacher-mobile/grade-look.ts`. RPCs: `return_work`, `return_grades`. Reuse: new.
+- [ ] **Levels**: each criterion or competency's EMG, DEV, PRF, EXT, with + and −; Grade by Rubric or Grade by Competencies; No Level Suggested Yet; points typed; a rubric's checks. `teacher-mobile/tab-grade.ts`, `shared/rubric-checks.ts`, `shared/rubric-scale.ts`, `shared/points-typed.ts`. RPCs: `upsert_score`, `upsert_tag_score`, `upsert_rubric_score`, `set_rubric_check`. Reuse: `StudentApp/Screens/RubricCards.swift`. Grade math: Colin's call.
+- [ ] **Press and hold a level** for its sheet. `teacher-mobile/level-sheet.ts`. RPCs: the level's own. Reuse: `StudentApp/Screens/RubricCards.swift`.
+- [ ] **Comments**: Comment on a criterion, Comment for the student (Comment for Both on a pair), From the Bank. `teacher-mobile/tab-grade.ts`, `shared/rubric-comments.ts`. RPCs: `save_score_comment`, `add_rubric_overall_comment`. Reuse: new.
+- [ ] **Late, Missing, Excused**, Day Late, Unsubmit, Take Off. `teacher-mobile/grade-look.ts`. RPCs: `set_score_status`. Reuse: new. Missing and Excused change grades.
+- [ ] **The student's work on the card**: the pages, Full Screen, Nothing Handed In, Sent By, Grade From Paper, Keep It. `teacher-mobile/grade-photos.ts`, `teacher-mobile/grade-reader.ts`, `teacher-mobile/grade-reader-bar.ts`, `shared/work-thumbs.ts`. RPCs: `list_course_submissions_since`, `mark_handed_in_paper`, `set_assessment_student_work`, `delete_submission`. Reuse: `StudentApp/HandIn/MarkedPage.swift`, `StudentApp/Screens/HandoutView.swift`.
+- [ ] **Mark Up** a page: lines, highlights, Colour, Add Note and Save Note, Undo, Redo, each Page. `teacher-mobile/markup.ts`, `shared/markup-draw.ts`, `shared/markup-paint.ts`. RPCs: `list_assessment_markup`, `save_markup`. Reuse: `StudentApp/HandIn/MarkedPage.swift` and `StudentApp/Model/Marking.swift` show the marks; drawing is new (PencilKit).
+- [ ] **A student's writing** with the teacher's pinned comments, From the Bank, Delete Comment. `teacher-mobile/grade-writing.ts`, `teacher-mobile/grade-writing-comments.ts`, `teacher/writing-comments.ts`, `teacher/writing-marks.ts`, `shared/writing-work.ts`. RPCs: `get_submission_writing`, `save_writing_comments`. Reuse: `StudentApp/HandIn/RichEditor.swift` (read only), `StudentApp/Model/RichText.swift`, `StudentApp/Model/Writing.swift`.
+- [ ] **A file kept as it is**: Word, Pages, PowerPoint, Excel, Keynote or Numbers, with Download the … File. `teacher-mobile/grade-kept.ts`, `shared/kept-file.ts`. RPCs: the work's own link. Reuse: `StudentApp/HandIn/AloneFile.swift`, `StudentApp/HandIn/WordFile.swift`.
+- [ ] **A recording**: its parts played, the wave, Comment at a moment (Hear, Again, Delete Comment). `teacher-mobile/grade-audio.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio-model.ts`. RPCs: `list_course_recordings`, storage `student-audio` (signed link), `save_recording_comments`. Reuse: `StudentApp/Recording/ListenView.swift`, `Listening.swift`, `RecordingParts.swift`.
+- [ ] **Pair and group work**: one grade for the group, Grade Separately, Back to Group Grade, Line for One Student, Only On. `teacher-mobile/grade-group-rows.ts`, `grade-group-moves.ts`, `grade-group-row-back.ts`, `teacher-mobile/crit-own.ts`. RPCs: `create_assessment`, `update_assessment`, `delete_assessment`, `upsert_score`, `upsert_rubric_score`, `upsert_tag_score`, `set_rubric_check`, `save_score_comment`. Reuse: `StudentApp/Screens/Whose.swift`. Grade math: Colin's call.
+- [ ] **Groups Asking**: N Groups Asking, OK or Say No, Change Group (Who Moves?, New Group, Not in a Group). `teacher-mobile/team-phone.ts`, `teacher-mobile/team-phone-change.ts`, `teacher/team-teacher-model.ts`. RPCs: `list_team_requests`, `answer_team_request`, `change_groups`. Reuse: `StudentApp/HandIn/TeamView.swift`, `StudentApp/Model/TeamWork.swift`. Live only.
+- [ ] **Drafts and To Return** in a class that holds grades: the Draft mark, Saved. Not Returned Yet., Return N, Nothing to Return, Returned. `teacher-mobile/tab-grade.ts`. RPCs: `return_grades`, `list_course_grade_returns`. Reuse: new.
+- [ ] **Return for Revision**: What to Fix (The Whole Assignment or its rows), Revise By, and taking it back. `teacher-mobile/revision-sheet.ts`, `teacher-mobile/tab-grade.ts`. RPCs: `return_for_revision`, `set_revision_request`, `cancel_revision`. Reuse: `StudentApp/Screens/BeforeAfterView.swift` for the revision when it comes back.
+- [ ] **Take Back** a returned grade (Taking Back…). `teacher-mobile/grade-take-back.ts`. RPCs: `take_back_return`, `list_course_grade_returns`. Reuse: new.
+- [ ] **Work Wall**: everyone's work side by side, Sort (Newest First, Oldest First, To Grade First), Flip Through Work, Grade in This Order. `shared/work-wall.ts`. RPCs: none. Reuse: `StudentApp/Screens/HandoutView.swift` (pages side by side).
+- [ ] **A quiz** in To Grade: its count, the sheet saying it is graded on a computer, Grade Everyone. `teacher-mobile/grade-quiz.ts`, `teacher/quiz-results.ts` (model only), `shared/grader-quiz.ts`. RPCs: `list_quiz`, `list_quiz_tries`, `list_quiz_written`. Reuse: `StudentApp/Model/Quizzes.swift`, `StudentApp/Model/QuizRules.swift`.
+
+## Bulletins
+
+- [ ] **The feed** as bubbles by day: the pinned reminder (Until, Hide This Reminder), links, photos and PDFs paged, N Not Seen or All Seen, Nothing Posted Yet. `teacher-mobile/bulletins-bubbles.ts`, `bulletins-model.ts`, `bulletins-pin-done.ts`, `s/bulletins-view.ts`. RPCs: `list_bulletins`, storage `bulletin-files` (signed links). Reuse: `StudentApp/Screens/BulletinsView.swift`, `StudentApp/Model/Bulletins.swift`.
+- [ ] **Write a Bulletin**: Announcement or Reminder, Words, Add a Link (Link Name), Add a File, Linked To, Stays Pinned Until, Let Students React, Post. `teacher-mobile/bulletins-write.ts`, `teacher-mobile/tab-bulletins.ts`. RPCs: `post_bulletin`, `add_bulletin_file`, `finish_bulletin_file`, storage `bulletin-files` upload. Reuse: `StudentApp/Design/Controls.swift`.
+- [ ] **Post a Photo** of the board. `teacher-mobile/tab-bulletins.ts`. RPCs: storage `bulletin-files` upload, `post_bulletin`. Reuse: `StudentApp/HandIn/PageCamera.swift` (Apple's document camera squares the board).
+- [ ] **A post not sent yet**: Not Sent Yet, Take It Back, Put It Back in the Box, Keep What I Have. `teacher-mobile/tab-bulletins.ts`, `bulletins-bubbles.ts`. RPCs: the queue's. Reuse: `StudentApp/Server/Outbox.swift`.
+- [ ] **Edit or Delete This Bulletin**, pin and unpin, Copied. `teacher-mobile/bulletins-edit.ts`. RPCs: `edit_bulletin`, `delete_bulletin`, `remove_bulletin_file`. Reuse: new.
+- [ ] **Show Who Has Seen It**: Not Seen Yet, No Card Yet, Page Paused, Show It Again To, Record an Observation For. `teacher-mobile/bulletins-seen.ts`. RPCs: `list_bulletin_seen`, `show_bulletin_again`, `create_observation`. Reuse: new. (The script also links `set_student_page_options` here, through Demo Mode's reader; the phone never changes the student page's options.)
+
+## Add Work
+
+- [ ] **Add Work for one student**: pages from the camera or a file, Save and Grade. `teacher-mobile/add-work.ts`. RPCs: `start_work_upload`, storage `student-photos` upload, `finish_work_upload`, `set_assessment_student_work`, `mark_handed_in_paper`. Reuse: `StudentApp/HandIn/PageCamera.swift`, `StudentApp/Model/WorkPage.swift`, `StudentApp/Server/Outbox.swift`. Uploads live only.
+- [ ] **Add Work for the Class**: files to each student, Already In, Replace Them or Add as More Pages, On Paper, Move To…, Leave Not In, Grade in Scan Order. `teacher/add-work-class.ts`, `teacher/add-work-stage.ts`. RPCs: as above, and `list_course_submissions_since`. Reuse: `StudentApp/HandIn/PageCamera.swift`.
+- [ ] **Split a Scan**: one PDF of everyone's pages, Pages per Student, One Page More or Fewer, Leave Out Blank Pages, Match the Named Pieces, Class List Order, Check the N Pieces. `teacher-mobile/split-scan.ts`, `split-scan-model.ts`, `teacher/add-work-split.ts`, `teacher/add-work-split-model.ts`. RPCs: as above. Reuse: `StudentApp/Screens/HandoutView.swift` (PDF pages); the splitting is new.
+
+## Settings
+
+- [ ] **Settings**: who is signed in, Last Synced, Help, Sign Out. `teacher-mobile/settings-sheet.ts`. RPCs: none. Reuse: `StudentApp/Screens/SettingsView.swift`.
+- [ ] **App Icon Count**: the number on the app's icon. `shared/app-badge-teacher.ts`. RPCs: `save_push_subscription`, `delete_push_subscription` (found by hand). Reuse: `StudentApp/Model/Outside.swift`. Live only.
+- [ ] Switch to Desktop: web only; the app may link to fullvision.ca instead.
+
+## What the Script Cannot See
+
+It follows calls by function name, so a call made from a click handler wired by data attribute, through a stored callback, or by a name used everywhere (`answer`, `load`) is missed; the second run's list of "loaded, reached from no phone file" holds 98 such calls, nearly all the desktop's. The ones the phone makes were added above by hand: `save_push_subscription`, `delete_push_subscription`, `update_observation_follow_up`. A label built from pieces shows only its fixed part ("Comment for", "Grade the"). Run it again after each stage, and walk the phone page in Demo Mode for the rest.
