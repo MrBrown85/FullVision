@@ -740,6 +740,30 @@ export async function testStudentRoutes(url, { fail, say }) {
     ),
   );
 
+  // A PowerPoint file handed in as it is (2026121901), by the other student on the recording piece: kept whole.
+  const PPTX = new Uint8Array(readFileSync(join(root, 'tests', 'fixtures', 'pptx', 'two-slides.pptx')));
+  const slides = await route('a PowerPoint file started', {
+    route: 'file-start',
+    session: S2.session,
+    enrollment_id: S2.e,
+    assessment_id: ids.a_rec,
+    intent: 'new',
+    kind: 'pptx',
+    bytes: PPTX.length,
+    request_id: crypto.randomUUID(),
+  });
+  if (slides.upload_url)
+    files.put(slides.upload_url, PPTX, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  await route('the PowerPoint file handed in', {
+    route: 'file-finish',
+    session: S2.session,
+    enrollment_id: S2.e,
+    submission_id: slides.submission_id,
+  });
+  check('the teacher sees the PowerPoint file kept', () =>
+    submissions().some(x => x.id === slides.submission_id && x.state === 'sent' && x.kept && x.kept.kind === 'pptx'),
+  );
+
   // Recently Deleted (2026121711 to 16): a piece the teacher deletes leaves the student's page and its routes, and a
   // restore brings it back.
   asTeacher(`public.delete_assessment('${ids.a_photo}')`);

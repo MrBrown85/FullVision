@@ -53,12 +53,17 @@ private struct Gather: View {
       if let team, team.offered { TeamBlock(team: team, open: $together) }
       if handIn.way != .revision, let plan = session.page?.piece(piece.id)?.plan { PlanAsk(plan: plan, handIn: handIn) }
       if !handIn.pages.isEmpty { Pages(handIn: handIn) }
+      if let alone = handIn.alone { AloneFileCard(file: alone) { handIn.dropAlone() } }
       if let draft = handIn.writing, draft.hasWords {
         WritingCard(draft: draft, sends: takes.writing) { writing = true }
       }
       if let message = handIn.message { Message(text: message) }
       if handIn.isReading { ProgressView("Getting your pages…").frame(maxWidth: .infinity) }
-      if handIn.isFull { Text("You can send \(handIn.room) pages at most.") } else { waysIn(takes) }
+      if handIn.isFull {
+        Text("You can send \(handIn.room) pages at most.")
+      } else if handIn.alone == nil {
+        waysIn(takes)
+      }
       note
       if session.demo != nil {
         Text("This is Demo Mode. Nothing is sent anywhere.").font(.footnote).foregroundStyle(Color.ink2)
@@ -97,10 +102,15 @@ private struct Gather: View {
     .fileImporter(
       isPresented: $files,
       allowedContentTypes: (takes.files ? [.pdf] : []) + (takes.photos ? [.image] : [])
-        + (takes.writing ? [.wordDocument] : []),
+        + (takes.writing ? [.wordDocument] : []) + (takes.files || takes.writing ? AloneFile.types : []),
       allowsMultipleSelection: true
     ) { chosen in
       guard case .success(var urls) = chosen else { return }
+      // A PowerPoint, Excel, Keynote or Numbers file is handed in on its own, as it is (AloneFile.swift).
+      if let url = urls.first(where: { AloneFile.kind(of: $0) != nil }) {
+        if let file = AloneFile(url) { handIn.choose(file, alongside: urls.count > 1) } else { handIn.couldNotRead() }
+        return
+      }
       // A Word file becomes Write It Here's writing (s/send-word.ts), opened to check.
       if let word = urls.first(where: { $0.pathExtension.lowercased() == "docx" }), let draft = handIn.writing {
         urls.removeAll { $0.pathExtension.lowercased() == "docx" }

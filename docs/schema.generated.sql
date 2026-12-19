@@ -2020,7 +2020,7 @@ table public.submission_original (rls on)
   constraint submission_original_bytes_check CHECK (((bytes >= 1) AND (bytes <= 20971520)))
   constraint submission_original_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
   constraint submission_original_path_key UNIQUE (path)
-  constraint submission_original_path_shape CHECK ((((path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.docx'::text)) OR (path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.doc'::text))) OR (path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.pages'::text))))
+  constraint submission_original_path_shape CHECK ((path = ANY (ARRAY[((((course_id)::text || '/'::text) || (submission_id)::text) || '.docx'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.doc'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.pages'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.pptx'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.ppt'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.xlsx'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.xls'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.key'::text), ((((course_id)::text || '/'::text) || (submission_id)::text) || '.numbers'::text)])))
   constraint submission_original_pkey PRIMARY KEY (submission_id)
   constraint submission_original_ready CHECK (((status = 'ready'::text) = ((sha256 IS NOT NULL) AND (ready_at IS NOT NULL))))
   constraint submission_original_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))

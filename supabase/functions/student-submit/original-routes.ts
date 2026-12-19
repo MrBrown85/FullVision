@@ -25,6 +25,7 @@
 // its parts are checked; a log line with the route, the outcome and counts, never a name, an id, a path or a
 // byte of a file. Kept free of Deno and database imports, as handler.ts is.
 import { MAX_BYTES, inspectDocx } from '../_shared/docx-check.ts';
+import { KEPT_TYPES } from '../_shared/kept-file-check.ts';
 import { sha256Hex } from '../_shared/jpeg-check.ts';
 import { ORIGINAL_BUCKET, originalPathParts } from '../_shared/storage-rest.ts';
 import { tokenShape } from '../_shared/teacher-auth.ts';
@@ -79,7 +80,7 @@ export const ERRORS = {
 const unauthorized = (): SendAnswer => ({ status: 401, body: { ok: false, error: 'unauthorized' } });
 
 /* A name for the downloaded file: the piece and the student, with nothing a file name cannot hold, ending with
-   the kind kept (2026120106: .doc and .pages too; anything else, .docx). */
+   the kind kept (2026120106: .doc and .pages too; 2026121901: PowerPoint, Excel, Keynote, Numbers; else .docx). */
 export function fileName(title: unknown, first: unknown, last: unknown, kind?: unknown): string {
   const clean = (v: unknown) =>
     String(typeof v === 'string' ? v : '')
@@ -88,7 +89,7 @@ export function fileName(title: unknown, first: unknown, last: unknown, kind?: u
       .trim();
   const who = [clean(first), clean(last)].filter(Boolean).join(' ');
   const base = [clean(title) || 'Writing', who].filter(Boolean).join(' - ').slice(0, 120);
-  return base + (kind === 'doc' || kind === 'pages' ? '.' + kind : '.docx');
+  return base + (typeof kind === 'string' && Object.hasOwn(KEPT_TYPES, kind) ? '.' + kind : '.docx');
 }
 
 export type OriginalOptions = Pick<SendOptions, 'db' | 'store' | 'log' | 'whoIs'> & { removal: Removal };

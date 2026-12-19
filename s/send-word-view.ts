@@ -115,10 +115,29 @@ export const SendWordView = (function () {
     var copy = cantSteps(c.reason);
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
+    var another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
+    // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste It Here.
+    if (kept && kept.alone) {
+      return (
+        '<section class="sp-wd-cant" role="status" tabindex="-1"><div class="sp-wd-file">' +
+        '<span class="sp-wd-badge" aria-hidden="true">' +
+        icon(DOC, 24) +
+        '</span><span class="sp-wd-file-words"><span class="sp-wd-file-name">' +
+        esc(c.name) +
+        '</span><span class="sp-wd-file-what">' +
+        esc(kept.what) +
+        '</span></span></div><p class="sp-wd-cant-how">' +
+        esc(kept.how) +
+        '</p>' +
+        kept.second +
+        another +
+        '</section>'
+      );
+    }
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
         ? wordPdf(pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {}))
-        : pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
+        : another;
     return (
       '<section class="sp-wd-cant" role="alert" tabindex="-1"><div class="sp-wd-file">' +
       '<span class="sp-wd-badge sp-wd-badge-cant" aria-hidden="true">' +

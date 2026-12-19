@@ -157,7 +157,8 @@ export const SendWays = (function () {
     var own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
     var word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.js)
     var audio = w.RecFile && recording(p) ? ',audio/*' : ''; // a piece that takes a recording (s/rec-file.js)
-    return (own.join(',') + word + audio).replace(/^,/, '');
+    var alone = w.SendKept ? w.SendKept.accept(p) : ''; // PowerPoint, Excel, Keynote, Numbers (s/send-kept.js)
+    return (own.join(',') + word + alone + audio).replace(/^,/, '');
   }
 
   /**

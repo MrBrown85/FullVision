@@ -55,6 +55,17 @@ describe('shared/kept-file.ts: the grader', () => {
     expect(text(K.paneOr('c1', { ...SUB, kept: { kind: 'doc' } }, PAPER))).toContain('Download the Word File');
   });
 
+  it('a PowerPoint, Excel, Keynote or Numbers file: named, with its download (2026121901)', () => {
+    const K = load(true);
+    const pane = K.paneOr('c1', { ...SUB, kept: { kind: 'pptx', bytes: 90000 } }, PAPER);
+    expect(text(pane)).toBe(
+      'PowerPoint File It can’t be marked up in FullVision. Download it to read it in PowerPoint. Download the PowerPoint File',
+    );
+    expect(pane).toContain('data-kept-kind="pptx"');
+    expect(K.words({ kept: { kind: 'xlsx' } })).toBe('Excel File');
+    expect(K.words({ kept: { kind: 'numbers' } })).toBe('Numbers File');
+  });
+
   it('anything else is the grader’s own box (no kept, a kind it does not know)', () => {
     const K = load(true);
     for (const sub of [{ id: 'x', files: [] }, { id: 'x', kept: { kind: 'docx' } }, null]) {
@@ -136,6 +147,45 @@ describe('s/send-kept.ts: the student’s card and Hand In Just the File', () =>
     expect(s.step).toBe('sent');
     expect(s.wordCant).toBeNull();
     expect(S.demoSent.a1).toMatchObject({ pages: [], writing: null, kept: 'pages', late: true });
+  });
+
+  // 2026121901 (Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well").
+  it('a PowerPoint or Excel file chosen: its own card, handed in as it is, where the piece takes files or writing', async () => {
+    const takes = kinds => ({ takes: (p, n) => kinds.includes(n) });
+    const slides = { name: 'Volcanoes.pptx', size: 90000 };
+    const s = send({ wordCant: null });
+    const withWays = kinds => {
+      const ctx = context(true, {
+        StudentPage: { paint: () => {}, whileCurrent: p => p, askClass: () => Promise.reject(new Error('no')) },
+        SendWays: takes(kinds),
+      });
+      runInNewContext(appSource('s/send-kept.ts'), ctx);
+      return ctx.window.SendKept;
+    };
+    const P = withWays(['files']);
+    expect(P.accept({})).toContain('.pptx');
+    expect(P.accept({})).toContain('.numbers');
+    expect(withWays(['photos']).accept({})).toBe('');
+    expect(withWays(['photos']).chosen(s, [slides], {})).toBe(false);
+    expect(P.chosen(s, [slides], {})).toBe(true);
+    expect(s.wordCant).toMatchObject({ name: 'Volcanoes.pptx', reason: 'pptx' });
+    const card = P.card(s, 'pptx', '');
+    expect(card).toMatchObject({ alone: true, what: 'A PowerPoint File' });
+    expect(card.how).toBe('Your teacher gets this file as it is, to open in PowerPoint.');
+    expect(text(card.second)).toBe('Hand In This File');
+    expect(P.card(send({ revision: true, wordCant: { reason: 'xlsx', file: { size: 9 } } }), 'xlsx', '').how).toBe(
+      'A revision can’t be an Excel file. Save it as a PDF and choose that instead.',
+    );
+    expect(P.card(send({ pages: [{}], wordCant: { reason: 'pptx', file: { size: 9 } } }), 'pptx', '').second).toBe('');
+    const two = send({ wordCant: null });
+    expect(P.chosen(two, [slides, { name: 'photo.jpg', size: 9 }], {})).toBe(true);
+    expect(two.wordCant).toBeNull();
+    expect(two.message).toBe('Hand in your PowerPoint file on its own.');
+    const S = { demoSent: {} };
+    expect(P.press('word-keep-send', s, { state: () => S, pieceOf: () => null })).toBe(true);
+    await Promise.resolve();
+    expect(s.step).toBe('sent');
+    expect(S.demoSent.a1).toMatchObject({ pages: [], writing: null, kept: 'pptx' });
   });
 
   it('a real card that can’t reach the server keeps the card, with a sentence', async () => {
