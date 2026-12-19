@@ -170,11 +170,25 @@ struct LiveServer: StudentServer {
   }
 
   /// A file already there is one that got there: an earlier try's answer was lost.
-  func put(_ jpeg: Data, at url: URL) async throws(Refusal) {
+  func put(_ jpeg: Data, at url: URL) async throws(Refusal) { try await put(jpeg, as: "image/jpeg", at: url) }
+
+  func keepOriginal(_ docx: Data, with submission: String, _ me: SignedIn) async throws(Refusal) {
+    let start: OriginalStartReply = try await ask(
+      "original-start",
+      OriginalStartRequest(
+        session: me.token, enrollment_id: me.enrollment, submission_id: submission, bytes: docx.count))
+    guard let url = URL(string: start.upload_url) else { throw Refusal() }
+    try await put(docx, as: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", at: url)
+    let _: OriginalFinishReply = try await ask(
+      "original-finish",
+      OriginalFinishRequest(session: me.token, enrollment_id: me.enrollment, submission_id: submission))
+  }
+
+  private func put(_ bytes: Data, as type: String, at url: URL) async throws(Refusal) {
     var request = URLRequest(url: url)
     request.httpMethod = "PUT"
-    request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
-    guard let (data, response) = try? await urls.upload(for: request, from: jpeg),
+    request.setValue(type, forHTTPHeaderField: "Content-Type")
+    guard let (data, response) = try? await urls.upload(for: request, from: bytes),
       let status = (response as? HTTPURLResponse)?.statusCode, status < 500
     else { throw Refusal() }
     if 200..<300 ~= status || status == 409 { return }

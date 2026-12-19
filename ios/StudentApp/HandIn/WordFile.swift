@@ -17,6 +17,8 @@ enum WordFile {
     let body: WritingBody
     /// What did not come across, as a sentence; nil when everything did.
     let left: String?
+    /// The file itself, for the teacher once it is handed in.
+    let file: Data
   }
 
   static let mostXML = 50 * 1024 * 1024
@@ -52,7 +54,7 @@ enum WordFile {
     guard parser.parse() else { throw unreadable }
     let body = WritingBody(v: 1, blocks: reader.blocks)
     guard !body.words.isEmpty else { throw Refused(words: "There are no words in that file. Choose another one.") }
-    return Read(body: body, left: reader.left)
+    return Read(body: body, left: reader.left, file: data)
   }
 
   private static var notWord: Refused { Refused(words: "That is not a Word file. Choose a .docx file.") }

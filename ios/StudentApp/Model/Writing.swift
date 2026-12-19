@@ -22,6 +22,8 @@ final class Writing {
   var text = "" { didSet { if text != oldValue, !settingText { edit(WritingBody(plain: text)) } } }
   /// Goes up each time the writing is put on the screen from elsewhere (opened, the other device's, handed in).
   private(set) var shown = 0
+  /// The Word file the writing came from, sent to the teacher with it (s/send-word-keep.ts).
+  private(set) var original: Data?
 
   private let server: any StudentServer, me: SignedIn, piece: String, revising: Bool
   private let idle: Duration, longest: Duration
@@ -80,6 +82,7 @@ final class Writing {
   /// A Word file's writing in place of what is here, saved a moment later, with what did not come across.
   func bringIn(_ word: WordFile.Read) {
     edit(word.body)
+    original = word.file
     shown += 1
     if let left = word.left { message = left + " Add them as photos if your teacher needs them." }
   }
@@ -146,7 +149,7 @@ final class Writing {
   /// Handed in: the draft went with it.
   func handedIn() {
     later?.cancel()
-    (rev, saved) = (0, WritingBody(v: 1, blocks: []))
+    (rev, saved, original) = (0, WritingBody(v: 1, blocks: []), nil)
     show(saved)
   }
   func stop() { later?.cancel() }

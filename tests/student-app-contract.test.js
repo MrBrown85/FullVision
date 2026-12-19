@@ -389,6 +389,29 @@ describe('what student-submit answers is what the contract says', () => {
       await say('/writing-send', send, 'Error', { ok: false, error: 'draft_changed', rev: 5 });
     });
 
+    it('the Word file typed work came from, kept for the teacher', async () => {
+      const sub = id(62);
+      const path = `${id(63)}/${sub}.docx`;
+      const docx = new Uint8Array(readFileSync(resolve(import.meta.dirname, '../ios/StudentAppTests/lab.docx')));
+      const store = {
+        signUpload: async p => 'https://files.example/upload/' + p,
+        read: async () => ({ bytes: docx }),
+        remove: async () => {},
+      };
+      const kept = { ...me, submission_id: sub };
+      const where = { ok: true, bucket: 'work-originals', path, finish_by: '2026-12-18T22:00:00Z' };
+      const started = await ask('/original-start', { ...kept, bytes: docx.length }, where, store);
+      check('OriginalStartReply', started.body);
+      const done = await ask(
+        '/original-finish',
+        kept,
+        sql => (/original_where/.test(sql) ? where : { ok: true, bytes: docx.length }),
+        store,
+      );
+      check('OriginalFinishReply', done.body);
+      expect(done.body.bytes).toBe(docx.length);
+    });
+
     it('what the teacher wants revised', async () => {
       const revision = {
         state: 'open',
