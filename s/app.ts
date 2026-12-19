@@ -47,6 +47,7 @@
    lock messages, and loads first. This file adds its screens with
    StudentPage.addScreens. */
 import { StudentDemoLearning } from './demo-learning.ts';
+import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
 
 export type StudentAppDemo = {
@@ -578,38 +579,7 @@ export interface StudentAppState {
         { name: 'Projects', weight: 20 },
         { name: 'Practice', weight: 0 },
       ],
-      rubrics: [
-        {
-          id: 'demo-rubric-lab',
-          name: 'Lab Report',
-          style: 'simple',
-          // What each level asks, as the teacher wrote it: Your Feedback and The Whole Rubric show it.
-          criteria: [
-            demoCriterion(
-              'demo-crit-method',
-              'Method',
-              ['demo-pc'],
-              [
-                'Lists a few of the steps.',
-                'Lists the steps, with some out of order.',
-                'Lists every step in order, so someone else could repeat it.',
-                'Lists every step in order and says why each one matters.',
-              ],
-            ),
-            demoCriterion(
-              'demo-crit-drawing',
-              'Labelled Drawing',
-              ['demo-com'],
-              [
-                'Draws the cell.',
-                'Draws the cell and labels some of its parts.',
-                'Draws the cell and labels every part.',
-                'Draws the cell to scale and labels every part.',
-              ],
-            ),
-          ],
-        },
-      ],
+      rubrics: demoScienceRubrics(),
       work: [
         {
           id: 'demo-fair',
@@ -617,6 +587,7 @@ export interface StudentAppState {
           date: isoDay(-1),
           due_date: isoDay(4),
           tag_ids: ['demo-qp', 'demo-pc'],
+          rubric_id: 'demo-rubric-proposal',
           unit: 'Unit 2: Body Systems',
           category: 'Projects',
           about:
@@ -760,16 +731,6 @@ export interface StudentAppState {
         },
       ],
     };
-  }
-
-  // One criterion of a sample rubric, in the server's shape, with what each of its four levels asks.
-  function demoCriterion(id: string, name: string, tagIds: string[], words: string[]) {
-    var c: Record<string, unknown> = { id: id, name: name, weight: 1, tag_ids: tagIds, checks: [] };
-    words.forEach(function (w: string, i: number) {
-      c['level_' + (i + 1) + '_value'] = i + 1;
-      c['level_' + (i + 1) + '_descriptor'] = w;
-    });
-    return c;
   }
 
   var DEMO_TAGS = {

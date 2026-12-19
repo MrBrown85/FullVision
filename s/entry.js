@@ -87,6 +87,7 @@ import './seen-watch.ts';
 import './keyboard-settle.ts';
 import './row-owner-demo.ts';
 import './demo-learning.ts';
+import './demo-rubrics.ts';
 import './app.ts';
 import './page-reread.ts';
 import './assignments.ts';
