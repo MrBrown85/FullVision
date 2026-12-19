@@ -50,6 +50,26 @@ protocol StudentServer: Sendable {
   func groupWork(_ signedIn: SignedIn) async throws(Refusal) -> GroupWorkReply
   /// The student's own group on a piece (Work Together), after the change asked for.
   func team(_ piece: String, _ change: TeamChange, _ signedIn: SignedIn) async throws(Refusal) -> Team
+  /// Each piece taking a recording or a link, and how it stands.
+  func recList(_ signedIn: SignedIn) async throws(Refusal) -> RecListReply
+  /// One piece's recording: its parts in order, and where it stands.
+  func rec(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> RecReply
+  /// A part, started: the server answers where to put its file.
+  func recPartStart(_ piece: String, _ part: NewPart, _ signedIn: SignedIn) async throws(Refusal) -> RecPartStartReply
+  /// Puts one part's sound file at the link it was given.
+  func putAudio(_ file: URL, mime: String, at url: URL) async throws(Refusal)
+  /// The part's file is up: the server checks it and answers the part, ready.
+  func recPartFinish(_ part: String, _ signedIn: SignedIn) async throws(Refusal) -> RecPart
+  /// A part renamed, or what of it is kept changed.
+  func recPartUpdate(_ part: String, _ patch: RecPatch, _ signedIn: SignedIn) async throws(Refusal) -> RecPart
+  func recPartDelete(_ part: String, _ signedIn: SignedIn) async throws(Refusal)
+  /// Where each part's file can be played from, for a minute, by part.
+  func recLinks(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [String: URL]
+  /// Sends the recording. The same request again is the same send.
+  func recSend(_ piece: String, request: String, _ signedIn: SignedIn) async throws(Refusal)
+  func recUnsend(_ piece: String, _ signedIn: SignedIn) async throws(Refusal)
+  /// Sends a link as the work.
+  func recLink(_ piece: String, url: String, request: String, _ signedIn: SignedIn) async throws(Refusal)
   /// A reflection on a returned piece's feedback (Reflect on Feedback). Answers what the server kept of it.
   func reflect(_ piece: String, _ sent: ReflectionSent, _ signedIn: SignedIn) async throws(Refusal) -> Reflection
   /// Whether the teacher's answer makes sense now, with one more question when it does not.
@@ -197,4 +217,12 @@ struct Refusal: Error, Equatable {
     case let left?: " \(left) tries left."
     }
   }
+}
+
+/// A part recorded on this device, before it is uploaded: how long, its loudness for the waveform, and its file's kind.
+struct NewPart: Equatable, Sendable {
+  var name: String?
+  let ms: Int, peaks: [Double], mime: String, bytes: Int
+  /// The same id again is the same part, so a start asked twice makes one.
+  let request: String
 }

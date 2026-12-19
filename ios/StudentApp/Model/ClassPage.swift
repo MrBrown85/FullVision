@@ -166,6 +166,8 @@ struct Piece: Identifiable {
     return WaysIn(photos: kinds.photos, files: kinds.files, writing: kinds.writing)
   }
   var takesWork: Bool { takes.photos || takes.files || takes.writing }
+  /// It takes a recording or a link: Your Recording has it, open or not.
+  var takesSound: Bool { work?.takes.map { $0.recording || $0.link } ?? false }
   /// Its last day to hand in has passed.
   var isClosed: Bool {
     guard let work, work.students_send != "nothing" else { return false }

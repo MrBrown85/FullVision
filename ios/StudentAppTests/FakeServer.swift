@@ -11,7 +11,7 @@ actor FakeServer: StudentServer {
   var results = true
   private var waiting: CheckedContinuation<Void, Never>?
   private var holding = false
-  private let demo: DemoServer
+  let demo: DemoServer
   init(revising: Bool = false) { demo = DemoServer(grading: .both, revising: revising) }
 
   func refuse(_ route: String, _ code: String?, left: Int? = nil) {
@@ -25,7 +25,7 @@ actor FakeServer: StudentServer {
     waiting = nil
   }
 
-  private func note(_ route: String, _ text: String = "") throws(Refusal) {
+  func note(_ route: String, _ text: String = "") throws(Refusal) {
     asked.append(text.isEmpty ? route : route + " " + text)
     if let refusal = refusals[route] { throw refusal }
   }

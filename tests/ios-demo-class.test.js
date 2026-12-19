@@ -20,6 +20,8 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
   const math = await packedMath({ now: NOW });
   const page = openStudentPage();
   pinClock(page.ctx, NOW);
+  // The web's #demo-card-rec: one more piece, The Conscription Crisis, that takes a recording (s/rec.ts).
+  await page.start('#demo-card-rec');
   const known = {};
   let n = 0;
   const uuids = text => JSON.parse(text.replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`));

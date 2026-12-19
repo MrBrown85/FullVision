@@ -251,6 +251,9 @@ actor DemoServer: StudentServer {
   var joinTries: [Date] = []
   // Reflections on feedback sent in Demo Mode, kept until Sign Out (DemoServer+Feedback.swift)
   var reflected: [String: Reflection] = [:]
+  // Recordings made in Demo Mode, and each part's file on the device, kept until Sign Out (DemoServer+Recordings.swift)
+  var recordings: [String: RecReply] = [:]
+  var audio: [String: URL] = [:]
 
   /// Yes with nothing typed goes in. A wrong answer is counted as the server counts it.
   private func accept(_ proof: Proof) throws(Refusal) {

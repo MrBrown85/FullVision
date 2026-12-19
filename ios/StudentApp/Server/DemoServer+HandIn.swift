@@ -13,6 +13,15 @@ extension DemoServer {
     let titles = try samples().flatMap(\.assessments).reduce(into: [:]) { $0[$1.id] = $1.title }
     for at in reply.assessments.indices {
       let piece = reply.assessments[at]
+      // The web's #demo-card-rec piece takes a recording or a link (s/rec.ts).
+      if titles[piece.id] == Self.recordingTitle {
+        reply.assessments[at].takes = Takes(photos: false, files: false, writing: false, recording: true, link: true)
+        if let rec = recordings[piece.id], rec.status == "sent" {
+          reply.assessments[at].sent = SentWork(
+            submission_id: piece.id, sent_at: rec.sent_at ?? "", sent_by: "student", on_paper: false, is_late: false,
+            pages: 0, grading: false, can_change: true)
+        }
+      }
       guard let mine = handed[piece.id] else { continue }
       // The poster's teacher has started on it, as on the web page.
       let grading = titles[piece.id] == "Disease Research Poster"

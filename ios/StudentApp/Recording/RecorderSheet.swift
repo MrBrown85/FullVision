@@ -1,0 +1,162 @@
+import SwiftUI
+import UIKit
+
+/// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. Done keeps it and it starts uploading;
+/// Throw It Away drops it. The sheet can't be swiped away while a part is being made.
+struct RecorderSheet: View {
+  let recording: Recording
+  @State private var recorder = Recorder()
+  @State private var askingToThrow = false
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: 24) {
+        Spacer()
+        Text(Recording.clock(Int(recorder.seconds * 1000)))
+          .font(.system(size: 64, weight: .light).monospacedDigit())
+          .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
+        Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 48)
+        Text(said).font(.headline).foregroundStyle(Color.ink2)
+        Spacer()
+        if recorder.denied {
+          denied
+        } else if recorder.failed {
+          Message(text: "The microphone didn’t start. Try again.")
+        }
+        controls
+      }
+      .padding(24)
+      .navigationTitle(
+        recording.parts.isEmpty ? "Part 1" : "Part \(recording.parts.count + recording.uploads.count + 1)"
+      )
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          if recorder.state == .idle { Button("Cancel") { dismiss() } }
+        }
+      }
+      .confirmationDialog("Throw Away This Part?", isPresented: $askingToThrow, titleVisibility: .visible) {
+        Button("Throw It Away", role: .destructive) {
+          recorder.discard()
+          dismiss()
+        }
+        Button("Keep Recording", role: .cancel) {}
+      }
+    }
+    .interactiveDismissDisabled(recorder.state != .idle)
+    .onDisappear { if recorder.state != .idle { keep() } }
+  }
+
+  private var said: String {
+    switch recorder.state {
+    case .idle: "Press Start Recording when you’re ready."
+    case .recording: "Recording"
+    case .paused: "Paused"
+    }
+  }
+
+  @ViewBuilder private var controls: some View {
+    switch recorder.state {
+    case .idle:
+      BigButton("Start Recording", systemImage: "record.circle", prominent: true) { Task { await recorder.start() } }
+        .tint(Color.missing)
+    case .recording, .paused:
+      HStack(spacing: 12) {
+        Button("Throw It Away", systemImage: "trash", role: .destructive) { askingToThrow = true }
+          .labelStyle(.iconOnly).buttonStyle(.bordered).controlSize(.large).tint(Color.missing)
+        BigButton(
+          recorder.state == .paused ? "Resume" : "Pause",
+          systemImage: recorder.state == .paused ? "record.circle" : "pause.fill"
+        ) { recorder.state == .paused ? recorder.resume() : recorder.pause() }
+        BigButton("Done", systemImage: "checkmark", prominent: true, action: keep)
+      }
+    }
+  }
+
+  private var denied: some View {
+    VStack(spacing: 12) {
+      Text("FullVision can’t use the microphone. Turn it on in Settings, then come back.")
+        .multilineTextAlignment(.center)
+      Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+        .buttonStyle(.bordered)
+    }
+  }
+
+  /// Done: the part goes up while the student carries on.
+  private func keep() {
+    if let take = recorder.stop() { Task { await recording.add(take) } }
+    dismiss()
+  }
+}
+
+/// How loud it is now: a row of bars that rise with the voice.
+private struct Meter: View {
+  let level: Double, on: Bool
+
+  var body: some View {
+    HStack(spacing: 4) {
+      ForEach(0..<24, id: \.self) { at in
+        let lit = on && Double(at) / 24 < level
+        RoundedRectangle(cornerRadius: 2)
+          .fill(lit ? Color.missing : Color.hairline)
+          .frame(width: 6, height: 12 + CGFloat(at % 6) * 6)
+      }
+    }
+    .animation(.linear(duration: 0.1), value: level)
+    .accessibilityHidden(true)
+  }
+}
+
+/// Paste a Link (s/rec-link.ts): https only, with the web page's warning that a shared file may open only for its owner.
+struct LinkSheet: View {
+  let recording: Recording
+  @State private var text = ""
+  @State private var sending = false
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          TextField("https://", text: $text, axis: .vertical)
+            .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            .onChange(of: text) { recording.message = "" }
+          PasteButton(payloadType: String.self) { if let got = $0.first { text = got } }
+        } header: {
+          Text("Your Link")
+        } footer: {
+          if !recording.message.isEmpty { Message(text: recording.message) }
+        }
+        Section {
+          Label {
+            VStack(alignment: .leading, spacing: 4) {
+              Text("Can Your Teacher Open It?").fontWeight(.semibold)
+              Text(
+                "OneDrive, Google Drive and private YouTube links often open only for you. In Share, choose Anyone With the Link."
+              )
+            }
+          } icon: {
+            Image(systemName: "person.2.badge.key").foregroundStyle(Color.action)
+          }
+        }
+      }
+      .navigationTitle("Paste a Link")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Send Link") {
+            sending = true
+            Task {
+              if await recording.sendLink(text) { dismiss() }
+              sending = false
+            }
+          }
+          .disabled(sending || text.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+      }
+    }
+  }
+}

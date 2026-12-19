@@ -473,6 +473,100 @@ describe('what student-submit answers is what the contract says', () => {
     check('AnswerSeenReply', (await ask('/answer-seen', seen, { ok: true, seen: 1 })).body);
   });
 
+  it('recordings: the list, a recording, a part uploaded, renamed and thrown away, links, send, unsend and a link', async () => {
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const piece = { ...me, assessment_id: id(30) };
+    const settings = {
+      takes_recording: true,
+      takes_link: true,
+      minutes: 3,
+      per: 'all',
+      open: true,
+      closes_on: null,
+      late_now: false,
+      self_groups: false,
+      self_group_max: null,
+    };
+    const summary = { status: 'draft', parts: 1, ms: 4200, last_at: '2026-12-18T17:00:00Z', new_from_partner: 0 };
+    const listed = { ok: true, recordings: [{ assessment_id: id(30), settings, summary }] };
+    check('RecListReply', (await ask('/rec-list', me, listed)).body);
+    const path = `${id(5)}/${id(30)}/${id(1)}/${id(40)}`;
+    const part = {
+      id: id(40),
+      name: 'Opening',
+      by: id(1),
+      speakers: [],
+      ms: 4200,
+      keep: [[0, 4200]],
+      peaks: [10, 80],
+      mime: 'audio/mp4',
+      at: '2026-12-18T17:00:00Z',
+      state: 'ready',
+      bytes: 33000,
+    };
+    const rec = {
+      ok: true,
+      assessment_id: id(30),
+      me: id(1),
+      status: 'draft',
+      sent_at: null,
+      sent_by: null,
+      can_unsend: false,
+      target_ms: 180000,
+      target_per: 'all',
+      parts: [part],
+      members: [{ id: id(1), name: 'Cece A.', initials: 'CA' }],
+      link: null,
+      revise: null,
+      transcript: null,
+      settings,
+    };
+    check('RecReply', (await ask('/rec', piece, rec)).body);
+    const start = {
+      ...piece,
+      name: null,
+      ms: 4200,
+      peaks: [10, 80],
+      mime: 'audio/mp4',
+      bytes: 33000,
+      request_id: id(41),
+    };
+    const started = {
+      ok: true,
+      replayed: false,
+      part_id: id(40),
+      finish_by: null,
+      part,
+      bucket: 'student-audio',
+      path,
+    };
+    const store = { signUpload: async p => 'https://files.example/up/' + p };
+    check('RecPartStartReply', (await ask('/rec-part-start', start, started, store)).body);
+    const named = { ...me, part_id: id(40), patch: { name: 'Opening', keep: [[0, 4000]] } };
+    check('RecPartReply', (await ask('/rec-part-update', named, { ok: true, part })).body);
+    check(
+      'RecDeleteReply',
+      (await ask('/rec-part-delete', { ...me, part_id: id(40) }, { ok: true, deleted: true })).body,
+    );
+    const where = { ok: true, bucket: 'student-audio', parts: [{ id: id(40), path }] };
+    check('RecLinksReply', (await ask('/rec-links', piece, where)).body);
+    const sent = {
+      ok: true,
+      replayed: false,
+      submission_id: id(42),
+      sent_at: '2026-12-18T17:05:00Z',
+      late: false,
+      parts: 1,
+      ms: 4200,
+    };
+    check('RecSendReply', (await ask('/rec-send', { ...piece, request_id: id(43) }, sent)).body);
+    check('RecUnsendReply', (await ask('/rec-unsend', piece, { ok: true, unsent: true })).body);
+    const link = { ...piece, url: 'https://example.com/my-talk', request_id: id(44) };
+    const linked = { ok: true, replayed: false, submission_id: id(45), url: link.url, at: '2026-12-18T17:06:00Z' };
+    check('RecLinkReply', (await ask('/rec-link', link, linked)).body);
+    check('Error', (await ask('/rec-send', { ...piece, request_id: id(43) }, { ok: false, error: 'no_parts' })).body);
+  });
+
   it('a refusal, with the tries left, and a malformed request', async () => {
     const wrong = { ok: false, error: 'wrong_identity', tries_left: 3 };
     const { body } = await ask('/verify', { code: 'P3R8-WD4K', birthday: '2012-05-15' }, wrong);
