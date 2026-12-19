@@ -2,7 +2,7 @@
  * The iPhone app's Demo Mode is the web page's (CLAUDE.md rule 4: Demo Mode is the only sample data).
  *
  * ios/StudentApp/Demo/demo.json is what student-submit would answer for Demo Mode's two classes, results included,
- * as they stand on one day, with Science 8's bulletins, what it takes, its reflections on feedback and, for Work to Revise, its returned lab asked for again; the
+ * as they stand on one day, with Science 8's bulletins, the web's split pair piece, what it takes, its reflections on feedback and, for Work to Revise, its returned lab asked for again; the
  * app moves the dates to today. When the sample class, the grade math or the reply
  * changes, this fails: `npx vitest run tests/ios-demo-class.test.js -u` writes the file again.
  */
@@ -88,8 +88,10 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
   let n = 0;
   const uuids = text => JSON.parse(text.replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`));
   const uuid = v => (known[v] = known[v] || '7e570000-0000-4000-8000-' + String(++n).padStart(12, '0'));
+  // With the web's #demo-card-split piece, Jigsaw, whose rows say You or Your Group (s/row-owner-demo.ts).
+  const split = (pg, reply) => pg.ctx.RowOwnerDemo.page(reply, { hash: 'demo-card-split' });
   const sentOn = (pg, system, enrollment) =>
-    cardReply(CARD_ROUTES.page, uuids(JSON.stringify(pg.T.demoPage(system, enrollment))));
+    cardReply(CARD_ROUTES.page, uuids(JSON.stringify(split(pg, pg.T.demoPage(system, enrollment)))));
   const reply = (system, enrollment, pg = page) => {
     const sent = sentOn(pg, system, enrollment);
     const results = { ...pageResults(math, sent), math: 'demo' };

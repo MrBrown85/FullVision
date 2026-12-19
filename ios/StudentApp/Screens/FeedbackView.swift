@@ -93,7 +93,11 @@ struct FeedbackView: View {
       if let rubric = piece.result.rubric, !rubric.rows.isEmpty {
         Text("Your Rubric").font(.title2.bold()).padding(.top, 4).accessibilityAddTraits(.isHeader)
         ForEach(rubric.rows, id: \.id) { row in
-          if rubric.style == "single_point" { SinglePointCard(row: row) } else { CriterionCard(row: row) }
+          if rubric.style == "single_point" {
+            SinglePointCard(row: row, whose: piece.whose(row))
+          } else {
+            CriterionCard(row: row, whose: piece.whose(row))
+          }
         }
       }
     }
@@ -138,7 +142,10 @@ struct ResultCard: View {
           ForEach(piece.result.competencies.filter { !$0.text.isEmpty }, id: \.id) { row in
             Divider().padding(.vertical, 10)
             Pair {
-              Text(row.name)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(row.name)
+                WhoseLine(whose: piece.whose(row))
+              }
             } trailing: {
               Given(row: row)
             }

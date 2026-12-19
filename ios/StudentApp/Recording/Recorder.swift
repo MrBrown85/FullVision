@@ -32,14 +32,14 @@ final class Recorder {
   private let folder: URL
 
   /// The most peaks the server keeps for a part's waveform.
-  static let peakCount = 400
+  nonisolated static let peakCount = 400
   /// A part is at most 3 hours.
   static let longest: TimeInterval = 3 * 3600
 
   init(folder: URL = Recorder.folder) { self.folder = folder }
 
   /// Where parts wait until they are uploaded: kept across launches, not backed up.
-  static var folder: URL {
+  nonisolated static var folder: URL {
     let url = URL.applicationSupportDirectory.appending(path: "Recordings", directoryHint: .isDirectory)
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     var values = URLResourceValues()
@@ -148,7 +148,7 @@ final class Recorder {
   }
 
   /// The loudness, at most 400 values from 0 to 100: each the loudest of its stretch.
-  static func peaks(_ levels: [Double]) -> [Double] {
+  nonisolated static func peaks(_ levels: [Double]) -> [Double] {
     guard levels.count > peakCount else { return levels.map { ($0 * 10).rounded() / 10 } }
     let size = Double(levels.count) / Double(peakCount)
     return (0..<peakCount).map { at in
