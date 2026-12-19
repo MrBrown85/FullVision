@@ -92,6 +92,10 @@ protocol StudentServer: Sendable {
   func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
   /// Puts one JPEG at the link it was given. "refused": the link would not take it.
   func put(_ jpeg: Data, at url: URL) async throws(Refusal)
+  /// A file handed in as it is: a PowerPoint, Excel, Keynote or Numbers file (file-start, put, file-finish).
+  func fileStart(_ file: AloneStart, _ signedIn: SignedIn) async throws(Refusal) -> FileStartReply
+  func putFile(_ data: Data, type: String, at url: URL) async throws(Refusal)
+  func fileFinish(_ submission: String, _ signedIn: SignedIn) async throws(Refusal) -> FileFinishReply
   /// The Word file a hand-in's writing came from, kept for the teacher to download (original-start, -finish).
   func keepOriginal(_ docx: Data, with submission: String, _ signedIn: SignedIn) async throws(Refusal)
   func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) async throws(Refusal)
@@ -207,6 +211,10 @@ struct Refusal: Error, Equatable {
     case "bad_file": "One of your pages couldn’t be sent. Check your pages, then send again."
     case "draft_changed": "Your writing was changed on another device. Check it, then send again."
     case "no_writing": "There’s nothing in your writing yet. Write something, then send it."
+    // A file handed in as it is (s/send-kept.ts).
+    case "not_kept": "That file couldn’t be handed in. Choose another file, or save it as a PDF and choose that."
+    case "one_at_a_time": "Another file of yours is still sending. Try again when it is in."
+    case "student_full": "You have no room for more files. Tell your teacher."
     default: words
     }
   }

@@ -412,6 +412,37 @@ describe('what student-submit answers is what the contract says', () => {
       expect(done.body.bytes).toBe(docx.length);
     });
 
+    it('a PowerPoint file handed in as it is', async () => {
+      const sub = id(64);
+      const path = `${id(65)}/${sub}.pptx`;
+      const pptx = new Uint8Array(readFileSync(resolve(import.meta.dirname, 'fixtures/pptx/two-slides.pptx')));
+      const store = {
+        signUpload: async p => 'https://files.example/upload/' + p,
+        read: async () => ({ bytes: pptx }),
+        remove: async () => {},
+      };
+      const begin = { ...lab, intent: 'new', kind: 'pptx', bytes: pptx.length, note: null, request_id: id(66) };
+      const where = { ok: true, bucket: 'work-originals', path, kind: 'pptx' };
+      const started = await ask(
+        '/file-start',
+        begin,
+        { ...where, submission_id: sub, state: 'sending', late: false, finish_by: '2026-12-19T22:00:00Z' },
+        store,
+      );
+      check('FileStartReply', started.body);
+      expect(started.body.upload_url).toContain('.pptx');
+      const done = await ask(
+        '/file-finish',
+        { ...me, submission_id: sub },
+        sql =>
+          /file_where/.test(sql) ? where : { ok: true, replayed: false, sent_at: '2026-12-19T20:00:00Z', late: false },
+        store,
+      );
+      check('FileFinishReply', done.body);
+      const again = await ask('/file-start', begin, { ok: true, submission_id: sub, state: 'sent' }, store);
+      check('FileStartReply', again.body);
+    });
+
     it('what the teacher wants revised', async () => {
       const revision = {
         state: 'open',

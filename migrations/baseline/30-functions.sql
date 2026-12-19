@@ -20322,8 +20322,9 @@ begin
     if p_intent is null or p_intent not in ('new', 'replace') then
         raise exception 'intent must be new or replace' using errcode = '22023';
     end if;
-    if p_kind is null or p_kind not in ('doc', 'pages') then
-        raise exception 'kind must be doc or pages' using errcode = '22023';
+    -- 2026121901: PowerPoint, Excel, Keynote and Numbers too.
+    if p_kind is null or p_kind not in ('doc', 'pages', 'pptx', 'ppt', 'xlsx', 'xls', 'key', 'numbers') then
+        raise exception 'kind must be doc, pages, pptx, ppt, xlsx, xls, key or numbers' using errcode = '22023';
     end if;
     if p_bytes is null or p_bytes not between 1 and 20971520 then
         raise exception 'a kept file is 1 byte to 20 MB' using errcode = '22023';

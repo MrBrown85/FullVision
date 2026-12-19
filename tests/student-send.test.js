@@ -17,6 +17,9 @@ const cards = page => [...page.root().querySelectorAll('.sp-deck .sp-piece')];
 const card = (page, title) => cards(page).find(c => c.querySelector('.sp-piece-title').textContent === title);
 const has = (page, sel) => !!page.root().querySelector(sel);
 const text = (page, sel) => words(page.root().querySelector(sel));
+// With Word files, PowerPoint, Excel, Keynote and Numbers files, handed in as they are (2026121901).
+const OFFICE =
+  ',.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.ppt,application/vnd.ms-powerpoint,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls,application/vnd.ms-excel,.key,application/vnd.apple.keynote,.numbers,application/vnd.apple.numbers';
 const WORD_ACCEPT =
   ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
 
@@ -214,9 +217,9 @@ describe('S5-F2: Hand In My Work, Check and Send, Sent, Sending Late, Closed', (
     const inputs = [...page.root().querySelectorAll('.sp-send-input')];
     expect(inputs.map(i => [words(i.parentNode), i.getAttribute('accept'), i.hasAttribute('capture')])).toEqual([
       ['Use the Camera', 'image/*', true],
-      ['Choose a File', 'image/*,application/pdf' + WORD_ACCEPT, false],
+      ['Choose a File', 'image/*,application/pdf' + WORD_ACCEPT + OFFICE, false],
     ]);
-    expect(text(page, '.sp-send-hint')).toBe('Photos, PDFs or Word files.');
+    expect(text(page, '.sp-send-hint')).toBe('Photos, PDFs, or Word, PowerPoint or Excel files.');
     expect(text(page, '.sp-send-note-label')).toBe('Note for Your Teacher');
     expect(page.root().querySelector('[data-act="send-go"]').hasAttribute('disabled')).toBe(true);
   });
@@ -294,9 +297,9 @@ describe('S5-F2: Hand In My Work, Check and Send, Sent, Sending Late, Closed', (
     // It takes photos only, and writing, so a Word file too.
     expect([...page.root().querySelectorAll('.sp-send-input')].map(i => i.getAttribute('accept'))).toEqual([
       'image/*',
-      'image/*' + WORD_ACCEPT,
+      'image/*' + WORD_ACCEPT + OFFICE,
     ]);
-    expect(text(page, '.sp-send-hint')).toBe('Photos or Word files.');
+    expect(text(page, '.sp-send-hint')).toBe('Photos, or Word, PowerPoint or Excel files.');
     await choose(page, [{ name: 'a.jpg' }]);
     expect(text(page, '[data-act="send-go"]')).toBe('Hand It In Late');
     await page.click('[data-act="send-go"]');

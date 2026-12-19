@@ -29,6 +29,9 @@ const ALL = { photos: true, files: true, writing: true, recording: false, link: 
 const only = on => ({ photos: false, files: false, writing: false, recording: false, link: false, ...on });
 const WORD =
   ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
+// PowerPoint, Excel, Keynote and Numbers files, handed in as they are where Files or Text Editor is on (2026121901).
+const OFFICE =
+  ',.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.ppt,application/vnd.ms-powerpoint,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls,application/vnd.ms-excel,.key,application/vnd.apple.keynote,.numbers,application/vnd.apple.numbers';
 /* The one difference from the released markup, and only on the Word flow's two PDF choosers: data-from="word",
    which says their pages are the Word file's (s/send-word-view.ts). Nothing a student sees. */
 const unmarked = got => {
@@ -111,13 +114,18 @@ test.describe('a real card', () => {
       name: 'Files alone: Choose a File is the filled one and takes PDFs only; no line',
       send: 'photos_files',
       takes: only({ files: true }),
-      want: { order: ['Choose a File'], filled: ['Choose a File'], accept: 'application/pdf', hint: '' },
+      want: { order: ['Choose a File'], filled: ['Choose a File'], accept: 'application/pdf' + OFFICE, hint: '' },
     },
     {
       name: 'Text Editor alone: Write It Here first and filled, then Choose a File for a Word file',
       send: 'photos',
       takes: only({ writing: true }),
-      want: { order: ['Write It Here', 'Choose a File'], filled: ['Write It Here'], accept: WORD.slice(1), hint: '' },
+      want: {
+        order: ['Write It Here', 'Choose a File'],
+        filled: ['Write It Here'],
+        accept: WORD.slice(1) + OFFICE,
+        hint: '',
+      },
     },
     {
       name: 'Files and Text Editor: PDFs and Word files, no camera',
@@ -126,7 +134,7 @@ test.describe('a real card', () => {
       want: {
         order: ['Choose a File', 'Write It Here'],
         filled: ['Choose a File'],
-        accept: 'application/pdf' + WORD,
+        accept: 'application/pdf' + WORD + OFFICE,
         hint: '',
       },
     },
@@ -137,8 +145,8 @@ test.describe('a real card', () => {
       want: {
         order: ['Use the Camera', 'Choose a File'],
         filled: ['Use the Camera'],
-        accept: 'image/*,application/pdf',
-        hint: 'Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first.',
+        accept: 'image/*,application/pdf' + OFFICE,
+        hint: 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word or Google? Save it as a PDF first.',
       },
     },
     {
@@ -278,7 +286,7 @@ test.describe('a real card', () => {
 
   test('Text Editor off with Files on: no Word file is taken, as a page without Write It Here', async ({ page }) => {
     await withTicks(page, 'photos_files', only({ photos: true, files: true }));
-    expect(await chooser(page).getAttribute('accept')).toBe('image/*,application/pdf');
+    expect(await chooser(page).getAttribute('accept')).toBe('image/*,application/pdf' + OFFICE);
     await chooser(page).setInputFiles(LETTER);
     await expect(page.getByRole('alert')).toHaveText('Save it as a PDF first, then choose the PDF.');
     await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toHaveCount(0);
@@ -494,6 +502,7 @@ test.describe('Preview as Student, Demo Mode', () => {
     expect(await ways(page)).toEqual({
       order: ['Choose a File'],
       filled: ['Choose a File'],
+      // The teacher's preview does not load s/send-kept.ts, and hands nothing in: no Office files in its list.
       accept: 'application/pdf',
       hint: '',
       send: true,

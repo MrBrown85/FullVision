@@ -8,18 +8,30 @@
 //          is an OLE file too, but holds EncryptedPackage and no WordDocument: refused.
 //   pages  a Pages file: a zip (docx-check.ts's reader) holding Index/Document.iwa (Pages 5 and later) or
 //          index.xml (older), and no Word document inside (a .docx renamed .pages is not one).
+//   ppt, xls  an older PowerPoint or Excel file (2026121901; Colin, Dec 19 2026: "student should be able to submit
+//          powerpoint files and excel docs as well. they don't need to convert to anything"): an OLE file whose
+//          directory holds a PowerPoint Document stream, or a Workbook (or Book) stream, and no macro storage.
+//   pptx, xlsx  a PowerPoint or Excel file: a zip with [Content_Types].xml and ppt/presentation.xml, or
+//          xl/workbook.xml, and no macros (no vbaProject.bin anywhere: a .pptm or .xlsm renamed is refused).
+//   key, numbers  a Keynote or Numbers file, checked as a Pages file is: Apple's own, beside Pages.
 //   at most MAX_BYTES (20 MB, as a Word file); anything else is refused with a reason for the log.
 //
 // No Deno imports.
 import { MAX_BYTES, directory } from './docx-check.ts';
 
-export type KeptKind = 'doc' | 'pages';
+export type KeptKind = 'doc' | 'pages' | 'ppt' | 'pptx' | 'xls' | 'xlsx' | 'key' | 'numbers';
 export type KeptCheck = { ok: true } | { ok: false; why: string };
 
 /** The kinds kept, and the type each is stored with (the bucket allows these). */
 export const KEPT_TYPES: Record<KeptKind, string> = {
   doc: 'application/msword',
   pages: 'application/vnd.apple.pages',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  key: 'application/vnd.apple.keynote',
+  numbers: 'application/vnd.apple.numbers',
 };
 
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -99,29 +111,65 @@ function oleNames(b: Uint8Array): { name: string; type: number }[] | string {
   return names;
 }
 
-/** Whether these bytes are an older Word file (.doc) with no macros. */
-export function inspectDoc(b: Uint8Array): KeptCheck {
+/* An older Office file with no macros, holding one of these streams. */
+function ole(b: Uint8Array, streams: string[], not: string): KeptCheck {
   if (!b.length || b.length > MAX_BYTES) return { ok: false, why: 'size' };
   const names = oleNames(b);
   if (typeof names === 'string') return { ok: false, why: names };
-  if (names.some(x => x.type === 1 && /^(Macros|_VBA_PROJECT_CUR)$/i.test(x.name))) return { ok: false, why: 'macros' };
-  if (!names.some(x => x.type === 2 && x.name === 'WordDocument')) return { ok: false, why: 'not_doc' };
+  if (names.some(x => x.type === 1 && /^(Macros|_VBA_PROJECT_CUR|_VBA_PROJECT)$/i.test(x.name))) {
+    return { ok: false, why: 'macros' };
+  }
+  if (!names.some(x => x.type === 2 && streams.includes(x.name))) return { ok: false, why: not };
   return { ok: true };
 }
 
-/** Whether these bytes are a Pages file. */
-export function inspectPages(b: Uint8Array): KeptCheck {
+/* A zip's directory names, or why there are none. */
+function zipNames(b: Uint8Array): string[] | KeptCheck {
   if (!b.length || b.length > MAX_BYTES) return { ok: false, why: 'size' };
   if (u32(b, 0) !== 0x04034b50) return { ok: false, why: 'not_zip' };
   const entries = directory(b);
-  if (typeof entries === 'string') return { ok: false, why: entries };
-  const has = (n: string) => entries.some(e => e.name === n);
-  if (has('word/document.xml') || has('[Content_Types].xml')) return { ok: false, why: 'not_pages' };
-  if (!has('Index/Document.iwa') && !has('index.xml')) return { ok: false, why: 'not_pages' };
+  return typeof entries === 'string' ? { ok: false, why: entries } : entries.map(e => e.name);
+}
+
+/** Whether these bytes are an older Word file (.doc) with no macros. */
+export function inspectDoc(b: Uint8Array): KeptCheck {
+  return ole(b, ['WordDocument'], 'not_doc');
+}
+
+/* An Office file of the newer kind: a zip holding this part, and no macros. */
+function office(b: Uint8Array, part: string, not: string): KeptCheck {
+  const names = zipNames(b);
+  if (!Array.isArray(names)) return names;
+  if (!names.includes('[Content_Types].xml') || !names.includes(part)) return { ok: false, why: not };
+  if (names.some(n => /(^|\/)vbaProject\.bin$/i.test(n))) return { ok: false, why: 'macros' };
+  return { ok: true };
+}
+
+/** Whether these bytes are a Pages, Keynote or Numbers file: Apple's, and not an Office file inside. */
+export function inspectPages(b: Uint8Array): KeptCheck {
+  const names = zipNames(b);
+  if (!Array.isArray(names)) return names;
+  if (names.includes('word/document.xml') || names.includes('[Content_Types].xml'))
+    return { ok: false, why: 'not_pages' };
+  if (!['Index/Document.iwa', 'index.xml', 'index.apxl'].some(n => names.includes(n)))
+    return { ok: false, why: 'not_pages' };
   return { ok: true };
 }
 
 /** The check for a kind. */
 export function inspectKept(kind: KeptKind, b: Uint8Array): KeptCheck {
-  return kind === 'doc' ? inspectDoc(b) : inspectPages(b);
+  switch (kind) {
+    case 'doc':
+      return inspectDoc(b);
+    case 'ppt':
+      return ole(b, ['PowerPoint Document'], 'not_ppt');
+    case 'xls':
+      return ole(b, ['Workbook', 'Book'], 'not_xls');
+    case 'pptx':
+      return office(b, 'ppt/presentation.xml', 'not_pptx');
+    case 'xlsx':
+      return office(b, 'xl/workbook.xml', 'not_xlsx');
+    default:
+      return inspectPages(b);
+  }
 }

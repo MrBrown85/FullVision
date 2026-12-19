@@ -106,7 +106,7 @@ for (const [where, device, font] of [
       const { posts, errors } = await demo(page);
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, wide);
-      await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
+      await expect(page.getByText('Photos, PDFs, or Word, PowerPoint or Excel files.')).toBeVisible();
       // No Help button and no It's in … buttons: the student just chooses the file (Colin, Dec 19 2026).
       await expect(page.getByRole('button', { name: 'Help' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^It’s in / })).toHaveCount(0);

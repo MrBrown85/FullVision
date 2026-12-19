@@ -2740,6 +2740,96 @@
           }
         }
       }
+    },
+    "/file-start": {
+      "post": {
+        "operationId": "fileStart",
+        "summary": "A file handed in as it is (PowerPoint, Excel, Keynote, Numbers, Pages, an older Word file): a link to put it at",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FileStartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/file-finish": {
+      "post": {
+        "operationId": "fileFinish",
+        "summary": "The file is there: checked and handed in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileFinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FileFinishReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4245,7 +4335,7 @@
           },
           "kept": {
             "type": ["string", "null"],
-            "description": "A Word or Pages file handed in as it is: doc or pages."
+            "description": "A file handed in as it is, by its ending: doc, pages, pptx, ppt, xlsx, xls, key or numbers."
           }
         }
       },
@@ -7396,6 +7486,118 @@
           "bytes": {
             "type": ["integer", "null"],
             "description": "null: the file was not a Word document this keeps, and it was dropped."
+          }
+        }
+      },
+      "FileStartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "intent", "kind", "bytes", "request_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent": {
+            "type": "string",
+            "description": "new or replace."
+          },
+          "kind": {
+            "type": "string",
+            "description": "The file's ending: pptx, ppt, xlsx, xls, key, numbers, pages or doc. The server checks the file is one."
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "20 MB at most."
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "followed_plan": {
+            "type": ["string", "null"],
+            "description": "yes, partly or no."
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same again replays this send."
+          }
+        }
+      },
+      "FileStartReply": {
+        "type": "object",
+        "required": ["ok", "submission_id", "state"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "description": "sending, or sent: this request was handed in already."
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "finish_by": {
+            "type": ["string", "null"]
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "While sending: PUT the file here once, with its type."
+          }
+        }
+      },
+      "FileFinishRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "submission_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FileFinishReply": {
+        "type": "object",
+        "required": ["ok", "submission_id"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "sent_at": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
           }
         }
       }

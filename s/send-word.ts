@@ -78,6 +78,10 @@ export const SendWord = (function () {
   function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
+    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.js).
+    if (!retake && p && send.step !== 'word' && window.SendKept && window.SendKept.chosen(send, files, p)) {
+      return Promise.resolve();
+    }
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
     if (send.step === 'word' && send.word) {
       if (got.word.length || !files.length || send.word.saving) return Promise.resolve();
