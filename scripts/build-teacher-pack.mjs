@@ -54,6 +54,9 @@ export async function packTeacherPack() {
     'shared/questionnaire-templates.ts',
     'shared/questionnaires.ts',
     'shared/student-voice.ts',
+    // The words for work a student sent, on a Students card (Stage 3).
+    'shared/writing-work.ts',
+    'shared/kept-file.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];

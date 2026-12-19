@@ -39,20 +39,35 @@ extension StudentsReader {
     const k = getReturnSettings(cid);
     return !!k.student_page && GradeState.holds(k);
   };
-  const photoWords = (cid, a, sid, sub) => {
-    const n = (sub.files || []).length;
-    const parts = [];
-    if (sub.writing && sub.writing.chars > 0) parts.push('Writing');
-    const rec = BuildFlags.on('recordings') && RecordingData.of(cid, a.id, sid);
-    if (rec && rec.parts && rec.parts.length && rec.status !== 'none' && rec.status !== 'draft')
-      parts.unshift('Recording · ' + RecordingOver.length(cid, a.id, rec));
-    if (n || !parts.length) parts.push(n + (n === 1 ? ' photo' : ' photos'));
-    return parts.join(' · ');
+  /* The work shown for a student: on a One per Group piece the group's, whoever sent it (grade-photos.ts, work). */
+  const workIn = (cid, sid, aid) => {
+    if (!getStudentWorkGroup(cid, sid, aid)) return getStudentSubmission(cid, sid, aid);
+    const subs = getGroupSubmissions(cid, sid, aid);
+    if (!subs.length) return null;
+    const first = subs.slice().sort((x, y) => (String(x.sent_at || x.created_at) < String(y.sent_at || y.created_at) ? -1 : 1))[0];
+    return {
+      group: true, sender: first.enrollment_id, sent_by: first.sent_by, sent_at: first.sent_at, created_at: first.created_at,
+      on_paper: subs.every(x => x.on_paper), files: getGroupWorkFiles(cid, sid, aid),
+    };
   };
-  const sentLine = (cid, a, sid, sub) => {
+  const photoWords = (cid, sub) => {
+    const n = (sub.files || []).length;
+    const words = WritingWork.words(sub, n + (n === 1 ? ' photo' : ' photos'), 0);
+    const rec = BuildFlags.on('recordings') && RecordingData.of(cid, String(sub.assessment_id), String(sub.enrollment_id));
+    if (!rec || !rec.parts || !rec.parts.length || rec.status === 'none' || rec.status === 'draft') return words;
+    const head = 'Recording · ' + RecordingOver.length(cid, String(sub.assessment_id), rec);
+    return n > 0 || sub.writing ? head + ' · ' + words : head;
+  };
+  const sentLine = (cid, sub) => {
+    if (!sub) return '';
     if (sub.on_paper) return 'Handed in on paper';
     const when = sub.sent_at || sub.created_at;
-    return 'Sent' + (when ? ' ' + formatShortDate(String(when).slice(0, 10)) : '') + ' · ' + photoWords(cid, a, sid, sub);
+    const day = when ? formatShortDate(String(when).slice(0, 10)) : '';
+    if (!sub.group) return 'Sent' + (day ? ' ' + day : '') + ' · ' + photoWords(cid, sub);
+    const by = sub.sent_by === 'teacher' ? null : getStudents(cid).find(s => s.id === sub.sender);
+    const last = by ? String(by.lastName || '').trim() : '';
+    return (by ? 'Sent by ' + displayNameFirst(by) + (last ? ' ' + last.charAt(0) + '.' : '') : 'Added by you') +
+      ' for the group' + (day ? ', ' + day : '') + ' · ' + photoWords(cid, sub);
   };
   const toGrade = (cid, st) => {
     if (!GraderWork.workOnInClass(cid)) return [];
@@ -61,8 +76,7 @@ extension StudentsReader {
       if (!GraderWork.workOn(cid, a)) return;
       const state = GraderWork.workStateOf(cid, a.id, st.id);
       if (state === 'tograde') {
-        const sub = getStudentSubmission(cid, st.id, a.id);
-        rows.push({ aid: a.id, title: a.title, grade: true, missing: false, date: a.date || '', line: sub ? sentLine(cid, a, st.id, sub) : '' });
+        rows.push({ aid: a.id, title: a.title, grade: true, missing: false, date: a.date || '', line: sentLine(cid, workIn(cid, st.id, a.id)) });
       } else if (state === 'notin') {
         const due = a.dueDate || a.due_date || a.date;
         const missing = getAssignmentStatus(cid, st.id, a.id) === 'NS';
