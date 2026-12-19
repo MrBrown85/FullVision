@@ -13,6 +13,8 @@ extension Color {
   static let newDot = Color(hex: 0x007AFF)  // --active
   static let said = Color(hex: 0xE8F1FF)  // --said
   static let missing = Color(hex: 0xC62828)
+  static let handedIn = Color(hex: 0x0E7490)  // .sp-band-sent
+  static let revise = Color(hex: 0x7E22CE)  // .sp-band-revise
   static let hairline = Color.black.opacity(0.12)
   static let quietMark = Color.black.opacity(0.4)
 }

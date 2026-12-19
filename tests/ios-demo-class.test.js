@@ -2,7 +2,8 @@
  * The iPhone app's Demo Mode is the web page's (CLAUDE.md rule 4: Demo Mode is the only sample data).
  *
  * ios/StudentApp/Demo/demo.json is what student-submit would answer for Demo Mode's two classes, results included,
- * as they stand on one day; the app moves the dates to today. When the sample class, the grade math or the reply
+ * as they stand on one day, with what Science 8 takes and, for Work to Revise, its returned lab asked for again; the
+ * app moves the dates to today. When the sample class, the grade math or the reply
  * changes, this fails: `npx vitest run tests/ios-demo-class.test.js -u` writes the file again.
  */
 import { expect, it } from 'vitest';
@@ -21,20 +22,33 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
   pinClock(page.ctx, NOW);
   const known = {};
   let n = 0;
+  const uuids = text => JSON.parse(text.replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`));
   const uuid = v => (known[v] = known[v] || '7e570000-0000-4000-8000-' + String(++n).padStart(12, '0'));
   const reply = (system, enrollment) => {
-    const text = JSON.stringify(page.T.demoPage(system, enrollment));
-    const sent = cardReply(CARD_ROUTES.page, JSON.parse(text.replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`)));
+    const sent = cardReply(CARD_ROUTES.page, uuids(JSON.stringify(page.T.demoPage(system, enrollment))));
     const results = { ...pageResults(math, sent), math: 'demo' };
     // What only the web page reads (docs/api/student-app.json) stays out, so the app cannot come to lean on it.
     delete sent.learning;
     for (const a of sent.assessments) Object.assign(a, { grade: null, previous: null });
     return { ...sent, shape: 2, results };
   };
+  // The web's samples of work (s/send.ts, workOf) and of a revision (s/feedback.ts), without its own pictures.
+  const reply8 = page.T.demoPage('both', CLASSES[0]);
+  const state = more => ({ demo: true, demoSend: true, demoSent: {}, reply: reply8, page: reply8, ...more });
+  const noPictures = (k, v) => (/thumbs$|^teacher_pages$/.test(k) ? undefined : v);
+  const handIn = more => {
+    const work = page.T.workOf(state(more));
+    work.assessments = work.assessments.filter(a => a.students_send !== 'nothing');
+    const feedback = page.T.feedbackOf(state(more));
+    feedback.assessments = feedback.assessments.filter(a => a.revision).map(a => ({ id: a.id, revision: a.revision }));
+    return uuids(JSON.stringify({ work, feedback }, noPictures));
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
     both: CLASSES.map(c => reply('both', c)),
+    handIn: handIn({}),
+    revise: handIn({ demoRevise: true }),
   };
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');

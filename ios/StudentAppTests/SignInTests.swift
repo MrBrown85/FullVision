@@ -11,7 +11,8 @@ actor FakeServer: StudentServer {
   var results = true
   private var waiting: CheckedContinuation<Void, Never>?
   private var holding = false
-  private let demo = DemoServer(grading: .both)
+  private let demo: DemoServer
+  init(revising: Bool = false) { demo = DemoServer(grading: .both, revising: revising) }
 
   func refuse(_ route: String, _ code: String?, left: Int? = nil) { refusals[route] = code.map { Refusal(code: $0, triesLeft: left) } }
   func leaveOutResults() { results = false }
@@ -48,6 +49,56 @@ actor FakeServer: StudentServer {
   }
   func seen(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal) { try note("seen") }
   func done(session: String) async throws(Refusal) { try note("done", session) }
+
+  // Handing in is Demo Mode's, noted and refused here.
+  private(set) var sent: [Sending] = []
+  /// The puts to refuse, counted from 0.
+  private var badPuts: [Int: String] = [:]
+  private var puts = 0
+  func refusePut(_ at: Int, _ code: String) { badPuts[puts + at] = code }
+  func work(_ me: SignedIn) async throws(Refusal) -> WorkReply {
+    if let refusal = refusals["work"] { throw refusal }
+    return try await demo.work(me)
+  }
+  func feedback(_ me: SignedIn) async throws(Refusal) -> FeedbackReply { try await demo.feedback(me) }
+  func start(_ sending: Sending, _ me: SignedIn) async throws(Refusal) -> StartReply {
+    sent.append(sending)
+    try note("start", sending.way.rawValue)
+    return try await demo.start(sending, me)
+  }
+  func put(_ jpeg: Data, at url: URL) async throws(Refusal) {
+    let at = puts
+    puts += 1
+    asked.append("put")
+    if let code = badPuts[at] { throw Refusal(code: code) }
+  }
+  func finish(_ way: Way, _ submission: String, files: [String], _ me: SignedIn) async throws(Refusal) -> FinishReply {
+    if let missing = refusals["missing"] {
+      refusals["missing"] = nil
+      throw Refusal(code: missing.code, missing: [files[0]])
+    }
+    try note("finish", String(files.count))
+    return try await demo.finish(way, submission, files: files, me)
+  }
+  func unsend(_ piece: String, revision: Bool, _ me: SignedIn) async throws(Refusal) {
+    try note("unsend")
+    await demo.unsend(piece, revision: revision, me)
+  }
+  func ownPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] { try await demo.ownPages(piece, me) }
+  var draft: Draft?
+  private(set) var saves: [WritingBody] = []
+  func setDraft(_ new: Draft?) { draft = new }
+  func writing(_ piece: String, _ me: SignedIn) async throws(Refusal) -> WritingReply {
+    if let draft { return WritingReply(ok: true, draft: draft, sent: []) }
+    return await demo.writing(piece, me)
+  }
+  func save(_ body: WritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
+    if let draft, draft.rev != rev { throw Refusal(code: "changed", draft: draft) }
+    try note("save")
+    saves.append(body)
+    if draft != nil { draft = Draft(body: body, rev: rev + 1) }
+    return await demo.save(body, over: rev, for: piece, me)
+  }
 
   /// A handout: its pages' pictures, by link, and its original when one was kept.
   private var files: [URL: Data] = [:]
@@ -206,7 +257,7 @@ final class FakeStore: SessionStore, @unchecked Sendable {
 
   @Test func openingFeedbackClearsItsDotAndTellsTheServer() async throws {
     let (session, _) = await signIn()
-    let piece = try #require(session.page?.work.first { session.isNew($0) })
+    let piece = try #require(session.page?.listed.first { session.isNew($0) })
     let before = session.newCount
     session.open(piece)
     #expect(session.newCount == before - 1)
@@ -221,7 +272,7 @@ final class FakeStore: SessionStore, @unchecked Sendable {
     await entry.open(session)
     await entry.confirm(session)
     #expect(session.page?.name == "Science 8")
-    await session.setDemo(.both)
+    await session.setDemo(.both, revising: false)
     #expect(session.page?.learning?.mode == .both)
     session.signOut()
     #expect(store.kept == nil && session.demo == nil)
@@ -247,6 +298,7 @@ final class FakeStore: SessionStore, @unchecked Sendable {
 /// Answers every request with one reply, and keeps what was asked.
 private final class Wire: URLProtocol, @unchecked Sendable {
   nonisolated(unsafe) static var reply = ""
+  nonisolated(unsafe) static var status = 200
   nonisolated(unsafe) static var request: URLRequest?
   nonisolated(unsafe) static var body = Data()
 
@@ -261,7 +313,7 @@ private final class Wire: URLProtocol, @unchecked Sendable {
       let count = stream.read(&bytes, maxLength: bytes.count)
       Self.body = Data(bytes.prefix(max(0, count)))
     }
-    let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+    let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: nil)!
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: Data(Self.reply.utf8))
     client?.urlProtocolDidFinishLoading(self)
@@ -295,6 +347,36 @@ private final class Wire: URLProtocol, @unchecked Sendable {
     #expect(try await server.handoutOriginal("h", me) == nil)
     Wire.reply = #"{"ok":true,"original":true,"bytes":9,"title":"Guide","url":"https://f.example/h.pdf"}"#
     #expect(try await server.handoutOriginal("h", me)?.lastPathComponent == "h.pdf")
+  }
+
+  @Test func eachWayInHasItsOwnQuestion() async throws {
+    let me = SignedIn(token: "t", enrollment: "e")
+    Wire.reply = #"{"ok":true,"submission_id":"s","state":"sending","files":[]}"#
+    var sending = Sending(way: .new, piece: "p", request: "r", pages: [], note: "Hi", draft: nil)
+    for (way, draft, route) in [
+      (Way.new, nil, "send-start"), (.replace, nil, "replace"), (.revision, nil, "revise-start"), (.revision, 3, "writing-send"),
+    ] as [(Way, Int?, String)] {
+      (sending.way, sending.draft) = (way, draft)
+      _ = try await server.start(sending, me)
+      #expect(Wire.request?.url?.lastPathComponent == route)
+      let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
+      #expect(body["request_id"] as? String == "r" && body["note"] as? String == "Hi" && body["draft_rev"] as? Int == draft)
+    }
+  }
+
+  @Test func aPageIsUpWhenItIsTakenOrIsThereAlready() async throws {
+    defer { Wire.status = 200 }
+    let link = URL(string: "https://files.example/1?token=x")!
+    for (status, reply, refusal) in [
+      (200, "{}", nil), (409, "", nil), (400, #"{"statusCode":"409","error":"Duplicate"}"#, nil), (403, "", "refused"), (503, "", "network"),
+    ] as [(Int, String, String?)] {
+      (Wire.status, Wire.reply) = (status, reply)
+      var code: String?
+      do throws(Refusal) { try await server.put(Data([1]), at: link) } catch { code = error.code }
+      #expect(code == refusal, "\(status)")
+      #expect(Wire.request?.httpMethod == "PUT" && Wire.request?.value(forHTTPHeaderField: "Content-Type") == "image/jpeg")
+      #expect(Wire.request?.url == link)
+    }
   }
 
   @Test func aRefusalAndAnAnswerThatMakesNoSense() async {

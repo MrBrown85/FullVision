@@ -20,6 +20,7 @@ final class Session {
   private(set) var message: String?
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
+  private(set) var demoRevises = false
 
   private(set) var server: any StudentServer
   private let live: any StudentServer
@@ -27,15 +28,20 @@ final class Session {
   private var signedIn: SignedIn?
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
+  /// The open class's work on its way in.
+  private(set) var handIns: HandIns?
+  let outbox: Outbox
   private var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
   private var reading = false
+  /// Counts the times what is in was asked for, so an older answer never covers a newer one.
+  private var asks = 0
 
-  init(live: any StudentServer = LiveServer(), store: any SessionStore = Keychain()) {
-    self.live = live
-    self.store = store
+  init(live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox()) {
+    (self.live, self.store, self.outbox) = (live, store, outbox)
     let kept = store.read()
+    if kept == nil { outbox.empty() }
     server = live
     signedIn = kept
     place = kept == nil ? .start : .opening
@@ -54,14 +60,15 @@ final class Session {
   }
 
   func startDemo(check: String = "identity") {
-    demo = .proficiency
+    (demo, demoRevises) = (.proficiency, false)
     server = DemoServer(check: check)
   }
 
-  func setDemo(_ grading: DemoClass.Grading) async {
+  /// Changes the sample: its grading, or whether a returned lab is asked for again. What was handed in starts over.
+  func setDemo(_ grading: DemoClass.Grading, revising: Bool) async {
     guard let signedIn, let page, demo != nil else { return }
-    demo = grading
-    server = DemoServer(grading: grading, keeping: page.reply.classes.map(\.enrollment_id))
+    (demo, demoRevises) = (grading, revising)
+    server = DemoServer(grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id))
     await open(signedIn, staying: true)
   }
 
@@ -80,6 +87,8 @@ final class Session {
   private func leave(_ words: String?) {
     turn += 1
     if demo == nil { store.write(nil) }
+    handIns?.stop()
+    handIns = nil
     demo = nil
     server = live
     signedIn = nil
@@ -109,6 +118,11 @@ final class Session {
     let mine = turn
     signedIn = next
     handouts = Handouts(server: server, signedIn: next)
+    handIns = HandIns(server: server, me: next, outbox: demo == nil ? outbox : nil) { [weak self] refusal in
+      if let self, mine == turn { end(refusal) }
+    } changed: { [weak self] in
+      await self?.askWhatIsIn()
+    }
     if demo == nil { store.write(next) }
     message = nil
     reading = false
@@ -117,10 +131,13 @@ final class Session {
       bringUp = nil
       place = .opening
     }
+    async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
+      let (work, feedback) = await isIn
       guard mine == turn else { return }
-      try show(reply)
+      try show(reply, work, feedback)
+      handIns?.pickUp()
     } catch {
       guard mine == turn else { return }
       if error.endsSession { end(error) } else { place = .unreached }
@@ -133,21 +150,44 @@ final class Session {
     guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
     let mine = turn
     reading = true
+    asks += 1
+    let ask = asks
+    async let isIn = whatIsIn(server, signedIn)
     let answer: Result<PageReply, Refusal>
     do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
+    let (work, feedback) = await isIn
     guard mine == turn else { return }
     reading = false
     switch answer {
-    case .success(let reply): try? show(reply)
+    case .success(let reply): try? show(reply, ask == asks ? work : nil, ask == asks ? feedback : nil)
     case .failure(let refusal): if refusal.endsSession { end(refusal) }
     }
   }
 
+  /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
+  nonisolated private func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> (WorkReply?, FeedbackReply?) {
+    async let work = try? server.work(me)
+    async let feedback = try? server.feedback(me)
+    return await (work, feedback)
+  }
+
+  /// Work went in, or was taken back.
+  private func askWhatIsIn() async {
+    guard let signedIn else { return }
+    let mine = turn
+    asks += 1
+    let ask = asks
+    let (work, feedback) = await whatIsIn(server, signedIn)
+    guard mine == turn, ask == asks, let page else { return }
+    place = .page(ClassPage(reply: page.reply, today: .today, work: work ?? page.work, feedback: feedback ?? page.feedback))
+  }
+
   /// A reply with no results cannot be drawn: the app works out no grade.
-  private func show(_ reply: PageReply) throws(Refusal) {
+  private func show(_ reply: PageReply, _ work: WorkReply?, _ feedback: FeedbackReply?) throws(Refusal) {
     guard reply.results != nil else { throw Refusal() }
-    readAt = Date()
-    place = .page(ClassPage(reply: reply, today: .today))
+    let before = page?.enrollment == reply.student.enrollment_id ? page : nil
+    place = .page(ClassPage(reply: reply, today: .today, work: work ?? before?.work, feedback: feedback ?? before?.feedback))
+    readAt = page?.work == nil ? .distantPast : Date()
   }
 
   private func end(_ refusal: Refusal) {
@@ -159,9 +199,9 @@ final class Session {
 
   /// A blue dot: it came back and the student has not opened it.
   func isNew(_ piece: Piece) -> Bool {
-    piece.result.kind == .back && piece.result.unseen && !piece.result.result.text.isEmpty && !opened.contains(piece.id)
+    piece.stand == .back && piece.result.unseen && !piece.result.result.text.isEmpty && !opened.contains(piece.id)
   }
-  var newCount: Int { page?.work.filter(isNew).count ?? 0 }
+  var newCount: Int { page?.listed.filter(isNew).count ?? 0 }
 
   /// The student opened a piece's feedback. The teacher sees that they did.
   func open(_ piece: Piece) {
@@ -170,9 +210,9 @@ final class Session {
     Task { try? await server.seen([piece.id], signedIn) }
   }
 
-  /// Missing work on My Learning opens its card on Assignments.
-  func showOnAssignments(_ piece: Piece) {
+  /// Brings a piece's card up on Assignments.
+  func showOnAssignments(_ piece: String) {
     section = .assignments
-    bringUp = piece.id
+    bringUp = piece
   }
 }

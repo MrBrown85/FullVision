@@ -17,10 +17,13 @@ struct SettingsView: View {
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
         if let demo = session.demo {
           Section("Demo Mode") {
-            Picker(selection: Binding { demo } set: { grading in Task { await session.setDemo(grading) } }) {
+            Picker(selection: Binding { demo } set: { grading in Task { await session.setDemo(grading, revising: session.demoRevises) } }) {
               ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
             } label: {
               Label("Grading", systemImage: "percent")
+            }
+            Toggle(isOn: Binding { session.demoRevises } set: { on in Task { await session.setDemo(demo, revising: on) } }) {
+              Label("Work to Revise", systemImage: "arrow.clockwise")
             }
           }
         }
@@ -60,13 +63,14 @@ struct SettingsView: View {
 struct SignOutButton: View {
   @Environment(Session.self) private var session
   @State private var asking = false
+  @State private var loses = false
 
   var body: some View {
-    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { asking = true }
+    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { (loses, asking) = (!session.outbox.isEmpty, true) }
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
-        Text("You’ll need your card to open your page again.")
+        Text((loses ? "Work you haven’t finished handing in will be deleted. " : "") + "You’ll need your card to open your page again.")
       }
   }
 }

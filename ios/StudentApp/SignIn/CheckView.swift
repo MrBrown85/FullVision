@@ -26,13 +26,8 @@ struct CheckView: View {
         if entry.byPassword {
           number("Password")
         } else {
-          Picker("Check With", selection: $entry.by) {
-            Text("Birthday").tag(CardEntry.By.birthday)
-            Text("Student Number").tag(CardEntry.By.number)
-          }
-          .pickerStyle(.segmented)
-          .controlSize(.large)
-          .padding(.bottom, 12)
+          Switcher(name: "Check With", chosen: $entry.by, choices: [("Birthday", .birthday), ("Student Number", .number)])
+            .padding(.bottom, 12)
           if entry.by == .birthday {
             DatePicker("Birthday", selection: birthday, in: Self.years, displayedComponents: .date)
               .datePickerStyle(.wheel)

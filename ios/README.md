@@ -6,9 +6,10 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 - `StudentAPI/`: the contract (`docs/api/student-app.json`) as Swift types, made at each build. Never write one by hand.
 - `StudentApp/Model/`: what the server sent, and which list and band a piece goes in. No grade is worked out or worded here.
-- `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, and the Keychain.
+- `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, the Keychain, and the work waiting to go (`Outbox`).
 - `StudentApp/SignIn/`: the card, the scanner and Is This You?
+- `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules.
 - `StudentApp/Screens/`, `StudentApp/Design/`: what is drawn, and the web page's colours.
 - `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
 
-`bash ios/test.sh` builds it and runs its tests. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in without the live server; its first lines say how.
+`bash ios/test.sh` builds it and runs its tests. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in and handing in without the live server; its first lines say how, and how to make it fail.

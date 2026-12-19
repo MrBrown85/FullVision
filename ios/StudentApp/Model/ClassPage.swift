@@ -5,6 +5,9 @@ import StudentAPI
 struct ClassPage {
   let reply: PageReply
   let today: Day
+  /// What each piece takes and what is in, and what the teacher wants revised. nil when the server did not say.
+  let work: WorkReply?
+  let feedback: FeedbackReply?
 
   var enrollment: String { reply.student.enrollment_id }
   var name: String { reply.course.name }
@@ -13,14 +16,23 @@ struct ClassPage {
   /// Missing work counts as 0 in a class with a course %; a Proficiency class leaves it out of a level.
   var missingCountsAsZero: Bool { reply.course.grading_system != "proficiency" }
 
+  /// The work still to hand in.
+  var toDoCount: Int { toDo.filter { $0.stand != .handedIn }.count }
+  var comingUpCount: Int { comingUp.filter { $0.stand != .handedIn }.count }
+
   /// Every piece the server worked out, newest first, as the web page lists them.
   let pieces: [Piece]
 
-  init(reply: PageReply, today: Day) {
-    self.reply = reply
-    self.today = today
+  init(reply: PageReply, today: Day, work: WorkReply? = nil, feedback: FeedbackReply? = nil) {
+    (self.reply, self.today, self.work, self.feedback) = (reply, today, work, feedback)
+    let taken = Dictionary((work?.send_work == true ? work?.assessments ?? [] : []).map { ($0.id, $0) }) { a, _ in a }
+    let asked = Dictionary((feedback?.assessments ?? []).map { ($0.id, $0.revision) }) { a, _ in a }
     pieces = reply.assessments
-      .compactMap { a in reply.results?.pieces.additionalProperties[a.id].map { Piece(assessment: a, result: $0) } }
+      .compactMap { a in
+        reply.results?.pieces.additionalProperties[a.id].map {
+          Piece(assessment: a, result: $0, work: taken[a.id], revision: asked[a.id] ?? nil)
+        }
+      }
       .enumerated()
       .sorted { x, y in
         let (a, b) = (x.element.listedOn, y.element.listedOn)
@@ -31,19 +43,29 @@ struct ClassPage {
 
   func piece(_ id: String) -> Piece? { pieces.first { $0.id == id } }
 
-  /// Work due today or earlier, or with no due date, and Missing: the oldest due date first.
-  var toDo: [Piece] { stillToDo.filter { !isLater($0) } }
+  /// Work due today or earlier, or with no due date, Missing, and to revise: revisions first, then the oldest due date.
+  /// Work handed in stays in its place until it comes back (docs/decisions/2026-12-04-handed-in-stays.md).
+  var toDo: [Piece] { onAssignments.filter { !isLater($0) } }
   /// Work due after today, soonest first.
-  var comingUp: [Piece] { stillToDo.filter(isLater) }
-  /// My Learning's list: what came back, Excused and Missing.
-  var work: [Piece] { pieces.filter { $0.isMissing || !$0.isToDo } }
+  var comingUp: [Piece] { onAssignments.filter(isLater) }
+  /// My Learning's list: what is in and waiting, then what came back, Excused and Missing.
+  var listed: [Piece] { pieces.filter { $0.stand == .handedIn } + pieces.filter { [.back, .excused, .missing].contains($0.stand) } }
 
-  private func isLater(_ piece: Piece) -> Bool { !piece.isMissing && (piece.due ?? today) > today }
-  private var stillToDo: [Piece] {
-    pieces.filter(\.isToDo).enumerated()
+  /// What the teacher asked to be revised, by name.
+  func toRevise(_ piece: Piece) -> [String] {
+    let asked = piece.revision?.criterion_ids ?? []
+    return reply.rubrics.first { $0.id == piece.assessment.rubric_id }?.criteria.filter { asked.contains($0.id) }.map(\.name) ?? []
+  }
+
+  private func isLater(_ piece: Piece) -> Bool {
+    !piece.isMissing && piece.revision == nil && (piece.due ?? today) > today
+  }
+  private var onAssignments: [Piece] {
+    pieces.filter { [.toDo, .missing, .revise, .handedIn].contains($0.stand) }.enumerated()
       .sorted { x, y in
-        let (a, b) = (x.element.soonness, y.element.soonness)
-        return a == b ? x.offset < y.offset : a < b
+        let (a, b) = (x.element, y.element)
+        if (a.stand == .revise) != (b.stand == .revise) { return a.stand == .revise }
+        return a.soonness == b.soonness ? x.offset < y.offset : a.soonness < b.soonness
       }
       .map(\.element)
   }
@@ -55,22 +77,57 @@ struct ClassPage {
 }
 
 struct Piece: Identifiable {
+  enum Stand { case toDo, missing, handedIn, revise, back, excused }
+
   let assessment: Assessment
   let result: PieceResult
+  /// What it takes and what is in. nil when the class takes no work.
+  var work: Work?
+  var revision: Revision?
 
   var id: String { assessment.id }
   var title: String { assessment.title }
   var due: Day? { Day(assessment.due_date) }
-  var isMissing: Bool { result.kind == .missing }
-  var isLate: Bool { assessment.status == "LATE" }
-  /// Still the student's to do: not back with a grade, and not Excused.
-  var isToDo: Bool { result.kind == .due || result.kind == .missing }
+  var isMissing: Bool { stand == .missing }
+  var isLate: Bool { assessment.status == "LATE" || (stand == .handedIn && work?.sent?.is_late == true) }
+
+  /// Where it stands with the student (s/page-view.ts). Work in is Handed In until it comes back, a revision the teacher
+  /// wants is the student's to do again, and Missing and Excused stay the teacher's word.
+  var stand: Stand {
+    let sent = work?.sent != nil
+    if result.kind != .missing, result.kind != .excused, let state = revision?.state {
+      if state == "open" { return .revise }
+      if state == "sent" { return .handedIn }
+    }
+    switch result.kind {
+    case .due: return sent ? .handedIn : .toDo
+    case .missing: return sent ? .handedIn : .missing
+    case .excused: return .excused
+    case .back: return .back
+    }
+  }
+
+  /// The kinds of work it takes now; none once it is closed. A server that does not say takes photos and writing.
+  var takes: (photos: Bool, files: Bool, writing: Bool) {
+    guard let work, work.open, work.students_send != "nothing" else { return (false, false, false) }
+    guard let kinds = work.takes else { return (true, work.students_send == "photos_files", true) }
+    return (kinds.photos, kinds.files, kinds.writing)
+  }
+  var takesWork: Bool { takes.photos || takes.files || takes.writing }
+  /// Its last day to hand in has passed.
+  var isClosed: Bool {
+    guard let work, work.students_send != "nothing" else { return false }
+    return !work.open && (stand == .toDo || stand == .missing)
+  }
+  var closedWords: String { Day(work?.closes_on).map { "Closed " + $0.short } ?? "Closed" }
+  /// "Dec 4, 12:11 PM"
+  var sentAt: String { Day.moment(work?.sent?.sent_at).map(Day.withTime) ?? "" }
   var level: Int { result.result.level ?? 0 }
 
   /// A comment, a result or a row with something said in it: Your Feedback has something to show.
   var hasFeedback: Bool {
-    if isMissing { return false }
-    if result.feedbackOnly { return true }
+    if result.kind == .missing { return false }
+    if result.feedbackOnly { return stand != .revise }
     return result.kind != .due && (!result.result.text.isEmpty || !result.comment.isEmpty || result.rubric != nil)
   }
 
@@ -79,6 +136,7 @@ struct Piece: Identifiable {
 
   /// The line under its title: "Returned Dec 8 · Late".
   func standing(countsAsZero: Bool) -> String {
+    if stand == .handedIn { return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "waiting for feedback"].joinedByDots }
     switch result.kind {
     case .missing:
       return [due.map { "Due " + $0.short }, countsAsZero ? "counts as 0 until it’s in" : nil].joinedByDots

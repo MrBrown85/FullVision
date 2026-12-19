@@ -371,6 +371,500 @@
         }
       }
     },
+    "/work": {
+      "post": {
+        "operationId": "work",
+        "summary": "What each piece takes, and what is in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every piece that takes work or has some in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/send-start": {
+      "post": {
+        "operationId": "sendStart",
+        "summary": "Start handing in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A link for each page, and one for its thumbnail.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/replace": {
+      "post": {
+        "operationId": "replace",
+        "summary": "Start handing in again, in place of what is in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As send-start. What is in stays until the finish.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/send-finish": {
+      "post": {
+        "operationId": "sendFinish",
+        "summary": "Hand it in, once every page is up",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinishReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/unsend": {
+      "post": {
+        "operationId": "unsend",
+        "summary": "Take back work handed in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The student’s own pages are deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsendReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/file-links": {
+      "post": {
+        "operationId": "fileLinks",
+        "summary": "The student’s own pages of one piece",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every version’s pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLinksReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/revise-start": {
+      "post": {
+        "operationId": "reviseStart",
+        "summary": "Start handing in a revision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As send-start, with its own request id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/revise-finish": {
+      "post": {
+        "operationId": "reviseFinish",
+        "summary": "Hand in the revision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinishReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/revise-unsend": {
+      "post": {
+        "operationId": "reviseUnsend",
+        "summary": "Take back a revision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The first version and its grade stay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsendReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/writing": {
+      "post": {
+        "operationId": "writing",
+        "summary": "The draft of one piece, and the writing handed in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "draft is null when there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritingReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/writing-save": {
+      "post": {
+        "operationId": "writingSave",
+        "summary": "Save the draft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritingSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Its new rev. changed: another device saved first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritingSaveReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/writing-send": {
+      "post": {
+        "operationId": "writingSend",
+        "summary": "Hand in the draft, with pages or none",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritingSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "With no pages it is handed in already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feedback": {
+      "post": {
+        "operationId": "feedback",
+        "summary": "Revisions asked for, marks and reflections",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each piece that has any.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/version": {
       "post": {
         "operationId": "version",
@@ -427,6 +921,49 @@
           "tries_left": {
             "type": "integer",
             "description": "After wrong_identity: the tries left before the card locks."
+          },
+          "closed_on": {
+            "type": ["string", "null"],
+            "description": "After work_closed: its last day, YYYY-MM-DD."
+          },
+          "retry_after_s": {
+            "type": "integer",
+            "description": "After too_many: how long until another is taken."
+          },
+          "room": {
+            "type": "integer",
+            "description": "After too_many_pages: how many pages still fit with the ones the teacher added."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "After missing_pages: the files to put again."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "After bad_file: the files that are not a photo the server takes."
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "rev": {
+            "type": ["integer", "null"],
+            "description": "After draft_changed: where the draft stands now."
+          },
+          "chars": {
+            "type": ["integer", "null"],
+            "description": "After too_long."
+          },
+          "max": {
+            "type": "integer",
+            "description": "After too_long."
           }
         },
         "description": "A refusal. It comes with status 200, as a good reply does."
@@ -1698,6 +2235,896 @@
           "mod": {
             "type": "integer",
             "description": "-1, 0 or 1: its − or +."
+          }
+        }
+      },
+      "ClassRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PieceRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "WorkReply": {
+        "type": "object",
+        "required": ["ok", "send_work", "assessments"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "v": {
+            "type": "integer"
+          },
+          "send_work": {
+            "type": "boolean",
+            "description": "false: the class takes no work here, and an app shows nothing about handing in."
+          },
+          "reflect_on_feedback": {
+            "type": "boolean"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Work"
+            }
+          }
+        }
+      },
+      "Work": {
+        "type": "object",
+        "description": "What one piece takes, and what is in.",
+        "required": ["id", "students_send", "open", "late_now"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "students_send": {
+            "type": "string",
+            "description": "nothing, photos or photos_files."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Whether it takes work today."
+          },
+          "closes_on": {
+            "type": ["string", "null"],
+            "description": "Its last day, YYYY-MM-DD."
+          },
+          "late_now": {
+            "type": "boolean",
+            "description": "Whether work handed in now is Late."
+          },
+          "takes": {
+            "$ref": "#/components/schemas/Takes"
+          },
+          "sent": {
+            "$ref": "#/components/schemas/SentWork"
+          },
+          "sending": {
+            "$ref": "#/components/schemas/Sending"
+          }
+        }
+      },
+      "Takes": {
+        "type": "object",
+        "description": "The kinds of work a piece takes. files: PDFs.",
+        "required": ["photos", "files", "writing", "recording", "link"],
+        "properties": {
+          "photos": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "boolean"
+          },
+          "writing": {
+            "type": "boolean"
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "link": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SentWork": {
+        "type": ["object", "null"],
+        "description": "The newest work in.",
+        "required": ["submission_id", "sent_at", "sent_by", "on_paper", "is_late", "pages", "grading", "can_change"],
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sent_at": {
+            "type": "string"
+          },
+          "sent_by": {
+            "type": "string",
+            "description": "student or teacher."
+          },
+          "on_paper": {
+            "type": "boolean"
+          },
+          "is_late": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "grading": {
+            "type": "boolean",
+            "description": "The teacher has started grading it."
+          },
+          "can_change": {
+            "type": "boolean",
+            "description": "Replace and Unsend will be taken now."
+          },
+          "can_send": {
+            "type": "boolean",
+            "description": "The teacher added this work, and the student may still add theirs."
+          },
+          "writing": {
+            "type": ["integer", "null"],
+            "description": "The length of the writing with it, or null."
+          },
+          "kept": {
+            "type": ["string", "null"],
+            "description": "A Word or Pages file handed in as it is: doc or pages."
+          }
+        }
+      },
+      "Sending": {
+        "type": ["object", "null"],
+        "description": "Work started and not finished.",
+        "required": ["submission_id"],
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent": {
+            "type": ["string", "null"]
+          },
+          "started_at": {
+            "type": ["string", "null"]
+          },
+          "finish_by": {
+            "type": ["string", "null"]
+          },
+          "pages": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "SendPage": {
+        "type": "object",
+        "description": "One page about to go up: a JPEG of at most 2,000,000 bytes and 4,096 pixels a side, with a thumbnail of at most 400.",
+        "properties": {
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "thumb_bytes": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "description": "photo, or pdf for a page of a PDF: the kind the piece must take."
+          }
+        }
+      },
+      "StartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "request_id", "pages"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the app for this send. The same one on every try gets the same send back, with fresh links."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SendPage"
+            }
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "At most 1,000 characters."
+          },
+          "followed_plan": {
+            "type": ["string", "null"],
+            "description": "yes, partly or no. Never with a revision."
+          }
+        }
+      },
+      "WritingSendRequest": {
+        "type": "object",
+        "description": "The draft, with pages or none.",
+        "required": ["session", "enrollment_id", "assessment_id", "request_id", "pages", "intent", "draft_rev"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the app for this send. The same one on every try gets the same send back, with fresh links."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SendPage"
+            }
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "At most 1,000 characters."
+          },
+          "followed_plan": {
+            "type": ["string", "null"],
+            "description": "yes, partly or no. Never with a revision."
+          },
+          "intent": {
+            "type": "string",
+            "description": "new, replace or revision."
+          },
+          "draft_rev": {
+            "type": "integer",
+            "description": "The draft as last saved."
+          }
+        }
+      },
+      "UploadLink": {
+        "type": "object",
+        "required": ["file_id", "page", "upload_url", "thumb_upload_url"],
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "integer",
+            "description": "From 1."
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "PUT the JPEG here, with Content-Type: image/jpeg and no session. 409: it is up already."
+          },
+          "thumb_upload_url": {
+            "type": "string"
+          }
+        }
+      },
+      "StartReply": {
+        "type": "object",
+        "required": ["ok", "submission_id", "state", "files"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "description": "sending: put the files up, then finish. sent: it is handed in."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "late": {
+            "type": ["boolean", "null"]
+          },
+          "finish_by": {
+            "type": ["string", "null"],
+            "description": "Two hours from the first start."
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "pages": {
+            "type": ["integer", "null"]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadLink"
+            }
+          }
+        }
+      },
+      "FinishRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "submission_id", "files"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The pages to hand in, in order. One left out is not handed in."
+          }
+        }
+      },
+      "FinishReply": {
+        "type": "object",
+        "required": ["ok", "submission_id", "sent_at", "late", "pages"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "sent_at": {
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "pages": {
+            "type": "integer"
+          }
+        }
+      },
+      "UnsendReply": {
+        "type": "object",
+        "required": ["ok", "unsent"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "unsent": {
+            "type": "boolean"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "kept": {
+            "type": "integer",
+            "description": "Pages the teacher added, which stay."
+          }
+        }
+      },
+      "WorkFile": {
+        "type": "object",
+        "required": ["file_id", "submission_id", "version", "page", "url", "thumb_url"],
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "description": "1, or more for a revision."
+          },
+          "page": {
+            "type": "integer"
+          },
+          "width": {
+            "type": ["integer", "null"]
+          },
+          "height": {
+            "type": ["integer", "null"]
+          },
+          "rotation": {
+            "type": ["integer", "null"],
+            "description": "Degrees clockwise the teacher turned it."
+          },
+          "url": {
+            "type": "string",
+            "description": "A JPEG. The link works for 60 seconds and takes no session."
+          },
+          "thumb_url": {
+            "type": "string"
+          }
+        }
+      },
+      "FileLinksReply": {
+        "type": "object",
+        "required": ["ok", "files"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkFile"
+            }
+          }
+        }
+      },
+      "WritingRun": {
+        "type": "object",
+        "description": "b, i, u, sup and sub are true or left out.",
+        "required": ["x"],
+        "properties": {
+          "x": {
+            "type": "string",
+            "description": "Words with no control character."
+          },
+          "b": {
+            "type": "boolean"
+          },
+          "i": {
+            "type": "boolean"
+          },
+          "u": {
+            "type": "boolean"
+          },
+          "sup": {
+            "type": "boolean"
+          },
+          "sub": {
+            "type": "boolean"
+          },
+          "h": {
+            "type": "string",
+            "description": "A highlight: y, g, b or p."
+          },
+          "a": {
+            "type": "string",
+            "description": "A link."
+          }
+        }
+      },
+      "WritingItem": {
+        "type": "object",
+        "required": ["c"],
+        "properties": {
+          "c": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingRun"
+            }
+          },
+          "lvl": {
+            "type": "integer",
+            "description": "How far in, 0 to 3."
+          }
+        }
+      },
+      "WritingBlock": {
+        "type": "object",
+        "required": ["t"],
+        "properties": {
+          "t": {
+            "type": "string",
+            "description": "p, h1, h2, ul, ol or table."
+          },
+          "c": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingRun"
+            },
+            "description": "For p, h1 and h2."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingItem"
+            },
+            "description": "For ul and ol."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WritingItem"
+              }
+            },
+            "description": "For table."
+          }
+        }
+      },
+      "WritingBody": {
+        "type": "object",
+        "description": "At most 60,000 characters.",
+        "required": ["v", "blocks"],
+        "properties": {
+          "v": {
+            "type": "integer",
+            "description": "1."
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingBlock"
+            }
+          }
+        }
+      },
+      "Draft": {
+        "type": ["object", "null"],
+        "description": "Writing saved and not handed in.",
+        "required": ["body", "rev"],
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/WritingBody"
+          },
+          "rev": {
+            "type": "integer"
+          },
+          "chars": {
+            "type": ["integer", "null"]
+          },
+          "saved_at": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "WritingComment": {
+        "type": "object",
+        "description": "The teacher’s, on these characters.",
+        "required": ["start", "end", "text"],
+        "properties": {
+          "start": {
+            "type": "integer"
+          },
+          "end": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "SentWriting": {
+        "type": "object",
+        "required": ["submission_id", "version", "body"],
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "body": {
+            "$ref": "#/components/schemas/WritingBody"
+          },
+          "chars": {
+            "type": ["integer", "null"]
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WritingComment"
+            }
+          }
+        }
+      },
+      "WritingReply": {
+        "type": "object",
+        "required": ["ok", "sent"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "sent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentWriting"
+            },
+            "description": "Newest first."
+          }
+        }
+      },
+      "WritingSaveRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "body", "base_rev"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "$ref": "#/components/schemas/WritingBody"
+          },
+          "base_rev": {
+            "type": "integer",
+            "description": "The draft this was changed from, or 0 for none."
+          }
+        }
+      },
+      "WritingSaveReply": {
+        "type": "object",
+        "required": ["ok", "rev"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "rev": {
+            "type": "integer"
+          },
+          "chars": {
+            "type": ["integer", "null"]
+          },
+          "saved_at": {
+            "type": ["string", "null"]
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FeedbackReply": {
+        "type": "object",
+        "required": ["ok", "assessments"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "v": {
+            "type": "integer"
+          },
+          "reflect_on_feedback": {
+            "type": "boolean"
+          },
+          "show_my_learning": {
+            "type": "boolean"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PieceFeedback"
+            }
+          },
+          "last_plan": {
+            "$ref": "#/components/schemas/LastPlan"
+          }
+        }
+      },
+      "PieceFeedback": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/MarksCount"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "reflection": {
+            "$ref": "#/components/schemas/Reflection"
+          }
+        }
+      },
+      "MarksCount": {
+        "type": ["object", "null"],
+        "description": "How much the teacher marked on the student’s pages.",
+        "properties": {
+          "pages": {
+            "type": "integer"
+          },
+          "work_pages": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": "integer"
+          }
+        }
+      },
+      "Revision": {
+        "type": ["object", "null"],
+        "required": ["state"],
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "open: the teacher wants it again. sent: it is in. returned: its grade is back."
+          },
+          "what_to_fix": {
+            "type": ["string", "null"]
+          },
+          "revise_by": {
+            "type": ["string", "null"],
+            "description": "YYYY-MM-DD."
+          },
+          "keep_grade": {
+            "type": ["boolean", "null"]
+          },
+          "grade_hidden": {
+            "type": ["boolean", "null"]
+          },
+          "first_version": {
+            "type": ["integer", "null"]
+          },
+          "first_sent_at": {
+            "type": ["string", "null"]
+          },
+          "revision_version": {
+            "type": ["integer", "null"]
+          },
+          "revision_sent_at": {
+            "type": ["string", "null"]
+          },
+          "revision_note": {
+            "type": ["string", "null"]
+          },
+          "revision_late": {
+            "type": ["boolean", "null"]
+          },
+          "asked_at": {
+            "type": ["string", "null"]
+          },
+          "criterion_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "first_grade": {
+            "type": ["object", "null"],
+            "description": "For the web page, as grade is on the page."
+          }
+        }
+      },
+      "Reflection": {
+        "type": ["object", "null"],
+        "properties": {
+          "makes_sense": {
+            "type": ["string", "null"]
+          },
+          "question": {
+            "type": ["string", "null"]
+          },
+          "plan": {
+            "type": ["string", "null"]
+          },
+          "went_well": {
+            "type": ["string", "null"]
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "answer": {
+            "type": ["string", "null"]
+          },
+          "answered_at": {
+            "type": ["string", "null"]
+          },
+          "sense_now": {
+            "type": ["string", "null"]
+          },
+          "follow_up": {
+            "type": ["string", "null"]
+          },
+          "follow_up_answer": {
+            "type": ["string", "null"]
+          },
+          "follow_up_answered_at": {
+            "type": ["string", "null"]
+          },
+          "answer_new": {
+            "type": ["boolean", "null"]
+          }
+        }
+      },
+      "LastPlan": {
+        "type": ["object", "null"],
+        "properties": {
+          "assessment_id": {
+            "type": ["string", "null"]
+          },
+          "plan": {
+            "type": ["string", "null"]
+          },
+          "sent_at": {
+            "type": ["string", "null"]
           }
         }
       }

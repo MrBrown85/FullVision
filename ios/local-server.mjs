@@ -6,9 +6,11 @@
  *   SIMCTL_CHILD_FV_SERVER=http://localhost:8392/student-submit xcrun simctl launch booted ca.fullvision.student
  *
  * Every handout there is the sample poster checklist, and its links stop working after 60 seconds, as real ones do.
+ * Work handed in is kept in memory by the send tests' stand-in, after the function's own check of every photo. Science
+ * 8's microscope lab is asked for again.
  *
- * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type `down`, `stop` or `up` and
- * press Return to turn the database off, replace the cards, or put both right.
+ * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type a word and press Return: `down`
+ * turns everything off, `full` has the storage take no photo, `stop` replaces the cards, `up` puts it all right.
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -16,6 +18,7 @@ import { createInterface } from 'node:readline';
 import { readCardKey } from '../supabase/functions/_shared/card-key.ts';
 import { makeHandler } from '../supabase/functions/student-submit/handler.ts';
 import { FAKE_KEY } from '../tests/helpers/card-key-fake.js';
+import { PAGE_JPEG, THUMB_JPEG, fakeWorld } from '../tests/helpers/fake-send-world.js';
 import { packedMath } from '../tests/helpers/student-math.js';
 import { openStudentPage } from '../tests/helpers/student-page-context.js';
 
@@ -43,7 +46,123 @@ const classesOf = hash =>
     .filter(p => sessions.get(hash)?.has(p.student.enrollment_id))
     .map(p => ({ enrollment_id: p.student.enrollment_id, student: p.student, course: p.course, to_do: 1 }));
 
+// What the sample's pieces take (s/send.ts, DEMO_TAKES), and the lab returned for revision (s/feedback.ts).
+const LAB = uuid('demo-lab');
+const CLASS = uuid('course');
+const takes = files => ({ photos: true, files, writing: true, recording: false, link: false });
+const piece = (students_send, open = true) => ({
+  course: CLASS,
+  students_send,
+  open,
+  takes: takes(students_send === 'photos_files'),
+});
+const world = fakeWorld({
+  enrollments: Object.fromEntries([...cards.values()].map(p => [p.student.enrollment_id, { course: CLASS }])),
+  assessments: {
+    [uuid('demo-fair')]: piece('photos_files'),
+    [uuid('demo-poster')]: piece('photos'),
+    [uuid('demo-quick')]: piece('photos', false),
+    [LAB]: piece('photos'),
+  },
+  sessionError: (hash, enrollment) =>
+    !sessions.has(hash) ? no('signed_out') : sessions.get(hash).has(enrollment) ? null : no('not_found'),
+  storeBase: `http://localhost:${PORT}/storage`,
+  now: Date.now,
+});
+const FIRST = { submission_id: uuid('first'), file_id: uuid('first-page') };
+const firstPath = `${CLASS}/${LAB}/${[...cards.values()][0].student.enrollment_id}/${FIRST.submission_id}/${FIRST.file_id}`;
+world.objects.set(firstPath + '.jpg', { bytes: PAGE_JPEG, type: 'image/jpeg' });
+world.objects.set(firstPath + '-thumb.jpg', { bytes: THUMB_JPEG, type: 'image/jpeg' });
+const revised = () => [...world.subs.values()].find(s => s.assessment === LAB && s.state === 'sent');
+const daysOn = n => new Date(Date.now() + n * 864e5).toISOString();
+const drafts = new Map(); // the piece -> { body, rev, chars, saved_at }
+const charsOf = body => JSON.stringify(body).length;
+const version = a => (a === LAB ? 2 : 1);
+
 const ANSWERS = {
+  work(params) {
+    const reply = world.fns.work(params);
+    for (const a of reply.assessments || []) {
+      const sub = world.subs.get(a.sent?.submission_id);
+      if (sub) a.sent.writing = sub.writing?.chars ?? null;
+      if (a.id !== LAB || sub) continue;
+      const first = { sent_at: daysOn(-14), sent_by: 'student', on_paper: false, is_late: false, note: null, pages: 1 };
+      a.sent = { submission_id: FIRST.submission_id, ...first, grading: true, can_change: false };
+    }
+    return reply;
+  },
+  feedback([session]) {
+    if (!sessions.has(session)) return no('signed_out');
+    const sub = revised();
+    const revision = {
+      state: sub ? 'sent' : 'open',
+      what_to_fix: 'Write the magnification beside each drawing, then send it again.',
+      revise_by: daysOn(3).slice(0, 10),
+      criterion_ids: [uuid('demo-crit-drawing')],
+      first_version: 1,
+      revision_version: sub ? 2 : null,
+      revision_sent_at: sub?.sent_at ?? null,
+    };
+    return { ok: true, v: 1, assessments: [{ id: LAB, marks: null, revision, reflection: null }], last_plan: null };
+  },
+  send_paths(params) {
+    const reply = world.fns.send_paths(params);
+    return reply.ok ? { ...reply, version: version(reply.assessment_id) } : reply;
+  },
+  revision_start: ([s, e, a, pages, note, request]) => ({
+    ...world.fns.begin('new', [s, e, a, pages, note, null, request]),
+    version: 2,
+  }),
+  revision_finish: params => ({ ...world.fns.send_finish(params), version: 2 }),
+  revision_unsend: params => ANSWERS.unsend(params),
+  unsend(params) {
+    const sub = [...world.subs.values()].find(s => s.assessment === params[2] && s.state === 'sent');
+    if (sub?.writing && !drafts.has(params[2])) drafts.set(params[2], { ...sub.writing, rev: sub.writing.rev + 1 });
+    return world.fns.unsend(params);
+  },
+  file_links(params) {
+    const reply = world.fns.file_links(params);
+    if (params[2] !== LAB || !reply.ok) return reply;
+    const files = reply.files.map(f => ({ ...f, version: 2 }));
+    const paths = { path: firstPath + '.jpg', thumb_path: firstPath + '-thumb.jpg' };
+    files.push({ ...FIRST, ...paths, version: 1, page: 1, width: 900, height: 1200, rotation: 0 });
+    return { ...reply, files };
+  },
+  writing([, , a]) {
+    const sent = [...world.subs.values()].filter(s => s.assessment === a && s.state === 'sent' && s.writing);
+    const told = s => ({ submission_id: s.id, version: version(a), sent_at: s.sent_at, ...s.writing, comments: [] });
+    return { ok: true, draft: drafts.get(a) ?? null, sent: sent.map(told) };
+  },
+  writing_save([, , a, text, base]) {
+    const draft = drafts.get(a);
+    if ((draft?.rev ?? 0) !== Number(base)) return { ...no('changed'), draft: draft ?? null };
+    const body = JSON.parse(text);
+    const next = { body, rev: Number(base) + 1, chars: charsOf(body), saved_at: new Date().toISOString() };
+    drafts.set(a, next);
+    return { ok: true, rev: next.rev, chars: next.chars, saved_at: next.saved_at };
+  },
+  writing_start([s, e, a, intent, pages, rev, note, plan, request]) {
+    const draft = drafts.get(a);
+    const again = [...world.subs.values()].some(x => x.request_id === request);
+    if (!again && draft?.rev !== Number(rev)) return { ...no('draft_changed'), rev: draft?.rev ?? 0 };
+    const alone = pages === '[]';
+    const way = intent === 'replace' ? 'replace' : 'new';
+    const reply = world.fns.begin(way, [s, e, a, alone ? '[{}]' : pages, note, plan, request]);
+    const sub = world.subs.get(reply.submission_id);
+    if (!sub || reply.replayed) return reply;
+    sub.writing = draft;
+    if (!alone) return { ...reply, version: version(a) };
+    if (sub.target) world.subs.delete(sub.target);
+    drafts.delete(a);
+    Object.assign(sub, { state: 'sent', files: [], sent_at: new Date().toISOString() });
+    return { ...reply, state: 'sent', files: [], version: version(a), sent_at: sub.sent_at, pages: 0 };
+  },
+  send_finish(params) {
+    const reply = world.fns.send_finish(params);
+    const sub = world.subs.get(params[2]);
+    if (reply.ok && sub.writing) drafts.delete(sub.assessment);
+    return reply;
+  },
   card([tag]) {
     const p = cards.get(tag);
     if (!p) return no('not_found');
@@ -94,6 +213,7 @@ const handle = makeHandler({
   cardKey: key,
   math: await packedMath(),
   store: {
+    ...world.store,
     signDownloads: async (paths, seconds) =>
       Object.fromEntries(
         paths.map(p => [p, `http://localhost:${PORT}/files/${p}?until=${Date.now() + seconds * 1000}`]),
@@ -102,25 +222,33 @@ const handle = makeHandler({
   db: {
     async call(sql, params) {
       if (state === 'down') throw new Error('down');
-      return ANSWERS[/student_submit\.(\w+)/.exec(sql)[1]](params, sql);
+      const name = /student_submit\.(\w+)/.exec(sql)[1];
+      return (ANSWERS[name] || world.fns[name])(params, sql);
     },
   },
 });
 
 createServer(async (req, res) => {
-  const file = /^\/files\/.*\/(\d)\.jpg\?until=(\d+)$/.exec(req.url);
+  const file = /^\/files\/(.*\/(\d|[\w-]+)\.jpg)\?until=(\d+)$/.exec(req.url);
   if (file) {
-    if (state === 'down' || Date.now() > Number(file[2])) return res.writeHead(400).end();
-    const picture = new URL(`../assets/sample-handouts/poster-checklist-${file[1]}.jpg`, import.meta.url);
-    return res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(await readFile(picture));
+    if (state === 'down' || Date.now() > Number(file[3])) return res.writeHead(400).end();
+    const picture = new URL(`../assets/sample-handouts/poster-checklist-${file[2]}.jpg`, import.meta.url);
+    const bytes = file[1].includes('/handouts/') ? await readFile(picture) : world.objects.get(file[1])?.bytes;
+    return bytes ? res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(bytes) : res.writeHead(404).end();
   }
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
+  if (req.method === 'PUT') {
+    if (state === 'down') return res.writeHead(503).end();
+    if (state === 'full') return res.writeHead(403).end();
+    const bytes = new Uint8Array(Buffer.concat(chunks));
+    return res.writeHead(world.phoneUpload(`http://localhost${req.url}`, bytes, req.headers['content-type'])).end();
+  }
   const url = 'http://localhost' + req.url;
   const answer = await handle(new Request(url, { method: req.method, body: Buffer.concat(chunks) || undefined }));
   res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
 }).listen(PORT, 'localhost', () => console.log(`student-submit is on http://localhost:${PORT}/student-submit`));
 
 createInterface({ input: process.stdin }).on('line', line => {
-  if (['up', 'down', 'stop'].includes(line.trim())) console.log((state = line.trim()));
+  if (['up', 'down', 'full', 'stop'].includes(line.trim())) console.log((state = line.trim()));
 });

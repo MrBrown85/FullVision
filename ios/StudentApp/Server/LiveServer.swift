@@ -72,10 +72,95 @@ struct LiveServer: StudentServer {
     return data
   }
 
+  func work(_ me: SignedIn) async throws(Refusal) -> WorkReply {
+    try await ask("work", ClassRequest(session: me.token, enrollment_id: me.enrollment))
+  }
+
+  func feedback(_ me: SignedIn) async throws(Refusal) -> FeedbackReply {
+    try await ask("feedback", ClassRequest(session: me.token, enrollment_id: me.enrollment))
+  }
+
+  func start(_ sending: Sending, _ me: SignedIn) async throws(Refusal) -> StartReply {
+    if let draft = sending.draft {
+      return try await ask(
+        "writing-send",
+        WritingSendRequest(
+          session: me.token, enrollment_id: me.enrollment, assessment_id: sending.piece, request_id: sending.request,
+          pages: sending.pages, note: sending.note, intent: sending.way.rawValue, draft_rev: draft))
+    }
+    let route =
+      switch sending.way {
+      case .new: "send-start"
+      case .replace: "replace"
+      case .revision: "revise-start"
+      }
+    return try await ask(
+      route,
+      StartRequest(
+        session: me.token, enrollment_id: me.enrollment, assessment_id: sending.piece, request_id: sending.request,
+        pages: sending.pages, note: sending.note))
+  }
+
+  /// A file already there is one that got there: an earlier try's answer was lost.
+  func put(_ jpeg: Data, at url: URL) async throws(Refusal) {
+    var request = URLRequest(url: url)
+    request.httpMethod = "PUT"
+    request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+    guard let (data, response) = try? await urls.upload(for: request, from: jpeg),
+      let status = (response as? HTTPURLResponse)?.statusCode, status < 500
+    else { throw Refusal() }
+    if 200..<300 ~= status || status == 409 { return }
+    let said = String(decoding: data.prefix(1000), as: UTF8.self)
+    if status == 400, said.contains(/"409"|duplicate|already exists/.ignoresCase()) { return }
+    throw Refusal(code: "refused")
+  }
+
+  func finish(_ way: Way, _ submission: String, files: [String], _ me: SignedIn) async throws(Refusal) -> FinishReply {
+    try await ask(
+      way == .revision ? "revise-finish" : "send-finish",
+      FinishRequest(session: me.token, enrollment_id: me.enrollment, submission_id: submission, files: files))
+  }
+
+  func unsend(_ piece: String, revision: Bool, _ me: SignedIn) async throws(Refusal) {
+    let _: UnsendReply = try await ask(revision ? "revise-unsend" : "unsend", request(of: piece, me))
+  }
+
+  func ownPages(_ piece: String, _ me: SignedIn) async throws(Refusal) -> [WorkFile] {
+    let reply: FileLinksReply = try await ask("file-links", request(of: piece, me))
+    return reply.files
+  }
+
+  func writing(_ piece: String, _ me: SignedIn) async throws(Refusal) -> WritingReply {
+    try await ask("writing", request(of: piece, me))
+  }
+
+  func save(_ body: WritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
+    let reply: WritingSaveReply = try await ask(
+      "writing-save",
+      WritingSaveRequest(
+        session: me.token, enrollment_id: me.enrollment, assessment_id: piece, body: body, base_rev: rev))
+    return reply.rev
+  }
+
+  private func request(of piece: String, _ me: SignedIn) -> PieceRequest {
+    PieceRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: piece)
+  }
+
   private struct Answer: Decodable {
     let ok: Bool
     let error: String?
     let tries_left: Int?
+    let closed_on: String?
+    let retry_after_s: Int?
+    let room: Int?
+    let missing: [String]?
+    let draft: Draft?
+
+    var refusal: Refusal {
+      Refusal(
+        code: error ?? "network", triesLeft: tries_left, closedOn: closed_on, wait: retry_after_s, room: room,
+        missing: missing, draft: draft)
+    }
   }
 
   /// Every answer is pinned to Canada, and a refusal comes with status 200, as a good reply does.
@@ -88,7 +173,7 @@ struct LiveServer: StudentServer {
       request.httpBody = try JSONEncoder().encode(body)
       let (data, _) = try await urls.data(for: request)
       let answer = try JSONDecoder().decode(Answer.self, from: data)
-      guard answer.ok else { throw Refusal(code: answer.error ?? "network", triesLeft: answer.tries_left) }
+      guard answer.ok else { throw answer.refusal }
       return try JSONDecoder().decode(Reply.self, from: data)
     } catch {
       throw error as? Refusal ?? Refusal()
