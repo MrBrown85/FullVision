@@ -14,6 +14,18 @@ struct ClassPage {
 
   var enrollment: String { reply.student.enrollment_id }
   var name: String { reply.course.name }
+  /// The pieces another app can share photos or PDFs onto, for FullVision's share sheet.
+  var shareable: [Shelf.Piece] {
+    pieces.filter {
+      $0.takesWork && ($0.takes.photos || $0.takes.files) && [.toDo, .missing, .revise].contains($0.stand)
+    }
+    .map {
+      Shelf.Piece(
+        id: $0.id, title: $0.title, course: name, enrollment: enrollment,
+        due: $0.due.map { "Due " + $0.withWeekday } ?? "", revise: $0.stand == .revise, photos: $0.takes.photos,
+        files: $0.takes.files)
+    }
+  }
   var block: String { Self.blockWords(reply.course.block) }
   var learning: Learning? { reply.results?.learning }
   /// Missing work counts as 0 in a class with a course %; a Proficiency class leaves it out of a level.
