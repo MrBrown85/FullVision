@@ -11,6 +11,9 @@
  *
  * Science 8 has the web page's four sample bulletins (`post` adds another) and its reflections.
  *
+ * Its Data Patterns Quick Check is the web page's sample quiz, two tries, kept in memory; `change` has the teacher
+ * change its first question. The Cell Structure Quiz comes back as the same questions, marked.
+ *
  * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type a word and press Return: `down`
  * turns everything off, `full` has the storage take no photo, `stop` replaces the cards, `up` puts it all right.
  */
@@ -103,6 +106,21 @@ const daysOn = n => new Date(Date.now() + n * 864e5).toISOString();
 const drafts = new Map(); // the piece -> { body, rev, chars, saved_at }
 const charsOf = body => JSON.stringify(body).length;
 const version = a => (a === LAB ? 2 : 1);
+
+// Quizzes: the web page's sample, its ids as the server's, and where its picture is kept.
+const QUIZ = uuid('demo-quiz-check');
+const BACK = uuid('demo-quiz');
+const sample = T.quizDemoSample();
+const quizIds = v =>
+  JSON.parse(JSON.stringify(v).replace(/"(dq\d+[-a-z0-9]*|dps\d+)"/g, (_, x) => `"${uuid('demo-' + x)}"`));
+const quizQuestions = quizIds(sample.questions).map(q => (q.picture ? { ...q, picture: uuid('bean-trial') } : q));
+const versions = Object.fromEntries(quizQuestions.map(q => [q.id, 1]));
+const tries = []; // { number, order, answers: {id: [value, version]}, started_at, sent_at }
+const picturePath = `${CLASS}/${QUIZ}/${uuid('bean-trial')}.jpg`;
+const beanTrial = await readFile(
+  new URL('StudentApp/Assets.xcassets/bean-trial.imageset/bean-trial.png', import.meta.url),
+);
+const nowIso = () => new Date().toISOString();
 
 const ANSWERS = {
   work(params) {
@@ -267,11 +285,125 @@ const ANSWERS = {
     return { ok: true, bucket: 'bulletin-files', file_id: id, bulletin_id: b.id, kind, title, page_count, pages };
   },
   handout_original: () => ({ ok: true, has_original: false }),
+  quiz_list([session, enrollment]) {
+    if (!sessions.has(session)) return no('signed_out');
+    if (enrollment !== SCIENCE) return { ok: true, quizzes: [] };
+    const last = tries.at(-1);
+    const row = { tries_left: sample.tries - tries.length, closed: false, opens_on: null, writes_on: null };
+    return {
+      ok: true,
+      quizzes: [
+        { assessment_id: QUIZ, ...row, can_answer: true, has_open_try: !!last && !last.sent_at },
+        { assessment_id: BACK, ...row, tries_left: 0, can_answer: false, has_open_try: false },
+      ],
+    };
+  },
+  quiz([session, , a, , fresh]) {
+    if (!sessions.has(session)) return no('signed_out');
+    if (a !== QUIZ) return no('not_found');
+    const last = tries.at(-1);
+    if (!last || (fresh === 'true' && last.sent_at)) {
+      if (tries.length >= sample.tries) return no('no_tries_left');
+      const order = quizQuestions.map(q => q.id).sort(() => Math.random() - 0.5);
+      tries.push({ number: tries.length + 1, order, answers: {}, started_at: nowIso(), sent_at: null });
+    }
+    const t = tries.at(-1);
+    const questions = t.order.map((id, n) => ({ ...quizQuestions.find(q => q.id === id), number: n + 1 }));
+    const answers = Object.fromEntries(Object.entries(t.answers).map(([id, [v]]) => [id, v]));
+    const left = sample.tries - tries.length;
+    return {
+      ok: true,
+      quiz: { tries: sample.tries, tries_left: left, closed: false, closes_on: null, opens_on: null, writes_on: null },
+      try: { number: t.number, sent: !!t.sent_at, started_at: t.started_at, sent_at: t.sent_at, reopened: false },
+      sent_tries: tries.filter(x => x.sent_at).length,
+      can_answer: !t.sent_at,
+      can_try_again: !!t.sent_at && left > 0,
+      questions,
+      answers,
+      versions,
+      changed: changedOf(t),
+    };
+  },
+  quiz_save([session, , a, q, answer, , shown]) {
+    if (!sessions.has(session)) return no('signed_out');
+    const t = tries.at(-1);
+    if (a !== QUIZ || !t || !versions[q]) return no('not_found');
+    if (t.sent_at) return no('sent');
+    const value = JSON.parse(answer);
+    console.log('saved', q, answer, 'seen as version', shown);
+    if (value === null) delete t.answers[q];
+    else t.answers[q] = [value, Number(shown) || versions[q]];
+    return { ok: true, question_id: q, saved_at: nowIso(), version: versions[q], changed: changedOf(t) };
+  },
+  quiz_send([session, , a]) {
+    if (!sessions.has(session)) return no('signed_out');
+    const t = tries.at(-1);
+    if (a !== QUIZ || !t) return no('not_found');
+    if (t.sent_at) return no('sent');
+    t.sent_at = nowIso();
+    const left = sample.tries - tries.length;
+    return { ok: true, try: t.number, sent_at: t.sent_at, tries_left: left, can_try_again: left > 0 };
+  },
+  quiz_result([session, , a]) {
+    if (!sessions.has(session)) return no('signed_out');
+    if (a !== BACK) return { ok: true, returned: false };
+    const marks = [
+      'right',
+      'wrong',
+      'partly',
+      'right',
+      'waiting',
+      'right',
+      'out',
+      'wrong',
+      'right',
+      'right',
+      'right',
+      'right',
+    ];
+    const questions = quizQuestions.map((q, n) => ({
+      ...q,
+      number: n + 1,
+      your_answer: null,
+      result: q.body?.levels ? 'level' : marks[n % marks.length],
+      level: q.body?.levels ? 3 : undefined,
+      note: n === 1 ? 'Look at the graph again: which tray got more light?' : null,
+      answer: null,
+      why: n === 1 ? 'Tray A sat by the window.' : null,
+      accepted: null,
+      can_fix: false,
+      fix: null,
+    }));
+    return { ok: true, returned: true, shows: 'answers', total: { earned: 9.5, possible: 14 }, questions };
+  },
+  quiz_picture([session, , a, id]) {
+    if (!sessions.has(session)) return no('signed_out');
+    if (id !== uuid('bean-trial') || a !== QUIZ) return no('not_found');
+    const { description } = ctx.StudentQuizPicture.demo({ picture_id: sample.questions.find(q => q.picture).picture });
+    return {
+      ok: true,
+      bucket: 'quiz-pictures',
+      picture_id: id,
+      assessment_id: a,
+      description,
+      mime: 'image/jpeg',
+      bytes: beanTrial.length,
+      path: picturePath,
+    };
+  },
   done([session]) {
     sessions.delete(session);
     return { ok: true };
   },
 };
+
+/** The answered questions the teacher changed since the student saw them. */
+function changedOf(t) {
+  return Object.entries(t.answers)
+    .filter(([id, [, seen]]) => seen < versions[id])
+    .map(([id]) => id);
+}
+world.objects.set(picturePath, { bytes: beanTrial, type: 'image/jpeg' });
 
 const handle = makeHandler({
   region: 'ca-central-1',
@@ -317,5 +449,11 @@ createServer(async (req, res) => {
 
 createInterface({ input: process.stdin }).on('line', line => {
   if (line.trim() === 'post') post();
+  if (line.trim() === 'change') {
+    const q = quizQuestions[0];
+    versions[q.id] += 1;
+    q.prompt = q.prompt.replace(/( \(changed\))*$/, ' (changed)');
+    console.log('changed', q.id, 'to version', versions[q.id]);
+  }
   if (['up', 'down', 'full', 'stop'].includes(line.trim())) console.log((state = line.trim()));
 });

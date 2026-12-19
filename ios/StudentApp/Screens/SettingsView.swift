@@ -81,11 +81,13 @@ struct SignOutButton: View {
   }
   /// What the device holds that the server does not have.
   private var atRisk: String {
-    switch (session.outbox.isEmpty, session.drafts.isEmpty) {
-    case (true, true): ""
-    case (false, true): "Work you haven’t finished handing in will be deleted. "
-    case (true, false): "Answers you haven’t sent will be deleted. "
-    case (false, false): "Work you haven’t finished handing in and answers you haven’t sent will be deleted. "
-    }
+    let all = [
+      session.outbox.isEmpty ? "" : "work you haven’t finished handing in",
+      session.drafts.isEmpty ? "" : "answers you haven’t sent",
+      session.quizWaiting.isEmpty ? "" : "quiz answers that haven’t reached your teacher",
+    ].filter { !$0.isEmpty }
+    guard let last = all.last else { return "" }
+    let list = all.count == 1 ? last : all.dropLast().joined(separator: ", ") + " and " + last
+    return list.prefix(1).uppercased() + list.dropFirst() + " will be deleted. "
   }
 }

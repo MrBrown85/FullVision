@@ -75,6 +75,14 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
       });
     return uuids(JSON.stringify({ list: { ok: true, questionnaires: list }, open }));
   };
+  // Its sample quiz (s/quiz.ts), as the quiz route sends it in the sample's own order, and its picture's description.
+  const quiz = () => {
+    const { aid, tries, questions } = page.T.quizDemoSample();
+    const sample = page.ctx.StudentQuizPicture.demo({ picture_id: questions.find(q => q.picture).picture });
+    const asked = questions.map((q, n) => ({ ...q, number: n + 1 }));
+    const text = JSON.stringify({ aid, tries, questions: asked, picture: { description: sample.description } });
+    return uuids(text.replace(/"(dq\d+[-a-z0-9]*|dps\d+)"/g, '"demo-$1"')); // its own ids too, as the server's are
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
@@ -83,6 +91,7 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     revise: handIn({ demoRevise: true }),
     bulletins: bulletins(),
     reflect: await reflect(),
+    quiz: quiz(),
   };
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');

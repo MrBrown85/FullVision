@@ -2,7 +2,7 @@
 
 In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-submit`'s own code on this Mac (`ios/local-server.mjs`). It has never run on a real iPhone.
 
-**Works:** signing in with a card (scan or type, Is This You?, Give This Card Back), staying signed in, Add Another Card, Sign Out, and Try Demo Mode; the page read again when the student looks back; Assignments (To Do, Coming Up, the bands); PDF handouts (their first pages on the card, then the whole handout to read, zoom, print and save), My Learning (the grade, What Makes Up Your Grade with each category's work, Your Work), Your Feedback (the result, comment and rubric), Settings with Switch Class. Handing in: photos (the scanner, the photo library), a PDF's pages, typed work and a note; a revision; seeing, replacing and unsending what is in; a lost connection or a closed app finishes by itself. Bulletins: the feed, the pinned reminder, links, photos and PDFs, reactions and Seen, with how many are new on the tab and in Switch Class. Reflect: what is open, done and coming up, with how many are open on the tab; every kind of question the web page asks, the Core Competency reflection and the Goal Check-In; answers kept on the device until they are sent, so Close, a lost connection or a closed app loses nothing.
+**Works:** signing in with a card (scan or type, Is This You?, Give This Card Back), staying signed in, Add Another Card, Sign Out, and Try Demo Mode; the page read again when the student looks back; Assignments (To Do, Coming Up, the bands); PDF handouts (their first pages on the card, then the whole handout to read, zoom, print and save), My Learning (the grade, What Makes Up Your Grade with each category's work, Your Work), Your Feedback (the result, comment and rubric), Settings with Switch Class. Handing in: photos (the scanner, the photo library), a PDF's pages, typed work and a note; a revision; seeing, replacing and unsending what is in; a lost connection or a closed app finishes by itself. Bulletins: the feed, the pinned reminder, links, photos and PDFs, reactions and Seen, with how many are new on the tab and in Switch Class. Reflect: what is open, done and coming up, with how many are open on the tab; every kind of question the web page asks, the Core Competency reflection and the Goal Check-In; answers kept on the device until they are sent, so Close, a lost connection or a closed app loses nothing. Quizzes: Start, Carry On, Try Again and See Your Quiz on the card; every kind of question, passages and pictures; answers saved as the student goes, a question the teacher changed, Pick Up Where You Left Off, the check before Send, Sent and Closed; a quiz written later shows when it opens; a returned quiz with its total, marks, right answers and the teacher's notes.
 
 **Left, in order:**
 
@@ -17,7 +17,7 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - Did You Follow Your Plan, Before and After, and the teacher's marks on the pages and the writing.
 - A notice on the phone when a bulletin is posted. The app asks every 30 seconds while Bulletins is open, as the web page does.
 - The rubric before work is back (See the Rubric).
-- Quizzes (Start the Quiz).
+- Corrections on a returned quiz (Fix It): the app says to send fixes from the web page. No live quiz has used them.
 - Reflect on Feedback, the button under returned work.
-- Answers sent from the app to the live server. They have gone to `student-submit`'s own code on this Mac.
+- Answers and quizzes sent from the app to the live server. They have gone to `student-submit`'s own code on this Mac.
 - An Apple Developer account, and a run on a real older iPhone.

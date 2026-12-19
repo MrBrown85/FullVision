@@ -98,6 +98,37 @@ actor FakeServer: StudentServer {
     return await demo.answer(id, answers, me)
   }
 
+  // Quizzes are Demo Mode's sample; saves are kept as they came.
+  private(set) var quizSaves: [(question: String, answer: JSON?, version: Int?)] = []
+  var result: QuizResultReply?
+  func quizList(_ me: SignedIn) async throws(Refusal) -> QuizListReply {
+    try note("quiz-list")
+    return try await demo.quizList(me)
+  }
+  func quiz(_ id: String, newTry: Bool, _ me: SignedIn) async throws(Refusal) -> QuizReply {
+    try note("quiz", newTry ? "new" : "")
+    return try await demo.quiz(id, newTry: newTry, me)
+  }
+  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ me: SignedIn) async throws(Refusal)
+    -> QuizSaveReply
+  {
+    try note("quiz-save")
+    quizSaves.append((question, answer, version))
+    return try await demo.quizSave(id, question: question, answer, version: version, me)
+  }
+  func quizSend(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizSendReply {
+    try note("quiz-send")
+    return try await demo.quizSend(id, me)
+  }
+  func quizResult(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizResultReply {
+    try note("quiz-result")
+    return result ?? QuizResultReply(ok: true, returned: false)
+  }
+  func quizPicture(_ id: String, quiz: String, _ me: SignedIn) async throws(Refusal) -> (URL, String) {
+    try note("quiz-picture")
+    return try await demo.quizPicture(id, quiz: quiz, me)
+  }
+
   // Handing in is Demo Mode's, noted and refused here.
   private(set) var sent: [Sending] = []
   /// The puts to refuse, counted from 0.
@@ -207,7 +238,7 @@ final class FakeStore: SessionStore, @unchecked Sendable {
     let (session, entry) = await signIn()
     #expect(session.page?.name == "Science 8" && entry.typed == "P3R8-WDK4")
     #expect(store.kept == SignedIn(token: "demo", enrollment: session.page?.enrollment ?? ""))
-    #expect(await server.asked.filter { $0 != "bulletins" } == ["card P3R8WDK4", "verify P3R8WDK4", "page"])
+    #expect(await server.asked.filter { !["bulletins", "quiz-list"].contains($0) } == ["card P3R8WDK4", "verify P3R8WDK4", "page"])
   }
 
   @Test func openingTheAppAgainNeedsNoCard() async {
@@ -395,6 +426,17 @@ private final class Wire: URLProtocol, @unchecked Sendable {
     #expect(try await server.handoutOriginal("h", me) == nil)
     Wire.reply = #"{"ok":true,"original":true,"bytes":9,"title":"Guide","url":"https://f.example/h.pdf"}"#
     #expect(try await server.handoutOriginal("h", me)?.lastPathComponent == "h.pdf")
+  }
+
+  @Test func aClearedQuizAnswerGoesAsNullWithTheVersionSeen() async throws {
+    let me = SignedIn(token: "t", enrollment: "e")
+    Wire.reply = #"{"ok":true,"question_id":"q","saved_at":null,"version":2,"changed":[]}"#
+    _ = try await server.quizSave("a", question: "q", nil, version: 2, me)
+    let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
+    #expect(body["answer"] is NSNull && body["version"] as? Int == 2 && body["question_id"] as? String == "q")
+    _ = try await server.quizSave("a", question: "q", .object(["i": .string("m")]), version: nil, me)
+    let again = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
+    #expect((again["answer"] as? [String: String]) == ["i": "m"] && again["version"] == nil)
   }
 
   @Test func eachWayInHasItsOwnQuestion() async throws {

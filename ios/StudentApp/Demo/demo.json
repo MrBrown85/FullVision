@@ -2959,5 +2959,279 @@
     "context": {}
    }
   ]
+ },
+ "quiz": {
+  "aid": "7e570000-0000-4000-8000-000000000033",
+  "tries": 2,
+  "questions": [
+   {
+    "id": "7e570000-0000-4000-8000-000000000070",
+    "kind": "choice",
+    "prompt": "A student measures a plant every week for 4 weeks. Which graph best shows how its height changes?",
+    "points": 1,
+    "multiple": false,
+    "choices": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000071",
+      "text": "A line graph"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000072",
+      "text": "A pie chart"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000073",
+      "text": "A list of names"
+     }
+    ],
+    "number": 1
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000074",
+    "kind": "choice",
+    "prompt": "Which of these do plants need to grow?",
+    "points": 2,
+    "multiple": true,
+    "choices": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000075",
+      "text": "Light"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000076",
+      "text": "Water"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000077",
+      "text": "Video games"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000078",
+      "text": "Air"
+     }
+    ],
+    "number": 2
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000079",
+    "kind": "true_false",
+    "prompt": "A pattern in the data always proves that one thing caused the other.",
+    "points": 1,
+    "multiple": false,
+    "choices": null,
+    "number": 3
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000080",
+    "kind": "number",
+    "prompt": "Three plants grew 2.5 cm, 3.5 cm and 4 cm. How many centimetres did they grow in all?",
+    "points": 2,
+    "multiple": false,
+    "choices": null,
+    "number": 4
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000081",
+    "kind": "text",
+    "prompt": "In one or two sentences, describe a pattern you can see in the plant growth data.",
+    "points": 3,
+    "multiple": false,
+    "choices": null,
+    "number": 5
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000082",
+    "kind": "short",
+    "prompt": "Which unit is plant height measured in?",
+    "points": 1,
+    "multiple": false,
+    "choices": null,
+    "number": 6
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000083",
+    "kind": "blanks",
+    "prompt": "Fill in the blanks.",
+    "points": 2,
+    "multiple": false,
+    "choices": null,
+    "body": {
+     "parts": [
+      "Plants make their own food through ",
+      {
+       "id": "7e570000-0000-4000-8000-000000000084"
+      },
+      ", which happens in the ",
+      {
+       "id": "7e570000-0000-4000-8000-000000000085"
+      },
+      "."
+     ],
+     "bank": [
+      "chloroplasts",
+      "photosynthesis"
+     ]
+    },
+    "number": 7
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000086",
+    "kind": "match",
+    "prompt": "Match each part of the cell to its job.",
+    "points": 2,
+    "multiple": false,
+    "choices": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000087",
+      "text": "Holds the cell’s instructions"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000088",
+      "text": "Controls what enters and leaves"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000089",
+      "text": "Makes food from light"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000090",
+      "text": "Stores water for the whole plant"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000091",
+      "text": "Releases energy from food"
+     }
+    ],
+    "body": {
+     "items": [
+      {
+       "id": "7e570000-0000-4000-8000-000000000092",
+       "text": "Nucleus"
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000093",
+       "text": "Mitochondria"
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000094",
+       "text": "Cell membrane"
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000095",
+       "text": "Chloroplast"
+      }
+     ],
+     "reuse": false
+    },
+    "number": 8
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000096",
+    "kind": "order",
+    "prompt": "Put the steps of a fair test in order.",
+    "points": 2,
+    "multiple": false,
+    "choices": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000097",
+      "text": "Draw a conclusion"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000098",
+      "text": "Run the test"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000099",
+      "text": "Make a prediction"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000100",
+      "text": "Ask a question"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000101",
+      "text": "Record the results"
+     }
+    ],
+    "body": null,
+    "number": 9
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000102",
+    "kind": "number",
+    "prompt": "A plant grows 3/4 cm each week. How much does it grow in 3 weeks?",
+    "points": 1,
+    "multiple": false,
+    "choices": null,
+    "body": {
+     "unit": "cm",
+     "fractions": true
+    },
+    "number": 10
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000103",
+    "kind": "true_false",
+    "prompt": "Both trays got the same amount of water.",
+    "points": 1,
+    "multiple": false,
+    "choices": null,
+    "passage": {
+     "id": "7e570000-0000-4000-8000-000000000104",
+     "title": "The Bean Plant Trial",
+     "text": "A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm tall and green. The plants in Tray B were about 7 cm tall, thin and pale."
+    },
+    "number": 11
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000105",
+    "kind": "choice",
+    "prompt": "What was different between the two trays?",
+    "picture": "e3b1f6c2-5d4a-4f8e-9a71-2c6d8b0f4a13",
+    "points": 1,
+    "multiple": false,
+    "choices": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000106",
+      "text": "The light they got"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000107",
+      "text": "The water they got"
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000108",
+      "text": "The seeds they used"
+     }
+    ],
+    "passage": {
+     "id": "7e570000-0000-4000-8000-000000000104",
+     "title": "The Bean Plant Trial",
+     "text": "A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm tall and green. The plants in Tray B were about 7 cm tall, thin and pale."
+    },
+    "number": 12
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000109",
+    "kind": "text",
+    "prompt": "Use the plant data to explain what light does to how fast a plant grows.",
+    "points": 0,
+    "multiple": false,
+    "choices": null,
+    "body": {
+     "long": true,
+     "levels": [
+      "Is beginning to use evidence from the data to explain a pattern.",
+      "Uses some evidence from the data to explain a pattern, with growing consistency.",
+      "Consistently uses evidence from the data to explain a pattern.",
+      "Uses evidence from the data to explain a pattern, with depth, and connects it to other ideas."
+     ]
+    },
+    "number": 13
+   }
+  ],
+  "picture": {
+   "description": "Bar graph of the bean plants after three weeks: Tray A, by the window, 12 cm tall; Tray B, in a dark corner, 7 cm tall."
+  }
  }
 }

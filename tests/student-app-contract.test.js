@@ -211,6 +211,75 @@ describe('what student-submit answers is what the contract says', () => {
     check('Error', (await ask('/form', one, { ok: false, error: 'not_open_yet', opens_on: '2027-01-11' })).body);
   });
 
+  it('quizzes: the list, a try with every kind, saving, sending, a picture and what comes back', async () => {
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const quiz = { ...me, assessment_id: id(30) };
+    const row = { assessment_id: id(30), tries_left: 1, can_answer: true, closed: false, has_open_try: true };
+    const list = { ok: true, quizzes: [{ ...row, opens_on: null, writes_on: null }] };
+    check('QuizListReply', (await ask('/quiz-list', me, list)).body);
+    // Every kind, with every body, a passage and a picture, as the database sends them.
+    const ch = n => [0, 1].map(k => ({ id: id(n * 10 + k), text: 'Choice ' + k }));
+    const kinds = [
+      { kind: 'choice', multiple: true, choices: ch(40) },
+      { kind: 'true_false', body: { picture: id(39) } },
+      { kind: 'number', body: { unit: 'cm', fractions: true } },
+      { kind: 'number', body: { unit_hidden: true } },
+      { kind: 'text', body: { long: false, levels: ['One', 'Two', 'Three', 'Four'] } },
+      { kind: 'short', passage: { id: id(38), title: 'The Trial', text: 'Two trays of beans.' } },
+      { kind: 'blanks', body: { parts: ['Plants make food by ', { id: id(37) }, '.'], bank: ['photosynthesis'] } },
+      {
+        kind: 'match',
+        choices: ch(41),
+        body: { items: [0, 1].map(k => ({ id: id(36 - k), text: 'Item' })), reuse: false },
+      },
+      { kind: 'order', choices: ch(42) },
+    ];
+    const base = { prompt: 'Which?', points: 1, multiple: false, choices: null };
+    const questions = kinds.map((k, n) => ({ id: id(60 + n), number: n + 1, ...base, ...k }));
+    const tried = { number: 1, sent: false, started_at: '2026-12-18T17:00:00Z', sent_at: null, reopened: false };
+    const info = { tries: 2, tries_left: 1, closed: false, closes_on: null, opens_on: null, writes_on: null };
+    const answers = { [id(60)]: [id(400)], [id(61)]: true, [id(62)]: '2 1/4 cm', [id(66)]: { [id(37)]: 'photo' } };
+    const open = { ok: true, quiz: info, try: tried, sent_tries: 0, can_answer: true, can_try_again: false };
+    const versions = { [id(60)]: 2 };
+    const got = (await ask('/quiz', quiz, { ...open, questions, answers, versions, changed: [id(60)] })).body;
+    check('QuizReply', got);
+    expect(got.questions.map(q => q.kind)).toEqual(kinds.map(k => k.kind));
+    expect(got.questions[1].picture).toBe(id(39));
+    check('QuizReply', (await ask('/quiz', { ...quiz, new_try: true }, { ...open, try: null, questions: [] })).body);
+    const saving = { ...quiz, question_id: id(62), answer: '2 1/4 cm', version: 1 };
+    const saved = { ok: true, question_id: id(62), saved_at: '2026-12-18T17:01:00Z', version: 1, changed: [] };
+    check('QuizSaveReply', (await ask('/quiz-save', saving, saved)).body);
+    check('QuizSaveReply', (await ask('/quiz-save', { ...saving, answer: null }, saved)).body);
+    check('Error', (await ask('/quiz-save', saving, { ok: false, error: 'bad_answer', question_id: id(62) })).body);
+    const sent = { ok: true, try: 1, sent_at: '2026-12-18T17:05:00Z', tries_left: 1, can_try_again: true };
+    check('QuizSendReply', (await ask('/quiz-send', quiz, sent)).body);
+    // Back: the answers shown, with a note, a level and Corrections; waiting for a classmate; not back.
+    const marked = questions.map((q, n) => ({
+      ...q,
+      your_answer: answers[q.id] ?? null,
+      result: n === 4 ? 'level' : 'right',
+      level: n === 4 ? 3 : undefined,
+      note: n ? null : 'Read it again.',
+      answer: q.kind === 'short' ? ['cm'] : null,
+      why: null,
+      accepted: null,
+      can_fix: n === 0,
+      fix: null,
+    }));
+    const total = { earned: 7.5, possible: 9 };
+    const back = { ok: true, returned: true, shows: 'answers', total, questions: marked };
+    const fixing = { back: 'half', sent: false, closed: false };
+    check('QuizResultReply', (await ask('/quiz-result', quiz, back)).body);
+    check('QuizResultReply', (await ask('/quiz-result', quiz, { ...back, corrections: fixing })).body);
+    check('QuizResultReply', (await ask('/quiz-result', quiz, { ...back, wait: true })).body);
+    check('QuizResultReply', (await ask('/quiz-result', quiz, { ok: true, returned: false })).body);
+    const pic = { ...quiz, picture_id: id(39) };
+    const path = `${id(2)}/${id(30)}/${id(39)}.webp`;
+    const file = { bucket: 'quiz-pictures', picture_id: id(39), assessment_id: id(30), mime: 'image/webp', bytes: 900 };
+    const shown = (await ask('/quiz-picture', pic, { ok: true, ...file, description: 'A graph', path })).body;
+    check('QuizPictureReply', shown);
+  });
+
   describe('handing in, with the stand-in database and storage of the send tests', () => {
     const me = { session: SESSION, enrollment_id: CECE };
     const lab = { ...me, assessment_id: LAB };

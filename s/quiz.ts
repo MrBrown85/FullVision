@@ -1192,14 +1192,11 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       quizSendNow: function () {
         if (Q) sendNow(Q);
       },
-      quizOf: function () {
-        return Q;
-      },
-      quizBack: function () {
-        return back;
-      },
+      quizOf: () => Q,
+      quizBack: () => back,
       quizDemoReturn: demoReturn,
       quizDemoChange: StudentQuizChangedDemo.changer(demoLoad, demoKeep),
+      quizDemoSample: () => ({ aid: DEMO_AID, tries: DEMO_TRIES, questions: DEMO_QUESTIONS }), // the iPhone app's Demo Mode
     },
   });
 })();

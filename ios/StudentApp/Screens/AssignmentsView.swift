@@ -67,7 +67,11 @@ struct AssignmentCard: View {
 
   var body: some View {
     Card(padding: 0) {
-      if let standing = Standing(piece, today: page.today) { Band(standing: standing) }
+      let quiz = session.quizzes?.offer(piece)
+      let writes = Day(session.quizzes?.items?[piece.id]?.writes_on)
+      if let standing = Standing(piece, today: page.today, due: writes, sent: quiz == .tryAgain || quiz == .see) {
+        Band(standing: standing)
+      }
       VStack(alignment: .leading, spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
           if let unit = piece.assessment.module_name { Text(unit).font(.subheadline).foregroundStyle(Color.ink2) }
@@ -84,7 +88,7 @@ struct AssignmentCard: View {
           if let words = piece.assessment.description { Text(words) }
           ForEach(piece.assessment.resources ?? [], id: \.id) { HandoutView(handout: $0) }
           if piece.stand == .revise { toRevise }
-          handIn
+          if let quiz { quizButton(quiz) } else { handIn }
           if piece.stand == .revise, piece.work?.sent != nil {
             NavigationLink(value: Stop.work(piece.id)) { wide("See Your First Version", "eye") }.buttonStyle(.bordered)
           }
@@ -108,6 +112,18 @@ struct AssignmentCard: View {
     let words = piece.revision?.what_to_fix ?? ""
     if !words.isEmpty || !criteria.isEmpty {
       Said(text: [words, criteria.isEmpty ? "" : "Revise: " + criteria.joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: "\n\n"))
+    }
+  }
+
+  @ViewBuilder private func quizButton(_ offer: Quizzes.Offer) -> some View {
+    let open: () -> Void = { session.quizzes?.take(piece, line: piece.due.map { "Due " + $0.withWeekday } ?? "") }
+    switch offer {
+    case .opens(let day): Locked(words: "Opens " + day.short)
+    case .closed: Locked(words: "Closed")
+    case .start: BigButton("Start the Quiz", systemImage: "pencil.and.list.clipboard", prominent: true, action: open)
+    case .carryOn: BigButton("Carry On with the Quiz", systemImage: "arrow.right", prominent: true, action: open)
+    case .tryAgain: BigButton("Try Again", systemImage: "arrow.clockwise", prominent: true, action: open)
+    case .see: BigButton("See Your Quiz", systemImage: "eye", action: open)
     }
   }
 
@@ -150,6 +166,7 @@ struct Band: View {
     switch standing.kind {
     case .missing: "exclamationmark.circle.fill"
     case .past: "circle.dashed"
+    case .waiting: "hourglass"
     case .soon: "clock.fill"
     case .later: "calendar"
     case .closed: "lock.fill"
@@ -160,7 +177,7 @@ struct Band: View {
   private var colour: Color {
     switch standing.kind {
     case .missing: .missing
-    case .past, .closed: Color(hex: 0x636366)
+    case .past, .waiting, .closed: Color(hex: 0x636366)
     case .soon: Color(hex: 0xFFC400)
     case .later: .action
     case .revise: .revise
