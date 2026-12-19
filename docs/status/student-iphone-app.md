@@ -12,10 +12,21 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - The phone's own Camera opening the app from a printed card. It needs the Apple Developer account and a file on fullvision.ca; until then that scan opens the web page.
 - A handout that is a web page, a text file or a book, seen in the app: neither Demo Mode has one, and no class had one on Dec 18 (all 120 handouts were PDFs). The app's code for them is tested.
 - Choose a File and the teleprompter seen on screen; both are tested. Recordings are checked in Demo Mode only; no live recording has gone up from the app yet. Transcripts need a real iPhone: the simulator has no speech model.
-- The student's own Highlight and Symbols in typed work, still behind the web page's build flag `writingMarks`.
 - A notice on the phone when a bulletin is posted. The app asks every 30 seconds while Bulletins is open, as the web page does.
 - Fix It in Demo Mode: the app's demo quiz never comes back, so it has nothing to fix. No live quiz has used Corrections from the app.
 - Answers, quizzes and reflections on feedback sent from the app to the live server. They have gone to `student-submit`'s own code on this Mac.
 - The Live Activities seen on screen: Demo Mode sends at once, so the sending one closes before it can be seen. The Hand In control, Siri and Search on a real iPhone.
 - Background Refresh on a real iPhone: the simulator never wakes an app in the background. Its work is tested.
 - An Apple Developer account, and a run on a real older iPhone.
+
+**What the web page does that the app does not yet** (checked Dec 19 by `scripts/feature-inventory.mjs`, which lists every server route and every Title Case label the page has and the app lacks, then by hand and by a walk of the page in Demo Mode):
+
+- **Get Ready before recording** (`s/rec-ready.ts`; Colin, Dec 4: "add a layer before the audio recorder begins, too, because it's too sudden!"): the microphone check, We Can Hear You, then record. The app starts at once; only the teleprompter counts 3, 2, 1.
+- **Cut Selection in Edit a Part** (`s/rec-edit-view.ts`): taking a stretch out of the middle, with Undo. The app has Trim and Split.
+- **Play All** on Your Recording (`s/rec-home.ts`). The app plays one part at a time.
+- **A take kept on the server as it is recorded** (`s/take-sync-live.ts`, the `rec-take-*` routes): a recording begun on a laptop goes on on a phone ("Last Recorded on a Computer"). The app keeps a take on the phone until Done.
+- **Highlight, Superscript, Subscript and Symbols** in Write It Here (`s/writing-symbols.ts`, `s/writing-marks-edit.ts`; on for every student, build flag `writingMarks`). The app keeps them when it reads a piece of writing but can't add them.
+- **Where Is Your Work?** (`s/send-word-from.ts`): the help sheet on Check and Hand In with the steps from Google Docs, Word and Pages.
+- PowerPoint, Excel, Keynote and Numbers files: PR 2847.
+
+Done another way, not gaps: Add to Home Screen (web only), Text Size (the app follows the iPhone's own), Making It Smaller (the app always sends M4A), Default Microphone (computers only), Open as PDF and Save to Phone (the share sheet), a bulletin's pages (swiped).
