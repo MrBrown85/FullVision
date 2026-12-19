@@ -192,9 +192,12 @@ extension Teacher {
 @MainActor
 enum SampleSVG {
   static func picture(_ svg: Data) async -> Data? {
-    let size = CGSize(width: 800, height: 600)
-    let page = WKWebView(frame: CGRect(origin: .zero, size: size))
-    let html = "<html><body style=\"margin:0\">" + String(decoding: svg, as: UTF8.self) + "</body></html>"
+    let text = String(decoding: svg, as: UTF8.self)
+    guard let box = text.firstMatch(of: /viewBox="0 0 (\d+) (\d+)"/), let width = Double(box.1),
+      let height = Double(box.2)
+    else { return nil }
+    let page = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: height))
+    let html = "<html><meta name=\"viewport\" content=\"width=\(box.1)\"><body style=\"margin:0\">\(text)</body></html>"
     let loaded = Loaded()
     page.navigationDelegate = loaded
     page.loadHTMLString(html, baseURL: nil)

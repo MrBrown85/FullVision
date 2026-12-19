@@ -27,7 +27,7 @@ struct BulletinWriteSheet: View {
           .listRowBackground(Color.clear)
         }
         Section("Words") {
-          TextField("Words", text: $draft.words, axis: .vertical)
+          TextField("Words", text: $draft.words, prompt: Text(verbatim: ""), axis: .vertical)
             .lineLimit(3...10)
             .focused($writing)
             .onChange(of: draft.words) {

@@ -53,8 +53,10 @@ struct BulletinFilesSection: View {
 
   private func row(_ kind: String, title: String, pages: Int, remove: @escaping () -> Void) -> some View {
     let name = title.isEmpty ? kind : title
+    // A photo from the library has no name of its own: its kind is said once.
+    let words = [kind, name == kind ? nil : name, "\(pages) \(pages == 1 ? "Page" : "Pages")"]
     return HStack {
-      Text("\(kind) · \(name) · \(pages) \(pages == 1 ? "Page" : "Pages")")
+      Text(words.compactMap(\.self).joined(separator: " · "))
       Spacer()
       Button("Remove", role: .destructive, action: remove).accessibilityLabel("Remove \(name)")
         .disabled(draft.busy)
