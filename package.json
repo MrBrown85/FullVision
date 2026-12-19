@@ -30,7 +30,7 @@
     "lint:ratchet": "node scripts/lint-ratchet.mjs",
     "size": "node scripts/size-limits.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "check:edge": "npx --yes deno@2.9.9 check --config supabase/deno-check.jsonc supabase/functions && npx --yes deno@2.9.9 lint --config supabase/deno-check.jsonc",
+    "check:edge": "node scripts/build-student-math.mjs && npx --yes deno@2.9.9 check --config supabase/deno-check.jsonc supabase/functions && npx --yes deno@2.9.9 lint --config supabase/deno-check.jsonc",
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
     "debt": "node scripts/debt-counts.mjs",
     "mutate": "node scripts/mutate.mjs"
@@ -39,6 +39,7 @@
     "@playwright/test": "^1.65.1",
     "acorn": "^8.19.0",
     "acorn-walk": "^8.3.5",
+    "ajv": "^6.15.0",
     "eslint": "10.15.0",
     "eslint-scope": "^9.1.2",
     "globals": "17.14.0",

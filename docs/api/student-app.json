@@ -1,0 +1,1353 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FullVision student app",
+    "version": "2",
+    "description": "What a student's app may ask student-submit for, and what it gets back. Every call is a POST with ?forceFunctionRegion=ca-central-1. tests/student-app-contract.test.js holds real replies to it. A key not named here may be added later: an app ignores it."
+  },
+  "servers": [
+    {
+      "url": "https://novsfeqjhbleyyaztmlh.supabase.co/functions/v1/student-submit"
+    }
+  ],
+  "paths": {
+    "/card": {
+      "post": {
+        "operationId": "card",
+        "summary": "Whose card is this?",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CardReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify": {
+      "post": {
+        "operationId": "verify",
+        "summary": "Is This You?",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/VerifyReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/page": {
+      "post": {
+        "operationId": "page",
+        "summary": "One class: its work, results and My Learning",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PageReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/seen": {
+      "post": {
+        "operationId": "seen",
+        "summary": "The pieces the student opened",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SeenReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "post": {
+        "operationId": "version",
+        "summary": "Which grade math is running",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The fingerprint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["ok", "error"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "error": {
+            "type": "string",
+            "description": "Why, as a code. An app shows its own words for it."
+          },
+          "tries_left": {
+            "type": "integer",
+            "description": "After wrong_identity: the tries left before the card locks."
+          }
+        },
+        "description": "A refusal. It comes with status 200, as a good reply does."
+      },
+      "Person": {
+        "type": "object",
+        "required": ["first_name"],
+        "properties": {
+          "first_name": {
+            "type": "string"
+          }
+        }
+      },
+      "ClassName": {
+        "type": "object",
+        "required": ["name", "block"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "block": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "OpenedClass": {
+        "type": "object",
+        "required": ["enrollment_id", "student", "course"],
+        "properties": {
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "course": {
+            "$ref": "#/components/schemas/ClassName"
+          },
+          "to_do": {
+            "type": "integer",
+            "description": "Pieces waiting in that class."
+          }
+        },
+        "description": "A class this device has opened, for Switching Classes."
+      },
+      "CardRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The eight characters on the printed card."
+          }
+        }
+      },
+      "CardReply": {
+        "type": "object",
+        "required": ["ok", "kind", "student", "course", "check", "also_password"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["card"]
+          },
+          "student": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "course": {
+            "$ref": "#/components/schemas/ClassName"
+          },
+          "check": {
+            "type": "string",
+            "description": "What proves it is them: a birthday or student number, or the card's password."
+          },
+          "also_password": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "birthday": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "student_number": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string",
+            "description": "The session this device holds. It ends when the check passes."
+          }
+        },
+        "description": "At least one of birthday, student_number and password."
+      },
+      "VerifyReply": {
+        "type": "object",
+        "required": ["ok", "session_token", "expires_at", "enrollment_id", "classes"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "session_token": {
+            "type": ["string", "null"],
+            "description": "Keep it in the Keychain. Send it as session from now on."
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "description": "Null: the session has no end."
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenedClass"
+            }
+          }
+        }
+      },
+      "SeenRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_ids"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "SeenReply": {
+        "type": "object",
+        "required": ["ok", "seen"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "seen": {
+            "type": "integer"
+          }
+        }
+      },
+      "PageRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "shape"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shape": {
+            "type": "integer",
+            "enum": [2],
+            "description": "Asks for results. An app always sends it."
+          }
+        }
+      },
+      "Course": {
+        "type": "object",
+        "required": ["name", "block", "grading_system", "grading_scale"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "block": {
+            "type": ["string", "null"]
+          },
+          "grading_system": {
+            "type": "string",
+            "description": "proficiency, letter or both"
+          },
+          "level_order": {
+            "type": ["string", "null"]
+          },
+          "round_percent": {
+            "type": ["boolean", "null"]
+          },
+          "grading_scale": {
+            "type": ["object", "null"]
+          }
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "required": ["label", "code"],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "code": {
+            "type": ["string", "null"]
+          },
+          "i_can": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "A competency of the class."
+      },
+      "RubricCheck": {
+        "type": "object",
+        "required": ["id", "level", "label"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "Criterion": {
+        "type": "object",
+        "required": ["id", "name", "checks"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "weight": {
+            "type": ["number", "null"]
+          },
+          "level_1_value": {
+            "type": ["number", "null"]
+          },
+          "level_2_value": {
+            "type": ["number", "null"]
+          },
+          "level_3_value": {
+            "type": ["number", "null"]
+          },
+          "level_4_value": {
+            "type": ["number", "null"]
+          },
+          "level_1_descriptor": {
+            "type": ["string", "null"]
+          },
+          "level_2_descriptor": {
+            "type": ["string", "null"]
+          },
+          "level_3_descriptor": {
+            "type": ["string", "null"]
+          },
+          "level_4_descriptor": {
+            "type": ["string", "null"]
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RubricCheck"
+            }
+          }
+        }
+      },
+      "Rubric": {
+        "type": "object",
+        "required": ["id", "name", "criteria"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "style": {
+            "type": ["string", "null"]
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            }
+          }
+        }
+      },
+      "Resource": {
+        "type": "object",
+        "required": ["id", "kind", "title", "url", "page_count"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["pdf", "html", "txt", "epub", "link"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": ["string", "null"]
+          },
+          "page_count": {
+            "type": ["integer", "null"]
+          }
+        },
+        "description": "A handout or link on a piece."
+      },
+      "Named": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Assessment": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "date",
+          "due_date",
+          "score_mode",
+          "max_points",
+          "weight",
+          "rubric_id",
+          "tag_ids",
+          "status",
+          "returned_at",
+          "updated_at",
+          "seen_at",
+          "grade",
+          "previous"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": ["string", "null"]
+          },
+          "due_date": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": ["string", "null"]
+          },
+          "score_mode": {
+            "type": "string"
+          },
+          "max_points": {
+            "type": ["number", "null"]
+          },
+          "weight": {
+            "type": ["number", "null"]
+          },
+          "rubric_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "category_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "module_name": {
+            "type": ["string", "null"]
+          },
+          "category_name": {
+            "type": ["string", "null"]
+          },
+          "category_percent": {
+            "type": ["number", "null"]
+          },
+          "quiz_dropped_points": {
+            "type": ["number", "null"]
+          },
+          "students_see_factored": {
+            "type": "boolean"
+          },
+          "core_competencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Resource"
+            }
+          },
+          "row_owner": {
+            "type": "object",
+            "required": ["mine"],
+            "properties": {
+              "mine": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "status": {
+            "type": ["string", "null"],
+            "description": "NS is Missing, EXC is Excused, LATE is Late."
+          },
+          "returned_at": {
+            "type": ["string", "null"]
+          },
+          "updated_at": {
+            "type": ["string", "null"]
+          },
+          "seen_at": {
+            "type": ["string", "null"]
+          },
+          "grade": {
+            "type": ["object", "null"],
+            "description": "The raw mark, for the web page only, and it will go. An app reads results."
+          },
+          "previous": {
+            "type": ["object", "null"],
+            "description": "As grade."
+          }
+        },
+        "description": "One piece of work. What it came to is in results.pieces, by its id."
+      },
+      "PageReply": {
+        "type": "object",
+        "required": ["ok", "v", "shape", "student", "course", "classes", "tags", "rubrics", "assessments", "results"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "v": {
+            "type": "integer"
+          },
+          "shape": {
+            "type": "integer",
+            "enum": [2]
+          },
+          "expires_at": {
+            "type": ["string", "null"]
+          },
+          "student": {
+            "type": "object",
+            "required": ["enrollment_id", "first_name"],
+            "properties": {
+              "enrollment_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "first_name": {
+                "type": "string"
+              }
+            }
+          },
+          "course": {
+            "$ref": "#/components/schemas/Course"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenedClass"
+            }
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          },
+          "rubrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rubric"
+            }
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Assessment"
+            }
+          },
+          "show_my_learning": {
+            "type": "boolean"
+          },
+          "learning": {
+            "type": "object",
+            "description": "What the web page works My Learning out from, and it will go. An app reads results.learning."
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Results"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "results is null when they would not work out: show the work, say the results did not load, and offer Try Again."
+      },
+      "Results": {
+        "type": "object",
+        "required": ["math", "pieces", "learning"],
+        "properties": {
+          "math": {
+            "type": "string",
+            "description": "Which grade math worked these out."
+          },
+          "pieces": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PieceResult"
+            },
+            "description": "By assessment id."
+          },
+          "learning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Learning"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PieceResult": {
+        "type": "object",
+        "required": ["kind", "feedbackOnly", "updated", "unseen", "result", "comment", "competencies", "rubric"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["due", "back", "missing", "excused"],
+            "description": "Before work handed in is counted: that comes from the work route."
+          },
+          "feedbackOnly": {
+            "type": "boolean",
+            "description": "A comment came back with no grade: still work to do."
+          },
+          "updated": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "unseen": {
+            "type": "boolean",
+            "description": "Not opened since it last came back."
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "competencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultRow"
+            }
+          },
+          "rubric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultRubric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "required": ["kind", "text", "word"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["none", "level", "points", "complete"]
+          },
+          "text": {
+            "type": "string",
+            "description": "Ready to show: \"Proficient +\", \"8 / 9\", \"Complete\"."
+          },
+          "word": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "description": "0 to 4, for the colour only."
+          },
+          "points": {
+            "type": "string"
+          },
+          "outOf": {
+            "type": "string"
+          },
+          "factor": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "string"
+          },
+          "bar": {
+            "type": "number",
+            "description": "0 to 100: how full the bar is. Never shown as a number."
+          },
+          "was": {
+            "type": "string",
+            "description": "What it said before it was updated."
+          }
+        }
+      },
+      "ResultCheck": {
+        "type": "object",
+        "required": ["id", "level", "label", "ticked"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "ticked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResultStep": {
+        "type": "object",
+        "required": ["level", "name", "descriptor", "checks"],
+        "properties": {
+          "level": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "descriptor": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultCheck"
+            }
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResultRow": {
+        "type": "object",
+        "required": ["id", "name", "level", "text", "comment"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": ["number", "null"]
+          },
+          "text": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "beyond": {
+            "type": "string"
+          },
+          "own": {
+            "type": "string",
+            "description": "A line for this student alone, on group work."
+          },
+          "toward": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "descriptors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultCheck"
+            }
+          },
+          "levelName": {
+            "type": "string"
+          },
+          "descriptor": {
+            "type": "string"
+          },
+          "shown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultCheck"
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal": {
+            "type": "string"
+          },
+          "whole": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultStep"
+            }
+          },
+          "was": {
+            "type": "string"
+          },
+          "wasLevel": {
+            "type": ["number", "null"]
+          }
+        }
+      },
+      "ResultRubric": {
+        "type": "object",
+        "required": ["id", "name", "style", "rows"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultRow"
+            }
+          }
+        }
+      },
+      "Learning": {
+        "type": "object",
+        "required": [
+          "mode",
+          "empty",
+          "overall",
+          "trend",
+          "next",
+          "categories",
+          "strongest",
+          "missing",
+          "work",
+          "groups",
+          "steps"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["proficiency", "both", "letter"]
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "overall": {
+            "type": "object",
+            "required": ["text", "level", "word", "letter"],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "level": {
+                "type": "number"
+              },
+              "word": {
+                "type": "string"
+              },
+              "letter": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": ["grade", "pct"],
+                    "properties": {
+                      "grade": {
+                        "type": "string"
+                      },
+                      "pct": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["dir", "from"],
+                "properties": {
+                  "dir": {
+                    "type": "integer",
+                    "enum": [1, -1]
+                  },
+                  "from": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["id", "name", "text"],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "weight", "text", "level"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "weight": {
+                  "type": ["number", "null"]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "strongest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Skill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assessment ids."
+          },
+          "work": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assessment ids."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["subject", "folder", "skills"],
+              "properties": {
+                "subject": {
+                  "type": "string"
+                },
+                "folder": {
+                  "type": "string"
+                },
+                "skills": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Skill"
+                  }
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["level", "name", "code"],
+              "properties": {
+                "level": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Skill": {
+        "type": "object",
+        "required": ["id", "name", "level", "text", "code", "iCan", "pieces", "next"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "iCan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pieces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title", "date", "value", "level", "text", "code"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "Where the dot sits. Never shown as a number."
+                },
+                "level": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["top", "text"],
+                "properties": {
+                  "top": {
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "VersionReply": {
+        "type": "object",
+        "required": ["ok", "math"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "math": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  }
+}
