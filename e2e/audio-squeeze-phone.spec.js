@@ -157,8 +157,8 @@ const synthMic = page =>
   });
 
 /* An older iPhone records MP4 with AAC: Safari's MediaRecorder took WebM and Ogg only from 18.4. Here WebKit is
-   told it cannot record those, so its own recorder makes a real MP4 take, as an older iPhone would. Chromium cannot
-   record MP4 at all, so these run in WebKit only. */
+   told it cannot record those, so its own recorder makes a real MP4 take, as an older iPhone would. Every device now
+   records MP4 with AAC first where it can (docs/decisions/2026-12-19-recordings-are-mp4.md). */
 const olderIphone = page =>
   page.addInitScript(() => {
     const can = MediaRecorder.isTypeSupported.bind(MediaRecorder);
@@ -180,12 +180,12 @@ test('an MP4 take on a phone goes up exactly as it was recorded', async ({ page 
   expect(up.mime).toMatch(/mp4|aac/);
 });
 
-test('an MP4 take on a larger device becomes Opus before it goes up', async ({ page }) => {
+test('an MP4 take on a larger device also goes up exactly as it was recorded', async ({ page }) => {
   await synthMic(page);
   await olderIphone(page);
   await start(page, { memory: 8 });
   await mp4Only(page);
-  await recordTake(page);
+  const mime = await recordTake(page);
   const [up] = await added(page);
-  expect(up.mime).toBe('audio/webm');
+  expect(up.mime.split(';')[0]).toBe(mime.split(';')[0]);
 });

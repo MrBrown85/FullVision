@@ -8,9 +8,8 @@
      100 MB (over 3 hours it is refused from its header). Anything else (MP3, M4A, AAC, Ogg, FLAC, a video's
      sound) is squeezed only on a larger device: on a phone or tablet it is never decoded whole, and goes up as
      it is, with flat bars.
-   - A take the device recorded in something other than Opus, an older iPhone's AAC (s/rec-flow.js asks
-     `take` before the upload): squeezed after Stop on a larger device; on a phone or tablet it goes up as
-     recorded. A take already in Opus is left exactly as it was recorded. Nothing stored is squeezed again.
+   A take the device recorded goes up exactly as it was recorded, MP4 with AAC or Opus: the recorder already made
+   it 32 kbps (docs/decisions/2026-12-19-recordings-are-mp4.md). Nothing stored is squeezed again.
 
    The student is never held up: if squeezing cannot be done here, fails, stalls, is stopped with Send the
    Original, would need more memory than the device can safely give, or makes the file bigger, the original
@@ -150,21 +149,6 @@ export const RecFileSqueeze = (function () {
     });
   }
 
-  /** A take not in Opus, squeezed before it goes up on a larger device; on a phone or tablet it goes up as it is.*/
-  function sqTake(up: RecUpload) {
-    var t = up.take;
-    var Q = window.AudioSqueeze;
-    if (!t || !t.blob || !t.key || !sqOn() || Q.isOpus(t.mime) || Q.small()) return Promise.resolve();
-    up.what = window.RecFileKind.sizeText(t.blob.size);
-    // always: a take is squeezed for one format, not for size (the recorder already made it 32 kbps, so Opus is
-    // about the same size and the bigger rule would keep nearly every AAC take as it was).
-    return sqRun(up, t.blob, true).then(function (res) {
-      if (!res) return;
-      t!.blob = res.blob;
-      t!.mime = res.mime;
-    });
-  }
-
   /** The row of a part being made smaller, then going up (artboard 9).*/
   function sqRowHtml(u: RecUpload) {
     var U = window.RecUi;
@@ -227,7 +211,7 @@ export const RecFileSqueeze = (function () {
     },
   });
 
-  return { classify: sqClassify, read: sqRead, take: sqTake, rowHtml: sqRowHtml, on: sqOn };
+  return { classify: sqClassify, read: sqRead, rowHtml: sqRowHtml, on: sqOn };
 })();
 
 window.RecFileSqueeze = RecFileSqueeze; // bridge until the classic files that read it import it

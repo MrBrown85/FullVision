@@ -132,7 +132,7 @@ async function recordsThreeSeconds(page) {
       state: rec.state,
     };
   });
-  expect(out.mime).toBe('audio/webm;codecs=opus');
+  expect(out.mime).toMatch(/^(audio\/mp4;codecs=mp4a\.40\.2|audio\/webm;codecs=opus)$/); // MP4 where the browser records it
   expect(out.size).toBeGreaterThan(1000);
   expect(out.ms).toBeGreaterThan(2700);
   expect(out.ms).toBeLessThan(4000);
