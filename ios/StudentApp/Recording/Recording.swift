@@ -154,9 +154,39 @@ final class Recording {
     if player.playing == part.id { return player.stop() }
     await go { server, me throws(Refusal) in
       guard let url = try await server.recLinks(self.piece, me)[part.id] else { throw Refusal(code: "not_found") }
-      let (from, to) = Self.span(part)
-      self.player.play(part.id, url, from: from, to: to)
+      self.player.play(part.id, url, spans: Self.spans(part))
     }
+  }
+
+  /// Play All: every part in order, each only what of it is kept.
+  func playAll() {
+    if player.playing == "all" { return player.stop() }
+    guard let me = session.signedIn else { return }
+    let (server, piece) = (session.server, piece)
+    player.playAll(parts.map { ($0.id, Self.spans($0)) }) { id in
+      (try? await server.recLinks(piece, me))?[id]
+    }
+  }
+
+  /// Each stretch kept, in milliseconds; the whole part when nothing was cut.
+  nonisolated static func spans(_ part: RecPart) -> [(Int, Int)] {
+    let kept = part.keep.compactMap { range -> (Int, Int)? in
+      guard let from = range.first ?? nil, let to = range.last ?? nil, to > from else { return nil }
+      return (from, to)
+    }
+    return kept.isEmpty ? [(0, part.ms ?? 0)] : kept
+  }
+
+  /// Cut Selection: the stretch from `from` to `to` is taken out of what is kept.
+  func cut(_ part: RecPart, from: Int, to: Int) async {
+    var keep: [[Int]] = []
+    for (start, end) in Self.spans(part) {
+      if from > start { keep.append([start, min(end, from)]) }
+      if to < end { keep.append([max(start, to), end]) }
+    }
+    keep = keep.filter { $0[1] - $0[0] >= 100 }
+    guard !keep.isEmpty else { return }
+    await change(part, RecPatch(keep: keep))
   }
 
   /// Send Recording, or Send Again after a revision; with the transcript when the student chose to send it.

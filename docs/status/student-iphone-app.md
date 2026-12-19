@@ -19,14 +19,13 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - Background Refresh on a real iPhone: the simulator never wakes an app in the background. Its work is tested.
 - An Apple Developer account, and a run on a real older iPhone.
 
-**What the web page does that the app does not yet** (checked Dec 19 by `scripts/feature-inventory.mjs`, which lists every server route and every Title Case label the page has and the app lacks, then by hand and by a walk of the page in Demo Mode):
+**What the web page did that the app did not** (found Dec 19 by `scripts/feature-inventory.mjs`, which lists every server route and every Title Case label the page has and the app lacks, then checked by hand and by a walk of the page in Demo Mode). All built Dec 19 except the last:
 
-- **Get Ready before recording** (`s/rec-ready.ts`; Colin, Dec 4: "add a layer before the audio recorder begins, too, because it's too sudden!"): the microphone check, We Can Hear You, then record. The app starts at once; only the teleprompter counts 3, 2, 1.
-- **Cut Selection in Edit a Part** (`s/rec-edit-view.ts`): taking a stretch out of the middle, with Undo. The app has Trim and Split.
-- **Play All** on Your Recording (`s/rec-home.ts`). The app plays one part at a time.
-- **A take kept on the server as it is recorded** (`s/take-sync-live.ts`, the `rec-take-*` routes): a recording begun on a laptop goes on on a phone ("Last Recorded on a Computer"). The app keeps a take on the phone until Done.
-- **Highlight, Superscript, Subscript and Symbols** in Write It Here (`s/writing-symbols.ts`, `s/writing-marks-edit.ts`; on for every student, build flag `writingMarks`). The app keeps them when it reads a piece of writing but can't add them.
-- **Where Is Your Work?** (`s/send-word-from.ts`): the help sheet on Check and Hand In with the steps from Google Docs, Word and Pages.
-- PowerPoint, Excel, Keynote and Numbers files: PR 2847.
+- **A recording kept on the server as it is made** (the web page's `s/take-sync*.ts`, the `rec-take-*` routes): the app records AAC in a fragmented MP4, a piece every 10 seconds (`Recording/Segmenter.swift`); each piece is saved on the phone, then sent and retried until it lands (`Recording/KeptTakes.swift`), and stays on the phone until the take ends. A take that did not finish, on this phone or another phone or computer, comes back as Recording Stopped: Keep Recording, Save It as It Is, Start This Part Over. Not yet seen on a real iPhone: the simulator's microphone, a closed app and a dead battery.
+- **Get Ready before recording** (`s/rec-ready.ts`; Colin, Dec 4: "too sudden"): the microphone opens, says We Can Hear You or We Can’t Hear You, and Start Recording counts 3, 2, 1 every time.
+- **Cut Selection** in Edit a Part, and **Play All** on Your Recording; a part with a stretch cut plays around it.
+- **Highlight, Superscript, Subscript and Symbols** in Write It Here, from the bar over the keyboard; kept in the writing as the web page keeps them.
+- **Where Is Your Work?**: removed from the web page instead (PR 2850; `docs/decisions/2026-12-19-no-where-is-your-work.md`).
+- PowerPoint, Excel, Keynote and Numbers files: PR 2847, live Dec 19.
 
 Done another way, not gaps: Add to Home Screen (web only), Text Size (the app follows the iPhone's own), Making It Smaller (the app always sends M4A), Default Microphone (computers only), Open as PDF and Save to Phone (the share sheet), a bulletin's pages (swiped).
