@@ -77,6 +77,13 @@ final class Writing {
     settingText = false
   }
 
+  /// A Word file's writing in place of what is here, saved a moment later, with what did not come across.
+  func bringIn(_ word: WordFile.Read) {
+    edit(word.body)
+    shown += 1
+    if let left = word.left { message = left + " Add them as photos if your teacher needs them." }
+  }
+
   /// What the student changed, saved a moment later.
   func edit(_ body: WritingBody) {
     guard body != self.body else { return }

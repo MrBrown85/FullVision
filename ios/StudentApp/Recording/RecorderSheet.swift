@@ -10,19 +10,25 @@ struct RecorderSheet: View {
   let replacing: RecPart?
   @State private var recorder = Recorder()
   @State private var askingToThrow = false
+  @State private var script: String?
+  @State private var showingScript = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 24) {
-        Spacer()
+      VStack(spacing: showingScript ? 12 : 24) {
+        if let script, showingScript {
+          ScriptView(words: script, running: recorder.state == .recording)
+        } else {
+          Spacer()
+        }
         Text(Recording.clock(Int(recorder.seconds * 1000)))
-          .font(.system(size: 64, weight: .light).monospacedDigit())
+          .font(.system(size: showingScript ? 40 : 64, weight: .light).monospacedDigit())
           .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
-        Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 48)
+        Meter(level: recorder.level, on: recorder.state == .recording).frame(height: showingScript ? 28 : 48)
         Text(said).font(.headline).foregroundStyle(Color.ink2)
-        Spacer()
+        if !showingScript { Spacer() }
         if recorder.denied {
           denied
         } else if recorder.failed {
@@ -40,6 +46,11 @@ struct RecorderSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           if recorder.state == .idle { Button("Cancel") { dismiss() } }
         }
+        if script != nil {
+          ToolbarItem(placement: .primaryAction) {
+            Toggle("Show My Script", systemImage: "text.alignleft", isOn: $showingScript.animation())
+          }
+        }
       }
       .confirmationDialog("Throw Away This Part?", isPresented: $askingToThrow, titleVisibility: .visible) {
         Button("Throw It Away", role: .destructive) {
@@ -50,6 +61,7 @@ struct RecorderSheet: View {
       }
     }
     .interactiveDismissDisabled(recorder.state != .idle)
+    .task { script = await recording.script() }
     .onDisappear { if recorder.state != .idle { keep() } }
   }
 
