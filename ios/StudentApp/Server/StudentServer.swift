@@ -1,3 +1,4 @@
+import Foundation
 import StudentAPI
 
 /// What the app may ask, and the one place it is asked: student-submit for a real card, the device for Demo Mode.
@@ -9,6 +10,12 @@ protocol StudentServer: Sendable {
   func page(_ signedIn: SignedIn) async throws(Refusal) -> PageReply
   func seen(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal)
   func done(session: String) async throws(Refusal)
+  /// A PDF handout's pages in order, each a picture.
+  func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
+  /// The PDF those pages were made from, or nil when none was kept.
+  func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL?
+  /// What is at one of those two's links.
+  func file(_ url: URL) async throws(Refusal) -> Data
 }
 
 /// What the student gave to show the card is theirs.

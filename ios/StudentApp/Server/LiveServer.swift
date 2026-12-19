@@ -50,6 +50,28 @@ struct LiveServer: StudentServer {
 
   func done(session: String) async throws(Refusal) { let _: DoneReply = try await ask("done", DoneRequest(session: session)) }
 
+  func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL] {
+    let reply: HandoutLinksReply = try await ask("handout-links", request(id, signedIn))
+    let urls = reply.pages.sorted { $0.page < $1.page }.compactMap { URL(string: $0.url) }
+    return urls.count == reply.pages.count ? urls : []
+  }
+
+  func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL? {
+    let reply: HandoutOriginalReply = try await ask("handout-original", request(id, signedIn))
+    return reply.original ? reply.url.flatMap(URL.init(string:)) : nil
+  }
+
+  private func request(_ id: String, _ signedIn: SignedIn) -> HandoutRequest {
+    HandoutRequest(session: signedIn.token, enrollment_id: signedIn.enrollment, resource_id: id)
+  }
+
+  /// A link carries its own key, so nothing about the student goes with it.
+  func file(_ url: URL) async throws(Refusal) -> Data {
+    guard let (data, response) = try? await urls.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200
+    else { throw Refusal() }
+    return data
+  }
+
   private struct Answer: Decodable {
     let ok: Bool
     let error: String?

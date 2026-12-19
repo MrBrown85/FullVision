@@ -57,6 +57,7 @@ async function ask(path, body, answer) {
     log: () => {},
     math,
     db: { call: async () => JSON.parse(JSON.stringify(answer)) },
+    store: { signDownloads: async paths => Object.fromEntries(paths.map(p => [p, 'https://files.example/' + p])) },
   });
   const res = await handle(
     new Request('https://x.supabase.co/functions/v1/student-submit' + path, {
@@ -124,6 +125,25 @@ describe('what student-submit answers is what the contract says', () => {
     const sent = { session: SESSION, enrollment_id: id(1), assessment_ids: [id(2)] };
     check('SeenReply', (await ask('/seen', sent, { ok: true, seen: 1 })).body);
     check('VersionReply', (await ask('/version', {}, null)).body);
+  });
+
+  it('a handout: its pages, and its original when one was kept', async () => {
+    const sent = { session: SESSION, enrollment_id: id(1), resource_id: id(3) };
+    const pages = [2, 1].map(n => ({ page: n, path: `${id(4)}/handouts/${id(3)}/${n}.jpg` }));
+    const { body } = await ask('/handout-links', sent, { ok: true, bucket: 'student-photos', pages });
+    expect(body.pages.map(p => p.page)).toEqual([1, 2]);
+    check('HandoutLinksReply', body);
+    const file = {
+      has_original: true,
+      bucket: 'handout-files',
+      path: `${id(4)}/${id(3)}.pdf`,
+      bytes: 9,
+      title: 'Guide',
+    };
+    const original = await ask('/handout-original', sent, { ok: true, ...file });
+    expect(original.body.url).toMatch(/\.pdf$/);
+    check('HandoutOriginalReply', original.body);
+    check('HandoutOriginalReply', (await ask('/handout-original', sent, { ok: true, has_original: false })).body);
   });
 
   it('a refusal, with the tries left, and a malformed request', async () => {

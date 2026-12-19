@@ -1,5 +1,6 @@
 import Foundation
 import StudentAPI
+import UIKit
 
 /// Demo Mode's answers, made on the device as the web page makes them (s/app.ts): any code opens the sample card, and
 /// Add Another Card opens the second sample class. Nothing is sent.
@@ -49,6 +50,34 @@ actor DemoServer: StudentServer {
 
   func seen(_ ids: [String], _ signedIn: SignedIn) {}
   func done(session: String) {}
+
+  /// The web page's own sample handouts (assets/sample-handouts), by their names.
+  func handoutPages(_ id: String, _ signedIn: SignedIn) throws(Refusal) -> [URL] {
+    let handout = try samples().flatMap(\.assessments).flatMap { $0.resources ?? [] }.first { $0.id == id }
+    let names =
+      switch handout?.title {
+      case "Study Guide": ["study-guide-1", "study-guide-2"]
+      case "Poster Checklist": ["poster-checklist-1", "poster-checklist-2"]
+      case "Proposal Planner": ["proposal-planner-1", "proposal-planner-2"]
+      case "Lab Safety Checklist": ["safety-checklist-1"]
+      default: [String]()
+      }
+    return names.compactMap { URL(string: "demo:" + $0) }
+  }
+  func handoutOriginal(_ id: String, _ signedIn: SignedIn) -> URL? { nil }
+
+  /// The sample's picture as a JPEG as wide as a real page's.
+  func file(_ url: URL) throws(Refusal) -> Data {
+    guard let image = UIImage(named: url.absoluteString.replacing("demo:", with: "")) else { throw Refusal() }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let size = CGSize(width: 1275, height: 1275 * image.size.height / image.size.width)
+    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+      UIColor.white.setFill()
+      context.fill(CGRect(origin: .zero, size: size))
+      image.draw(in: CGRect(origin: .zero, size: size))
+    }
+  }
 
   /// Yes with nothing typed goes in. A wrong answer is counted as the server counts it.
   private func accept(_ proof: Proof) throws(Refusal) {
