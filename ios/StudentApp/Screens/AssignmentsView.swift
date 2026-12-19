@@ -12,7 +12,8 @@ struct AssignmentsView: View {
   var body: some View {
     NavigationStack(path: $path) {
       ScrollViewReader { scroller in
-        Screen {
+        // The column is lazy, so a long list fetches a card's handout only as the card comes near.
+        Screen(lazy: true) {
           ClassName(page: page)
           if words.trimmingCharacters(in: .whitespaces).isEmpty {
             Switcher(
@@ -21,22 +22,19 @@ struct AssignmentsView: View {
               alert: page.hasMissing ? false : nil)
             if !comingUp { ReminderOffer() }
             let groups = page.groups(comingUp: comingUp) { session.quizzes?.offer($0) == .see }
-            // Lazy, so a long list fetches a card's handout only as the card comes near.
-            LazyVStack(alignment: .leading, spacing: 16) {
-              ForEach(groups) { group in
-                GroupHeader(group: group, open: !group.kind.folds || opened.contains(group.kind)) {
-                  if opened.contains(group.kind) { opened.remove(group.kind) } else { opened.insert(group.kind) }
-                }
-                if !group.kind.folds || opened.contains(group.kind) {
-                  ForEach(group.pieces) { AssignmentCard(piece: $0, page: page) }
-                }
+            ForEach(groups) { group in
+              GroupHeader(group: group, open: !group.kind.folds || opened.contains(group.kind)) {
+                if opened.contains(group.kind) { opened.remove(group.kind) } else { opened.insert(group.kind) }
+              }
+              if !group.kind.folds || opened.contains(group.kind) {
+                ForEach(group.pieces) { AssignmentCard(piece: $0, page: page) }
               }
             }
             if groups.isEmpty || groups.allSatisfy(\.kind.folds) { nothing }
           } else {
             let found = page.found(words)
             Text(found.count == 1 ? "1 Result" : "\(found.count) Results").font(.headline).foregroundStyle(Color.ink2)
-            LazyVStack(spacing: 16) { ForEach(found) { AssignmentCard(piece: $0, page: page) } }
+            ForEach(found) { AssignmentCard(piece: $0, page: page) }
           }
           DemoNote()
         }
