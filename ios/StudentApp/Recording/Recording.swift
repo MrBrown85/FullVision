@@ -23,6 +23,8 @@ final class Recording {
   /// The last thing that did not work, in a plain sentence.
   var message = ""
   let player = PartPlayer()
+  /// A take that did not finish, found again: Recording Stopped shows until the student says what to do with it.
+  var left: KeptTakes.Left?
   /// The transcript written out on this phone, kept for this visit only, and whether it goes with the recording.
   var transcript: TranscriptDraft?
   let session: Session
@@ -86,6 +88,7 @@ final class Recording {
   func throwAway(_ upload: Upload) {
     uploads.removeAll { $0.id == upload.id }
     try? FileManager.default.removeItem(at: upload.take.file)
+    if let kept = upload.take.kept { session.takes.done(kept) }
   }
 
   private func up(_ upload: Upload) async {
@@ -109,6 +112,8 @@ final class Recording {
     if done {
       uploads.removeAll { $0.id == upload.id }
       try? FileManager.default.removeItem(at: take.file)
+      // The part is safe: the copy kept as it was recorded goes.
+      if let kept = take.kept { session.takes.done(kept) }
       await after()
     } else if let at = uploads.firstIndex(where: { $0.id == upload.id }) {
       uploads[at].failed = true

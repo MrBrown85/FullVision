@@ -20,6 +20,8 @@ struct RecordingView: View {
   @State private var onlyMine = false
   @State private var feedback: RecFeedback?
   @State private var groupScreen: TeamScreen.Start?
+  /// Recording Stopped is showing.
+  @State private var stopped = false
   @Environment(Session.self) private var session
 
   /// Work Together, while nothing is sent (s/team.ts): a group records one recording.
@@ -46,6 +48,8 @@ struct RecordingView: View {
     .task {
       await recording.read()
       if recording.isRevising { feedback = await recording.readFeedback() }
+      await recording.findLeft()
+      stopped = recording.left != nil
     }
     .onDisappear { recording.player.stop() }
     .task { await team?.load() }
@@ -57,6 +61,16 @@ struct RecordingView: View {
     }
     .onChange(of: groupScreen) { if groupScreen == nil { Task { await recording.read() } } }
     .sheet(isPresented: $recordingNow) { RecorderSheet(recording: recording, replacing: nil) }
+    .sheet(isPresented: $stopped) {
+      if let saved = recording.left {
+        RecordingStopped(recording: recording, saved: saved) {
+          Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            recordingNow = true
+          }
+        }
+      }
+    }
     .sheet(item: $redoing) { RecorderSheet(recording: recording, replacing: $0) }
     .sheet(isPresented: $pasting) { LinkSheet(recording: recording) }
     .sheet(isPresented: $transcribing) { TranscriptSheet(recording: recording) }
