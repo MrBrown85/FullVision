@@ -174,29 +174,13 @@ private struct Bubble: View {
   private var isReminder: Bool { bulletin.kind == "reminder" }
 
   var body: some View {
-    HStack(spacing: 0) {
-      VStack(alignment: .leading, spacing: 8) {
-        kind
-        if !bulletin.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text(verbatim: bulletin.body) }
-        if isReminder, let piece = bulletin.assessment_id.flatMap(page.piece) { LinkedPiece(piece: piece, page: page) }
-        if let url = Self.webAddress(bulletin.link_url) { WebsiteCard(title: bulletin.link_title ?? "", url: url) }
-        ForEach(bulletin.files.sorted { $0.position < $1.position }, id: \.id) {
-          BulletinFileView(file: $0, pages: bulletins.pages)
-        }
-        if bulletin.reactions_on { reactions }
-        Text(time).font(.caption).foregroundStyle(Color.ink2).frame(
-          maxWidth: isWide ? .infinity : nil, alignment: .trailing)
-      }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 10)
-      .background(
-        isReminder ? Color(hex: 0xFFF1C2) : Color(hex: 0xE9E9EB),
-        in: .rect(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20)
-      )
-      .frame(maxWidth: 520, alignment: .leading)
-      Spacer(minLength: isWide ? 32 : 56)
+    BulletinBubble(
+      content, pages: bulletins.pages, holdsActions: bulletin.reactions_on || bulletin.assessment_id != nil
+    ) {
+      if isReminder, let piece = bulletin.assessment_id.flatMap(page.piece) { LinkedPiece(piece: piece, page: page) }
+    } reactions: {
+      if bulletin.reactions_on { reactions }
     }
-    .accessibilityElement(children: .contain)
     // Seen once most of it, or as much as fits, has been on screen for a moment (s/seen-watch.ts).
     .onGeometryChange(for: Bool.self) { row in
       guard let screen = row.bounds(of: .scrollView) else { return false }
@@ -211,24 +195,15 @@ private struct Bubble: View {
     }
   }
 
-  /// One with something to press takes the width.
-  private var isWide: Bool {
-    !bulletin.files.isEmpty || bulletin.link_url != nil || bulletin.reactions_on || bulletin.assessment_id != nil
-  }
-
-  @ViewBuilder private var kind: some View {
-    if isReminder {
-      Label(
-        "Reminder" + (Day(bulletin.pinned_until).map { " · Until " + $0.withWeekday } ?? ""), systemImage: "pin.fill"
-      )
-      .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0x8A4B00))
-    } else if bulletin.link_url == nil, bulletin.files.count == 1, bulletin.files[0].kind == "photo" {
-      Text("Photo of the Board").font(.footnote.weight(.semibold))
-    }
-  }
-
-  private var time: String {
-    (Day.moment(bulletin.posted_at).map(Day.time) ?? "") + (bulletin.edited_at == nil ? "" : " · Edited")
+  /// What the bubble draws, from what the server sent.
+  private var content: BulletinContent {
+    BulletinContent(
+      isReminder: isReminder, words: bulletin.body, until: Day(bulletin.pinned_until)?.withWeekday,
+      link: BulletinLink(title: bulletin.link_title ?? "", address: bulletin.link_url),
+      files: bulletin.files.sorted { $0.position < $1.position }.map {
+        BulletinAttachment(id: $0.id, isPhoto: $0.kind == "photo", title: $0.title, pageCount: $0.page_count)
+      },
+      time: (Day.moment(bulletin.posted_at).map(Day.time) ?? "") + (bulletin.edited_at == nil ? "" : " · Edited"))
   }
 
   private var reactions: some View {
@@ -249,14 +224,6 @@ private struct Bubble: View {
     }
     .animation(.snappy(duration: 0.2), value: chosen)
     .sensoryFeedback(.selection, trigger: chosen)
-  }
-
-  /// Nil for anything that is not a web address: then there is no card that could open it.
-  static func webAddress(_ text: String?) -> URL? {
-    guard let url = text.flatMap(URL.init(string:)), ["http", "https"].contains(url.scheme?.lowercased()),
-      url.host()?.isEmpty == false
-    else { return nil }
-    return url
   }
 }
 
@@ -291,99 +258,5 @@ private struct LinkedPiece: View {
     .background(.white)
     .clipShape(.rect(cornerRadius: 12))
     .contentShape(.rect)
-  }
-}
-
-/// A link, by the site's name. It asks before it opens the website.
-private struct WebsiteCard: View {
-  let title: String
-  let url: URL
-  @Environment(\.openURL) private var openURL
-  @State private var asking = false
-
-  var body: some View {
-    Button {
-      asking = true
-    } label: {
-      HStack(spacing: 10) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(title.isEmpty ? site : title).fontWeight(.semibold)
-          Text(site).font(.footnote).foregroundStyle(Color.ink2)
-        }
-        .multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-        Image(systemName: "safari").font(.title3).foregroundStyle(Color.action).accessibilityHidden(true)
-      }
-      .padding(12)
-      .background(.white, in: .rect(cornerRadius: 12))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint("Opens a website")
-    .alert("Open This Website?", isPresented: $asking) {
-      Button("Cancel", role: .cancel) {}
-      Button("Open Website") { openURL(url) }.keyboardShortcut(.defaultAction)
-    } message: {
-      Text(verbatim: String(url.absoluteString.prefix(300)))
-    }
-  }
-
-  private var site: String { (url.host() ?? "").replacing(/^www\./.ignoresCase(), with: "") }
-}
-
-/// A photo, or a PDF's pages to swipe through. A tap opens it full size.
-private struct BulletinFileView: View {
-  let file: BulletinFile
-  let pages: SharedPages
-  @State private var at = 0
-  @State private var open = false
-
-  private var count: Int { min(max(1, file.page_count), 20) }
-  private var title: String { file.title.isEmpty ? (file.kind == "photo" ? "Photo" : "File") : file.title }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      TabView(selection: $at) {
-        ForEach(0..<count, id: \.self) { n in
-          Button {
-            open = true
-          } label: {
-            SharedPage(file: file.id, at: n, open: open, pages: pages)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
-          .accessibilityHint("Opens it full size")
-          .tag(n)
-        }
-      }
-      .tabViewStyle(.page(indexDisplayMode: .never))
-      .frame(height: 220)
-      .background(Color(hex: 0xECEEF2))
-      .clipShape(.rect(cornerRadius: 12))
-      .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
-      if count > 1 || title != "Photo" {
-        Text(title + (count > 1 ? " · Page \(at + 1) of \(count)" : "")).font(.footnote).foregroundStyle(Color.ink2)
-          .accessibilityHidden(true)
-      }
-    }
-    .sheet(isPresented: $open) { PagesReader(title: title, at: at) { await pages.pdf(file.id) } }
-  }
-}
-
-/// One page's picture, fetched as it comes near. One that did not come is asked for again when it is opened or closed.
-private struct SharedPage: View {
-  let file: String
-  let at: Int
-  let open: Bool
-  let pages: SharedPages
-  @State private var image: UIImage?
-
-  var body: some View {
-    Group {
-      if let image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() }
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .contentShape(.rect)
-    .task(id: open) { if image == nil { image = await pages.preview(file, at) } }
   }
 }
