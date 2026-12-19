@@ -32,7 +32,7 @@ Each ends with something Colin can hold and test in the simulator. A stage is a 
 ## Stage 1: Foundations
 
 - **The contract:** every database call the phone makes, written down and made into Swift types by Apple's generator, and tested against the rebuilt database (`tests/db`), as the students' contract is tested against `student-submit`.
-- **Sign-in:** the ways the web offers, the session kept in the Keychain.
+- **Sign-in:** the ways the web offers, and Sign in with Apple (Colin, Dec 19), the session kept in the Keychain. Sign in with Apple needs, before its screen: Apple turned on in Supabase Auth (a Services ID and key from Colin's developer account), Continue with Apple beside Continue with Google on `login.html` and `teacher-mobile/index.html` so an account made in the app opens on fullvision.ca, and FullVision's sending address registered with Apple so sign-in emails reach a teacher who hid their address.
 - **The offline queue,** built and tested before any screen: every save kept on the phone until the server has it, one request id on every try (`p_idempotency_key`), the time each change was made on every save (the newer mark wins, `docs/decisions/2026-12-18-newer-mark-wins.md`), a local id re-keyed to the server's (CLAUDE.md rule 6), and a failure shown only on the sync dot (rule 5).
 - **One store:** the class copies and the queue in one database file the system never empties, protected while the phone is locked. Nothing kept only on the phone: every piece of teacher data is the server's, and the phone keeps a copy (`docs/status/device-only-to-server.md`).
 - **The grade-math bridge:** proved against `tests/fixtures/golden-grades.json`, so the phone and the web give the same grade every time.
@@ -69,7 +69,6 @@ Not wanted: hiding or blurring names or grades, in the app switcher or anywhere 
 ## For Colin to Decide When It Comes Up
 
 - **Notifications:** work handed in, a revision sent, a quiz to check. Which, if any.
-- **Sign in with Apple:** App Review's guideline 4.8 asks for it, or an equally private login, beside Continue with Google, unless its education exemption covers FullVision. Before the app is sent for review.
 - **Remind These 8:** needs a server change; with notifications it could remind those students directly.
 
 ## Traps From the Students' App

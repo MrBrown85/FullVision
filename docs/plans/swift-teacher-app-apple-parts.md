@@ -74,7 +74,7 @@ The students' app draws its tabs from the web page's own pictures, filled when c
 ### Sign In
 
 - **Email and password:** `SecureField` and `TextField` with `textContentType(.username)`, `.password` and `.newPassword`, so iCloud Keychain and any password manager fill them in and offer a strong password on Create Account. The session goes in the Keychain (`Server/SessionStore.swift`).
-- **Continue with Google:** `ASWebAuthenticationSession`, Apple's sign-in sheet for a website's login. **App Review:** an app that offers Google sign-in must also offer Sign in with Apple or an equal private login (guideline 4.8), unless its education exemption covers it. Supabase Auth supports Apple. Still Colin's call, before the app is sent for review.
+- **Continue with Google:** `ASWebAuthenticationSession`, Apple's sign-in sheet for a website's login. **App Review:** an app that offers Google sign-in must also offer Sign in with Apple or an equal private login (guideline 4.8), unless its education exemption covers it. Supabase Auth supports Apple. Colin, Dec 19: offer it. **Sign in with Apple** is Apple's own button (`SignInWithAppleButton`); the web's sign-in pages get Continue with Apple too, so an account made in the app opens on fullvision.ca.
 - **Restore Account, Leave Demo Mode, Reset Demo Data:** `.confirmationDialog`, destructive buttons in red.
 
 ### Students
