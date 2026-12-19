@@ -11,6 +11,7 @@ A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not
 3. **An installed app keeps working when the server changes.** The web changes a server call the day it deploys; an iPhone keeps the app it has until the teacher updates it. So a call the app uses only ever gains optional arguments with defaults, and its answer only new fields. Anything else is a new call beside the old one, and the old one stays until no app in use calls it. A test on every web pull request holds the server to this (Stage 1). If something has to break anyway, the app reads a minimum version at each open and below it shows Update FullVision and nothing else, keeping its unsent saves for the updated app to send.
 4. **Two apps, one set of shared parts.** The teacher app is its own Xcode project (`ios/TeacherApp.xcodeproj`, `ca.fullvision.teacher`, its own App Group `group.ca.fullvision.teacher`). What both apps use (the look, the queue, the Keychain, recording and transcribing, PencilKit marking, the widget and Live Activity plumbing) moves into a local Swift package, `ios/FullVisionKit`, the first time the teacher app needs it, and the students' app's tests must still pass after each move. Nothing is copied. The `iphone-app` check builds and tests both apps.
 5. **iOS 26 and later, iPhone only,** as the students' app; spoken observations need it.
+6. **Apple only for now.** Android teachers use the phone web page (`teacher-mobile/`); no Android app, native or wrapped, until Colin asks (Colin, Dec 19).
 
 ## The Stages
 
