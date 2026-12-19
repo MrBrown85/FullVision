@@ -159,6 +159,23 @@ describe('results on the page', () => {
   });
 });
 
+describe('the packed math', () => {
+  // student-view.ts asks `window.RubricScale &&` and skips six-point rubrics without a word when it is not there.
+  it('has every optional part that the student page has: none is skipped without a word', () => {
+    const asked = new Set();
+    for (const f of ['shared/student-view.ts', 'shared/calc.ts', 'shared/constants.ts', 's/student-data.ts']) {
+      const code = readFileSync(resolve(ROOT, f), 'utf8');
+      for (const m of code.matchAll(/\bwindow\.([A-Z]\w+)|\btypeof ([A-Z]\w+)/g)) asked.add(m[1] || m[2]);
+    }
+    expect(asked).toContain('RubricScale');
+    // The page as a student opens it, without the files this test adds above.
+    const page = openStudentPage();
+    const onPage = [...asked].filter(n => page.run(`typeof ${n} !== 'undefined'`));
+    expect(onPage).toContain('RubricScale');
+    expect(onPage.filter(n => !vm.runInContext(`typeof ${n} !== 'undefined'`, math.ctx))).toEqual([]);
+  });
+});
+
 describe('one student at a time', () => {
   it('many requests at once, the database answering in any order: each gets its own', async () => {
     const pages = {};
