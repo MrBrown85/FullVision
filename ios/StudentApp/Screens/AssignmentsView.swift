@@ -6,31 +6,50 @@ struct AssignmentsView: View {
   @Environment(Session.self) private var session
   @State private var comingUp = false
   @State private var path: [AssignmentCard.Stop] = []
+  @State private var opened: Set<AssignmentGroup> = []
+  @State private var words = ""
 
   var body: some View {
     NavigationStack(path: $path) {
       ScrollViewReader { scroller in
         Screen {
           ClassName(page: page)
-          Switcher(
-            name: "Assignments", chosen: $comingUp,
-            choices: [("To Do \(page.toDoCount)", false), ("Coming Up \(page.comingUpCount)", true)])
-          let pieces = comingUp ? page.comingUp : page.toDo
-          // Lazy, so a long list fetches a card's handout only as the card comes near.
-          LazyVStack(spacing: 16) {
-            ForEach(pieces) { AssignmentCard(piece: $0, page: page).id($0.id) }
+          if words.trimmingCharacters(in: .whitespaces).isEmpty {
+            Switcher(
+              name: "Assignments", chosen: $comingUp,
+              choices: [("To Do \(page.toDoCount)", false), ("Coming Up \(page.comingUpCount)", true)],
+              alert: page.hasMissing ? false : nil)
+            let groups = page.groups(comingUp: comingUp) { session.quizzes?.offer($0) == .see }
+            // Lazy, so a long list fetches a card's handout only as the card comes near.
+            LazyVStack(alignment: .leading, spacing: 16) {
+              ForEach(groups) { group in
+                GroupHeader(group: group, open: !group.kind.folds || opened.contains(group.kind)) {
+                  if opened.contains(group.kind) { opened.remove(group.kind) } else { opened.insert(group.kind) }
+                }
+                if !group.kind.folds || opened.contains(group.kind) {
+                  ForEach(group.pieces) { AssignmentCard(piece: $0, page: page).id($0.id) }
+                }
+              }
+            }
+            if groups.isEmpty || groups.allSatisfy(\.kind.folds) { nothing }
+          } else {
+            let found = page.found(words)
+            Text(found.count == 1 ? "1 Result" : "\(found.count) Results").font(.headline).foregroundStyle(Color.ink2)
+            LazyVStack(spacing: 16) { ForEach(found) { AssignmentCard(piece: $0, page: page).id($0.id) } }
           }
-          if pieces.isEmpty { nothing }
           DemoNote()
         }
         .onChange(of: session.bringUp, initial: true) { _, id in
-          guard let id else { return }
+          guard let id, let piece = page.piece(id) else { return }
           path = []
+          words = ""
           comingUp = page.comingUp.contains { $0.id == id }
-          scroller.scrollTo(id, anchor: .top)
+          opened.insert(page.group(of: piece, waiting: session.quizzes?.offer(piece) == .see))
+          Task { @MainActor in scroller.scrollTo(id, anchor: .top) }
           session.bringUp = nil
         }
       }
+      .searchable(text: $words, prompt: "Search Assignments")
       .modifier(ClassHeader(page: page))
       .navigationDestination(for: AssignmentCard.Stop.self) { stop in
         switch stop {
@@ -62,6 +81,37 @@ struct AssignmentsView: View {
   }
 }
 
+/// A group's name and how many are in it. Missing is red; Handed In folds and opens with a tap.
+struct GroupHeader: View {
+  let group: PieceGroup
+  let open: Bool
+  let toggle: () -> Void
+
+  var body: some View {
+    let title = HStack(spacing: 8) {
+      Text(group.kind.title).font(.title3.bold())
+        .foregroundStyle(group.kind == .missing ? Color.missing : Color.ink)
+      Text("\(group.pieces.count)").font(.title3).foregroundStyle(Color.ink2)
+      Spacer()
+      if group.kind.folds {
+        Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
+          .rotationEffect(.degrees(open ? 90 : 0))
+      }
+    }
+    .padding(.top, 8)
+    if group.kind.folds {
+      Button(action: toggle) { title.contentShape(.rect) }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(group.kind.title), \(group.pieces.count)")
+        .accessibilityValue(open ? "Open" : "Closed")
+        .accessibilityHint(open ? "Hides them" : "Shows them")
+        .accessibilityAddTraits(.isHeader)
+    } else {
+      title.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    }
+  }
+}
+
 struct AssignmentCard: View {
   enum Stop: Hashable { case feedback(String), work(String), recording(String) }
 
@@ -81,6 +131,7 @@ struct AssignmentCard: View {
           if let unit = piece.assessment.module_name { Text(unit).font(.subheadline).foregroundStyle(Color.ink2) }
           Text(piece.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
           if piece.isLate { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
+          if started { Started() }
           if piece.isMissing, piece.isClosed {
             Text(piece.closedWords).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
           }
@@ -120,6 +171,13 @@ struct AssignmentCard: View {
       .controlSize(.large)
       .padding(16)
     }
+  }
+
+  /// Begun and not handed in: a quiz to carry on, a recording saved, or work on its way in.
+  private var started: Bool {
+    guard [.toDo, .missing, .revise].contains(piece.stand) else { return false }
+    return session.quizzes?.offer(piece) == .carryOn || session.handIns?.all[piece.id]?.isUnderWay == true
+      || session.recordings?.summary(piece.id)?.status == "draft" || piece.work?.sending != nil
   }
 
   /// Record Your Work, Keep Going or Your Recording: prominent when it is the only way to hand it in.
@@ -242,5 +300,15 @@ struct Band: View {
     case .revise: .revise
     case .handedIn: .handedIn
     }
+  }
+}
+
+/// Started: work begun and not handed in, in its due-date place.
+private struct Started: View {
+  var body: some View {
+    Label("Started", systemImage: "pencil.line").font(.footnote.weight(.semibold)).foregroundStyle(Color.action)
+      .padding(.horizontal, 8).padding(.vertical, 3)
+      .background(Color.action.opacity(0.1), in: .rect(cornerRadius: 8))
+      .padding(.top, 4)
   }
 }
