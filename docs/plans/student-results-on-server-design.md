@@ -91,10 +91,14 @@ Each one leaves the live page working.
 
 **Size:** about 1,500 to 2,500 new lines, more than a third of them tests.
 
-## Not Proven
+## Tried on Supabase
 
-- `supabase functions deploy` takes a built file that isn't in Git.
-- Speed and start-up time on Supabase. Measure both in PR 2 on a Supabase branch, never on `gradebook-prod`.
+On Dec 18, on a temporary Supabase branch with no student data, since deleted. The sample was Demo Mode's class repeated to 32 pieces, with no database behind it.
+
+- `supabase functions deploy` takes the built file though Git ignores it, and the file downloaded back is identical.
+- Working out the results adds about 2.5 ms to a request (median of 60). The slowest took 16 ms. The limit is 2 seconds.
+- A fresh start took 0.56 s with the math and 0.46 s without (median of five each).
+- 100 requests at once: no errors, and every answer the same.
 
 Known and left for later: the `page` route leaves out a rubric's own level columns (`scale`, and the level 5 and 6 descriptors, as in the BC six-point guides), so the device and the server both show four standard levels where Preview shows six. No live class has one (Dec 18). Fix it before a class does.
 
