@@ -96,6 +96,8 @@ Each one leaves the live page working.
 - `supabase functions deploy` takes a built file that isn't in Git.
 - Speed and start-up time on Supabase. Measure both in PR 2 on a Supabase branch, never on `gradebook-prod`.
 
+Known and left for later: the `page` route leaves out a rubric's own level columns (`scale`, and the level 5 and 6 descriptors, as in the BC six-point guides), so the device and the server both show four standard levels where Preview shows six. No live class has one (Dec 18). Fix it before a class does.
+
 Proven on Dec 18: Apple's OpenAPI generator takes the contract, its code compiles, and it reads a real reply (Demo Mode's class, through the function's handler). The function's own `index.ts` starts in Deno with the packed math and answers `version`.
 
 ## For Colin to Decide
