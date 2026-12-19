@@ -1,9 +1,10 @@
-# The students' iPhone app (ios/): builds it and runs its tests in the simulator. Only for a change it can feel.
+# The students' iPhone app (ios/): builds it and runs its tests in the simulator, only for a change it can feel.
+# iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides whether the
+# Mac runs, and iphone-app passes when it ran and passed or was not needed (as browser-tests does in ci.yml).
 name: iPhone app
 
 on:
   pull_request:
-    paths: ['ios/**', 'docs/api/**', 'assets/sample-handouts/**', '.github/workflows/ios.yml']
   push:
     branches: [main]
     paths: ['ios/**', 'docs/api/**', 'assets/sample-handouts/**', '.github/workflows/ios.yml']
@@ -17,7 +18,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  ios-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Does the pull request touch the app?
+        id: diff
+        run: |
+          set -euo pipefail
+          ios=true
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # The checkout is the merge into the base, so its first parent is the base.
+            git diff --name-only HEAD^1 HEAD > changed.txt
+            if ! grep -q -E '^(ios/|docs/api/|assets/sample-handouts/|\.github/workflows/ios\.yml$)' changed.txt; then
+              ios=false
+            fi
+          fi
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo "The app needs checking: $ios"
+
   ios-app:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -29,3 +58,19 @@ jobs:
 
       - name: Build and test in the simulator
         run: bash ios/test.sh
+
+  iphone-app:
+    runs-on: ubuntu-latest
+    needs: [ios-changes, ios-app]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: The app passed, or was not touched
+        run: |
+          echo "ios-changes: ${{ needs.ios-changes.result }}, needed: ${{ needs.ios-changes.outputs.ios }}, ios-app: ${{ needs.ios-app.result }}"
+          test "${{ needs.ios-changes.result }}" = success
+          if [ "${{ needs.ios-changes.outputs.ios }}" = true ]; then
+            test "${{ needs.ios-app.result }}" = success
+          else
+            test "${{ needs.ios-app.result }}" = skipped
+          fi

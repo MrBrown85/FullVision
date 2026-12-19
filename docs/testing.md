@@ -4,7 +4,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Two required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier) and `browser-tests` (Playwright against the Vite build). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the students' iPhone app built and tested in the simulator, when a pull request touches `ios/`, `docs/api/` or the sample handouts; it passes on its own otherwise). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
 
 The 32 browser shards fill the account's 40 jobs, so a second run waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
