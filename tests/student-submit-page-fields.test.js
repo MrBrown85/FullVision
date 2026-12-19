@@ -357,6 +357,34 @@ describe('student-submit: a wrong type from the database is never passed on', ()
     }
   });
 
+  it('students_see_factored (2026111808): true or false, and absent where the database sent none', () => {
+    const sent = clone(NEW_PAGE);
+    expect('students_see_factored' in cardReply(CARD_ROUTES.page, sent).assessments[0]).toBe(false);
+    for (const value of [true, false, 'true', 1, null, [true], { on: true }]) {
+      sent.assessments[0].students_see_factored = value;
+      const got = cardReply(CARD_ROUTES.page, sent).assessments[0].students_see_factored;
+      expect(got, JSON.stringify(value)).toBe(value === true);
+    }
+  });
+
+  it('out_of (2026120504), on grade and previous: a number above 0, else left out', () => {
+    const sent = clone(NEW_PAGE);
+    sent.assessments[0].previous = clone(sent.assessments[0].grade);
+    const copies = () => {
+      const a = cardReply(CARD_ROUTES.page, sent).assessments[0];
+      return [a.grade, a.previous];
+    };
+    copies().forEach(c => expect('out_of' in c).toBe(false));
+    for (const value of [9, 8.5]) {
+      sent.assessments[0].grade.out_of = sent.assessments[0].previous.out_of = value;
+      expect(copies().map(c => c.out_of)).toEqual([value, value]);
+    }
+    for (const value of [0, -9, ...NOT_NUMBER, null]) {
+      sent.assessments[0].grade.out_of = sent.assessments[0].previous.out_of = value;
+      copies().forEach(c => expect('out_of' in c, String(value)).toBe(false));
+    }
+  });
+
   it('to_do: a whole number, 0 or more, else 0, on page and on verify', async () => {
     for (const value of NOT_COUNT) {
       const sent = clone(NEW_PAGE);

@@ -1,5 +1,6 @@
 /**
- * My Learning on a student's own device equals Preview as Student.
+ * A student's page on their own device equals Preview as Student: My
+ * Learning, and every piece with its result, comment and rubric.
  *
  * For each class in the matrix below, one source of truth is written once, in
  * the database's own shapes (rows as student_submit.page and get_class_bundle
@@ -17,7 +18,7 @@
  *   s/student-data.ts and drawn by shared/student-view.ts in a context of
  *   their own, as on a phone.
  *
- * Every figure, word and list My Learning holds must be equal. `learning` is
+ * Every figure, word and list must be equal. `learning` is
  * written as 2026111201's SQL builds it (E9 with grade_level and
  * rubric_tags).
  */
@@ -83,6 +84,12 @@ const A = {
   quiz2: u(112),
   future: u(113),
   entered: u(114),
+  own: u(115),
+  factored: u(116),
+  keptPoints: u(117),
+  keptLevels: u(118),
+  keptRubric: u(119),
+  keptComplete: u(120),
 };
 
 // A skill from the BC bank, so the edge's Next Step sentences are in play.
@@ -317,6 +324,7 @@ function cellOf(w) {
       modifier: w.modifier || 0,
       comment: w.comment || null,
       status: w.status || null,
+      out_of: w.out_of || null,
     },
     tag_scores: Object.entries(w.tags || {}).map(([tag_id, r]) => Object.assign({ tag_id }, r)),
     rubric_scores: Object.entries(w.criteria || {}).map(([criterion_id, r]) => Object.assign({ criterion_id }, r)),
@@ -510,28 +518,31 @@ function phone() {
   );
   return {
     page,
-    learning(text) {
+    view(text) {
       page.ctx.__reply = JSON.parse(text);
       return JSON.parse(
         page.run(
-          'StudentData.use(StudentData.fromServer(__reply)); JSON.stringify(StudentView.fromPage(__reply, StudentData.page()).learning)',
+          'StudentData.use(StudentData.fromServer(__reply)); JSON.stringify(StudentView.fromPage(__reply, StudentData.page()))',
         ),
       );
     },
   };
 }
 
-const preview = () => StudentView.fromCache(CID, S1, { learning: true }).view.learning;
+const preview = () => StudentView.fromCache(CID, S1, { learning: true }).view;
 
 async function compare(opts, device, shape) {
   const klass = makeClass(opts);
-  const want = preview();
+  const seen = preview();
   const text = await throughEdge(databaseReply(klass, shape));
   // Nothing of another student, no teacher's reason, no draft's words reach the phone.
   expect(text).not.toContain(S2);
   expect(text).not.toMatch(/DRAFT-SECRET|Colin Brown|Ministry words|teacher_id/);
-  const got = (device || phone()).learning(text);
-  return { want, got, text };
+  const view = (device || phone()).view(text);
+  // Every piece on the page, whatever its status: its result, comment, competencies and rubric.
+  expect(view.work).toHaveLength(seen.work.length);
+  view.work.forEach((p, i) => expect(p, p.title).toEqual(seen.work[i]));
+  return { want: seen.learning, got: view.learning, work: view.work, text };
 }
 
 const ENDED = [
@@ -703,4 +714,113 @@ describe('My Learning on a student’s device equals Preview as Student', () => 
     );
     expect(got).toEqual(want);
   });
+});
+
+/* Three results the device got wrong until 2026-12-18. Each piece is checked
+   by the words the student reads; compare() checks the device against Preview. */
+describe('a piece’s result on a student’s device', () => {
+  const back = (aid, w, extra) => ({
+    working: Object.assign({}, WORKING, { [aid]: w }),
+    rows: Object.assign({}, ROWS, { [aid]: { is_draft: false, returned_at: '2026-11-03T18:00:00Z' } }),
+    assessments: FULL.concat(extra),
+  });
+  const resultOf = (work, aid) => work.find(p => p.id === aid).result;
+  const points = { scoreMode: 'points', maxPoints: 10, tagIds: [T1], categoryId: CAT_TESTS };
+
+  for (const system of ['proficiency', 'letter', 'both']) {
+    it('a ' + system + ' class: a question that doesn’t count for one student, out of their own total', async () => {
+      const { want, got, work } = await compare({
+        system,
+        ...back(A.own, { value: 8, out_of: 9 }, piece(A.own, 'Cells Quiz', '2026-11-02', points)),
+      });
+      expect(resultOf(work, A.own)).toMatchObject({ text: '8 / 9', percent: '89%' });
+      expect(got).toEqual(want);
+    });
+
+    it('a ' + system + ' class: a factored score, with Students See the Factored Score on', async () => {
+      const on = Object.assign({ weight: 2, studentsSeeFactored: true }, points);
+      const { want, got, work } = await compare({
+        system,
+        ...back(A.factored, { value: 8 }, piece(A.factored, 'Unit Quiz', '2026-11-02', on)),
+      });
+      expect(resultOf(work, A.factored)).toMatchObject({ text: '16 / 20', factor: 2 });
+      expect(got).toEqual(want);
+    });
+
+    it('a ' + system + ' class: the grade kept under Excused shows; under Missing it does not', async () => {
+      for (const status of ['EXC', 'NS']) {
+        const { want, got, work } = await compare(Object.assign({ system }, kept(status)));
+        for (const p of KEPT) {
+          const shown = work.find(x => x.id === p.id);
+          expect(shown.kind, p.title).toBe(status === 'EXC' ? 'excused' : 'missing');
+          expect(shown.result.kind, p.title).toBe(status === 'NS' ? 'none' : KIND[p.id]);
+          expect(shown.comment, p.title).toBe(status === 'NS' ? '' : 'Kept.');
+        }
+        if (status === 'EXC') {
+          expect(resultOf(work, A.keptPoints)).toMatchObject({ text: '1 / 10', percent: '10%' });
+          expect(resultOf(work, A.keptComplete).text).toBe('Incomplete');
+        }
+        expect(got).toEqual(want);
+      }
+    });
+  }
+});
+
+/* Excused work with a returned grade, one piece of each kind, all at the
+   bottom of the scale: counted anywhere, it would pull the number down. One is
+   dated before the month the trend looks back over, the rest in it. */
+const KEPT = [
+  piece(A.keptPoints, 'Kept Quiz', '2026-11-02', {
+    scoreMode: 'points',
+    maxPoints: 10,
+    tagIds: [T1],
+    categoryId: CAT_TESTS,
+  }),
+  piece(A.keptLevels, 'Kept Essay', '2026-11-03', { tagIds: [T1, T2, T3], categoryId: CAT_PROJ }),
+  piece(A.keptRubric, 'Kept Lab', '2026-11-04', { tagIds: [T1, T3], rubricId: R1, categoryId: CAT_PROJ }),
+  piece(A.keptComplete, 'Kept Form', '2026-10-02', { scoreMode: 'complete', tagIds: [T3], categoryId: CAT_TESTS }),
+];
+const KIND = {
+  [A.keptPoints]: 'points',
+  [A.keptLevels]: 'level',
+  [A.keptRubric]: 'level',
+  [A.keptComplete]: 'complete',
+};
+const KEPT_GRADES = {
+  [A.keptPoints]: { value: 1, comment: 'Kept.' },
+  [A.keptLevels]: { comment: 'Kept.', tags: { [T1]: lv(1), [T2]: lv(1), [T3]: lv(1) } },
+  [A.keptRubric]: { comment: 'Kept.', criteria: { [C1]: cv(1), [C2]: cv(1) } },
+  [A.keptComplete]: { value: 0, comment: 'Kept.' },
+};
+// The class with those four pieces: at `status` with their grades, with no grade, or (null) counting.
+function kept(status, graded = true) {
+  const grades = Object.fromEntries(
+    KEPT.map(p => [p.id, Object.assign({}, graded ? KEPT_GRADES[p.id] : {}, status ? { status } : {})]),
+  );
+  const returned = Object.fromEntries(KEPT.map(p => [p.id, { is_draft: false, returned_at: p.date + 'T20:00:00Z' }]));
+  return {
+    working: Object.assign({}, WORKING, grades),
+    rows: Object.assign({}, ROWS, graded ? returned : {}),
+    assessments: FULL.concat(KEPT),
+  };
+}
+
+describe('a grade kept under Excused counts in no My Learning number on the device', () => {
+  for (const system of ['proficiency', 'letter', 'both']) {
+    for (const calcMethod of ['mostRecent', 'decayingAvg']) {
+      it(system + ', ' + calcMethod, async () => {
+        const run = async opts => (await compare(Object.assign({ system, calcMethod }, opts))).got;
+        const none = await run(kept('EXC', false));
+        // The grade is there and the numbers are as if it were not: overall, categories, skills, trend, Next Step.
+        expect(await run(kept('EXC'))).toEqual(none);
+        // The same grades not Excused do move them, so the test can fail.
+        const counted = await run(kept(null));
+        expect(counted.overall).not.toEqual(none.overall);
+        expect(counted.groups).not.toEqual(none.groups);
+        if (system !== 'proficiency') expect(counted.categories).not.toEqual(none.categories);
+        expect(counted.trend).not.toEqual(none.trend);
+        expect(counted.next).not.toEqual(none.next);
+      });
+    }
+  }
 });

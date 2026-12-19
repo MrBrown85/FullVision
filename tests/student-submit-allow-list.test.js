@@ -376,6 +376,24 @@ describe('the phone is given exactly what the SQL sends', () => {
     });
   });
 
+  // Two keys added to the SQL after the files above and dropped here until 2026-12-18.
+  it('page: students_see_factored (2026111808) and a score’s own total (2026120504) are handed on', () => {
+    const live = read('migrations/baseline/30-functions.sql');
+    const source = name => {
+      const at = live.indexOf('CREATE OR REPLACE FUNCTION ' + name + '(');
+      expect(at, name).toBeGreaterThan(-1);
+      return live.slice(at, live.indexOf('$function$;', at));
+    };
+    expect(source('student_submit.page')).toContain("'students_see_factored', a.students_see_factored");
+    expect(source('public._grade_copy')).toContain("jsonb_build_object('out_of', s.out_of)");
+    expect(source('public._grade_copy_in_use')).toContain("jsonb_build_object('out_of',");
+    const full = JSON.parse(JSON.stringify(FULL.page));
+    full.assessments[0].students_see_factored = true;
+    full.assessments[0].grade.out_of = 9;
+    full.assessments[0].previous.out_of = 10;
+    expect(cardReply(CARD_ROUTES.page, full)).toEqual(full);
+  });
+
   it('seen and done say only what the SQL says', () => {
     expect(cardReply(CARD_ROUTES.seen, { ok: true, seen: 2, made_up: 'LEAK' })).toEqual({ ok: true, seen: 2 });
     expect(cardReply(CARD_ROUTES.done, { ok: true, made_up: 'LEAK' })).toEqual({ ok: true });
