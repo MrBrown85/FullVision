@@ -273,6 +273,9 @@ describe('what student-submit answers is what the contract says', () => {
     check('QuizResultReply', (await ask('/quiz-result', quiz, { ...back, corrections: fixing })).body);
     check('QuizResultReply', (await ask('/quiz-result', quiz, { ...back, wait: true })).body);
     check('QuizResultReply', (await ask('/quiz-result', quiz, { ok: true, returned: false })).body);
+    const fixes = { ...quiz, fixes: [{ question_id: id(60), answer: [id(401)], why: 'I misread it.' }] };
+    check('QuizFixReply', (await ask('/quiz-fix', fixes, { ok: true, sent_at: '2026-12-19T17:00:00Z' })).body);
+    check('Error', (await ask('/quiz-fix', fixes, { ok: false, error: 'not_fixable' })).body);
     const pic = { ...quiz, picture_id: id(39) };
     const path = `${id(2)}/${id(30)}/${id(39)}.webp`;
     const file = { bucket: 'quiz-pictures', picture_id: id(39), assessment_id: id(30), mime: 'image/webp', bytes: 900 };
@@ -312,6 +315,11 @@ describe('what student-submit answers is what the contract says', () => {
       const work = await say('/work', me, 'WorkReply');
       expect(work.assessments[0]).toMatchObject({ takes: { photos: true }, sent: { pages: 1 }, sending: null });
       expect((await say('/file-links', lab, 'FileLinksReply')).files).toHaveLength(1);
+      const group = await say('/group-links', lab, 'FileLinksReply', (sql, params) => {
+        const own = world.fns.file_links(params);
+        return { ...own, files: own.files.map(f => ({ ...f, mine: true })) };
+      });
+      expect(group.files[0].mine).toBe(true);
       await say('/send-start', { ...start, request_id: id(51) }, 'Error');
       await say('/replace', { ...start, request_id: id(52) }, 'StartReply');
       expect((await say('/unsend', lab, 'UnsendReply')).unsent).toBe(true);
@@ -396,7 +404,7 @@ describe('what student-submit answers is what the contract says', () => {
         sent_at: '2026-12-11',
         answer_new: false,
       };
-      const { assessments } = await say('/feedback', me, 'FeedbackReply', {
+      const { assessments } = await say('/feedback', { ...me, shape: 2 }, 'FeedbackReply', {
         ok: true,
         v: 1,
         reflect_on_feedback: true,
@@ -409,6 +417,19 @@ describe('what student-submit answers is what the contract says', () => {
       });
       expect(assessments[0].revision.what_to_fix).toBe(revision.what_to_fix);
     });
+  });
+
+  it('feedback with a returned revision: its Before and After, worked out by the server', async () => {
+    const sample = page('both');
+    const graded = sample.assessments.find(a => a.grade && a.tag_ids?.length);
+    const first = { v: 1, value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: [] };
+    for (const tag of graded.tag_ids) first.tags[tag] = { value: 2, modifier: 0, comment: null };
+    const revision = { state: 'returned', criterion_ids: [], first_grade: first, first_version: 1 };
+    const feedback = { ok: true, v: 1, assessments: [{ id: graded.id, marks: null, revision, reflection: null }] };
+    const asked = { session: SESSION, enrollment_id: id(1), shape: 2 };
+    const { body } = await ask('/feedback', asked, sql => (/student_page|\bpage\(/.test(sql) ? sample : feedback));
+    check('FeedbackReply', body);
+    expect(body.results.before[graded.id].rows.length).toBeGreaterThan(0);
   });
 
   it('group work: the pieces done One per Group, and Work Together', async () => {

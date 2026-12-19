@@ -37,6 +37,18 @@ import Testing
     #expect(alone.piece(poster.id)?.group == nil && alone.piece(poster.id)?.stand != .handedIn)
   }
 
+  @Test func aGroupPiecesPagesAreEveryMembersInTurn() async throws {
+    let session = try await signIn(groups: true)
+    let poster = try piece(session, "Disease Research Poster")
+    let handIns = try #require(session.handIns)
+    let pages = try #require(await handIns.pages(poster.id, group: poster.group != nil))
+    #expect(pages.map(\.id) == ["mate-1", "mate-2"])
+    #expect(await server.asked.contains("group-links"))
+    // The first version of a revision is the student's own.
+    _ = await handIns.pages(poster.id, version: 1, group: true)
+    #expect(await server.asked.filter { $0 == "group-links" }.count == 1)
+  }
+
   @Test func aCodeIsFourOfItsLettersInCapitals() {
     #expect(TeamWork.clean("k-t v m!x") == "KTVM")
     #expect(TeamWork.clean("aeiou lo") == "")

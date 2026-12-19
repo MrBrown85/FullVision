@@ -50,6 +50,7 @@ private struct Gather: View {
       if piece.work?.late_now == true { late }
       if piece.assessment.description != nil || !(piece.assessment.resources ?? []).isEmpty { about }
       if let team, team.offered { TeamBlock(team: team, open: $together) }
+      if handIn.way != .revision, let plan = session.page?.piece(piece.id)?.plan { PlanAsk(plan: plan, handIn: handIn) }
       if !handIn.pages.isEmpty { Pages(handIn: handIn) }
       if let draft = handIn.writing, draft.hasWords {
         WritingCard(draft: draft, sends: takes.writing) { writing = true }
@@ -279,6 +280,35 @@ private struct WritingCard: View {
         Text("Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.")
           .font(.subheadline).foregroundStyle(Color.ink2).padding(.top, 8)
       }
+    }
+  }
+}
+
+/// Your Plan From Last Time and Did You Do It? (s/send-note.ts, planAsk): the student's own word on their plan, sent with
+/// the work, or none.
+private struct PlanAsk: View {
+  let plan: Plan
+  @Bindable var handIn: HandIn
+
+  var body: some View {
+    Card {
+      Label("Your Plan From Last Time", systemImage: "arrow.uturn.forward.circle.fill")
+        .font(.headline).foregroundStyle(Color.action)
+      Text(plan.text)
+      Text("Did You Do It?").font(.subheadline.weight(.bold)).padding(.top, 6)
+      HStack(spacing: 8) {
+        ForEach([("yes", "Yes"), ("partly", "Partly"), ("no", "Not This Time")], id: \.0) { value, words in
+          let on = handIn.followed == value
+          Button(words) { handIn.followed = on ? nil : value }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 8))
+            .tint(on ? (value == "yes" ? LevelLook(3).line : Color.action) : Color.ink2)
+            .fontWeight(on ? .bold : .regular)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Did you follow your plan?")
     }
   }
 }

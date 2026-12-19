@@ -51,6 +51,9 @@ final class TakingQuiz: Identifiable {
   @ObservationIgnored private let saver: QuizSaver
   @ObservationIgnored private var asking = false
 
+  /// The returned view as it now stands: the fixes sent.
+  func show(_ got: QuizBack) { back = got }
+
   init(id: String, title: String, line: String, back: QuizBack? = nil, in home: Quizzes) {
     (self.id, self.title, self.line, self.back, self.home) = (id, title, line, back, home)
     saver = QuizSaver(id: id, home: home)
