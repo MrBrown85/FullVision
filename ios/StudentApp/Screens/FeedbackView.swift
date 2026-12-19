@@ -4,6 +4,7 @@ import SwiftUI
 struct FeedbackView: View {
   let piece: Piece
   @Environment(Session.self) private var session
+  @State private var reflecting = false
 
   var body: some View {
     Screen {
@@ -13,6 +14,12 @@ struct FeedbackView: View {
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
+      if let page = session.page, page.canReflect(piece) {
+        BigButton(
+          Reflecting.buttonTitle(page.piece(piece.id)?.reflection), systemImage: "bubble.left.and.text.bubble.right",
+          prominent: true
+        ) { reflecting = true }
+      }
       if session.quizzes?.back[piece.id] != nil {
         BigButton("See Your Quiz", systemImage: "list.bullet.clipboard", prominent: true) {
           session.quizzes?.showBack(piece, line: piece.feedbackLine)
@@ -27,6 +34,7 @@ struct FeedbackView: View {
     }
     .navigationTitle("Your Feedback")
     .navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: $reflecting) { ReflectFeedbackView(piece: piece) }
     .onAppear { session.open(piece) }
   }
 }

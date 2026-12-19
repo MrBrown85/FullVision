@@ -31,6 +31,16 @@ extension DemoServer {
       reply.assessments[at].revision?.state = "sent"
       reply.assessments[at].revision?.revision_version = 2
     }
+    for (piece, kept) in reflected {
+      if let at = reply.assessments.firstIndex(where: { $0.id == piece }) {
+        reply.assessments[at].reflection = kept
+      } else {
+        reply.assessments.append(PieceFeedback(id: piece, reflection: kept))
+      }
+      if kept.makes_sense == "yes", let plan = kept.plan {
+        reply.last_plan = LastPlan(assessment_id: piece, plan: plan, sent_at: kept.sent_at)
+      }
+    }
     return reply
   }
 

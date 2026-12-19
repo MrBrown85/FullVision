@@ -25,7 +25,7 @@ final class Session {
   private(set) var server: any StudentServer
   private let live: any StudentServer
   private let store: any SessionStore
-  private var signedIn: SignedIn?
+  private(set) var signedIn: SignedIn?
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
   private(set) var bulletins: Bulletins?
@@ -233,6 +233,15 @@ final class Session {
     let got = await whatIsIn(server, signedIn)
     guard mine == turn, ask == asks, let page else { return }
     place = .page(ClassPage(reply: page.reply, today: .today, isIn: got.or(page.isIn)))
+  }
+
+  /// What is in, changed here once the server took a change (a reflection sent), without asking again. Dropped when
+  /// the student signed out or switched class meanwhile.
+  func change(for me: SignedIn, _ edit: (inout WhatIsIn) -> Void) {
+    guard me == signedIn, let page, page.enrollment == me.enrollment else { return }
+    var isIn = page.isIn
+    edit(&isIn)
+    place = .page(ClassPage(reply: page.reply, today: page.today, isIn: isIn))
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.

@@ -155,6 +155,23 @@ actor FakeServer: StudentServer {
     teamChanges.append(change)
     return try await demo.team(piece, change, me)
   }
+  private(set) var reflectionsSent: [ReflectionSent] = []
+  private(set) var repliesSent: [ReplySent] = []
+  private(set) var answersSeen: [[String]] = []
+  func reflect(_ piece: String, _ sent: ReflectionSent, _ me: SignedIn) async throws(Refusal) -> Reflection {
+    try note("reflect")
+    reflectionsSent.append(sent)
+    return try await demo.reflect(piece, sent, me)
+  }
+  func reply(_ piece: String, _ sent: ReplySent, _ me: SignedIn) async throws(Refusal) -> Reflection {
+    try note("reply")
+    repliesSent.append(sent)
+    return try await demo.reply(piece, sent, me)
+  }
+  func answerSeen(_ pieces: [String], _ me: SignedIn) async throws(Refusal) {
+    try note("answer-seen")
+    answersSeen.append(pieces)
+  }
   func start(_ sending: Sending, _ me: SignedIn) async throws(Refusal) -> StartReply {
     sent.append(sending)
     try note("start", sending.way.rawValue)

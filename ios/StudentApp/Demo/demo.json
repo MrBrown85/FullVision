@@ -2803,10 +2803,66 @@
   "feedback": {
    "ok": true,
    "v": 1,
-   "reflect_on_feedback": false,
+   "reflect_on_feedback": true,
    "show_my_learning": false,
-   "assessments": [],
-   "last_plan": null
+   "assessments": [
+    {
+     "id": "7e570000-0000-4000-8000-000000000030",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "not_sure",
+      "question": "What counts as a pattern? I thought one number going up was one.",
+      "plan": null,
+      "went_well": null,
+      "sent_at": "2026-12-13T22:10:00.000Z",
+      "answer": "A pattern is what keeps happening across your whole table. Here, every transfer loses some energy as heat. One number going up is a single result.",
+      "answered_at": "2026-12-14T22:10:00.000Z",
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
+     }
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000034",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "yes",
+      "question": null,
+      "plan": "Next time I’ll write down what I predict before I heat anything.",
+      "went_well": "I’m proud of my particle drawings.",
+      "sent_at": "2026-12-17T22:10:00.000Z",
+      "answer": null,
+      "answered_at": null,
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
+     }
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000031",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "not_sure",
+      "question": "Why was number 4 wrong?",
+      "plan": null,
+      "went_well": null,
+      "sent_at": "2026-12-10T22:10:00.000Z",
+      "answer": null,
+      "answered_at": null,
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
+     }
+    }
+   ],
+   "last_plan": {
+    "assessment_id": "7e570000-0000-4000-8000-000000000034",
+    "plan": "Next time I’ll write down what I predict before I heat anything.",
+    "sent_at": "2026-12-17T22:10:00.000Z"
+   }
   }
  },
  "revise": {
@@ -2866,7 +2922,7 @@
   "feedback": {
    "ok": true,
    "v": 1,
-   "reflect_on_feedback": false,
+   "reflect_on_feedback": true,
    "show_my_learning": false,
    "assessments": [
     {
@@ -2909,10 +2965,66 @@
       "revision_note": null,
       "revision_late": null,
       "asked_at": "2026-12-17T22:10:00.000Z"
+     },
+     "reflection": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000030",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "not_sure",
+      "question": "What counts as a pattern? I thought one number going up was one.",
+      "plan": null,
+      "went_well": null,
+      "sent_at": "2026-12-13T22:10:00.000Z",
+      "answer": "A pattern is what keeps happening across your whole table. Here, every transfer loses some energy as heat. One number going up is a single result.",
+      "answered_at": "2026-12-14T22:10:00.000Z",
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
+     }
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000034",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "yes",
+      "question": null,
+      "plan": "Next time I’ll write down what I predict before I heat anything.",
+      "went_well": "I’m proud of my particle drawings.",
+      "sent_at": "2026-12-17T22:10:00.000Z",
+      "answer": null,
+      "answered_at": null,
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
+     }
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000031",
+     "revision": null,
+     "reflection": {
+      "makes_sense": "not_sure",
+      "question": "Why was number 4 wrong?",
+      "plan": null,
+      "went_well": null,
+      "sent_at": "2026-12-10T22:10:00.000Z",
+      "answer": null,
+      "answered_at": null,
+      "sense_now": null,
+      "follow_up": null,
+      "follow_up_answer": null,
+      "follow_up_answered_at": null
      }
     }
    ],
-   "last_plan": null
+   "last_plan": {
+    "assessment_id": "7e570000-0000-4000-8000-000000000034",
+    "plan": "Next time I’ll write down what I predict before I heat anything.",
+    "sent_at": "2026-12-17T22:10:00.000Z"
+   }
   }
  },
  "bulletins": {
