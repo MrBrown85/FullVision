@@ -24,8 +24,8 @@ struct OneStudentView: View {
 
   private static let most = 30
 
-  struct One: Decodable { let id: String, title: String, name: String, first: String, short: String }
-  struct Saved: Decodable { let result: String, said: String, conflict: Waiting.Conflict? }
+  struct One: Decodable, Sendable { let id: String, title: String, name: String, first: String, short: String }
+  struct Saved: Decodable, Sendable { let result: String, said: String, conflict: Waiting.Conflict? }
   struct Conflict: Identifiable {
     let about: Waiting.Conflict
     var id: String { about.line }
@@ -125,7 +125,7 @@ struct OneStudentView: View {
     [teacher.classID ?? "", assessment].map { Teacher.quote(teacher.current($0)) }.joined(separator: ", ")
   }
 
-  private func ask<T: Decodable>(_ type: T.Type, _ call: String) async -> T? {
+  private func ask<T: Decodable & SendableMetatype>(_ type: T.Type, _ call: String) async -> T? {
     try? await teacher.engine.value(type, "FullVisionTeacher.addWork." + call)
   }
 

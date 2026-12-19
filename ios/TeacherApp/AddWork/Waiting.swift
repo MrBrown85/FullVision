@@ -9,6 +9,8 @@ struct Waiting: Decodable, Sendable {
   let ready: Int, label: String
   /// Pieces on students' rows.
   let waiting: Int
+  /// Students with nothing in and nothing waiting.
+  let notIn: Int
   let said: String
   let added: Int, onPaper: Int
   let done: Bool

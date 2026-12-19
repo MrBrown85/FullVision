@@ -12,24 +12,28 @@ struct AddWorkView: View {
   var shared: [Data] = []
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
+  @State private var path = NavigationPath()
   @State private var work: AddWork?
   /// The students to grade once their work is in.
   @State private var grading: [String] = []
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       if let first = grading.first {
         GraderView(assessment: assessment, student: first)
           .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       } else if let student {
         OneStudentView(assessment: assessment, start: student, walks: walks) { grading = [$0] }
       } else if let work {
-        ClassWorkView(work: work, shared: shared, assessment: assessment) { grading = $0 }
+        ClassWorkView(work: work, assessment: assessment, path: $path) { students in
+          path = NavigationPath()
+          grading = students
+        }
       }
     }
     .task {
       guard student == nil, work == nil else { return }
-      let opened = AddWork(teacher: teacher, assessment: assessment)
+      let opened = AddWork(teacher: teacher, assessment: assessment, shared: shared)
       work = opened
       await opened.open()
     }

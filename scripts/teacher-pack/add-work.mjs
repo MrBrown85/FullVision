@@ -105,7 +105,7 @@ function scanView() {
   };
 }
 
-// The scan's pieces off the students again: only a piece on a student's row when Add Work is pressed is added.
+// The scan's pieces off the students again, before any change to the scan: a piece never goes to the name it had before.
 function uncheck() {
   for (const [pid, sid] of Object.entries(s.fromScan)) s.stage.takeOff(sid, pid);
   s.fromScan = {};
@@ -145,6 +145,7 @@ function view() {
     rows: s.stage.rows().map(rowOf),
     ready: c.ready,
     waiting: c.files,
+    notIn: c.notIn,
     label: s.stage.buttonLabel(),
     said: s.said,
     added: added.length,
@@ -184,6 +185,8 @@ async function run() {
   const gone = Object.entries(at.fromScan).filter(([, sid]) => sent[sid]);
   if (gone.length) g.MSplitScanModel.settle(at.m, Object.fromEntries(gone.map(([, sid]) => [sid, true])));
   gone.forEach(([pid]) => delete at.fromScan[pid]);
+  // A student no longer in the class: their piece has no name again.
+  if (at.m) at.m.pieces().forEach(p => p.sid && !at.stage.row(p.sid) && at.m.name(p.at, ''));
   at.progress = '';
 }
 
@@ -236,7 +239,6 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
       s.choices[sid] = choice;
     }),
     paper: after((sid, on) => s.stage.setOnPaper(sid, on)),
-    note: after((sid, words) => s.stage.note(sid, words)),
     run: after(run),
     /** On Paper after the run, for one student still not in. */
     paperNow: after(async sid => {
@@ -245,6 +247,7 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     }),
 
     scan: after(async pages => {
+      uncheck();
       s.pages.push(...pages);
       const M = Split();
       s.m = M.model(
@@ -258,10 +261,12 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     }),
     /** One change to the cuts or names, by the model's own name for it: more, fewer, keep, name, setPer… */
     cut: after(async (how, ...given) => {
+      uncheck();
       s.m[how](...given);
       await readStickers();
     }),
     turned: after(async (no, page) => {
+      uncheck();
       s.pages.push(page);
       s.m.setPage(no, page);
       await readStickers();
@@ -297,7 +302,6 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
         if (s.choices[p.sid]) s.stage.choose(p.sid, s.choices[p.sid]);
       }
     }),
-    uncheck: after(uncheck),
 
     /* ── One student ── */
     notIn: (cid, aid) =>

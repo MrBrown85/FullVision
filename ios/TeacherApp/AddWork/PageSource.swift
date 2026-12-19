@@ -50,7 +50,11 @@ private struct PagePicker: ViewModifier {
   @State private var photos: [PhotosPickerItem] = []
 
   private func shows(_ one: PageSource) -> Binding<Bool> {
-    Binding { source == one } set: { if !$0, source == one { source = nil } }
+    Binding {
+      source == one
+    } set: {
+      if !$0, source == one { source = nil }
+    }
   }
 
   func body(content: Content) -> some View {
@@ -118,7 +122,12 @@ struct ReplaceAsk: ViewModifier {
 
   func body(content: Content) -> some View {
     content.confirmationDialog(
-      about?.line ?? "", isPresented: Binding { about != nil } set: { if !$0 { about = nil } },
+      about?.line ?? "",
+      isPresented: Binding {
+        about != nil
+      } set: {
+        if !$0 { about = nil }
+      },
       titleVisibility: .visible, presenting: about
     ) { _ in
       Button("Replace Them", role: .destructive, action: replace)

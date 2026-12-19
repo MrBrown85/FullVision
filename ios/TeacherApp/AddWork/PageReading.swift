@@ -104,7 +104,7 @@ extension PageReading.Page {
   var key: String { page.id.uuidString }
 
   /// The page as the data layer takes it. Its pictures stay the app's own files (Engine+Files).
-  func js(_ engine: Engine) -> String {
+  @MainActor func js(_ engine: Engine) -> String {
     let hash = SHA256.hash(data: page.jpeg).map { String(format: "%02x", $0) }.joined()
     let codes = "[" + codes.map(Teacher.quote).joined(separator: ",") + "]"
     let blank = sharpness.isFinite ? "\(sharpness)" : "null"
@@ -116,5 +116,5 @@ extension PageReading.Page {
 }
 
 extension [PageReading.Page] {
-  func js(_ engine: Engine) -> String { "[" + map { $0.js(engine) }.joined(separator: ",") + "]" }
+  @MainActor func js(_ engine: Engine) -> String { "[" + map { $0.js(engine) }.joined(separator: ",") + "]" }
 }

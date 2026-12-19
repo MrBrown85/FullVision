@@ -2,33 +2,27 @@ import FullVisionKit
 import SwiftUI
 
 /// Add Work for the Class (teacher/add-work-class.ts): every student of the assessment, what waits to be added for each
-/// and what is in already; and the ways to fill them, Split a Scan and a photo of each student's pages. Nothing is added
-/// until Add Work for N Students.
+/// and what is in already, and Split a Scan. Nothing is added until Add Work for N Students.
 struct ClassWorkView: View {
-  enum Step: Hashable { case pieces, check, walk, one(String), added }
+  enum Step: Hashable { case pieces, check, walk(String) }
 
   let work: AddWork
-  /// Files shared into FullVision, until the teacher says whose they are.
-  let shared: [Data]
   let assessment: String
+  @Binding var path: NavigationPath
   let grade: ([String]) -> Void
   @Environment(\.dismiss) private var dismiss
-  @State private var path: [Step] = []
   @State private var splitting: PageSource?
   @State private var leaving = false
-  @State private var sharedUsed = false
-
-  private var isWaiting: Bool { work.isWaiting || (!shared.isEmpty && !sharedUsed) }
 
   var body: some View {
     Group {
-      if let sheet = work.sheet, work.reading == nil || sheet.scan != nil || !sheet.rows.isEmpty {
-        if let reading = work.reading, sheet.waiting == 0 {
+      if let sheet = work.sheet {
+        if let reading = work.reading {
           ReadingView(words: reading)
-        } else if !shared.isEmpty, !sharedUsed {
-          sharedChoice(sheet)
+        } else if sheet.done {
+          AddedView(work: work, sheet: sheet, grade: grade) { path.append(Step.pieces) }
         } else {
-          StudentList(work: work, onlyWaiting: false, added: finish) { waysIn(sheet) }
+          StudentList(work: work, sheet: sheet) { waysIn(sheet) }
         }
       } else {
         ProgressView()
@@ -38,25 +32,82 @@ struct ClassWorkView: View {
     .background(Color.page)
     .navigationTitle(work.sheet?.title ?? "Add Work")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button(isWaiting ? "Cancel" : "Done") { if isWaiting { leaving = true } else { leave() } }
-          .disabled(work.adding != nil)
-          .confirmationDialog(asking, isPresented: $leaving, titleVisibility: .visible) {
-            Button("Leave", role: .destructive, action: leave)
-            Button("Stay", role: .cancel) {}
-          } message: {
-            Text(whatWaits)
-          }
+    .toolbar { ToolbarItem(placement: .cancellationAction) { close } }
+    .interactiveDismissDisabled(work.isWaiting)
+    .pageSource($splitting) { files, straightening in await split(files, straightening: straightening) }
+    .navigationDestination(for: Step.self) { step in
+      switch step {
+      case .pieces: PiecesView(work: work) { path.append(Step.check) }
+      case .check: check
+      case .walk(let first): OneStudentView(assessment: assessment, start: first, walks: true) { _ in }
       }
     }
-    .interactiveDismissDisabled(isWaiting)
-    .pageSource($splitting) { await split($0, straightening: $1) }
-    .navigationDestination(for: Step.self) { screen($0) }
+    .onChange(of: work.sheet?.done) { if work.sheet?.done == true { path = NavigationPath() } }
+  }
+
+  private func split(_ files: [Data], straightening: Bool) async {
+    await work.split(files, straightening: straightening)
+    if work.refused == nil, work.hasScan { path.append(Step.pieces) }
+  }
+
+  /// Split a Scan and Add Work for the N Not In, or whose the shared files are.
+  @ViewBuilder private func waysIn(_ sheet: Waiting) -> some View {
+    if !work.shared.isEmpty {
+      Section {
+        Button("Split a Scan", systemImage: "scissors") { Task { await split(work.shared, straightening: true) } }
+      } header: {
+        Text("Everyone’s Pages in One File")
+      }
+    } else {
+      Section {
+        if work.hasScan {
+          Button("Back to the Pieces", systemImage: "scissors") { path.append(Step.pieces) }
+        } else {
+          Menu {
+            PageSourceItems { splitting = $0 }
+          } label: {
+            Label("Split a Scan", systemImage: "scissors").frame(maxWidth: .infinity, alignment: .leading)
+          }
+        }
+        if let first = sheet.rows.first(where: { $0.had == "none" && $0.pieces.isEmpty && !$0.onPaper }) {
+          Button("Add Work for the \(sheet.notIn) Not In", systemImage: "camera") { path.append(Step.walk(first.id)) }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var check: some View {
+    if let sheet = work.sheet {
+      StudentList(work: work, sheet: sheet, onlyWaiting: true) {
+        if let unnamed = sheet.scan?.unnamed, unnamed > 0 {
+          Section {
+            Text("\(unnamed) \(unnamed == 1 ? "piece has" : "pieces have") no name yet. They stay on the scan.")
+          }
+        }
+      }
+      .navigationTitle("Add Work")
+      .navigationBarBackButtonHidden(work.adding != nil)
+    }
+  }
+
+  private var close: some View {
+    Button(work.isWaiting ? "Cancel" : "Done") { if work.isWaiting { leaving = true } else { leave() } }
+      .disabled(work.adding != nil)
+      .confirmationDialog("Leave without adding?", isPresented: $leaving, titleVisibility: .visible) {
+        Button("Leave", role: .destructive, action: leave)
+        Button("Stay", role: .cancel) {}
+      } message: {
+        Text(work.whatWaits)
+      }
+  }
+
+  private func leave() {
+    work.close()
+    dismiss()
   }
 }
 
-/// The scan being read: "Reading Page 3 of 56…".
+/// Pages being read: "Reading Page 3 of 56…".
 struct ReadingView: View {
   let words: String
 
@@ -66,5 +117,57 @@ struct ReadingView: View {
       Text(words).monospacedDigit().accessibilityAddTraits(.updatesFrequently)
     }
     .foregroundStyle(Color.ink)
+  }
+}
+
+/// After Add Work: how many were added, who is still not in, and Grade in Scan Order.
+private struct AddedView: View {
+  let work: AddWork
+  let sheet: Waiting
+  let grade: ([String]) -> Void
+  let pieces: () -> Void
+  @State private var leftNotIn: Set<String> = []
+
+  var body: some View {
+    let still = sheet.rows.filter { $0.had == "none" && !leftNotIn.contains($0.id) }
+    List {
+      Section {
+        Label(title, systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
+        if sheet.added > 0, sheet.onPaper > 0 { Text("\(sheet.onPaper) set to Handed in on paper") }
+        if !sheet.said.isEmpty { Message(text: sheet.said) }
+        if !sheet.scanOrder.isEmpty {
+          Button("Grade in Scan Order", systemImage: "checkmark.rectangle.stack") { grade(sheet.scanOrder) }
+        }
+        if let left = sheet.scan?.pieces.count, left > 0 {
+          Button(action: pieces) {
+            Label("Back to the Pieces", systemImage: "scissors")
+            Text("\(left) \(left == 1 ? "piece" : "pieces") left on the scan.").font(.subheadline)
+          }
+        }
+      }
+      if !still.isEmpty {
+        Section("Still Not In (\(still.count))") {
+          ForEach(still) { row in
+            VStack(alignment: .leading, spacing: 8) {
+              Text(row.name).font(.headline)
+              Flow {
+                Button("On Paper") { Task { await work.markOnPaper(row.id) } }
+                Button("Leave Not In") { _ = withAnimation { leftNotIn.insert(row.id) } }
+              }
+              .buttonStyle(.bordered)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(row.name)
+          }
+        }
+      }
+    }
+    .scrollContentBackground(.hidden)
+  }
+
+  private var title: String {
+    func students(_ n: Int) -> String { n == 1 ? "1 Student" : "\(n) Students" }
+    return sheet.added > 0 || sheet.onPaper == 0
+      ? "Added Work for \(students(sheet.added))" : "Set \(students(sheet.onPaper)) to Handed In on Paper"
   }
 }

@@ -17,11 +17,23 @@ final class AddWork {
   var refused: String?
   /// Pages being turned.
   private(set) var turning: Set<Int> = []
+  /// Files shared into FullVision, until the teacher says whose they are.
+  private(set) var shared: [Data]
 
-  init(teacher: Teacher, assessment: String) { (self.teacher, self.assessment) = (teacher, assessment) }
+  init(teacher: Teacher, assessment: String, shared: [Data] = []) {
+    (self.teacher, self.assessment, self.shared) = (teacher, assessment, shared)
+  }
 
   var engine: Engine { teacher.engine }
-  var isWaiting: Bool { reading != nil || adding != nil || (sheet?.waiting ?? 0) > 0 || hasScan }
+  var isWaiting: Bool {
+    reading != nil || adding != nil || (sheet?.waiting ?? 0) > 0 || hasScan || !shared.isEmpty
+  }
+  /// What would be let go by leaving: "3 pieces are waiting."
+  var whatWaits: String {
+    func line(_ n: Int, _ what: String) -> String { n == 1 ? "1 \(what) is waiting." : "\(n) \(what)s are waiting." }
+    if let pieces = sheet?.scan?.pieces.count, pieces > 0 { return line(pieces, "piece") }
+    return line(max(sheet?.waiting ?? 0, shared.count), "file")
+  }
   var hasScan: Bool { sheet?.scan.map { !$0.pieces.isEmpty } ?? false }
 
   func open() async {
@@ -63,9 +75,15 @@ final class AddWork {
     await ask("place('\(student)', '\(from)', \(read.js(engine)))")
   }
 
+  func addShared(to student: String) async {
+    await add(shared, to: student, straightening: true)
+    if refused == nil { shared = [] }
+  }
+
   func split(_ files: [Data], straightening: Bool) async {
     guard let read = await read(files, scan: true, straightening: straightening) else { return }
     await ask("scan(\(read.js(engine)))")
+    shared = []
   }
 
   // MARK: The scan
@@ -107,7 +125,6 @@ final class AddWork {
   // MARK: The students
 
   func check() async { await ask("check()") }
-  func uncheck() async { await ask("uncheck()") }
   func choose(_ student: String, _ choice: String) async { await ask("choose('\(student)', '\(choice)')") }
   func onPaper(_ student: String, _ on: Bool) async { await ask("paper('\(student)', \(on))") }
   func takeOff(_ student: String, _ piece: String) async { await ask("takeOff('\(student)', '\(piece)')") }
