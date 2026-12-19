@@ -971,6 +971,44 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     expect(seenCalls(page)).toEqual([[id(306)]]);
   });
 
+  /* The grade kept under Excused (docs/decisions/2026-12-16-student-sees-excused-score.md): shown, never marked
+     New, so not on the icon either; opening its feedback tells the server, as for any returned piece. */
+  it('an Excused piece with a grade: no New mark, not counted on the icon, and seen once its feedback is opened', async () => {
+    const at = '2026-11-03T20:00:00+00:00';
+    const excused = {
+      id: id(301),
+      title: 'Kept Quiz',
+      date: '2026-11-01',
+      due_date: null,
+      score_mode: 'points',
+      max_points: 10,
+      weight: 1,
+      rubric_id: null,
+      tag_ids: [],
+      status: 'EXC',
+      returned_at: at,
+      updated_at: null,
+      seen_at: null,
+      grade: { v: 1, value: 7, modifier: 0, comment: 'Kept.', tags: {}, criteria: {}, checks: [] },
+      previous: null,
+    };
+    const dev = school({ card: { page: Object.assign(samplePage(TODAY), { assessments: [excused] }) } });
+    const page = await signIn(dev);
+    const li = page.root().querySelector('.sp-ml-work li');
+    expect(li.textContent).toContain('7 / 10');
+    expect(li.textContent).toContain('Excused');
+    expect(unseenRows(page)).toEqual([]);
+    const counted = page.T.iconCountOf(page.T.state());
+    page.T.state().page.assessments[0].status = null;
+    expect(page.T.iconCountOf(page.T.state())).toBe(counted + 1);
+    page.T.state().page.assessments[0].status = 'EXC';
+    await scrollThroughAll(page);
+    expect(seenCalls(page)).toEqual([]);
+    await page.click('[data-act="feedback"]');
+    await scrollThroughAll(page);
+    expect(seenCalls(page)).toEqual([[id(301)]]);
+  });
+
   it('with no way to tell what is on screen (a very old browser), nothing is sent and the marks stay', async () => {
     const dev = school();
     const page = openStudentPage({ store: dev.store, noObserver: true });
