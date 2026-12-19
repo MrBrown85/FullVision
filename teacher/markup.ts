@@ -14,6 +14,7 @@
  * window.MarkUp: sync(dialog, ctx), toggle(), open(), close(), isOpen(), onKey(e), drawSurface(…).
  */
 import { esc } from '../shared/html.ts';
+import { MarkupSnap } from '../shared/markup-snap.ts';
 
 export const MarkUp = (function () {
   'use strict';
@@ -417,6 +418,7 @@ export const MarkUp = (function () {
     var now = _hist(fileId).now();
     e.preventDefault();
     if (s.tool === 'pen' || s.tool === 'highlight') {
+      if (s.tool === 'highlight') MarkupSnap.warm(surface.querySelector<HTMLImageElement>('.grader-work-img'));
       s.drag = { fileId: fileId, surface: surface, line: D.stroke(s.tool, s.color, p) };
     } else if (s.tool === 'eraser') {
       var hit = D.hitTest(now, p, _aspect(surface));
@@ -456,6 +458,8 @@ export const MarkUp = (function () {
     if (!d) return;
     s!.drag = null;
     var now = _hist(d.fileId).now();
+    // A highlight settles onto the line of writing it was drawn along (shared/markup-snap.ts).
+    if (d.line) MarkupSnap.settle(d.line, d.surface.querySelector<HTMLImageElement>('.grader-work-img'));
     if (d.line) _commit(d.fileId, D.plus(now, d.line));
     else if (d.erased && d.erased.length) _commit(d.fileId, D.without(now, d.erased));
     else drawSurface(d.surface, s!.cid, d.fileId);

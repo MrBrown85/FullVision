@@ -27,6 +27,7 @@
    app; it is not on the nav stack. */
 
 import { MarkupDraw } from '../shared/markup-draw.ts';
+import { MarkupSnap } from '../shared/markup-snap.ts';
 import { WorkThumbs } from '../shared/work-thumbs.ts';
 
 export const MMarkUp = (function () {
@@ -313,6 +314,10 @@ export const MMarkUp = (function () {
     _s.msg = '';
   }
 
+  function _pageImg(): HTMLImageElement | null {
+    return document.querySelector<HTMLImageElement>('#m-markup .m-markup-img');
+  }
+
   function _add(mark: MkMark): boolean {
     if (!_s) return false;
     if (_s.marks.length >= MAX_MARKS) {
@@ -543,6 +548,7 @@ export const MMarkUp = (function () {
     if (!_s) return;
     var t = _s.tool;
     if (t === 'pen' || t === 'highlight') {
+      if (t === 'highlight') MarkupSnap.warm(_pageImg());
       _s.stroke = { type: t, points: [_toPage(cx, cy)] };
       _s.stroke.color = _s.color;
       _s.stroke.width = t === 'pen' ? MarkupDraw.PEN_WIDTH : MarkupDraw.HIGHLIGHT_WIDTH;
@@ -571,6 +577,8 @@ export const MMarkUp = (function () {
     if (_s.stroke) {
       var stroke = _s.stroke;
       _s.stroke = null;
+      // A highlight settles onto the line of writing it was drawn along (shared/markup-snap.ts).
+      MarkupSnap.settle(stroke, _pageImg());
       _add(stroke);
       return;
     }
