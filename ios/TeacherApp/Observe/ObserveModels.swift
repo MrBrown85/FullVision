@@ -97,6 +97,24 @@ struct ObsDraft: Codable {
   }
 }
 
+/// What Save on an opened observation changes. A kind or context taken off goes as null, not left out.
+struct ObsChanges: Encodable {
+  var text: String
+  var sentiment: String?
+  var context: String?
+  var dims: [String]
+
+  private enum Keys: String, CodingKey { case text, sentiment, context, dims }
+
+  func encode(to encoder: Encoder) throws {
+    var out = encoder.container(keyedBy: Keys.self)
+    try out.encode(text, forKey: .text)
+    try out.encode(sentiment, forKey: .sentiment)
+    try out.encode(context, forKey: .context)
+    try out.encode(dims, forKey: .dims)
+  }
+}
+
 struct SweepTile: Decodable, Identifiable, Equatable {
   let id: String
   let name: String
@@ -118,5 +136,5 @@ enum ObsKind {
 }
 
 func literal(_ value: some Encodable) -> String {
-  String(decoding: (try? JSONEncoder().encode(value)) ?? Data("null".utf8), as: UTF8.self)
+  (try? JSONEncoder().encode(value)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "null"
 }

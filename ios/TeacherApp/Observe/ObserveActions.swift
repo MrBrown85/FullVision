@@ -10,9 +10,9 @@ extension Teacher {
     return ids
   }
 
-  func editObservation(_ card: ObsCard, text: String, kind: String?, context: String?, tags: [String]) async {
+  func editObservation(_ card: ObsCard, _ changes: ObsChanges) async {
     guard let classID else { return }
-    await engine.update(card, text: text, kind: kind, context: context, tags: tags, in: classID)
+    await engine.update(card, changes, in: classID)
     changed()
   }
 

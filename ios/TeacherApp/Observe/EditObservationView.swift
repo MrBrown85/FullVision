@@ -37,6 +37,7 @@ struct EditObservationView: View {
             dismiss()
             delete(card)
           }
+          .foregroundStyle(Color.missing)
         }
       }
       .navigationTitle(card.name).navigationBarTitleDisplayMode(.inline)
@@ -62,7 +63,7 @@ struct EditObservationView: View {
   }
 
   private func save() async {
-    await teacher.editObservation(card, text: text, kind: kind, context: context, tags: tags)
+    await teacher.editObservation(card, ObsChanges(text: text, sentiment: kind, context: context, dims: tags))
     dismiss()
   }
 }

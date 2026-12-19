@@ -4,10 +4,12 @@ import SwiftUI
 /// The open student in Sweep: a kind, a starter or their own words, then Save and Next or Skip.
 struct SweepPanel: View {
   let tile: SweepTile
+  /// The starters as they stand, so the panel is its full height at once and scrolls to the top.
+  let plain: Starters
   let save: (ObsDraft) async -> Void
   let skip: () async -> Void
   @Environment(Teacher.self) private var teacher
-  @State private var starters = Starters()
+  @State private var sorted: Starters?
   @State private var kind: String?
   /// The kind tapped, whose starters come first.
   @State private var first: String?
@@ -20,9 +22,8 @@ struct SweepPanel: View {
     Card {
       VStack(alignment: .leading, spacing: 12) {
         Text(tile.full).font(.title3.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-        TypeChoices(
-          kind: Binding(get: { kind }) { (kind, first) = ($0, $0) })
-        ForEach(starters.items) { starter in row(starter) }
+        TypeChoices(kind: Binding(get: { kind }, set: { (kind, first) = ($0, $0) }))
+        ForEach((sorted ?? plain).items) { starter in row(starter) }
         if writing {
           TextField("What did you notice?", text: $text, axis: .vertical).lineLimit(3...).modifier(Field())
             .accessibilityLabel("Observation")
@@ -45,7 +46,7 @@ struct SweepPanel: View {
         BigButton(tile.skipped ? "Undo Skip" : "Skip", systemImage: "forward") { Task { await skip() } }
       }
     }
-    .task(id: first) { starters = await teacher.engine.starters(kind: first) ?? starters }
+    .task(id: first) { sorted = first == nil ? nil : await teacher.engine.starters(kind: first) }
   }
 
   private var draft: ObsDraft {

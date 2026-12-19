@@ -42,14 +42,15 @@ struct ObserveView: View {
     List {
       strip
       Section {
-        Switcher(name: "Show", chosen: $filter, choices: Self.filters)
+        Chips(name: "Show", choices: Self.filters, chosen: filter) { filter = $0 }.padding(.horizontal, 4)
       }
       .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
       feedRows
     }
-    .navigationTitle("Observe").navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $sweeping) { SweepView() }
-    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) { await load() }
+    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
+      await load()
+    }
     .onChange(of: filter) { shown = Self.page }
     .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
     .sheet(item: $sheet) { sheetContent($0) }
@@ -61,13 +62,13 @@ struct ObserveView: View {
     }
     .safeAreaInset(edge: .bottom, alignment: .trailing) {
       Button("New Observation", systemImage: "plus") { sheet = .new(nil) }
-        .buttonStyle(.borderedProminent).controlSize(.large).padding(.horizontal, 16).padding(.bottom, 8)
+        .labelStyle(.iconOnly).font(.title2.bold()).buttonStyle(.borderedProminent).controlSize(.large)
+        .padding(.horizontal, 16).padding(.bottom, 8)
     }
     .undoBar($notice)
   }
 
-  private static let filters: [(title: String, value: String)] =
-    [("All", "all")] + ObsKind.all.map { ($0.1, "sentiment:\($0.0)") }
+  private static let filters = [("all", "All")] + ObsKind.all.map { ("sentiment:\($0.0)", $0.1) }
 
   private var asked: Binding<Bool> {
     Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
@@ -77,11 +78,19 @@ struct ObserveView: View {
     Section {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
-          Button { sweeping = true } label: { Face(name: "Sweep", label: "Sweep", symbol: "person.3.sequence") }
-            .accessibilityLabel("Sweep")
+          Button {
+            sweeping = true
+          } label: {
+            Face(name: "Sweep", label: "Sweep", symbol: "person.3.sequence")
+          }
+          .accessibilityLabel("Sweep")
           ForEach(students) { student in
-            Button { sheet = .quick(student) } label: { Face(name: student.first, label: student.name) }
-              .accessibilityLabel(student.name)
+            Button {
+              sheet = .quick(student)
+            } label: {
+              Face(name: student.first, label: student.name)
+            }
+            .accessibilityLabel(student.name)
           }
         }
         .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 4)
@@ -97,12 +106,16 @@ struct ObserveView: View {
         "No Observations", systemImage: "eye", description: Text("Tap New Observation to record one")
       ).listRowBackground(Color.clear)
     }
-    ForEach(Self.days(cards), id: \.day) { group in
-      Section(group.label) {
-        ForEach(group.cards) { card in
-          Button { sheet = .edit(card) } label: { ObservationRow(card: card) }
-            .buttonStyle(.plain)
-            .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
+    ForEach(Self.days(cards)) { day in
+      Section(ObsWhen.dayLabel(day.id)) {
+        ForEach(day.cards) { card in
+          Button {
+            sheet = .edit(card)
+          } label: {
+            ObservationRow(card: card)
+          }
+          .buttonStyle(.plain)
+          .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
         }
       }
     }
@@ -120,11 +133,18 @@ struct ObserveView: View {
     }
   }
 
+  struct Day: Identifiable {
+    let id: String
+    var cards: [ObsCard]
+  }
+
   /// The cards under their day's heading, the newest first.
-  static func days(_ cards: [ObsCard]) -> [(day: String, label: String, cards: [ObsCard])] {
+  static func days(_ cards: [ObsCard]) -> [Day] {
     cards.reduce(into: []) { out, card in
-      if out.last?.day == card.day { out[out.count - 1].cards.append(card) } else {
-        out.append((card.day, ObsWhen.dayLabel(card.day), [card]))
+      if out.last?.id == card.day {
+        out[out.count - 1].cards.append(card)
+      } else {
+        out.append(Day(id: card.day, cards: [card]))
       }
     }
   }

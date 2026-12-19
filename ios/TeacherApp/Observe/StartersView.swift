@@ -82,13 +82,17 @@ struct MyStartersView: View {
     List {
       if own.isEmpty { Text("You have no sentence starters yet.").foregroundStyle(Color.ink2) }
       ForEach(own) { starter in
-        Button { editing = Edited(starter: starter) } label: { StarterRow(starter: starter) }
-          .buttonStyle(.plain)
-          .swipeActions {
-            Button("Delete", systemImage: "trash", role: .destructive) {
-              Task { await teacher.removeStarter(starter.key) }
-            }
+        Button {
+          editing = Edited(starter: starter)
+        } label: {
+          StarterRow(starter: starter)
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+          Button("Delete", systemImage: "trash", role: .destructive) {
+            Task { await teacher.removeStarter(starter.key) }
           }
+        }
       }
     }
     .navigationTitle("My Starters").navigationBarTitleDisplayMode(.inline)

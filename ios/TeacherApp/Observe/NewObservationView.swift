@@ -87,14 +87,16 @@ struct NewObservationView: View {
   }
 
   private var assessment: Binding<[String]> {
-    Binding(get: { draft.assessment.map { [$0.id] } ?? [] }) { ids in
-      let found = options.assessments.first { $0.id == ids.first }
-      draft.assessment = found.map { ObsDraft.Linked(id: $0.id, title: $0.title) }
-    }
+    Binding(
+      get: { draft.assessment.map { [$0.id] } ?? [] },
+      set: { ids in
+        let found = options.assessments.first { $0.id == ids.first }
+        draft.assessment = found.map { ObsDraft.Linked(id: $0.id, title: $0.title) }
+      })
   }
 
   private var competency: Binding<[String]> {
-    Binding(get: { draft.competency.map { [$0] } ?? [] }) { draft.competency = $0.first }
+    Binding(get: { draft.competency.map { [$0] } ?? [] }, set: { draft.competency = $0.first })
   }
 
   /// A starter puts its words in the box, sets the kind and context where none is chosen, and adds its tags.

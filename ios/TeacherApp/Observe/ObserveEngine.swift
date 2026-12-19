@@ -30,7 +30,8 @@ extension Engine {
       """
       (() => { const cid = \(literal(cid));
         return sortStudents(getStudents(cid).slice(), 'alpha').map(s => ({ id: s.id,
-          first: s.preferred || s.firstName || displayName(s), name: displayName(s), flagged: isStudentFlagged(cid, s.id) }));
+          first: s.preferred || s.firstName || displayName(s), name: displayName(s),
+          flagged: isStudentFlagged(cid, s.id) }));
       })()
       """)
   }
@@ -49,7 +50,8 @@ extension Engine {
         return {
           tags: group(ObsCapture.tagMenuItems(cid), t => ({ id: t.key, title: t.label })),
           competencies: group(ObsCapture.competencyItems(cid), c => ({ id: c.id, title: c.label })),
-          assessments: (getAssignedAssessments(cid) || []).map(a => ({ id: a.id, title: a.title || 'Untitled', detail: a.date || null })),
+          assessments: (getAssignedAssessments(cid) || []).map(a => (
+            { id: a.id, title: a.title || 'Untitled', detail: a.date || null })),
           contexts: Object.entries(OBS_CONTEXTS).map(([k, v]) => ({ id: k, title: title(v.label) })) };
       })()
       """)
@@ -82,7 +84,8 @@ extension Engine {
         const ids = H.orderIds(students, order, H.lastObserved(obs)), by = {};
         students.forEach(s => (by[s.id] = s));
         return { order, count: ids.filter(id => done[id]).length,
-          tiles: ids.map(id => ({ id, name: names[id], full: displayName(by[id]), done: !!done[id], skipped: !!skipped[id] })),
+          tiles: ids.map(id => ({ id, name: names[id], full: displayName(by[id]), done: !!done[id],
+            skipped: !!skipped[id] })),
           next: \(literal(after)) ? H.nextStudent(ids, done, skipped, \(literal(after))) : null };
       })()
       """)
@@ -107,8 +110,9 @@ extension Engine {
     await read(
       String.self,
       """
-      ObsCapture._helpers.starterText(\(literal(draft.text)), { students: ObsCapture._helpers.studentList(\(literal(cid))),
-        tags: ObsCapture.tagMenuItems(\(literal(cid))) }, \(literal(draft.students))).text
+      ObsCapture._helpers.starterText(\(literal(draft.text)),
+        { students: ObsCapture._helpers.studentList(\(literal(cid))), tags: ObsCapture.tagMenuItems(\(literal(cid))) },
+        \(literal(draft.students))).text
       """)
   }
 
@@ -122,7 +126,8 @@ extension Engine {
       (() => { const cid = \(literal(cid)), d = \(literal(draft));
         let starter = d.starter || null;
         if (d.saveStarter) {
-          const made = addObservationTemplate(null, { text: d.text.trim(), sentiment: d.sentiment, context: d.context, dims: d.tags });
+          const made = addObservationTemplate(null,
+            { text: d.text.trim(), sentiment: d.sentiment, context: d.context, dims: d.tags });
           if (made) starter = made.id;
         }
         const ac = d.assessment ? { assessmentId: d.assessment.id, assessmentTitle: d.assessment.title } : null;
@@ -138,12 +143,11 @@ extension Engine {
     return ids ?? []
   }
 
-  func update(_ card: ObsCard, text: String, kind: String?, context: String?, tags: [String], in cid: String) async {
-    let changes = ["text": text, "sentiment": kind, "context": context] as [String: String?]
+  func update(_ card: ObsCard, _ changes: ObsChanges, in cid: String) async {
     _ = try? await call(
       """
       updateQuickOb(\(literal(cid)), \(literal(card.sid)), resolveObservationId(\(literal(cid)), \(literal(card.id))),
-        { ...\(literal(changes)), dims: \(literal(tags)) })
+        \(literal(changes)))
       """)
   }
 

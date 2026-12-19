@@ -8,11 +8,14 @@ struct SweepView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var sweep = SweepState()
+  @State private var starters = Starters()
   @State private var current: String?
   @State private var finished = false
   @State private var notice: UndoNotice?
 
-  private static let orders = [(title: "Roster Order", value: "roster"), (title: "Longest Since Observed", value: "longest")]
+  private static let orders = [
+    (title: "Roster Order", value: "roster"), (title: "Longest Since Observed", value: "longest"),
+  ]
   private static let panel = "panel"
 
   var body: some View {
@@ -37,12 +40,14 @@ struct SweepView: View {
   }
 
   private var order: Binding<String> {
-    Binding(get: { sweep.order }) { value in
-      Task {
-        await teacher.engine.setOrder(value)
-        await load()
-      }
-    }
+    Binding(
+      get: { sweep.order },
+      set: { value in
+        Task {
+          await teacher.engine.setOrder(value)
+          await load()
+        }
+      })
   }
 
   @ViewBuilder private var panelOrEnd: some View {
@@ -51,7 +56,7 @@ struct SweepView: View {
     } else if sweep.tiles.isEmpty {
       ContentUnavailableView("No Students in This Class", systemImage: "person.slash")
     } else if let tile = sweep.tiles.first(where: { $0.id == current }) {
-      SweepPanel(tile: tile, save: { await save($0, tile) }, skip: { await skip(tile) }).id(tile.id)
+      SweepPanel(tile: tile, plain: starters, save: { await save($0, tile) }, skip: { await skip(tile) }).id(tile.id)
     }
   }
 
@@ -71,6 +76,7 @@ struct SweepView: View {
 
   private func load() async {
     guard let cid = teacher.classID else { return }
+    starters = await teacher.engine.starters() ?? starters
     sweep = await teacher.engine.sweep(cid) ?? sweep
   }
 
@@ -116,7 +122,8 @@ private struct SweepTileView: View {
       .padding(6).frame(maxWidth: .infinity, minHeight: 44)
       .background(tile.done ? Color.said : .white, in: .rect(cornerRadius: 12))
       .overlay {
-        RoundedRectangle(cornerRadius: 12).stroke(isCurrent ? Color.action : Color.hairline, lineWidth: isCurrent ? 2 : 1)
+        RoundedRectangle(cornerRadius: 12).stroke(
+          isCurrent ? Color.action : Color.hairline, lineWidth: isCurrent ? 2 : 1)
       }
     }
     .buttonStyle(.plain)

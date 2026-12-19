@@ -7,39 +7,54 @@ struct TypeBlock: View {
   let kind: String?
 
   var body: some View {
-    if let kind, let look = Self.looks[kind] {
-      Text(look.word).font(.caption.bold()).foregroundStyle(look.text)
+    if let kind, let word = ObsKind.all.first(where: { $0.0 == kind })?.1 {
+      Text(word).font(.caption.bold()).foregroundStyle(kind == "note" ? Color.ink : .white)
         .frame(minWidth: 74).padding(.vertical, 2).padding(.horizontal, 4)
-        .background(look.fill, in: .rect(cornerRadius: 4))
+        .background(Self.fills[kind] ?? .clear, in: .rect(cornerRadius: 4))
     } else {
-      RoundedRectangle(cornerRadius: 4).strokeBorder(Color.hairline, style: .init(dash: [3])).frame(width: 74, height: 22)
+      RoundedRectangle(cornerRadius: 4).strokeBorder(Color.hairline, style: .init(dash: [3]))
+        .frame(width: 74, height: 22)
         .accessibilityHidden(true)
     }
   }
 
-  private static let looks: [String: (word: String, fill: Color, text: Color)] = [
-    "strength": ("Strength", Color(hex: 0x2E7D32), .white),
-    "growth": ("Growth", Color(hex: 0x1565C0), .white),
-    "concern": ("Concern", Color(hex: 0x9A5B00), .white),
-    "note": ("Note", Color(hex: 0xF2C200), Color.ink),
+  private static let fills = [
+    "strength": Color(hex: 0x2E7D32), "growth": Color(hex: 0x1565C0), "concern": Color(hex: 0x9A5B00),
+    "note": Color(hex: 0xF2C200),
   ]
 }
 
-/// The four kinds as buttons; a tap on the chosen one clears it, as the phone page's tabs do.
+/// Choices side by side as squared buttons, on to a second line when they don't fit. `chosen` marks the one that is on.
+struct Chips: View {
+  let name: String
+  let choices: [(String, String)]
+  let chosen: String?
+  let press: (String) -> Void
+
+  var body: some View {
+    Flow(spacing: 6) {
+      ForEach(choices, id: \.0) { key, word in
+        Button {
+          press(key)
+        } label: {
+          Text(word).frame(minHeight: 30)
+        }
+        .buttonStyle(.bordered).tint(chosen == key ? Color.action : Color.ink2)
+        .font(.subheadline.weight(chosen == key ? .bold : .regular))
+        .accessibilityAddTraits(chosen == key ? .isSelected : [])
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(name)
+  }
+}
+
+/// The four kinds; a tap on the chosen one clears it, as the phone page's tabs do.
 struct TypeChoices: View {
   @Binding var kind: String?
 
   var body: some View {
-    Flow(spacing: 8) {
-      ForEach(ObsKind.all, id: \.0) { key, word in
-        Button(word) { kind = kind == key ? nil : key }
-          .buttonStyle(.bordered).tint(kind == key ? Color.action : Color.ink2)
-          .fontWeight(kind == key ? .bold : .regular)
-          .accessibilityAddTraits(kind == key ? .isSelected : [])
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Type")
+    Chips(name: "Type", choices: ObsKind.all, chosen: kind) { kind = kind == $0 ? nil : $0 }
   }
 }
 
@@ -108,7 +123,9 @@ enum ObsWhen {
     case 2..<7: return date.formatted(.dateTime.weekday(.wide).locale(locale))
     default:
       let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
-      let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale).weekday(.abbreviated).month(.abbreviated).day()
+      let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale).weekday(.abbreviated).month(
+        .abbreviated
+      ).day()
       return (sameYear ? style : style.year()).format(date)
     }
   }
@@ -116,7 +133,8 @@ enum ObsWhen {
   /// "12:00 p.m."
   static func time(_ iso: String) -> String {
     let whole = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
-    guard let date = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+    guard
+      let date = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
         ?? (try? Date(iso, strategy: whole))
     else { return "" }
     return date.formatted(.dateTime.hour().minute().locale(locale))

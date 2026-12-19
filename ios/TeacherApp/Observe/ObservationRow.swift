@@ -7,21 +7,21 @@ struct ObservationRow: View {
   let card: ObsCard
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
-      TypeBlock(kind: card.sentiment)
-      VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 8) {
+        TypeBlock(kind: card.sentiment)
         Pair {
           Text(card.name).font(.headline).foregroundStyle(Color.ink)
         } trailing: {
           Text(ObsWhen.time(card.created)).font(.subheadline).foregroundStyle(Color.ink2)
         }
-        if !card.withText.isEmpty { Text(card.withText).font(.subheadline).foregroundStyle(Color.ink2) }
-        Text(card.text).foregroundStyle(Color.ink)
-        meta
+        Chevron()
       }
-      Spacer(minLength: 0)
-      Chevron()
+      if !card.withText.isEmpty { Text(card.withText).font(.subheadline).foregroundStyle(Color.ink2) }
+      Text(card.text).foregroundStyle(Color.ink)
+      meta
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(.rect)
     .accessibilityElement(children: .combine)
     .accessibilityHint("Opens it to edit")
