@@ -120,7 +120,8 @@ protocol StudentServer: Sendable {
   func markup(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> MarkupReply
   func writing(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> WritingReply
   /// Saves the draft over the one it was changed from, and answers where it stands now.
-  func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int
+  func save(_ body: WireWritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal)
+    -> Int
 }
 
 /// What Work Together asks: only to look, or a change. Nobody is put in a group but by their own act.

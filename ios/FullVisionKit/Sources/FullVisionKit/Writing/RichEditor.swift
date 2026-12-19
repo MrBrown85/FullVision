@@ -1,4 +1,3 @@
-import StudentAPI
 import SwiftUI
 import UIKit
 
@@ -7,12 +6,16 @@ import UIKit
 /// and numbered lists, in and out), TextKit's own list markers, and a bar over the keyboard like Notes'. Tables, which
 /// Apple's text view has no editor for, open in TableEditor. The writing goes back as the web page's document
 /// (RichText), so a draft moves between the app and the web page with nothing lost.
-struct RichEditor: UIViewRepresentable {
-  let draft: Writing
+public struct RichEditor: UIViewRepresentable {
+  let draft: any WritingDraft
+  let readOnly: Bool
 
-  func makeCoordinator() -> Editing { Editing(draft) }
+  /// `readOnly`: the writing is shown and selected, not changed, and there is no bar over the keyboard.
+  public init(draft: any WritingDraft, readOnly: Bool = false) { (self.draft, self.readOnly) = (draft, readOnly) }
 
-  func makeUIView(context: Context) -> UITextView {
+  public func makeCoordinator() -> Editing { Editing(draft) }
+
+  public func makeUIView(context: Context) -> UITextView {
     let view = UITextView(usingTextLayoutManager: true)
     view.delegate = context.coordinator
     view.allowsEditingTextAttributes = true
@@ -24,25 +27,36 @@ struct RichEditor: UIViewRepresentable {
     view.alwaysBounceVertical = true
     view.keyboardDismissMode = .interactive
     view.accessibilityLabel = "Your Writing"
-    view.inputAccessoryView = context.coordinator.bar(for: view)
+    view.isEditable = !readOnly
+    if !readOnly { view.inputAccessoryView = context.coordinator.bar(for: view) }
     context.coordinator.view = view
     return view
   }
 
-  func updateUIView(_ view: UITextView, context: Context) {
+  public func updateUIView(_ view: UITextView, context: Context) {
     context.coordinator.load(draft)
   }
 }
 
+/// The writing an editor shows and changes: the students' app's draft, or whatever the teacher's app reads.
+@MainActor
+public protocol WritingDraft: AnyObject {
+  /// Goes up each time the writing is put on the screen from elsewhere.
+  var shown: Int { get }
+  var body: WritingBody { get }
+  /// What the editor changed.
+  func edit(_ body: WritingBody)
+}
+
 /// The text view's delegate, and what the bar, the panel and the table editor do to the writing.
 @MainActor
-final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewController.Delegate {
+public final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewController.Delegate {
   weak var view: UITextView?
-  private let draft: Writing
+  private let draft: any WritingDraft
   private var shown = -1
   private var afterReturn: [NSAttributedString.Key: Any]?
 
-  init(_ draft: Writing) { self.draft = draft }
+  public init(_ draft: any WritingDraft) { self.draft = draft }
 
   static var panel: UITextFormattingViewController.Configuration {
     let panel = UITextFormattingViewController.Configuration(groups: [
@@ -61,7 +75,7 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
       * view.textContainer.lineFragmentPadding
   }
 
-  func load(_ draft: Writing) {
+  func load(_ draft: any WritingDraft) {
     guard let view, draft.shown != shown else { return }
     if shown < 0 { Task { @MainActor in view.becomeFirstResponder() } }
     shown = draft.shown
@@ -76,14 +90,14 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
 
   // MARK: Typing
 
-  func textViewDidChange(_ view: UITextView) {
+  public func textViewDidChange(_ view: UITextView) {
     if let next = afterReturn { view.typingAttributes = next }
     afterReturn = nil
     changed()
   }
 
   /// Return after a heading goes back to Body, and Return on an empty list item ends the list, as in Notes and Pages.
-  func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+  public func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
     guard text == "\n" else { return true }
     let paragraph = (view.textStorage.string as NSString).paragraphRange(for: range)
     let look =
@@ -102,7 +116,9 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
   }
 
   /// Edit Table in the menu when a table is selected.
-  func textView(_ view: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+  public func textView(_ view: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement])
+    -> UIMenu?
+  {
     guard table(at: range.location) != nil else { return nil }
     let edit = UIAction(title: "Edit Table", image: UIImage(systemName: "tablecells")) { [weak self] _ in
       self?.tableTapped()
@@ -181,7 +197,7 @@ final class Editing: NSObject, UITextViewDelegate, UITextFormattingViewControlle
     return view.textStorage.attributes(at: min(at, view.textStorage.length) - 1, effectiveRange: nil)
   }
 
-  func textFormattingViewController(
+  public func textFormattingViewController(
     _ panel: UITextFormattingViewController, didChangeValue change: UITextFormattingViewController.ChangeValue
   ) {
     guard let view else { return }
