@@ -108,11 +108,52 @@
        "checks": []
       }
      ]
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000020",
+     "name": "Science Fair Proposal",
+     "style": "simple",
+     "criteria": [
+      {
+       "id": "7e570000-0000-4000-8000-000000000021",
+       "name": "Testable Question",
+       "weight": 1,
+       "level_1_value": 1,
+       "level_2_value": 2,
+       "level_3_value": 3,
+       "level_4_value": 4,
+       "level_1_descriptor": "Asks a question.",
+       "level_2_descriptor": "Asks a question that could be tested.",
+       "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+       "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+       "tag_ids": [
+        "7e570000-0000-4000-8000-000000000009"
+       ],
+       "checks": []
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000022",
+       "name": "Plan",
+       "weight": 1,
+       "level_1_value": 1,
+       "level_2_value": 2,
+       "level_3_value": 3,
+       "level_4_value": 4,
+       "level_1_descriptor": "Lists a few of the steps.",
+       "level_2_descriptor": "Lists the steps, with some out of order.",
+       "level_3_descriptor": "Lists every step in order, with the materials needed.",
+       "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+       "tag_ids": [
+        "7e570000-0000-4000-8000-000000000011"
+       ],
+       "checks": []
+      }
+     ]
     }
    ],
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000020",
+     "id": "7e570000-0000-4000-8000-000000000023",
      "title": "The Conscription Crisis",
      "date": "2026-12-16",
      "due_date": "2026-12-23",
@@ -139,7 +180,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000021",
+     "id": "7e570000-0000-4000-8000-000000000024",
      "title": "Science Fair Proposal",
      "date": "2026-12-17",
      "due_date": "2026-12-22",
@@ -147,7 +188,7 @@
      "score_mode": "proficiency",
      "max_points": null,
      "weight": 1,
-     "rubric_id": null,
+     "rubric_id": "7e570000-0000-4000-8000-000000000020",
      "tag_ids": [
       "7e570000-0000-4000-8000-000000000009",
       "7e570000-0000-4000-8000-000000000011"
@@ -169,14 +210,14 @@
      ],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000022",
+       "id": "7e570000-0000-4000-8000-000000000025",
        "kind": "pdf",
        "title": "Proposal Planner",
        "url": null,
        "page_count": 2
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000023",
+       "id": "7e570000-0000-4000-8000-000000000026",
        "kind": "pdf",
        "title": "Lab Safety Checklist",
        "url": null,
@@ -191,7 +232,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000024",
+     "id": "7e570000-0000-4000-8000-000000000027",
      "title": "Disease Research Poster",
      "date": "2026-12-09",
      "due_date": "2026-12-16",
@@ -221,7 +262,7 @@
      ],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000025",
+       "id": "7e570000-0000-4000-8000-000000000028",
        "kind": "pdf",
        "title": "Poster Checklist",
        "url": null,
@@ -236,7 +277,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000026",
+     "id": "7e570000-0000-4000-8000-000000000029",
      "title": "Immune System Quick Check",
      "date": "2026-12-11",
      "due_date": "2026-12-13",
@@ -254,7 +295,7 @@
      "core_competencies": [],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000027",
+       "id": "7e570000-0000-4000-8000-000000000030",
        "kind": "pdf",
        "title": "Study Guide",
        "url": null,
@@ -269,7 +310,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000028",
+     "id": "7e570000-0000-4000-8000-000000000031",
      "title": "Energy Transfer Investigation",
      "date": "2026-12-05",
      "due_date": "2026-12-10",
@@ -296,7 +337,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000029",
+     "id": "7e570000-0000-4000-8000-000000000032",
      "title": "Cell Structure Quiz",
      "date": "2026-12-07",
      "due_date": "2026-12-07",
@@ -321,7 +362,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000030",
+     "id": "7e570000-0000-4000-8000-000000000033",
      "title": "Cell Microscope Lab",
      "date": "2026-11-30",
      "due_date": "2026-12-04",
@@ -349,7 +390,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000031",
+     "id": "7e570000-0000-4000-8000-000000000034",
      "title": "Ecosystem Connections Essay",
      "date": "2026-11-24",
      "due_date": "2026-12-01",
@@ -376,7 +417,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000032",
+     "id": "7e570000-0000-4000-8000-000000000035",
      "title": "KMT & States of Matter Lab",
      "date": "2026-11-21",
      "due_date": "2026-11-26",
@@ -403,7 +444,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000033",
+     "id": "7e570000-0000-4000-8000-000000000036",
      "title": "Lab Safety Contract",
      "date": "2026-11-16",
      "due_date": "2026-11-18",
@@ -428,7 +469,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000034",
+     "id": "7e570000-0000-4000-8000-000000000037",
      "title": "Data Patterns Quick Check",
      "date": "2026-12-17",
      "due_date": "2026-12-18",
@@ -460,35 +501,7 @@
    "results": {
     "math": "demo",
     "pieces": {
-     "7e570000-0000-4000-8000-000000000020": {
-      "kind": "due",
-      "feedbackOnly": false,
-      "updated": false,
-      "unseen": false,
-      "result": {
-       "kind": "none",
-       "text": "",
-       "word": ""
-      },
-      "comment": "",
-      "competencies": [],
-      "rubric": null
-     },
-     "7e570000-0000-4000-8000-000000000021": {
-      "kind": "due",
-      "feedbackOnly": false,
-      "updated": false,
-      "unseen": false,
-      "result": {
-       "kind": "none",
-       "text": "",
-       "word": ""
-      },
-      "comment": "",
-      "competencies": [],
-      "rubric": null
-     },
-     "7e570000-0000-4000-8000-000000000034": {
+     "7e570000-0000-4000-8000-000000000023": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -514,9 +527,149 @@
       },
       "comment": "",
       "competencies": [],
+      "rubric": {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "rows": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "level": null,
+         "text": "",
+         "comment": "",
+         "beyond": "",
+         "toward": [
+          "Questioning and Predicting"
+         ],
+         "descriptors": [
+          "Asks a question.",
+          "Asks a question that could be tested.",
+          "Asks a question that can be tested, and says what will change and what will be measured.",
+          "Asks a testable question and explains why its answer matters."
+         ],
+         "checks": [],
+         "levelName": "",
+         "descriptor": "",
+         "shown": [],
+         "next": null,
+         "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "whole": [
+          {
+           "level": 1,
+           "name": "Emerging",
+           "descriptor": "Asks a question.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 2,
+           "name": "Developing",
+           "descriptor": "Asks a question that could be tested.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 3,
+           "name": "Proficient",
+           "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 4,
+           "name": "Extending",
+           "descriptor": "Asks a testable question and explains why its answer matters.",
+           "checks": [],
+           "you": false
+          }
+         ]
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "level": null,
+         "text": "",
+         "comment": "",
+         "beyond": "",
+         "toward": [
+          "Planning and Conducting"
+         ],
+         "descriptors": [
+          "Lists a few of the steps.",
+          "Lists the steps, with some out of order.",
+          "Lists every step in order, with the materials needed.",
+          "Lists every step in order and says how the test is kept fair."
+         ],
+         "checks": [],
+         "levelName": "",
+         "descriptor": "",
+         "shown": [],
+         "next": null,
+         "goal": "Lists every step in order, with the materials needed.",
+         "whole": [
+          {
+           "level": 1,
+           "name": "Emerging",
+           "descriptor": "Lists a few of the steps.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 2,
+           "name": "Developing",
+           "descriptor": "Lists the steps, with some out of order.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 3,
+           "name": "Proficient",
+           "descriptor": "Lists every step in order, with the materials needed.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 4,
+           "name": "Extending",
+           "descriptor": "Lists every step in order and says how the test is kept fair.",
+           "checks": [],
+           "you": false
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "7e570000-0000-4000-8000-000000000037": {
+      "kind": "due",
+      "feedbackOnly": false,
+      "updated": false,
+      "unseen": false,
+      "result": {
+       "kind": "none",
+       "text": "",
+       "word": ""
+      },
+      "comment": "",
+      "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000026": {
+     "7e570000-0000-4000-8000-000000000027": {
+      "kind": "due",
+      "feedbackOnly": false,
+      "updated": false,
+      "unseen": false,
+      "result": {
+       "kind": "none",
+       "text": "",
+       "word": ""
+      },
+      "comment": "",
+      "competencies": [],
+      "rubric": null
+     },
+     "7e570000-0000-4000-8000-000000000029": {
       "kind": "missing",
       "feedbackOnly": false,
       "updated": false,
@@ -530,7 +683,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000028": {
+     "7e570000-0000-4000-8000-000000000031": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -553,7 +706,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000029": {
+     "7e570000-0000-4000-8000-000000000032": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -572,7 +725,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000030": {
+     "7e570000-0000-4000-8000-000000000033": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -709,7 +862,7 @@
        ]
       }
      },
-     "7e570000-0000-4000-8000-000000000031": {
+     "7e570000-0000-4000-8000-000000000034": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -732,7 +885,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000032": {
+     "7e570000-0000-4000-8000-000000000035": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -755,7 +908,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000033": {
+     "7e570000-0000-4000-8000-000000000036": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": true,
@@ -795,7 +948,7 @@
       ],
       "pieces": [
        {
-        "id": "7e570000-0000-4000-8000-000000000028",
+        "id": "7e570000-0000-4000-8000-000000000031",
         "title": "Energy Transfer Investigation",
         "date": "2026-12-10",
         "value": 4,
@@ -810,15 +963,15 @@
       }
      },
      "missing": [
-      "7e570000-0000-4000-8000-000000000026"
+      "7e570000-0000-4000-8000-000000000029"
      ],
      "work": [
-      "7e570000-0000-4000-8000-000000000028",
-      "7e570000-0000-4000-8000-000000000029",
-      "7e570000-0000-4000-8000-000000000030",
       "7e570000-0000-4000-8000-000000000031",
       "7e570000-0000-4000-8000-000000000032",
-      "7e570000-0000-4000-8000-000000000033"
+      "7e570000-0000-4000-8000-000000000033",
+      "7e570000-0000-4000-8000-000000000034",
+      "7e570000-0000-4000-8000-000000000035",
+      "7e570000-0000-4000-8000-000000000036"
      ],
      "groups": [
       {
@@ -836,7 +989,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000030",
+           "id": "7e570000-0000-4000-8000-000000000033",
            "title": "Cell Microscope Lab",
            "date": "2026-12-04",
            "value": 2.3333333333333335,
@@ -845,7 +998,7 @@
            "code": "DEV"
           },
           {
-           "id": "7e570000-0000-4000-8000-000000000031",
+           "id": "7e570000-0000-4000-8000-000000000034",
            "title": "Ecosystem Connections Essay",
            "date": "2026-12-01",
            "value": 2,
@@ -879,7 +1032,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000030",
+           "id": "7e570000-0000-4000-8000-000000000033",
            "title": "Cell Microscope Lab",
            "date": "2026-12-04",
            "value": 3,
@@ -888,7 +1041,7 @@
            "code": "PRF"
           },
           {
-           "id": "7e570000-0000-4000-8000-000000000032",
+           "id": "7e570000-0000-4000-8000-000000000035",
            "title": "KMT & States of Matter Lab",
            "date": "2026-11-26",
            "value": 3,
@@ -910,7 +1063,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000028",
+           "id": "7e570000-0000-4000-8000-000000000031",
            "title": "Energy Transfer Investigation",
            "date": "2026-12-10",
            "value": 4,
@@ -957,7 +1110,7 @@
    "v": 1,
    "expires_at": null,
    "student": {
-    "enrollment_id": "7e570000-0000-4000-8000-000000000037",
+    "enrollment_id": "7e570000-0000-4000-8000-000000000040",
     "first_name": "Cece"
    },
    "course": {
@@ -1021,7 +1174,7 @@
    "rubrics": [],
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000039",
+     "id": "7e570000-0000-4000-8000-000000000042",
      "title": "Thinking It Through: A Changing Worldview",
      "date": "2026-12-16",
      "due_date": "2026-12-21",
@@ -1048,7 +1201,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000040",
+     "id": "7e570000-0000-4000-8000-000000000043",
      "title": "Feudalism Paragraph",
      "date": "2026-12-10",
      "due_date": "2026-12-14",
@@ -1075,7 +1228,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000041",
+     "id": "7e570000-0000-4000-8000-000000000044",
      "title": "Medieval Europe Map",
      "date": "2026-12-03",
      "due_date": "2026-12-06",
@@ -1107,7 +1260,7 @@
    "results": {
     "math": "demo",
     "pieces": {
-     "7e570000-0000-4000-8000-000000000039": {
+     "7e570000-0000-4000-8000-000000000042": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -1121,7 +1274,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000040": {
+     "7e570000-0000-4000-8000-000000000043": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -1135,7 +1288,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000041": {
+     "7e570000-0000-4000-8000-000000000044": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -1172,7 +1325,7 @@
      "next": null,
      "categories": [],
      "strongest": {
-      "id": "7e570000-0000-4000-8000-000000000036",
+      "id": "7e570000-0000-4000-8000-000000000039",
       "name": "Evidence",
       "level": 3,
       "text": "Proficient",
@@ -1182,7 +1335,7 @@
       ],
       "pieces": [
        {
-        "id": "7e570000-0000-4000-8000-000000000041",
+        "id": "7e570000-0000-4000-8000-000000000044",
         "title": "Medieval Europe Map",
         "date": "2026-12-06",
         "value": 3,
@@ -1195,7 +1348,7 @@
      },
      "missing": [],
      "work": [
-      "7e570000-0000-4000-8000-000000000041"
+      "7e570000-0000-4000-8000-000000000044"
      ],
      "groups": [
       {
@@ -1203,7 +1356,7 @@
        "folder": "",
        "skills": [
         {
-         "id": "7e570000-0000-4000-8000-000000000036",
+         "id": "7e570000-0000-4000-8000-000000000039",
          "name": "Evidence",
          "level": 3,
          "text": "Proficient",
@@ -1213,7 +1366,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000041",
+           "id": "7e570000-0000-4000-8000-000000000044",
            "title": "Medieval Europe Map",
            "date": "2026-12-06",
            "value": 3,
@@ -1361,11 +1514,52 @@
        "checks": []
       }
      ]
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000020",
+     "name": "Science Fair Proposal",
+     "style": "simple",
+     "criteria": [
+      {
+       "id": "7e570000-0000-4000-8000-000000000021",
+       "name": "Testable Question",
+       "weight": 1,
+       "level_1_value": 1,
+       "level_2_value": 2,
+       "level_3_value": 3,
+       "level_4_value": 4,
+       "level_1_descriptor": "Asks a question.",
+       "level_2_descriptor": "Asks a question that could be tested.",
+       "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+       "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+       "tag_ids": [
+        "7e570000-0000-4000-8000-000000000009"
+       ],
+       "checks": []
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000022",
+       "name": "Plan",
+       "weight": 1,
+       "level_1_value": 1,
+       "level_2_value": 2,
+       "level_3_value": 3,
+       "level_4_value": 4,
+       "level_1_descriptor": "Lists a few of the steps.",
+       "level_2_descriptor": "Lists the steps, with some out of order.",
+       "level_3_descriptor": "Lists every step in order, with the materials needed.",
+       "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+       "tag_ids": [
+        "7e570000-0000-4000-8000-000000000011"
+       ],
+       "checks": []
+      }
+     ]
     }
    ],
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000020",
+     "id": "7e570000-0000-4000-8000-000000000023",
      "title": "The Conscription Crisis",
      "date": "2026-12-16",
      "due_date": "2026-12-23",
@@ -1392,7 +1586,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000021",
+     "id": "7e570000-0000-4000-8000-000000000024",
      "title": "Science Fair Proposal",
      "date": "2026-12-17",
      "due_date": "2026-12-22",
@@ -1400,7 +1594,7 @@
      "score_mode": "proficiency",
      "max_points": null,
      "weight": 1,
-     "rubric_id": null,
+     "rubric_id": "7e570000-0000-4000-8000-000000000020",
      "tag_ids": [
       "7e570000-0000-4000-8000-000000000009",
       "7e570000-0000-4000-8000-000000000011"
@@ -1422,14 +1616,14 @@
      ],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000022",
+       "id": "7e570000-0000-4000-8000-000000000025",
        "kind": "pdf",
        "title": "Proposal Planner",
        "url": null,
        "page_count": 2
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000023",
+       "id": "7e570000-0000-4000-8000-000000000026",
        "kind": "pdf",
        "title": "Lab Safety Checklist",
        "url": null,
@@ -1444,7 +1638,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000024",
+     "id": "7e570000-0000-4000-8000-000000000027",
      "title": "Disease Research Poster",
      "date": "2026-12-09",
      "due_date": "2026-12-16",
@@ -1474,7 +1668,7 @@
      ],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000025",
+       "id": "7e570000-0000-4000-8000-000000000028",
        "kind": "pdf",
        "title": "Poster Checklist",
        "url": null,
@@ -1489,7 +1683,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000026",
+     "id": "7e570000-0000-4000-8000-000000000029",
      "title": "Immune System Quick Check",
      "date": "2026-12-11",
      "due_date": "2026-12-13",
@@ -1507,7 +1701,7 @@
      "core_competencies": [],
      "resources": [
       {
-       "id": "7e570000-0000-4000-8000-000000000027",
+       "id": "7e570000-0000-4000-8000-000000000030",
        "kind": "pdf",
        "title": "Study Guide",
        "url": null,
@@ -1522,7 +1716,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000028",
+     "id": "7e570000-0000-4000-8000-000000000031",
      "title": "Energy Transfer Investigation",
      "date": "2026-12-05",
      "due_date": "2026-12-10",
@@ -1549,7 +1743,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000029",
+     "id": "7e570000-0000-4000-8000-000000000032",
      "title": "Cell Structure Quiz",
      "date": "2026-12-07",
      "due_date": "2026-12-07",
@@ -1574,7 +1768,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000030",
+     "id": "7e570000-0000-4000-8000-000000000033",
      "title": "Cell Microscope Lab",
      "date": "2026-11-30",
      "due_date": "2026-12-04",
@@ -1602,7 +1796,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000031",
+     "id": "7e570000-0000-4000-8000-000000000034",
      "title": "Ecosystem Connections Essay",
      "date": "2026-11-24",
      "due_date": "2026-12-01",
@@ -1629,7 +1823,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000032",
+     "id": "7e570000-0000-4000-8000-000000000035",
      "title": "KMT & States of Matter Lab",
      "date": "2026-11-21",
      "due_date": "2026-11-26",
@@ -1656,7 +1850,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000033",
+     "id": "7e570000-0000-4000-8000-000000000036",
      "title": "Lab Safety Contract",
      "date": "2026-11-16",
      "due_date": "2026-11-18",
@@ -1681,7 +1875,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000034",
+     "id": "7e570000-0000-4000-8000-000000000037",
      "title": "Data Patterns Quick Check",
      "date": "2026-12-17",
      "due_date": "2026-12-18",
@@ -1713,35 +1907,7 @@
    "results": {
     "math": "demo",
     "pieces": {
-     "7e570000-0000-4000-8000-000000000020": {
-      "kind": "due",
-      "feedbackOnly": false,
-      "updated": false,
-      "unseen": false,
-      "result": {
-       "kind": "none",
-       "text": "",
-       "word": ""
-      },
-      "comment": "",
-      "competencies": [],
-      "rubric": null
-     },
-     "7e570000-0000-4000-8000-000000000021": {
-      "kind": "due",
-      "feedbackOnly": false,
-      "updated": false,
-      "unseen": false,
-      "result": {
-       "kind": "none",
-       "text": "",
-       "word": ""
-      },
-      "comment": "",
-      "competencies": [],
-      "rubric": null
-     },
-     "7e570000-0000-4000-8000-000000000034": {
+     "7e570000-0000-4000-8000-000000000023": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -1767,9 +1933,149 @@
       },
       "comment": "",
       "competencies": [],
+      "rubric": {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "rows": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "level": null,
+         "text": "",
+         "comment": "",
+         "beyond": "",
+         "toward": [
+          "Questioning and Predicting"
+         ],
+         "descriptors": [
+          "Asks a question.",
+          "Asks a question that could be tested.",
+          "Asks a question that can be tested, and says what will change and what will be measured.",
+          "Asks a testable question and explains why its answer matters."
+         ],
+         "checks": [],
+         "levelName": "",
+         "descriptor": "",
+         "shown": [],
+         "next": null,
+         "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "whole": [
+          {
+           "level": 1,
+           "name": "Emerging",
+           "descriptor": "Asks a question.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 2,
+           "name": "Developing",
+           "descriptor": "Asks a question that could be tested.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 3,
+           "name": "Proficient",
+           "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 4,
+           "name": "Extending",
+           "descriptor": "Asks a testable question and explains why its answer matters.",
+           "checks": [],
+           "you": false
+          }
+         ]
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "level": null,
+         "text": "",
+         "comment": "",
+         "beyond": "",
+         "toward": [
+          "Planning and Conducting"
+         ],
+         "descriptors": [
+          "Lists a few of the steps.",
+          "Lists the steps, with some out of order.",
+          "Lists every step in order, with the materials needed.",
+          "Lists every step in order and says how the test is kept fair."
+         ],
+         "checks": [],
+         "levelName": "",
+         "descriptor": "",
+         "shown": [],
+         "next": null,
+         "goal": "Lists every step in order, with the materials needed.",
+         "whole": [
+          {
+           "level": 1,
+           "name": "Emerging",
+           "descriptor": "Lists a few of the steps.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 2,
+           "name": "Developing",
+           "descriptor": "Lists the steps, with some out of order.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 3,
+           "name": "Proficient",
+           "descriptor": "Lists every step in order, with the materials needed.",
+           "checks": [],
+           "you": false
+          },
+          {
+           "level": 4,
+           "name": "Extending",
+           "descriptor": "Lists every step in order and says how the test is kept fair.",
+           "checks": [],
+           "you": false
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "7e570000-0000-4000-8000-000000000037": {
+      "kind": "due",
+      "feedbackOnly": false,
+      "updated": false,
+      "unseen": false,
+      "result": {
+       "kind": "none",
+       "text": "",
+       "word": ""
+      },
+      "comment": "",
+      "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000026": {
+     "7e570000-0000-4000-8000-000000000027": {
+      "kind": "due",
+      "feedbackOnly": false,
+      "updated": false,
+      "unseen": false,
+      "result": {
+       "kind": "none",
+       "text": "",
+       "word": ""
+      },
+      "comment": "",
+      "competencies": [],
+      "rubric": null
+     },
+     "7e570000-0000-4000-8000-000000000029": {
       "kind": "missing",
       "feedbackOnly": false,
       "updated": false,
@@ -1783,7 +2089,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000028": {
+     "7e570000-0000-4000-8000-000000000031": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -1806,7 +2112,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000029": {
+     "7e570000-0000-4000-8000-000000000032": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -1825,7 +2131,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000030": {
+     "7e570000-0000-4000-8000-000000000033": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -1962,7 +2268,7 @@
        ]
       }
      },
-     "7e570000-0000-4000-8000-000000000031": {
+     "7e570000-0000-4000-8000-000000000034": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -1985,7 +2291,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000032": {
+     "7e570000-0000-4000-8000-000000000035": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -2008,7 +2314,7 @@
       ],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000033": {
+     "7e570000-0000-4000-8000-000000000036": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": true,
@@ -2080,7 +2386,7 @@
       ],
       "pieces": [
        {
-        "id": "7e570000-0000-4000-8000-000000000028",
+        "id": "7e570000-0000-4000-8000-000000000031",
         "title": "Energy Transfer Investigation",
         "date": "2026-12-10",
         "value": 4,
@@ -2095,15 +2401,15 @@
       }
      },
      "missing": [
-      "7e570000-0000-4000-8000-000000000026"
+      "7e570000-0000-4000-8000-000000000029"
      ],
      "work": [
-      "7e570000-0000-4000-8000-000000000028",
-      "7e570000-0000-4000-8000-000000000029",
-      "7e570000-0000-4000-8000-000000000030",
       "7e570000-0000-4000-8000-000000000031",
       "7e570000-0000-4000-8000-000000000032",
-      "7e570000-0000-4000-8000-000000000033"
+      "7e570000-0000-4000-8000-000000000033",
+      "7e570000-0000-4000-8000-000000000034",
+      "7e570000-0000-4000-8000-000000000035",
+      "7e570000-0000-4000-8000-000000000036"
      ],
      "groups": [
       {
@@ -2121,7 +2427,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000030",
+           "id": "7e570000-0000-4000-8000-000000000033",
            "title": "Cell Microscope Lab",
            "date": "2026-12-04",
            "value": 2.3333333333333335,
@@ -2130,7 +2436,7 @@
            "code": "DEV"
           },
           {
-           "id": "7e570000-0000-4000-8000-000000000031",
+           "id": "7e570000-0000-4000-8000-000000000034",
            "title": "Ecosystem Connections Essay",
            "date": "2026-12-01",
            "value": 2,
@@ -2164,7 +2470,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000030",
+           "id": "7e570000-0000-4000-8000-000000000033",
            "title": "Cell Microscope Lab",
            "date": "2026-12-04",
            "value": 3,
@@ -2173,7 +2479,7 @@
            "code": "PRF"
           },
           {
-           "id": "7e570000-0000-4000-8000-000000000032",
+           "id": "7e570000-0000-4000-8000-000000000035",
            "title": "KMT & States of Matter Lab",
            "date": "2026-11-26",
            "value": 3,
@@ -2195,7 +2501,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000028",
+           "id": "7e570000-0000-4000-8000-000000000031",
            "title": "Energy Transfer Investigation",
            "date": "2026-12-10",
            "value": 4,
@@ -2242,7 +2548,7 @@
    "v": 1,
    "expires_at": null,
    "student": {
-    "enrollment_id": "7e570000-0000-4000-8000-000000000037",
+    "enrollment_id": "7e570000-0000-4000-8000-000000000040",
     "first_name": "Cece"
    },
    "course": {
@@ -2306,7 +2612,7 @@
    "rubrics": [],
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000039",
+     "id": "7e570000-0000-4000-8000-000000000042",
      "title": "Thinking It Through: A Changing Worldview",
      "date": "2026-12-16",
      "due_date": "2026-12-21",
@@ -2333,7 +2639,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000040",
+     "id": "7e570000-0000-4000-8000-000000000043",
      "title": "Feudalism Paragraph",
      "date": "2026-12-10",
      "due_date": "2026-12-14",
@@ -2360,7 +2666,7 @@
      "previous": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000041",
+     "id": "7e570000-0000-4000-8000-000000000044",
      "title": "Medieval Europe Map",
      "date": "2026-12-03",
      "due_date": "2026-12-06",
@@ -2392,7 +2698,7 @@
    "results": {
     "math": "demo",
     "pieces": {
-     "7e570000-0000-4000-8000-000000000039": {
+     "7e570000-0000-4000-8000-000000000042": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -2406,7 +2712,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000040": {
+     "7e570000-0000-4000-8000-000000000043": {
       "kind": "due",
       "feedbackOnly": false,
       "updated": false,
@@ -2420,7 +2726,7 @@
       "competencies": [],
       "rubric": null
      },
-     "7e570000-0000-4000-8000-000000000041": {
+     "7e570000-0000-4000-8000-000000000044": {
       "kind": "back",
       "feedbackOnly": false,
       "updated": false,
@@ -2460,7 +2766,7 @@
      "next": null,
      "categories": [],
      "strongest": {
-      "id": "7e570000-0000-4000-8000-000000000036",
+      "id": "7e570000-0000-4000-8000-000000000039",
       "name": "Evidence",
       "level": 3,
       "text": "Proficient",
@@ -2470,7 +2776,7 @@
       ],
       "pieces": [
        {
-        "id": "7e570000-0000-4000-8000-000000000041",
+        "id": "7e570000-0000-4000-8000-000000000044",
         "title": "Medieval Europe Map",
         "date": "2026-12-06",
         "value": 3,
@@ -2483,7 +2789,7 @@
      },
      "missing": [],
      "work": [
-      "7e570000-0000-4000-8000-000000000041"
+      "7e570000-0000-4000-8000-000000000044"
      ],
      "groups": [
       {
@@ -2491,7 +2797,7 @@
        "folder": "",
        "skills": [
         {
-         "id": "7e570000-0000-4000-8000-000000000036",
+         "id": "7e570000-0000-4000-8000-000000000039",
          "name": "Evidence",
          "level": 3,
          "text": "Proficient",
@@ -2501,7 +2807,7 @@
          ],
          "pieces": [
           {
-           "id": "7e570000-0000-4000-8000-000000000041",
+           "id": "7e570000-0000-4000-8000-000000000044",
            "title": "Medieval Europe Map",
            "date": "2026-12-06",
            "value": 3,
@@ -2650,11 +2956,52 @@
         "checks": []
        }
       ]
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000020",
+      "name": "Science Fair Proposal",
+      "style": "simple",
+      "criteria": [
+       {
+        "id": "7e570000-0000-4000-8000-000000000021",
+        "name": "Testable Question",
+        "weight": 1,
+        "level_1_value": 1,
+        "level_2_value": 2,
+        "level_3_value": 3,
+        "level_4_value": 4,
+        "level_1_descriptor": "Asks a question.",
+        "level_2_descriptor": "Asks a question that could be tested.",
+        "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+        "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+        "tag_ids": [
+         "7e570000-0000-4000-8000-000000000009"
+        ],
+        "checks": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000022",
+        "name": "Plan",
+        "weight": 1,
+        "level_1_value": 1,
+        "level_2_value": 2,
+        "level_3_value": 3,
+        "level_4_value": 4,
+        "level_1_descriptor": "Lists a few of the steps.",
+        "level_2_descriptor": "Lists the steps, with some out of order.",
+        "level_3_descriptor": "Lists every step in order, with the materials needed.",
+        "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+        "tag_ids": [
+         "7e570000-0000-4000-8000-000000000011"
+        ],
+        "checks": []
+       }
+      ]
      }
     ],
     "assessments": [
      {
-      "id": "7e570000-0000-4000-8000-000000000042",
+      "id": "7e570000-0000-4000-8000-000000000045",
       "title": "How Vaccines Work",
       "date": "2026-12-03",
       "due_date": "2026-12-08",
@@ -2682,7 +3029,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000021",
+      "id": "7e570000-0000-4000-8000-000000000024",
       "title": "Science Fair Proposal",
       "date": "2026-12-17",
       "due_date": "2026-12-22",
@@ -2690,7 +3037,7 @@
       "score_mode": "proficiency",
       "max_points": null,
       "weight": 1,
-      "rubric_id": null,
+      "rubric_id": "7e570000-0000-4000-8000-000000000020",
       "tag_ids": [
        "7e570000-0000-4000-8000-000000000009",
        "7e570000-0000-4000-8000-000000000011"
@@ -2712,14 +3059,14 @@
       ],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000022",
+        "id": "7e570000-0000-4000-8000-000000000025",
         "kind": "pdf",
         "title": "Proposal Planner",
         "url": null,
         "page_count": 2
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000023",
+        "id": "7e570000-0000-4000-8000-000000000026",
         "kind": "pdf",
         "title": "Lab Safety Checklist",
         "url": null,
@@ -2734,7 +3081,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000024",
+      "id": "7e570000-0000-4000-8000-000000000027",
       "title": "Disease Research Poster",
       "date": "2026-12-09",
       "due_date": "2026-12-16",
@@ -2764,7 +3111,7 @@
       ],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000025",
+        "id": "7e570000-0000-4000-8000-000000000028",
         "kind": "pdf",
         "title": "Poster Checklist",
         "url": null,
@@ -2779,7 +3126,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000026",
+      "id": "7e570000-0000-4000-8000-000000000029",
       "title": "Immune System Quick Check",
       "date": "2026-12-11",
       "due_date": "2026-12-13",
@@ -2797,7 +3144,7 @@
       "core_competencies": [],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000027",
+        "id": "7e570000-0000-4000-8000-000000000030",
         "kind": "pdf",
         "title": "Study Guide",
         "url": null,
@@ -2812,7 +3159,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000028",
+      "id": "7e570000-0000-4000-8000-000000000031",
       "title": "Energy Transfer Investigation",
       "date": "2026-12-05",
       "due_date": "2026-12-10",
@@ -2839,7 +3186,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000029",
+      "id": "7e570000-0000-4000-8000-000000000032",
       "title": "Cell Structure Quiz",
       "date": "2026-12-07",
       "due_date": "2026-12-07",
@@ -2864,7 +3211,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000030",
+      "id": "7e570000-0000-4000-8000-000000000033",
       "title": "Cell Microscope Lab",
       "date": "2026-11-30",
       "due_date": "2026-12-04",
@@ -2892,7 +3239,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000031",
+      "id": "7e570000-0000-4000-8000-000000000034",
       "title": "Ecosystem Connections Essay",
       "date": "2026-11-24",
       "due_date": "2026-12-01",
@@ -2919,7 +3266,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000032",
+      "id": "7e570000-0000-4000-8000-000000000035",
       "title": "KMT & States of Matter Lab",
       "date": "2026-11-21",
       "due_date": "2026-11-26",
@@ -2946,7 +3293,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000033",
+      "id": "7e570000-0000-4000-8000-000000000036",
       "title": "Lab Safety Contract",
       "date": "2026-11-16",
       "due_date": "2026-11-18",
@@ -2971,7 +3318,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000034",
+      "id": "7e570000-0000-4000-8000-000000000037",
       "title": "Data Patterns Quick Check",
       "date": "2026-12-17",
       "due_date": "2026-12-18",
@@ -3003,34 +3350,6 @@
     "results": {
      "math": "demo",
      "pieces": {
-      "7e570000-0000-4000-8000-000000000021": {
-       "kind": "due",
-       "feedbackOnly": false,
-       "updated": false,
-       "unseen": false,
-       "result": {
-        "kind": "none",
-        "text": "",
-        "word": ""
-       },
-       "comment": "",
-       "competencies": [],
-       "rubric": null
-      },
-      "7e570000-0000-4000-8000-000000000034": {
-       "kind": "due",
-       "feedbackOnly": false,
-       "updated": false,
-       "unseen": false,
-       "result": {
-        "kind": "none",
-        "text": "",
-        "word": ""
-       },
-       "comment": "",
-       "competencies": [],
-       "rubric": null
-      },
       "7e570000-0000-4000-8000-000000000024": {
        "kind": "due",
        "feedbackOnly": false,
@@ -3043,9 +3362,149 @@
        },
        "comment": "",
        "competencies": [],
+       "rubric": {
+        "id": "7e570000-0000-4000-8000-000000000020",
+        "name": "Science Fair Proposal",
+        "style": "simple",
+        "rows": [
+         {
+          "id": "7e570000-0000-4000-8000-000000000021",
+          "name": "Testable Question",
+          "level": null,
+          "text": "",
+          "comment": "",
+          "beyond": "",
+          "toward": [
+           "Questioning and Predicting"
+          ],
+          "descriptors": [
+           "Asks a question.",
+           "Asks a question that could be tested.",
+           "Asks a question that can be tested, and says what will change and what will be measured.",
+           "Asks a testable question and explains why its answer matters."
+          ],
+          "checks": [],
+          "levelName": "",
+          "descriptor": "",
+          "shown": [],
+          "next": null,
+          "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+          "whole": [
+           {
+            "level": 1,
+            "name": "Emerging",
+            "descriptor": "Asks a question.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 2,
+            "name": "Developing",
+            "descriptor": "Asks a question that could be tested.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 3,
+            "name": "Proficient",
+            "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 4,
+            "name": "Extending",
+            "descriptor": "Asks a testable question and explains why its answer matters.",
+            "checks": [],
+            "you": false
+           }
+          ]
+         },
+         {
+          "id": "7e570000-0000-4000-8000-000000000022",
+          "name": "Plan",
+          "level": null,
+          "text": "",
+          "comment": "",
+          "beyond": "",
+          "toward": [
+           "Planning and Conducting"
+          ],
+          "descriptors": [
+           "Lists a few of the steps.",
+           "Lists the steps, with some out of order.",
+           "Lists every step in order, with the materials needed.",
+           "Lists every step in order and says how the test is kept fair."
+          ],
+          "checks": [],
+          "levelName": "",
+          "descriptor": "",
+          "shown": [],
+          "next": null,
+          "goal": "Lists every step in order, with the materials needed.",
+          "whole": [
+           {
+            "level": 1,
+            "name": "Emerging",
+            "descriptor": "Lists a few of the steps.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 2,
+            "name": "Developing",
+            "descriptor": "Lists the steps, with some out of order.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 3,
+            "name": "Proficient",
+            "descriptor": "Lists every step in order, with the materials needed.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 4,
+            "name": "Extending",
+            "descriptor": "Lists every step in order and says how the test is kept fair.",
+            "checks": [],
+            "you": false
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "7e570000-0000-4000-8000-000000000037": {
+       "kind": "due",
+       "feedbackOnly": false,
+       "updated": false,
+       "unseen": false,
+       "result": {
+        "kind": "none",
+        "text": "",
+        "word": ""
+       },
+       "comment": "",
+       "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000026": {
+      "7e570000-0000-4000-8000-000000000027": {
+       "kind": "due",
+       "feedbackOnly": false,
+       "updated": false,
+       "unseen": false,
+       "result": {
+        "kind": "none",
+        "text": "",
+        "word": ""
+       },
+       "comment": "",
+       "competencies": [],
+       "rubric": null
+      },
+      "7e570000-0000-4000-8000-000000000029": {
        "kind": "missing",
        "feedbackOnly": false,
        "updated": false,
@@ -3059,7 +3518,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000028": {
+      "7e570000-0000-4000-8000-000000000031": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3082,7 +3541,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000042": {
+      "7e570000-0000-4000-8000-000000000045": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3112,7 +3571,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000029": {
+      "7e570000-0000-4000-8000-000000000032": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3131,7 +3590,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000030": {
+      "7e570000-0000-4000-8000-000000000033": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3268,7 +3727,7 @@
         ]
        }
       },
-      "7e570000-0000-4000-8000-000000000031": {
+      "7e570000-0000-4000-8000-000000000034": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3291,7 +3750,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000032": {
+      "7e570000-0000-4000-8000-000000000035": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3314,7 +3773,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000033": {
+      "7e570000-0000-4000-8000-000000000036": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": true,
@@ -3354,7 +3813,7 @@
        ],
        "pieces": [
         {
-         "id": "7e570000-0000-4000-8000-000000000028",
+         "id": "7e570000-0000-4000-8000-000000000031",
          "title": "Energy Transfer Investigation",
          "date": "2026-12-10",
          "value": 4,
@@ -3369,16 +3828,16 @@
        }
       },
       "missing": [
-       "7e570000-0000-4000-8000-000000000026"
+       "7e570000-0000-4000-8000-000000000029"
       ],
       "work": [
-       "7e570000-0000-4000-8000-000000000028",
-       "7e570000-0000-4000-8000-000000000042",
-       "7e570000-0000-4000-8000-000000000029",
-       "7e570000-0000-4000-8000-000000000030",
        "7e570000-0000-4000-8000-000000000031",
+       "7e570000-0000-4000-8000-000000000045",
        "7e570000-0000-4000-8000-000000000032",
-       "7e570000-0000-4000-8000-000000000033"
+       "7e570000-0000-4000-8000-000000000033",
+       "7e570000-0000-4000-8000-000000000034",
+       "7e570000-0000-4000-8000-000000000035",
+       "7e570000-0000-4000-8000-000000000036"
       ],
       "groups": [
        {
@@ -3396,7 +3855,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000042",
+            "id": "7e570000-0000-4000-8000-000000000045",
             "title": "How Vaccines Work",
             "date": "2026-12-08",
             "value": 3,
@@ -3405,7 +3864,7 @@
             "code": "PRF"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000030",
+            "id": "7e570000-0000-4000-8000-000000000033",
             "title": "Cell Microscope Lab",
             "date": "2026-12-04",
             "value": 2.3333333333333335,
@@ -3414,7 +3873,7 @@
             "code": "DEV"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000031",
+            "id": "7e570000-0000-4000-8000-000000000034",
             "title": "Ecosystem Connections Essay",
             "date": "2026-12-01",
             "value": 2,
@@ -3436,7 +3895,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000042",
+            "id": "7e570000-0000-4000-8000-000000000045",
             "title": "How Vaccines Work",
             "date": "2026-12-08",
             "value": 3,
@@ -3458,7 +3917,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000030",
+            "id": "7e570000-0000-4000-8000-000000000033",
             "title": "Cell Microscope Lab",
             "date": "2026-12-04",
             "value": 3,
@@ -3467,7 +3926,7 @@
             "code": "PRF"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000032",
+            "id": "7e570000-0000-4000-8000-000000000035",
             "title": "KMT & States of Matter Lab",
             "date": "2026-11-26",
             "value": 3,
@@ -3489,7 +3948,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000028",
+            "id": "7e570000-0000-4000-8000-000000000031",
             "title": "Energy Transfer Investigation",
             "date": "2026-12-10",
             "value": 4,
@@ -3536,7 +3995,7 @@
     "v": 1,
     "expires_at": null,
     "student": {
-     "enrollment_id": "7e570000-0000-4000-8000-000000000037",
+     "enrollment_id": "7e570000-0000-4000-8000-000000000040",
      "first_name": "Cece"
     },
     "course": {
@@ -3600,7 +4059,7 @@
     "rubrics": [],
     "assessments": [
      {
-      "id": "7e570000-0000-4000-8000-000000000039",
+      "id": "7e570000-0000-4000-8000-000000000042",
       "title": "Thinking It Through: A Changing Worldview",
       "date": "2026-12-16",
       "due_date": "2026-12-21",
@@ -3627,7 +4086,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000040",
+      "id": "7e570000-0000-4000-8000-000000000043",
       "title": "Feudalism Paragraph",
       "date": "2026-12-10",
       "due_date": "2026-12-14",
@@ -3654,7 +4113,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000041",
+      "id": "7e570000-0000-4000-8000-000000000044",
       "title": "Medieval Europe Map",
       "date": "2026-12-03",
       "due_date": "2026-12-06",
@@ -3686,7 +4145,7 @@
     "results": {
      "math": "demo",
      "pieces": {
-      "7e570000-0000-4000-8000-000000000039": {
+      "7e570000-0000-4000-8000-000000000042": {
        "kind": "due",
        "feedbackOnly": false,
        "updated": false,
@@ -3700,7 +4159,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000040": {
+      "7e570000-0000-4000-8000-000000000043": {
        "kind": "due",
        "feedbackOnly": false,
        "updated": false,
@@ -3714,7 +4173,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000041": {
+      "7e570000-0000-4000-8000-000000000044": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -3751,7 +4210,7 @@
       "next": null,
       "categories": [],
       "strongest": {
-       "id": "7e570000-0000-4000-8000-000000000036",
+       "id": "7e570000-0000-4000-8000-000000000039",
        "name": "Evidence",
        "level": 3,
        "text": "Proficient",
@@ -3761,7 +4220,7 @@
        ],
        "pieces": [
         {
-         "id": "7e570000-0000-4000-8000-000000000041",
+         "id": "7e570000-0000-4000-8000-000000000044",
          "title": "Medieval Europe Map",
          "date": "2026-12-06",
          "value": 3,
@@ -3774,7 +4233,7 @@
       },
       "missing": [],
       "work": [
-       "7e570000-0000-4000-8000-000000000041"
+       "7e570000-0000-4000-8000-000000000044"
       ],
       "groups": [
        {
@@ -3782,7 +4241,7 @@
         "folder": "",
         "skills": [
          {
-          "id": "7e570000-0000-4000-8000-000000000036",
+          "id": "7e570000-0000-4000-8000-000000000039",
           "name": "Evidence",
           "level": 3,
           "text": "Proficient",
@@ -3792,7 +4251,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000041",
+            "id": "7e570000-0000-4000-8000-000000000044",
             "title": "Medieval Europe Map",
             "date": "2026-12-06",
             "value": 3,
@@ -3940,11 +4399,52 @@
         "checks": []
        }
       ]
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000020",
+      "name": "Science Fair Proposal",
+      "style": "simple",
+      "criteria": [
+       {
+        "id": "7e570000-0000-4000-8000-000000000021",
+        "name": "Testable Question",
+        "weight": 1,
+        "level_1_value": 1,
+        "level_2_value": 2,
+        "level_3_value": 3,
+        "level_4_value": 4,
+        "level_1_descriptor": "Asks a question.",
+        "level_2_descriptor": "Asks a question that could be tested.",
+        "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+        "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+        "tag_ids": [
+         "7e570000-0000-4000-8000-000000000009"
+        ],
+        "checks": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000022",
+        "name": "Plan",
+        "weight": 1,
+        "level_1_value": 1,
+        "level_2_value": 2,
+        "level_3_value": 3,
+        "level_4_value": 4,
+        "level_1_descriptor": "Lists a few of the steps.",
+        "level_2_descriptor": "Lists the steps, with some out of order.",
+        "level_3_descriptor": "Lists every step in order, with the materials needed.",
+        "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+        "tag_ids": [
+         "7e570000-0000-4000-8000-000000000011"
+        ],
+        "checks": []
+       }
+      ]
      }
     ],
     "assessments": [
      {
-      "id": "7e570000-0000-4000-8000-000000000042",
+      "id": "7e570000-0000-4000-8000-000000000045",
       "title": "How Vaccines Work",
       "date": "2026-12-03",
       "due_date": "2026-12-08",
@@ -3972,7 +4472,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000021",
+      "id": "7e570000-0000-4000-8000-000000000024",
       "title": "Science Fair Proposal",
       "date": "2026-12-17",
       "due_date": "2026-12-22",
@@ -3980,7 +4480,7 @@
       "score_mode": "proficiency",
       "max_points": null,
       "weight": 1,
-      "rubric_id": null,
+      "rubric_id": "7e570000-0000-4000-8000-000000000020",
       "tag_ids": [
        "7e570000-0000-4000-8000-000000000009",
        "7e570000-0000-4000-8000-000000000011"
@@ -4002,14 +4502,14 @@
       ],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000022",
+        "id": "7e570000-0000-4000-8000-000000000025",
         "kind": "pdf",
         "title": "Proposal Planner",
         "url": null,
         "page_count": 2
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000023",
+        "id": "7e570000-0000-4000-8000-000000000026",
         "kind": "pdf",
         "title": "Lab Safety Checklist",
         "url": null,
@@ -4024,7 +4524,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000024",
+      "id": "7e570000-0000-4000-8000-000000000027",
       "title": "Disease Research Poster",
       "date": "2026-12-09",
       "due_date": "2026-12-16",
@@ -4054,7 +4554,7 @@
       ],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000025",
+        "id": "7e570000-0000-4000-8000-000000000028",
         "kind": "pdf",
         "title": "Poster Checklist",
         "url": null,
@@ -4069,7 +4569,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000026",
+      "id": "7e570000-0000-4000-8000-000000000029",
       "title": "Immune System Quick Check",
       "date": "2026-12-11",
       "due_date": "2026-12-13",
@@ -4087,7 +4587,7 @@
       "core_competencies": [],
       "resources": [
        {
-        "id": "7e570000-0000-4000-8000-000000000027",
+        "id": "7e570000-0000-4000-8000-000000000030",
         "kind": "pdf",
         "title": "Study Guide",
         "url": null,
@@ -4102,7 +4602,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000028",
+      "id": "7e570000-0000-4000-8000-000000000031",
       "title": "Energy Transfer Investigation",
       "date": "2026-12-05",
       "due_date": "2026-12-10",
@@ -4129,7 +4629,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000029",
+      "id": "7e570000-0000-4000-8000-000000000032",
       "title": "Cell Structure Quiz",
       "date": "2026-12-07",
       "due_date": "2026-12-07",
@@ -4154,7 +4654,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000030",
+      "id": "7e570000-0000-4000-8000-000000000033",
       "title": "Cell Microscope Lab",
       "date": "2026-11-30",
       "due_date": "2026-12-04",
@@ -4182,7 +4682,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000031",
+      "id": "7e570000-0000-4000-8000-000000000034",
       "title": "Ecosystem Connections Essay",
       "date": "2026-11-24",
       "due_date": "2026-12-01",
@@ -4209,7 +4709,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000032",
+      "id": "7e570000-0000-4000-8000-000000000035",
       "title": "KMT & States of Matter Lab",
       "date": "2026-11-21",
       "due_date": "2026-11-26",
@@ -4236,7 +4736,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000033",
+      "id": "7e570000-0000-4000-8000-000000000036",
       "title": "Lab Safety Contract",
       "date": "2026-11-16",
       "due_date": "2026-11-18",
@@ -4261,7 +4761,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000034",
+      "id": "7e570000-0000-4000-8000-000000000037",
       "title": "Data Patterns Quick Check",
       "date": "2026-12-17",
       "due_date": "2026-12-18",
@@ -4293,34 +4793,6 @@
     "results": {
      "math": "demo",
      "pieces": {
-      "7e570000-0000-4000-8000-000000000021": {
-       "kind": "due",
-       "feedbackOnly": false,
-       "updated": false,
-       "unseen": false,
-       "result": {
-        "kind": "none",
-        "text": "",
-        "word": ""
-       },
-       "comment": "",
-       "competencies": [],
-       "rubric": null
-      },
-      "7e570000-0000-4000-8000-000000000034": {
-       "kind": "due",
-       "feedbackOnly": false,
-       "updated": false,
-       "unseen": false,
-       "result": {
-        "kind": "none",
-        "text": "",
-        "word": ""
-       },
-       "comment": "",
-       "competencies": [],
-       "rubric": null
-      },
       "7e570000-0000-4000-8000-000000000024": {
        "kind": "due",
        "feedbackOnly": false,
@@ -4333,9 +4805,149 @@
        },
        "comment": "",
        "competencies": [],
+       "rubric": {
+        "id": "7e570000-0000-4000-8000-000000000020",
+        "name": "Science Fair Proposal",
+        "style": "simple",
+        "rows": [
+         {
+          "id": "7e570000-0000-4000-8000-000000000021",
+          "name": "Testable Question",
+          "level": null,
+          "text": "",
+          "comment": "",
+          "beyond": "",
+          "toward": [
+           "Questioning and Predicting"
+          ],
+          "descriptors": [
+           "Asks a question.",
+           "Asks a question that could be tested.",
+           "Asks a question that can be tested, and says what will change and what will be measured.",
+           "Asks a testable question and explains why its answer matters."
+          ],
+          "checks": [],
+          "levelName": "",
+          "descriptor": "",
+          "shown": [],
+          "next": null,
+          "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+          "whole": [
+           {
+            "level": 1,
+            "name": "Emerging",
+            "descriptor": "Asks a question.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 2,
+            "name": "Developing",
+            "descriptor": "Asks a question that could be tested.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 3,
+            "name": "Proficient",
+            "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 4,
+            "name": "Extending",
+            "descriptor": "Asks a testable question and explains why its answer matters.",
+            "checks": [],
+            "you": false
+           }
+          ]
+         },
+         {
+          "id": "7e570000-0000-4000-8000-000000000022",
+          "name": "Plan",
+          "level": null,
+          "text": "",
+          "comment": "",
+          "beyond": "",
+          "toward": [
+           "Planning and Conducting"
+          ],
+          "descriptors": [
+           "Lists a few of the steps.",
+           "Lists the steps, with some out of order.",
+           "Lists every step in order, with the materials needed.",
+           "Lists every step in order and says how the test is kept fair."
+          ],
+          "checks": [],
+          "levelName": "",
+          "descriptor": "",
+          "shown": [],
+          "next": null,
+          "goal": "Lists every step in order, with the materials needed.",
+          "whole": [
+           {
+            "level": 1,
+            "name": "Emerging",
+            "descriptor": "Lists a few of the steps.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 2,
+            "name": "Developing",
+            "descriptor": "Lists the steps, with some out of order.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 3,
+            "name": "Proficient",
+            "descriptor": "Lists every step in order, with the materials needed.",
+            "checks": [],
+            "you": false
+           },
+           {
+            "level": 4,
+            "name": "Extending",
+            "descriptor": "Lists every step in order and says how the test is kept fair.",
+            "checks": [],
+            "you": false
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "7e570000-0000-4000-8000-000000000037": {
+       "kind": "due",
+       "feedbackOnly": false,
+       "updated": false,
+       "unseen": false,
+       "result": {
+        "kind": "none",
+        "text": "",
+        "word": ""
+       },
+       "comment": "",
+       "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000026": {
+      "7e570000-0000-4000-8000-000000000027": {
+       "kind": "due",
+       "feedbackOnly": false,
+       "updated": false,
+       "unseen": false,
+       "result": {
+        "kind": "none",
+        "text": "",
+        "word": ""
+       },
+       "comment": "",
+       "competencies": [],
+       "rubric": null
+      },
+      "7e570000-0000-4000-8000-000000000029": {
        "kind": "missing",
        "feedbackOnly": false,
        "updated": false,
@@ -4349,7 +4961,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000028": {
+      "7e570000-0000-4000-8000-000000000031": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4372,7 +4984,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000042": {
+      "7e570000-0000-4000-8000-000000000045": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4402,7 +5014,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000029": {
+      "7e570000-0000-4000-8000-000000000032": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4421,7 +5033,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000030": {
+      "7e570000-0000-4000-8000-000000000033": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4558,7 +5170,7 @@
         ]
        }
       },
-      "7e570000-0000-4000-8000-000000000031": {
+      "7e570000-0000-4000-8000-000000000034": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4581,7 +5193,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000032": {
+      "7e570000-0000-4000-8000-000000000035": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -4604,7 +5216,7 @@
        ],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000033": {
+      "7e570000-0000-4000-8000-000000000036": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": true,
@@ -4676,7 +5288,7 @@
        ],
        "pieces": [
         {
-         "id": "7e570000-0000-4000-8000-000000000028",
+         "id": "7e570000-0000-4000-8000-000000000031",
          "title": "Energy Transfer Investigation",
          "date": "2026-12-10",
          "value": 4,
@@ -4691,16 +5303,16 @@
        }
       },
       "missing": [
-       "7e570000-0000-4000-8000-000000000026"
+       "7e570000-0000-4000-8000-000000000029"
       ],
       "work": [
-       "7e570000-0000-4000-8000-000000000028",
-       "7e570000-0000-4000-8000-000000000042",
-       "7e570000-0000-4000-8000-000000000029",
-       "7e570000-0000-4000-8000-000000000030",
        "7e570000-0000-4000-8000-000000000031",
+       "7e570000-0000-4000-8000-000000000045",
        "7e570000-0000-4000-8000-000000000032",
-       "7e570000-0000-4000-8000-000000000033"
+       "7e570000-0000-4000-8000-000000000033",
+       "7e570000-0000-4000-8000-000000000034",
+       "7e570000-0000-4000-8000-000000000035",
+       "7e570000-0000-4000-8000-000000000036"
       ],
       "groups": [
        {
@@ -4718,7 +5330,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000042",
+            "id": "7e570000-0000-4000-8000-000000000045",
             "title": "How Vaccines Work",
             "date": "2026-12-08",
             "value": 3,
@@ -4727,7 +5339,7 @@
             "code": "PRF"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000030",
+            "id": "7e570000-0000-4000-8000-000000000033",
             "title": "Cell Microscope Lab",
             "date": "2026-12-04",
             "value": 2.3333333333333335,
@@ -4736,7 +5348,7 @@
             "code": "DEV"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000031",
+            "id": "7e570000-0000-4000-8000-000000000034",
             "title": "Ecosystem Connections Essay",
             "date": "2026-12-01",
             "value": 2,
@@ -4758,7 +5370,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000042",
+            "id": "7e570000-0000-4000-8000-000000000045",
             "title": "How Vaccines Work",
             "date": "2026-12-08",
             "value": 3,
@@ -4780,7 +5392,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000030",
+            "id": "7e570000-0000-4000-8000-000000000033",
             "title": "Cell Microscope Lab",
             "date": "2026-12-04",
             "value": 3,
@@ -4789,7 +5401,7 @@
             "code": "PRF"
            },
            {
-            "id": "7e570000-0000-4000-8000-000000000032",
+            "id": "7e570000-0000-4000-8000-000000000035",
             "title": "KMT & States of Matter Lab",
             "date": "2026-11-26",
             "value": 3,
@@ -4811,7 +5423,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000028",
+            "id": "7e570000-0000-4000-8000-000000000031",
             "title": "Energy Transfer Investigation",
             "date": "2026-12-10",
             "value": 4,
@@ -4858,7 +5470,7 @@
     "v": 1,
     "expires_at": null,
     "student": {
-     "enrollment_id": "7e570000-0000-4000-8000-000000000037",
+     "enrollment_id": "7e570000-0000-4000-8000-000000000040",
      "first_name": "Cece"
     },
     "course": {
@@ -4922,7 +5534,7 @@
     "rubrics": [],
     "assessments": [
      {
-      "id": "7e570000-0000-4000-8000-000000000039",
+      "id": "7e570000-0000-4000-8000-000000000042",
       "title": "Thinking It Through: A Changing Worldview",
       "date": "2026-12-16",
       "due_date": "2026-12-21",
@@ -4949,7 +5561,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000040",
+      "id": "7e570000-0000-4000-8000-000000000043",
       "title": "Feudalism Paragraph",
       "date": "2026-12-10",
       "due_date": "2026-12-14",
@@ -4976,7 +5588,7 @@
       "previous": null
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000041",
+      "id": "7e570000-0000-4000-8000-000000000044",
       "title": "Medieval Europe Map",
       "date": "2026-12-03",
       "due_date": "2026-12-06",
@@ -5008,7 +5620,7 @@
     "results": {
      "math": "demo",
      "pieces": {
-      "7e570000-0000-4000-8000-000000000039": {
+      "7e570000-0000-4000-8000-000000000042": {
        "kind": "due",
        "feedbackOnly": false,
        "updated": false,
@@ -5022,7 +5634,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000040": {
+      "7e570000-0000-4000-8000-000000000043": {
        "kind": "due",
        "feedbackOnly": false,
        "updated": false,
@@ -5036,7 +5648,7 @@
        "competencies": [],
        "rubric": null
       },
-      "7e570000-0000-4000-8000-000000000041": {
+      "7e570000-0000-4000-8000-000000000044": {
        "kind": "back",
        "feedbackOnly": false,
        "updated": false,
@@ -5076,7 +5688,7 @@
       "next": null,
       "categories": [],
       "strongest": {
-       "id": "7e570000-0000-4000-8000-000000000036",
+       "id": "7e570000-0000-4000-8000-000000000039",
        "name": "Evidence",
        "level": 3,
        "text": "Proficient",
@@ -5086,7 +5698,7 @@
        ],
        "pieces": [
         {
-         "id": "7e570000-0000-4000-8000-000000000041",
+         "id": "7e570000-0000-4000-8000-000000000044",
          "title": "Medieval Europe Map",
          "date": "2026-12-06",
          "value": 3,
@@ -5099,7 +5711,7 @@
       },
       "missing": [],
       "work": [
-       "7e570000-0000-4000-8000-000000000041"
+       "7e570000-0000-4000-8000-000000000044"
       ],
       "groups": [
        {
@@ -5107,7 +5719,7 @@
         "folder": "",
         "skills": [
          {
-          "id": "7e570000-0000-4000-8000-000000000036",
+          "id": "7e570000-0000-4000-8000-000000000039",
           "name": "Evidence",
           "level": 3,
           "text": "Proficient",
@@ -5117,7 +5729,7 @@
           ],
           "pieces": [
            {
-            "id": "7e570000-0000-4000-8000-000000000041",
+            "id": "7e570000-0000-4000-8000-000000000044",
             "title": "Medieval Europe Map",
             "date": "2026-12-06",
             "value": 3,
@@ -5165,16 +5777,7 @@
    "send_work": true,
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000020",
-     "students_send": "photos_files",
-     "open": true,
-     "closes_on": null,
-     "late_now": false,
-     "sent": null,
-     "sending": null
-    },
-    {
-     "id": "7e570000-0000-4000-8000-000000000021",
+     "id": "7e570000-0000-4000-8000-000000000023",
      "students_send": "photos_files",
      "open": true,
      "closes_on": null,
@@ -5184,6 +5787,15 @@
     },
     {
      "id": "7e570000-0000-4000-8000-000000000024",
+     "students_send": "photos_files",
+     "open": true,
+     "closes_on": null,
+     "late_now": false,
+     "sent": null,
+     "sending": null
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000027",
      "students_send": "photos",
      "open": true,
      "closes_on": null,
@@ -5192,7 +5804,7 @@
      "sending": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000026",
+     "id": "7e570000-0000-4000-8000-000000000029",
      "students_send": "photos",
      "open": false,
      "closes_on": "2026-12-13",
@@ -5209,7 +5821,7 @@
    "show_my_learning": false,
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000028",
+     "id": "7e570000-0000-4000-8000-000000000031",
      "revision": null,
      "reflection": {
       "makes_sense": "not_sure",
@@ -5226,7 +5838,7 @@
      }
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000032",
+     "id": "7e570000-0000-4000-8000-000000000035",
      "revision": null,
      "reflection": {
       "makes_sense": "yes",
@@ -5243,7 +5855,7 @@
      }
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000029",
+     "id": "7e570000-0000-4000-8000-000000000032",
      "revision": null,
      "reflection": {
       "makes_sense": "not_sure",
@@ -5261,7 +5873,7 @@
     }
    ],
    "last_plan": {
-    "assessment_id": "7e570000-0000-4000-8000-000000000032",
+    "assessment_id": "7e570000-0000-4000-8000-000000000035",
     "plan": "Next time I’ll write down what I predict before I heat anything.",
     "sent_at": "2026-12-17T22:10:00.000Z"
    }
@@ -5274,13 +5886,13 @@
    "send_work": true,
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000042",
+     "id": "7e570000-0000-4000-8000-000000000045",
      "students_send": "photos",
      "open": false,
      "closes_on": null,
      "late_now": true,
      "sent": {
-      "submission_id": "7e570000-0000-4000-8000-000000000043",
+      "submission_id": "7e570000-0000-4000-8000-000000000046",
       "sent_at": "2026-12-16T02:10:00.000Z",
       "sent_by": "student",
       "on_paper": false,
@@ -5293,7 +5905,7 @@
      "sending": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000021",
+     "id": "7e570000-0000-4000-8000-000000000024",
      "students_send": "photos_files",
      "open": true,
      "closes_on": null,
@@ -5302,7 +5914,7 @@
      "sending": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000024",
+     "id": "7e570000-0000-4000-8000-000000000027",
      "students_send": "photos",
      "open": true,
      "closes_on": null,
@@ -5311,7 +5923,7 @@
      "sending": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000026",
+     "id": "7e570000-0000-4000-8000-000000000029",
      "students_send": "photos",
      "open": false,
      "closes_on": "2026-12-13",
@@ -5320,13 +5932,13 @@
      "sending": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000030",
+     "id": "7e570000-0000-4000-8000-000000000033",
      "students_send": "photos",
      "open": true,
      "closes_on": null,
      "late_now": false,
      "sent": {
-      "submission_id": "7e570000-0000-4000-8000-000000000044",
+      "submission_id": "7e570000-0000-4000-8000-000000000047",
       "sent_at": "2026-12-04T02:10:00.000Z",
       "sent_by": "student",
       "on_paper": false,
@@ -5347,7 +5959,7 @@
    "show_my_learning": false,
    "assessments": [
     {
-     "id": "7e570000-0000-4000-8000-000000000030",
+     "id": "7e570000-0000-4000-8000-000000000033",
      "revision": {
       "state": "open",
       "what_to_fix": "Write the magnification beside each drawing, then send it again.",
@@ -5390,7 +6002,7 @@
      "reflection": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000042",
+     "id": "7e570000-0000-4000-8000-000000000045",
      "revision": {
       "state": "returned",
       "what_to_fix": "Add a third example of how the body remembers a germ.",
@@ -5429,7 +6041,7 @@
      "reflection": null
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000028",
+     "id": "7e570000-0000-4000-8000-000000000031",
      "revision": null,
      "reflection": {
       "makes_sense": "not_sure",
@@ -5446,7 +6058,7 @@
      }
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000032",
+     "id": "7e570000-0000-4000-8000-000000000035",
      "revision": null,
      "reflection": {
       "makes_sense": "yes",
@@ -5463,7 +6075,7 @@
      }
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000029",
+     "id": "7e570000-0000-4000-8000-000000000032",
      "revision": null,
      "reflection": {
       "makes_sense": "not_sure",
@@ -5481,7 +6093,7 @@
     }
    ],
    "last_plan": {
-    "assessment_id": "7e570000-0000-4000-8000-000000000032",
+    "assessment_id": "7e570000-0000-4000-8000-000000000035",
     "plan": "Next time I’ll write down what I predict before I heat anything.",
     "sent_at": "2026-12-17T22:10:00.000Z"
    },
@@ -5489,7 +6101,7 @@
    "results": {
     "math": "demo",
     "before": {
-     "7e570000-0000-4000-8000-000000000042": {
+     "7e570000-0000-4000-8000-000000000045": {
       "result": {
        "kind": "level",
        "text": "Proficient − · 67%",
@@ -5523,14 +6135,14 @@
   "ok": true,
   "bulletins": [
    {
-    "id": "7e570000-0000-4000-8000-000000000045",
+    "id": "7e570000-0000-4000-8000-000000000048",
     "kind": "reminder",
     "body": "Your Science Fair Proposal is due soon. Bring the question you want to test.",
     "link_url": null,
     "link_title": null,
     "pinned": true,
     "pinned_until": "2026-12-22",
-    "assessment_id": "7e570000-0000-4000-8000-000000000021",
+    "assessment_id": "7e570000-0000-4000-8000-000000000024",
     "reactions_on": false,
     "edited_at": null,
     "files": [],
@@ -5539,7 +6151,7 @@
     "posted_at": "2026-12-16T08:42:00-07:00"
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000046",
+    "id": "7e570000-0000-4000-8000-000000000049",
     "kind": "announcement",
     "body": "Watch the first 6 minutes before class tomorrow. We’ll use it to start the cell model.",
     "link_url": "https://www.youtube.com/watch?v=inside-a-cell",
@@ -5555,7 +6167,7 @@
     "posted_at": "2026-12-17T14:30:00-07:00"
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000047",
+    "id": "7e570000-0000-4000-8000-000000000050",
     "kind": "announcement",
     "body": "",
     "link_url": null,
@@ -5567,7 +6179,7 @@
     "edited_at": null,
     "files": [
      {
-      "id": "7e570000-0000-4000-8000-000000000048",
+      "id": "7e570000-0000-4000-8000-000000000051",
       "kind": "photo",
       "title": "Photo",
       "page_count": 1,
@@ -5579,7 +6191,7 @@
     "posted_at": "2026-12-18T09:58:00-07:00"
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000049",
+    "id": "7e570000-0000-4000-8000-000000000052",
     "kind": "announcement",
     "body": "Read the Cell Theory pages before Thursday’s lab. Bring one question.",
     "link_url": null,
@@ -5591,7 +6203,7 @@
     "edited_at": null,
     "files": [
      {
-      "id": "7e570000-0000-4000-8000-000000000050",
+      "id": "7e570000-0000-4000-8000-000000000053",
       "kind": "pdf",
       "title": "Cell Theory Reading",
       "page_count": 2,
@@ -5609,7 +6221,7 @@
     "count": 2
    },
    {
-    "enrollment_id": "7e570000-0000-4000-8000-000000000037",
+    "enrollment_id": "7e570000-0000-4000-8000-000000000040",
     "count": 0
    }
   ]
@@ -5619,7 +6231,7 @@
    "ok": true,
    "questionnaires": [
     {
-     "id": "7e570000-0000-4000-8000-000000000051",
+     "id": "7e570000-0000-4000-8000-000000000054",
      "title": "November Reflection",
      "description": "Core Competencies and your goal check-in",
      "minutes": 10,
@@ -5627,19 +6239,19 @@
      "closes_on": "2026-12-27"
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000052",
+     "id": "7e570000-0000-4000-8000-000000000055",
      "title": "Unit 2 Exit Reflection",
      "description": "A few questions about how the unit went. About 5 minutes.",
      "state": "open"
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000053",
+     "id": "7e570000-0000-4000-8000-000000000056",
      "title": "About Me",
      "state": "sent",
      "sent_at": "2026-10-21T20:15:00Z"
     },
     {
-     "id": "7e570000-0000-4000-8000-000000000054",
+     "id": "7e570000-0000-4000-8000-000000000057",
      "title": "March Reflection",
      "state": "not_open_yet",
      "opens_on": "2027-04-09"
@@ -5651,14 +6263,14 @@
     "ok": true,
     "parts": [
      {
-      "id": "7e570000-0000-4000-8000-000000000055",
+      "id": "7e570000-0000-4000-8000-000000000058",
       "kind": "core_reflection",
       "title": "November Reflection",
       "theme": "Self-Awareness and Goal Setting",
       "grade": 8,
       "questions": [
        {
-        "id": "7e570000-0000-4000-8000-000000000056",
+        "id": "7e570000-0000-4000-8000-000000000059",
         "kind": "short_set",
         "prompt": "My Personal Shield: write one word or symbol for each.",
         "options": {
@@ -5672,14 +6284,14 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000057",
+        "id": "7e570000-0000-4000-8000-000000000060",
         "kind": "text",
         "prompt": "How can these help you do well this year?",
         "options": {},
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000058",
+        "id": "7e570000-0000-4000-8000-000000000061",
         "kind": "scale4",
         "prompt": "How confident do you feel?",
         "options": {
@@ -5699,14 +6311,14 @@
       ]
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000059",
+      "id": "7e570000-0000-4000-8000-000000000062",
       "kind": "goal_checkin",
       "title": "Goal Check-In",
       "theme": null,
       "grade": null,
       "questions": [
        {
-        "id": "7e570000-0000-4000-8000-000000000060",
+        "id": "7e570000-0000-4000-8000-000000000063",
         "kind": "goal_status",
         "prompt": "How is your goal going?",
         "options": {
@@ -5720,14 +6332,14 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000061",
+        "id": "7e570000-0000-4000-8000-000000000064",
         "kind": "text",
         "prompt": "What will you do next?",
         "options": {},
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000062",
+        "id": "7e570000-0000-4000-8000-000000000065",
         "kind": "core_pick",
         "prompt": "Which Core Competency do you want to grow?",
         "options": {},
@@ -5742,14 +6354,14 @@
         ]
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000063",
+        "id": "7e570000-0000-4000-8000-000000000066",
         "kind": "text",
         "prompt": "My goal",
         "options": {},
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000064",
+        "id": "7e570000-0000-4000-8000-000000000067",
         "kind": "text",
         "prompt": "One thing I will do this week",
         "options": {},
@@ -5769,14 +6381,14 @@
     "ok": true,
     "parts": [
      {
-      "id": "7e570000-0000-4000-8000-000000000065",
+      "id": "7e570000-0000-4000-8000-000000000068",
       "kind": "custom",
       "title": "Unit 2 Exit Reflection",
       "theme": "A few questions about how the unit went. About 5 minutes.",
       "grade": null,
       "questions": [
        {
-        "id": "7e570000-0000-4000-8000-000000000066",
+        "id": "7e570000-0000-4000-8000-000000000069",
         "kind": "text",
         "prompt": "What is one thing you understand better after this unit?",
         "options": {
@@ -5785,7 +6397,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000067",
+        "id": "7e570000-0000-4000-8000-000000000070",
         "kind": "rating",
         "prompt": "How confident are you balancing chemical equations?",
         "options": {
@@ -5797,7 +6409,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000068",
+        "id": "7e570000-0000-4000-8000-000000000071",
         "kind": "choice",
         "prompt": "Which helped you learn the most?",
         "options": {
@@ -5814,7 +6426,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000069",
+        "id": "7e570000-0000-4000-8000-000000000072",
         "kind": "likert",
         "prompt": "How often did you do each of these?",
         "options": {
@@ -5833,7 +6445,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000070",
+        "id": "7e570000-0000-4000-8000-000000000073",
         "kind": "ranking",
         "prompt": "Put these in order, from most to least helpful.",
         "options": {
@@ -5846,7 +6458,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000071",
+        "id": "7e570000-0000-4000-8000-000000000074",
         "kind": "section",
         "prompt": "Before You Go",
         "options": {
@@ -5855,7 +6467,7 @@
         "core_ids": []
        },
        {
-        "id": "7e570000-0000-4000-8000-000000000072",
+        "id": "7e570000-0000-4000-8000-000000000075",
         "kind": "date",
         "prompt": "When will you finish your lab report?",
         "options": {
@@ -5871,59 +6483,59 @@
   ]
  },
  "quiz": {
-  "aid": "7e570000-0000-4000-8000-000000000034",
+  "aid": "7e570000-0000-4000-8000-000000000037",
   "tries": 2,
   "questions": [
    {
-    "id": "7e570000-0000-4000-8000-000000000073",
+    "id": "7e570000-0000-4000-8000-000000000076",
     "kind": "choice",
     "prompt": "A student measures a plant every week for 4 weeks. Which graph best shows how its height changes?",
     "points": 1,
     "multiple": false,
     "choices": [
      {
-      "id": "7e570000-0000-4000-8000-000000000074",
+      "id": "7e570000-0000-4000-8000-000000000077",
       "text": "A line graph"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000075",
+      "id": "7e570000-0000-4000-8000-000000000078",
       "text": "A pie chart"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000076",
+      "id": "7e570000-0000-4000-8000-000000000079",
       "text": "A list of names"
      }
     ],
     "number": 1
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000077",
+    "id": "7e570000-0000-4000-8000-000000000080",
     "kind": "choice",
     "prompt": "Which of these do plants need to grow?",
     "points": 2,
     "multiple": true,
     "choices": [
      {
-      "id": "7e570000-0000-4000-8000-000000000078",
+      "id": "7e570000-0000-4000-8000-000000000081",
       "text": "Light"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000079",
+      "id": "7e570000-0000-4000-8000-000000000082",
       "text": "Water"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000080",
+      "id": "7e570000-0000-4000-8000-000000000083",
       "text": "Video games"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000081",
+      "id": "7e570000-0000-4000-8000-000000000084",
       "text": "Air"
      }
     ],
     "number": 2
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000082",
+    "id": "7e570000-0000-4000-8000-000000000085",
     "kind": "true_false",
     "prompt": "A pattern in the data always proves that one thing caused the other.",
     "points": 1,
@@ -5932,7 +6544,7 @@
     "number": 3
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000083",
+    "id": "7e570000-0000-4000-8000-000000000086",
     "kind": "number",
     "prompt": "Three plants grew 2.5 cm, 3.5 cm and 4 cm. How many centimetres did they grow in all?",
     "points": 2,
@@ -5941,7 +6553,7 @@
     "number": 4
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000084",
+    "id": "7e570000-0000-4000-8000-000000000087",
     "kind": "text",
     "prompt": "In one or two sentences, describe a pattern you can see in the plant growth data.",
     "points": 3,
@@ -5950,7 +6562,7 @@
     "number": 5
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000085",
+    "id": "7e570000-0000-4000-8000-000000000088",
     "kind": "short",
     "prompt": "Which unit is plant height measured in?",
     "points": 1,
@@ -5959,7 +6571,7 @@
     "number": 6
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000086",
+    "id": "7e570000-0000-4000-8000-000000000089",
     "kind": "blanks",
     "prompt": "Fill in the blanks.",
     "points": 2,
@@ -5969,11 +6581,11 @@
      "parts": [
       "Plants make their own food through ",
       {
-       "id": "7e570000-0000-4000-8000-000000000087"
+       "id": "7e570000-0000-4000-8000-000000000090"
       },
       ", which happens in the ",
       {
-       "id": "7e570000-0000-4000-8000-000000000088"
+       "id": "7e570000-0000-4000-8000-000000000091"
       },
       "."
      ],
@@ -5985,49 +6597,49 @@
     "number": 7
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000089",
+    "id": "7e570000-0000-4000-8000-000000000092",
     "kind": "match",
     "prompt": "Match each part of the cell to its job.",
     "points": 2,
     "multiple": false,
     "choices": [
      {
-      "id": "7e570000-0000-4000-8000-000000000090",
+      "id": "7e570000-0000-4000-8000-000000000093",
       "text": "Holds the cell’s instructions"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000091",
+      "id": "7e570000-0000-4000-8000-000000000094",
       "text": "Controls what enters and leaves"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000092",
+      "id": "7e570000-0000-4000-8000-000000000095",
       "text": "Makes food from light"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000093",
+      "id": "7e570000-0000-4000-8000-000000000096",
       "text": "Stores water for the whole plant"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000094",
+      "id": "7e570000-0000-4000-8000-000000000097",
       "text": "Releases energy from food"
      }
     ],
     "body": {
      "items": [
       {
-       "id": "7e570000-0000-4000-8000-000000000095",
+       "id": "7e570000-0000-4000-8000-000000000098",
        "text": "Nucleus"
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000096",
+       "id": "7e570000-0000-4000-8000-000000000099",
        "text": "Mitochondria"
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000097",
+       "id": "7e570000-0000-4000-8000-000000000100",
        "text": "Cell membrane"
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000098",
+       "id": "7e570000-0000-4000-8000-000000000101",
        "text": "Chloroplast"
       }
      ],
@@ -6036,30 +6648,30 @@
     "number": 8
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000099",
+    "id": "7e570000-0000-4000-8000-000000000102",
     "kind": "order",
     "prompt": "Put the steps of a fair test in order.",
     "points": 2,
     "multiple": false,
     "choices": [
      {
-      "id": "7e570000-0000-4000-8000-000000000100",
+      "id": "7e570000-0000-4000-8000-000000000103",
       "text": "Draw a conclusion"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000101",
+      "id": "7e570000-0000-4000-8000-000000000104",
       "text": "Run the test"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000102",
+      "id": "7e570000-0000-4000-8000-000000000105",
       "text": "Make a prediction"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000103",
+      "id": "7e570000-0000-4000-8000-000000000106",
       "text": "Ask a question"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000104",
+      "id": "7e570000-0000-4000-8000-000000000107",
       "text": "Record the results"
      }
     ],
@@ -6067,7 +6679,7 @@
     "number": 9
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000105",
+    "id": "7e570000-0000-4000-8000-000000000108",
     "kind": "number",
     "prompt": "A plant grows 3/4 cm each week. How much does it grow in 3 weeks?",
     "points": 1,
@@ -6080,21 +6692,21 @@
     "number": 10
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000106",
+    "id": "7e570000-0000-4000-8000-000000000109",
     "kind": "true_false",
     "prompt": "Both trays got the same amount of water.",
     "points": 1,
     "multiple": false,
     "choices": null,
     "passage": {
-     "id": "7e570000-0000-4000-8000-000000000107",
+     "id": "7e570000-0000-4000-8000-000000000110",
      "title": "The Bean Plant Trial",
      "text": "A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm tall and green. The plants in Tray B were about 7 cm tall, thin and pale."
     },
     "number": 11
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000108",
+    "id": "7e570000-0000-4000-8000-000000000111",
     "kind": "choice",
     "prompt": "What was different between the two trays?",
     "picture": "e3b1f6c2-5d4a-4f8e-9a71-2c6d8b0f4a13",
@@ -6102,27 +6714,27 @@
     "multiple": false,
     "choices": [
      {
-      "id": "7e570000-0000-4000-8000-000000000109",
+      "id": "7e570000-0000-4000-8000-000000000112",
       "text": "The light they got"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000110",
+      "id": "7e570000-0000-4000-8000-000000000113",
       "text": "The water they got"
      },
      {
-      "id": "7e570000-0000-4000-8000-000000000111",
+      "id": "7e570000-0000-4000-8000-000000000114",
       "text": "The seeds they used"
      }
     ],
     "passage": {
-     "id": "7e570000-0000-4000-8000-000000000107",
+     "id": "7e570000-0000-4000-8000-000000000110",
      "title": "The Bean Plant Trial",
      "text": "A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm tall and green. The plants in Tray B were about 7 cm tall, thin and pale."
     },
     "number": 12
    },
    {
-    "id": "7e570000-0000-4000-8000-000000000112",
+    "id": "7e570000-0000-4000-8000-000000000115",
     "kind": "text",
     "prompt": "Use the plant data to explain what light does to how fast a plant grows.",
     "points": 0,
@@ -6148,7 +6760,7 @@
   "partner": {
    "rec": {
     "ok": true,
-    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "assessment_id": "7e570000-0000-4000-8000-000000000023",
     "me": "st1",
     "status": "draft",
     "sent_at": null,
@@ -6936,7 +7548,7 @@
   "sent": {
    "rec": {
     "ok": true,
-    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "assessment_id": "7e570000-0000-4000-8000-000000000023",
     "me": "st1",
     "status": "sent",
     "sent_at": "2026-12-03T22:10:00.000Z",
@@ -7853,7 +8465,7 @@
   "returned": {
    "rec": {
     "ok": true,
-    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "assessment_id": "7e570000-0000-4000-8000-000000000023",
     "me": "st1",
     "status": "returned",
     "sent_at": "2026-12-03T22:10:00.000Z",
@@ -8899,11 +9511,52 @@
          "checks": []
         }
        ]
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "criteria": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Asks a question.",
+         "level_2_descriptor": "Asks a question that could be tested.",
+         "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000009"
+         ],
+         "checks": []
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Lists a few of the steps.",
+         "level_2_descriptor": "Lists the steps, with some out of order.",
+         "level_3_descriptor": "Lists every step in order, with the materials needed.",
+         "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000011"
+         ],
+         "checks": []
+        }
+       ]
       }
      ],
      "assessments": [
       {
-       "id": "7e570000-0000-4000-8000-000000000020",
+       "id": "7e570000-0000-4000-8000-000000000023",
        "title": "The Conscription Crisis",
        "date": "2026-12-16",
        "due_date": "2026-12-14",
@@ -8931,7 +9584,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000021",
+       "id": "7e570000-0000-4000-8000-000000000024",
        "title": "Science Fair Proposal",
        "date": "2026-12-17",
        "due_date": "2026-12-22",
@@ -8939,7 +9592,7 @@
        "score_mode": "proficiency",
        "max_points": null,
        "weight": 1,
-       "rubric_id": null,
+       "rubric_id": "7e570000-0000-4000-8000-000000000020",
        "tag_ids": [
         "7e570000-0000-4000-8000-000000000009",
         "7e570000-0000-4000-8000-000000000011"
@@ -8961,14 +9614,14 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000022",
+         "id": "7e570000-0000-4000-8000-000000000025",
          "kind": "pdf",
          "title": "Proposal Planner",
          "url": null,
          "page_count": 2
         },
         {
-         "id": "7e570000-0000-4000-8000-000000000023",
+         "id": "7e570000-0000-4000-8000-000000000026",
          "kind": "pdf",
          "title": "Lab Safety Checklist",
          "url": null,
@@ -8983,7 +9636,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000024",
+       "id": "7e570000-0000-4000-8000-000000000027",
        "title": "Disease Research Poster",
        "date": "2026-12-09",
        "due_date": "2026-12-16",
@@ -9013,7 +9666,7 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000025",
+         "id": "7e570000-0000-4000-8000-000000000028",
          "kind": "pdf",
          "title": "Poster Checklist",
          "url": null,
@@ -9028,7 +9681,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000026",
+       "id": "7e570000-0000-4000-8000-000000000029",
        "title": "Immune System Quick Check",
        "date": "2026-12-11",
        "due_date": "2026-12-13",
@@ -9046,7 +9699,7 @@
        "core_competencies": [],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000027",
+         "id": "7e570000-0000-4000-8000-000000000030",
          "kind": "pdf",
          "title": "Study Guide",
          "url": null,
@@ -9061,7 +9714,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000028",
+       "id": "7e570000-0000-4000-8000-000000000031",
        "title": "Energy Transfer Investigation",
        "date": "2026-12-05",
        "due_date": "2026-12-10",
@@ -9088,7 +9741,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000029",
+       "id": "7e570000-0000-4000-8000-000000000032",
        "title": "Cell Structure Quiz",
        "date": "2026-12-07",
        "due_date": "2026-12-07",
@@ -9113,7 +9766,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000030",
+       "id": "7e570000-0000-4000-8000-000000000033",
        "title": "Cell Microscope Lab",
        "date": "2026-11-30",
        "due_date": "2026-12-04",
@@ -9141,7 +9794,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000031",
+       "id": "7e570000-0000-4000-8000-000000000034",
        "title": "Ecosystem Connections Essay",
        "date": "2026-11-24",
        "due_date": "2026-12-01",
@@ -9168,7 +9821,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000032",
+       "id": "7e570000-0000-4000-8000-000000000035",
        "title": "KMT & States of Matter Lab",
        "date": "2026-11-21",
        "due_date": "2026-11-26",
@@ -9195,7 +9848,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000033",
+       "id": "7e570000-0000-4000-8000-000000000036",
        "title": "Lab Safety Contract",
        "date": "2026-11-16",
        "due_date": "2026-11-18",
@@ -9220,7 +9873,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000034",
+       "id": "7e570000-0000-4000-8000-000000000037",
        "title": "Data Patterns Quick Check",
        "date": "2026-12-17",
        "due_date": "2026-12-18",
@@ -9252,34 +9905,6 @@
      "results": {
       "math": "demo",
       "pieces": {
-       "7e570000-0000-4000-8000-000000000021": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
-       "7e570000-0000-4000-8000-000000000034": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
        "7e570000-0000-4000-8000-000000000024": {
         "kind": "due",
         "feedbackOnly": false,
@@ -9292,9 +9917,149 @@
         },
         "comment": "",
         "competencies": [],
+        "rubric": {
+         "id": "7e570000-0000-4000-8000-000000000020",
+         "name": "Science Fair Proposal",
+         "style": "simple",
+         "rows": [
+          {
+           "id": "7e570000-0000-4000-8000-000000000021",
+           "name": "Testable Question",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Questioning and Predicting"
+           ],
+           "descriptors": [
+            "Asks a question.",
+            "Asks a question that could be tested.",
+            "Asks a question that can be tested, and says what will change and what will be measured.",
+            "Asks a testable question and explains why its answer matters."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Asks a question.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Asks a question that could be tested.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Asks a testable question and explains why its answer matters.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          },
+          {
+           "id": "7e570000-0000-4000-8000-000000000022",
+           "name": "Plan",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Planning and Conducting"
+           ],
+           "descriptors": [
+            "Lists a few of the steps.",
+            "Lists the steps, with some out of order.",
+            "Lists every step in order, with the materials needed.",
+            "Lists every step in order and says how the test is kept fair."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Lists every step in order, with the materials needed.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Lists a few of the steps.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Lists the steps, with some out of order.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Lists every step in order, with the materials needed.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Lists every step in order and says how the test is kept fair.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "7e570000-0000-4000-8000-000000000037": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000020": {
+       "7e570000-0000-4000-8000-000000000027": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000023": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9324,7 +10089,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000026": {
+       "7e570000-0000-4000-8000-000000000029": {
         "kind": "missing",
         "feedbackOnly": false,
         "updated": false,
@@ -9338,7 +10103,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000028": {
+       "7e570000-0000-4000-8000-000000000031": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9361,7 +10126,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000029": {
+       "7e570000-0000-4000-8000-000000000032": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9380,7 +10145,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000030": {
+       "7e570000-0000-4000-8000-000000000033": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9517,7 +10282,7 @@
          ]
         }
        },
-       "7e570000-0000-4000-8000-000000000031": {
+       "7e570000-0000-4000-8000-000000000034": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9540,7 +10305,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000032": {
+       "7e570000-0000-4000-8000-000000000035": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -9563,7 +10328,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000033": {
+       "7e570000-0000-4000-8000-000000000036": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": true,
@@ -9635,7 +10400,7 @@
         ],
         "pieces": [
          {
-          "id": "7e570000-0000-4000-8000-000000000028",
+          "id": "7e570000-0000-4000-8000-000000000031",
           "title": "Energy Transfer Investigation",
           "date": "2026-12-10",
           "value": 4,
@@ -9650,16 +10415,16 @@
         }
        },
        "missing": [
-        "7e570000-0000-4000-8000-000000000026"
+        "7e570000-0000-4000-8000-000000000029"
        ],
        "work": [
-        "7e570000-0000-4000-8000-000000000020",
-        "7e570000-0000-4000-8000-000000000028",
-        "7e570000-0000-4000-8000-000000000029",
-        "7e570000-0000-4000-8000-000000000030",
+        "7e570000-0000-4000-8000-000000000023",
         "7e570000-0000-4000-8000-000000000031",
         "7e570000-0000-4000-8000-000000000032",
-        "7e570000-0000-4000-8000-000000000033"
+        "7e570000-0000-4000-8000-000000000033",
+        "7e570000-0000-4000-8000-000000000034",
+        "7e570000-0000-4000-8000-000000000035",
+        "7e570000-0000-4000-8000-000000000036"
        ],
        "groups": [
         {
@@ -9677,7 +10442,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000020",
+             "id": "7e570000-0000-4000-8000-000000000023",
              "title": "The Conscription Crisis",
              "date": "2026-12-14",
              "value": 3,
@@ -9686,7 +10451,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 2.3333333333333335,
@@ -9695,7 +10460,7 @@
              "code": "DEV"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000031",
+             "id": "7e570000-0000-4000-8000-000000000034",
              "title": "Ecosystem Connections Essay",
              "date": "2026-12-01",
              "value": 2,
@@ -9717,7 +10482,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000020",
+             "id": "7e570000-0000-4000-8000-000000000023",
              "title": "The Conscription Crisis",
              "date": "2026-12-14",
              "value": 2,
@@ -9739,7 +10504,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 3,
@@ -9748,7 +10513,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000032",
+             "id": "7e570000-0000-4000-8000-000000000035",
              "title": "KMT & States of Matter Lab",
              "date": "2026-11-26",
              "value": 3,
@@ -9770,7 +10535,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000028",
+             "id": "7e570000-0000-4000-8000-000000000031",
              "title": "Energy Transfer Investigation",
              "date": "2026-12-10",
              "value": 4,
@@ -9919,11 +10684,52 @@
          "checks": []
         }
        ]
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "criteria": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Asks a question.",
+         "level_2_descriptor": "Asks a question that could be tested.",
+         "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000009"
+         ],
+         "checks": []
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Lists a few of the steps.",
+         "level_2_descriptor": "Lists the steps, with some out of order.",
+         "level_3_descriptor": "Lists every step in order, with the materials needed.",
+         "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000011"
+         ],
+         "checks": []
+        }
+       ]
       }
      ],
      "assessments": [
       {
-       "id": "7e570000-0000-4000-8000-000000000020",
+       "id": "7e570000-0000-4000-8000-000000000023",
        "title": "The Conscription Crisis",
        "date": "2026-12-16",
        "due_date": "2026-12-14",
@@ -9951,7 +10757,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000021",
+       "id": "7e570000-0000-4000-8000-000000000024",
        "title": "Science Fair Proposal",
        "date": "2026-12-17",
        "due_date": "2026-12-22",
@@ -9959,7 +10765,7 @@
        "score_mode": "proficiency",
        "max_points": null,
        "weight": 1,
-       "rubric_id": null,
+       "rubric_id": "7e570000-0000-4000-8000-000000000020",
        "tag_ids": [
         "7e570000-0000-4000-8000-000000000009",
         "7e570000-0000-4000-8000-000000000011"
@@ -9981,14 +10787,14 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000022",
+         "id": "7e570000-0000-4000-8000-000000000025",
          "kind": "pdf",
          "title": "Proposal Planner",
          "url": null,
          "page_count": 2
         },
         {
-         "id": "7e570000-0000-4000-8000-000000000023",
+         "id": "7e570000-0000-4000-8000-000000000026",
          "kind": "pdf",
          "title": "Lab Safety Checklist",
          "url": null,
@@ -10003,7 +10809,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000024",
+       "id": "7e570000-0000-4000-8000-000000000027",
        "title": "Disease Research Poster",
        "date": "2026-12-09",
        "due_date": "2026-12-16",
@@ -10033,7 +10839,7 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000025",
+         "id": "7e570000-0000-4000-8000-000000000028",
          "kind": "pdf",
          "title": "Poster Checklist",
          "url": null,
@@ -10048,7 +10854,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000026",
+       "id": "7e570000-0000-4000-8000-000000000029",
        "title": "Immune System Quick Check",
        "date": "2026-12-11",
        "due_date": "2026-12-13",
@@ -10066,7 +10872,7 @@
        "core_competencies": [],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000027",
+         "id": "7e570000-0000-4000-8000-000000000030",
          "kind": "pdf",
          "title": "Study Guide",
          "url": null,
@@ -10081,7 +10887,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000028",
+       "id": "7e570000-0000-4000-8000-000000000031",
        "title": "Energy Transfer Investigation",
        "date": "2026-12-05",
        "due_date": "2026-12-10",
@@ -10108,7 +10914,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000029",
+       "id": "7e570000-0000-4000-8000-000000000032",
        "title": "Cell Structure Quiz",
        "date": "2026-12-07",
        "due_date": "2026-12-07",
@@ -10133,7 +10939,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000030",
+       "id": "7e570000-0000-4000-8000-000000000033",
        "title": "Cell Microscope Lab",
        "date": "2026-11-30",
        "due_date": "2026-12-04",
@@ -10161,7 +10967,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000031",
+       "id": "7e570000-0000-4000-8000-000000000034",
        "title": "Ecosystem Connections Essay",
        "date": "2026-11-24",
        "due_date": "2026-12-01",
@@ -10188,7 +10994,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000032",
+       "id": "7e570000-0000-4000-8000-000000000035",
        "title": "KMT & States of Matter Lab",
        "date": "2026-11-21",
        "due_date": "2026-11-26",
@@ -10215,7 +11021,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000033",
+       "id": "7e570000-0000-4000-8000-000000000036",
        "title": "Lab Safety Contract",
        "date": "2026-11-16",
        "due_date": "2026-11-18",
@@ -10240,7 +11046,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000034",
+       "id": "7e570000-0000-4000-8000-000000000037",
        "title": "Data Patterns Quick Check",
        "date": "2026-12-17",
        "due_date": "2026-12-18",
@@ -10272,34 +11078,6 @@
      "results": {
       "math": "demo",
       "pieces": {
-       "7e570000-0000-4000-8000-000000000021": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
-       "7e570000-0000-4000-8000-000000000034": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
        "7e570000-0000-4000-8000-000000000024": {
         "kind": "due",
         "feedbackOnly": false,
@@ -10312,9 +11090,149 @@
         },
         "comment": "",
         "competencies": [],
+        "rubric": {
+         "id": "7e570000-0000-4000-8000-000000000020",
+         "name": "Science Fair Proposal",
+         "style": "simple",
+         "rows": [
+          {
+           "id": "7e570000-0000-4000-8000-000000000021",
+           "name": "Testable Question",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Questioning and Predicting"
+           ],
+           "descriptors": [
+            "Asks a question.",
+            "Asks a question that could be tested.",
+            "Asks a question that can be tested, and says what will change and what will be measured.",
+            "Asks a testable question and explains why its answer matters."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Asks a question.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Asks a question that could be tested.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Asks a testable question and explains why its answer matters.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          },
+          {
+           "id": "7e570000-0000-4000-8000-000000000022",
+           "name": "Plan",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Planning and Conducting"
+           ],
+           "descriptors": [
+            "Lists a few of the steps.",
+            "Lists the steps, with some out of order.",
+            "Lists every step in order, with the materials needed.",
+            "Lists every step in order and says how the test is kept fair."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Lists every step in order, with the materials needed.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Lists a few of the steps.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Lists the steps, with some out of order.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Lists every step in order, with the materials needed.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Lists every step in order and says how the test is kept fair.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          }
+         ]
+        }
+       },
+       "7e570000-0000-4000-8000-000000000037": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000020": {
+       "7e570000-0000-4000-8000-000000000027": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000023": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10344,7 +11262,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000026": {
+       "7e570000-0000-4000-8000-000000000029": {
         "kind": "missing",
         "feedbackOnly": false,
         "updated": false,
@@ -10358,7 +11276,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000028": {
+       "7e570000-0000-4000-8000-000000000031": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10381,7 +11299,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000029": {
+       "7e570000-0000-4000-8000-000000000032": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10400,7 +11318,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000030": {
+       "7e570000-0000-4000-8000-000000000033": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10537,7 +11455,7 @@
          ]
         }
        },
-       "7e570000-0000-4000-8000-000000000031": {
+       "7e570000-0000-4000-8000-000000000034": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10560,7 +11478,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000032": {
+       "7e570000-0000-4000-8000-000000000035": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -10583,7 +11501,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000033": {
+       "7e570000-0000-4000-8000-000000000036": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": true,
@@ -10623,7 +11541,7 @@
         ],
         "pieces": [
          {
-          "id": "7e570000-0000-4000-8000-000000000028",
+          "id": "7e570000-0000-4000-8000-000000000031",
           "title": "Energy Transfer Investigation",
           "date": "2026-12-10",
           "value": 4,
@@ -10638,16 +11556,16 @@
         }
        },
        "missing": [
-        "7e570000-0000-4000-8000-000000000026"
+        "7e570000-0000-4000-8000-000000000029"
        ],
        "work": [
-        "7e570000-0000-4000-8000-000000000020",
-        "7e570000-0000-4000-8000-000000000028",
-        "7e570000-0000-4000-8000-000000000029",
-        "7e570000-0000-4000-8000-000000000030",
+        "7e570000-0000-4000-8000-000000000023",
         "7e570000-0000-4000-8000-000000000031",
         "7e570000-0000-4000-8000-000000000032",
-        "7e570000-0000-4000-8000-000000000033"
+        "7e570000-0000-4000-8000-000000000033",
+        "7e570000-0000-4000-8000-000000000034",
+        "7e570000-0000-4000-8000-000000000035",
+        "7e570000-0000-4000-8000-000000000036"
        ],
        "groups": [
         {
@@ -10665,7 +11583,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000020",
+             "id": "7e570000-0000-4000-8000-000000000023",
              "title": "The Conscription Crisis",
              "date": "2026-12-14",
              "value": 3,
@@ -10674,7 +11592,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 2.3333333333333335,
@@ -10683,7 +11601,7 @@
              "code": "DEV"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000031",
+             "id": "7e570000-0000-4000-8000-000000000034",
              "title": "Ecosystem Connections Essay",
              "date": "2026-12-01",
              "value": 2,
@@ -10705,7 +11623,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000020",
+             "id": "7e570000-0000-4000-8000-000000000023",
              "title": "The Conscription Crisis",
              "date": "2026-12-14",
              "value": 2,
@@ -10727,7 +11645,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 3,
@@ -10736,7 +11654,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000032",
+             "id": "7e570000-0000-4000-8000-000000000035",
              "title": "KMT & States of Matter Lab",
              "date": "2026-11-26",
              "value": 3,
@@ -10758,7 +11676,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000028",
+             "id": "7e570000-0000-4000-8000-000000000031",
              "title": "Energy Transfer Investigation",
              "date": "2026-12-10",
              "value": 4,
@@ -10805,7 +11723,7 @@
   "revise": {
    "rec": {
     "ok": true,
-    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "assessment_id": "7e570000-0000-4000-8000-000000000023",
     "me": "st1",
     "status": "revise",
     "sent_at": "2026-12-03T22:10:00.000Z",
@@ -11861,11 +12779,52 @@
          "checks": []
         }
        ]
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "criteria": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Asks a question.",
+         "level_2_descriptor": "Asks a question that could be tested.",
+         "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000009"
+         ],
+         "checks": []
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Lists a few of the steps.",
+         "level_2_descriptor": "Lists the steps, with some out of order.",
+         "level_3_descriptor": "Lists every step in order, with the materials needed.",
+         "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000011"
+         ],
+         "checks": []
+        }
+       ]
       }
      ],
      "assessments": [
       {
-       "id": "7e570000-0000-4000-8000-000000000020",
+       "id": "7e570000-0000-4000-8000-000000000023",
        "title": "The Conscription Crisis",
        "date": "2026-12-16",
        "due_date": "2026-12-15",
@@ -11892,7 +12851,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000021",
+       "id": "7e570000-0000-4000-8000-000000000024",
        "title": "Science Fair Proposal",
        "date": "2026-12-17",
        "due_date": "2026-12-22",
@@ -11900,7 +12859,7 @@
        "score_mode": "proficiency",
        "max_points": null,
        "weight": 1,
-       "rubric_id": null,
+       "rubric_id": "7e570000-0000-4000-8000-000000000020",
        "tag_ids": [
         "7e570000-0000-4000-8000-000000000009",
         "7e570000-0000-4000-8000-000000000011"
@@ -11922,14 +12881,14 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000022",
+         "id": "7e570000-0000-4000-8000-000000000025",
          "kind": "pdf",
          "title": "Proposal Planner",
          "url": null,
          "page_count": 2
         },
         {
-         "id": "7e570000-0000-4000-8000-000000000023",
+         "id": "7e570000-0000-4000-8000-000000000026",
          "kind": "pdf",
          "title": "Lab Safety Checklist",
          "url": null,
@@ -11944,7 +12903,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000024",
+       "id": "7e570000-0000-4000-8000-000000000027",
        "title": "Disease Research Poster",
        "date": "2026-12-09",
        "due_date": "2026-12-16",
@@ -11974,7 +12933,7 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000025",
+         "id": "7e570000-0000-4000-8000-000000000028",
          "kind": "pdf",
          "title": "Poster Checklist",
          "url": null,
@@ -11989,7 +12948,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000026",
+       "id": "7e570000-0000-4000-8000-000000000029",
        "title": "Immune System Quick Check",
        "date": "2026-12-11",
        "due_date": "2026-12-13",
@@ -12007,7 +12966,7 @@
        "core_competencies": [],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000027",
+         "id": "7e570000-0000-4000-8000-000000000030",
          "kind": "pdf",
          "title": "Study Guide",
          "url": null,
@@ -12022,7 +12981,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000028",
+       "id": "7e570000-0000-4000-8000-000000000031",
        "title": "Energy Transfer Investigation",
        "date": "2026-12-05",
        "due_date": "2026-12-10",
@@ -12049,7 +13008,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000029",
+       "id": "7e570000-0000-4000-8000-000000000032",
        "title": "Cell Structure Quiz",
        "date": "2026-12-07",
        "due_date": "2026-12-07",
@@ -12074,7 +13033,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000030",
+       "id": "7e570000-0000-4000-8000-000000000033",
        "title": "Cell Microscope Lab",
        "date": "2026-11-30",
        "due_date": "2026-12-04",
@@ -12102,7 +13061,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000031",
+       "id": "7e570000-0000-4000-8000-000000000034",
        "title": "Ecosystem Connections Essay",
        "date": "2026-11-24",
        "due_date": "2026-12-01",
@@ -12129,7 +13088,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000032",
+       "id": "7e570000-0000-4000-8000-000000000035",
        "title": "KMT & States of Matter Lab",
        "date": "2026-11-21",
        "due_date": "2026-11-26",
@@ -12156,7 +13115,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000033",
+       "id": "7e570000-0000-4000-8000-000000000036",
        "title": "Lab Safety Contract",
        "date": "2026-11-16",
        "due_date": "2026-11-18",
@@ -12181,7 +13140,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000034",
+       "id": "7e570000-0000-4000-8000-000000000037",
        "title": "Data Patterns Quick Check",
        "date": "2026-12-17",
        "due_date": "2026-12-18",
@@ -12213,34 +13172,6 @@
      "results": {
       "math": "demo",
       "pieces": {
-       "7e570000-0000-4000-8000-000000000021": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
-       "7e570000-0000-4000-8000-000000000034": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
        "7e570000-0000-4000-8000-000000000024": {
         "kind": "due",
         "feedbackOnly": false,
@@ -12253,9 +13184,121 @@
         },
         "comment": "",
         "competencies": [],
-        "rubric": null
+        "rubric": {
+         "id": "7e570000-0000-4000-8000-000000000020",
+         "name": "Science Fair Proposal",
+         "style": "simple",
+         "rows": [
+          {
+           "id": "7e570000-0000-4000-8000-000000000021",
+           "name": "Testable Question",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Questioning and Predicting"
+           ],
+           "descriptors": [
+            "Asks a question.",
+            "Asks a question that could be tested.",
+            "Asks a question that can be tested, and says what will change and what will be measured.",
+            "Asks a testable question and explains why its answer matters."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Asks a question.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Asks a question that could be tested.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Asks a testable question and explains why its answer matters.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          },
+          {
+           "id": "7e570000-0000-4000-8000-000000000022",
+           "name": "Plan",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Planning and Conducting"
+           ],
+           "descriptors": [
+            "Lists a few of the steps.",
+            "Lists the steps, with some out of order.",
+            "Lists every step in order, with the materials needed.",
+            "Lists every step in order and says how the test is kept fair."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Lists every step in order, with the materials needed.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Lists a few of the steps.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Lists the steps, with some out of order.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Lists every step in order, with the materials needed.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Lists every step in order and says how the test is kept fair.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          }
+         ]
+        }
        },
-       "7e570000-0000-4000-8000-000000000020": {
+       "7e570000-0000-4000-8000-000000000037": {
         "kind": "due",
         "feedbackOnly": false,
         "updated": false,
@@ -12269,7 +13312,35 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000026": {
+       "7e570000-0000-4000-8000-000000000027": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000023": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000029": {
         "kind": "missing",
         "feedbackOnly": false,
         "updated": false,
@@ -12283,7 +13354,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000028": {
+       "7e570000-0000-4000-8000-000000000031": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -12306,7 +13377,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000029": {
+       "7e570000-0000-4000-8000-000000000032": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -12325,7 +13396,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000030": {
+       "7e570000-0000-4000-8000-000000000033": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -12462,7 +13533,7 @@
          ]
         }
        },
-       "7e570000-0000-4000-8000-000000000031": {
+       "7e570000-0000-4000-8000-000000000034": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -12485,7 +13556,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000032": {
+       "7e570000-0000-4000-8000-000000000035": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -12508,7 +13579,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000033": {
+       "7e570000-0000-4000-8000-000000000036": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": true,
@@ -12580,7 +13651,7 @@
         ],
         "pieces": [
          {
-          "id": "7e570000-0000-4000-8000-000000000028",
+          "id": "7e570000-0000-4000-8000-000000000031",
           "title": "Energy Transfer Investigation",
           "date": "2026-12-10",
           "value": 4,
@@ -12595,15 +13666,15 @@
         }
        },
        "missing": [
-        "7e570000-0000-4000-8000-000000000026"
+        "7e570000-0000-4000-8000-000000000029"
        ],
        "work": [
-        "7e570000-0000-4000-8000-000000000028",
-        "7e570000-0000-4000-8000-000000000029",
-        "7e570000-0000-4000-8000-000000000030",
         "7e570000-0000-4000-8000-000000000031",
         "7e570000-0000-4000-8000-000000000032",
-        "7e570000-0000-4000-8000-000000000033"
+        "7e570000-0000-4000-8000-000000000033",
+        "7e570000-0000-4000-8000-000000000034",
+        "7e570000-0000-4000-8000-000000000035",
+        "7e570000-0000-4000-8000-000000000036"
        ],
        "groups": [
         {
@@ -12621,7 +13692,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 2.3333333333333335,
@@ -12630,7 +13701,7 @@
              "code": "DEV"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000031",
+             "id": "7e570000-0000-4000-8000-000000000034",
              "title": "Ecosystem Connections Essay",
              "date": "2026-12-01",
              "value": 2,
@@ -12664,7 +13735,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 3,
@@ -12673,7 +13744,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000032",
+             "id": "7e570000-0000-4000-8000-000000000035",
              "title": "KMT & States of Matter Lab",
              "date": "2026-11-26",
              "value": 3,
@@ -12695,7 +13766,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000028",
+             "id": "7e570000-0000-4000-8000-000000000031",
              "title": "Energy Transfer Investigation",
              "date": "2026-12-10",
              "value": 4,
@@ -12844,11 +13915,52 @@
          "checks": []
         }
        ]
+      },
+      {
+       "id": "7e570000-0000-4000-8000-000000000020",
+       "name": "Science Fair Proposal",
+       "style": "simple",
+       "criteria": [
+        {
+         "id": "7e570000-0000-4000-8000-000000000021",
+         "name": "Testable Question",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Asks a question.",
+         "level_2_descriptor": "Asks a question that could be tested.",
+         "level_3_descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+         "level_4_descriptor": "Asks a testable question and explains why its answer matters.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000009"
+         ],
+         "checks": []
+        },
+        {
+         "id": "7e570000-0000-4000-8000-000000000022",
+         "name": "Plan",
+         "weight": 1,
+         "level_1_value": 1,
+         "level_2_value": 2,
+         "level_3_value": 3,
+         "level_4_value": 4,
+         "level_1_descriptor": "Lists a few of the steps.",
+         "level_2_descriptor": "Lists the steps, with some out of order.",
+         "level_3_descriptor": "Lists every step in order, with the materials needed.",
+         "level_4_descriptor": "Lists every step in order and says how the test is kept fair.",
+         "tag_ids": [
+          "7e570000-0000-4000-8000-000000000011"
+         ],
+         "checks": []
+        }
+       ]
       }
      ],
      "assessments": [
       {
-       "id": "7e570000-0000-4000-8000-000000000020",
+       "id": "7e570000-0000-4000-8000-000000000023",
        "title": "The Conscription Crisis",
        "date": "2026-12-16",
        "due_date": "2026-12-15",
@@ -12875,7 +13987,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000021",
+       "id": "7e570000-0000-4000-8000-000000000024",
        "title": "Science Fair Proposal",
        "date": "2026-12-17",
        "due_date": "2026-12-22",
@@ -12883,7 +13995,7 @@
        "score_mode": "proficiency",
        "max_points": null,
        "weight": 1,
-       "rubric_id": null,
+       "rubric_id": "7e570000-0000-4000-8000-000000000020",
        "tag_ids": [
         "7e570000-0000-4000-8000-000000000009",
         "7e570000-0000-4000-8000-000000000011"
@@ -12905,14 +14017,14 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000022",
+         "id": "7e570000-0000-4000-8000-000000000025",
          "kind": "pdf",
          "title": "Proposal Planner",
          "url": null,
          "page_count": 2
         },
         {
-         "id": "7e570000-0000-4000-8000-000000000023",
+         "id": "7e570000-0000-4000-8000-000000000026",
          "kind": "pdf",
          "title": "Lab Safety Checklist",
          "url": null,
@@ -12927,7 +14039,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000024",
+       "id": "7e570000-0000-4000-8000-000000000027",
        "title": "Disease Research Poster",
        "date": "2026-12-09",
        "due_date": "2026-12-16",
@@ -12957,7 +14069,7 @@
        ],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000025",
+         "id": "7e570000-0000-4000-8000-000000000028",
          "kind": "pdf",
          "title": "Poster Checklist",
          "url": null,
@@ -12972,7 +14084,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000026",
+       "id": "7e570000-0000-4000-8000-000000000029",
        "title": "Immune System Quick Check",
        "date": "2026-12-11",
        "due_date": "2026-12-13",
@@ -12990,7 +14102,7 @@
        "core_competencies": [],
        "resources": [
         {
-         "id": "7e570000-0000-4000-8000-000000000027",
+         "id": "7e570000-0000-4000-8000-000000000030",
          "kind": "pdf",
          "title": "Study Guide",
          "url": null,
@@ -13005,7 +14117,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000028",
+       "id": "7e570000-0000-4000-8000-000000000031",
        "title": "Energy Transfer Investigation",
        "date": "2026-12-05",
        "due_date": "2026-12-10",
@@ -13032,7 +14144,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000029",
+       "id": "7e570000-0000-4000-8000-000000000032",
        "title": "Cell Structure Quiz",
        "date": "2026-12-07",
        "due_date": "2026-12-07",
@@ -13057,7 +14169,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000030",
+       "id": "7e570000-0000-4000-8000-000000000033",
        "title": "Cell Microscope Lab",
        "date": "2026-11-30",
        "due_date": "2026-12-04",
@@ -13085,7 +14197,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000031",
+       "id": "7e570000-0000-4000-8000-000000000034",
        "title": "Ecosystem Connections Essay",
        "date": "2026-11-24",
        "due_date": "2026-12-01",
@@ -13112,7 +14224,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000032",
+       "id": "7e570000-0000-4000-8000-000000000035",
        "title": "KMT & States of Matter Lab",
        "date": "2026-11-21",
        "due_date": "2026-11-26",
@@ -13139,7 +14251,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000033",
+       "id": "7e570000-0000-4000-8000-000000000036",
        "title": "Lab Safety Contract",
        "date": "2026-11-16",
        "due_date": "2026-11-18",
@@ -13164,7 +14276,7 @@
        "previous": null
       },
       {
-       "id": "7e570000-0000-4000-8000-000000000034",
+       "id": "7e570000-0000-4000-8000-000000000037",
        "title": "Data Patterns Quick Check",
        "date": "2026-12-17",
        "due_date": "2026-12-18",
@@ -13196,34 +14308,6 @@
      "results": {
       "math": "demo",
       "pieces": {
-       "7e570000-0000-4000-8000-000000000021": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
-       "7e570000-0000-4000-8000-000000000034": {
-        "kind": "due",
-        "feedbackOnly": false,
-        "updated": false,
-        "unseen": false,
-        "result": {
-         "kind": "none",
-         "text": "",
-         "word": ""
-        },
-        "comment": "",
-        "competencies": [],
-        "rubric": null
-       },
        "7e570000-0000-4000-8000-000000000024": {
         "kind": "due",
         "feedbackOnly": false,
@@ -13236,9 +14320,121 @@
         },
         "comment": "",
         "competencies": [],
-        "rubric": null
+        "rubric": {
+         "id": "7e570000-0000-4000-8000-000000000020",
+         "name": "Science Fair Proposal",
+         "style": "simple",
+         "rows": [
+          {
+           "id": "7e570000-0000-4000-8000-000000000021",
+           "name": "Testable Question",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Questioning and Predicting"
+           ],
+           "descriptors": [
+            "Asks a question.",
+            "Asks a question that could be tested.",
+            "Asks a question that can be tested, and says what will change and what will be measured.",
+            "Asks a testable question and explains why its answer matters."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Asks a question that can be tested, and says what will change and what will be measured.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Asks a question.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Asks a question that could be tested.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Asks a question that can be tested, and says what will change and what will be measured.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Asks a testable question and explains why its answer matters.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          },
+          {
+           "id": "7e570000-0000-4000-8000-000000000022",
+           "name": "Plan",
+           "level": null,
+           "text": "",
+           "comment": "",
+           "beyond": "",
+           "toward": [
+            "Planning and Conducting"
+           ],
+           "descriptors": [
+            "Lists a few of the steps.",
+            "Lists the steps, with some out of order.",
+            "Lists every step in order, with the materials needed.",
+            "Lists every step in order and says how the test is kept fair."
+           ],
+           "checks": [],
+           "levelName": "",
+           "descriptor": "",
+           "shown": [],
+           "next": null,
+           "goal": "Lists every step in order, with the materials needed.",
+           "whole": [
+            {
+             "level": 1,
+             "name": "Emerging",
+             "descriptor": "Lists a few of the steps.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 2,
+             "name": "Developing",
+             "descriptor": "Lists the steps, with some out of order.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 3,
+             "name": "Proficient",
+             "descriptor": "Lists every step in order, with the materials needed.",
+             "checks": [],
+             "you": false
+            },
+            {
+             "level": 4,
+             "name": "Extending",
+             "descriptor": "Lists every step in order and says how the test is kept fair.",
+             "checks": [],
+             "you": false
+            }
+           ]
+          }
+         ]
+        }
        },
-       "7e570000-0000-4000-8000-000000000020": {
+       "7e570000-0000-4000-8000-000000000037": {
         "kind": "due",
         "feedbackOnly": false,
         "updated": false,
@@ -13252,7 +14448,35 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000026": {
+       "7e570000-0000-4000-8000-000000000027": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000023": {
+        "kind": "due",
+        "feedbackOnly": false,
+        "updated": false,
+        "unseen": false,
+        "result": {
+         "kind": "none",
+         "text": "",
+         "word": ""
+        },
+        "comment": "",
+        "competencies": [],
+        "rubric": null
+       },
+       "7e570000-0000-4000-8000-000000000029": {
         "kind": "missing",
         "feedbackOnly": false,
         "updated": false,
@@ -13266,7 +14490,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000028": {
+       "7e570000-0000-4000-8000-000000000031": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -13289,7 +14513,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000029": {
+       "7e570000-0000-4000-8000-000000000032": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -13308,7 +14532,7 @@
         "competencies": [],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000030": {
+       "7e570000-0000-4000-8000-000000000033": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -13445,7 +14669,7 @@
          ]
         }
        },
-       "7e570000-0000-4000-8000-000000000031": {
+       "7e570000-0000-4000-8000-000000000034": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -13468,7 +14692,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000032": {
+       "7e570000-0000-4000-8000-000000000035": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": false,
@@ -13491,7 +14715,7 @@
         ],
         "rubric": null
        },
-       "7e570000-0000-4000-8000-000000000033": {
+       "7e570000-0000-4000-8000-000000000036": {
         "kind": "back",
         "feedbackOnly": false,
         "updated": true,
@@ -13531,7 +14755,7 @@
         ],
         "pieces": [
          {
-          "id": "7e570000-0000-4000-8000-000000000028",
+          "id": "7e570000-0000-4000-8000-000000000031",
           "title": "Energy Transfer Investigation",
           "date": "2026-12-10",
           "value": 4,
@@ -13546,15 +14770,15 @@
         }
        },
        "missing": [
-        "7e570000-0000-4000-8000-000000000026"
+        "7e570000-0000-4000-8000-000000000029"
        ],
        "work": [
-        "7e570000-0000-4000-8000-000000000028",
-        "7e570000-0000-4000-8000-000000000029",
-        "7e570000-0000-4000-8000-000000000030",
         "7e570000-0000-4000-8000-000000000031",
         "7e570000-0000-4000-8000-000000000032",
-        "7e570000-0000-4000-8000-000000000033"
+        "7e570000-0000-4000-8000-000000000033",
+        "7e570000-0000-4000-8000-000000000034",
+        "7e570000-0000-4000-8000-000000000035",
+        "7e570000-0000-4000-8000-000000000036"
        ],
        "groups": [
         {
@@ -13572,7 +14796,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 2.3333333333333335,
@@ -13581,7 +14805,7 @@
              "code": "DEV"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000031",
+             "id": "7e570000-0000-4000-8000-000000000034",
              "title": "Ecosystem Connections Essay",
              "date": "2026-12-01",
              "value": 2,
@@ -13615,7 +14839,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000030",
+             "id": "7e570000-0000-4000-8000-000000000033",
              "title": "Cell Microscope Lab",
              "date": "2026-12-04",
              "value": 3,
@@ -13624,7 +14848,7 @@
              "code": "PRF"
             },
             {
-             "id": "7e570000-0000-4000-8000-000000000032",
+             "id": "7e570000-0000-4000-8000-000000000035",
              "title": "KMT & States of Matter Lab",
              "date": "2026-11-26",
              "value": 3,
@@ -13646,7 +14870,7 @@
            ],
            "pieces": [
             {
-             "id": "7e570000-0000-4000-8000-000000000028",
+             "id": "7e570000-0000-4000-8000-000000000031",
              "title": "Energy Transfer Investigation",
              "date": "2026-12-10",
              "value": 4,
@@ -13693,7 +14917,7 @@
   "group": {
    "rec": {
     "ok": true,
-    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "assessment_id": "7e570000-0000-4000-8000-000000000023",
     "me": "st1",
     "status": "draft",
     "sent_at": null,

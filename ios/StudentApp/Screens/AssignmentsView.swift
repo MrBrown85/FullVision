@@ -36,6 +36,7 @@ struct AssignmentsView: View {
         switch stop {
         case .feedback(let id): if let piece = page.piece(id) { FeedbackView(piece: piece) }
         case .work(let id): if let piece = page.piece(id) { HandedInView(piece: piece) }
+        case .rubric(let id): if let piece = page.piece(id) { WholeRubricView(piece: piece) }
         case .recording(let id):
           if let piece = page.piece(id), let recordings = session.recordings {
             RecordingView(recording: recordings.recording(piece))
@@ -63,7 +64,7 @@ struct AssignmentsView: View {
 }
 
 struct AssignmentCard: View {
-  enum Stop: Hashable { case feedback(String), work(String), recording(String) }
+  enum Stop: Hashable { case feedback(String), work(String), rubric(String), recording(String) }
 
   let piece: Piece
   let page: ClassPage
@@ -99,6 +100,20 @@ struct AssignmentCard: View {
           if let words = piece.assessment.description { Text(words) }
           ForEach(piece.assessment.resources ?? [], id: \.id) { HandoutView(handout: $0) }
           if piece.stand == .revise { toRevise }
+          // How it will be graded, before the work goes in (s/page-view.ts, rubricLinkHtml).
+          if [.toDo, .missing].contains(piece.stand), piece.result.rubric?.rows.isEmpty == false {
+            NavigationLink(value: Stop.rubric(piece.id)) {
+              HStack {
+                Label("See the Rubric", systemImage: "tablecells")
+                Spacer()
+                Chevron()
+              }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.action)
+            .fontWeight(.semibold)
+          }
           if let quiz {
             quizButton(quiz)
           } else {

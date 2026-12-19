@@ -123,7 +123,9 @@ describe('To Do: work due by today, Missing, and revisions', () => {
         // Each status draws its own icon; the shape is the same.
         .replace(/<(path|rect|circle) [^>]*\/>/g, '')
         // The poster and the proposal carry the teacher's handouts (their pages, to swipe through); that is not a grade.
-        .replace(/<section [^>]*class="sp-(res|car)"[\s\S]*?<\/section>/, '');
+        .replace(/<section [^>]*class="sp-(res|car)"[\s\S]*?<\/section>/, '')
+        // The proposal has a rubric to look at before starting (See the Rubric); that is not a grade either.
+        .replace(/<button [^>]*sp-rubric-link[\s\S]*?<\/button>/, '');
     const draft = shape(card(page, 'Disease Research Poster'));
     expect(page.root().innerHTML).not.toContain('two of your sources');
     await page.click('[data-segment="upcoming"]');
@@ -428,8 +430,12 @@ describe('what the server also tells, in Demo Mode (S4-W1)', () => {
       'Creative Thinking',
       'Critical & Reflective Thinking',
     ]);
-    // No rubric on it, so no See the Rubric.
-    expect(fair.querySelector('.sp-rubric-link')).toBeNull();
+    // Its rubric, to look at before starting: See the Rubric, with no level on it.
+    expect(fair.querySelector('.sp-rubric-link').textContent).toBe('See the Rubric');
+    expect(piece(page, 'Science Fair Proposal').rubric.rows.map(r => [r.name, r.text])).toEqual([
+      ['Testable Question', ''],
+      ['Plan', ''],
+    ]);
   });
 
   it('a returned piece: no teacher’s name on My Learning or over its feedback, though the sample sends one (ruling 112)', async () => {
