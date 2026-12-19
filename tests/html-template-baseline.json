@@ -54,7 +54,6 @@
     "s/send-note.ts",
     "s/send-ways-held.ts",
     "s/send-ways.ts",
-    "s/send-word-from.ts",
     "s/send-word-view.ts",
     "s/send-writing.ts",
     "s/send.ts",
