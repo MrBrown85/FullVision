@@ -237,11 +237,29 @@ const CRITERION = [
   'name',
   'weight',
   ...LEVELS.map(n => `level_${n}_value`),
-  ...LEVELS.map(n => `level_${n}_descriptor`),
+  ...[...LEVELS, 5, 6].map(n => `level_${n}_descriptor`),
 ];
+/* A rubric's own level columns (2026111901; shared/rubric-scale.ts): each
+   one's slot, name, and the level and + or − it counts as. null for a rubric
+   with the four levels. */
+const whole = (v: unknown, from: number, to: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= from && v <= to;
+function scale(v: unknown): Json[] | null {
+  if (!Array.isArray(v)) return null;
+  return v
+    .map(object)
+    .filter(c => whole(c.k, 1, 6) && whole(c.level, 1, 4))
+    .map(c => ({
+      k: c.k,
+      name: typeof c.name === 'string' ? c.name : '',
+      level: c.level,
+      mod: whole(c.mod, -1, 1) ? c.mod : 0,
+    }));
+}
 function rubric(v: unknown): Json {
   return {
     ...pick(v, ['id', 'name', 'style']),
+    ...typed(v, ['scale'], scale),
     criteria: list(object(v).criteria).map(c => ({
       ...pick(c, CRITERION),
       ...typed(c, ['tag_ids'], ids),

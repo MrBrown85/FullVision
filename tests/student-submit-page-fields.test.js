@@ -385,6 +385,37 @@ describe('student-submit: a wrong type from the database is never passed on', ()
     }
   });
 
+  it('a rubric’s scale (2026111901): its columns, named fields only, or null; absent where the database sent none', () => {
+    const sent = clone(NEW_PAGE);
+    const got = () => cardReply(CARD_ROUTES.page, sent).rubrics[0];
+    expect('scale' in got()).toBe(false);
+    expect('level_5_descriptor' in got().criteria[0]).toBe(false);
+    const two = [
+      { k: 1, name: 'Not Yet', level: 1, mod: 1 },
+      { k: 2, name: 'Meets', level: 3, mod: 0 },
+    ];
+    sent.rubrics[0].scale = two.map(c => ({ ...c, draft: 'DRAFT-ONLY' }));
+    sent.rubrics[0].criteria[0].level_5_descriptor = 'Five';
+    sent.rubrics[0].criteria[0].level_6_descriptor = null;
+    expect(got().scale).toEqual(two);
+    expect(got().criteria[0]).toMatchObject({ level_5_descriptor: 'Five', level_6_descriptor: null });
+    // A column that is not one is left behind; a wrong name or ± is sent as its empty value.
+    sent.rubrics[0].scale = [
+      ...two,
+      { k: 7, name: 'X', level: 4, mod: 0 },
+      { k: '3', name: 'X', level: 4, mod: 0 },
+      { k: 3, name: 'X', level: 2.5, mod: 0 },
+      'DRAFT-ONLY',
+      null,
+      { k: 4, name: { text: 'DRAFT-ONLY' }, level: 4, mod: 'DRAFT-ONLY' },
+    ];
+    expect(got().scale).toEqual([...two, { k: 4, name: '', level: 4, mod: 0 }]);
+    for (const value of [null, 'DRAFT-ONLY', 6, true, { 0: two[0] }]) {
+      sent.rubrics[0].scale = value;
+      expect(got().scale, JSON.stringify(value)).toBeNull();
+    }
+  });
+
   it('to_do: a whole number, 0 or more, else 0, on page and on verify', async () => {
     for (const value of NOT_COUNT) {
       const sent = clone(NEW_PAGE);

@@ -56,7 +56,8 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
-  flex: none;
+  /* May shrink, so a rubric's own long column name wraps on a narrow phone. */
+  flex: 0 1 auto;
   margin-left: auto;
   text-align: right;
 }
