@@ -7,7 +7,6 @@ struct Screen<Content: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) { content }
-        .foregroundStyle(Color.ink)
         .padding(.horizontal, 16)
         .padding(.bottom, 24)
         .frame(maxWidth: 720)

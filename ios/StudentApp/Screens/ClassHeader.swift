@@ -3,6 +3,7 @@ import SwiftUI
 /// The class's name and block, and the gear, at the top of every tab.
 struct ClassHeader: ViewModifier {
   let page: ClassPage
+  @Environment(Session.self) private var session
   @State private var settings = false
 
   func body(content: Content) -> some View {
@@ -15,7 +16,8 @@ struct ClassHeader: ViewModifier {
           Button("Settings", systemImage: "gearshape") { settings = true }.tint(.ink)
         }
       }
-      .sheet(isPresented: $settings) { SettingsView() }
+      .sheet(isPresented: $settings) { SettingsView(page: page) }
+      .refreshable { await session.lookAgain(force: true) }
   }
 }
 
@@ -35,7 +37,13 @@ struct ClassName: View {
 }
 
 struct DemoNote: View {
+  @Environment(Session.self) private var session
+
   var body: some View {
+    if session.demo != nil { note }
+  }
+
+  private var note: some View {
     Text("This is Demo Mode. Cece and her results are samples.")
       .font(.footnote)
       .foregroundStyle(Color.ink2)

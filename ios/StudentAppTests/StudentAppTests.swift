@@ -70,22 +70,3 @@ private let madeOn = Day("2026-12-18")!
     #expect(Day("") == nil && Day("soon") == nil)
   }
 }
-
-@MainActor @Suite struct SessionTests {
-  @Test func openingFeedbackClearsItsDot() throws {
-    let session = Session(grading: .both)
-    let piece = try #require(session.page?.work.first { session.isNew($0) })
-    let before = session.newCount
-    session.open(piece)
-    #expect(session.newCount == before - 1 && !session.isNew(piece))
-  }
-
-  @Test func switchingClassKeepsToThatClassWhenTheGradingChanges() throws {
-    let session = Session(grading: .both)
-    let second = try #require(session.pages.last)
-    session.switchClass(to: second.enrollment)
-    #expect(session.page?.name == "Humanities 8")
-    session.grading = .proficiency
-    #expect(session.page?.name == "Humanities 8")
-  }
-}

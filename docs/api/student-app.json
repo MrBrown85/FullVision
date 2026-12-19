@@ -101,6 +101,51 @@
         }
       }
     },
+    "/add-card": {
+      "post": {
+        "operationId": "addCard",
+        "summary": "Add Another Card: its class joins the session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/VerifyReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/page": {
       "post": {
         "operationId": "page",
@@ -169,6 +214,51 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/SeenReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/done": {
+      "post": {
+        "operationId": "done",
+        "summary": "Sign Out: the session ends",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DoneReply"
                     },
                     {
                       "$ref": "#/components/schemas/Error"
@@ -382,6 +472,30 @@
           }
         }
       },
+      "AddCardRequest": {
+        "type": "object",
+        "required": ["code", "session"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "birthday": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "student_number": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string",
+            "description": "The session the class joins."
+          }
+        },
+        "description": "At least one of birthday, student_number and password. The reply has a session_token only when that session had ended and a new one began."
+      },
       "SeenRequest": {
         "type": "object",
         "required": ["session", "enrollment_id", "assessment_ids"],
@@ -412,6 +526,25 @@
           },
           "seen": {
             "type": "integer"
+          }
+        }
+      },
+      "DoneRequest": {
+        "type": "object",
+        "required": ["session"],
+        "properties": {
+          "session": {
+            "type": "string"
+          }
+        }
+      },
+      "DoneReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
           }
         }
       },

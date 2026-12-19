@@ -4,11 +4,14 @@ import SwiftUI
 /// A handout on a card: its first pages side by side, small enough that the next assignment still shows. A tap opens it.
 struct HandoutView: View {
   let handout: Components.Schemas.Resource
+  @Environment(Session.self) private var session
   @State private var open = false
 
   var body: some View {
     if let link = handout.url.flatMap(URL.init(string:)), handout.kind == .link, ["http", "https"].contains(link.scheme) {
       Link(destination: link) { name(icon: "link") }
+    } else if pages.isEmpty {
+      Label(handout.title, systemImage: "doc.text").font(.subheadline.weight(.semibold))
     } else {
       Button { open = true } label: {
         VStack(alignment: .leading, spacing: 8) {
@@ -30,7 +33,6 @@ struct HandoutView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .disabled(pages.isEmpty)
       .sheet(isPresented: $open) { HandoutPages(title: handout.title, pages: pages) }
     }
   }
@@ -39,9 +41,11 @@ struct HandoutView: View {
     Label(handout.title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(Color.action)
   }
 
-  /// Demo Mode's pages, the web page's own (assets/sample-handouts). A real handout is a PDF the server sends.
+  /// Demo Mode's pages, the web page's own (assets/sample-handouts). A real handout is a PDF the server sends,
+  /// which the app does not fetch yet: its name shows, and never a sample in its place.
   private var pages: [String] {
-    switch handout.title {
+    guard session.demo != nil else { return [] }
+    return switch handout.title {
     case "Study Guide": ["study-guide-1", "study-guide-2"]
     case "Poster Checklist": ["poster-checklist-1", "poster-checklist-2"]
     case "Proposal Planner": ["proposal-planner-1", "proposal-planner-2"]

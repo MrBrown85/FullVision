@@ -39,6 +39,8 @@ struct Day: Comparable, Hashable {
   var short: String { date.formatted(Self.style.month(.abbreviated).day()) }
   /// "Fri, Dec 18"
   var withWeekday: String { date.formatted(Self.style.weekday(.abbreviated).month(.abbreviated).day()) }
+  /// "March 14, 2013"
+  var long: String { date.formatted(Self.style.month(.wide).day().year()) }
   /// "2026-12-18"
   var iso: String { date.formatted(.iso8601.year().month().day().dateSeparator(.dash).timeZone(separator: .omitted)).prefix(10).description }
 

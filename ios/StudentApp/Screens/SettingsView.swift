@@ -1,50 +1,72 @@
+import StudentAPI
 import SwiftUI
 
 struct SettingsView: View {
+  let page: ClassPage
   @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
+  @State private var adding = false
 
   var body: some View {
-    @Bindable var session = session
     NavigationStack {
       List {
         Section { Label("Signed in as \(session.firstName)", systemImage: "person.crop.circle") }
-        if session.pages.count > 1 {
-          Section("Switch Class") {
-            ForEach(session.pages, id: \.enrollment) { page in
-              Button {
-                session.switchClass(to: page.enrollment)
-                dismiss()
-              } label: {
-                HStack {
-                  VStack(alignment: .leading) {
-                    Text(page.name)
-                    Text(page.block).font(.subheadline).foregroundStyle(Color.ink2)
-                  }
-                  Spacer()
-                  if page.enrollment == session.page?.enrollment {
-                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.action)
-                  }
-                }
-                .foregroundStyle(Color.ink)
-                .contentShape(.rect)
-              }
-              .accessibilityAddTraits(page.enrollment == session.page?.enrollment ? .isSelected : [])
+        if page.reply.classes.count > 1 {
+          Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
+        }
+        Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
+        if let demo = session.demo {
+          Section("Demo Mode") {
+            Picker(selection: Binding { demo } set: { grading in Task { await session.setDemo(grading) } }) {
+              ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
+            } label: {
+              Label("Grading", systemImage: "percent")
             }
           }
         }
-        Section("Demo Mode") {
-          Picker(selection: $session.grading) {
-            ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
-          } label: {
-            Label("Grading", systemImage: "percent")
-          }
-        }
+        Section { SignOutButton().foregroundStyle(Color.missing, Color.missing) }
       }
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } } }
+      .sheet(isPresented: $adding) { CardView(adding: true) }
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private func row(_ opened: OpenedClass) -> some View {
+    let on = opened.enrollment_id == page.enrollment
+    return Button {
+      dismiss()
+      Task { await session.switchClass(to: opened.enrollment_id) }
+    } label: {
+      HStack {
+        VStack(alignment: .leading) {
+          Text(opened.course.name)
+          Text(ClassPage.blockWords(opened.course.block)).font(.subheadline).foregroundStyle(Color.ink2)
+        }
+        Spacer()
+        if let count = opened.to_do, count > 0 { Text("\(count) to do").font(.subheadline) }
+        if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.action) }
+      }
+      .foregroundStyle(Color.ink)
+      .contentShape(.rect)
+    }
+    .accessibilityAddTraits(on ? .isSelected : [])
+  }
+}
+
+/// Asks first: the student needs their card to come back.
+struct SignOutButton: View {
+  @Environment(Session.self) private var session
+  @State private var asking = false
+
+  var body: some View {
+    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { asking = true }
+      .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
+        Button("Sign Out", role: .destructive) { session.signOut() }
+      } message: {
+        Text("You’ll need your card to open your page again.")
+      }
   }
 }

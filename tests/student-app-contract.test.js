@@ -99,6 +99,17 @@ describe('what student-submit answers is what the contract says', () => {
     check('VerifyReply', body);
   });
 
+  it('add-card joins the session, and done ends it', async () => {
+    const { body } = await ask(
+      '/add-card',
+      { code: 'P3R8-WD4K', student_number: '1234567', session: SESSION },
+      { ok: true, new_session: false, expires_at: null, enrollment_id: id(1), classes: CLASSES },
+    );
+    expect(body.session_token).toBeNull();
+    check('VerifyReply', body);
+    check('DoneReply', (await ask('/done', { session: SESSION }, { ok: true })).body);
+  });
+
   for (const system of ['proficiency', 'both', 'letter']) {
     it(`page, both sample classes: ${system}`, async () => {
       for (const second of [false, true]) {

@@ -16,13 +16,17 @@ enum DemoClass {
     let both: [PageReply]
   }
 
-  static func pages(_ grading: Grading, today: Day = .today) throws -> [ClassPage] {
+  static func replies(_ grading: Grading, today: Day = .today) throws -> [PageReply] {
     guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
     let text = try String(contentsOf: url, encoding: .utf8)
     let file = try JSONDecoder().decode(File.self, from: Data(text.utf8))
     guard let madeOn = Day(file.madeOn) else { throw CocoaError(.fileReadCorruptFile) }
     let moved = try JSONDecoder().decode(File.self, from: Data(move(text, by: today.days(from: madeOn)).utf8))
-    return (grading == .both ? moved.both : moved.proficiency).map { ClassPage(reply: $0, today: today) }
+    return grading == .both ? moved.both : moved.proficiency
+  }
+
+  static func pages(_ grading: Grading, today: Day = .today) throws -> [ClassPage] {
+    try replies(grading, today: today).map { ClassPage(reply: $0, today: today) }
   }
 
   /// Every date in the text, moved by so many days.
