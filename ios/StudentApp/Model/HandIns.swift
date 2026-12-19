@@ -8,6 +8,8 @@ final class HandIns {
   /// The one on screen.
   var showing: HandIn? { didSet { if let oldValue, showing == nil { tidy(oldValue) } } }
   private(set) var all: [String: HandIn] = [:]
+  /// Work Together, by piece: asked for when its hand-in opens.
+  private(set) var teams: [String: TeamWork] = [:]
 
   private let server: any StudentServer, me: SignedIn
   private let outbox: Outbox?
@@ -111,9 +113,18 @@ final class HandIns {
   }
 
   /// The student signed out.
+  /// The student's own group on a piece, asked for once and kept while the class is open.
+  func team(_ piece: String) -> TeamWork {
+    if let known = teams[piece] { return known }
+    let made = TeamWork(piece: piece, server: server, me: me, ended: ended)
+    teams[piece] = made
+    return made
+  }
+
   func stop() {
     all.values.forEach { $0.stop() }
-    (all, showing) = ([:], nil)
+    teams.values.forEach { $0.stopWatching() }
+    (all, showing, teams) = ([:], nil, [:])
     outbox?.empty()
   }
 }

@@ -173,12 +173,12 @@ final class Session {
     async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
-      let (work, feedback) = await isIn
+      let got = await isIn
       // The bulletins are waited for a second at most: a class that has any opens on them.
       for _ in 0..<20 where bulletins.list == nil && !bulletins.failed { try? await Task.sleep(for: .milliseconds(50)) }
       guard mine == turn else { return }
       if !staying, bulletins.list?.isEmpty == false { section = .bulletins }
-      try show(reply, work, feedback)
+      try show(reply, got)
       handIns?.pickUp()
     } catch {
       guard mine == turn else { return }
@@ -207,20 +207,21 @@ final class Session {
     async let isIn = whatIsIn(server, signedIn)
     let answer: Result<PageReply, Refusal>
     do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
-    let (work, feedback) = await isIn
+    let got = await isIn
     guard mine == turn else { return }
     reading = false
     switch answer {
-    case .success(let reply): try? show(reply, ask == asks ? work : nil, ask == asks ? feedback : nil)
+    case .success(let reply): try? show(reply, ask == asks ? got : WhatIsIn())
     case .failure(let refusal): if refusal.endsSession { end(refusal) }
     }
   }
 
   /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
-  nonisolated private func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> (WorkReply?, FeedbackReply?) {
+  nonisolated private func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
     async let work = try? server.work(me)
     async let feedback = try? server.feedback(me)
-    return await (work, feedback)
+    async let groups = try? server.groupWork(me)
+    return await WhatIsIn(work: work, feedback: feedback, groups: groups)
   }
 
   /// Work went in, or was taken back.
@@ -229,18 +230,16 @@ final class Session {
     let mine = turn
     asks += 1
     let ask = asks
-    let (work, feedback) = await whatIsIn(server, signedIn)
+    let got = await whatIsIn(server, signedIn)
     guard mine == turn, ask == asks, let page else { return }
-    place = .page(
-      ClassPage(reply: page.reply, today: .today, work: work ?? page.work, feedback: feedback ?? page.feedback))
+    place = .page(ClassPage(reply: page.reply, today: .today, isIn: got.or(page.isIn)))
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.
-  private func show(_ reply: PageReply, _ work: WorkReply?, _ feedback: FeedbackReply?) throws(Refusal) {
+  private func show(_ reply: PageReply, _ got: WhatIsIn) throws(Refusal) {
     guard reply.results != nil else { throw Refusal() }
     let before = page?.enrollment == reply.student.enrollment_id ? page : nil
-    place = .page(
-      ClassPage(reply: reply, today: .today, work: work ?? before?.work, feedback: feedback ?? before?.feedback))
+    place = .page(ClassPage(reply: reply, today: .today, isIn: got.or(before?.isIn ?? WhatIsIn())))
     readAt = page?.work == nil ? .distantPast : Date()
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
   }

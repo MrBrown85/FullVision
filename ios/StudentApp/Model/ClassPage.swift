@@ -8,6 +8,9 @@ struct ClassPage {
   /// What each piece takes and what is in, and what the teacher wants revised. nil when the server did not say.
   let work: WorkReply?
   let feedback: FeedbackReply?
+  /// The pieces the student's group does One per Group.
+  let groups: GroupWorkReply?
+  var isIn: WhatIsIn { WhatIsIn(work: work, feedback: feedback, groups: groups) }
 
   var enrollment: String { reply.student.enrollment_id }
   var name: String { reply.course.name }
@@ -24,13 +27,19 @@ struct ClassPage {
   let pieces: [Piece]
 
   init(reply: PageReply, today: Day, work: WorkReply? = nil, feedback: FeedbackReply? = nil) {
-    (self.reply, self.today, self.work, self.feedback) = (reply, today, work, feedback)
+    self.init(reply: reply, today: today, isIn: WhatIsIn(work: work, feedback: feedback))
+  }
+
+  init(reply: PageReply, today: Day, isIn: WhatIsIn) {
+    (self.reply, self.today, work, feedback, groups) = (reply, today, isIn.work, isIn.feedback, isIn.groups)
     let taken = Dictionary((work?.send_work == true ? work?.assessments ?? [] : []).map { ($0.id, $0) }) { a, _ in a }
     let asked = Dictionary((feedback?.assessments ?? []).map { ($0.id, $0.revision) }) { a, _ in a }
+    // A group of one is no group, and a reply of the wrong shape reads as none (shared/student-view.ts, groupsBy).
+    let grouped = Dictionary((groups?.assessments ?? []).filter { $0.members >= 2 }.map { ($0.id, $0) }) { a, _ in a }
     pieces = reply.assessments
       .compactMap { a in
         reply.results?.pieces.additionalProperties[a.id].map {
-          Piece(assessment: a, result: $0, work: taken[a.id], revision: asked[a.id] ?? nil)
+          Piece(assessment: a, result: $0, work: taken[a.id], revision: asked[a.id] ?? nil, group: grouped[a.id])
         }
       }
       .enumerated()
@@ -87,6 +96,8 @@ struct Piece: Identifiable {
   /// What it takes and what is in. nil when the class takes no work.
   var work: Work?
   var revision: Revision?
+  /// Done One per Group: how many are in the group, and whether its work is in. Counts only, never a name.
+  var group: GroupWork?
 
   var id: String { assessment.id }
   var title: String { assessment.title }
@@ -97,7 +108,8 @@ struct Piece: Identifiable {
   /// Where it stands with the student (s/page-view.ts). Work in is Handed In until it comes back, a revision the teacher
   /// wants is the student's to do again, and Missing and Excused stay the teacher's word.
   var stand: Stand {
-    let sent = work?.sent != nil
+    // A group's work is in once anyone in it has sent it: the piece is in for every member (shared/student-view.ts).
+    let sent = work?.sent != nil || group?.sent == true
     if result.kind != .missing, result.kind != .excused, let state = revision?.state {
       if state == "open" { return .revise }
       if state == "sent" { return .handedIn }
@@ -182,4 +194,16 @@ struct WaysIn: Hashable {
   let photos: Bool
   let files: Bool
   let writing: Bool
+}
+
+/// What each piece takes and what is in, what the teacher wants revised, and the group pieces. nil: the server did not
+/// say, so what was there before stays.
+struct WhatIsIn {
+  var work: WorkReply?
+  var feedback: FeedbackReply?
+  var groups: GroupWorkReply?
+
+  func or(_ before: WhatIsIn) -> WhatIsIn {
+    WhatIsIn(work: work ?? before.work, feedback: feedback ?? before.feedback, groups: groups ?? before.groups)
+  }
 }

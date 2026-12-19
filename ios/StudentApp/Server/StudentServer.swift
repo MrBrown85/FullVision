@@ -46,6 +46,10 @@ protocol StudentServer: Sendable {
   func work(_ signedIn: SignedIn) async throws(Refusal) -> WorkReply
   /// What the teacher wants revised.
   func feedback(_ signedIn: SignedIn) async throws(Refusal) -> FeedbackReply
+  /// The pieces the student's group does One per Group: counts only.
+  func groupWork(_ signedIn: SignedIn) async throws(Refusal) -> GroupWorkReply
+  /// The student's own group on a piece (Work Together), after the change asked for.
+  func team(_ piece: String, _ change: TeamChange, _ signedIn: SignedIn) async throws(Refusal) -> Team
   /// Starts a hand-in, or asks for the same one again. A draft handed in with no pages is in at once.
   func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
   /// Puts one JPEG at the link it was given. "refused": the link would not take it.
@@ -59,6 +63,9 @@ protocol StudentServer: Sendable {
   /// Saves the draft over the one it was changed from, and answers where it stands now.
   func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int
 }
+
+/// What Work Together asks: only to look, or a change. Nobody is put in a group but by their own act.
+enum TeamChange: Equatable, Sendable { case look, start, join(String), leave, remove(String) }
 
 /// Why work goes in: for the first time, in place of what is in, or because the teacher asked for it again.
 enum Way: String, Codable { case new, replace, revision }

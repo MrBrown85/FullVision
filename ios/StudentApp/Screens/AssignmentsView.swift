@@ -82,15 +82,25 @@ struct AssignmentCard: View {
           }
         }
         if piece.stand == .handedIn {
-          NavigationLink(value: Stop.work(piece.id)) {
-            wide(piece.work?.sent?.can_change == true ? "See or Change It" : "See Your Work", "eye")
+          if let group = piece.group, group.sent { groupSent(group) }
+          if piece.work?.sent != nil {
+            NavigationLink(value: Stop.work(piece.id)) {
+              wide(piece.work?.sent?.can_change == true ? "See or Change It" : "See Your Work", "eye")
+            }
+            .buttonStyle(.bordered)
           }
-          .buttonStyle(.bordered)
         } else {
           if let words = piece.assessment.description { Text(words) }
           ForEach(piece.assessment.resources ?? [], id: \.id) { HandoutView(handout: $0) }
           if piece.stand == .revise { toRevise }
-          if let quiz { quizButton(quiz) } else { handIn }
+          if let quiz {
+            quizButton(quiz)
+          } else {
+            if let group = piece.group {
+              Text("\(group.members) in your group. One of you sends it for the whole group.")
+            }
+            handIn
+          }
           if piece.stand == .revise, piece.work?.sent != nil {
             NavigationLink(value: Stop.work(piece.id)) { wide("See Your First Version", "eye") }.buttonStyle(.bordered)
           }
@@ -117,6 +127,27 @@ struct AssignmentCard: View {
       Said(
         text: [words, criteria.isEmpty ? "" : "Revise: " + criteria.joined(separator: ", ")].filter { !$0.isEmpty }
           .joined(separator: "\n\n"))
+    }
+  }
+
+  /// A group's work, in (s/page-view.ts, groupBlockHtml): when and how many photos, and who sent it. Counts only: the
+  /// server sends no group-mate's name. Add a Page while it is open and none of the pages are the student's.
+  @ViewBuilder private func groupSent(_ group: GroupWork) -> some View {
+    let pages = group.pages ?? 0
+    let when = Day.moment(group.first_sent_at).map { "Sent " + Day($0).short } ?? "Sent"
+    VStack(alignment: .leading, spacing: 4) {
+      Text(
+        [when, pages > 0 ? "\(pages) \(pages == 1 ? "photo" : "photos")" : ""].filter { !$0.isEmpty }.joined(
+          separator: " · ")
+      )
+      .fontWeight(.semibold)
+      Text(
+        "\(group.members) in your group. "
+          + (group.you_sent == true ? "You sent pages for your group." : "Someone in your group sent it."))
+    }
+    .accessibilityElement(children: .combine)
+    if piece.takesWork, (piece.work?.sent?.pages ?? 0) == 0 {
+      BigButton("Add a Page", systemImage: "plus", prominent: true) { session.handIns?.open(piece, .new) }
     }
   }
 
