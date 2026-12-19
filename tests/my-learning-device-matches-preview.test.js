@@ -184,14 +184,24 @@ const criterionRow = (id, rubric, name, order) => ({
   level_4_descriptor: LEVELS[4],
 });
 function rubricRows(opts) {
+  // Source Analysis with level columns of its own (2026111901): opts.scale, and words for each of six.
+  const own = opts.scale
+    ? Object.fromEntries([1, 2, 3, 4, 5, 6].map(k => ['level_' + k + '_descriptor', 'Words for column ' + k]))
+    : {};
   return {
     rubrics: [
-      { id: R1, name: 'Source Analysis', style: 'standard', created_at: '2026-09-01T00:00:00Z' },
+      {
+        id: R1,
+        name: 'Source Analysis',
+        style: 'standard',
+        scale: opts.scale || null,
+        created_at: '2026-09-01T00:00:00Z',
+      },
       { id: R2, name: 'Essay Skills', style: 'advanced', created_at: '2026-09-02T00:00:00Z' },
     ],
     criteria: [
-      criterionRow(C1, R1, 'Sourcing', 0),
-      criterionRow(C2, R1, 'Corroborating', 1),
+      Object.assign(criterionRow(C1, R1, 'Sourcing', 0), own),
+      Object.assign(criterionRow(C2, R1, 'Corroborating', 1), own),
       criterionRow(C3, R2, 'Argument', 0),
     ],
     // Each criterion's competencies; with wholeRubric, Essay Skills scores Significance as a whole instead.
@@ -417,6 +427,13 @@ function databaseReply(klass, shape) {
   const byId = Object.fromEntries(o.assessments.map(a => [a.id, a]));
   page.assessments.forEach(a => {
     a.category_id = (byId[a.id] && byId[a.id].categoryId) || null;
+  });
+  // Every rubric is sent with these, null on one with the four levels (2026111901).
+  page.rubrics.forEach(r => {
+    if (!('scale' in r)) r.scale = null;
+    r.criteria.forEach(c => {
+      if (!('level_5_descriptor' in c)) c.level_5_descriptor = c.level_6_descriptor = null;
+    });
   });
   page.show_my_learning = true;
   page.learning = {
@@ -764,6 +781,45 @@ describe('a piece’s result on a student’s device', () => {
       }
     });
   }
+});
+
+/* A rubric with level columns of its own (shared/rubric-scale.ts). Until
+   2026-12-18 the device was sent four levels and no columns, so it could show
+   the words of a column the student was not given. */
+describe('a rubric with its own level columns on a student’s device', () => {
+  const rowsOf = work => work.find(p => p.id === A.lab).rubric.rows;
+
+  for (const system of ['proficiency', 'letter', 'both']) {
+    it('a ' + system + ' class: the BC six-point guide, its columns and the words of the one given', async () => {
+      const { want, got, work } = await compare({ system, scale: RubricScale.BC_SIX });
+      const [sourcing, corroborating] = rowsOf(work);
+      expect(sourcing).toMatchObject({ levelName: '6 Superior', descriptor: 'Words for column 6' });
+      expect(corroborating).toMatchObject({ levelName: '3 Barely Adequate', descriptor: 'Words for column 3' });
+      expect(corroborating.next).toMatchObject({ name: '4 Competent', descriptor: 'Words for column 4' });
+      expect(sourcing.whole.map(l => l.name)).toEqual(RubricScale.BC_SIX.map(c => c.k + ' ' + c.name));
+      expect(got).toEqual(want);
+    });
+  }
+
+  it('two columns', async () => {
+    const scale = [
+      { k: 1, name: 'Not Yet', level: 2, mod: 0 },
+      { k: 2, name: 'Meets', level: 3, mod: 0 },
+    ];
+    const { work } = await compare({ system: 'proficiency', scale });
+    expect(rowsOf(work).map(r => r.levelName)).toEqual(['2 Meets', '1 Not Yet']);
+  });
+
+  it('returned again: Was on the criterion that moved, in its column’s name, and not on the one that did not', async () => {
+    const reply = databaseReply(makeClass({ scale: RubricScale.BC_SIX }));
+    const lab = reply.assessments.find(a => a.id === A.lab);
+    lab.previous = structuredClone(lab.grade);
+    lab.previous.criteria[C2] = cv(1, 1);
+    lab.updated_at = '2026-11-01T18:00:00Z';
+    const [sourcing, corroborating] = rowsOf(phone().view(await throughEdge(reply)).work);
+    expect(sourcing.was).toBeUndefined();
+    expect(corroborating).toMatchObject({ was: '2 Inadequate · Emerging +', wasLevel: 1 });
+  });
 });
 
 /* Excused work with a returned grade, one piece of each kind, all at the
