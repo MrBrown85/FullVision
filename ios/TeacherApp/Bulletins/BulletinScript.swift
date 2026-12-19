@@ -2,6 +2,7 @@ import Foundation
 
 /// What the screen asks the data layer, as the phone page asks it (teacher-mobile/tab-bulletins.ts, bulletins-edit.ts):
 /// one expression for each read and each save. `cid` is the class on screen.
+@MainActor
 enum BulletinScript {
   static func quote(_ text: String) -> String { Teacher.quote(text) }
 
@@ -79,7 +80,7 @@ enum BulletinScript {
     """
   }
 
-  private static let outcome = "o => ({ ok: !!(o && o.ok), gone: !!(o && o.gone), message: (o && o.message) || '' })"
+  static let outcome = "o => ({ ok: !!(o && o.ok), gone: !!(o && o.gone), message: (o && o.message) || '' })"
 
   static func pin(_ cid: String, _ id: String, on: Bool) -> String {
     "setBulletinPinned(\(quote(cid)), \(quote(id)), \(on)).then(\(outcome))"

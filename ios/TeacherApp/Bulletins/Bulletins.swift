@@ -91,7 +91,9 @@ final class Bulletins {
   private(set) var feed: BulletinFeed?
   /// A refused edit, pin or delete says so under its bubble.
   var notes: [String: String] = [:]
-  let drafts = BulletinDrafts()
+  /// Words not yet posted, by class, and edits not yet saved, by bulletin.
+  @ObservationIgnored var written: [String: BulletinDraft] = [:]
+  @ObservationIgnored var edits: [String: BulletinDraft] = [:]
   @ObservationIgnored unowned let teacher: Teacher
   @ObservationIgnored private(set) var pages: SharedPages!
 
