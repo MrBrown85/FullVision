@@ -48,6 +48,8 @@ final class Session {
   /// When the page showing was read, when it is the one kept on the phone because the server could not be reached.
   private(set) var offlineSince: Date?
   private let lastPages: LastPages
+  /// Reminders, the icon's number and the widgets.
+  let outside: Outside
   private var reading = false
   /// Counts the times what is in was asked for, so an older answer never covers a newer one.
   private var asks = 0
@@ -55,9 +57,9 @@ final class Session {
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
-    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages()
+    shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside()
   ) {
-    self.lastPages = lastPages
+    (self.lastPages, self.outside) = (lastPages, outside)
     (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
       live, store, outbox, drafts, device, shelf
     )
@@ -70,6 +72,7 @@ final class Session {
       Bulletins.forget(device)
       shelf.forget()
       lastPages.empty()
+      outside.forget()
     }
     server = live
     signedIn = kept
@@ -125,6 +128,7 @@ final class Session {
       Bulletins.forget(device)
       lastPages.empty()
     }
+    outside.forget()
     handIns?.stop()
     handIns = nil
     shelf.forget()
@@ -264,6 +268,7 @@ final class Session {
     if asOf == nil, demo == nil, let page { lastPages.keep(reply, page.isIn) }
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
     if let page { shelf.set(page.shareable, for: page.enrollment) }
+    Task { await showOutside() }
   }
 
   /// Photos and PDFs shared onto this class's pieces from another app go into each piece's Check and Hand In, for the
@@ -308,6 +313,22 @@ final class Session {
 }
 
 extension Session {
+  /// The open class to the widgets, its reminders and the icon's number: again once reminders are turned on.
+  func showOutside() async {
+    guard let page else { return }
+    await outside.show(Outside.glance(page) { [quizzes] in quizzes?.offer($0) == .see })
+  }
+
+  /// A reminder or a widget was tapped: that piece on Assignments, in its own class.
+  func bringUp(_ piece: String, in enrollment: String) async {
+    guard signedIn != nil else { return }
+    if page?.enrollment != enrollment, page?.reply.classes.contains(where: { $0.enrollment_id == enrollment }) == true {
+      await switchClass(to: enrollment)
+    }
+    section = .assignments
+    bringUp = piece
+  }
+
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
   /// fails changes nothing and says nothing.
   func lookAgain(now: Date = Date(), force: Bool = false) async {

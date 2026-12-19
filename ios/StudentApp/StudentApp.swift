@@ -1,13 +1,18 @@
 import Network
 import SwiftUI
+import UserNotifications
 
 @main
 struct StudentApp: App {
   @State private var session: Session
+  private let taps: ReminderTaps
 
   init() {
     Keychain().forgetIfReinstalled()
-    _session = State(initialValue: Session())
+    let session = Session()
+    _session = State(initialValue: session)
+    taps = ReminderTaps(session: session)
+    UNUserNotificationCenter.current().delegate = taps
   }
 
   var body: some Scene {
@@ -38,6 +43,15 @@ struct RootView: View {
       }
     }
     .task { await session.resume() }
+    // A widget's piece: fullvision://piece/<id>?class=<enrollment>.
+    .onOpenURL { url in
+      guard url.scheme == "fullvision", url.host() == "piece", let id = url.pathComponents.last,
+        let enrollment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: {
+          $0.name == "class"
+        })?.value
+      else { return }
+      Task { await session.bringUp(id, in: enrollment) }
+    }
     .onChange(of: phase) {
       guard phase == .active else { return }
       session.tryAgain()
@@ -139,5 +153,22 @@ private struct QuestionsSheet: ViewModifier {
     ) {
       QuestionsView(answering: $0)
     }
+  }
+}
+
+/// A reminder shows while FullVision is open too, and tapping one opens its piece.
+final class ReminderTaps: NSObject, UNUserNotificationCenterDelegate, Sendable {
+  private let session: Session
+
+  init(session: Session) { self.session = session }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    let info = response.notification.request.content.userInfo
+    guard let piece = info["piece"] as? String, let enrollment = info["class"] as? String else { return }
+    await session.bringUp(piece, in: enrollment)
   }
 }

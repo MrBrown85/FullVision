@@ -19,6 +19,7 @@ struct AssignmentsView: View {
               name: "Assignments", chosen: $comingUp,
               choices: [("To Do \(page.toDoCount)", false), ("Coming Up \(page.comingUpCount)", true)],
               alert: page.hasMissing ? false : nil)
+            if !comingUp { ReminderOffer() }
             let groups = page.groups(comingUp: comingUp) { session.quizzes?.offer($0) == .see }
             // Lazy, so a long list fetches a card's handout only as the card comes near.
             LazyVStack(alignment: .leading, spacing: 16) {

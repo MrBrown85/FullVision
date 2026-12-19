@@ -15,6 +15,7 @@ struct SettingsView: View {
           Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
+        ReminderSetting()
         if let demo = session.demo {
           Section("Demo Mode") {
             Picker(
