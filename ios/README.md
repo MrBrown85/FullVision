@@ -1,0 +1,12 @@
+# The Students' iPhone App
+
+SwiftUI, iOS 26 and later, iPhone and iPad. It sits beside the web student page (`s/`), which Chromebooks and Android phones keep. Why it is built this way: `docs/decisions/2026-12-18-iphone-app-in-this-repo.md`. What works and what is left: `docs/status/student-iphone-app.md`.
+
+Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks to trust the OpenAPIGenerator plugin: that is Apple's, and it makes the app's types.
+
+- `StudentAPI/`: the contract (`docs/api/student-app.json`) as Swift types, made at each build. Never write one by hand.
+- `StudentApp/Model/`: what the server sent, and which list and band a piece goes in. No grade is worked out or worded here.
+- `StudentApp/Screens/`, `StudentApp/Design/`: what is drawn, and the web page's colours.
+- `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
+
+`bash ios/test.sh` builds it and runs its tests.

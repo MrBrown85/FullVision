@@ -1,0 +1,71 @@
+import StudentAPI
+import SwiftUI
+
+struct FeedbackView: View {
+  let piece: Piece
+  @Environment(Session.self) private var session
+
+  var body: some View {
+    Screen {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(piece.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+        if !piece.feedbackLine.isEmpty { Text(piece.feedbackLine).font(.subheadline).foregroundStyle(Color.ink2) }
+      }
+      if !piece.result.feedbackOnly { ResultCard(piece: piece) }
+      if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
+      if let rubric = piece.result.rubric, !rubric.rows.isEmpty {
+        Text("Your Rubric").font(.title2.bold()).padding(.top, 4).accessibilityAddTraits(.isHeader)
+        ForEach(rubric.rows, id: \.id) { row in
+          if rubric.style == "single_point" { SinglePointCard(row: row) } else { CriterionCard(row: row) }
+        }
+      }
+    }
+    .navigationTitle("Your Feedback")
+    .navigationBarTitleDisplayMode(.inline)
+    .onAppear { session.open(piece) }
+  }
+}
+
+private struct ResultCard: View {
+  let piece: Piece
+
+  var body: some View {
+    let result = piece.result.result
+    let look = LevelLook(piece.level)
+    if !result.text.isEmpty {
+      Card {
+        Text("Your Result").font(.subheadline.weight(.semibold))
+        Pair {
+          Text(result.word.isEmpty ? result.text : result.word).font(.title.bold()).foregroundStyle(look.text)
+        } trailing: {
+          if let beside = result.percent ?? (result.word.isEmpty ? nil : result.text) { Text(beside).font(.title2.weight(.semibold)) }
+        }
+        if let bar = result.bar {
+          ProgressView(value: min(max(bar, 0), 100), total: 100)
+            .tint(look.line)
+            .scaleEffect(y: 2)
+            .padding(.vertical, 8)
+            .accessibilityHidden(true)
+        }
+        if piece.result.rubric == nil {
+          ForEach(piece.result.competencies.filter { !$0.text.isEmpty }, id: \.id) { row in
+            Divider().padding(.vertical, 10)
+            Pair { Text(row.name) } trailing: { Given(row: row) }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// A level given, and what it was before it was updated.
+private struct Given: View {
+  let row: ResultRow
+
+  var body: some View {
+    VStack(alignment: .trailing, spacing: 2) {
+      Text(row.text.isEmpty ? "Not Graded" : row.text).fontWeight(.semibold).foregroundStyle(LevelLook(row.level).text)
+      if let was = row.was { Text("Was " + was).font(.subheadline).foregroundStyle(Color.ink2) }
+    }
+  }
+}

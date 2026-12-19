@@ -17,7 +17,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `shared/data.ts`: the data layer (cache, RPCs, offline outbox, class loading).
 - `shared/seed-data.js`: Demo Mode's class, the only sample data.
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
-- `teacher/`: the desktop app. `teacher-mobile/`: the phone app. `s/`: the student page.
+- `teacher/`: the desktop app. `teacher-mobile/`: the phone app. `s/`: the student page. `ios/`: the students' iPhone app (Swift; `ios/README.md`).
 - `supabase/functions/`: the edge functions, deployed apart from Netlify.
 - `migrations/`: applied SQL, one file per change, each saying what broke and why. `schema.sql`: a readable snapshot, not a replayable log.
 - `data/bc-curriculum-*.json`: the curriculum bank's source. `scripts/build-curriculum-bank.mjs` builds `curriculum_by_course.json` and `curriculum_data.js`; never edit those by hand.

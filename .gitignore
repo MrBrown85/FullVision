@@ -55,3 +55,8 @@ scripts/modules/refusals.json
 # The grade math packed for the student-submit edge function (scripts/build-student-math.mjs), built before a check or a
 # deploy
 supabase/functions/_shared/student-math.gen.js
+
+# The iPhone app (ios/): what Xcode builds
+ios/build/
+ios/**/.build/
+ios/**/xcuserdata/

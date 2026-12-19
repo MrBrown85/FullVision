@@ -6,6 +6,7 @@ A map of how FullVision is built now. Why it is built this way is in [`DECISIONS
 
 - Desktop app: `teacher/app.html`, entry `teacher/entry.js`. Teachers on a computer or iPad.
 - Phone app (PWA): `teacher-mobile/index.html`, entry `teacher-mobile/entry.js`.
+- Students' iPhone app (SwiftUI): `ios/`, built by Xcode and not by Vite or Netlify (`ios/README.md`).
 - Student page: `s/index.html`, entry `s/entry.js`. Students, with a printed card.
 - Sign-in: `login.html`, entry `shared/login-entry.ts`. Sign-in, sign-up, password reset, Demo Mode.
 - Owner's health page: `health.html`, entry `shared/health-entry.ts`.
