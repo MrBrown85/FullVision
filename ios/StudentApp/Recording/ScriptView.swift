@@ -6,7 +6,7 @@ extension Recording {
   /// The student's own Write It Here writing for this piece, read from while recording; nil when there is none.
   func script() async -> String? {
     guard let me = session.signedIn, let reply = try? await session.server.writing(piece, me) else { return nil }
-    let words = (reply.draft?.body ?? reply.sent.first?.body)?.words ?? ""
+    let words = (reply.draft?.writing ?? reply.sent.first.map { WritingBody($0.body) })?.words ?? ""
     return words.isEmpty ? nil : words
   }
 

@@ -1,3 +1,4 @@
+import FullVisionKit
 import Observation
 import StudentAPI
 import UIKit
@@ -128,7 +129,7 @@ final class HandIns {
   /// The writing handed in with a version, or nil.
   func writing(_ piece: String, version: Int? = nil) async -> WritingBody? {
     let sent = (try? await server.writing(piece, me))?.sent ?? []
-    return (version == nil ? sent.first : sent.first { $0.version == version })?.body
+    return (version == nil ? sent.first : sent.first { $0.version == version }).map { WritingBody($0.body) }
   }
 
   /// The student signed out.

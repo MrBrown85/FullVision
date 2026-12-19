@@ -12,24 +12,8 @@ struct AloneStart {
 /// Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need to
 /// convert to anything"). The server checks it is one before it is in (kept-file-check.ts).
 struct AloneFile: Equatable {
-  struct Kind: Equatable {
-    /// What the server calls it, and the file's ending.
-    let ending: String
-    let app: String
-    let type: String
-    var what: String { app + " File" }
-    var uti: UTType? { UTType(filenameExtension: ending) }
-  }
-  static let kinds = [
-    Kind(
-      ending: "pptx", app: "PowerPoint",
-      type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
-    Kind(ending: "ppt", app: "PowerPoint", type: "application/vnd.ms-powerpoint"),
-    Kind(ending: "xlsx", app: "Excel", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
-    Kind(ending: "xls", app: "Excel", type: "application/vnd.ms-excel"),
-    Kind(ending: "key", app: "Keynote", type: "application/vnd.apple.keynote"),
-    Kind(ending: "numbers", app: "Numbers", type: "application/vnd.apple.numbers"),
-  ]
+  typealias Kind = FileKind
+  static let kinds = FileKind.kept
   /// What Choose a File offers for them.
   static var types: [UTType] { kinds.compactMap(\.uti) }
   static let most = 20 * 1024 * 1024

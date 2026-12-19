@@ -1,3 +1,4 @@
+import FullVisionKit
 import ImageIO
 import PDFKit
 import StudentAPI

@@ -6,6 +6,7 @@
  *   Demo Mode and for a class loaded from the server as the web page loads it.
  * - A mark saved offline is kept through a restart and sent once when the phone is back online; in Demo Mode it is
  *   kept and nothing is sent.
+ * - A page of work added offline does the same: kept through a restart, uploaded once, handed in, then let go.
  */
 import { describe, expect, it } from 'vitest';
 import { FROZEN_AT } from './helpers/golden-grades.js';
@@ -106,6 +107,85 @@ describe('the teacher app engine', () => {
     expect(again.isDemoMode()).toBe(true);
     expect(scoreOf(again, 'sci8', cell).score).toBe(level);
     expect(again.v2Queue.stats().queued).toBe(0);
+    expect(host.requests).toEqual([]);
+  });
+
+  // Two pages as the app hands them over: the pictures are its own files, and JavaScript has only their names.
+  const PAGES = [1, 2].map(n => ({ hash: String(n).repeat(64), width: 1200, height: 1600, n }));
+  const pagesOf = (ctx, host) =>
+    PAGES.map(({ n, ...page }) => {
+      const [blob, thumb] = ['page ' + n, 'small ' + n].map(words => {
+        const name = host.files.put(Buffer.from(words).toString('base64'), 'image/jpeg');
+        return ctx.FullVisionTeacher.file(name, words.length, 'image/jpeg');
+      });
+      return { ...page, blob, thumb };
+    });
+  const uploads = host => host.requests.filter(r => r.path.startsWith('/storage/v1/object/student-photos/'));
+
+  it('keeps pages added offline through a restart, then uploads and hands them in once', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    const storage = new Map();
+    const first = (await runPack({ storage, host })).ctx;
+    await openApp(first, cid);
+    const { sid, aid } = firstCell(first, cid);
+    const sub = 'bbbbbbbb-0000-4000-8000-000000000001';
+    const ids = [1, 2].map(n => 'cccccccc-0000-4000-8000-00000000000' + n);
+    host.answers.start_work_upload = () => ({
+      result: 'ready',
+      submission_id: sub,
+      files: ids.map((id, i) => ({ file_id: id, page: i + 1, path: [cid, aid, sid, sub, id + '.jpg'].join('/') })),
+    });
+    host.answers.finish_work_upload = () => ({ result: 'sent' });
+
+    host.online = false;
+    first.FullVisionTeacher.setOnline(false);
+    first.addStudentWorkPages(cid, sid, aid, pagesOf(first, host));
+    await settle(50);
+    expect(uploads(host)).toEqual([]);
+
+    const again = (await runPack({ storage, host })).ctx;
+    again.FullVisionTeacher.setOnline(false);
+    await openApp(again, cid);
+    await again.PhotoQueue.ready();
+    expect(again.PhotoQueue.stats().queued).toBe(2);
+
+    host.online = true;
+    again.FullVisionTeacher.setOnline(true);
+    for (let i = 0; i < 100 && host.files.bytes.size > 0; i++) await settle(50);
+    expect(uploads(host).map(r => [r.path.split('/').pop(), r.file])).toEqual([
+      [ids[0] + '.jpg', 'page 1'],
+      [ids[0] + '-thumb.jpg', 'small 1'],
+      [ids[1] + '.jpg', 'page 2'],
+      [ids[1] + '-thumb.jpg', 'small 2'],
+    ]);
+    const handedIn = host.requests.filter(r => r.path === '/rest/v1/rpc/finish_work_upload');
+    expect(handedIn.map(r => [r.body.p_submission_id, r.body.p_files.map(f => f.file_id)])).toEqual([[sub, ids]]);
+    expect(again.PhotoQueue.stats().queued).toBe(0);
+    expect(host.files.bytes.size).toBe(0);
+  });
+
+  it('reads a web address as a browser does, and fetches a picture for a screen to show', async () => {
+    const host = demoHost();
+    const { ctx } = await runPack({ host });
+    const parts = u =>
+      ['href', 'origin', 'protocol', 'username', 'hostname', 'port', 'pathname', 'search', 'hash'].map(k => u[k]);
+    for (const address of [
+      'https://www.CBC.ca',
+      'http://example.com:80/a b/é?q=1&r=two words#part',
+      'https://me:secret@example.com:8443/x',
+      'https://phet.colorado.edu/sims/html/density/latest/density_en.html',
+    ]) {
+      expect(parts(new ctx.URL(address))).toEqual(parts(new URL(address)));
+    }
+    for (const bad of ['', 'density', 'https://', 'https://a b.com']) expect(() => new ctx.URL(bad)).toThrow();
+    expect(ctx.bulletinLinkProblem('https://www.cbc.ca/news')).toBe('');
+
+    host.pictures['/assets/sample-work/cell-lab-liam-1.jpg'] = 'a picture';
+    const blob = await (await ctx.fetch('/assets/sample-work/cell-lab-liam-1.jpg')).blob();
+    const name = ctx.URL.createObjectURL(new ctx.Blob([blob], { type: 'image/jpeg' })).replace('fullvision-file:', '');
+    expect(host.files.text(name)).toBe('a picture');
     expect(host.requests).toEqual([]);
   });
 });

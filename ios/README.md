@@ -9,7 +9,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, the Keychain, and the work waiting to go (`Outbox`).
 - `StudentApp/SignIn/`: the card, the scanner and Is This You?
 - `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules, as `Bulletins` does for bulletins, `Reflections` and `Answer` for Reflect, and `Quizzes`, `TakingQuiz` and `QuizRules` for quizzes.
-- `FullVisionKit/`: a local Swift package both apps use (the students' and the teacher's): the look (`Design/`: colours, level colours, cards, buttons), the generic Keychain and the document camera. Nothing in it names a student.
+- `FullVisionKit/`: a local Swift package both apps use (the students' and the teacher's): the look (`Design/`: colours, level colours, cards, buttons), the generic Keychain and the document camera, and the parts that read what a student made (`Pages/`, `Files/`, `Writing/`, `Recording/`, `Rubric/`, `Bulletins/`). Nothing in it names a student, and it never imports `StudentAPI`: the students' app converts the server's types to the Kit's.
 - `StudentApp/Screens/`: what is drawn, and the web page's colours.
 - `FullVisionShare/`: the share sheet (Share into FullVision). `Shared/`: what it and the app both compile, the shelf in the App Group `group.ca.fullvision.student` (`Entitlements/`). A build for a real iPhone needs that App Group on the Apple developer account; Xcode's automatic signing adds it.
 - `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
@@ -24,3 +24,12 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
 - `TeacherApp/Reports/`: crash reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.
+
+How a screen is built:
+
+- **It reads** with `teacher.engine.value(SomeType.self, "…")`: one expression that calls the functions the phone page calls and gives back only what the screen draws. It reads in `.task(id: teacher.version)`, which goes up when the data layer, or another device, changes something. Nothing in Swift works out a grade, a count or an order the web already works out.
+- **It writes** with `teacher.engine.call("…")` on the same function the phone page calls, then `teacher.changed()`. The queue, undo on the server and the sync dot come with it. Text goes in with `Teacher.quote`.
+- **An id it keeps** (the assessment on screen) goes through `teacher.current(id)`, because a new item's local id becomes the server's.
+- **Pictures:** `engine.file(data)` hands one to the data layer, `engine.picture(address)` gives the bytes at an address it answers.
+- **A `teacher-mobile/` or `teacher/` file is not in the pack** unless it is listed in `scripts/build-teacher-pack.mjs`. One that only works things out can be added there; one that draws can't. The pack's names are globals only when the file puts them on `window`.
+- **Another tab** is opened by setting the `td-mobile-tab` key.

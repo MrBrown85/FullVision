@@ -1,20 +1,21 @@
-import FullVisionKit
-import StudentAPI
 import SwiftUI
 import WebKit
 
 /// A handout that is a web page, a text file or a book (Colin, Nov 17 2026; shared/handout-viewer.ts). A text file is
 /// shown as text, never as a page. A web page runs in Apple's web view with storage of its own that ends when it
 /// closes, and a link in it opens in Safari. A book is handed to Apple Books through the share sheet.
-struct HandoutDocumentView: View {
-  let handout: Resource
-  @Environment(Session.self) private var session
+public struct HandoutDocumentView: View {
+  let title: String
+  let load: () async -> HandoutDocument?
   @Environment(\.dismiss) private var dismiss
   @State private var document: HandoutDocument?
   @State private var failed = false
   @State private var tries = 0
 
-  var body: some View {
+  /// `load`: the document, or nil when it did not come.
+  public init(title: String, load: @escaping () async -> HandoutDocument?) { (self.title, self.load) = (title, load) }
+
+  public var body: some View {
     NavigationStack {
       Group {
         if let document {
@@ -41,7 +42,7 @@ struct HandoutDocumentView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.page)
-      .navigationTitle(handout.title)
+      .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.tint(.ink) }
@@ -50,7 +51,7 @@ struct HandoutDocumentView: View {
     .presentationSizing(.page)
     .task(id: tries) {
       failed = false
-      document = await session.handouts?.document(handout)
+      document = await load()
       failed = document == nil
     }
   }

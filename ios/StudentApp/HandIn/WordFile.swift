@@ -1,3 +1,4 @@
+import FullVisionKit
 import Compression
 import Foundation
 import StudentAPI

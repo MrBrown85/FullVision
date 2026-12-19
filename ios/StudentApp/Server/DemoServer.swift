@@ -233,7 +233,7 @@ actor DemoServer: StudentServer {
   // MARK: Handing in, kept here until Sign Out
 
   struct Handed {
-    let submission: String, way: Way, files: [String], note: String?, writing: WritingBody?
+    let submission: String, way: Way, files: [String], note: String?, writing: WireWritingBody?
     /// A file handed in as it is: its ending (pptx, xlsx…).
     var kept: String?
     let at = Date()

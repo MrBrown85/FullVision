@@ -32,7 +32,11 @@ final class Teacher {
   private(set) var dot = Dot()
   private(set) var toGrade = 0
   private(set) var bulletinsOn = false
-  @ObservationIgnored private(set) var engine: Engine
+  /// Goes up whenever what the data layer holds has changed. A screen reads in `.task(id: teacher.version)`.
+  private(set) var version = 0
+  /// Local ids the server has given its own ids for. A screen that keeps an id asks `current` before using it.
+  private var rekeyed: [String: String] = [:]
+  @ObservationIgnored private(set) var engine: Engine!
   @ObservationIgnored private let store: Store
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
@@ -45,13 +49,35 @@ final class Teacher {
     self.account = account
     self.store = store
     self.resources = resources
-    engine = Engine(store: store, host: account, resources: resources)
+    engine = makeEngine()
     phase = account.state == .signedOut ? .signIn : .opening
     connection.pathUpdateHandler = { [weak self] path in
       let online = path.status == .satisfied
       Task { @MainActor in try? await self?.engine.call("FullVisionTeacher.setOnline(\(online))") }
     }
     connection.start(queue: .main)
+  }
+
+  private func makeEngine() -> Engine {
+    Engine(store: store, host: account, resources: resources) { [weak self] from, to in
+      Task { @MainActor in self?.changed(from, to) }
+    }
+  }
+
+  /// Something changed: the screens read again. Called by the data layer, and by a screen after a write of its own.
+  func changed(_ from: String = "", _ to: String = "") {
+    if !from.isEmpty { rekeyed[from] = to }
+    version += 1
+  }
+
+  /// An id as it is now: the server's, once a new item has one.
+  func current(_ id: String) -> String { rekeyed[id] ?? id }
+
+  /// The app is on screen again: the class is checked for news.
+  func shown() async {
+    guard phase == .open else { return }
+    _ = try? await engine.call("FullVisionTeacher.shown()")
+    await read()
   }
 
   /// Opens the app once, when it first shows.
@@ -101,6 +127,7 @@ final class Teacher {
     let quoted = Self.quote(id)
     _ = try? await engine.call("(setActiveCourse(\(quoted)), initData(\(quoted)))")
     classID = id
+    changed()
     await read()
   }
 
@@ -141,7 +168,9 @@ final class Teacher {
   /// A fresh engine, as a web page loads fresh after sign-out: nothing of the last teacher stays in memory.
   func reset() {
     watching?.cancel()
-    engine = Engine(store: store, host: account, resources: resources)
+    engine = makeEngine()
+    rekeyed = [:]
+    version += 1
     classes = []
     classID = nil
     toGrade = 0

@@ -19,7 +19,7 @@
 // The fingerprint is a hash of every source file the pack holds: two copies with the same one work grades out the
 // same way.
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, cpSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -47,6 +47,7 @@ export function packedFiles(root = ROOT) {
 export async function packTeacherPack() {
   const files = [
     'scripts/teacher-pack/window.mjs',
+    'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
     'shared/seed-data.js',
@@ -97,6 +98,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, 'teacher-pack.js'), text);
     copyFileSync(resolve(ROOT, 'curriculum_by_course.json'), resolve(dir, 'curriculum.json'));
+    // The sample class's pictures, recordings and files, which the web page reads from the site.
+    for (const name of readdirSync(resolve(ROOT, 'assets')).filter(n => n.startsWith('sample-'))) {
+      cpSync(resolve(ROOT, 'assets', name), resolve(dir, 'assets', name), { recursive: true });
+    }
     console.log(
       `wrote ${dir}/teacher-pack.js, ${Math.round(text.length / 1024)} KB, ${fingerprint}, ${sources.length} files`,
     );

@@ -17,11 +17,59 @@ import { newBankIndex } from './bc-bank-fixture.js';
 let packed = null;
 
 /* The app's side of the pack's network (scripts/teacher-pack/supabase.mjs): a teacher signed in as TEACHER, answers
-   from `answers` (RPC name → function(args) → body), every request kept in `requests`. Offline, nothing answers. */
+   from `answers` (RPC name → function(args) → body), every request kept in `requests`. Offline, nothing answers. `files` is what
+   the app keeps on the disk (ios/TeacherApp/Engine/Store+Files.swift), so it outlives a run as `storage` does. */
 export const TEACHER = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'teacher@example.ca' };
+
+function fakeFiles() {
+  const bytes = new Map();
+  const rows = new Map();
+  let made = 0;
+  const of = name => (name ? { file: name, size: bytes.get(name).bytes.length, type: bytes.get(name).type } : null);
+  return {
+    bytes,
+    put(base64, type) {
+      const name = 'file-' + ++made;
+      bytes.set(name, { bytes: Buffer.from(base64, 'base64'), type });
+      return name;
+    },
+    release() {},
+    text: name => (bytes.has(name) ? bytes.get(name).bytes.toString() : null),
+    read: name => (bytes.has(name) ? bytes.get(name).bytes.toString('base64') : null),
+    waiting: () => JSON.stringify([...rows.values()].map(r => r.meta)),
+    keep(json) {
+      JSON.parse(json).forEach(r => rows.set(r.meta.id, r));
+      return '';
+    },
+    save(json) {
+      const meta = JSON.parse(json);
+      if (rows.has(meta.id)) rows.get(meta.id).meta = meta;
+    },
+    of(id) {
+      const r = rows.get(id);
+      return r ? JSON.stringify({ photo: of(r.photo), thumb: of(r.thumb) }) : null;
+    },
+    drop(json) {
+      for (const id of JSON.parse(json)) {
+        const r = rows.get(id);
+        if (r) [r.photo, r.thumb].forEach(name => bytes.delete(name));
+        rows.delete(id);
+      }
+    },
+    clear() {
+      rows.clear();
+      bytes.clear();
+    },
+  };
+}
 
 export function fakeHost(answers = {}) {
   const host = {
+    answers,
+    changes: [], // what the app's screens were told
+    changed: (from, to) => host.changes.push([from, to]),
+    pictures: {}, // address → what fetch answers
+    files: fakeFiles(),
     online: true,
     requests: [],
     signedIn: true,
@@ -30,12 +78,21 @@ export function fakeHost(answers = {}) {
     refresh: done => done(host.session()),
     signOut: () => (host.signedIn = false),
     curriculum: () => JSON.stringify(newBankIndex(['SCI8'])),
-    request(json, done) {
+    fetch(json, done) {
       const req = JSON.parse(json);
+      const found = host.online && host.pictures[req.url];
+      if (!req.url.startsWith('/')) host.requests.push({ path: req.url, ...req });
+      if (!found) return setTimeout(() => done(host.online ? 404 : 0, null, 0, ''), 0);
+      const name = host.files.put(Buffer.from(found).toString('base64'), 'image/jpeg');
+      setTimeout(() => done(200, name, found.length, 'image/jpeg'), 0);
+    },
+    request(json, done, file) {
+      const req = JSON.parse(json);
+      if (file) req.file = host.files.bytes.get(file).bytes.toString();
       host.requests.push(req);
       if (!host.online) return setTimeout(() => done(0, ''), 0);
       const rpc = /^\/rest\/v1\/rpc\/(.+)$/.exec(req.path);
-      const answer = rpc && answers[rpc[1]];
+      const answer = rpc && host.answers[rpc[1]];
       const body = answer ? answer(req.body || {}) : rpc ? null : [];
       setTimeout(() => done(200, body == null ? '' : JSON.stringify(body)), 0);
     },

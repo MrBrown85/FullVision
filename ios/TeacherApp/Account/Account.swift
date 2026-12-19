@@ -53,10 +53,10 @@ final class Account: EngineHost {
 
   nonisolated func sessionJSON() -> String? { current.get()?.json }
 
-  nonisolated func send(_ json: String) async -> (status: Int, text: String) {
+  nonisolated func send(_ json: String, file: Data?) async -> (status: Int, text: String) {
     var token = current.get()
     if let session = token, session.isEnding, await refresh() != nil { token = current.get() }
-    return await Network.send(json, token: token?.accessToken)
+    return await Network.send(json, file: file, token: token?.accessToken)
   }
 
   nonisolated func refresh() async -> String? {

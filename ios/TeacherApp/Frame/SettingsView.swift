@@ -2,7 +2,7 @@ import FullVisionKit
 import SwiftUI
 
 /// Settings, as far as Stage 1 goes: who is signed in and Sign Out, or in Demo Mode, Reset Demo Data and Leave Demo
-/// Mode. The rest of the phone page's Settings come with their stages.
+/// Mode. A stage's own settings are a view in its folder, listed here.
 struct SettingsView: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
@@ -12,6 +12,7 @@ struct SettingsView: View {
   var body: some View {
     NavigationStack {
       Form {
+        GradeSettings()
         if teacher.isDemo { demo } else { account }
       }
       .navigationTitle("Settings")

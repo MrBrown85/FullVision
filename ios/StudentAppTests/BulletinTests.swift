@@ -1,3 +1,4 @@
+import FullVisionKit
 import StudentAPI
 import Testing
 import UIKit
@@ -150,9 +151,10 @@ import UIKit
     #expect(await bulletins.pages.pdf("f") == nil)
     await server.keep([picture, picture])
     let pdf = try #require(
-      await SharedPages(server: server) { _ in
-        (try? await server.bulletinPages("f", .init(token: "", enrollment: ""))) ?? []
-      }.pdf("f"))
+      await SharedPages(
+        fetch: { try await server.file($0) },
+        ask: { _ in (try? await server.bulletinPages("f", .init(token: "", enrollment: ""))) ?? [] }
+      ).pdf("f"))
     #expect(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init)?.numberOfPages == 2)
     #expect(await bulletins.pages.preview("f", 0) != nil)
   }

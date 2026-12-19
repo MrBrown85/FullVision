@@ -5,11 +5,11 @@ import Observation
 /// Plays a part, only what of it is kept, skipping a stretch cut from the middle; or every part in a row, Play All
 /// (s/rec-home.ts). The server's links last a minute, so each part asks for a new one as its turn comes.
 @MainActor @Observable
-final class PartPlayer {
+public final class PartPlayer {
   /// What is playing: a part's id, "all", or "saved" for Recording Stopped.
-  private(set) var playing: String?
+  public private(set) var playing: String?
   /// The part sounding now, while Play All goes through them.
-  private(set) var sounding: String?
+  public private(set) var sounding: String?
   private var player: AVPlayer?
   private var watching: Any?
   private var failing: NSKeyValueObservation?
@@ -17,18 +17,20 @@ final class PartPlayer {
   private var finished: CheckedContinuation<Void, Never>?
   private var spans: [(Int, Int)] = []
 
+  public init() {}
+
   /// One part, from `from` to `to` milliseconds in.
-  func play(_ id: String, _ url: URL, from: Int, to: Int) { play(id, url, spans: [(from, to)]) }
+  public func play(_ id: String, _ url: URL, from: Int, to: Int) { play(id, url, spans: [(from, to)]) }
 
   /// One part, each kept stretch in turn.
-  func play(_ id: String, _ url: URL, spans: [(Int, Int)]) {
+  public func play(_ id: String, _ url: URL, spans: [(Int, Int)]) {
     stop()
     playing = id
     Task { await sound(url, spans) }
   }
 
   /// Every part in a row: `link` answers each one's file as its turn comes, or nil to stop there.
-  func playAll(_ parts: [(id: String, spans: [(Int, Int)])], link: @escaping (String) async -> URL?) {
+  public func playAll(_ parts: [(id: String, spans: [(Int, Int)])], link: @escaping (String) async -> URL?) {
     stop()
     playing = "all"
     Task {
@@ -41,7 +43,7 @@ final class PartPlayer {
     }
   }
 
-  func stop() {
+  public func stop() {
     let was = finished
     finished = nil
     tidy()

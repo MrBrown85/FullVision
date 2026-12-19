@@ -1,19 +1,7 @@
-import AVFoundation
 import Foundation
+import FullVisionKit
 import Observation
-import Speech
 import StudentAPI
-
-/// The file's sound, handed to the converter once.
-private final class Given: @unchecked Sendable {
-  var buffer: AVAudioPCMBuffer?
-  init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
-}
-
-/// One word heard, and when it starts and ends in ms into its file.
-struct HeardWord: Sendable {
-  let text: String, begin: Int, end: Int
-}
 
 /// A transcript as the student sees it before sending (s/rec-transcript.ts).
 struct TranscriptDraft: Equatable {
@@ -42,7 +30,7 @@ final class Transcriber {
   /// Apple's SpeechAnalyzer, which runs on the phone only: no sound or words go to Apple or anyone else. The language's
   /// model is fetched once from Apple if the phone doesn't have it.
   func run(_ recording: Recording, lang: String) async {
-    guard let locale = await Self.supported(Locale(identifier: Self.locales[lang] ?? "en-CA")) else {
+    guard let locale = await SpeechToText.supported(Locale(identifier: Self.locales[lang] ?? "en-CA")) else {
       return state = .failed("This phone can’t write out this language.")
     }
     let links = await recording.links()
@@ -53,7 +41,8 @@ final class Transcriber {
       let (from, to) = Recording.span(part)
       if let url = links[part.id], let file = await Self.local(url) {
         do {
-          lines += Self.lines(try await Self.words(file, locale), part: part.id, from: from, to: to, start: start)
+          lines += Self.lines(
+            try await SpeechToText.words(file, locale), part: part.id, from: from, to: to, start: start)
         } catch {
           return state = .failed("Your recording couldn’t be written out. Try again in a moment.")
         }
@@ -72,108 +61,10 @@ final class Transcriber {
     return (try? FileManager.default.moveItem(at: downloaded, to: named)) != nil ? named : nil
   }
 
-  /// The newer SpeechTranscriber where the phone has it, else DictationTranscriber: both are Apple's, on the phone.
-  nonisolated private static func supported(_ locale: Locale) async -> Locale? {
-    SpeechTranscriber.isAvailable
-      ? await SpeechTranscriber.supportedLocale(equivalentTo: locale)
-      : await DictationTranscriber.supportedLocale(equivalentTo: locale)
-  }
-
-  /// Each word and when it starts and ends, in ms into the file.
-  nonisolated static func words(_ file: URL, _ locale: Locale) async throws -> [HeardWord] {
-    if SpeechTranscriber.isAvailable {
-      let module = SpeechTranscriber(
-        locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])
-      return try await analyze(file, locale, module) { try await collect(module.results.map(\.text)) }
-    }
-    let module = DictationTranscriber(locale: locale, preset: .timeIndexedLongDictation)
-    return try await analyze(file, locale, module) { try await collect(module.results.map(\.text)) }
-  }
-
-  /// The language's model is the phone's to keep: reserved for FullVision, then fetched from Apple if it isn't there.
-  nonisolated private static func analyze(
-    _ file: URL, _ locale: Locale, _ module: any SpeechModule,
-    collect: @escaping @Sendable () async throws -> [HeardWord]
-  ) async throws -> [HeardWord] {
-    try await AssetInventory.reserve(locale: locale)
-    if let install = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
-      try await install.downloadAndInstall()
-    }
-    // Speech models listen at 16 kHz, one channel, when the analyzer doesn't say.
-    guard
-      let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module])
-        ?? AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)
-    else { throw CocoaError(.featureUnsupported) }
-    let (input, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
-    feed.yield(AnalyzerInput(buffer: try convert(file, to: format)))
-    feed.finish()
-    let heard = Task { try await collect() }
-    let analyzer = SpeechAnalyzer(modules: [module])
-    try await analyzer.start(inputSequence: input)
-    try await analyzer.finalizeAndFinishThroughEndOfInput()
-    return try await heard.value
-  }
-
-  /// The whole file in the format the model listens in: a recording is minutes long, so it fits in memory.
-  nonisolated private static func convert(_ url: URL, to format: AVAudioFormat) throws -> AVAudioPCMBuffer {
-    let file = try AVAudioFile(forReading: url)
-    let from = file.processingFormat
-    guard let source = AVAudioPCMBuffer(pcmFormat: from, frameCapacity: AVAudioFrameCount(file.length)),
-      let converter = AVAudioConverter(from: from, to: format),
-      let out = AVAudioPCMBuffer(
-        pcmFormat: format,
-        frameCapacity: AVAudioFrameCount(Double(file.length) * format.sampleRate / from.sampleRate) + 4096)
-    else { throw CocoaError(.featureUnsupported) }
-    try file.read(into: source)
-    let given = Given(source)
-    var problem: NSError?
-    converter.convert(to: out, error: &problem) { _, status in
-      guard let buffer = given.buffer else {
-        status.pointee = .endOfStream
-        return nil
-      }
-      given.buffer = nil
-      status.pointee = .haveData
-      return buffer
-    }
-    if let problem { throw problem }
-    return out
-  }
-
-  nonisolated private static func collect(_ texts: some AsyncSequence<AttributedString, any Error>) async throws
-    -> [HeardWord]
-  {
-    var words: [HeardWord] = []
-    for try await text in texts {
-      for run in text.runs {
-        guard let range = run.audioTimeRange else { continue }
-        let word = String(text[run.range].characters).trimmingCharacters(in: .whitespacesAndNewlines)
-        if word.isEmpty { continue }
-        words.append(HeardWord(text: word, begin: Int(range.start.seconds * 1000), end: Int(range.end.seconds * 1000)))
-      }
-    }
-    return words
-  }
-
-  /// Words into lines: a new line after a sentence's end, a pause of a second, or 14 words. Only what is kept counts,
-  /// and each line's time is across the whole recording.
+  /// Words into lines across the whole recording, as the server takes them.
   static func lines(_ words: [HeardWord], part: String, from: Int, to: Int, start: Int) -> [RecTranscriptLine] {
-    var lines: [RecTranscriptLine] = []
-    var text: [String] = []
-    var at = 0
-    var last = 0
-    for heard in words where heard.begin >= from && heard.begin < to {
-      let (word, begin, end) = (heard.text, heard.begin, heard.end)
-      let breaks = text.count >= 14 || begin - last > 1000 || (text.last?.last.map { ".?!".contains($0) } ?? false)
-      if !text.isEmpty, breaks {
-        lines.append(RecTranscriptLine(at: at, part: part, text: text.joined(separator: " ")))
-        text = []
-      }
-      if text.isEmpty { at = start + begin - from }
-      text.append(word)
-      last = end
+    SpeechToText.lines(words, part: part, from: from, to: to, start: start).map {
+      RecTranscriptLine(at: $0.at, part: $0.part, text: $0.text)
     }
-    if !text.isEmpty { lines.append(RecTranscriptLine(at: at, part: part, text: text.joined(separator: " "))) }
-    return lines
   }
 }

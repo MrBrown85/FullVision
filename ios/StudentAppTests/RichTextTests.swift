@@ -1,3 +1,4 @@
+@testable import FullVisionKit
 import StudentAPI
 import Testing
 import UIKit

@@ -7,9 +7,11 @@ import SQLite3
 /// the app is closed.
 final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
+  /// Files not yet kept (Store+Files.swift).
+  var loose: [String: File] = [:]
   private var values: [String: String] = [:]
   private var order: [String] = []
-  private let lock = NSLock()
+  let lock = NSLock()
 
   /// The store at `url`, made the first time. Nil if the file can't be opened.
   init?(url: URL) {
@@ -19,6 +21,7 @@ final class Store: @unchecked Sendable {
     guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return nil }
     exec("PRAGMA journal_mode = WAL")
     exec("CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    exec(Self.fileTables)
     var place = folder
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
@@ -60,26 +63,49 @@ final class Store: @unchecked Sendable {
   func key(at index: Int) -> String? { lock.withLock { order.indices.contains(index) ? order[index] : nil } }
 
   private func load() {
-    var statement: OpaquePointer?
-    guard sqlite3_prepare_v2(db, "SELECT key, value FROM kept ORDER BY rowid", -1, &statement, nil) == SQLITE_OK else {
-      return
-    }
-    defer { sqlite3_finalize(statement) }
-    while sqlite3_step(statement) == SQLITE_ROW {
-      let key = String(cString: sqlite3_column_text(statement, 0))
-      values[key] = String(cString: sqlite3_column_text(statement, 1))
+    query("SELECT key, value FROM kept ORDER BY rowid") { row in
+      let key = text(row, 0)
+      values[key] = text(row, 1)
       order.append(key)
     }
   }
 
   private func exec(_ sql: String) { sqlite3_exec(db, sql, nil, nil, nil) }
 
-  private func run(_ sql: String, _ texts: String...) {
-    var statement: OpaquePointer?
-    guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
+  /// Runs one statement that answers no rows. SQLITE_DONE when it worked.
+  @discardableResult
+  func run(_ sql: String, _ values: Any?...) -> Int32 {
+    guard let statement = prepare(sql, values) else { return sqlite3_errcode(db) }
     defer { sqlite3_finalize(statement) }
+    return sqlite3_step(statement)
+  }
+
+  /// Runs a question, `row` called on each answer.
+  func query(_ sql: String, _ values: Any?..., row: (OpaquePointer) -> Void) {
+    guard let statement = prepare(sql, values) else { return }
+    defer { sqlite3_finalize(statement) }
+    while sqlite3_step(statement) == SQLITE_ROW { row(statement) }
+  }
+
+  func text(_ row: OpaquePointer, _ column: Int32) -> String {
+    sqlite3_column_text(row, column).map { String(cString: $0) } ?? ""
+  }
+
+  /// A statement with its texts, bytes and nils in place.
+  private func prepare(_ sql: String, _ values: [Any?]) -> OpaquePointer? {
+    var statement: OpaquePointer?
+    guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return nil }
     let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-    for (index, text) in texts.enumerated() { sqlite3_bind_text(statement, Int32(index + 1), text, -1, transient) }
-    sqlite3_step(statement)
+    for (index, value) in values.enumerated() {
+      let place = Int32(index + 1)
+      if let data = value as? Data {
+        data.withUnsafeBytes { _ = sqlite3_bind_blob64(statement, place, $0.baseAddress, UInt64($0.count), transient) }
+      } else if let text = value as? String {
+        sqlite3_bind_text(statement, place, text, -1, transient)
+      } else {
+        sqlite3_bind_null(statement, place)
+      }
+    }
+    return statement
   }
 }

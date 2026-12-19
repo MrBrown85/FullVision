@@ -29,6 +29,14 @@ g.Event =
       this.type = type;
     }
   };
+g.CustomEvent =
+  g.CustomEvent ||
+  class CustomEvent extends g.Event {
+    constructor(type, { detail = null } = {}) {
+      super(type);
+      this.detail = detail;
+    }
+  };
 listeners(g);
 g.location = g.location || {
   hostname: 'app.fullvision.ca',
@@ -85,7 +93,7 @@ g.TextEncoder =
 // waiting for it to run out.
 if (g.localStorage) g.localStorage.removeItem('fv-sync-owner-v1');
 
-// Base64, as the browser's btoa and atob make it: uploads are sent as base64 text (host.mjs).
+// Base64, as the browser's btoa and atob make it: how bytes pass between JavaScript and the app (files.mjs).
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 g.btoa =
   g.btoa ||
@@ -111,4 +119,35 @@ g.atob =
       if (clean[i + 3]) out += String.fromCharCode(n & 255);
     }
     return out;
+  };
+
+// A web address taken apart, as the browser's URL does it, for the only kind the data layer looks at: http and https
+// (a bulletin's link, a resource's). Anything else throws, as it does in a browser for what is not an address.
+g.URL =
+  g.URL ||
+  class URL {
+    constructor(address) {
+      const m =
+        /^\s*(https?):[/\\]*(?:([^/?#@:]*)(?::([^/?#@]*))?@)?([^/?#@:\s]+)(?::(\d*))?([/\\][^?#]*)?(\?[^#]*)?(#.*)?$/i.exec(
+          String(address).trim(),
+        );
+      if (!m || /[<>^|%"{}`]/.test(m[4])) throw new TypeError('Invalid URL: ' + address);
+      const [, scheme, username = '', password = '', host, port = '', path = '/', search = '', hash = ''] = m;
+      const escape = text => text.replace(/[^\x21-\x7e]|["<>`]/gu, encodeURIComponent);
+      this.protocol = scheme.toLowerCase() + ':';
+      this.username = username;
+      this.password = password;
+      this.hostname = host.toLowerCase();
+      this.port = port === (this.protocol === 'https:' ? '443' : '80') ? '' : port;
+      this.host = this.hostname + (this.port && ':' + this.port);
+      this.origin = this.protocol + '//' + this.host;
+      this.pathname = escape(path.replace(/\\/g, '/'));
+      this.search = search === '?' ? '' : escape(search);
+      this.hash = hash === '#' ? '' : escape(hash);
+      const who = username || password ? username + (password && ':' + password) + '@' : '';
+      this.href = this.protocol + '//' + who + this.host + this.pathname + escape(search) + escape(hash);
+    }
+    toString() {
+      return this.href;
+    }
   };
