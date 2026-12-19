@@ -1,15 +1,18 @@
-import FullVisionKit
 import SwiftUI
 
 /// A page of the student's work with the teacher's marks over it (s/work-marks.ts): a note's number opens its words
 /// beside it, and the notes are written out under the page.
-struct MarkedPage: View {
+public struct MarkedPage: View {
   let image: UIImage
   let marking: Marking
   let label: String
   @State private var open: Int?
 
-  var body: some View {
+  public init(image: UIImage, marking: Marking, label: String) {
+    (self.image, self.marking, self.label) = (image, marking, label)
+  }
+
+  public var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Image(uiImage: image).resizable().scaledToFit()
         .overlay { GeometryReader { box in over(box.size) } }
@@ -83,7 +86,7 @@ struct MarkedPage: View {
   }
 
   /// The web page's inks (s/page-view.css): Apple's red, green and blue, darkened to read on paper.
-  static func color(_ ink: Marking.Ink) -> Color {
+  public static func color(_ ink: Marking.Ink) -> Color {
     switch ink {
     case .red: Color(hex: 0xD70015)
     case .green: Color(hex: 0x248A3D)

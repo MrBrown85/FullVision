@@ -1,4 +1,5 @@
 import CoreGraphics
+import FullVisionKit
 import StudentAPI
 import Testing
 
