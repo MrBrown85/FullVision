@@ -69,14 +69,23 @@ struct SettingsView: View {
 struct SignOutButton: View {
   @Environment(Session.self) private var session
   @State private var asking = false
-  @State private var loses = false
+  @State private var loses = ""
 
   var body: some View {
-    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { (loses, asking) = (!session.outbox.isEmpty, true) }
+    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { (loses, asking) = (atRisk, true) }
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
-        Text((loses ? "Work you haven’t finished handing in will be deleted. " : "") + "You’ll need your card to open your page again.")
+        Text(loses + "You’ll need your card to open your page again.")
       }
+  }
+  /// What the device holds that the server does not have.
+  private var atRisk: String {
+    switch (session.outbox.isEmpty, session.drafts.isEmpty) {
+    case (true, true): ""
+    case (false, true): "Work you haven’t finished handing in will be deleted. "
+    case (true, false): "Answers you haven’t sent will be deleted. "
+    case (false, false): "Work you haven’t finished handing in and answers you haven’t sent will be deleted. "
+    }
   }
 }

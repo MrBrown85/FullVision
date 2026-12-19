@@ -11,13 +11,7 @@ struct WritingView: View {
       if draft.status == .opening {
         ProgressView("Opening your writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if draft.status == .unopened {
-        ContentUnavailableView {
-          Label("Your Writing Didn’t Open", systemImage: "wifi.exclamationmark")
-        } description: {
-          Text("Check your internet and try again.")
-        } actions: {
-          Button("Try Again", systemImage: "arrow.clockwise") { Task { await draft.open() } }.buttonStyle(.borderedProminent)
-        }
+        DidNotLoad(title: "Your Writing Didn’t Open") { await draft.open() }
       } else if draft.canEdit {
         VStack(alignment: .leading, spacing: 0) {
           if let message = draft.message { Message(text: message).padding(.horizontal, 16).padding(.bottom, 12) }

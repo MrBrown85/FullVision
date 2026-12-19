@@ -29,9 +29,11 @@ final class Session {
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
   private(set) var bulletins: Bulletins?
+  private(set) var reflections: Reflections?
   /// The open class's work on its way in.
   private(set) var handIns: HandIns?
   let outbox: Outbox
+  let drafts: Drafts
   private let device: UserDefaults
   private var opened: Set<String> = []
   private var turn = 0
@@ -42,12 +44,13 @@ final class Session {
 
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
-    device: UserDefaults = .standard
+    drafts: Drafts = Drafts(), device: UserDefaults = .standard
   ) {
-    (self.live, self.store, self.outbox, self.device) = (live, store, outbox, device)
+    (self.live, self.store, self.outbox, self.drafts, self.device) = (live, store, outbox, drafts, device)
     let kept = store.read()
     if kept == nil {
       outbox.empty()
+      drafts.empty()
       Bulletins.forget(device)
     }
     server = live
@@ -96,11 +99,14 @@ final class Session {
     turn += 1
     if demo == nil {
       store.write(nil)
+      drafts.empty()
       Bulletins.forget(device)
     }
     handIns?.stop()
     handIns = nil
     bulletins = nil
+    reflections?.stop()
+    reflections = nil
     demo = nil
     server = live
     signedIn = nil
@@ -139,6 +145,10 @@ final class Session {
       if let self, mine == turn { end(refusal) }
     }
     self.bulletins = bulletins
+    let reflections = Reflections(server: server, me: next, drafts: demo == nil ? drafts : nil) { [weak self] refusal in
+      if let self, mine == turn { end(refusal) }
+    }
+    self.reflections = reflections
     if demo == nil { store.write(next) }
     message = nil
     reading = false
@@ -148,6 +158,7 @@ final class Session {
       place = .opening
     }
     Task { await bulletins.read() }
+    Task { await reflections.read() }
     async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
@@ -177,6 +188,7 @@ final class Session {
     let mine = turn
     reading = true
     if let bulletins { Task { await bulletins.read(olderThan: 5) } }
+    if let reflections { Task { await reflections.read(olderThan: 5) } }
     asks += 1
     let ask = asks
     async let isIn = whatIsIn(server, signedIn)

@@ -14,7 +14,7 @@ struct BulletinsView: View {
         if let bulletins = session.bulletins, let list = bulletins.list {
           if list.isEmpty { none } else { Feed(page: page, bulletins: bulletins) }
         } else if session.bulletins?.failed == true {
-          didNotLoad
+          DidNotLoad(title: "Your Bulletins Didn’t Load") { await session.bulletins?.read() }
         } else {
           ProgressView("Getting your bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -37,15 +37,6 @@ struct BulletinsView: View {
       ClassName(page: page)
       ContentUnavailableView("No Bulletins Yet", systemImage: "megaphone", description: Text("Bulletins from your teacher will show here."))
         .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
-    }
-  }
-  private var didNotLoad: some View {
-    ContentUnavailableView {
-      Label("Your Bulletins Didn’t Load", systemImage: "wifi.exclamationmark")
-    } description: {
-      Text("Check your internet and try again.")
-    } actions: {
-      Button("Try Again", systemImage: "arrow.clockwise") { Task { await session.bulletins?.read() } }.buttonStyle(.borderedProminent)
     }
   }
 }

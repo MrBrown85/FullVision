@@ -2703,5 +2703,261 @@
     "count": 0
    }
   ]
+ },
+ "reflect": {
+  "list": {
+   "ok": true,
+   "questionnaires": [
+    {
+     "id": "7e570000-0000-4000-8000-000000000048",
+     "title": "November Reflection",
+     "description": "Core Competencies and your goal check-in",
+     "minutes": 10,
+     "state": "open",
+     "closes_on": "2026-12-27"
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000049",
+     "title": "Unit 2 Exit Reflection",
+     "description": "A few questions about how the unit went. About 5 minutes.",
+     "state": "open"
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000050",
+     "title": "About Me",
+     "state": "sent",
+     "sent_at": "2026-10-21T20:15:00Z"
+    },
+    {
+     "id": "7e570000-0000-4000-8000-000000000051",
+     "title": "March Reflection",
+     "state": "not_open_yet",
+     "opens_on": "2027-04-09"
+    }
+   ]
+  },
+  "open": [
+   {
+    "ok": true,
+    "parts": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000052",
+      "kind": "core_reflection",
+      "title": "November Reflection",
+      "theme": "Self-Awareness and Goal Setting",
+      "grade": 8,
+      "questions": [
+       {
+        "id": "7e570000-0000-4000-8000-000000000053",
+        "kind": "short_set",
+        "prompt": "My Personal Shield: write one word or symbol for each.",
+        "options": {
+         "labels": [
+          "A strength",
+          "An interest",
+          "A goal",
+          "Something that is me"
+         ]
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000054",
+        "kind": "text",
+        "prompt": "How can these help you do well this year?",
+        "options": {},
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000055",
+        "kind": "scale4",
+        "prompt": "How confident do you feel?",
+        "options": {
+         "steps": [
+          "Beginning",
+          "Growing",
+          "Confident",
+          "Leading"
+         ],
+         "why": "Why?"
+        },
+        "core_ids": [
+         "PAR",
+         "PPI"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "7e570000-0000-4000-8000-000000000056",
+      "kind": "goal_checkin",
+      "title": "Goal Check-In",
+      "theme": null,
+      "grade": null,
+      "questions": [
+       {
+        "id": "7e570000-0000-4000-8000-000000000057",
+        "kind": "goal_status",
+        "prompt": "How is your goal going?",
+        "options": {
+         "choices": [
+          "Not Started",
+          "Working On It",
+          "Mostly There",
+          "Done"
+         ]
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000058",
+        "kind": "text",
+        "prompt": "What will you do next?",
+        "options": {},
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000059",
+        "kind": "core_pick",
+        "prompt": "Which Core Competency do you want to grow?",
+        "options": {},
+        "core_ids": [
+         "COM",
+         "COL",
+         "CT",
+         "CRT",
+         "PPI",
+         "PAR",
+         "SAR"
+        ]
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000060",
+        "kind": "text",
+        "prompt": "My goal",
+        "options": {},
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000061",
+        "kind": "text",
+        "prompt": "One thing I will do this week",
+        "options": {},
+        "core_ids": []
+       }
+      ]
+     }
+    ],
+    "context": {
+     "course_goal": {
+      "text": "Hand in labs on time by finishing my data table in class.",
+      "at": "2026-09-15T12:00:00Z"
+     }
+    }
+   },
+   {
+    "ok": true,
+    "parts": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000062",
+      "kind": "custom",
+      "title": "Unit 2 Exit Reflection",
+      "theme": "A few questions about how the unit went. About 5 minutes.",
+      "grade": null,
+      "questions": [
+       {
+        "id": "7e570000-0000-4000-8000-000000000063",
+        "kind": "text",
+        "prompt": "What is one thing you understand better after this unit?",
+        "options": {
+         "required": true
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000064",
+        "kind": "rating",
+        "prompt": "How confident are you balancing chemical equations?",
+        "options": {
+         "required": true,
+         "levels": 5,
+         "low": "Not Yet",
+         "high": "Could Teach It"
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000065",
+        "kind": "choice",
+        "prompt": "Which helped you learn the most?",
+        "options": {
+         "required": true,
+         "choices": [
+          "Labs",
+          "Notes",
+          "Practice Questions",
+          "Group Work"
+         ],
+         "multiple": false,
+         "other": true
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000066",
+        "kind": "likert",
+        "prompt": "How often did you do each of these?",
+        "options": {
+         "statements": [
+          "I asked questions when I was stuck",
+          "I checked my work before handing it in",
+          "I helped someone in my group"
+         ],
+         "choices": [
+          "Never",
+          "Sometimes",
+          "Usually",
+          "Always"
+         ]
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000067",
+        "kind": "ranking",
+        "prompt": "Put these in order, from most to least helpful.",
+        "options": {
+         "choices": [
+          "Labs",
+          "Notes",
+          "Practice Questions"
+         ]
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000068",
+        "kind": "section",
+        "prompt": "Before You Go",
+        "options": {
+         "subtitle": "One last question about your lab report."
+        },
+        "core_ids": []
+       },
+       {
+        "id": "7e570000-0000-4000-8000-000000000069",
+        "kind": "date",
+        "prompt": "When will you finish your lab report?",
+        "options": {
+         "subtitle": "Pick the day you plan to hand it in."
+        },
+        "core_ids": []
+       }
+      ]
+     }
+    ],
+    "context": {}
+   }
+  ]
  }
 }

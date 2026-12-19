@@ -111,6 +111,26 @@ struct LiveServer: StudentServer {
     return links(reply.pages)
   }
 
+  func reflections(_ me: SignedIn) async throws(Refusal) -> ReflectionsReply {
+    try await ask("forms", ClassRequest(session: me.token, enrollment_id: me.enrollment))
+  }
+
+  func reflection(_ id: String, _ me: SignedIn) async throws(Refusal) -> ReflectionReply {
+    try await ask("form", ReflectionRequest(session: me.token, enrollment_id: me.enrollment, questionnaire_id: id))
+  }
+
+  /// An answer's shape is its question's, which the contract's types cannot say.
+  private struct AnswersRequest: Encodable {
+    let session: String, enrollment_id: String, questionnaire_id: String, answers: [String: SentAnswer]
+  }
+
+  func answer(_ id: String, _ answers: [String: Answer], _ me: SignedIn) async throws(Refusal) -> String? {
+    let sent = answers.mapValues { SentAnswer(answer: $0) }
+    let reply: AnswersReply = try await ask(
+      "answer", AnswersRequest(session: me.token, enrollment_id: me.enrollment, questionnaire_id: id, answers: sent))
+    return reply.submitted_at
+  }
+
   func work(_ me: SignedIn) async throws(Refusal) -> WorkReply {
     try await ask("work", ClassRequest(session: me.token, enrollment_id: me.enrollment))
   }
@@ -185,7 +205,7 @@ struct LiveServer: StudentServer {
     PieceRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: piece)
   }
 
-  private struct Answer: Decodable {
+  private struct Verdict: Decodable {
     let ok: Bool
     let error: String?
     let tries_left: Int?
@@ -194,11 +214,13 @@ struct LiveServer: StudentServer {
     let room: Int?
     let missing: [String]?
     let draft: Draft?
+    let opens_on: String?
+    let question_id: String?
 
     var refusal: Refusal {
       Refusal(
         code: error ?? "network", triesLeft: tries_left, closedOn: closed_on, wait: retry_after_s, room: room,
-        missing: missing, draft: draft)
+        missing: missing, draft: draft, opensOn: opens_on, question: question_id)
     }
   }
 
@@ -211,7 +233,7 @@ struct LiveServer: StudentServer {
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONEncoder().encode(body)
       let (data, _) = try await urls.data(for: request)
-      let answer = try JSONDecoder().decode(Answer.self, from: data)
+      let answer = try JSONDecoder().decode(Verdict.self, from: data)
       guard answer.ok else { throw answer.refusal }
       return try JSONDecoder().decode(Reply.self, from: data)
     } catch {

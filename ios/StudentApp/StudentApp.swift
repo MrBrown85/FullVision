@@ -76,11 +76,13 @@ struct MainView: View {
       Tab("Assignments", image: "tab-assignments", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
       Tab("My Learning", image: "tab-learning", value: .learning) { LearningView(page: page).id(page.enrollment) }
         .badge(session.newCount)
-      Tab("Reflect", image: "tab-reflect", value: .reflect) { NotBuilt(name: "Reflect") }
+      Tab("Reflect", image: "tab-reflect", value: .reflect) { ReflectView(page: page).id(page.enrollment) }
+        .badge(session.reflections?.openCount ?? 0)
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onChange(of: session.section) { Task { await session.lookAgain() } }
     .modifier(HandInSheet(page: page))
+    .modifier(QuestionsSheet())
   }
 }
 
@@ -95,13 +97,12 @@ private struct HandInSheet: ViewModifier {
   }
 }
 
-/// A tab whose stage has not come yet (docs/status/student-iphone-app.md). None may be left in a release.
-private struct NotBuilt: View {
-  let name: String
+private struct QuestionsSheet: ViewModifier {
+  @Environment(Session.self) private var session
 
-  var body: some View {
-    NavigationStack {
-      ContentUnavailableView("Not Built Yet", systemImage: "hammer").navigationTitle(name)
+  func body(content: Content) -> some View {
+    content.sheet(item: Binding { session.reflections?.answering } set: { session.reflections?.answering = $0 }) {
+      QuestionsView(answering: $0)
     }
   }
 }

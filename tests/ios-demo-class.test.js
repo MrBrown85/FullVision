@@ -55,6 +55,26 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     const told = (k, v) => (k === 'paths' ? undefined : /_at$/.test(k) && v ? inBC(v) : v);
     return uuids(JSON.stringify(demo, told));
   };
+  // Reflect's list, and the two that are open (s/questionnaire.ts; s/student.ts, demoData).
+  const reflect = async () => {
+    const { QUESTIONNAIRE_TEMPLATES } = await import('../shared/questionnaire-templates.ts');
+    page.ctx.QUESTIONNAIRE_TEMPLATES = QUESTIONNAIRE_TEMPLATES;
+    const isoDay = n => new Date(Date.parse(NOW) + n * 86400000).toISOString().slice(0, 10);
+    const list = page.ctx.StudentPage.demoFormList(isoDay).questionnaires;
+    const question = ({ id, kind, prompt, options, core_ids }) => ({ id, kind, prompt, options, core_ids });
+    const open = list
+      .filter(q => q.state === 'open')
+      .map(q => {
+        const { parts, context } = page.ctx.StudentPage.demoData(page.ctx.StudentPage.demoFormKind(q.id));
+        const part = p => ({ id: p.id, kind: p.kind, title: p.title, theme: p.theme, grade: p.grade });
+        return {
+          ok: true,
+          parts: parts.map(p => ({ ...part(p), questions: p.questions.map(question) })),
+          context,
+        };
+      });
+    return uuids(JSON.stringify({ list: { ok: true, questionnaires: list }, open }));
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
@@ -62,6 +82,7 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     handIn: handIn({}),
     revise: handIn({ demoRevise: true }),
     bulletins: bulletins(),
+    reflect: await reflect(),
   };
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');

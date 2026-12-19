@@ -24,6 +24,11 @@ protocol StudentServer: Sendable {
   /// A bulletin's photo or PDF, its pages in order.
   func bulletinPages(_ file: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
 
+  func reflections(_ signedIn: SignedIn) async throws(Refusal) -> ReflectionsReply
+  func reflection(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> ReflectionReply
+  /// Sends the answers, once. Answers when they went in.
+  func answer(_ id: String, _ answers: [String: Answer], _ signedIn: SignedIn) async throws(Refusal) -> String?
+
   /// What each piece takes, and what is in.
   func work(_ signedIn: SignedIn) async throws(Refusal) -> WorkReply
   /// What the teacher wants revised.
@@ -78,6 +83,9 @@ struct Refusal: Error, Equatable {
   var room: Int?
   var missing: [String]?
   var draft: Draft?
+  var opensOn: String?
+  /// The question whose answer was not taken.
+  var question: String?
 
   /// The session is over, or its card or class can no longer open.
   var endsSession: Bool { ["signed_out", "not_found", "card_stopped", "card_expired", "closed"].contains(code) }
@@ -126,16 +134,31 @@ struct Refusal: Error, Equatable {
       case 1: "Only 1 page fits with the pages your teacher added. Remove some, then send again."
       case let room: "Only \(room) pages fit with the pages your teacher added. Remove some, then send again."
       }
-    case "too_many":
-      switch max(1, ((wait ?? 60) + 59) / 60) {
-      case 1: "You’ve sent a lot this hour. Try again in 1 minute."
-      case let minutes: "You’ve sent a lot this hour. Try again in \(minutes) minutes."
-      }
+    case "too_many": waitWords
     case "bad_file": "One of your pages couldn’t be sent. Check your pages, then send again."
     case "draft_changed": "Your writing was changed on another device. Check it, then send again."
     case "no_writing": "There’s nothing in your writing yet. Write something, then send it."
     default: words
     }
+  }
+  /// The same for Reflect, where a refusal is about one reflection, and not the class (s/app.ts, formMessage).
+  func reflectWords(sending: Bool) -> String {
+    switch code {
+    case "already_sent": "You already sent your answers to these questions."
+    case "not_found": "These questions aren’t open for you any more. Ask your teacher."
+    case "bad_request": "Something went wrong. Try again later, or ask your teacher."
+    case "closed": "These questions are closed now. Ask your teacher if you still need to answer."
+    case "not_open_yet": Day(opensOn).map { "These questions open on \($0.withWeekday)." } ?? "These questions are not open yet."
+    case "invalid": "Part of your answer couldn’t be saved. Check your answers and try again."
+    case "empty": "Answer at least one question before you send."
+    case "too_many": waitWords
+    case "card_locked": words
+    default: words + (sending ? " Your answers are still here." : "")
+    }
+  }
+  private var waitWords: String {
+    let minutes = max(1, ((wait ?? 60) + 59) / 60)
+    return "You’ve sent a lot this hour. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
   }
   var triesWords: String {
     switch triesLeft {

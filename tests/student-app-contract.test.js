@@ -181,6 +181,36 @@ describe('what student-submit answers is what the contract says', () => {
     check('BulletinFilesReply', body);
   });
 
+  it('reflections: the list, the questions and the answers', async () => {
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const row = { id: id(7), title: 'Exit Reflection', description: 'The unit', minutes: null };
+    const when = { opens_on: '2026-12-01', closes_on: null, sent_at: null };
+    const list = { ok: true, v: 1, questionnaires: [{ ...row, state: 'open', ...when }], reports: [] };
+    check('ReflectionsReply', (await ask('/forms', me, list)).body);
+    // Every kind's options, as Demo Mode's teacher-built reflection and a ready-made one have them.
+    const options = [
+      { required: true, subtitle: 'One line', long: false },
+      { levels: 5, low: 'Not Yet', high: 'Could Teach It' },
+      { choices: ['Labs', 'Notes'], multiple: false, other: true, shuffle: true, dropdown: true },
+      { statements: ['I asked questions'], choices: ['Never', 'Always'] },
+      { labels: ['A goal'], optional: true, starters: ['Next time I’ll…'] },
+      { steps: ['Beginning', 'Growing', 'Confident', 'Leading'], why: 'Why?' },
+    ];
+    const question = { kind: 'text', prompt: 'How did it go?', prompt_translations: null, teacher_only: false };
+    const questions = options.map((o, n) => ({ id: id(20 + n), ...question, options: o, core_ids: ['PAR'] }));
+    const part = { id: id(7), kind: 'custom', title: 'Exit', theme: null, closes_on: null, grade: null, questions };
+    const context = { course_goal: { text: 'Hand in labs on time', at: '2026-09-15T12:00:00Z' } };
+    const one = { ...me, questionnaire_id: id(7) };
+    const form = (await ask('/form', one, { ok: true, parts: [part], context })).body;
+    check('ReflectionReply', form);
+    expect(form.parts[0].questions.map(q => q.options)).toEqual(options);
+    check('ReflectionReply', (await ask('/form', one, { ok: true, parts: [part], context: {} })).body);
+    const sent = { ...one, answers: { [id(20)]: 'Well' } };
+    check('AnswersReply', (await ask('/answer', sent, { ok: true, submitted_at: '2026-12-18T20:00:00Z' })).body);
+    check('Error', (await ask('/answer', sent, { ok: false, error: 'invalid', question_id: id(20) })).body);
+    check('Error', (await ask('/form', one, { ok: false, error: 'not_open_yet', opens_on: '2027-01-11' })).body);
+  });
+
   describe('handing in, with the stand-in database and storage of the send tests', () => {
     const me = { session: SESSION, enrollment_id: CECE };
     const lab = { ...me, assessment_id: LAB };

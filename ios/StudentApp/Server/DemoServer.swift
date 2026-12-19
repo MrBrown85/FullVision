@@ -105,6 +105,30 @@ actor DemoServer: StudentServer {
     return names.compactMap { URL(string: "demo:" + $0) }
   }
 
+  // MARK: Reflect, the first class's alone
+
+  private var answered: [String: String] = [:]
+
+  func reflections(_ signedIn: SignedIn) throws(Refusal) -> ReflectionsReply {
+    guard var reply = try? DemoClass.reflect().list else { throw Refusal() }
+    if signedIn.enrollment != opened.first { reply.questionnaires = [] }
+    for at in reply.questionnaires.indices {
+      if let sent = answered[reply.questionnaires[at].id] { (reply.questionnaires[at].state, reply.questionnaires[at].sent_at) = ("sent", sent) }
+    }
+    return reply
+  }
+  func reflection(_ id: String, _ signedIn: SignedIn) throws(Refusal) -> ReflectionReply {
+    guard let sample = try? DemoClass.reflect() else { throw Refusal() }
+    let open = sample.list.questionnaires.filter { $0.state == "open" }
+    guard let at = open.firstIndex(where: { $0.id == id }) else { throw Refusal(code: "not_found") }
+    if answered[id] != nil { throw Refusal(code: "already_sent") }
+    return sample.open[at]
+  }
+  func answer(_ id: String, _ answers: [String: Answer], _ signedIn: SignedIn) -> String? {
+    answered[id] = Date().formatted(.iso8601)
+    return answered[id]
+  }
+
   /// What was handed in here, or the sample's picture as a JPEG as wide as a real page's.
   func file(_ url: URL) throws(Refusal) -> Data {
     if let mine = pictures[url] { return mine }
