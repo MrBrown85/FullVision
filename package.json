@@ -33,7 +33,8 @@
     "check:edge": "node scripts/build-student-math.mjs && npx --yes deno@2.9.9 check --config supabase/deno-check.jsonc supabase/functions && npx --yes deno@2.9.9 lint --config supabase/deno-check.jsonc",
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
     "debt": "node scripts/debt-counts.mjs",
-    "mutate": "node scripts/mutate.mjs"
+    "mutate": "node scripts/mutate.mjs",
+    "build:teacher-contract": "node scripts/build-teacher-contract.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
