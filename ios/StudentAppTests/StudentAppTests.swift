@@ -21,7 +21,8 @@ private let madeOn = Day("2026-12-18")!
     #expect(page.comingUp.map(\.title) == ["Science Fair Proposal", "The Conscription Crisis"])
     #expect(
       page.listed.map(\.title) == [
-        "Jigsaw", "Immune System Quick Check", "Energy Transfer Investigation", "Cell Structure Quiz", "Cell Microscope Lab",
+        "Jigsaw", "Immune System Quick Check", "Energy Transfer Investigation", "Cell Structure Quiz",
+        "Cell Microscope Lab",
         "Ecosystem Connections Essay", "KMT & States of Matter Lab", "Lab Safety Contract",
       ])
     let lines = page.listed.map { $0.standing(countsAsZero: page.missingCountsAsZero) }
@@ -33,9 +34,10 @@ private let madeOn = Day("2026-12-18")!
   @Test func aPairPiecesRowsSayWhoseEachMarkIs() throws {
     let jigsaw = try #require(try DemoClass.pages(.both, today: madeOn)[0].listed.first { $0.title == "Jigsaw" })
     let rows = try #require(jigsaw.result.rubric?.rows)
-    #expect(rows.map { "\($0.name): \(jigsaw.whose($0).map { $0 == .you ? "You" : "Your Group" } ?? "")" } == [
-      "Notes and Highlights: You", "Simulation: Your Group",
-    ])
+    #expect(
+      rows.map { "\($0.name): \(jigsaw.whose($0).map { $0 == .you ? "You" : "Your Group" } ?? "")" } == [
+        "Notes and Highlights: You", "Simulation: Your Group",
+      ])
   }
 
   @Test func missingCountsAsZeroOnlyWithAPercentage() throws {
