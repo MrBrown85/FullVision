@@ -78,7 +78,7 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 - Grade: `tab-grade.ts` (the list and the speed grader), `grade-look.ts`, `grade-photos.ts`, `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
 - Recordings on the card: `grade-audio.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
 - Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `grade-group-row-back.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
-- Adding work: `add-work.ts` (photographing paper), `split-scan.ts`, `split-scan-model.ts`, `split-scan.css`, `markup.ts` (Mark Up).
+- Adding work: `add-work.ts` (photographing paper), `split-scan.ts`, `split-scan-model.ts`, `split-scan.css`, `markup.ts` (Mark Up) with its icons in `markup-icons.ts`.
 
 The phone also loads the observation, work-viewer, writing and Work Wall files from `shared/`, and `shared/grader-quiz.ts` with `teacher/quiz-results.ts` for quizzes.
 
@@ -209,7 +209,7 @@ Loaded after that list, or only by the page that needs them:
 - Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
 - Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `shared/calc.ts`.
 - Work Together: `shared/team-groups.ts`, `shared/data-teams.ts`, `shared/data-teams-demo.ts`, `shared/data-teams-live.ts`.
-- Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`.
+- Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.
 - Writing: `shared/writing-*.ts`, `shared/word-writing.ts`, `shared/word-equations.ts`, `shared/kept-file.ts`.
 - App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.

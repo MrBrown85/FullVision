@@ -235,3 +235,41 @@ test('the zoom menu opens over the Mark Up tools', async ({ page }) => {
   await expect(dialog.locator('[data-grader="work-fit"][data-fit="width"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('[data-mk-tool="pen"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a highlight drawn roughly along a line of writing settles onto it', async ({ page }) => {
+  const cid = await openDemo(page);
+  const dialog = await openGrader(page, JORDAN);
+  await dialog.locator('[data-grader="work-fit"][data-fit="page"]').click();
+  const sheet = dialog.locator('.grader-work-sheet').first();
+  await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+  await dialog.locator('[data-grader="work-markup"]').click();
+  await dialog.locator('[data-mk-tool="highlight"]').click();
+  const box = await sheet.locator('.grader-work-surface').boundingBox();
+  const to = (x, y) => page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 4 });
+  // "Cheek cells were hard to focus on." sits at 72% down Jordan's page, from 10% to 49% across.
+  // A wobbly swipe from the middle of "cells" to the middle of "focus", a little low.
+  await to(0.2, 0.728);
+  await page.mouse.down();
+  await to(0.3, 0.722);
+  await to(0.4, 0.733);
+  await page.mouse.up();
+  const line = await page.evaluate(
+    cid =>
+      getPageMarkup(cid, 'demo-sub-st10-sci8a1-p1')
+        .marks.marks.filter(m => m.type === 'highlight')
+        .pop(),
+    cid,
+  );
+  await shot(page, 'highlight-snap');
+  // Through the line's middle, from the start of "cells" to the end of "focus".
+  expect(line.points).toHaveLength(2);
+  for (const [, y] of line.points) {
+    expect(y).toBeGreaterThan(0.71);
+    expect(y).toBeLessThan(0.73);
+  }
+  const half = line.width / 2;
+  expect(line.points[0][0] - half).toBeGreaterThan(0.15);
+  expect(line.points[0][0] - half).toBeLessThan(0.18);
+  expect(line.points[1][0] + half).toBeGreaterThan(0.4);
+  expect(line.points[1][0] + half).toBeLessThan(0.47);
+});

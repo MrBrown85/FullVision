@@ -28,12 +28,15 @@
 
 import { MarkupDraw } from '../shared/markup-draw.ts';
 import { WorkThumbs } from '../shared/work-thumbs.ts';
+import { MARKUP_ICONS as ICONS } from './markup-icons.ts';
+import { MarkupSnap } from '../shared/markup-snap.ts';
 
 export const MMarkUp = (function () {
   'use strict';
 
   var MC = window.MComponents;
   var TOOLS = ['pen', 'highlight', 'note', 'tick', 'cross', 'eraser'];
+  const PAGE_IMG = '#m-markup .m-markup-img'; // the page's picture, which a highlight snaps to
   var TOOL_NAMES = {
     pen: 'Pen',
     highlight: 'Highlight',
@@ -57,20 +60,6 @@ export const MMarkUp = (function () {
   var _seq = 0; // goes up whenever the page shown changes or the screen closes
   var _ids = 0;
   var _pics = WorkThumbs.holder(); // the page's picture, its thumbnail while it comes (shared/work-thumbs.js)
-
-  var ICONS = {
-    undo: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
-    redo: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>',
-    pen: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>',
-    highlight:
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l-2 5h5l1-3"/><path d="M8 14l8-10 4 3-8 10z"/></svg>',
-    note: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
-    tick: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
-    cross:
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    eraser:
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4 15l9-10 7 7-8 8H8z"/></svg>',
-  };
 
   /* ── Who and what ───────────────────────────────────────────── */
 
@@ -543,6 +532,7 @@ export const MMarkUp = (function () {
     if (!_s) return;
     var t = _s.tool;
     if (t === 'pen' || t === 'highlight') {
+      if (t === 'highlight') MarkupSnap.warm(PAGE_IMG);
       _s.stroke = { type: t, points: [_toPage(cx, cy)] };
       _s.stroke.color = _s.color;
       _s.stroke.width = t === 'pen' ? MarkupDraw.PEN_WIDTH : MarkupDraw.HIGHLIGHT_WIDTH;
@@ -571,6 +561,7 @@ export const MMarkUp = (function () {
     if (_s.stroke) {
       var stroke = _s.stroke;
       _s.stroke = null;
+      MarkupSnap.settle(stroke, PAGE_IMG); // a highlight settles onto its line of writing (shared/markup-snap.ts)
       _add(stroke);
       return;
     }
