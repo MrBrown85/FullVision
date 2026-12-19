@@ -80,7 +80,7 @@ struct Starters: Decodable, Equatable {
 }
 
 /// What a new observation holds when it is saved.
-struct ObsDraft: Encodable {
+struct ObsDraft: Codable {
   var students: [String] = []
   var text = ""
   var sentiment: String?
@@ -91,7 +91,7 @@ struct ObsDraft: Encodable {
   var saveStarter = false
   var starter: String?
 
-  struct Linked: Encodable {
+  struct Linked: Codable {
     let id: String
     let title: String
   }

@@ -27,4 +27,20 @@ extension Teacher {
     await engine.flag(sid, in: classID)
     changed()
   }
+
+  func saveStarter(_ id: String?, text: String, kind: String?, context: String?) async {
+    await engine.saveStarter(id, text: text, kind: kind, context: context)
+    changed()
+  }
+
+  func removeStarter(_ id: String) async {
+    await engine.removeStarter(id)
+    changed()
+  }
+
+  /// The words as a starter keeps them: the students' names and shorthand taken out.
+  func starterText(_ draft: ObsDraft) async -> String {
+    guard let classID else { return draft.text }
+    return await engine.starterText(draft, in: classID) ?? draft.text
+  }
 }

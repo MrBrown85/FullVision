@@ -88,6 +88,30 @@ extension Engine {
       """)
   }
 
+  /// @name, #tag and !type in the words, read as the phone page's sheet reads them.
+  func shorthand(_ draft: ObsDraft, in cid: String) async -> ObsDraft {
+    let parsed = await read(
+      ObsDraft.self,
+      """
+      (() => { const cid = \(literal(cid)), d = \(literal(draft));
+        const p = ObsCapture._helpers.parseShorthand(d.text,
+          { students: ObsCapture._helpers.studentList(cid), tags: ObsCapture.tagMenuItems(cid) });
+        return { ...d, text: p.text.trim(), sentiment: p.sentiment || d.sentiment || null,
+          students: [...new Set([...d.students, ...p.studentIds])], tags: [...new Set([...d.tags, ...p.dims])] };
+      })()
+      """)
+    return parsed ?? draft
+  }
+
+  func starterText(_ draft: ObsDraft, in cid: String) async -> String? {
+    await read(
+      String.self,
+      """
+      ObsCapture._helpers.starterText(\(literal(draft.text)), { students: ObsCapture._helpers.studentList(\(literal(cid))),
+        tags: ObsCapture.tagMenuItems(\(literal(cid))) }, \(literal(draft.students))).text
+      """)
+  }
+
   // MARK: Saves
 
   /// Saves one observation for each student, as the phone page's sheet does, and gives back the new ids.

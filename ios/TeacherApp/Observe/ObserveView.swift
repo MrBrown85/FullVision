@@ -32,7 +32,8 @@ struct ObserveView: View {
   @State private var filter = "all"
   @State private var shown = page
   @State private var sheet: Sheet?
-  @State private var held: Set<String> = []
+  @State private var held = HeldDeletes()
+  @Environment(\.scenePhase) private var scene
   @State private var notice: UndoNotice?
   @State private var asking: ObsCard?
   @State private var sweeping = false
@@ -50,6 +51,7 @@ struct ObserveView: View {
     .navigationDestination(isPresented: $sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) { await load() }
     .onChange(of: filter) { shown = Self.page }
+    .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
     .sheet(item: $sheet) { sheetContent($0) }
     .confirmationDialog("Delete This Observation?", isPresented: asked, titleVisibility: .visible, presenting: asking) {
       card in
@@ -89,7 +91,7 @@ struct ObserveView: View {
   }
 
   @ViewBuilder private var feedRows: some View {
-    let cards = feed.cards.filter { !held.contains($0.id) }
+    let cards = feed.cards.filter { !held.ids.contains($0.id) }
     if cards.isEmpty {
       ContentUnavailableView(
         "No Observations", systemImage: "eye", description: Text("Tap New Observation to record one")
@@ -137,16 +139,15 @@ struct ObserveView: View {
     if card.followUps > 0 { asking = card } else { hold(card) }
   }
 
-  /// A delete hides the card and waits six seconds for Undo before it reaches the data layer.
+  /// A delete hides the card and offers Undo before it reaches the data layer, in the class it was made in.
   private func hold(_ card: ObsCard) {
-    held.insert(card.id)
-    notice = UndoNotice(text: "Observation Deleted") { held.remove(card.id) }
-    Task {
-      try? await Task.sleep(for: .seconds(6))
-      guard held.contains(card.id) else { return }
-      await teacher.deleteObservation(card.id, of: card.sid)
-      held.remove(card.id)
+    guard let cid = teacher.classID else { return }
+    let teacher = teacher
+    held.hold(card.id) {
+      await teacher.engine.delete(card.id, of: card.sid, in: cid)
+      teacher.changed()
     }
+    notice = UndoNotice(text: "Observation Deleted") { held.undo(card.id) }
   }
 
   private func quickPost(_ student: ObsStudent, _ starter: Starter) async {
