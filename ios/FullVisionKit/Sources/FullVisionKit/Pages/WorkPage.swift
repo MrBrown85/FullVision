@@ -1,35 +1,40 @@
 import CoreGraphics
 import ImageIO
-import StudentAPI
 import UIKit
 import UniformTypeIdentifiers
 
 /// One page to hand in: a JPEG no larger than the server takes, and its thumbnail. Both are drawn afresh, so nothing of
 /// the photo's own goes with them: not where it was taken, nor when, nor with what (shared/photo-shrink.ts).
-struct WorkPage: Identifiable, Sendable {
-  static let longSide = 2000.0, thumbSide = 400.0
-  static let aim = 500_000, most = 2_000_000
+public struct WorkPage: Identifiable, Sendable {
+  public static let longSide = 2000.0, thumbSide = 400.0
+  public static let aim = 500_000, most = 2_000_000
 
-  var id = UUID()
-  let jpeg: Data, thumb: Data
-  let width: Int, height: Int
+  public var id = UUID()
+  public let jpeg: Data, thumb: Data
+  public let width: Int, height: Int
   /// The kind the piece must take: "photo", or "pdf" for a page of a PDF.
-  let from: String
-  var looksBlurry = false
+  public let from: String
+  public var looksBlurry = false
   /// The photo as it was, when it was squared up to the page in it: Use the Whole Photo puts it back.
-  var whole: [WorkPage] = []
+  public var whole: [WorkPage] = []
   /// The server's name for it, once the send has started.
-  var file: String?
-  var isUp = false
+  public var file: String?
+  public var isUp = false
 
-  var size: SendPage { SendPage(width: width, height: height, bytes: jpeg.count, thumb_bytes: thumb.count, from: from) }
+  public init(
+    id: UUID = UUID(), jpeg: Data, thumb: Data, width: Int, height: Int, from: String, looksBlurry: Bool = false,
+    whole: [WorkPage] = [], file: String? = nil, isUp: Bool = false
+  ) {
+    (self.id, self.jpeg, self.thumb, self.width, self.height, self.from) = (id, jpeg, thumb, width, height, from)
+    (self.looksBlurry, self.whole, self.file, self.isUp) = (looksBlurry, whole, file, isUp)
+  }
 }
 
-enum Unreadable: Error { case unsupported, tooLarge, tooManyPages }
+public enum Unreadable: Error { case unsupported, tooLarge, tooManyPages }
 
 extension WorkPage {
   /// A photo, upright; with `straightening`, squared up to the page in it (Straighten). nil when it cannot be read.
-  static func photo(_ data: Data, straightening: Bool = false) -> WorkPage? {
+  public static func photo(_ data: Data, straightening: Bool = false) -> WorkPage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
@@ -45,7 +50,7 @@ extension WorkPage {
   }
 
   /// A file the student chose: a photo, or a PDF's pages.
-  static func pages(ofFile data: Data, straightening: Bool = false) throws(Unreadable) -> [WorkPage] {
+  public static func pages(ofFile data: Data, straightening: Bool = false) throws(Unreadable) -> [WorkPage] {
     guard data.starts(with: Data("%PDF-".utf8)) else {
       guard let photo = photo(data, straightening: straightening) else { throw .unsupported }
       return [photo]
@@ -107,7 +112,7 @@ extension WorkPage {
   }
 
   /// How sharp a picture is, as the web page measures it: the strongest quarter of 36 tiles' change from dot to dot.
-  static func sharpness(_ image: UIImage) -> Double {
+  public static func sharpness(_ image: UIImage) -> Double {
     guard let picture = image.cgImage else { return 0 }
     let (w, h, tiles) = (picture.width, picture.height, 6)
     guard w > 2, h > 2 else { return 0 }

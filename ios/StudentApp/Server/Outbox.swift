@@ -1,3 +1,4 @@
+import FullVisionKit
 import Foundation
 
 /// Work the student pressed Hand It In on, kept on the device until the server has it, so a lost connection or a closed
