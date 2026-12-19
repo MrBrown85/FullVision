@@ -24,7 +24,16 @@ enum DemoClass {
     /// Work to Revise's pages: How Vaccines Work, its revision back, is on them too.
     let revisePages: Pages
     struct Pages: Decodable { let proficiency: [PageReply], both: [PageReply] }
+    let markup: [String: [Marked]]
   }
+  /// A sample page with the marks given on it.
+  struct Marked: Decodable {
+    let image: String
+    let marks: PageMarks?
+  }
+
+  /// The marks given on each piece's sample pages, by piece.
+  static func markup(today: Day = .today) throws -> [String: [Marked]] { try read(today).markup }
   /// The web's recording presets (#demo-card-rec-<preset>): the recording, its feedback, and for a returned one Science
   /// 8's page with its grade.
   struct RecPreset: Decodable {

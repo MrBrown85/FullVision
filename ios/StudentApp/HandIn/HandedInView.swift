@@ -8,6 +8,8 @@ struct HandedInView: View {
   @Environment(Session.self) private var session
   @Environment(\.dynamicTypeSize) private var size
   @State private var pages: [HandIns.OwnPage]?
+  /// The teacher's marks, by page, once the work came back with some.
+  @State private var marks: [String: [Mark]] = [:]
   @State private var writing: WritingBody?
   @State private var failed = false
   @State private var tries = 0
@@ -22,12 +24,14 @@ struct HandedInView: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(piece.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text(
-          [first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · ")
+          back
+            ? piece.feedbackLine
+            : [first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · ")
         )
         .font(.subheadline).foregroundStyle(Color.ink2)
         if piece.isLate, !first { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
       }
-      if !first { standing }
+      if !first, !back { standing }
       if let note = sent?.note, !note.isEmpty, !first {
         Card {
           Text("Note for Your Teacher").font(.headline).padding(.bottom, 4)
@@ -37,9 +41,8 @@ struct HandedInView: View {
       if let writing { Card { WritingText(writing: writing) } }
       if let pages {
         ForEach(Array(pages.enumerated()), id: \.element.id) { at, page in
-          Image(uiImage: page.image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
-            .accessibilityLabel("Page \(at + 1)")
+          MarkedPage(
+            image: page.image, marking: Marking(marks[page.id] ?? [], turn: page.turn), label: "Page \(at + 1)")
         }
       } else if failed {
         VStack(spacing: 12) {
@@ -83,6 +86,8 @@ struct HandedInView: View {
   private struct Asked: Equatable { let sent: String?, tries: Int }
 
   private var first: Bool { piece.stand == .revise }
+  /// Back from the teacher: nothing about grading or changing it is said.
+  private var back: Bool { piece.stand == .back }
   private var count: Int { piece.work?.sent?.pages ?? 0 }
   private var photos: String { count == 1 ? "Your photo" : "Your \(count) photos" }
   private var replaceWords: String {
@@ -134,9 +139,10 @@ struct HandedInView: View {
     let version = first ? piece.revision?.first_version ?? 1 : nil
     async let pages = handIns.pages(piece.id, version: version, group: piece.group != nil)
     async let writing = piece.work?.sent?.writing == nil ? nil : handIns.writing(piece.id, version: version)
-    let (got, words) = await (pages, writing)
+    async let given = piece.marks == nil ? [:] : handIns.marks(piece.id)
+    let (got, words, marked) = await (pages, writing, given)
     guard !Task.isCancelled else { return }
-    (self.pages, self.writing, failed) = (got, words, got == nil)
+    (self.pages, self.writing, marks, failed) = (got, words, marked, got == nil)
   }
 
   private func unsend() {

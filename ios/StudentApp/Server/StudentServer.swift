@@ -99,6 +99,8 @@ protocol StudentServer: Sendable {
   func ownPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
   /// A piece done One per Group: every member's pages, each send in turn; the student's own are `mine`.
   func groupPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
+  /// The marks the teacher gave on the student's pages of a piece, by page, once it came back.
+  func markup(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> MarkupReply
   func writing(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> WritingReply
   /// Saves the draft over the one it was changed from, and answers where it stands now.
   func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int

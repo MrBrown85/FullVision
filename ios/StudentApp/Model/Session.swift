@@ -203,13 +203,16 @@ final class Session {
       await pickUpShared()
     } catch {
       guard mine == turn else { return }
-      if error.endsSession {
-        end(error)
-      } else if demo == nil, let kept = lastPages.read(next.enrollment) {
-        try? show(kept.page, kept.isIn, asOf: kept.at)
-      } else {
-        place = .unreached
-      }
+      if error.endsSession { end(error) } else { showKept(next) }
+    }
+  }
+
+  /// The server could not be reached: the page kept on the phone, else the card's way back in.
+  private func showKept(_ me: SignedIn) {
+    if demo == nil, let kept = lastPages.read(me.enrollment) {
+      try? show(kept.page, kept.isIn, asOf: kept.at)
+    } else {
+      place = .unreached
     }
   }
 
@@ -219,29 +222,6 @@ final class Session {
     bulletins?.tryAgain()
     quizzes?.tryAgain()
     if offlineSince != nil { Task { await lookAgain(force: true) } }
-  }
-
-  /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
-  /// fails changes nothing and says nothing.
-  func lookAgain(now: Date = Date(), force: Bool = false) async {
-    guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
-    let mine = turn
-    reading = true
-    if let bulletins { Task { await bulletins.read(olderThan: 5) } }
-    if let reflections { Task { await reflections.read(olderThan: 5) } }
-    if let quizzes { Task { await quizzes.read() } }
-    asks += 1
-    let ask = asks
-    async let isIn = whatIsIn(server, signedIn)
-    let answer: Result<PageReply, Refusal>
-    do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
-    let got = await isIn
-    guard mine == turn else { return }
-    reading = false
-    switch answer {
-    case .success(let reply): try? show(reply, ask == asks ? got : WhatIsIn())
-    case .failure(let refusal): if refusal.endsSession { end(refusal) }
-    }
   }
 
   /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
@@ -323,5 +303,30 @@ final class Session {
   func showOnAssignments(_ piece: String) {
     section = .assignments
     bringUp = piece
+  }
+}
+
+extension Session {
+  /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
+  /// fails changes nothing and says nothing.
+  func lookAgain(now: Date = Date(), force: Bool = false) async {
+    guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
+    let mine = turn
+    reading = true
+    if let bulletins { Task { await bulletins.read(olderThan: 5) } }
+    if let reflections { Task { await reflections.read(olderThan: 5) } }
+    if let quizzes { Task { await quizzes.read() } }
+    asks += 1
+    let ask = asks
+    async let isIn = whatIsIn(server, signedIn)
+    let answer: Result<PageReply, Refusal>
+    do throws(Refusal) { answer = .success(try await server.page(signedIn)) } catch { answer = .failure(error) }
+    let got = await isIn
+    guard mine == turn else { return }
+    reading = false
+    switch answer {
+    case .success(let reply): try? show(reply, ask == asks ? got : WhatIsIn())
+    case .failure(let refusal): if refusal.endsSession { end(refusal) }
+    }
   }
 }

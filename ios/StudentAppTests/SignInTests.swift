@@ -84,7 +84,9 @@ import Testing
     await again.resume()
     #expect(again.page?.name == read.name && again.page?.pieces.count == read.pieces.count)
     #expect(again.offlineSince != nil)
-    #expect(ClassPage.line("Block B", offline: Date(timeIntervalSince1970: 86_400 * 200 + 43_200), now: Date()) == "Block B · Offline, from Jul 20")
+    #expect(
+      ClassPage.line("Block B", offline: Date(timeIntervalSince1970: 86_400 * 200 + 43_200), now: Date())
+        == "Block B · Offline, from Jul 20")
     await server.refuse("page", nil)
     await again.lookAgain(force: true)
     #expect(again.offlineSince == nil)

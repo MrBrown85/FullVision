@@ -22,7 +22,8 @@ struct HandoutDocumentView: View {
             ScrollView {
               Text(document.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding()
             }
-          case .html: SealedPage(html: String(decoding: document.data, as: UTF8.self)).ignoresSafeArea(edges: .bottom)
+          case .html:
+            SealedPage(html: String(bytes: document.data, encoding: .utf8) ?? "").ignoresSafeArea(edges: .bottom)
           case .epub: Book(document: document)
           }
         } else if failed {

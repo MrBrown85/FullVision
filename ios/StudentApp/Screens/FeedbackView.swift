@@ -1,12 +1,29 @@
 import StudentAPI
 import SwiftUI
 
+extension FeedbackView {
+  /// See Your Work's line (s/page-work.ts): what the teacher marked, else how many pages are in; nil with neither.
+  static func marksLine(_ marks: MarksCount) -> String? {
+    guard let pages = marks.pages, pages > 0 else { return nil }
+    let count = pages == 1 ? "1 page" : "\(pages) pages"
+    guard let notes = marks.notes, notes > 0 else { return count + " with marks" }
+    return count + " · " + (notes == 1 ? "1 note" : "\(notes) notes") + " on your work"
+  }
+
+  static func seeWorkLine(_ piece: Piece) -> String? {
+    if let marks = piece.marks, let line = marksLine(marks) { return line }
+    let pages = piece.work?.sent?.pages ?? 0
+    return pages > 0 ? (pages == 1 ? "1 page" : "\(pages) pages") : nil
+  }
+}
+
 struct FeedbackView: View {
   let piece: Piece
   @Environment(Session.self) private var session
   @State private var reflecting = false
   @State private var listening = false
   @State private var comparing = false
+  @State private var seeing = false
 
   var body: some View {
     Screen {
@@ -19,6 +36,24 @@ struct FeedbackView: View {
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
+      if let line = Self.seeWorkLine(piece) {
+        Button {
+          seeing = true
+        } label: {
+          Card {
+            HStack(spacing: 12) {
+              Image(systemName: "doc.richtext").font(.title2).foregroundStyle(Color.action)
+              VStack(alignment: .leading, spacing: 2) {
+                Text("See Your Work").fontWeight(.semibold).foregroundStyle(Color.ink)
+                Text(line).font(.subheadline).foregroundStyle(Color.ink2)
+              }
+              Spacer()
+              Chevron()
+            }
+          }
+        }
+        .buttonStyle(.plain)
+      }
       if piece.takesSound, let summary = session.recordings?.summary(piece.id), (summary.parts ?? 0) > 0 {
         Button {
           listening = true
@@ -65,6 +100,7 @@ struct FeedbackView: View {
     .navigationTitle("Your Feedback")
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $reflecting) { ReflectFeedbackView(piece: piece) }
+    .navigationDestination(isPresented: $seeing) { HandedInView(piece: piece) }
     .navigationDestination(isPresented: $comparing) {
       if let before = piece.before { BeforeAfterView(piece: piece, before: before) }
     }
@@ -123,4 +159,5 @@ private struct Given: View {
       if let was = row.was { Text("Was " + was).font(.subheadline).foregroundStyle(Color.ink2) }
     }
   }
+
 }

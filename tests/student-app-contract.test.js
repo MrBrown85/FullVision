@@ -442,6 +442,41 @@ describe('what student-submit answers is what the contract says', () => {
     expect(body.results.before[graded.id].rows.length).toBeGreaterThan(0);
   });
 
+  it('markup: the marks given on a piece, as the student sees them', async () => {
+    const sent = { session: SESSION, enrollment_id: id(1), assessment_id: id(2) };
+    const marks = [
+      { id: 'm1', type: 'tick', x: 0.1, y: 0.2, color: 'green' },
+      { id: 'm2', type: 'note', x: 0.5, y: 0.5, text: 'Label it.' },
+      {
+        id: 'm3',
+        type: 'pen',
+        color: 'red',
+        width: 0.004,
+        points: [
+          [0.1, 0.2],
+          [0.3, 0.2],
+        ],
+      },
+      {
+        id: 'm4',
+        type: 'highlight',
+        color: 'blue',
+        points: [
+          [0.1, 0.8],
+          [0.5, 0.8],
+        ],
+      },
+      { id: 'm5', type: 'cross', x: 0.9, y: 0.9 },
+    ];
+    const files = [
+      { file_id: id(5), given_at: '2026-12-10T20:15:00Z', marks: { v: 1, marks } },
+      { file_id: id(6), given_at: null, marks: null },
+    ];
+    const { body } = await ask('/markup', sent, { ok: true, files });
+    expect(body.files[0].marks.marks).toHaveLength(5);
+    check('MarkupReply', body);
+  });
+
   it('group work: the pieces done One per Group, and Work Together', async () => {
     const me = { session: SESSION, enrollment_id: id(1) };
     const piece = { ...me, assessment_id: id(30) };

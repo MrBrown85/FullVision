@@ -215,6 +215,10 @@ struct LiveServer: StudentServer {
     return reply.rev
   }
 
+  func markup(_ piece: String, _ me: SignedIn) async throws(Refusal) -> MarkupReply {
+    try await ask("markup", request(of: piece, me))
+  }
+
   func request(of piece: String, _ me: SignedIn) -> PieceRequest {
     PieceRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: piece)
   }

@@ -100,19 +100,35 @@ extension DemoServer {
   /// The sample's returned lab has one page in.
   func ownPages(_ piece: String, _ signedIn: SignedIn) throws(Refusal) -> [WorkFile] {
     let sample = try sampleWork().work.assessments.first { $0.id == piece }?.sent
-    let first = sample.map {
-      WorkFile(
-        file_id: "sample", submission_id: $0.submission_id, version: 1, page: 1, url: "demo:cell-lab-cece-1",
-        thumb_url: "demo:cell-lab-cece-1")
-    }
-    guard let mine = handed[piece] else { return [first].compactMap(\.self) }
-    return [first].compactMap(\.self)
+    let pictures = Self.samplePages(piece)
+    let first =
+      sample.map { sent in
+        pictures.enumerated().map { at, picture in
+          WorkFile(
+            file_id: "sample-\(at + 1)", submission_id: sent.submission_id, version: 1, page: at + 1,
+            url: "demo:" + picture.image, thumb_url: "demo:" + picture.image)
+        }
+      } ?? []
+    guard let mine = handed[piece] else { return first }
+    return first
       + mine.files.enumerated().map { at, id in
         WorkFile(
-          file_id: id, submission_id: mine.submission, version: first == nil ? 1 : 2, page: at + 1,
+          file_id: id, submission_id: mine.submission, version: first.isEmpty ? 1 : 2, page: at + 1,
           url: "demo:mine/\(id)",
           thumb_url: "demo:mine/\(id)-thumb")
       }
+  }
+
+  /// Ms. Rivera's marks on Cece's sample page (s/feedback.ts, DEMO_MARKUP), on the pieces set to show them.
+  func markup(_ piece: String, _ signedIn: SignedIn) throws(Refusal) -> MarkupReply {
+    let files = Self.samplePages(piece).enumerated().map { MarkedFile(file_id: "sample-\($0 + 1)", marks: $1.marks) }
+    return MarkupReply(ok: true, files: files)
+  }
+
+  /// A sample piece's own pages (s/feedback.ts, DEMO_MARKUP), else the lab's one page.
+  private static func samplePages(_ piece: String) -> [DemoClass.Marked] {
+    let pages = (try? DemoClass.markup()[piece]) ?? []
+    return pages.isEmpty ? [DemoClass.Marked(image: "cell-lab-cece-1", marks: nil)] : pages
   }
 
   /// Demo Mode has no group-mate's pictures: the web page's demo shows the student's own here too.
