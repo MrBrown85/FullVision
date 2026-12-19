@@ -50,6 +50,18 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    // Add Work (Stage 6): how a scan is split, named and staged.
+    'shared/name-match.ts',
+    'shared/add-work-files.ts',
+    'shared/data-scan-labels.ts',
+    'shared/scan-label-look.js',
+    'shared/scan-label-read.ts',
+    'teacher/add-work-stage.ts',
+    'teacher/add-work-split-model.ts',
+    'teacher/add-work-split-stickers.ts',
+    'teacher/add-work-class.ts',
+    'teacher-mobile/split-scan-model.ts',
+    'scripts/teacher-pack/add-work.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];
