@@ -1,3 +1,4 @@
+import FullVisionKit
 import Foundation
 import Observation
 import StudentAPI
@@ -56,7 +57,8 @@ final class Bulletins {
   init(server: any StudentServer, me: SignedIn, device: UserDefaults?, ended: @escaping (Refusal) -> Void) {
     (self.server, self.me, self.device, self.ended) = (server, me, device, ended)
     hidden = Set(device?.stringArray(forKey: Self.hiddenKey) ?? [])
-    pages = SharedPages(server: server) { (try? await server.bulletinPages($0, me)) ?? [] }
+    pages = SharedPages(
+      fetch: { try await server.file($0) }, ask: { (try? await server.bulletinPages($0, me)) ?? [] })
   }
 
   static func forget(_ device: UserDefaults) { device.removeObject(forKey: hiddenKey) }

@@ -95,9 +95,9 @@ struct FeedbackView: View {
         Text("Your Rubric").font(.title2.bold()).padding(.top, 4).accessibilityAddTraits(.isHeader)
         ForEach(rubric.rows, id: \.id) { row in
           if rubric.style == "single_point" {
-            SinglePointCard(row: row, whose: piece.whose(row))
+            SinglePointCard(row: RubricRow(row), whose: piece.whose(row))
           } else {
-            CriterionCard(row: row, whose: piece.whose(row))
+            CriterionCard(row: RubricRow(row), whose: piece.whose(row))
           }
         }
       }

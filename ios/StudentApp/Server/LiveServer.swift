@@ -234,7 +234,7 @@ struct LiveServer: StudentServer {
     try await ask("writing", request(of: piece, me))
   }
 
-  func save(_ body: WritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
+  func save(_ body: WireWritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
     let reply: WritingSaveReply = try await ask(
       "writing-save",
       WritingSaveRequest(

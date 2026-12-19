@@ -1,3 +1,4 @@
+import FullVisionKit
 import Foundation
 import StudentAPI
 import Testing
@@ -231,10 +232,10 @@ actor FakeServer: StudentServer {
     if let draft { return WritingReply(ok: true, draft: draft, sent: []) }
     return await demo.writing(piece, me)
   }
-  func save(_ body: WritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
+  func save(_ body: WireWritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
     if let draft, draft.rev != rev { throw Refusal(code: "changed", draft: draft) }
     try note("save")
-    saves.append(body)
+    saves.append(WritingBody(body))
     if draft != nil { draft = Draft(body: body, rev: rev + 1) }
     return await demo.save(body, over: rev, for: piece, me)
   }

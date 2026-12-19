@@ -56,7 +56,7 @@ final class Writing {
       if let draft = reply.draft {
         take(draft)
       } else if revising, let sent = reply.sent.first {
-        show(sent.body)
+        show(WritingBody(sent.body))
         await save()
       } else {
         status = .saved
@@ -67,8 +67,8 @@ final class Writing {
   }
 
   private func take(_ draft: Draft) {
-    (rev, saved, other) = (draft.rev, draft.body, nil)
-    show(draft.body)
+    (rev, saved, other) = (draft.rev, draft.writing, nil)
+    show(draft.writing)
     status = .saved
   }
 
@@ -122,7 +122,7 @@ final class Writing {
     unsavedSince = nil
     status = .saving
     do throws(Refusal) {
-      rev = try await server.save(body, over: rev, for: piece, me)
+      rev = try await server.save(body.wire, over: rev, for: piece, me)
       saved = body
       status = isUnsaved ? .unsaved : .saved
       if isUnsaved { saveSoon(after: idle) }
@@ -156,73 +156,4 @@ final class Writing {
   func stop() { later?.cancel() }
 }
 
-extension WritingBody {
-  /// Each line a paragraph. A tab becomes spaces, and nothing else that cannot be seen is kept.
-  init(plain text: String) {
-    let lines =
-      text.isEmpty
-      ? []
-      : text.replacing("\r\n", with: "\n").replacing("\t", with: "    ").split(
-        separator: "\n", omittingEmptySubsequences: false)
-    self.init(
-      v: 1,
-      blocks: lines.map { line in
-        let words = String(line.unicodeScalars.filter { $0.properties.generalCategory != .control })
-        return WritingBlock(t: "p", c: words.isEmpty ? [] : [WritingRun(x: words)])
-      })
-  }
-
-  /// Its words, when they are all there is to it.
-  var plain: String? {
-    let bare = blocks.allSatisfy { block in block.t == "p" && (block.c ?? []).allSatisfy { $0 == WritingRun(x: $0.x) } }
-    return bare ? blocks.map { ($0.c ?? []).map(\.x).joined() }.joined(separator: "\n") : nil
-  }
-
-  /// All its words, trimmed.
-  var words: String {
-    lines.map { String($0.characters) }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  /// To read: each paragraph, item and row as it looks.
-  var lines: [AttributedString] {
-    blocks.flatMap { block -> [AttributedString] in
-      if let items = block.items {
-        return items.enumerated().map { at, item in
-          let indent = String(repeating: "    ", count: item.lvl ?? 0)
-          return AttributedString(indent + (block.t == "ol" ? "\(at + 1). " : "• ")) + Self.drawn(item.c)
-        }
-      }
-      if let rows = block.rows {
-        return rows.map { row in
-          row.enumerated().reduce(into: AttributedString()) { line, cell in
-            if cell.offset > 0 { line += AttributedString("  |  ") }
-            line += Self.drawn(cell.element.c)
-          }
-        }
-      }
-      var line = Self.drawn(block.c ?? [])
-      if block.t == "h1" { line.font = .title2.bold() }
-      if block.t == "h2" { line.font = .headline }
-      return [line]
-    }
-  }
-
-  private static func drawn(_ runs: [WritingRun]) -> AttributedString {
-    runs.reduce(into: AttributedString()) { line, run in
-      var words = AttributedString(run.x)
-      var look: InlinePresentationIntent = []
-      if run.b == true { look.insert(.stronglyEmphasized) }
-      if run.i == true { look.insert(.emphasized) }
-      if !look.isEmpty { words.inlinePresentationIntent = look }
-      if run.u == true { words.underlineStyle = .single }
-      if run.sup == true || run.sub == true {
-        words.font = .caption
-        words.baselineOffset = run.sup == true ? 6 : -4
-      }
-      let tints: [String: UInt32] = ["y": 0xFFF3A3, "g": 0xC9F0CF, "b": 0xCFE4FF, "p": 0xFFD6E7]
-      if let tint = run.h.flatMap({ tints[$0] }) { words.backgroundColor = Color(hex: tint) }
-      if let link = run.a.flatMap(URL.init(string:)) { words.link = link }
-      line += words
-    }
-  }
-}
+extension Writing: WritingDraft {}

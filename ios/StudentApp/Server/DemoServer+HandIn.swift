@@ -1,3 +1,4 @@
+import FullVisionKit
 import Foundation
 import StudentAPI
 import UIKit
@@ -29,7 +30,7 @@ extension DemoServer {
         submission_id: mine.submission, sent_at: mine.at.formatted(.iso8601), sent_by: "student", on_paper: false,
         is_late: piece.late_now, note: mine.note, pages: mine.files.count, grading: grading,
         can_change: !grading && piece.open,
-        writing: mine.writing?.words.count, kept: mine.kept)
+        writing: mine.writing.map { WritingBody($0).words.count }, kept: mine.kept)
     }
     return reply
   }
@@ -143,7 +144,7 @@ extension DemoServer {
     return WritingReply(ok: true, draft: drafts[piece], sent: [sent].compactMap(\.self))
   }
 
-  func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) -> Int {
+  func save(_ body: WireWritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) -> Int {
     drafts[piece] = Draft(body: body, rev: rev + 1)
     return rev + 1
   }

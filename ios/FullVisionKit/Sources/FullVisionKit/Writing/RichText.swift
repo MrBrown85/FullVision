@@ -1,4 +1,3 @@
-import StudentAPI
 import UIKit
 
 extension NSAttributedString.Key {
@@ -21,7 +20,7 @@ final class TableMark: NSTextAttachment {
 /// Write It Here as Apple's own rich text, and back (Colin, Dec 19: "it should look like a word processor"). The writing
 /// is the web page's document (shared/writing-model.ts): Title and Heading, bold, italic and underline, bulleted and
 /// numbered lists four levels deep, tables, and links. What the app cannot set (a highlight, raised text) is kept.
-enum RichText {
+public enum RichText {
   static func font(_ kind: String) -> UIFont {
     switch kind {
     case "h1": UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .title1).pointSize, weight: .bold)
@@ -56,7 +55,7 @@ enum RichText {
 
   // MARK: To rich text
 
-  static func string(_ body: WritingBody, width: CGFloat) -> NSAttributedString {
+  public static func string(_ body: WritingBody, width: CGFloat) -> NSAttributedString {
     var paragraphs: [NSAttributedString] = []
     for block in body.blocks {
       switch block.t {
@@ -122,7 +121,7 @@ enum RichText {
 
   // MARK: Back to the writing
 
-  static func body(_ text: NSAttributedString) -> WritingBody {
+  public static func body(_ text: NSAttributedString) -> WritingBody {
     var blocks: [WritingBlock] = []
     let whole = text.string as NSString
     whole.enumerateSubstrings(
