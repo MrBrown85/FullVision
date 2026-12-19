@@ -5,7 +5,7 @@ import Testing
 @testable import StudentApp
 
 /// The server as a test sets it: what each question is answered with, and what was asked.
-private actor FakeServer: StudentServer {
+actor FakeServer: StudentServer {
   var asked: [String] = []
   var refusals: [String: Refusal] = [:]
   var results = true
@@ -48,9 +48,36 @@ private actor FakeServer: StudentServer {
   }
   func seen(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal) { try note("seen") }
   func done(session: String) async throws(Refusal) { try note("done", session) }
+
+  /// A handout: its pages' pictures, by link, and its original when one was kept.
+  private var files: [URL: Data] = [:]
+  private var pages: [URL] = []
+  private var original: URL?
+  func keep(_ pictures: [Data?], original pdf: Data? = nil) {
+    pages = pictures.indices.map { URL(string: "https://files.example/\($0)")! }
+    files = Dictionary(uniqueKeysWithValues: zip(pages, pictures).compactMap { url, data in data.map { (url, $0) } })
+    original = pdf.map { data in
+      let url = URL(string: "https://files.example/original")!
+      files[url] = data
+      return url
+    }
+  }
+  func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL] {
+    try note("handout-links")
+    return pages
+  }
+  func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL? {
+    try note("handout-original")
+    return original
+  }
+  func file(_ url: URL) async throws(Refusal) -> Data {
+    try note("file", url.lastPathComponent)
+    guard let data = files[url] else { throw Refusal() }
+    return data
+  }
 }
 
-private final class FakeStore: SessionStore, @unchecked Sendable {
+final class FakeStore: SessionStore, @unchecked Sendable {
   var kept: SignedIn?
   func read() -> SignedIn? { kept }
   func write(_ signedIn: SignedIn?) { kept = signedIn }
@@ -256,6 +283,18 @@ private final class Wire: URLProtocol, @unchecked Sendable {
     #expect(url.hasSuffix("/functions/v1/student-submit/add-card?forceFunctionRegion=ca-central-1"))
     let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: String])
     #expect(body == ["code": "P3R8WDK4", "birthday": "2013-03-14", "session": "secret"])
+  }
+
+  @Test func aHandoutsPagesComeInOrderAndItsOriginalOnlyWhenOneWasKept() async throws {
+    let me = SignedIn(token: "t", enrollment: "e")
+    Wire.reply = #"{"ok":true,"pages":[{"page":2,"url":"https://f.example/2"},{"page":1,"url":"https://f.example/1"}]}"#
+    #expect(try await server.handoutPages("h", me).map(\.lastPathComponent) == ["1", "2"])
+    let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: String])
+    #expect(body == ["session": "t", "enrollment_id": "e", "resource_id": "h"])
+    Wire.reply = #"{"ok":true,"original":false}"#
+    #expect(try await server.handoutOriginal("h", me) == nil)
+    Wire.reply = #"{"ok":true,"original":true,"bytes":9,"title":"Guide","url":"https://f.example/h.pdf"}"#
+    #expect(try await server.handoutOriginal("h", me)?.lastPathComponent == "h.pdf")
   }
 
   @Test func aRefusalAndAnAnswerThatMakesNoSense() async {

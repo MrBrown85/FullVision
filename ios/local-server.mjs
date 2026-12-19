@@ -5,10 +5,13 @@
  *   node ios/local-server.mjs
  *   SIMCTL_CHILD_FV_SERVER=http://localhost:8392/student-submit xcrun simctl launch booted ca.fullvision.student
  *
+ * Every handout there is the sample poster checklist, and its links stop working after 60 seconds, as real ones do.
+ *
  * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type `down`, `stop` or `up` and
  * press Return to turn the database off, replace the cards, or put both right.
  */
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { readCardKey } from '../supabase/functions/_shared/card-key.ts';
 import { makeHandler } from '../supabase/functions/student-submit/handler.ts';
@@ -73,6 +76,12 @@ const ANSWERS = {
     opened.forEach(id => seen.add(id));
     return { ok: true, seen: opened.length };
   },
+  handout_links([session, , id]) {
+    if (!sessions.has(session)) return no('signed_out');
+    const pages = [1, 2].map(page => ({ page, path: `${uuid('course')}/handouts/${id}/${page}.jpg` }));
+    return { ok: true, bucket: 'student-photos', pages };
+  },
+  handout_original: () => ({ ok: true, has_original: false }),
   done([session]) {
     sessions.delete(session);
     return { ok: true };
@@ -84,6 +93,12 @@ const handle = makeHandler({
   ipKey: 'local',
   cardKey: key,
   math: await packedMath(),
+  store: {
+    signDownloads: async (paths, seconds) =>
+      Object.fromEntries(
+        paths.map(p => [p, `http://localhost:${PORT}/files/${p}?until=${Date.now() + seconds * 1000}`]),
+      ),
+  },
   db: {
     async call(sql, params) {
       if (state === 'down') throw new Error('down');
@@ -93,6 +108,12 @@ const handle = makeHandler({
 });
 
 createServer(async (req, res) => {
+  const file = /^\/files\/.*\/(\d)\.jpg\?until=(\d+)$/.exec(req.url);
+  if (file) {
+    if (state === 'down' || Date.now() > Number(file[2])) return res.writeHead(400).end();
+    const picture = new URL(`../assets/sample-handouts/poster-checklist-${file[1]}.jpg`, import.meta.url);
+    return res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(await readFile(picture));
+  }
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const url = 'http://localhost' + req.url;

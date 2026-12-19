@@ -18,7 +18,10 @@ struct AssignmentsView: View {
           .pickerStyle(.segmented)
           .controlSize(.large)
           let pieces = comingUp ? page.comingUp : page.toDo
-          ForEach(pieces) { AssignmentCard(piece: $0, today: page.today).id($0.id) }
+          // Lazy, so a long list fetches a card's handout only as the card comes near.
+          LazyVStack(spacing: 16) {
+            ForEach(pieces) { AssignmentCard(piece: $0, today: page.today).id($0.id) }
+          }
           if pieces.isEmpty { nothing }
           DemoNote()
         }

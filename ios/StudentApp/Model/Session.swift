@@ -25,9 +25,11 @@ final class Session {
   private let live: any StudentServer
   private let store: any SessionStore
   private var signedIn: SignedIn?
+  /// The open class's handouts; gone with the session.
+  private(set) var handouts: Handouts?
   private var opened: Set<String> = []
   private var turn = 0
-  private var readAt = Date.distantPast
+  private(set) var readAt = Date.distantPast
   private var reading = false
 
   init(live: any StudentServer = LiveServer(), store: any SessionStore = Keychain()) {
@@ -81,6 +83,7 @@ final class Session {
     demo = nil
     server = live
     signedIn = nil
+    handouts = nil
     opened = []
     bringUp = nil
     reading = false
@@ -105,6 +108,7 @@ final class Session {
     turn += 1
     let mine = turn
     signedIn = next
+    handouts = Handouts(server: server, signedIn: next)
     if demo == nil { store.write(next) }
     message = nil
     reading = false

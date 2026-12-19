@@ -236,6 +236,96 @@
         }
       }
     },
+    "/handout-links": {
+      "post": {
+        "operationId": "handoutLinks",
+        "summary": "A PDF handout's pages, as pictures",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HandoutLinksReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/handout-original": {
+      "post": {
+        "operationId": "handoutOriginal",
+        "summary": "The PDF a handout's pages were made from, when it was kept",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HandoutOriginalReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/done": {
       "post": {
         "operationId": "done",
@@ -526,6 +616,77 @@
           },
           "seen": {
             "type": "integer"
+          }
+        }
+      },
+      "HandoutRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "resource_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "HandoutPage": {
+        "type": "object",
+        "required": ["page", "url"],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "From 1."
+          },
+          "url": {
+            "type": "string",
+            "description": "A JPEG. The link works for 60 seconds and takes no session."
+          }
+        }
+      },
+      "HandoutLinksReply": {
+        "type": "object",
+        "required": ["ok", "pages"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoutPage"
+            }
+          }
+        }
+      },
+      "HandoutOriginalReply": {
+        "type": "object",
+        "required": ["ok", "original"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "original": {
+            "type": "boolean",
+            "description": "false: none was kept, and the pages are all there is."
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The PDF. The link works for 60 seconds and takes no session."
           }
         }
       },
