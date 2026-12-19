@@ -99,7 +99,7 @@ describe('the teacher app engine', () => {
     const cell = firstCell(first, 'sci8');
     const before = scoreOf(first, 'sci8', cell);
     const level = before && before.score === 2 ? 3 : 2;
-    const ok = first.upsertScore('sci8', cell.sid, cell.aid, cell.tid, level, ...MARK);
+    first.upsertScore('sci8', cell.sid, cell.aid, cell.tid, level, ...MARK);
 
     const again = (await runPack({ storage, host })).ctx;
     await openApp(again, 'sci8');
