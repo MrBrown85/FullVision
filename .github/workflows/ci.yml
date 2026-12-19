@@ -217,7 +217,8 @@ jobs:
             fi
           fi
 
-          git diff -z --name-only --diff-filter=ACMRT "$range" -- '*.js' '*.ts' '*.css' '*.html' '*.json' '*.md' > /tmp/prettier-files.txt
+          # Not ios/ (.prettierignore): Prettier fails when it is handed a symbolic link by name, and the app links to the contract.
+          git diff -z --name-only --diff-filter=ACMRT "$range" -- '*.js' '*.ts' '*.css' '*.html' '*.json' '*.md' ':!ios' > /tmp/prettier-files.txt
 
           if [[ -s /tmp/prettier-files.txt ]]; then
             echo "has_files=true" >> "$GITHUB_OUTPUT"

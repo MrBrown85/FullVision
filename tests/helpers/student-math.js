@@ -10,19 +10,22 @@ import { packStudentMath } from '../../scripts/build-student-math.mjs';
 
 let packed = null;
 
+/** Fixes a context's clock at `now` (a time string). */
+export function pinClock(ctx, now) {
+  vm.runInContext(
+    `Date = (function (Real, fixed) {
+      function D(...a) { return new.target ? new Real(...(a.length ? a : [fixed])) : new Real(fixed).toString(); }
+      D.prototype = Real.prototype; D.now = () => fixed; D.parse = Real.parse; D.UTC = Real.UTC;
+      return D;
+    })(Date, ${Date.parse(now)});`,
+    ctx,
+  );
+}
+
 export async function packedMath({ now } = {}) {
   packed = packed || (await packStudentMath());
   const ctx = vm.createContext({ console });
-  if (now) {
-    vm.runInContext(
-      `Date = (function (Real, fixed) {
-        function D(...a) { return new.target ? new Real(...(a.length ? a : [fixed])) : new Real(fixed).toString(); }
-        D.prototype = Real.prototype; D.now = () => fixed; D.parse = Real.parse; D.UTC = Real.UTC;
-        return D;
-      })(Date, ${Date.parse(now)});`,
-      ctx,
-    );
-  }
+  if (now) pinClock(ctx, now);
   // A module's own names stay its own, so it runs inside a function here. Its exports are on its global object
   // already, and the fingerprint is put there.
   const code = packed.text.replace(/^export \{[^}]*\};$/m, '').replace(/^export const /m, 'globalThis.');
