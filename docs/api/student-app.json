@@ -1487,6 +1487,276 @@
           }
         }
       }
+    },
+    "/group-work": {
+      "post": {
+        "operationId": "groupWork",
+        "summary": "Which pieces the student's group does One per Group",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counts for each group piece.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GroupWorkReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team": {
+      "post": {
+        "operationId": "team",
+        "summary": "The student's group on a piece",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TeamReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team-start": {
+      "post": {
+        "operationId": "teamStart",
+        "summary": "Start a group with a new code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new group. closed, not_allowed, already_in_group, already_sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TeamReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team-join": {
+      "post": {
+        "operationId": "teamJoin",
+        "summary": "Join a group with its code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group joined. wrong_code, full, too_many_tries, closed, already_in_group, already_sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TeamReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team-leave": {
+      "post": {
+        "operationId": "teamLeave",
+        "summary": "Leave the group",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group as it is now. closed, graded, not_in_group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TeamReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team-remove": {
+      "post": {
+        "operationId": "teamRemove",
+        "summary": "Take someone out of the group",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group as it is now. closed, graded, not_in_group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TeamReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4860,6 +5130,148 @@
           },
           "mime": {
             "type": "string"
+          }
+        }
+      },
+      "GroupWorkReply": {
+        "type": "object",
+        "required": ["ok", "assessments"],
+        "description": "Each piece the student's group does One per Group: counts only, never a group-mate's name.",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupWork"
+            }
+          }
+        }
+      },
+      "GroupWork": {
+        "type": "object",
+        "required": ["id", "members", "sent"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "members": {
+            "type": "integer",
+            "description": "How many are in the group, the student too."
+          },
+          "sent": {
+            "type": "boolean",
+            "description": "Someone in the group has sent the work."
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "you_sent": {
+            "type": "boolean",
+            "description": "Some of the pages are the student's own."
+          },
+          "first_sent_at": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "TeamRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "description": "team-join: the four letters, in any case."
+          },
+          "member_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "team-remove: who is taken out."
+          }
+        }
+      },
+      "TeamReply": {
+        "type": "object",
+        "required": ["ok", "team"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "team": {
+            "$ref": "#/components/schemas/Team"
+          }
+        }
+      },
+      "Team": {
+        "type": "object",
+        "required": ["state", "members"],
+        "description": "The student's own group on one piece (Work Together). Nobody is in one without starting it or typing its code (docs/decisions/2026-12-01-work-together-privacy.md).",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["none", "asking", "ok", "no"],
+            "description": "none: in no group. asking: the group works and waits for the teacher's OK. ok: OK'd, or no OK needed. no: the teacher said no."
+          },
+          "code": {
+            "type": ["string", "null"]
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          },
+          "can_start": {
+            "type": "boolean"
+          },
+          "needs_ok": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": ["integer", "null"]
+          },
+          "by_teacher": {
+            "type": "boolean",
+            "description": "A group the teacher made: nothing here changes it."
+          },
+          "already_sent": {
+            "type": "boolean",
+            "description": "The student sent work on the piece: Unsend before starting or joining."
+          }
+        }
+      },
+      "TeamMember": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The member's enrollment."
+          },
+          "name": {
+            "type": "string"
+          },
+          "joined_at": {
+            "type": ["string", "null"]
+          },
+          "started_it": {
+            "type": "boolean"
           }
         }
       }

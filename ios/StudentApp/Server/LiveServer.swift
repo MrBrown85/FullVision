@@ -281,7 +281,7 @@ struct LiveServer: StudentServer {
   }
 
   /// Every answer is pinned to Canada, and a refusal comes with status 200, as a good reply does.
-  private func ask<Reply: Decodable>(_ route: String, _ body: some Encodable) async throws(Refusal) -> Reply {
+  func ask<Reply: Decodable>(_ route: String, _ body: some Encodable) async throws(Refusal) -> Reply {
     do {
       var request = URLRequest(
         url: base.appending(path: route).appending(queryItems: [

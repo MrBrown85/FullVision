@@ -142,6 +142,19 @@ actor FakeServer: StudentServer {
     return try await demo.work(me)
   }
   func feedback(_ me: SignedIn) async throws(Refusal) -> FeedbackReply { try await demo.feedback(me) }
+  /// Demo Mode's group piece, only for a test that asks for it: the others hand in the poster on their own.
+  var groups = false
+  func useGroups() { groups = true }
+  func groupWork(_ me: SignedIn) async throws(Refusal) -> GroupWorkReply {
+    try note("group-work")
+    return groups ? try await demo.groupWork(me) : GroupWorkReply(ok: true, assessments: [])
+  }
+  private(set) var teamChanges: [TeamChange] = []
+  func team(_ piece: String, _ change: TeamChange, _ me: SignedIn) async throws(Refusal) -> Team {
+    try note("team")
+    teamChanges.append(change)
+    return try await demo.team(piece, change, me)
+  }
   func start(_ sending: Sending, _ me: SignedIn) async throws(Refusal) -> StartReply {
     sent.append(sending)
     try note("start", sending.way.rawValue)

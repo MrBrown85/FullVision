@@ -411,6 +411,47 @@ describe('what student-submit answers is what the contract says', () => {
     });
   });
 
+  it('group work: the pieces done One per Group, and Work Together', async () => {
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const piece = { ...me, assessment_id: id(30) };
+    const groups = {
+      ok: true,
+      assessments: [
+        { id: id(30), members: 3, sent: true, pages: 4, you_sent: false, first_sent_at: '2026-12-18T17:00:00Z' },
+      ],
+    };
+    check('GroupWorkReply', (await ask('/group-work', me, groups)).body);
+    const member = (n, started) => ({
+      id: id(n),
+      name: 'Student ' + n,
+      joined_at: '2026-12-18T17:00:00Z',
+      started_it: started,
+    });
+    const team = (state, code, members) => ({
+      ok: true,
+      team: {
+        state,
+        code,
+        members,
+        can_start: state === 'none',
+        needs_ok: true,
+        max: 4,
+        by_teacher: false,
+        already_sent: false,
+      },
+    });
+    check('TeamReply', (await ask('/team', piece, team('none', null, []))).body);
+    check('TeamReply', (await ask('/team-start', piece, team('asking', 'KTVM', [member(1, true)]))).body);
+    const joined = team('ok', 'KTVM', [member(2, true), member(1, false)]);
+    check('TeamReply', (await ask('/team-join', { ...piece, code: 'k-tvm' }, joined)).body);
+    check(
+      'TeamReply',
+      (await ask('/team-remove', { ...piece, member_id: id(2) }, team('ok', 'KTVM', [member(1, false)]))).body,
+    );
+    check('TeamReply', (await ask('/team-leave', piece, team('none', null, []))).body);
+    check('Error', (await ask('/team-join', { ...piece, code: 'ZZZZ' }, { ok: false, error: 'wrong_code' })).body);
+  });
+
   it('a refusal, with the tries left, and a malformed request', async () => {
     const wrong = { ok: false, error: 'wrong_identity', tries_left: 3 };
     const { body } = await ask('/verify', { code: 'P3R8-WD4K', birthday: '2012-05-15' }, wrong);

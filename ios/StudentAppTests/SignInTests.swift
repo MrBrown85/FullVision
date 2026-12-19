@@ -30,7 +30,7 @@ import Testing
     #expect(session.page?.name == "Science 8" && entry.typed == "P3R8-WDK4")
     #expect(store.kept == SignedIn(token: "demo", enrollment: session.page?.enrollment ?? ""))
     #expect(
-      await server.asked.filter { !["bulletins", "quiz-list"].contains($0) } == [
+      await server.asked.filter { !["bulletins", "quiz-list", "group-work"].contains($0) } == [
         "card P3R8WDK4", "verify P3R8WDK4", "page",
       ])
   }

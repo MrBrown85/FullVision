@@ -13,7 +13,7 @@ actor DemoServer: StudentServer {
   let grading: DemoClass.Grading
   let revising: Bool
   let check: String
-  private var opened: [String] = []
+  private(set) var opened: [String] = []
   private var triesLeft = 5
 
   /// `keeping`: the classes already open, when the sample's grading is changed.
@@ -245,6 +245,10 @@ actor DemoServer: StudentServer {
   var handed: [String: Handed] = [:]
   var drafts: [String: Draft] = [:]
   var pictures: [URL: Data] = [:]
+
+  // Work Together, kept here until Sign Out (DemoServer+Groups.swift)
+  var teams: [String: Team] = [:]
+  var joinTries: [Date] = []
 
   /// Yes with nothing typed goes in. A wrong answer is counted as the server counts it.
   private func accept(_ proof: Proof) throws(Refusal) {

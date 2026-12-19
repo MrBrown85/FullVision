@@ -37,7 +37,11 @@ private struct Gather: View {
   @State private var files = false
   @State private var photos: [PhotosPickerItem] = []
   @State private var writing = false
+  @State private var together: TeamScreen.Start?
   @FocusState private var noting: Bool
+
+  /// Work Together, on a first hand-in only: not on a revision or a replacement (s/team.ts, blockHtml).
+  private var team: TeamWork? { handIn.way == .new ? session.handIns?.team(piece.id) : nil }
 
   var body: some View {
     let takes = piece.takes
@@ -45,6 +49,7 @@ private struct Gather: View {
       Text("Check and Hand In").font(.title.bold()).padding(.top, 8).accessibilityAddTraits(.isHeader)
       if piece.work?.late_now == true { late }
       if piece.assessment.description != nil || !(piece.assessment.resources ?? []).isEmpty { about }
+      if let team, team.offered { TeamBlock(team: team, open: $together) }
       if !handIn.pages.isEmpty { Pages(handIn: handIn) }
       if let draft = handIn.writing, draft.hasWords {
         WritingCard(draft: draft, sends: takes.writing) { writing = true }
@@ -74,6 +79,10 @@ private struct Gather: View {
       .background(.bar)
     }
     .navigationDestination(isPresented: $writing) { if let draft = handIn.writing { WritingView(draft: draft) } }
+    .navigationDestination(item: $together) { _ in
+      if let team { TeamScreen(team: team, title: piece.title, open: $together) }
+    }
+    .task { await team?.load() }
     .fullScreenCover(isPresented: $camera) {
       PageCamera { scans in
         camera = false
