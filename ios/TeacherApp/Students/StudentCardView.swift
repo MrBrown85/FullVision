@@ -16,13 +16,14 @@ struct StudentCardView: View {
           Button { open(.everyone) } label: { who }.buttonStyle(.plain)
           if let level = student.level { levelLine(level) }
           HStack(spacing: 12) {
-            Button("+ Observe") { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") }
-              .buttonStyle(.bordered)
-              .frame(maxWidth: .infinity, minHeight: 44)
-            Button("Profile") { open(.profile(student.id)) }
+            Button { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") } label: {
+              Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.bordered)
+            Button { open(.profile(student.id)) } label: { Text("Profile").frame(maxWidth: .infinity, minHeight: 28) }
               .buttonStyle(.borderedProminent)
-              .frame(maxWidth: .infinity, minHeight: 44)
           }
+          .fontWeight(.semibold)
           .controlSize(.large)
         }
       }

@@ -14,6 +14,7 @@ struct StudentsView: View {
   var body: some View {
     content
       .background(Color.page)
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar { sortMenu }
       .task(id: Reading(version: teacher.version, sort: model.sort, class: teacher.classID)) { await read() }
       .onChange(of: model.sort) { current = model.list?.students.first?.id }
@@ -51,19 +52,13 @@ struct StudentsView: View {
   }
 
   private func cards(_ students: [StudentCard]) -> some View {
-    ScrollView(.horizontal) {
-      LazyHStack(spacing: 0) {
-        ForEach(students) { student in
-          StudentCardView(student: student, model: model, open: open)
-            .containerRelativeFrame(.horizontal)
-            .id(student.id)
-        }
+    TabView(selection: $current) {
+      ForEach(students) { student in
+        StudentCardView(student: student, model: model, open: open)
+          .tag(Optional(student.id))
       }
-      .scrollTargetLayout()
     }
-    .scrollTargetBehavior(.paging)
-    .scrollPosition(id: $current)
-    .scrollIndicators(.hidden)
+    .tabViewStyle(.page(indexDisplayMode: .never))
   }
 
   @ToolbarContentBuilder private var sortMenu: some ToolbarContent {
