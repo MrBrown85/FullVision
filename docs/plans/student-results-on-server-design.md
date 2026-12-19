@@ -100,7 +100,7 @@ On Dec 18, on a temporary Supabase branch with no student data, since deleted. T
 - A fresh start took 0.56 s with the math and 0.46 s without (median of five each).
 - 100 requests at once: no errors, and every answer the same.
 
-Known and left for later: the `page` route leaves out a rubric's own level columns (`scale`, and the level 5 and 6 descriptors, as in the BC six-point guides), so the device and the server both show four standard levels where Preview shows six. No live class has one (Dec 18). Fix it before a class does.
+A rubric's own level columns (the BC six-point guides) reach the device, and so the server's results, with pull request 2824.
 
 Proven on Dec 18: Apple's OpenAPI generator takes the contract, its code compiles, and it reads a real reply (Demo Mode's class, through the function's handler). The function's own `index.ts` starts in Deno with the packed math and answers `version`.
 

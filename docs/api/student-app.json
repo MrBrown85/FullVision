@@ -543,6 +543,12 @@
             "items": {
               "$ref": "#/components/schemas/RubricCheck"
             }
+          },
+          "level_5_descriptor": {
+            "type": ["string", "null"]
+          },
+          "level_6_descriptor": {
+            "type": ["string", "null"]
           }
         }
       },
@@ -565,6 +571,20 @@
             "items": {
               "$ref": "#/components/schemas/Criterion"
             }
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RubricColumn"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rubric's own level columns. Null or absent: the four levels."
           }
         }
       },
@@ -1345,6 +1365,27 @@
           },
           "math": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "RubricColumn": {
+        "type": "object",
+        "required": ["k", "name", "level", "mod"],
+        "properties": {
+          "k": {
+            "type": "integer",
+            "description": "The column, 1 to 6."
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "description": "The level it counts as, 1 to 4."
+          },
+          "mod": {
+            "type": "integer",
+            "description": "-1, 0 or 1: its − or +."
           }
         }
       }
