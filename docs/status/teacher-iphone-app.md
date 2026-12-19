@@ -114,7 +114,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 ## Settings
 
 - [ ] **Settings**: who is signed in, Last Synced, Help, Sign Out. `teacher-mobile/settings-sheet.ts`. RPCs: none. Reuse: `StudentApp/Screens/SettingsView.swift`.
-- [ ] **App Icon Count**: the number on the app's icon. `shared/app-badge-teacher.ts`. RPCs: `save_push_subscription`, `delete_push_subscription` (found by hand). Reuse: `StudentApp/Model/Outside.swift`. Live only.
+- [ ] **App Icon Count**: To Grade on the app's icon, set by the app whenever the count changes and at Background Refresh. Stage 2. `shared/app-badge-teacher.ts`. RPCs: none on the phone (`save_push_subscription`, `delete_push_subscription` come with Stage 8). Apple: `setBadgeCount`. Reuse: `StudentApp/Model/Outside.swift`.
 - [ ] Switch to Desktop: web only; the app may link to fullvision.ca instead.
 
 ## Beyond the Web Page
@@ -136,6 +136,24 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
 - [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
 - [ ] **Help tips**, a handful, each shown once. Stage 7. Apple: TipKit. Reuse: new.
+
+## Notifications, the App Icon Count and Widgets
+
+On Colin's word (`docs/decisions/2026-12-19-teacher-app-notifications.md`); how each works: `docs/plans/swift-teacher-app-plan.md`, the section of the same name.
+
+- [ ] **To Grade widget**, small and medium, and on the Lock Screen. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`, `ios/Shared/Glance.swift`.
+- [ ] **Not Observed This Week widget**; a tap opens Sweep on them. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`.
+- [ ] **Groups Asking widget**, when any are. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`.
+- [ ] **Server: APNs device tokens** in `push_subscription` and `save_push_subscription`. Stage 8, before its screen. A migration.
+- [ ] **Server: `badge-push` sends through APNs**: the count with the app closed, and each notice as its id and kind. Stage 8. An edge function deploy, with an APNs key from Colin's developer account.
+- [ ] **Server: a notice's words**, read by the phone with the teacher's own session. Stage 8. A new RPC.
+- [ ] **The Notification Service Extension** that fetches a notice's words on the phone. Stage 8. Apple: `UNNotificationServiceExtension`. Reuse: new.
+- [ ] **Work Handed In**, one notice per assessment. Stage 8. Reuse: new.
+- [ ] **Revision Sent.** Stage 8. Reuse: new.
+- [ ] **Short Answers to Assess.** Stage 8. Reuse: new.
+- [ ] **Groups Asking.** Stage 8. Reuse: new.
+- [ ] **A Question on Feedback.** Stage 8. Reuse: new.
+- [ ] **Each notice's switch** in Settings, and school hours only. Stage 8. Apple: `UNUserNotificationCenter`. Reuse: `StudentApp/Screens/ReminderOffer.swift` (asking once, from the teacher's tap).
 
 ## What the Script Cannot See
 

@@ -13,16 +13,17 @@ A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not
 
 Each ends with something Colin can hold and test in the simulator. A stage is a few pull requests, related screens together.
 
-| Stage              | What gets built                                                                                                                                                             | Done when                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 0. The List        | Every screen, button and server call of `teacher-mobile/`, read by a script; every server change the app needs                                                              | Each row has its screen, its call, Demo Mode and offline                      |
-| 1. Foundations     | The contract, sign-in, Face ID, the offline queue, the grade-math bridge, Demo Mode, the fake server, Handoff, the required CI check                                        | A mark saved offline in Demo Mode survives a restart                          |
-| 2. Grade           | The card stack, levels, comments, photos with PencilKit markup, kept files in Quick Look, quizzes, audio comments, revisions, Take Back, Shake to Undo                      | A class's work is graded on the phone on bad Wi-Fi, nothing lost              |
-| 3. Students        | The list, the student card, the student's page with its competency sparklines, Spotlight                                                                                    | The phone and the web show the same results for every student                 |
-| 4. In the Room     | Observe and Sweep, spoken observations                                                                                                                                      | One lesson is run from the phone                                              |
-| 5. Bulletins       | Write, edit, pin, who has seen it                                                                                                                                           | A bulletin written on the phone reaches students                              |
-| 6. Add Work        | Scanning a class's papers and splitting them by student, names and sticker codes read from the pages, Share into FullVision, uploads as Live Activities                     | A stack of paper becomes each student's pages                                 |
-| 7. Outside the App | New Observation from Control Center, the Lock Screen, the Action Button and Siri; the Not Observed widget; returns as Live Activities; the Teaching Focus filter; help tips | A teacher observes without opening the app, and each piece works in Demo Mode |
+| Stage              | What gets built                                                                                                                                                                           | Done when                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 0. The List        | Every screen, button and server call of `teacher-mobile/`, read by a script; every server change the app needs                                                                            | Each row has its screen, its call, Demo Mode and offline                                        |
+| 1. Foundations     | The contract, sign-in, Face ID, the offline queue, the grade-math bridge, Demo Mode, the fake server, Handoff, the required CI check                                                      | A mark saved offline in Demo Mode survives a restart                                            |
+| 2. Grade           | The card stack, levels, comments, photos with PencilKit markup, kept files in Quick Look, quizzes, audio comments, revisions, Take Back, Shake to Undo, the App Icon Count                | A class's work is graded on the phone on bad Wi-Fi, nothing lost                                |
+| 3. Students        | The list, the student card, the student's page with its competency sparklines, Spotlight                                                                                                  | The phone and the web show the same results for every student                                   |
+| 4. In the Room     | Observe and Sweep, spoken observations                                                                                                                                                    | One lesson is run from the phone                                                                |
+| 5. Bulletins       | Write, edit, pin, who has seen it                                                                                                                                                         | A bulletin written on the phone reaches students                                                |
+| 6. Add Work        | Scanning a class's papers and splitting them by student, names and sticker codes read from the pages, Share into FullVision, uploads as Live Activities                                   | A stack of paper becomes each student's pages                                                   |
+| 7. Outside the App | New Observation from Control Center, the Lock Screen, the Action Button and Siri; the To Grade and Not Observed widgets; returns as Live Activities; the Teaching Focus filter; help tips | A teacher observes without opening the app, and each piece works in Demo Mode                   |
+| 8. Notifications   | Apple's push beside the web's: the App Icon Count with the app closed, and notices for work handed in, a revision sent, short answers to assess, groups asking and a question on feedback | A student hands in on the web and the locked phone shows it, with no name passing through Apple |
 
 ## Stage 0: The List
 
@@ -51,6 +52,19 @@ Colin, Dec 19 2026: all fourteen of Apple's parts the web page can't use are in 
 - **Stage 6:** the name on each scanned page read on the phone and suggested, and the desktop's sticker codes read by Vision (5). Share into FullVision from any app (11). A class's pages going up as a Live Activity (6).
 - **Stage 7:** New Observation from Control Center, the Lock Screen, the Action Button and Siri, and a widget of who hasn't been observed this week (2). Return N as a Live Activity (6). A Teaching Focus filter that opens the class being taught (12). A handful of help tips with TipKit, each shown once (14).
 
+## Notifications, the App Icon Count and Widgets
+
+Colin, Dec 19 2026: in (`docs/decisions/2026-12-19-teacher-app-notifications.md`). What the web already has: `badge-push` (`supabase/functions/badge-push/`, `migrations/2026113002_app_icon_push.sql`) works out each teacher's To Grade every 2 minutes and sends it by Web Push as `{count}` and nothing else, so no name, class or title leaves Canada. The app keeps that rule.
+
+- **The App Icon Count (Stage 2).** The app sets the number itself (`setBadgeCount`) whenever To Grade changes, from the same count the Grade tab shows (`GraderWork.classWorkCounts`), and at each Background Refresh. Settings' App Icon Count switch asks iOS once, the first time it is turned on.
+- **Widgets (Stage 7)**, drawn from what the app last read, kept in its App Group as the students' widgets are (`ios/Shared/Glance.swift`): **To Grade**, small (the count) and medium (the three assessments with the most waiting, each opening the grader on it), and on the Lock Screen (the count); **Not Observed This Week** (names; a tap opens Sweep on them); **Groups Asking** when any are. Names show, as everywhere in the app.
+- **Push (Stage 8).** Needs, before its screen:
+  1. `push_subscription` takes an APNs device token beside a Web Push endpoint, and `save_push_subscription` takes the token (a migration, tested on a branch).
+  2. `badge-push` also sends through APNs, with a key from Colin's developer account kept as a function secret: a badge-only push `{aps: {badge: N}}`, silent, when the number goes up with the app closed.
+  3. A notice is a push carrying only its id and kind. The app's Notification Service Extension, on the phone, asks the server for its words with the teacher's own session and shows them ("6 handed in Light Refraction Lab"). Names and titles reach the phone from Canada only, never through Apple's servers. A notice it can't read shows "New work in FullVision".
+  4. The notices, each its own switch in Settings, all on: **Work Handed In** (one notice per assessment, gathered over 10 minutes), **Revision Sent**, **Short Answers to Assess**, **Groups Asking**, **A Question on Feedback**. Only between 7 AM and 6 PM on school days in BC time; anything later waits for the morning. A tap opens the screen it is about.
+  5. A notice is never sent to the web page: the web keeps the count alone (Colin, Nov 30: push is for teachers only).
+
 ## Better Than the Web
 
 What the phone page does less well, and the app does from the start:
@@ -68,8 +82,7 @@ Not wanted: hiding or blurring names or grades, in the app switcher or anywhere 
 
 ## For Colin to Decide When It Comes Up
 
-- **Notifications:** work handed in, a revision sent, a quiz to check. Which, if any.
-- **Remind These 8:** needs a server change; with notifications it could remind those students directly.
+- **Remind These 8:** needs a server change; the teacher's notifications (Stage 8) don't reach students, so it would need the students' app's too.
 
 ## Before App Review
 
