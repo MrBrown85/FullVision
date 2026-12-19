@@ -1,0 +1,129 @@
+import FullVisionKit
+import SwiftUI
+
+/// The kind of an observation as a block of colour with its word, as the phone page draws it (.m-obs-type). The
+/// concern's amber is a shade darker than the web's, so its white word reads.
+struct TypeBlock: View {
+  let kind: String?
+
+  var body: some View {
+    if let kind, let look = Self.looks[kind] {
+      Text(look.word).font(.caption.bold()).foregroundStyle(look.text)
+        .frame(minWidth: 74).padding(.vertical, 2).padding(.horizontal, 4)
+        .background(look.fill, in: .rect(cornerRadius: 4))
+    } else {
+      RoundedRectangle(cornerRadius: 4).strokeBorder(Color.hairline, style: .init(dash: [3])).frame(width: 74, height: 22)
+        .accessibilityHidden(true)
+    }
+  }
+
+  private static let looks: [String: (word: String, fill: Color, text: Color)] = [
+    "strength": ("Strength", Color(hex: 0x2E7D32), .white),
+    "growth": ("Growth", Color(hex: 0x1565C0), .white),
+    "concern": ("Concern", Color(hex: 0x9A5B00), .white),
+    "note": ("Note", Color(hex: 0xF2C200), Color.ink),
+  ]
+}
+
+/// The four kinds as buttons; a tap on the chosen one clears it, as the phone page's tabs do.
+struct TypeChoices: View {
+  @Binding var kind: String?
+
+  var body: some View {
+    Flow(spacing: 8) {
+      ForEach(ObsKind.all, id: \.0) { key, word in
+        Button(word) { kind = kind == key ? nil : key }
+          .buttonStyle(.bordered).tint(kind == key ? Color.action : Color.ink2)
+          .fontWeight(kind == key ? .bold : .regular)
+          .accessibilityAddTraits(kind == key ? .isSelected : [])
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Type")
+  }
+}
+
+/// A tag with its words.
+struct TagChip: View {
+  let label: String
+
+  var body: some View {
+    Text(label).font(.caption).foregroundStyle(Color.ink)
+      .padding(.horizontal, 8).padding(.vertical, 3)
+      .background(Color.said, in: .rect(cornerRadius: 6))
+  }
+}
+
+/// A note at the foot of the screen for six seconds with Undo, which a delete or a Save and Next leaves.
+struct UndoNotice: Equatable {
+  let id = UUID()
+  let text: String
+  let undo: @MainActor () async -> Void
+
+  static func == (lhs: UndoNotice, rhs: UndoNotice) -> Bool { lhs.id == rhs.id }
+}
+
+extension View {
+  func undoBar(_ notice: Binding<UndoNotice?>) -> some View {
+    safeAreaInset(edge: .bottom) {
+      if let now = notice.wrappedValue {
+        HStack {
+          Text(now.text).foregroundStyle(Color.ink)
+          Spacer(minLength: 12)
+          Button("Undo") {
+            notice.wrappedValue = nil
+            Task { await now.undo() }
+          }
+          .buttonStyle(.bordered)
+        }
+        .padding(12)
+        .background(.regularMaterial, in: .rect(cornerRadius: 12))
+        .padding(.horizontal, 16).padding(.bottom, 8)
+        .task(id: now.id) {
+          try? await Task.sleep(for: .seconds(6))
+          if notice.wrappedValue == now { notice.wrappedValue = nil }
+        }
+      }
+    }
+  }
+}
+
+/// Dates as the phone page words them: Today, Yesterday, the weekday within the week, else "Fri, Dec 11".
+enum ObsWhen {
+  private static let calendar = Calendar.current
+  private static let locale = Locale(identifier: "en_CA")
+
+  static func date(day: String) -> Date? {
+    let parts = day.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3 else { return nil }
+    return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+  }
+
+  static func dayLabel(_ day: String, now: Date = .now) -> String {
+    guard let date = date(day: day) else { return day }
+    let back = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now))
+    switch back.day ?? 0 {
+    case ...0: return "Today"
+    case 1: return "Yesterday"
+    case 2..<7: return date.formatted(.dateTime.weekday(.wide).locale(locale))
+    default:
+      let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+      let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale).weekday(.abbreviated).month(.abbreviated).day()
+      return (sameYear ? style : style.year()).format(date)
+    }
+  }
+
+  /// "12:00 p.m."
+  static func time(_ iso: String) -> String {
+    let whole = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
+    guard let date = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+        ?? (try? Date(iso, strategy: whole))
+    else { return "" }
+    return date.formatted(.dateTime.hour().minute().locale(locale))
+  }
+
+  /// "Oct 16"
+  static func short(_ day: String) -> String? {
+    date(day: day)?.formatted(.dateTime.month(.abbreviated).day().locale(locale))
+  }
+}

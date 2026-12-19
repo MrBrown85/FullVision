@@ -1,7 +1,162 @@
 import FullVisionKit
 import SwiftUI
 
-/// The Observe tab (teacher-mobile/tab-observe.ts) and Sweep. Stage 4 fills this folder.
+/// The Observe tab (teacher-mobile/tab-observe.ts): the student strip, the feed by day, and New Observation.
 struct ObserveView: View {
-  var body: some View { NotBuilt(name: "Observe", stage: 4) }
+  /// The sheet on screen: switching from one to another swaps it in place.
+  enum Sheet: Identifiable {
+    case new(String?)
+    case edit(ObsCard)
+    case quick(ObsStudent)
+
+    var id: String {
+      switch self {
+      case .new(let sid): "new-\(sid ?? "")"
+      case .edit(let card): "edit-\(card.id)"
+      case .quick(let student): "quick-\(student.id)"
+      }
+    }
+  }
+
+  private struct ReadKey: Equatable {
+    let version: Int
+    let classID: String?
+    let filter: String
+    let shown: Int
+  }
+
+  private static let page = 30
+  @Environment(Teacher.self) private var teacher
+  @State private var feed = ObsFeed()
+  @State private var students: [ObsStudent] = []
+  @State private var filter = "all"
+  @State private var shown = page
+  @State private var sheet: Sheet?
+  @State private var held: Set<String> = []
+  @State private var notice: UndoNotice?
+  @State private var asking: ObsCard?
+  @State private var sweeping = false
+
+  var body: some View {
+    List {
+      strip
+      Section {
+        Switcher(name: "Show", chosen: $filter, choices: Self.filters)
+      }
+      .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+      feedRows
+    }
+    .navigationTitle("Observe").navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: $sweeping) { SweepView() }
+    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) { await load() }
+    .onChange(of: filter) { shown = Self.page }
+    .sheet(item: $sheet) { sheetContent($0) }
+    .confirmationDialog("Delete This Observation?", isPresented: asked, titleVisibility: .visible, presenting: asking) {
+      card in
+      Button("Delete Observation", role: .destructive) { hold(card) }
+    } message: { _ in
+      Text("It has follow-ups, and they are deleted with it.")
+    }
+    .safeAreaInset(edge: .bottom, alignment: .trailing) {
+      Button("New Observation", systemImage: "plus") { sheet = .new(nil) }
+        .buttonStyle(.borderedProminent).controlSize(.large).padding(.horizontal, 16).padding(.bottom, 8)
+    }
+    .undoBar($notice)
+  }
+
+  private static let filters: [(title: String, value: String)] =
+    [("All", "all")] + ObsKind.all.map { ($0.1, "sentiment:\($0.0)") }
+
+  private var asked: Binding<Bool> {
+    Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
+  }
+
+  private var strip: some View {
+    Section {
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 8) {
+          Button { sweeping = true } label: { Face(name: "Sweep", label: "Sweep", symbol: "person.3.sequence") }
+            .accessibilityLabel("Sweep")
+          ForEach(students) { student in
+            Button { sheet = .quick(student) } label: { Face(name: student.first, label: student.name) }
+              .accessibilityLabel(student.name)
+          }
+        }
+        .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 4)
+      }
+    }
+    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+  }
+
+  @ViewBuilder private var feedRows: some View {
+    let cards = feed.cards.filter { !held.contains($0.id) }
+    if cards.isEmpty {
+      ContentUnavailableView(
+        "No Observations", systemImage: "eye", description: Text("Tap New Observation to record one")
+      ).listRowBackground(Color.clear)
+    }
+    ForEach(Self.days(cards), id: \.day) { group in
+      Section(group.label) {
+        ForEach(group.cards) { card in
+          Button { sheet = .edit(card) } label: { ObservationRow(card: card) }
+            .buttonStyle(.plain)
+            .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
+        }
+      }
+    }
+    if feed.total > feed.cards.count {
+      Button("Show More") { shown += Self.page }.frame(maxWidth: .infinity).listRowBackground(Color.clear)
+    }
+  }
+
+  @ViewBuilder private func sheetContent(_ sheet: Sheet) -> some View {
+    switch sheet {
+    case .new(let sid): NewObservationView(student: sid)
+    case .edit(let card): EditObservationView(card: card) { hold($0) }
+    case .quick(let student):
+      QuickMenu(student: student, write: { self.sheet = .new(student.id) }, post: { await quickPost(student, $0) })
+    }
+  }
+
+  /// The cards under their day's heading, the newest first.
+  static func days(_ cards: [ObsCard]) -> [(day: String, label: String, cards: [ObsCard])] {
+    cards.reduce(into: []) { out, card in
+      if out.last?.day == card.day { out[out.count - 1].cards.append(card) } else {
+        out.append((card.day, ObsWhen.dayLabel(card.day), [card]))
+      }
+    }
+  }
+
+  private func load() async {
+    guard let cid = teacher.classID else { return }
+    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) { feed = found }
+    if let found = await teacher.engine.students(cid) { students = found }
+  }
+
+  private func delete(_ card: ObsCard) {
+    if card.followUps > 0 { asking = card } else { hold(card) }
+  }
+
+  /// A delete hides the card and waits six seconds for Undo before it reaches the data layer.
+  private func hold(_ card: ObsCard) {
+    held.insert(card.id)
+    notice = UndoNotice(text: "Observation Deleted") { held.remove(card.id) }
+    Task {
+      try? await Task.sleep(for: .seconds(6))
+      guard held.contains(card.id) else { return }
+      await teacher.deleteObservation(card.id, of: card.sid)
+      held.remove(card.id)
+    }
+  }
+
+  private func quickPost(_ student: ObsStudent, _ starter: Starter) async {
+    let ids = await teacher.saveObservation(
+      ObsDraft(
+        students: [student.id], text: starter.text, sentiment: starter.sentiment, context: starter.context,
+        tags: starter.dims, starter: starter.key.hasPrefix("suggested-") ? nil : starter.key))
+    sheet = nil
+    notice = UndoNotice(text: "Observation Added") {
+      for id in ids where !id.isEmpty { await teacher.deleteObservation(id, of: student.id) }
+    }
+  }
 }
