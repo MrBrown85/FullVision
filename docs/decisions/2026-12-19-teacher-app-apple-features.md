@@ -17,6 +17,6 @@ The Swift teacher app builds all fourteen of the Apple features listed in `docs/
 13. Face ID to open the app, off until the teacher turns it on.
 14. A handful of help tips, each shown once.
 
-15. Sign in with Apple beside Continue with Google, in the app and on the web's sign-in pages, so an account made either way opens on both (App Review guideline 4.8).
+15. Sign in with Apple beside Continue with Google, in the app and on the web's sign-in pages, so an account made either way opens on both (App Review guideline 4.8). It comes later: before the app is sent for review, not in Stage 1.
 
-Colin: "incorporate all 14 of them", then "Yes, add it" for Sign in with Apple. Apple Intelligence, iCloud and dark mode stay out.
+Colin: "incorporate all 14 of them", then "Yes, add it" and "apple login might need to come later" for Sign in with Apple. Apple Intelligence, iCloud and dark mode stay out.
