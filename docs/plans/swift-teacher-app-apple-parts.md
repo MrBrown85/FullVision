@@ -122,7 +122,7 @@ The students' app draws its tabs from the web page's own pictures, filled when c
 ### Settings
 
 - A `Form`; Help opens fullvision.ca/help in Safari's sheet (`SFSafariViewController`); Sign Out in a `.confirmationDialog`.
-- **App Icon Count:** iOS's own badge (`UNUserNotificationCenter.setBadgeCount`), set by the app from To Grade. A count kept current with the app closed needs Background Refresh (as the students' app does) or push.
+- **App Icon Count:** iOS's own badge (`UNUserNotificationCenter.setBadgeCount`), set by the app from To Grade, kept current with the app closed by Background Refresh and by `badge-push` through Apple's push service. Each notice has its own switch beside it (Colin, Dec 19; `docs/plans/swift-teacher-app-plan.md`, Notifications, the App Icon Count and Widgets).
 - **Switch to Desktop:** becomes Handoff (Part 3).
 
 ## Part 3: What Apple Offers That FullVision Hasn't Used
@@ -143,5 +143,7 @@ All fourteen are in (Colin, Dec 19 2026; `docs/decisions/2026-12-19-teacher-app-
 12. **A Focus filter.** In a Teaching Focus, the app opens on the class of the block being taught.
 13. **Face ID to open the app** (the plan's open item): `LocalAuthentication`, off unless the teacher turns it on.
 14. **Help in place** with TipKit: one tip the first time a teacher meets a hidden gesture (press and hold a level). It runs against "no grey helper text", so at most a handful, each shown once.
+
+**Added the same day (Colin, Dec 19):** notifications, the App Icon Count with the app closed, and To Grade, Not Observed and Groups Asking widgets (`docs/decisions/2026-12-19-teacher-app-notifications.md`). A push carries only an id and a kind; the phone fetches the words from the server, so no name passes through Apple.
 
 **Not used, on purpose:** Apple Intelligence (Writing Tools, summaries, Genmoji), because FullVision is not an AI app; iCloud and CloudKit, because student data stays in Canada and the server is the only store; dark mode, light only like the students' app unless Colin says otherwise.

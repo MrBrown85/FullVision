@@ -10,7 +10,7 @@ node scripts/feature-inventory.mjs --teacher --swift ios/TeacherApp
 
 It prints every server call the phone reaches and every label and sentence each screen shows, marking what the Swift app at `--swift` already names. Until that folder exists, every line is still to do.
 
-The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math is Colin's call before Stage 1. Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
+The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math runs `shared/calc.ts` on the phone (Colin, Dec 19). Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
 
 ## What the List Found for the Plan
 
@@ -26,8 +26,13 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
 - [ ] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`.
 - [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
-- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. Colin's call before Stage 1 (the plan's pick: run `calc.ts` in JavaScriptCore). Reuse: new.
+- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
 - [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
+- [ ] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
+- [ ] **The version check** (Stage 9). `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
+- [ ] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
+- [ ] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
+- [ ] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names.
 - [ ] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
 
 ## Sign In
@@ -35,7 +40,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only.
 - [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only.
 - [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only.
-- [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Later: before App Review, not Stage 1. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
+- [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Stage 9, before App Review. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
 - [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only.
 - [ ] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
 - [ ] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
@@ -114,15 +119,15 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 ## Settings
 
 - [ ] **Settings**: who is signed in, Last Synced, Help, Sign Out. `teacher-mobile/settings-sheet.ts`. RPCs: none. Reuse: `StudentApp/Screens/SettingsView.swift`.
-- [ ] **App Icon Count**: the number on the app's icon. `shared/app-badge-teacher.ts`. RPCs: `save_push_subscription`, `delete_push_subscription` (found by hand). Reuse: `StudentApp/Model/Outside.swift`. Live only.
+- [ ] **App Icon Count**: To Grade on the app's icon, set by the app whenever the count changes and at Background Refresh. Stage 2. `shared/app-badge-teacher.ts`. RPCs: none on the phone (`save_push_subscription`, `delete_push_subscription` come with Stage 8). Apple: `setBadgeCount`. Reuse: `StudentApp/Model/Outside.swift`.
 - [ ] Switch to Desktop: web only; the app may link to fullvision.ca instead.
 
 ## Beyond the Web Page
 
 Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-teacher-app-apple-features.md`). What each uses: `docs/plans/swift-teacher-app-apple-parts.md`, Part 3.
 
-- [ ] **Face ID** to open the app, off until turned on. Stage 1. Apple: `LocalAuthentication`. Reuse: new.
-- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 1. Apple: `NSUserActivity`. Reuse: new.
+- [ ] **Face ID** to open the app, off until turned on. Stage 7. Apple: `LocalAuthentication`. Reuse: new.
+- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 7. Apple: `NSUserActivity`. Reuse: new.
 - [ ] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `StudentApp/HandIn/MarkedPage.swift`, `StudentApp/Model/Marking.swift`.
 - [ ] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `StudentApp/HandIn/AloneFile.swift`.
 - [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
@@ -131,11 +136,29 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `StudentApp/Recording/Transcriber.swift`.
 - [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
 - [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
-- [ ] **Uploads as a Live Activity.** Stage 6. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
+- [ ] **Uploads as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
 - [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
 - [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
 - [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
 - [ ] **Help tips**, a handful, each shown once. Stage 7. Apple: TipKit. Reuse: new.
+
+## Notifications, the App Icon Count and Widgets
+
+On Colin's word (`docs/decisions/2026-12-19-teacher-app-notifications.md`); how each works: `docs/plans/swift-teacher-app-plan.md`, the section of the same name.
+
+- [ ] **To Grade widget**, small and medium, and on the Lock Screen. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`, `ios/Shared/Glance.swift`.
+- [ ] **Not Observed This Week widget**; a tap opens Sweep on them. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`.
+- [ ] **Groups Asking widget**, when any are. Stage 7. Apple: WidgetKit. Reuse: `ios/FullVisionWidgets/`.
+- [ ] **Server: APNs device tokens** in `push_subscription` and `save_push_subscription`. Stage 8, before its screen. A migration.
+- [ ] **Server: `badge-push` sends through APNs**: the count with the app closed, and each notice as its id and kind. Stage 8. An edge function deploy, with an APNs key from Colin's developer account.
+- [ ] **Server: a notice's words**, read by the phone with the teacher's own session. Stage 8. A new RPC.
+- [ ] **The Notification Service Extension** that fetches a notice's words on the phone. Stage 8. Apple: `UNNotificationServiceExtension`. Reuse: new.
+- [ ] **Work Handed In**, one notice per assessment. Stage 8. Reuse: new.
+- [ ] **Revision Sent.** Stage 8. Reuse: new.
+- [ ] **Short Answers to Assess.** Stage 8. Reuse: new.
+- [ ] **Groups Asking.** Stage 8. Reuse: new.
+- [ ] **A Question on Feedback.** Stage 8. Reuse: new.
+- [ ] **Each notice's switch** in Settings; no hours of the app's own. Stage 8. Apple: `UNUserNotificationCenter`. Reuse: `StudentApp/Screens/ReminderOffer.swift` (asking once, from the teacher's tap).
 
 ## What the Script Cannot See
 
