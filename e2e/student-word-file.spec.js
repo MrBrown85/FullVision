@@ -107,7 +107,7 @@ for (const [where, device, font] of [
       const { posts, errors } = await demo(page);
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, wide);
-      await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
+      await expect(page.getByText('Photos, PDFs, or Word, PowerPoint or Excel files.')).toBeVisible();
       // One Help button, top right, 44 by 44; the two It's in … buttons are gone.
       const help = page.getByRole('button', { name: 'Help' });
       await expect(help).toBeVisible();
