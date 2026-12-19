@@ -201,6 +201,7 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     view,
     progress: () => (s && s.progress) || '',
     open: after((cid, aid) => {
+      if (s) letGo(s.pages);
       const list = g.AddWorkClass.students(cid, g._piece(cid, aid) || {});
       s = { cid, aid, list, m: null, stk: null, lines: {}, fromScan: {}, scanned: [], choices: {} };
       Object.assign(s, { added: {}, paper: 0, said: '', stopped: null, progress: '', pages: [] });
