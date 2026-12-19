@@ -7,7 +7,7 @@ A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not
 ## Decided First
 
 1. **Grade math.** Not yet decided. A teacher grades offline and expects the student's summary to change at once, so the server can't be the only one doing the math. The pick: the app runs the web's own `shared/calc.ts` in Apple's JavaScript engine (JavaScriptCore), so it stays the only place a grade is worked out and works offline. The other choice is results worked out by the server, as `student-submit` does for students, which fails offline. Grade math is never written again in Swift. **Needs Colin's call before Stage 1.**
-2. **Scope.** The phone page's features first: Grade, Observe, Room, Slide, Students and Bulletins. A desktop feature comes later, one at a time, only when Colin asks.
+2. **Scope.** The phone page's features first: its tabs Students, Observe, Grade and Bulletins, with Sign In, Add Work and Settings (`docs/status/teacher-iphone-app.md`; `tab-room.ts` and `tab-slide.ts` are the tab bar's, not screens). A desktop feature comes later, one at a time, only when Colin asks.
 
 ## The Stages
 
@@ -19,14 +19,14 @@ Each ends with something Colin can hold and test in the simulator. A stage is a 
 | 1. Foundations | The contract, sign-in, the offline queue, the grade-math bridge, Demo Mode, the fake server, the required CI check | A mark saved offline in Demo Mode survives a restart             |
 | 2. Grade       | The card stack, levels, comments, photos with markup, quizzes, audio comments, revisions, Take Back                | A class's work is graded on the phone on bad Wi-Fi, nothing lost |
 | 3. Students    | The list, the student card, the student's page                                                                     | The phone and the web show the same results for every student    |
-| 4. In the Room | Observe, Room, Slide                                                                                               | One lesson is run from the phone                                 |
+| 4. In the Room | Observe and Sweep                                                                                                  | One lesson is run from the phone                                 |
 | 5. Bulletins   | Write, edit, pin, who has seen it                                                                                  | A bulletin written on the phone reaches students                 |
 | 6. Add Work    | Scanning a class's papers and splitting them by student                                                            | A stack of paper becomes each student's pages                    |
 | 7. iPhone Only | Each on Colin's word: Pencil markup, widgets, Live Activities for uploads, Siri and Shortcuts, notifications       | Colin picks which                                                |
 
 ## Stage 0: The List
 
-- A script reads `teacher-mobile/` and lists every screen, button and server call; each becomes a row checked off as it is built. Building the students' app found its gaps late (whose rows, Choose a File, Show My Script, Word and Office files); this finds them first.
+- A script reads `teacher-mobile/` and lists every screen, button and server call (`scripts/feature-inventory.mjs --teacher`, its list in `docs/status/teacher-iphone-app.md`); each becomes a row checked off as it is built. Building the students' app found its gaps late (whose rows, Choose a File, Show My Script, Word and Office files); this finds them first.
 - Every server change the app needs is listed, made and applied before its screen. Edge function deploys go to Colin as one batch.
 
 ## Stage 1: Foundations
