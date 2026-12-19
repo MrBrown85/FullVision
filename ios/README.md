@@ -9,8 +9,18 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, the Keychain, and the work waiting to go (`Outbox`).
 - `StudentApp/SignIn/`: the card, the scanner and Is This You?
 - `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules, as `Bulletins` does for bulletins, `Reflections` and `Answer` for Reflect, and `Quizzes`, `TakingQuiz` and `QuizRules` for quizzes.
-- `StudentApp/Screens/`, `StudentApp/Design/`: what is drawn, and the web page's colours.
+- `FullVisionKit/`: a local Swift package both apps use (the students' and the teacher's): the look (`Design/`: colours, level colours, cards, buttons), the generic Keychain and the document camera. Nothing in it names a student.
+- `StudentApp/Screens/`: what is drawn, and the web page's colours.
 - `FullVisionShare/`: the share sheet (Share into FullVision). `Shared/`: what it and the app both compile, the shelf in the App Group `group.ca.fullvision.student` (`Entitlements/`). A build for a real iPhone needs that App Group on the Apple developer account; Xcode's automatic signing adds it.
 - `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
 
-`bash ios/test.sh` builds it and runs its tests. `bash ios/lint.sh` checks the Swift with Apple's formatter and SwiftLint (400 lines a file, 50 a function), as CI does; `bash ios/lint.sh --fix` formats first. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in, handing in, bulletins, Reflect and quizzes without the live server; its first lines say how, and how to make it fail.
+`bash ios/test.sh` builds both apps and runs their tests. `bash ios/lint.sh` checks the Swift with Apple's formatter and SwiftLint (400 lines a file, 50 a function), as CI does; `bash ios/lint.sh --fix` formats first. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in, handing in, bulletins, Reflect and quizzes without the live server; its first lines say how, and how to make it fail.
+
+## The Teachers' iPhone App
+
+`TeacherApp.xcodeproj`, iPhone only. It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
+
+- `TeacherApp/Engine/`: the data layer's host. `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token.
+- `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
+- `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
+- `TeacherApp/Reports/`: crash reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.

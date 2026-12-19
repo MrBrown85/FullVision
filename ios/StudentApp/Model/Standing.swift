@@ -1,4 +1,5 @@
 import Foundation
+import FullVisionKit
 
 /// Where work on Assignments stands, as the band across the top of its card says it (s/page-view.ts, statusOf).
 /// Missing is the teacher's word: a date that has passed never turns a card red.

@@ -1,0 +1,70 @@
+import FullVisionKit
+import SwiftUI
+
+@main
+struct TeacherApp: App {
+  @State private var teacher: Teacher
+
+  init() {
+    CrashReports.start()
+    // Tests open the app with a store of their own, by name (TeacherAppUITests), so each starts from nothing.
+    let temp = FileManager.default.temporaryDirectory
+    let url =
+      ProcessInfo.processInfo.environment["FV_STORE"].map { temp.appending(path: "\($0)/store.sqlite") } ?? Store.url
+    let store = Store(url: url) ?? Store(url: temp.appending(path: "store.sqlite"))!
+    let account = Account()
+    if ProcessInfo.processInfo.arguments.contains("-signedOut") { account.signOutHere() }
+    _teacher = State(initialValue: Teacher(account: account, store: store))
+  }
+
+  var body: some Scene {
+    WindowGroup {
+      RootView()
+        .environment(teacher)
+        .tint(.action)
+        .buttonBorderShape(.roundedRectangle(radius: 12))
+        .preferredColorScheme(.light)
+    }
+  }
+}
+
+/// Sign In, the app opening, Restore Account, or the app itself.
+struct RootView: View {
+  @Environment(Teacher.self) private var teacher
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Group {
+      switch teacher.phase {
+      case .signIn: SignInView()
+      case .opening: ProgressView("Loading your classes").task { await teacher.openOnce() }
+      case .open: FrameView()
+      case .restore(let day): RestoreView(day: day)
+      case .failed(let words):
+        DidNotLoad(title: words) { await teacher.open() }
+      }
+    }
+    .animation(reduceMotion ? nil : .default, value: teacher.phase)
+  }
+}
+
+/// Restore Account: the account is set to be deleted; Restore keeps it, Continue Deletion signs out.
+struct RestoreView: View {
+  @Environment(Teacher.self) private var teacher
+  let day: String
+
+  var body: some View {
+    Screen {
+      Text("Restore Account").font(.title.bold()).padding(.top, 32)
+      Card {
+        VStack(alignment: .leading, spacing: 12) {
+          Text("Your account is scheduled for deletion on \(day). Restore it now?")
+          BigButton("Restore", systemImage: "arrow.uturn.backward", prominent: true) {
+            Task { await teacher.restoreAccount() }
+          }
+          BigButton("Continue Deletion", systemImage: "trash") { Task { _ = await teacher.signOut(force: true) } }
+        }
+      }
+    }
+  }
+}

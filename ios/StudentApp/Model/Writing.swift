@@ -1,3 +1,4 @@
+import FullVisionKit
 import Observation
 import StudentAPI
 import SwiftUI

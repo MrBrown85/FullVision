@@ -1,3 +1,4 @@
+import FullVisionKit
 import PhotosUI
 import SwiftUI
 import VisionKit

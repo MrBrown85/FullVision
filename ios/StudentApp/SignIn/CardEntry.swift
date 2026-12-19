@@ -1,4 +1,5 @@
 import Foundation
+import FullVisionKit
 import Observation
 import StudentAPI
 

@@ -1,3 +1,4 @@
+import FullVisionKit
 import SwiftUI
 
 /// Scan or type a card, then Is This You? The whole screen when nobody is signed in, and a sheet for Add Another Card.

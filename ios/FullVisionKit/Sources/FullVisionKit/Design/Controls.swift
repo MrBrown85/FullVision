@@ -1,20 +1,21 @@
 import SwiftUI
 
 /// A full-width button. `busy`: what it started has not finished.
-struct BigButton: View {
+public struct BigButton: View {
   let title: String, systemImage: String
   var prominent = false
   var busy = false
   let action: () -> Void
 
-  init(_ title: String, systemImage: String, prominent: Bool = false, busy: Bool = false, action: @escaping () -> Void)
-  {
+  public init(
+    _ title: String, systemImage: String, prominent: Bool = false, busy: Bool = false, action: @escaping () -> Void
+  ) {
     (self.title, self.systemImage, self.prominent, self.busy, self.action) = (
       title, systemImage, prominent, busy, action
     )
   }
 
-  var body: some View {
+  public var body: some View {
     if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
   }
 
@@ -32,8 +33,10 @@ struct BigButton: View {
 }
 
 /// A text box's outline.
-struct Field: ViewModifier {
-  func body(content: Content) -> some View {
+public struct Field: ViewModifier {
+  public init() {}
+
+  public func body(content: Content) -> some View {
     content
       .padding(12)
       .background(Color.page, in: .rect(cornerRadius: 12))
@@ -42,10 +45,12 @@ struct Field: ViewModifier {
 }
 
 /// What went wrong, and what to do. It is read out when it appears.
-struct Message: View {
+public struct Message: View {
   let text: String
 
-  var body: some View {
+  public init(text: String) { self.text = text }
+
+  public var body: some View {
     Label(text, systemImage: "exclamationmark.circle.fill")
       .foregroundStyle(Color.missing)
       .padding(.top, 12)
@@ -56,7 +61,7 @@ struct Message: View {
 
 /// Two or more lists, one shown at a time: the student page's switch. Apple's own is a full pill whose words do not grow
 /// with the text size.
-struct Switcher<Value: Hashable>: View {
+public struct Switcher<Value: Hashable>: View {
   let name: String
   @Binding var chosen: Value
   let choices: [(title: String, value: Value)]
@@ -65,7 +70,13 @@ struct Switcher<Value: Hashable>: View {
   @Environment(\.accessibilityReduceMotion) private var still
   @Namespace private var space
 
-  var body: some View {
+  public init(
+    name: String, chosen: Binding<Value>, choices: [(title: String, value: Value)], alert: Value? = nil
+  ) {
+    (self.name, _chosen, self.choices, self.alert) = (name, chosen, choices, alert)
+  }
+
+  public var body: some View {
     HStack(spacing: 4) {
       ForEach(choices, id: \.value) { choice in
         let isOn = choice.value == chosen

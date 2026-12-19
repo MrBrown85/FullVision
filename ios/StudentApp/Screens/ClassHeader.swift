@@ -1,3 +1,4 @@
+import FullVisionKit
 import SwiftUI
 
 /// The class's name and block, and the gear, at the top of every tab.

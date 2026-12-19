@@ -1,0 +1,205 @@
+// What the app gives the phone page's files, beside window.mjs's stand-ins: the Supabase client they ask for
+// (shared/supabase.ts, getSupabase), standing in for the browser's supabase-js; the connection coming and going; and
+// the curriculum bank.
+//
+// The client: Every request goes to the app (FullVisionHost.request), which adds the signed-in teacher's token, sends
+// it and answers; the app keeps the session, so sign-in is the app's own screen and this only reads it.
+//
+// FullVisionHost, from the app:
+//   request(json, done)   json: { method, path, query, headers, body } → done(status, text). Status 0: no answer.
+//   session()             the session as JSON text, { access_token, user: { id, email } }, or null.
+//   refresh(done)         a fresh session: done(json text or null).
+//   signOut()             forget the session.
+//   curriculum()          the curriculum bank (curriculum_by_course.json) as JSON text, read the first time it is
+//                         asked for, as the web page fetches it.
+const g = globalThis;
+const host = () => g.FullVisionHost;
+
+function send(req) {
+  return new Promise(resolve => host().request(JSON.stringify(req), (status, text) => resolve({ status, text })));
+}
+
+/* An answer as supabase-js gives it: { data, error }. No answer at all is the browser's failed fetch, which the
+   outbox reads as offline and keeps the save. */
+function answer({ status, text }) {
+  if (!status) return { data: null, error: { message: 'TypeError: Failed to fetch', status: 0 } };
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  if (status >= 200 && status < 300) return { data: body, error: null, status };
+  const e = body && typeof body === 'object' ? body : { message: String(body || 'Request failed') };
+  return {
+    data: null,
+    error: {
+      message: e.message || e.error || 'Request failed',
+      code: e.code,
+      details: e.details,
+      hint: e.hint,
+      status,
+    },
+    status,
+  };
+}
+
+const run = req => send(req).then(answer);
+
+/* from(table).select(columns).in(column, values): the only table reads the data layer makes (shared/data-rubrics.ts). */
+function query(table, headers) {
+  const filters = [];
+  let columns = '*';
+  const q = {
+    select(cols) {
+      columns = cols || '*';
+      return q;
+    },
+    in(column, values) {
+      filters.push([column, 'in.(' + values.map(v => JSON.stringify(String(v))).join(',') + ')']);
+      return q;
+    },
+    eq(column, value) {
+      filters.push([column, 'eq.' + value]);
+      return q;
+    },
+    then(ok, bad) {
+      const query = [['select', columns]].concat(filters);
+      return run({ method: 'GET', path: '/rest/v1/' + table, query, headers }).then(ok, bad);
+    },
+  };
+  return q;
+}
+
+function base64(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let bin = '';
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+  return g.btoa(bin);
+}
+
+function storage(bucket, headers) {
+  const object = path => '/storage/v1/object/' + bucket + '/' + path;
+  return {
+    upload(path, body, opts) {
+      const type = (opts && opts.contentType) || 'application/octet-stream';
+      const h = Object.assign({}, headers, {
+        'content-type': type,
+        'x-upsert': opts && opts.upsert ? 'true' : 'false',
+      });
+      return run({ method: 'POST', path: object(path), headers: h, bodyBase64: base64(body) }).then(r =>
+        r.error ? r : { data: { path }, error: null },
+      );
+    },
+    createSignedUrl(path, expiresIn) {
+      return run({
+        method: 'POST',
+        path: '/storage/v1/object/sign/' + bucket + '/' + path,
+        headers,
+        body: { expiresIn },
+      }).then(r =>
+        r.error ? r : { data: { signedUrl: host().origin() + '/storage/v1' + r.data.signedURL }, error: null },
+      );
+    },
+    remove(paths) {
+      return run({ method: 'DELETE', path: '/storage/v1/object/' + bucket, headers, body: { prefixes: paths } });
+    },
+  };
+}
+
+function session() {
+  const text = host().session();
+  return text ? JSON.parse(text) : null;
+}
+
+/* Who is signed in, where supabase-js would keep its session (sb-<project>-auth-token): the outbox reads it to send
+   only this teacher's saves (shared/offline-queue.ts, currentOwner). Only the teacher's id is written; the token
+   stays in the app's Keychain. */
+const OWNER_KEY = 'sb-app-auth-token';
+function noteOwner() {
+  const s = host() && session();
+  if (s && s.user) g.localStorage.setItem(OWNER_KEY, JSON.stringify({ user: { id: s.user.id } }));
+  else g.localStorage.removeItem(OWNER_KEY);
+}
+noteOwner();
+
+const authListeners = new Set();
+/** The app calls this when the session changes: signed in, refreshed or signed out. */
+g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
+  sessionChanged(event) {
+    noteOwner();
+    const now = session();
+    authListeners.forEach(fn => fn(event, now));
+  },
+  /** The phone's connection came or went: what the browser says with navigator.onLine and its online event. */
+  setOnline(online) {
+    g.navigator.onLine = !!online;
+    g.dispatchEvent(new g.Event(online ? 'online' : 'offline'));
+    // A sync paused because the server couldn't be reached tries again now, as a tap on the web's sync dot does
+    // (shared/data-landing.ts), rather than at its next timed try.
+    if (online && typeof g.retrySupabaseRecovery === 'function') g.retrySupabaseRecovery();
+  },
+});
+
+const notHere = () =>
+  Promise.resolve({ data: null, error: { message: "The app signs in on its own screen, not the web page's." } });
+
+function createClient(url, key, options) {
+  const headers = (options && options.global && options.global.headers) || {};
+  return {
+    rpc: (name, args) => run({ method: 'POST', path: '/rest/v1/rpc/' + name, headers, body: args || {} }),
+    from: table => query(table, headers),
+    storage: { from: bucket => storage(bucket, headers) },
+    channel() {
+      // No realtime on the phone: the app reads a class again when it opens and when the teacher pulls to refresh.
+      const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve('ok') };
+      return ch;
+    },
+    removeChannel: () => Promise.resolve('ok'),
+    auth: {
+      getSession: () => Promise.resolve({ data: { session: session() }, error: null }),
+      getUser: () => {
+        const s = session();
+        return Promise.resolve(
+          s
+            ? { data: { user: s.user }, error: null }
+            : { data: { user: null }, error: { message: 'Auth session missing!' } },
+        );
+      },
+      refreshSession: () =>
+        new Promise(resolve =>
+          host().refresh(text => {
+            const s = text ? JSON.parse(text) : null;
+            resolve(
+              s
+                ? { data: { session: s, user: s.user }, error: null }
+                : { data: { session: null }, error: { message: 'Refresh failed' } },
+            );
+          }),
+        ),
+      onAuthStateChange(fn) {
+        authListeners.add(fn);
+        return { data: { subscription: { unsubscribe: () => authListeners.delete(fn) } } };
+      },
+      signOut: () => {
+        host().signOut();
+        return Promise.resolve({ error: null });
+      },
+      signInWithPassword: notHere,
+      signInWithOAuth: notHere,
+      signUp: notHere,
+      resend: notHere,
+      updateUser: notHere,
+    },
+  };
+}
+
+g.supabase = { createClient };
+
+// The bank, as shared/data-curriculum-index.ts looks for it first (window._CURRICULUM_DATA), read only when asked.
+let bank;
+Object.defineProperty(g, '_CURRICULUM_DATA', {
+  configurable: true,
+  get: () => (bank = bank || (host() && host().curriculum ? JSON.parse(host().curriculum()) : undefined)),
+  set: value => (bank = value),
+});

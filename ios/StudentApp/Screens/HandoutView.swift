@@ -1,3 +1,4 @@
+import FullVisionKit
 import PDFKit
 import StudentAPI
 import SwiftUI

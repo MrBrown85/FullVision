@@ -1,4 +1,5 @@
 import AVFoundation
+import FullVisionKit
 import SwiftUI
 import VisionKit
 

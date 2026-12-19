@@ -1,4 +1,5 @@
 import Foundation
+import FullVisionKit
 import StudentAPI
 import Testing
 
@@ -141,7 +142,7 @@ private final class Wire: URLProtocol, @unchecked Sendable {
 
 @Suite struct KeychainTests {
   @Test func keepsOneSessionAndForgetsItWhenTheAppIsReinstalled() throws {
-    let keychain = Keychain(service: "test." + UUID().uuidString)
+    let keychain = Keychain<SignedIn>(service: "test." + UUID().uuidString)
     let name = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: name))
     defer { defaults.removePersistentDomain(forName: name) }
