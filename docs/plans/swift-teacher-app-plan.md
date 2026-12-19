@@ -13,16 +13,16 @@ A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not
 
 Each ends with something Colin can hold and test in the simulator. A stage is a few pull requests, related screens together.
 
-| Stage          | What gets built                                                                                                    | Done when                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| 0. The List    | Every screen, button and server call of `teacher-mobile/`, read by a script; every server change the app needs     | Each row has its screen, its call, Demo Mode and offline         |
-| 1. Foundations | The contract, sign-in, the offline queue, the grade-math bridge, Demo Mode, the fake server, the required CI check | A mark saved offline in Demo Mode survives a restart             |
-| 2. Grade       | The card stack, levels, comments, photos with markup, quizzes, audio comments, revisions, Take Back                | A class's work is graded on the phone on bad Wi-Fi, nothing lost |
-| 3. Students    | The list, the student card, the student's page                                                                     | The phone and the web show the same results for every student    |
-| 4. In the Room | Observe and Sweep                                                                                                  | One lesson is run from the phone                                 |
-| 5. Bulletins   | Write, edit, pin, who has seen it                                                                                  | A bulletin written on the phone reaches students                 |
-| 6. Add Work    | Scanning a class's papers and splitting them by student                                                            | A stack of paper becomes each student's pages                    |
-| 7. iPhone Only | Each on Colin's word: Pencil markup, widgets, Live Activities for uploads, Siri and Shortcuts, notifications       | Colin picks which                                                |
+| Stage              | What gets built                                                                                                                                                             | Done when                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 0. The List        | Every screen, button and server call of `teacher-mobile/`, read by a script; every server change the app needs                                                              | Each row has its screen, its call, Demo Mode and offline                      |
+| 1. Foundations     | The contract, sign-in, Face ID, the offline queue, the grade-math bridge, Demo Mode, the fake server, Handoff, the required CI check                                        | A mark saved offline in Demo Mode survives a restart                          |
+| 2. Grade           | The card stack, levels, comments, photos with PencilKit markup, kept files in Quick Look, quizzes, audio comments, revisions, Take Back, Shake to Undo                      | A class's work is graded on the phone on bad Wi-Fi, nothing lost              |
+| 3. Students        | The list, the student card, the student's page with its competency sparklines, Spotlight                                                                                    | The phone and the web show the same results for every student                 |
+| 4. In the Room     | Observe and Sweep, spoken observations                                                                                                                                      | One lesson is run from the phone                                              |
+| 5. Bulletins       | Write, edit, pin, who has seen it                                                                                                                                           | A bulletin written on the phone reaches students                              |
+| 6. Add Work        | Scanning a class's papers and splitting them by student, names and sticker codes read from the pages, Share into FullVision, uploads as Live Activities                     | A stack of paper becomes each student's pages                                 |
+| 7. Outside the App | New Observation from Control Center, the Lock Screen, the Action Button and Siri; the Not Observed widget; returns as Live Activities; the Teaching Focus filter; help tips | A teacher observes without opening the app, and each piece works in Demo Mode |
 
 ## Stage 0: The List
 
@@ -39,6 +39,17 @@ Each ends with something Colin can hold and test in the simulator. A stage is a 
 - **Demo Mode:** made from `shared/seed-data.js` by a test, as the students' app's sample is, so the two never differ. Every feature works there.
 - **The fake server,** built on the Demo server, for tests.
 - **CI:** the app's check is required on `main` from its first pull request. Files kept small from the start (400 lines a file, 250 a type, 50 a function), enforced by SwiftLint.
+
+## Beyond the Web Page
+
+Colin, Dec 19 2026: all fourteen of Apple's parts the web page can't use are in (`docs/decisions/2026-12-19-teacher-app-apple-features.md`; what each is: `docs/plans/swift-teacher-app-apple-parts.md`, Part 3). Each is built in the stage that owns its screen, and works in Demo Mode like everything else:
+
+- **Stage 1:** Face ID to open the app, off until the teacher turns it on (13). Handoff: each screen says where it is, so the Mac offers fullvision.ca at the same place, in place of Switch to Desktop (7).
+- **Stage 2:** Mark Up with PencilKit (4). Quick Look for every file kept as it is (3). Shake to Undo the last marking (9); a mark put back changes a grade, so that pull request waits for Colin's review (CLAUDE.md rule 2).
+- **Stage 3:** a sparkline for each competency's change on the Profile, redrawing only what the phone page shows (10). Spotlight finds a student by name, kept on the phone and emptied at Sign Out (8).
+- **Stage 4:** speak an observation, written out on the phone by `SpeechAnalyzer`, nothing sent to Apple (1).
+- **Stage 6:** the name on each scanned page read on the phone and suggested, and the desktop's sticker codes read by Vision (5). Share into FullVision from any app (11). A class's pages going up as a Live Activity (6).
+- **Stage 7:** New Observation from Control Center, the Lock Screen, the Action Button and Siri, and a widget of who hasn't been observed this week (2). Return N as a Live Activity (6). A Teaching Focus filter that opens the class being taught (12). A handful of help tips with TipKit, each shown once (14).
 
 ## Better Than the Web
 
@@ -58,9 +69,11 @@ Not wanted: hiding or blurring names or grades, in the app switcher or anywhere 
 ## For Colin to Decide When It Comes Up
 
 - **Notifications:** work handed in, a revision sent, a quiz to check. Which, if any.
-- **Face ID** to open the app.
-- **Undo Last Marking:** never built on the web, because Missing and Excused change grades and need Colin's review. Shake to undo would suit the phone.
 - **Remind These 8:** needs a server change; with notifications it could remind those students directly.
+
+## Before App Review
+
+- **Sign in with Apple** beside Continue with Google (Colin, Dec 19: yes, and later, not in Stage 1). App Review's guideline 4.8 asks for it, so it is done before the app is sent, not before any stage. It needs, in order: Apple turned on in Supabase Auth (a Services ID and key from Colin's developer account); Continue with Apple beside Continue with Google on `login.html` and `teacher-mobile/index.html`, so an account made in the app opens on fullvision.ca; FullVision's sending address registered with Apple, so sign-in emails reach a teacher who hid their address; then Apple's button (`SignInWithAppleButton`) in the app.
 
 ## Traps From the Students' App
 

@@ -35,6 +35,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only.
 - [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only.
 - [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only.
+- [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Later: before App Review, not Stage 1. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
 - [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only.
 - [ ] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
 - [ ] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
@@ -115,6 +116,26 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Settings**: who is signed in, Last Synced, Help, Sign Out. `teacher-mobile/settings-sheet.ts`. RPCs: none. Reuse: `StudentApp/Screens/SettingsView.swift`.
 - [ ] **App Icon Count**: the number on the app's icon. `shared/app-badge-teacher.ts`. RPCs: `save_push_subscription`, `delete_push_subscription` (found by hand). Reuse: `StudentApp/Model/Outside.swift`. Live only.
 - [ ] Switch to Desktop: web only; the app may link to fullvision.ca instead.
+
+## Beyond the Web Page
+
+Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-teacher-app-apple-features.md`). What each uses: `docs/plans/swift-teacher-app-apple-parts.md`, Part 3.
+
+- [ ] **Face ID** to open the app, off until turned on. Stage 1. Apple: `LocalAuthentication`. Reuse: new.
+- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 1. Apple: `NSUserActivity`. Reuse: new.
+- [ ] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `StudentApp/HandIn/MarkedPage.swift`, `StudentApp/Model/Marking.swift`.
+- [ ] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `StudentApp/HandIn/AloneFile.swift`.
+- [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
+- [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
+- [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
+- [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `StudentApp/Recording/Transcriber.swift`.
+- [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
+- [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
+- [ ] **Uploads as a Live Activity.** Stage 6. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
+- [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
+- [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
+- [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
+- [ ] **Help tips**, a handful, each shown once. Stage 7. Apple: TipKit. Reuse: new.
 
 ## What the Script Cannot See
 
