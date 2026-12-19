@@ -116,11 +116,3 @@ export function undoFromPaper() {
   if (before) Grader.undo(before.cid, before.was, before.now);
   before = null;
 }
-
-/** A page's picture: the whole page, or its thumbnail. */
-export async function picture(cid, sid, aid, fileId, which) {
-  const sub = workFor(cid, sid, aid);
-  const file = ((sub && sub.files) || []).find(f => String(f.id) === fileId);
-  const got = file && (await openStudentWorkPage(cid, file, which));
-  return (got && got.url) || null;
-}

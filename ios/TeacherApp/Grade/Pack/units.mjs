@@ -1,6 +1,7 @@
 // The grader's cards in order (teacher-mobile/tab-grade.ts, _allUnits): one for each student, or on pair and group work
 // one for each group, drawn from the member its grade comes from, then each member graded on their own.
 import { counts, first, holdsGrades, isGraded, pieceOf, pieces, roster, studentOf, takesWork } from './parts.mjs';
+import { workFor } from './work.mjs';
 
 /** { st, label, view, separateFrom }: `view` on a group's card only, its members and the ones its grade goes to. */
 export function unitsOf(cid, a) {
@@ -25,16 +26,16 @@ export function unitName(cid, unit) {
   return firsts.length === 2 && firsts[0] && firsts[1] ? firsts.join(' and ') : collabGroupLabel(unit.view.group);
 }
 
-const pageOf = (cid, a, unit, title) => ({
+const pageOf = (cid, a, unit) => ({
   aid: a.id,
   sid: unit.st.id,
-  name: title || unitName(cid, unit),
+  name: unitName(cid, unit),
   graded: isGraded(cid, unit.st.id, a),
 });
 
 /**
  * The cards to swipe through. `how.only`: the work waiting. `how.ids`: these students, in this order. `how.pieces`: one
- * student's work waiting and not in, a card for each piece, named by the piece.
+ * student's work waiting and not in, a card for each piece.
  */
 export function pages(cid, aid, how) {
   if (how.pieces) return studentPages(cid, aid, how.pieces);
@@ -60,7 +61,11 @@ function studentPages(cid, aid, sid) {
     );
   const open = pieceOf(cid, aid);
   if (open && !list.includes(open)) list.unshift(open);
-  return list.map(a => pageOf(cid, a, unitFor(cid, a, sid) || { st: studentOf(cid, sid) }, a.title));
+  return list.map(a => ({
+    ...pageOf(cid, a, unitFor(cid, a, sid) || { st: studentOf(cid, sid) }),
+    name: displayName(studentOf(cid, sid)),
+    piece: a.title + (workFor(cid, sid, a.id) ? '' : getAssignmentStatus(cid, sid, a.id) === 'NS' ? ' · Missing' : ' · Not In'),
+  }));
 }
 
 /** The first card with a draft on it, for a To Return row. */
