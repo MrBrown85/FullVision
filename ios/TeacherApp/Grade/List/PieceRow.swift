@@ -23,6 +23,8 @@ struct PieceRow: View {
           Button("\(row.asking) \(row.asking == 1 ? "Group" : "Groups") Asking", systemImage: "person.2") {
             show(.asking(row))
           }
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Color.revise)
           .buttonStyle(.bordered)
           .buttonBorderShape(.roundedRectangle(radius: 10))
           .tint(.revise)
@@ -32,6 +34,7 @@ struct PieceRow: View {
     }
     .padding(.vertical, 4)
     .listRowSeparatorTint(Color.hairline)
+    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     .task(id: row) { menu = await teacher.grade("menu", row.id) }
     .confirmationDialog(row.title, isPresented: $quiz, titleVisibility: .visible) {
       Button("Grade Everyone") { open(Opened(assessment: row.id)) }

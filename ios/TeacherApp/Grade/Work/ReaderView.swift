@@ -111,7 +111,7 @@ private struct ScoreBar: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
     .background(.bar)
-    .overlay(alignment: .top) { Divider() }
+    .overlay(alignment: .top) { Color.hairline.frame(height: 0.5) }
   }
 
   private func row(_ place: Place) -> some View {

@@ -26,7 +26,7 @@ struct ReturnBar: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
     .background(.bar)
-    .overlay(alignment: .top) { Divider() }
+    .overlay(alignment: .top) { Color.hairline.frame(height: 0.5) }
     .sheet(isPresented: $revising) { RevisionSheet(page: page) }
   }
 
@@ -75,8 +75,9 @@ struct ReturnBar: View {
     let face = Button(action: action) {
       Text(title).fontWeight(.semibold).lineLimit(1).frame(maxWidth: .infinity, minHeight: 28)
     }
+    .background(card.bar.act == .waiting && prominent ? Color.black.opacity(0.06) : .clear, in: .rect(cornerRadius: 12))
     .controlSize(.large)
-    if prominent { face.buttonStyle(.borderedProminent) } else { face.buttonStyle(.bordered) }
+    if prominent, card.bar.act != .waiting { face.buttonStyle(.borderedProminent) } else { face.buttonStyle(.bordered) }
   }
 }
 

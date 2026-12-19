@@ -6,16 +6,25 @@ struct PageCanvas: UIViewRepresentable {
   let work: MarkUp
   let image: UIImage
 
-  func makeUIView(context: Context) -> CanvasView { CanvasView(work: work, image: image) }
+  /// PencilKit's canvas can't be its own delegate.
+  final class Coordinator: NSObject, PKCanvasViewDelegate {
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { (scrollView as? CanvasView)?.place() }
+    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { (canvasView as? CanvasView)?.work.drew() }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator() }
+  func makeUIView(context: Context) -> CanvasView {
+    let view = CanvasView(work: work, image: image)
+    view.delegate = context.coordinator
+    return view
+  }
   func updateUIView(_ view: CanvasView, context: Context) { view.show(work) }
-  static func dismantleUIView(_ view: CanvasView, coordinator: ()) { view.close() }
 }
 
-final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
-  private let work: MarkUp
+final class CanvasView: PKCanvasView {
+  let work: MarkUp
   private let sheet: UIImageView
   private let size: CGSize
-  private var picker: PKToolPicker?
   private var pins: [String: UIButton] = [:]
   private let tap = UITapGestureRecognizer()
   private var fitted = false
@@ -29,7 +38,6 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
     (drawingPolicy, contentSize, contentInsetAdjustmentBehavior) = (.anyInput, size, .always)
     insertSubview(sheet, at: 0)
     drawing = PageDrawing(picture: image.size).drawing(work.marks)
-    delegate = self
     tap.addTarget(self, action: #selector(tapped))
     addGestureRecognizer(tap)
     accessibilityLabel = "The page"
@@ -44,15 +52,12 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
       fitted = true
       (minimumZoomScale, maximumZoomScale) = (wide / size.width, 5 * wide / size.width)
       zoomScale = minimumZoomScale
-      showTools()
+      becomeFirstResponder()
     }
     place()
   }
 
-  func scrollViewDidZoom(_ scrollView: UIScrollView) { place() }
-  func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { work.drew() }
-
-  private func place() {
+  func place() {
     sheet.frame = CGRect(x: 0, y: 0, width: size.width * zoomScale, height: size.height * zoomScale)
     sendSubviewToBack(sheet)
     for sign in work.signs {
@@ -62,39 +67,10 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
 
   // MARK: The tools
 
-  /// Apple's tool picker: a pen, a highlighter, a tick, a cross, a note, the eraser and the lasso, in the colour chosen.
-  private func showTools() {
-    let picker = PKToolPicker(toolItems: MarkUp.Tool.allCases.map { $0.item(work.color) })
-    (picker.showsDrawingPolicyControls, picker.overrideUserInterfaceStyle) = (false, .light)
-    picker.selectedToolItemIdentifier = work.tool.rawValue
-    picker.accessoryItem = UIBarButtonItem(
-      title: "Colour", image: UIImage(systemName: "circle.fill")?.withTintColor(PageDrawing.color(work.color), renderingMode: .alwaysOriginal),
-      menu: UIMenu(
-        title: "Colour",
-        children: WorkMark.Ink.allCases.map { ink in
-          UIAction(title: ink.rawValue.capitalized, state: ink == work.color ? .on : .off) { [weak self] _ in
-            self?.work.color = ink
-            self?.showTools()
-          }
-        }))
-    self.picker?.setVisible(false, forFirstResponder: self)
-    self.picker?.removeObserver(self)
-    picker.addObserver(self)
-    picker.setVisible(true, forFirstResponder: self)
-    self.picker = picker
-    becomeFirstResponder()
-    use(work.tool)
-  }
-
-  override func toolPickerSelectedToolItemDidChange(_ toolPicker: PKToolPicker) {
-    if let tool = MarkUp.Tool(rawValue: toolPicker.selectedToolItemIdentifier) { use(tool) }
-  }
-
-  private func use(_ tool: MarkUp.Tool) {
-    work.tool = tool
-    if let drawn = tool.tool(work.color) { self.tool = drawn }
-    let stamps = tool.tool(work.color) == nil
-    (drawingGestureRecognizer.isEnabled, tap.isEnabled) = (!stamps, stamps)
+  private func use(_ tool: MarkUp.Tool, _ color: WorkMark.Ink) {
+    let drawn = tool.tool(color)
+    if let drawn { self.tool = drawn }
+    (drawingGestureRecognizer.isEnabled, tap.isEnabled) = (drawn != nil, drawn == nil)
   }
 
   @objc private func tapped() {
@@ -106,6 +82,7 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
   // MARK: Ticks, crosses and notes
 
   func show(_ work: MarkUp) {
+    use(work.tool, work.color)
     for (id, pin) in pins where !work.signs.contains(where: { $0.id == id }) {
       pin.removeFromSuperview()
       pins[id] = nil
@@ -128,7 +105,7 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
   }
 
   private func look(_ pin: UIButton, _ sign: WorkMark, _ number: Int) {
-    let color = PageDrawing.color(sign.color ?? (sign.type == .tick ? .green : .red))
+    let color = PageDrawing.color(sign.type == .note ? .red : sign.color ?? (sign.type == .tick ? .green : .red))
     let name = sign.type == .tick ? "checkmark" : sign.type == .cross ? "xmark" : "\(number).circle.fill"
     pin.setImage(
       UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .heavy)), for: .normal)
@@ -136,10 +113,5 @@ final class CanvasView: PKCanvasView, PKCanvasViewDelegate {
     pin.accessibilityLabel =
       sign.type == .note ? "Note \(number): \(sign.text ?? "")" : sign.type == .tick ? "Tick" : "Cross"
     pin.accessibilityHint = sign.type == .note ? "Edits the note" : "Takes it off"
-  }
-
-  func close() {
-    picker?.setVisible(false, forFirstResponder: self)
-    resignFirstResponder()
   }
 }

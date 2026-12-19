@@ -20,34 +20,26 @@ final class MarkUp: Identifiable {
       }
     }
 
-    @MainActor func item(_ color: WorkMark.Ink) -> PKToolPickerItem {
+    var name: String {
       switch self {
-      case .pen, .highlight:
-        let kind: WorkMark.Kind = self == .pen ? .pen : .highlight
-        let item = PKToolPickerInkingItem(
-          type: self == .pen ? .monoline : .marker, color: PageDrawing.color(color), width: PageDrawing.width(kind),
-          azimuth: .pi / 2, identifier: rawValue)
-        item.allowsColorSelection = false
-        return item
-      case .eraser: return PKToolPickerEraserItem(type: .vector)
-      case .lasso: return PKToolPickerLassoItem()
-      case .tick, .cross, .note:
-        let symbol = self == .tick ? "checkmark" : self == .cross ? "xmark" : "note.text"
-        var made = PKToolPickerCustomItem.Configuration(identifier: rawValue, name: rawValue.capitalized)
-        made.imageProvider = { _ in Self.face(symbol, PageDrawing.color(color)) }
-        return PKToolPickerCustomItem(configuration: made)
+      case .pen: "Pen"
+      case .highlight: "Highlighter"
+      case .tick: "Tick"
+      case .cross: "Cross"
+      case .note: "Note"
+      case .eraser: "Eraser"
+      case .lasso: "Move"
       }
     }
-
-    /// A stamp's face in the tool picker.
-    private static func face(_ symbol: String, _ color: UIColor) -> UIImage {
-      let size = CGSize(width: 44, height: 96)
-      return UIGraphicsImageRenderer(size: size).image { _ in
-        UIColor.white.setFill()
-        UIBezierPath(roundedRect: CGRect(x: 4, y: 8, width: 36, height: 96), cornerRadius: 8).fill()
-        let look = UIImage.SymbolConfiguration(pointSize: 20, weight: .heavy)
-        let mark = UIImage(systemName: symbol, withConfiguration: look)?.withTintColor(color)
-        mark?.draw(at: CGPoint(x: 22 - (mark?.size.width ?? 0) / 2, y: 18))
+    var icon: String {
+      switch self {
+      case .pen: "pencil.tip"
+      case .highlight: "highlighter"
+      case .tick: "checkmark"
+      case .cross: "xmark"
+      case .note: "note.text"
+      case .eraser: "eraser"
+      case .lasso: "lasso"
       }
     }
   }
@@ -66,8 +58,8 @@ final class MarkUp: Identifiable {
   private(set) var canUndo = false
   private(set) var canRedo = false
   var note: Note?
-  @ObservationIgnored var tool = Tool.pen
-  @ObservationIgnored var color = WorkMark.Ink.red
+  var tool = Tool.pen
+  var color = WorkMark.Ink.red
   @ObservationIgnored weak var canvas: CanvasView?
   @ObservationIgnored private var rev = 0
   @ObservationIgnored private var touched = false
@@ -89,12 +81,18 @@ final class MarkUp: Identifiable {
   func save(_ teacher: Teacher) async -> Bool {
     guard touched, let canvas, let image else { return true }
     let all = PageDrawing(picture: image.size).marks(canvas.drawing, was: marks) + signs
+    guard all != marks else { return true }
     guard let data = try? JSONEncoder().encode(all), let list = try? JSONSerialization.jsonObject(with: data) else {
       return false
     }
     message = await teacher.mark("savePageMarks", files[at].id, list, rev)
-    touched = !message.isEmpty
-    if message.contains("newest") { await open(teacher) }
+    if message.isEmpty {
+      touched = false
+      let now: Page? = await teacher.grade("pageMarks", page.aid, page.sid, files[at].id, false)
+      rev = now?.rev ?? rev
+    } else if message.contains("newest") {
+      await open(teacher)
+    }
     return message.isEmpty
   }
 
@@ -163,100 +161,5 @@ final class MarkUp: Identifiable {
     canvas?.undoManager?.registerUndo(withTarget: self) { work in MainActor.assumeIsolated { work.set(was) } }
     signs = new
     drew()
-  }
-}
-
-struct MarkUpView: View {
-  let work: MarkUp
-  /// The page it closed on.
-  let closed: (Int) -> Void
-  @Environment(Teacher.self) private var teacher
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    NavigationStack {
-      ZStack {
-        Color.page.ignoresSafeArea()
-        if let image = work.image { PageCanvas(work: work, image: image).id(work.at).ignoresSafeArea(edges: .bottom) } else { ProgressView() }
-      }
-      .safeAreaInset(edge: .top, spacing: 0) { lines }
-      .navigationTitle(work.files.count > 1 ? "Page \(work.at + 1) of \(work.files.count)" : "Mark Up")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { buttons }
-    }
-    .task { await work.open(teacher) }
-    .sheet(item: Bindable(work).note) { note in NoteSheet(note: note) { work.write(note, $0) } }
-  }
-
-  private var lines: some View {
-    VStack(spacing: 2) {
-      if !work.message.isEmpty { Text(work.message).foregroundStyle(Color.missing).fontWeight(.semibold) }
-      Text(work.sees).foregroundStyle(Color.ink2)
-    }
-    .font(.footnote)
-    .multilineTextAlignment(.center)
-    .frame(maxWidth: .infinity)
-    .padding(8)
-  }
-
-  @ToolbarContentBuilder private var buttons: some ToolbarContent {
-    ToolbarItemGroup(placement: .topBarLeading) {
-      Button("Undo", systemImage: "arrow.uturn.backward") { work.undo() }.disabled(!work.canUndo)
-      Button("Redo", systemImage: "arrow.uturn.forward") { work.redo() }.disabled(!work.canRedo)
-    }
-    ToolbarItemGroup(placement: .topBarTrailing) {
-      if work.files.count > 1 {
-        Button("Previous Page", systemImage: "chevron.left") { Task { await work.go(to: work.at - 1, teacher) } }
-          .disabled(work.at == 0)
-        Button("Next Page", systemImage: "chevron.right") { Task { await work.go(to: work.at + 1, teacher) } }
-          .disabled(work.at == work.files.count - 1)
-      }
-      Button("Done") {
-        Task {
-          guard await work.save(teacher) else { return }
-          closed(work.at)
-          dismiss()
-        }
-      }
-      .fontWeight(.semibold)
-    }
-  }
-}
-
-private struct NoteSheet: View {
-  let note: MarkUp.Note
-  let save: (String) -> Void
-  @Environment(\.dismiss) private var dismiss
-  @State private var text = ""
-  @FocusState private var typing: Bool
-
-  var body: some View {
-    NavigationStack {
-      Form {
-        TextField("Note", text: $text, axis: .vertical).lineLimit(4...10).focused($typing)
-          .writingToolsBehavior(.disabled)
-          .onChange(of: text) { if text.count > 500 { text = String(text.prefix(500)) } }
-        if !note.isNew {
-          Button("Delete Note", systemImage: "trash", role: .destructive) {
-            save("")
-            dismiss()
-          }
-        }
-      }
-      .navigationTitle(note.isNew ? "Add Note" : "Edit Note")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Save") {
-            save(text)
-            dismiss()
-          }
-          .accessibilityLabel(note.isNew ? "Add Note" : "Save Note")
-        }
-      }
-    }
-    .presentationDetents([.medium])
-    .onAppear { (text, typing) = (note.text, true) }
   }
 }

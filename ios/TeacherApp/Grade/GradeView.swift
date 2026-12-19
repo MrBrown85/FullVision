@@ -43,7 +43,8 @@ struct GradeView: View {
   private func content(_ list: GradeList) -> some View {
     List {
       Section {
-        bar(list).listRowInsets(.init()).listRowBackground(Color.clear)
+      } header: {
+        bar(list).textCase(nil).listRowInsets(.init(top: 0, leading: 0, bottom: 0, trailing: 0))
       }
       if list.mode == "toreturn" {
         returns(list)
@@ -56,6 +57,7 @@ struct GradeView: View {
       }
     }
     .listSectionSpacing(12)
+    .contentMargins(.top, 8, for: .scrollContent)
     .scrollContentBackground(.hidden)
   }
 
