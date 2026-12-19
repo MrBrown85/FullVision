@@ -86,11 +86,21 @@ final class HandIns {
     let id: String, image: UIImage
   }
 
-  /// The pages handed in, as a version of them stands: the newest when none is named. nil when any did not come.
-  func pages(_ piece: String, version: Int? = nil) async -> [OwnPage]? {
-    guard let files = try? await server.ownPages(piece, me) else { return nil }
-    let wanted = version ?? files.map(\.version).max()
-    let mine = files.filter { $0.version == wanted }.sorted { $0.page < $1.page }
+  /// The pages handed in, as a version of them stands: the newest when none is named. A piece done One per Group shows
+  /// the group's, each member's send in turn as the server has them, the student's own newest only (s/feedback.ts,
+  /// pagesFrom). nil when any did not come.
+  func pages(_ piece: String, version: Int? = nil, group: Bool = false) async -> [OwnPage]? {
+    let mine: [WorkFile]
+    if group, version == nil {
+      guard let files = try? await server.groupPages(piece, me) else { return nil }
+      let own = { (file: WorkFile) in file.mine != false }
+      let newest = files.filter(own).map(\.version).max()
+      mine = files.filter { !own($0) || $0.version == newest }
+    } else {
+      guard let files = try? await server.ownPages(piece, me) else { return nil }
+      let wanted = version ?? files.map(\.version).max()
+      mine = files.filter { $0.version == wanted }.sorted { $0.page < $1.page }
+    }
     let server = server
     let asked = mine.map { file in
       Task { () -> OwnPage? in

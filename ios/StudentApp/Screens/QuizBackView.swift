@@ -8,6 +8,7 @@ struct QuizBackView: View {
   let quiz: TakingQuiz
   let back: QuizBack
   let top: Piece?
+  @State private var drafts = FixDrafts()
 
   var body: some View {
     ScrollViewReader { scroller in
@@ -58,8 +59,7 @@ struct QuizBackView: View {
           Text(
             "Fix the \(back.toFix == 1 ? "one" : String(back.toFix)) you got wrong and say what went wrong."
               + (back.pointsBack == "half" ? " A right fix earns half the points back." : "")
-              + (back.pointsBack == "all" ? " A right fix earns all the points back." : "")
-              + " Open your FullVision page in a web browser to send your fixes.")
+              + (back.pointsBack == "all" ? " A right fix earns all the points back." : ""))
         }
       }
       .padding(.bottom, back.wait || back.fixesSent || back.toFix > 0 ? 6 : 0)
@@ -72,7 +72,9 @@ struct QuizBackView: View {
         }
         if at > 0 { Divider().padding(.vertical, 12) }
         MarkedAnswer(one: one, quiz: quiz).id(one.id)
+        if back.toFix > 0 || one.fix != nil { FixIt(one: one, drafts: drafts).padding(.top, 8) }
       }
+      if back.toFix > 0 { FixFoot(quiz: quiz, back: back, drafts: drafts) }
     }
   }
 }

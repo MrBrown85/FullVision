@@ -132,7 +132,7 @@ struct HandedInView: View {
     guard let handIns = session.handIns, piece.work?.sent != nil || first else { return }
     failed = false
     let version = first ? piece.revision?.first_version ?? 1 : nil
-    async let pages = handIns.pages(piece.id, version: version)
+    async let pages = handIns.pages(piece.id, version: version, group: piece.group != nil)
     async let writing = piece.work?.sent?.writing == nil ? nil : handIns.writing(piece.id, version: version)
     let (got, words) = await (pages, writing)
     guard !Task.isCancelled else { return }

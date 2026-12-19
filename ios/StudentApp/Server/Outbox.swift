@@ -6,6 +6,8 @@ struct Outbox: Sendable {
   struct Kept: Codable {
     let request: String, enrollment: String, piece: String, title: String
     let way: Way, note: String, draft: Int?
+    /// Did You Do It?, on the student's plan: yes, partly or no.
+    var followed: String?
     let startedAt: Date
     var submission: String?, finishBy: Date?
     var pages: [Page]

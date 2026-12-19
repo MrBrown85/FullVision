@@ -48,6 +48,7 @@ struct ClassPage {
     (self.reply, self.today, work, feedback, groups) = (reply, today, isIn.work, isIn.feedback, isIn.groups)
     let taken = Dictionary((work?.send_work == true ? work?.assessments ?? [] : []).map { ($0.id, $0) }) { a, _ in a }
     let asked = Dictionary((feedback?.assessments ?? []).map { ($0.id, $0) }) { a, _ in a }
+    let befores = isIn.feedback?.results?.before.additionalProperties ?? [:]
     // A group of one is no group, and a reply of the wrong shape reads as none (shared/student-view.ts, groupsBy).
     let grouped = Dictionary((groups?.assessments ?? []).filter { $0.members >= 2 }.map { ($0.id, $0) }) { a, _ in a }
     var pieces = reply.assessments
@@ -55,7 +56,7 @@ struct ClassPage {
         reply.results?.pieces.additionalProperties[a.id].map {
           Piece(
             assessment: a, result: $0, work: taken[a.id], revision: asked[a.id]?.revision, group: grouped[a.id],
-            reflection: asked[a.id]?.reflection)
+            reflection: asked[a.id]?.reflection, before: befores[a.id])
         }
       }
       .enumerated()
@@ -143,6 +144,8 @@ struct Piece: Identifiable {
   var reflection: Reflection?
   /// Your Plan From Last Time, on the piece it goes on.
   var plan: Plan?
+  /// A returned revision's Before and After, as the server worked it out.
+  var before: Before?
 
   var id: String { assessment.id }
   var title: String { assessment.title }

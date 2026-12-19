@@ -214,6 +214,10 @@ actor DemoServer: StudentServer {
   }
 
   func quizResult(_ id: String, _ signedIn: SignedIn) -> QuizResultReply { QuizResultReply(ok: true, returned: false) }
+  /// Demo Mode's quiz never comes back, so nothing in it can be fixed.
+  func quizFix(_ id: String, _ fixes: [QuizFixing], _ signedIn: SignedIn) throws(Refusal) {
+    throw Refusal(code: "not_fixable")
+  }
 
   func quizPicture(_ id: String, quiz: String, _ signedIn: SignedIn) throws(Refusal) -> (URL, String) {
     guard let sample = try? DemoClass.quiz(), sample.questions.contains(where: { $0.picture == id }) else {
@@ -283,7 +287,9 @@ actor DemoServer: StudentServer {
   }
 
   func samples() throws(Refusal) -> [PageReply] {
-    do { return try DemoClass.replies(grading, recording: recordingSample) } catch { throw Refusal() }
+    do { return try DemoClass.replies(grading, recording: recordingSample, revising: revising) } catch {
+      throw Refusal()
+    }
   }
   private func sample(second: Bool) throws(Refusal) -> PageReply {
     let all = try samples()
