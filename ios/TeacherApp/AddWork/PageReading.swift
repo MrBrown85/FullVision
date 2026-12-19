@@ -66,6 +66,10 @@ nonisolated enum PageReading {
 
   private static func codes(_ page: WorkPage) -> [String] {
     let request = VNDetectBarcodesRequest()
+    #if targetEnvironment(simulator)
+      // The newer ones find nothing in the simulator.
+      request.revision = 1
+    #endif
     request.symbologies = [.qr]
     try? VNImageRequestHandler(data: page.jpeg).perform([request])
     return (request.results ?? []).compactMap(\.payloadStringValue)
