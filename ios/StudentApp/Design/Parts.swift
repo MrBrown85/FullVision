@@ -82,3 +82,28 @@ struct Chevron: View {
       .accessibilityHidden(true)
   }
 }
+
+/// Side by side, and on to the next line when there is no more room.
+struct Flow: Layout {
+  var spacing: CGFloat = 8
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = frames(subviews, width: proposal.width ?? .infinity)
+    return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (view, frame) in zip(subviews, frames(subviews, width: bounds.width)) {
+      view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  private func frames(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+    var at = CGPoint.zero, row: CGFloat = 0
+    return subviews.map { view in
+      let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      if at.x > 0, at.x + size.width > width + 0.5 { (at, row) = (CGPoint(x: 0, y: at.y + row + spacing), 0) }
+      defer { (at.x, row) = (at.x + size.width + spacing, max(row, size.height)) }
+      return CGRect(origin: at, size: size)
+    }
+  }
+}

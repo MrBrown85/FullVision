@@ -9,6 +9,8 @@
  * Work handed in is kept in memory by the send tests' stand-in, after the function's own check of every photo. Science
  * 8's microscope lab is asked for again.
  *
+ * Science 8 has the web page's four sample bulletins; `post` adds another.
+ *
  * Cards: P3R8WDK4 (Science 8) and P3R8WDK5 (Humanities 8), student number 1234567. Type a word and press Return: `down`
  * turns everything off, `full` has the storage take no photo, `stop` replaces the cards, `up` puts it all right.
  */
@@ -24,17 +26,28 @@ import { openStudentPage } from '../tests/helpers/student-page-context.js';
 
 const PORT = 8392;
 const key = await readCardKey(FAKE_KEY);
-const { T } = openStudentPage();
+const { T, ctx } = openStudentPage();
 const ids = {};
 const uuid = v => (ids[v] ??= '7e570000-0000-4000-8000-' + String(Object.keys(ids).length + 1).padStart(12, '0'));
-const pageOf = name =>
-  JSON.parse(JSON.stringify(T.demoPage('both', name)).replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`));
+const uuids = v => JSON.parse(JSON.stringify(v).replace(/"(demo-[^"]*)"/g, (_, x) => `"${uuid(x)}"`));
+const pageOf = name => uuids(T.demoPage('both', name));
 const cards = new Map();
 for (const [code, name] of [
   ['P3R8WDK4', 'demo-cece'],
   ['P3R8WDK5', 'demo-cece-hum'],
 ])
   cards.set(await key.codeTag(code), pageOf(name));
+
+const { bulletins } = uuids(ctx.StudentBulletinsDemo.demoAnswer('bulletins', {}, 'demo-cece'));
+const SCIENCE = [...cards.values()][0].student.enrollment_id;
+const post = () =>
+  bulletins.push({
+    ...bulletins[1],
+    id: uuid('bulletin ' + bulletins.length),
+    body: `Bulletin ${bulletins.length + 1}, just posted.`,
+    posted_at: new Date().toISOString(),
+    seen_at: null,
+  });
 
 const sessions = new Map(); // the token's hash -> the enrollments it has opened
 const seen = new Set();
@@ -200,6 +213,30 @@ const ANSWERS = {
     const pages = [1, 2].map(page => ({ page, path: `${uuid('course')}/handouts/${id}/${page}.jpg` }));
     return { ok: true, bucket: 'student-photos', pages };
   },
+  bulletins([session, enrollment]) {
+    if (!sessions.has(session)) return no('signed_out');
+    const unseen = bulletins.filter(b => !b.seen_at).length;
+    const count = e => ({ enrollment_id: e, count: e === SCIENCE ? unseen : 0 });
+    const list = enrollment === SCIENCE ? bulletins.map(({ ...b }) => b) : [];
+    return { ok: true, bulletins: list, new: [...sessions.get(session)].map(count) };
+  },
+  bulletin_seen([, , list]) {
+    const news = bulletins.filter(b => !b.seen_at && list.includes(b.id));
+    news.forEach(b => (b.seen_at = new Date().toISOString()));
+    return { ok: true, seen: news.length };
+  },
+  bulletin_react([, , id, word]) {
+    const b = bulletins.find(x => x.id === id);
+    if (!b?.reactions_on) return no(b ? 'reactions_off' : 'not_found');
+    return { ok: true, reaction: (b.reaction = word) };
+  },
+  bulletin_file_links([session, , id]) {
+    const b = bulletins.find(x => x.files.some(f => f.id === id));
+    if (!b || !sessions.has(session)) return no('not_found');
+    const { kind, title, page_count } = b.files.find(f => f.id === id);
+    const pages = Array.from({ length: page_count }, (_, n) => ({ page: n + 1, path: `${CLASS}/${id}/${n + 1}.jpg` }));
+    return { ok: true, bucket: 'bulletin-files', file_id: id, bulletin_id: b.id, kind, title, page_count, pages };
+  },
   handout_original: () => ({ ok: true, has_original: false }),
   done([session]) {
     sessions.delete(session);
@@ -233,7 +270,7 @@ createServer(async (req, res) => {
   if (file) {
     if (state === 'down' || Date.now() > Number(file[3])) return res.writeHead(400).end();
     const picture = new URL(`../assets/sample-handouts/poster-checklist-${file[2]}.jpg`, import.meta.url);
-    const bytes = file[1].includes('/handouts/') ? await readFile(picture) : world.objects.get(file[1])?.bytes;
+    const bytes = world.objects.get(file[1])?.bytes ?? (await readFile(picture).catch(() => null));
     return bytes ? res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(bytes) : res.writeHead(404).end();
   }
   const chunks = [];
@@ -250,5 +287,6 @@ createServer(async (req, res) => {
 }).listen(PORT, 'localhost', () => console.log(`student-submit is on http://localhost:${PORT}/student-submit`));
 
 createInterface({ input: process.stdin }).on('line', line => {
+  if (line.trim() === 'post') post();
   if (['up', 'down', 'full', 'stop'].includes(line.trim())) console.log((state = line.trim()));
 });

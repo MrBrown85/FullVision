@@ -2,7 +2,7 @@
  * The iPhone app's Demo Mode is the web page's (CLAUDE.md rule 4: Demo Mode is the only sample data).
  *
  * ios/StudentApp/Demo/demo.json is what student-submit would answer for Demo Mode's two classes, results included,
- * as they stand on one day, with what Science 8 takes and, for Work to Revise, its returned lab asked for again; the
+ * as they stand on one day, with Science 8's bulletins, what it takes and, for Work to Revise, its returned lab asked for again; the
  * app moves the dates to today. When the sample class, the grade math or the reply
  * changes, this fails: `npx vitest run tests/ios-demo-class.test.js -u` writes the file again.
  */
@@ -43,12 +43,25 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     feedback.assessments = feedback.assessments.filter(a => a.revision).map(a => ({ id: a.id, revision: a.revision }));
     return uuids(JSON.stringify({ work, feedback }, noPictures));
   };
+  // Its bulletins (s/bulletins-demo.ts), their times as a clock in BC shows them wherever this runs.
+  const inBC = iso => {
+    const d = new Date(iso);
+    const two = v => String(v).padStart(2, '0');
+    const day = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join('-');
+    return `${day}T${two(d.getHours())}:${two(d.getMinutes())}:00-07:00`; // BC, all year
+  };
+  const bulletins = () => {
+    const demo = page.ctx.StudentBulletinsDemo.demoAnswer('bulletins', {}, CLASSES[0]);
+    const told = (k, v) => (k === 'paths' ? undefined : /_at$/.test(k) && v ? inBC(v) : v);
+    return uuids(JSON.stringify(demo, told));
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
     both: CLASSES.map(c => reply('both', c)),
     handIn: handIn({}),
     revise: handIn({ demoRevise: true }),
+    bulletins: bulletins(),
   };
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');

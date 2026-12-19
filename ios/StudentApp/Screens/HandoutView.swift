@@ -5,6 +5,7 @@ import SwiftUI
 /// A handout on a card: its first pages side by side, small enough that the next assignment still shows. A tap opens it.
 struct HandoutView: View {
   let handout: Resource
+  @Environment(Session.self) private var session
   @State private var open = false
 
   var body: some View {
@@ -28,7 +29,7 @@ struct HandoutView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .sheet(isPresented: $open) { HandoutReader(handout: handout) }
+      .sheet(isPresented: $open) { PagesReader(title: handout.title, shares: true) { await session.handouts?.file(handout)?.pdf } }
     case .html, .txt, .epub:
       VStack(alignment: .leading, spacing: 2) {
         Label(handout.title, systemImage: "doc.text").font(.subheadline.weight(.semibold))
@@ -65,39 +66,43 @@ private struct HandoutPreview: View {
 
 private struct Moment: Equatable { let open: Bool, readAt: Date }
 
-/// The handout, to read, zoom, print and save.
-private struct HandoutReader: View {
-  let handout: Resource
-  @Environment(Session.self) private var session
+/// What the teacher shared, to read and zoom, and a handout to print and save.
+struct PagesReader: View {
+  let title: String
+  var shares = false
+  /// The page it opens at, from 0.
+  var at = 0
+  let load: () async -> Data?
   @Environment(\.dismiss) private var dismiss
-  @State private var file: HandoutFile?
+  @State private var pdf: Data?
   @State private var failed = false
   @State private var tries = 0
 
   var body: some View {
     NavigationStack {
       Group {
-        if let file {
-          PDFReader(pdf: file.pdf).ignoresSafeArea(edges: .bottom)
+        if let pdf {
+          PDFReader(pdf: pdf, at: at).ignoresSafeArea(edges: .bottom)
         } else if failed {
           ContentUnavailableView {
-            Label("The Handout Didn’t Load", systemImage: "wifi.exclamationmark")
+            Label("This Didn’t Load", systemImage: "wifi.exclamationmark")
           } description: {
             Text("Check your internet and try again.")
           } actions: {
             Button("Try Again", systemImage: "arrow.clockwise") { tries += 1 }.buttonStyle(.borderedProminent)
           }
         } else {
-          ProgressView("Getting the handout…")
+          ProgressView("Getting the pages…")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.page)
-      .navigationTitle(handout.title)
+      .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.tint(.ink) }
-        if let file {
+        if shares, let pdf {
+          let file = HandoutFile(title: title, pdf: pdf)
           ToolbarItem(placement: .primaryAction) {
             ShareLink(item: file, preview: SharePreview(file.title)) {
               Label("Save or Print", systemImage: "square.and.arrow.up")
@@ -107,10 +112,11 @@ private struct HandoutReader: View {
         }
       }
     }
+    .presentationSizing(.page)
     .task(id: tries) {
       failed = false
-      file = await session.handouts?.file(handout)
-      failed = file == nil
+      pdf = await load()
+      failed = pdf == nil
     }
   }
 }
@@ -118,13 +124,27 @@ private struct HandoutReader: View {
 /// Apple's own PDF view: scrolls, zooms, and reads out a PDF that has words in it.
 private struct PDFReader: UIViewRepresentable {
   let pdf: Data
+  let at: Int
 
   func makeUIView(context: Context) -> PDFView {
-    let view = PDFView()
+    let view = OpensAt()
     view.backgroundColor = UIColor(Color.page)
     view.document = PDFDocument(data: pdf)
     view.autoScales = true
+    view.first = view.document?.page(at: at)
     return view
   }
   func updateUIView(_ view: PDFView, context: Context) {}
+}
+
+/// Goes to its first page once it has a size: before that, PDFKit forgets it.
+private final class OpensAt: PDFView {
+  var first: PDFPage?
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard let page = first, bounds.height > 0 else { return }
+    first = nil
+    DispatchQueue.main.async { self.go(to: page) }
+  }
 }

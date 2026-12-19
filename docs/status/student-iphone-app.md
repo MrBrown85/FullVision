@@ -2,7 +2,7 @@
 
 In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-submit`'s own code on this Mac (`ios/local-server.mjs`). It has never run on a real iPhone.
 
-**Works:** signing in with a card (scan or type, Is This You?, Give This Card Back), staying signed in, Add Another Card, Sign Out, and Try Demo Mode; the page read again when the student looks back; Assignments (To Do, Coming Up, the bands); PDF handouts (their first pages on the card, then the whole handout to read, zoom, print and save), My Learning (the grade, What Makes Up Your Grade with each category's work, Your Work), Your Feedback (the result, comment and rubric), Settings with Switch Class. Handing in: photos (the scanner, the photo library), a PDF's pages, typed work and a note; a revision; seeing, replacing and unsending what is in; a lost connection or a closed app finishes by itself.
+**Works:** signing in with a card (scan or type, Is This You?, Give This Card Back), staying signed in, Add Another Card, Sign Out, and Try Demo Mode; the page read again when the student looks back; Assignments (To Do, Coming Up, the bands); PDF handouts (their first pages on the card, then the whole handout to read, zoom, print and save), My Learning (the grade, What Makes Up Your Grade with each category's work, Your Work), Your Feedback (the result, comment and rubric), Settings with Switch Class. Handing in: photos (the scanner, the photo library), a PDF's pages, typed work and a note; a revision; seeing, replacing and unsending what is in; a lost connection or a closed app finishes by itself. Bulletins: the feed, the pinned reminder, links, photos and PDFs, reactions and Seen, with how many are new on the tab and in Switch Class.
 
 **Left, in order:**
 
@@ -15,6 +15,7 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - Handing in what the web page also takes: a group's pages, recordings, links and Word files. On Dec 18 live classes had 2 group pieces and none of the others. Those cards say to use the web page or show no button.
 - Bold, headings, lists and tables in typed work. The app writes plain paragraphs; a draft that has them is shown, handed in as it is, and changed on the web page.
 - Did You Follow Your Plan, Before and After, and the teacher's marks on the pages and the writing.
+- A notice on the phone when a bulletin is posted. The app asks every 30 seconds while Bulletins is open, as the web page does.
 - The rubric before work is back (See the Rubric).
-- Quizzes (Start the Quiz), Bulletins and Reflect. Their tabs say Not Built Yet, which no release may keep.
+- Quizzes (Start the Quiz) and Reflect, whose tab says Not Built Yet, which no release may keep.
 - An Apple Developer account, and a run on a real older iPhone.

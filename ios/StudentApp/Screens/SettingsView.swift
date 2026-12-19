@@ -37,6 +37,12 @@ struct SettingsView: View {
     .presentationDetents([.medium, .large])
   }
 
+  /// "2 new · 1 to do": its bulletins, then its work.
+  private func counts(_ opened: OpenedClass) -> String {
+    let new = session.bulletins?.newCount(in: opened.enrollment_id) ?? 0
+    return [(new, "new"), (opened.to_do ?? 0, "to do")].filter { $0.0 > 0 }.map { "\($0) \($1)" }.joined(separator: " · ")
+  }
+
   private func row(_ opened: OpenedClass) -> some View {
     let on = opened.enrollment_id == page.enrollment
     return Button {
@@ -49,7 +55,7 @@ struct SettingsView: View {
           Text(ClassPage.blockWords(opened.course.block)).font(.subheadline).foregroundStyle(Color.ink2)
         }
         Spacer()
-        if let count = opened.to_do, count > 0 { Text("\(count) to do").font(.subheadline) }
+        Text(counts(opened)).font(.subheadline)
         if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.action) }
       }
       .foregroundStyle(Color.ink)

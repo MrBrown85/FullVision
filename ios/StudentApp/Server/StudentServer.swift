@@ -17,6 +17,13 @@ protocol StudentServer: Sendable {
   /// What is at a link the server gave.
   func file(_ url: URL) async throws(Refusal) -> Data
 
+  func bulletins(_ signedIn: SignedIn) async throws(Refusal) -> BulletinsReply
+  func sawBulletins(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal)
+  /// Chooses a reaction, or takes it back with nil. Answers where it stands.
+  func react(_ word: String?, to bulletin: String, _ signedIn: SignedIn) async throws(Refusal) -> String?
+  /// A bulletin's photo or PDF, its pages in order.
+  func bulletinPages(_ file: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL]
+
   /// What each piece takes, and what is in.
   func work(_ signedIn: SignedIn) async throws(Refusal) -> WorkReply
   /// What the teacher wants revised.

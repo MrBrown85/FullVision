@@ -52,8 +52,12 @@ struct LiveServer: StudentServer {
 
   func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL] {
     let reply: HandoutLinksReply = try await ask("handout-links", request(id, signedIn))
-    let urls = reply.pages.sorted { $0.page < $1.page }.compactMap { URL(string: $0.url) }
-    return urls.count == reply.pages.count ? urls : []
+    return links(reply.pages)
+  }
+
+  private func links(_ pages: [HandoutPage]) -> [URL] {
+    let urls = pages.sorted { $0.page < $1.page }.compactMap { URL(string: $0.url) }
+    return urls.count == pages.count ? urls : []
   }
 
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL? {
@@ -70,6 +74,41 @@ struct LiveServer: StudentServer {
     guard let (data, response) = try? await urls.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200
     else { throw Refusal() }
     return data
+  }
+
+  func bulletins(_ me: SignedIn) async throws(Refusal) -> BulletinsReply {
+    try await ask("bulletins", ClassRequest(session: me.token, enrollment_id: me.enrollment))
+  }
+
+  func sawBulletins(_ ids: [String], _ me: SignedIn) async throws(Refusal) {
+    let _: SeenReply = try await ask(
+      "bulletin-seen", BulletinSeenRequest(session: me.token, enrollment_id: me.enrollment, bulletin_ids: ids))
+  }
+
+  /// The contract's own type would leave a nil word out, and the server wants it said.
+  private struct Reacting: Encodable {
+    let session: String, enrollment_id: String, bulletin_id: String, word: String?
+    enum Key: CodingKey { case session, enrollment_id, bulletin_id, word }
+
+    func encode(to encoder: any Encoder) throws {
+      var body = encoder.container(keyedBy: Key.self)
+      try body.encode(session, forKey: .session)
+      try body.encode(enrollment_id, forKey: .enrollment_id)
+      try body.encode(bulletin_id, forKey: .bulletin_id)
+      try body.encode(word, forKey: .word)
+    }
+  }
+
+  func react(_ word: String?, to bulletin: String, _ me: SignedIn) async throws(Refusal) -> String? {
+    let reply: BulletinReactReply = try await ask(
+      "bulletin-react", Reacting(session: me.token, enrollment_id: me.enrollment, bulletin_id: bulletin, word: word))
+    return reply.reaction
+  }
+
+  func bulletinPages(_ file: String, _ me: SignedIn) async throws(Refusal) -> [URL] {
+    let reply: BulletinFilesReply = try await ask(
+      "bulletin-files", BulletinFilesRequest(session: me.token, enrollment_id: me.enrollment, bulletin_file_id: file))
+    return links(reply.pages)
   }
 
   func work(_ me: SignedIn) async throws(Refusal) -> WorkReply {

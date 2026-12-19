@@ -153,6 +153,34 @@ describe('what student-submit answers is what the contract says', () => {
     check('HandoutOriginalReply', (await ask('/handout-original', sent, { ok: true, has_original: false })).body);
   });
 
+  it('bulletins: the list, Seen, a reaction and a file’s pages', async () => {
+    const me = { session: SESSION, enrollment_id: id(1) };
+    const file = { id: id(8), kind: 'pdf', title: 'Cell Theory', page_count: 2, position: 1 };
+    const plain = { kind: 'announcement', body: 'Bring a question.', link_url: null, link_title: null, files: [file] };
+    const when = { posted_at: '2026-12-18T17:00:00Z', edited_at: null, seen_at: null };
+    const rest = { pinned: false, pinned_until: null, assessment_id: null, reactions_on: true, reaction: 'got_it' };
+    const list = { ok: true, bulletins: [{ id: id(7), ...plain, ...when, ...rest }], new: [{ ...me, count: 1 }] };
+    check('BulletinsReply', (await ask('/bulletins', me, list)).body);
+    check('SeenReply', (await ask('/bulletin-seen', { ...me, bulletin_ids: [id(7)] }, { ok: true, seen: 1 })).body);
+    const one = { ...me, bulletin_id: id(7) };
+    check(
+      'BulletinReactReply',
+      (await ask('/bulletin-react', { ...one, word: 'done' }, { ok: true, reaction: 'done' })).body,
+    );
+    check(
+      'BulletinReactReply',
+      (await ask('/bulletin-react', { ...one, word: null }, { ok: true, reaction: null })).body,
+    );
+    const pages = [2, 1].map(page => ({ page, path: `${id(4)}/${id(8)}/${page}.jpg` }));
+    const { body } = await ask(
+      '/bulletin-files',
+      { ...me, bulletin_file_id: id(8) },
+      { ok: true, bucket: 'bulletin-files', file_id: id(8), bulletin_id: id(7), ...file, pages },
+    );
+    expect(body.pages.map(p => p.page)).toEqual([1, 2]);
+    check('BulletinFilesReply', body);
+  });
+
   describe('handing in, with the stand-in database and storage of the send tests', () => {
     const me = { session: SESSION, enrollment_id: CECE };
     const lab = { ...me, assessment_id: LAB };

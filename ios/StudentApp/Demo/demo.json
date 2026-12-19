@@ -2608,5 +2608,100 @@
    ],
    "last_plan": null
   }
+ },
+ "bulletins": {
+  "ok": true,
+  "bulletins": [
+   {
+    "id": "7e570000-0000-4000-8000-000000000042",
+    "kind": "reminder",
+    "body": "Your Science Fair Proposal is due soon. Bring the question you want to test.",
+    "link_url": null,
+    "link_title": null,
+    "pinned": true,
+    "pinned_until": "2026-12-22",
+    "assessment_id": "7e570000-0000-4000-8000-000000000020",
+    "reactions_on": false,
+    "edited_at": null,
+    "files": [],
+    "seen_at": "2026-12-16T09:00:00-07:00",
+    "reaction": null,
+    "posted_at": "2026-12-16T08:42:00-07:00"
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000043",
+    "kind": "announcement",
+    "body": "Watch the first 6 minutes before class tomorrow. We’ll use it to start the cell model.",
+    "link_url": "https://www.youtube.com/watch?v=inside-a-cell",
+    "link_title": "Inside a Cell (video)",
+    "pinned": false,
+    "pinned_until": null,
+    "assessment_id": null,
+    "reactions_on": false,
+    "edited_at": null,
+    "files": [],
+    "seen_at": "2026-12-17T15:00:00-07:00",
+    "reaction": null,
+    "posted_at": "2026-12-17T14:30:00-07:00"
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000044",
+    "kind": "announcement",
+    "body": "",
+    "link_url": null,
+    "link_title": null,
+    "pinned": false,
+    "pinned_until": null,
+    "assessment_id": null,
+    "reactions_on": false,
+    "edited_at": null,
+    "files": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000045",
+      "kind": "photo",
+      "title": "Photo",
+      "page_count": 1,
+      "position": 1
+     }
+    ],
+    "seen_at": null,
+    "reaction": null,
+    "posted_at": "2026-12-18T09:58:00-07:00"
+   },
+   {
+    "id": "7e570000-0000-4000-8000-000000000046",
+    "kind": "announcement",
+    "body": "Read the Cell Theory pages before Thursday’s lab. Bring one question.",
+    "link_url": null,
+    "link_title": null,
+    "pinned": false,
+    "pinned_until": null,
+    "assessment_id": null,
+    "reactions_on": true,
+    "edited_at": null,
+    "files": [
+     {
+      "id": "7e570000-0000-4000-8000-000000000047",
+      "kind": "pdf",
+      "title": "Cell Theory Reading",
+      "page_count": 2,
+      "position": 1
+     }
+    ],
+    "seen_at": null,
+    "reaction": null,
+    "posted_at": "2026-12-18T10:15:00-07:00"
+   }
+  ],
+  "new": [
+   {
+    "enrollment_id": "7e570000-0000-4000-8000-000000000014",
+    "count": 2
+   },
+   {
+    "enrollment_id": "7e570000-0000-4000-8000-000000000036",
+    "count": 0
+   }
+  ]
  }
 }

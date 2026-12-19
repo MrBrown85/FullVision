@@ -865,6 +865,186 @@
         }
       }
     },
+    "/bulletins": {
+      "post": {
+        "operationId": "bulletins",
+        "summary": "The class’s bulletins",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Oldest first, and how many are new in each class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BulletinsReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bulletin-seen": {
+      "post": {
+        "operationId": "bulletinSeen",
+        "summary": "Say the student saw bulletins",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletinSeenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many were new.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SeenReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bulletin-react": {
+      "post": {
+        "operationId": "bulletinReact",
+        "summary": "Choose a reaction, or take it back",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletinReactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where it stands. reactions_off: the teacher turned them off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BulletinReactReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bulletin-files": {
+      "post": {
+        "operationId": "bulletinFiles",
+        "summary": "A bulletin’s photo or PDF, as pictures",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulletinFilesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Each page’s link, which works for 60 seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BulletinFilesReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/version": {
       "post": {
         "operationId": "version",
@@ -3125,6 +3305,234 @@
           },
           "sent_at": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "BulletinsReply": {
+        "type": "object",
+        "required": ["ok", "bulletins", "new"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "bulletins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bulletin"
+            },
+            "description": "Oldest first, the newest 100."
+          },
+          "new": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewBulletins"
+            },
+            "description": "Every class on this device."
+          }
+        }
+      },
+      "Bulletin": {
+        "type": "object",
+        "required": ["id", "kind", "body", "pinned", "reactions_on", "posted_at", "files"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "announcement or reminder. An app leaves out a kind it does not know."
+          },
+          "body": {
+            "type": "string",
+            "description": "The teacher’s words, plain."
+          },
+          "link_url": {
+            "type": ["string", "null"],
+            "description": "A web address, http or https."
+          },
+          "link_title": {
+            "type": ["string", "null"]
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Pinned now."
+          },
+          "pinned_until": {
+            "type": ["string", "null"],
+            "description": "A reminder’s last day pinned, YYYY-MM-DD."
+          },
+          "assessment_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The piece a reminder is about."
+          },
+          "reactions_on": {
+            "type": "boolean"
+          },
+          "posted_at": {
+            "type": "string"
+          },
+          "edited_at": {
+            "type": ["string", "null"]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulletinFile"
+            }
+          },
+          "seen_at": {
+            "type": ["string", "null"],
+            "description": "When this student first saw it."
+          },
+          "reaction": {
+            "type": ["string", "null"],
+            "description": "This student’s own: got_it, done or question."
+          }
+        }
+      },
+      "BulletinFile": {
+        "type": "object",
+        "required": ["id", "kind", "title", "page_count", "position"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "photo or pdf."
+          },
+          "title": {
+            "type": "string"
+          },
+          "page_count": {
+            "type": "integer",
+            "description": "1 to 20."
+          },
+          "position": {
+            "type": "integer"
+          }
+        }
+      },
+      "NewBulletins": {
+        "type": "object",
+        "required": ["enrollment_id", "count"],
+        "properties": {
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many this student has not seen."
+          }
+        }
+      },
+      "BulletinSeenRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "bulletin_ids"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bulletin_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "At most 100. Send only ones not seen: each call is one of the 120 writes an hour."
+          }
+        }
+      },
+      "BulletinReactRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "bulletin_id", "word"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bulletin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "word": {
+            "type": ["string", "null"],
+            "description": "got_it, done or question. null, which must be sent, takes it back."
+          }
+        }
+      },
+      "BulletinReactReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "reaction": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "BulletinFilesRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "bulletin_file_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bulletin_file_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "BulletinFilesReply": {
+        "type": "object",
+        "required": ["ok", "pages"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bulletin_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "page_count": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoutPage"
+            }
           }
         }
       }

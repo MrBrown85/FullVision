@@ -28,9 +28,11 @@ final class Session {
   private var signedIn: SignedIn?
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
+  private(set) var bulletins: Bulletins?
   /// The open class's work on its way in.
   private(set) var handIns: HandIns?
   let outbox: Outbox
+  private let device: UserDefaults
   private var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
@@ -38,10 +40,16 @@ final class Session {
   /// Counts the times what is in was asked for, so an older answer never covers a newer one.
   private var asks = 0
 
-  init(live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox()) {
-    (self.live, self.store, self.outbox) = (live, store, outbox)
+  init(
+    live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
+    device: UserDefaults = .standard
+  ) {
+    (self.live, self.store, self.outbox, self.device) = (live, store, outbox, device)
     let kept = store.read()
-    if kept == nil { outbox.empty() }
+    if kept == nil {
+      outbox.empty()
+      Bulletins.forget(device)
+    }
     server = live
     signedIn = kept
     place = kept == nil ? .start : .opening
@@ -86,9 +94,13 @@ final class Session {
 
   private func leave(_ words: String?) {
     turn += 1
-    if demo == nil { store.write(nil) }
+    if demo == nil {
+      store.write(nil)
+      Bulletins.forget(device)
+    }
     handIns?.stop()
     handIns = nil
+    bulletins = nil
     demo = nil
     server = live
     signedIn = nil
@@ -123,6 +135,10 @@ final class Session {
     } changed: { [weak self] in
       await self?.askWhatIsIn()
     }
+    let bulletins = Bulletins(server: server, me: next, device: demo == nil ? device : nil) { [weak self] refusal in
+      if let self, mine == turn { end(refusal) }
+    }
+    self.bulletins = bulletins
     if demo == nil { store.write(next) }
     message = nil
     reading = false
@@ -131,11 +147,15 @@ final class Session {
       bringUp = nil
       place = .opening
     }
+    Task { await bulletins.read() }
     async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
       let (work, feedback) = await isIn
+      // The bulletins are waited for a second at most: a class that has any opens on them.
+      for _ in 0..<20 where bulletins.list == nil && !bulletins.failed { try? await Task.sleep(for: .milliseconds(50)) }
       guard mine == turn else { return }
+      if !staying, bulletins.list?.isEmpty == false { section = .bulletins }
       try show(reply, work, feedback)
       handIns?.pickUp()
     } catch {
@@ -144,12 +164,19 @@ final class Session {
     }
   }
 
+  /// Back online, or the app came back: what did not land goes again.
+  func tryAgain() {
+    handIns?.tryAgain()
+    bulletins?.tryAgain()
+  }
+
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
   /// fails changes nothing and says nothing.
   func lookAgain(now: Date = Date(), force: Bool = false) async {
     guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
     let mine = turn
     reading = true
+    if let bulletins { Task { await bulletins.read(olderThan: 5) } }
     asks += 1
     let ask = asks
     async let isIn = whatIsIn(server, signedIn)
