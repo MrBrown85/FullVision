@@ -175,7 +175,8 @@ private struct Bubble: View {
 
   var body: some View {
     BulletinBubble(
-      content, pages: bulletins.pages, holdsActions: bulletin.reactions_on || bulletin.assessment_id != nil
+      content, pages: bulletins.pages,
+      holdsActions: bulletin.reactions_on || bulletin.assessment_id != nil || bulletin.link_url != nil
     ) {
       if isReminder, let piece = bulletin.assessment_id.flatMap(page.piece) { LinkedPiece(piece: piece, page: page) }
     } reactions: {
