@@ -1,0 +1,23 @@
+// How the app starts the data layer: the data steps of the phone page's own start (teacher-mobile/shell.ts,
+// _bootApp), in its order, so a class opens on the phone exactly as on the phone page. Loaded last, after every file
+// it calls. Drawing, tabs and gestures are the app's own.
+const g = globalThis;
+
+g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
+  /** The teacher's classes and the one last open (or `cid`), ready to read. Gives that class's id. */
+  async open(cid) {
+    await g.initAllCourses();
+    const active = cid || g.getActiveCourse();
+    await g.initData(active);
+    await g.loadSeedIfNeeded();
+    g.migrateAllStudents();
+    return active;
+  },
+
+  /** Demo Mode, as the web's Try Demo Mode button starts it (shared/sign-in.ts): this device's data wiped and the
+      sample class made by the web's own seed (CLAUDE.md rule 4). */
+  async startDemo() {
+    g.startDemoMode();
+    return g.FullVisionTeacher.open();
+  },
+});

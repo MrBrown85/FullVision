@@ -5,15 +5,31 @@
 const g = globalThis;
 g.window = g;
 g.self = g;
-const noop = () => {};
 // An element that takes any call or property and does nothing: for the few files that build one while loading.
 const nothing = () =>
   new Proxy(function () {}, {
     get: (_, key) => (key === Symbol.toPrimitive ? () => '' : nothing()),
     apply: () => null,
   });
-g.addEventListener = g.addEventListener || noop;
-g.removeEventListener = g.removeEventListener || noop;
+// Events the app sends in (online, offline, visibilitychange): a small listener list on the global object and on
+// the document, enough for addEventListener, removeEventListener and dispatchEvent.
+function listeners(target) {
+  const lists = {};
+  target.addEventListener = (type, fn) => (lists[type] = lists[type] || []).push(fn);
+  target.removeEventListener = (type, fn) => (lists[type] = (lists[type] || []).filter(f => f !== fn));
+  target.dispatchEvent = event => {
+    (lists[event.type] || []).slice().forEach(fn => fn.call(target, event));
+    return true;
+  };
+}
+g.Event =
+  g.Event ||
+  class Event {
+    constructor(type) {
+      this.type = type;
+    }
+  };
+listeners(g);
 g.location = g.location || {
   hostname: 'app.fullvision.ca',
   origin: 'https://app.fullvision.ca',
@@ -24,8 +40,6 @@ g.location = g.location || {
 };
 g.navigator = g.navigator || { onLine: false, userAgent: 'FullVision Teacher' };
 g.document = g.document || {
-  addEventListener: noop,
-  removeEventListener: noop,
   getElementById: () => null,
   querySelector: () => null,
   querySelectorAll: () => [],
@@ -36,6 +50,7 @@ g.document = g.document || {
   visibilityState: 'visible',
   cookie: '',
 };
+listeners(g.document);
 // A deep copy as the browser's structuredClone makes one, for the kinds of value the data layer holds.
 g.structuredClone =
   g.structuredClone ||
@@ -65,3 +80,7 @@ g.TextEncoder =
       return Uint8Array.from(bytes);
     }
   };
+// The app runs one copy of the data layer, never a second tab. The outbox's lease on sending (shared/offline-queue.ts,
+// fv-sync-owner-v1) that the last run held when the app was closed is let go, so this run sends at once rather than
+// waiting for it to run out.
+if (g.localStorage) g.localStorage.removeItem('fv-sync-owner-v1');

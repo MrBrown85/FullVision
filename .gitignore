@@ -55,9 +55,9 @@ scripts/modules/refusals.json
 # The grade math packed for the student-submit edge function (scripts/build-student-math.mjs), built before a check or a
 # deploy
 supabase/functions/_shared/student-math.gen.js
-# The teacher's data layer and grade math packed for the iPhone teacher app (scripts/build-teacher-math.mjs), built
+# The teacher's data layer and grade math packed for the iPhone teacher app (scripts/build-teacher-pack.mjs), built
 # before the app builds; never committed.
-ios/TeacherApp/Math/teacher-math.gen.js
+ios/TeacherApp/Engine/teacher-pack.gen.js
 
 # The iPhone app (ios/): what Xcode builds
 ios/build/

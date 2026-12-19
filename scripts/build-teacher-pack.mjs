@@ -1,18 +1,19 @@
 // The teacher's data layer and grade math, packed into one file for the iPhone teacher app
-// (docs/plans/swift-teacher-app-plan.md, Stage 1: the grade-math bridge).
+// (docs/plans/swift-teacher-app-plan.md, Stage 1; docs/decisions/2026-12-19-teacher-app-web-data-layer.md).
 //
 // The app runs this file in Apple's JavaScript engine, so shared/calc.ts stays the only place a grade is worked out
-// and the phone reads a class exactly as the web page does. calc.ts asks the data layer for everything it reads
+// and the phone reads, saves and queues exactly as the web page does. calc.ts asks the data layer for everything it reads
 // (getAssessments, getScores and the rest), so the pack holds the phone page's own files from the first up to the
-// grade math and the rubric scale, in teacher-mobile/entry.js's order, with Demo Mode's seed and the app's few calls
-// (scripts/teacher-math/api.mjs). Screens are not in it. scripts/teacher-math/window.mjs stands in for what a browser
-// has and the phone's engine doesn't.
+// grade math and the rubric scale, in teacher-mobile/entry.js's order, with Demo Mode's seed. Screens are not in it.
+// scripts/teacher-pack/window.mjs stands in for what a browser has and the phone's engine doesn't, host.mjs is what
+// the app gives it (the network, the session, the connection, the curriculum bank), and start.mjs starts it as the
+// phone page starts.
 //
 // Built, never committed, like scripts/build-student-math.mjs's: pull requests that touch calc.ts would all collide on
 // it. ios/test.sh builds it before the app.
 //
-//   node scripts/build-teacher-math.mjs                 writes the file
-//   node scripts/build-teacher-math.mjs --fingerprint   prints the fingerprint only
+//   node scripts/build-teacher-pack.mjs                 writes the file
+//   node scripts/build-teacher-pack.mjs --fingerprint   prints the fingerprint only
 //
 // The fingerprint is a hash of every source file the pack holds: two copies with the same one work grades out the
 // same way.
@@ -23,9 +24,9 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const OUT = 'ios/TeacherApp/Math/teacher-math.gen.js';
+export const OUT = 'ios/TeacherApp/Engine/teacher-pack.gen.js';
 const LAST = '../shared/rubric-scale.ts';
-const ENTRY = '\0teacher-math-entry';
+const ENTRY = '\0teacher-pack-entry';
 
 /** The phone page's own imports, in order, up to the rubric scale, as paths from the repo's root. */
 export function packedFiles(root = ROOT) {
@@ -41,12 +42,13 @@ export function packedFiles(root = ROOT) {
 }
 
 /** The packed file's text and its fingerprint. */
-export async function packTeacherMath() {
+export async function packTeacherPack() {
   const files = [
-    'scripts/teacher-math/window.mjs',
+    'scripts/teacher-pack/window.mjs',
+    'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
     'shared/seed-data.js',
-    'scripts/teacher-math/api.mjs',
+    'scripts/teacher-pack/start.mjs',
   ];
   let sources = [];
   const out = await build({
@@ -56,7 +58,7 @@ export async function packTeacherMath() {
     publicDir: false,
     plugins: [
       {
-        name: 'teacher-math',
+        name: 'teacher-pack',
         resolveId: id => (id === ENTRY ? ENTRY : null),
         load: id => (id === ENTRY ? files.map(f => `import ${JSON.stringify(resolve(ROOT, f))};`).join('\n') : null),
         buildEnd() {
@@ -77,14 +79,14 @@ export async function packTeacherMath() {
   for (const id of sources) hash.update(relative(ROOT, id) + '\0' + readFileSync(id, 'utf8') + '\0');
   const fingerprint = hash.digest('hex').slice(0, 16);
   const text =
-    '// Built by scripts/build-teacher-math.mjs. Never edited, never committed.\n' +
+    '// Built by scripts/build-teacher-pack.mjs. Never edited, never committed.\n' +
     code +
-    `\nglobalThis.FullVisionTeacher.FINGERPRINT = '${fingerprint}';\n`;
+    `\nglobalThis.FullVisionTeacher.fingerprint = '${fingerprint}';\n`;
   return { text, fingerprint, sources: sources.map(id => relative(ROOT, id)) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { text, fingerprint, sources } = await packTeacherMath();
+  const { text, fingerprint, sources } = await packTeacherPack();
   if (process.argv.includes('--fingerprint')) {
     console.log(fingerprint);
   } else {
