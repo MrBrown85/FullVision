@@ -7,11 +7,17 @@ enum JSON: Hashable, Codable, Sendable {
 
   init(from decoder: Decoder) throws {
     let one = try decoder.singleValueContainer()
-    if let v = try? one.decode(Bool.self) { self = .bool(v) }
-    else if let v = try? one.decode(Double.self) { self = .number(v) }
-    else if let v = try? one.decode(String.self) { self = .string(v) }
-    else if let v = try? one.decode([JSON].self) { self = .array(v) }
-    else { self = .object(try one.decode([String: JSON].self)) }
+    if let v = try? one.decode(Bool.self) {
+      self = .bool(v)
+    } else if let v = try? one.decode(Double.self) {
+      self = .number(v)
+    } else if let v = try? one.decode(String.self) {
+      self = .string(v)
+    } else if let v = try? one.decode([JSON].self) {
+      self = .array(v)
+    } else {
+      self = .object(try one.decode([String: JSON].self))
+    }
   }
   func encode(to encoder: Encoder) throws {
     var one = encoder.singleValueContainer()
@@ -43,7 +49,9 @@ enum JSON: Hashable, Codable, Sendable {
 
 extension String {
   /// Trimmed as the server trims an answer (shared/quiz-try-rules.ts): ASCII spaces and no-break spaces.
-  var answerTrimmed: String { trimmingCharacters(in: CharacterSet(charactersIn: " \t\n\u{0B}\u{0C}\r\u{00A0}\u{202F}")) }
+  var answerTrimmed: String {
+    trimmingCharacters(in: CharacterSet(charactersIn: " \t\n\u{0B}\u{0C}\r\u{00A0}\u{202F}"))
+  }
 }
 
 /// One question of a quiz, read from the server's as the web page reads it (s/quiz-model.ts): one it cannot draw is
@@ -125,7 +133,9 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
     case .text:
       long = body?.long != false
       let given = body?.levels ?? []
-      if given.count == 4, given.allSatisfy({ !$0.trimmed.isEmpty }) { levels = given.map { String($0.trimmed.prefix(300)) } }
+      if given.count == 4, given.allSatisfy({ !$0.trimmed.isEmpty }) {
+        levels = given.map { String($0.trimmed.prefix(300)) }
+      }
     default: break
     }
     if let p = passage, !p.title.trimmed.isEmpty, !p.text.trimmed.isEmpty {
@@ -161,22 +171,32 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
       guard hasBody, let words = v.string, read(words) != nil else { return nil }
       return .string(words.answerTrimmed)
     case .text, .short: return v.string.map { $0.answerTrimmed.isEmpty ? nil : v } ?? nil
-    case .blanks:
-      guard let said = v.pairs else { return nil }
-      var out: [String: JSON] = [:]
-      for id in blankIds { if let words = said[id]?.string, words.count <= 200 { out[id] = .string(words) } }
-      return out.values.contains { !($0.string ?? "").answerTrimmed.isEmpty } ? .object(out) : nil
-    case .match:
-      guard let said = v.pairs else { return nil }
-      var out: [String: JSON] = [:]
-      for item in items { if let m = said[item.id]?.string, choices.contains(where: { $0.id == m }) { out[item.id] = .string(m) } }
-      return out.isEmpty ? nil : .object(out)
+    case .blanks: return keptBlanks(v)
+    case .match: return keptMatches(v)
     case .order:
       guard let ids = v.strings, ids.count == choices.count, Set(ids) == Set(choices.map(\.id)) else { return nil }
       return v
     }
   }
   func isAnswered(_ v: JSON?) -> Bool { kept(v) != nil }
+
+  /// The blanks' words, each to 200 letters, when at least one is filled in.
+  private func keptBlanks(_ v: JSON) -> JSON? {
+    guard let said = v.pairs else { return nil }
+    var out: [String: JSON] = [:]
+    for id in blankIds { if let words = said[id]?.string, words.count <= 200 { out[id] = .string(words) } }
+    return out.values.contains { !($0.string ?? "").answerTrimmed.isEmpty } ? .object(out) : nil
+  }
+
+  /// Each item's match, when it is one of the choices.
+  private func keptMatches(_ v: JSON) -> JSON? {
+    guard let said = v.pairs else { return nil }
+    var out: [String: JSON] = [:]
+    for item in items {
+      if let m = said[item.id]?.string, choices.contains(where: { $0.id == m }) { out[item.id] = .string(m) }
+    }
+    return out.isEmpty ? nil : .object(out)
+  }
 
   /// The key's answer, or one counted as right, or nil (s/quiz-model.ts, keyKept).
   func keyKept(_ v: JSON?) -> JSON? {
@@ -189,8 +209,11 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
       guard let said = v.pairs else { return nil }
       var out: [String: JSON] = [:]
       for id in blankIds {
-        if let w = said[id]?.string, !w.answerTrimmed.isEmpty { out[id] = .string(w) }
-        else if let all = said[id]?.strings, !all.isEmpty { out[id] = .array(all.map(JSON.string)) }
+        if let w = said[id]?.string, !w.answerTrimmed.isEmpty {
+          out[id] = .string(w)
+        } else if let all = said[id]?.strings, !all.isEmpty {
+          out[id] = .array(all.map(JSON.string))
+        }
       }
       return out.isEmpty ? nil : .object(out)
     case .text: return nil
@@ -232,7 +255,7 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
 
   /// The typed words as a number and the unit after it, or nil when this question doesn't take them
   /// (shared/quiz-number.ts, quizNumberRead).
-  func read(_ typed: String) -> (value: Double, unit: String, fraction: Bool)? {
+  func read(_ typed: String) -> TypedNumber? {
     QuizNumber.read(typed, unitOK: !unit.isEmpty || unitHidden, fractions: fractions)
   }
   /// Under the box: "= 2.25" for a fraction, "Not a Number", or nothing.
@@ -249,31 +272,42 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
   }
 }
 
+/// A number as a student typed it: its value, the unit after it, and whether it was a fraction.
+struct TypedNumber {
+  let value: Double
+  let unit: String
+  let fraction: Bool
+}
+
 enum QuizNumber {
   /// A plain number (s/quiz-model.ts, parseNumber): a decimal comma when it is the only one.
   static func plain(_ typed: String) -> Double? {
     var t = typed.trimmed
     if t.wholeMatch(of: /[-+]?\d+,\d+/) != nil { t = t.replacing(",", with: ".") }
-    guard t.wholeMatch(of: /[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/) != nil, let n = Double(t), n.isFinite, abs(n) <= 1e12
+    guard t.wholeMatch(of: /[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/) != nil, let n = Double(t), n.isFinite,
+      abs(n) <= 1e12
     else { return nil }
     return n
   }
 
-  static func read(_ typed: String, unitOK: Bool, fractions: Bool) -> (value: Double, unit: String, fraction: Bool)? {
+  static func read(_ typed: String, unitOK: Bool, fractions: Bool) -> TypedNumber? {
     let t = typed.answerTrimmed
     guard t.count <= 100,
       let m = t.wholeMatch(of: /([-+]?)\s*(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d*)?|[.,]\d+))(.*)/)
     else { return nil }
     let unit = String(m.output.8).trimmed
     let fraction = m.output.2 != nil || m.output.5 != nil
-    if (fraction && !fractions) || (!unit.isEmpty && !unitOK) || unit.first.map({ "0123456789/.,".contains($0) }) == true {
+    if (fraction && !fractions) || (!unit.isEmpty && !unitOK)
+      || unit.first.map({ "0123456789/.,".contains($0) }) == true
+    {
       return nil
     }
     let size: Double
     if fraction {
       let (whole, top, under) =
         m.output.2 != nil
-        ? (Double(m.output.2!)!, Double(m.output.3!)!, Double(m.output.4!)!) : (0, Double(m.output.5!)!, Double(m.output.6!)!)
+        ? (Double(m.output.2!)!, Double(m.output.3!)!, Double(m.output.4!)!)
+        : (0, Double(m.output.5!)!, Double(m.output.6!)!)
       guard under != 0 else { return nil }
       size = whole + top / under
     } else {
@@ -281,7 +315,7 @@ enum QuizNumber {
       size = n
     }
     let value = m.output.1 == "-" ? -size : size
-    return value.isFinite && abs(value) <= 1e12 ? (value + 0, unit, fraction) : nil
+    return value.isFinite && abs(value) <= 1e12 ? TypedNumber(value: value + 0, unit: unit, fraction: fraction) : nil
   }
 
   /// A number with no zeros after the point, to at most `places` places.

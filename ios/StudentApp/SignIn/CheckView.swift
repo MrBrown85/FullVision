@@ -16,7 +16,9 @@ struct CheckView: View {
           .background(Color.action, in: .circle)
           .accessibilityHidden(true)
         Text("Is this you, \(entry.firstName)?").font(.title.bold()).accessibilityAddTraits(.isHeader)
-        if let course = entry.card?.course { Text([course.name, ClassPage.blockWords(course.block)].filter { !$0.isEmpty }.joined(separator: " · ")) }
+        if let course = entry.card?.course {
+          Text([course.name, ClassPage.blockWords(course.block)].filter { !$0.isEmpty }.joined(separator: " · "))
+        }
       }
       .multilineTextAlignment(.center)
       .frame(maxWidth: .infinity)
@@ -26,8 +28,10 @@ struct CheckView: View {
         if entry.byPassword {
           number("Password")
         } else {
-          Switcher(name: "Check With", chosen: $entry.by, choices: [("Birthday", .birthday), ("Student Number", .number)])
-            .padding(.bottom, 12)
+          Switcher(
+            name: "Check With", chosen: $entry.by, choices: [("Birthday", .birthday), ("Student Number", .number)]
+          )
+          .padding(.bottom, 12)
           if entry.by == .birthday {
             DatePicker("Birthday", selection: birthday, in: Self.years, displayedComponents: .date)
               .datePickerStyle(.wheel)
@@ -68,17 +72,27 @@ struct CheckView: View {
   }
 
   /// The wheel starts at 13 years ago. Until it is moved no birthday is given, so a quick Yes never uses up a try.
-  private var birthday: Binding<Date> { Binding { entry.birthday ?? Self.start } set: { entry.birthday = $0 } }
+  private var birthday: Binding<Date> {
+    Binding {
+      entry.birthday ?? Self.start
+    } set: {
+      entry.birthday = $0
+    }
+  }
   private static let start = Day.calendar.date(byAdding: .year, value: -13, to: Day.today.date)!
-  private static let years = Day.calendar.date(byAdding: .year, value: -25, to: Day.today.date)!...Day.calendar.date(byAdding: .year, value: -4, to: Day.today.date)!
+  private static let years =
+    Day.calendar.date(byAdding: .year, value: -25, to: Day.today.date)!...Day.calendar.date(
+      byAdding: .year, value: -4, to: Day.today.date)!
 
   private var lead: String {
     if entry.byPassword { return "To make sure it’s you, type the password printed on your card." }
-    return "To make sure it’s you, enter your birthday or your student number" + (entry.alsoPassword ? ", or the password on your card." : ".")
+    return "To make sure it’s you, enter your birthday or your student number"
+      + (entry.alsoPassword ? ", or the password on your card." : ".")
   }
   private var demoNote: String {
     if entry.byPassword { return "This is Demo Mode. The password on the sample card is \(DemoServer.password)." }
     let day = DemoServer.birthday.long
-    return "This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, \(day), or her student number, \(DemoServer.number)."
+    return
+      "This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, \(day), or her student number, \(DemoServer.number)."
   }
 }

@@ -31,8 +31,10 @@ struct ReflectView: View {
     ScrollView {
       ClassName(page: page)
       ContentUnavailableView(
-        "No Reflections Yet", systemImage: "questionmark.bubble", description: Text("Reflections from your teacher will show here."))
-        .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+        "No Reflections Yet", systemImage: "questionmark.bubble",
+        description: Text("Reflections from your teacher will show here.")
+      )
+      .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
     }
   }
 
@@ -62,7 +64,9 @@ struct ReflectView: View {
           .foregroundStyle(LevelLook(2).text).padding(.bottom, 8)
       }
       Text(row.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "about \(row.minutes!) minutes" : ""].filter { !$0.isEmpty }
+      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "about \(row.minutes!) minutes" : ""].filter {
+        !$0.isEmpty
+      }
       if !about.isEmpty { Text(about.joined(separator: " · ")).foregroundStyle(Color.ink2).padding(.top, 2) }
       let kept = reflections.started.contains(row.id)
       BigButton(kept ? "Continue" : "Start", systemImage: "square.and.pencil", prominent: true) {
@@ -73,7 +77,8 @@ struct ReflectView: View {
     }
   }
 
-  @ViewBuilder private func rows(_ title: String, _ list: [ReflectionRow], _ icon: String, _ colour: Color) -> some View {
+  @ViewBuilder private func rows(_ title: String, _ list: [ReflectionRow], _ icon: String, _ colour: Color) -> some View
+  {
     if !list.isEmpty {
       heading(title)
       Card {
@@ -94,6 +99,7 @@ struct ReflectView: View {
 
   private func when(_ row: ReflectionRow) -> String {
     row.state == "sent"
-      ? Day(row.sent_at).map { "Sent " + $0.withWeekday } ?? "Sent" : Day(row.opens_on).map { "Opens " + $0.withWeekday } ?? "Coming up"
+      ? Day(row.sent_at).map { "Sent " + $0.withWeekday } ?? "Sent"
+      : Day(row.opens_on).map { "Opens " + $0.withWeekday } ?? "Coming up"
   }
 }

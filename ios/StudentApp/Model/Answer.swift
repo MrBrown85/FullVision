@@ -28,7 +28,9 @@ extension Question {
   var takesOne: Bool { options?.multiple == false || options?.dropdown == true }
   var ratings: Int { options?.levels.flatMap { (2...10).contains($0) ? $0 : nil } ?? 5 }
   var boxes: [String] { options?.labels.flatMap { $0.isEmpty ? nil : $0 } ?? [""] }
-  var steps: [String] { options?.steps.flatMap { $0.count == 4 ? $0 : nil } ?? ["Beginning", "Growing", "Confident", "Leading"] }
+  var steps: [String] {
+    options?.steps.flatMap { $0.count == 4 ? $0 : nil } ?? ["Beginning", "Growing", "Confident", "Leading"]
+  }
   /// The Core Competencies a scale asks about, or one scale with no name.
   var cores: [String] { core_ids.flatMap { $0.isEmpty ? nil : $0 } ?? [""] }
 
@@ -38,7 +40,8 @@ extension Question {
     switch (kind, answer) {
     case ("text", .text(let text)): return text.cut(2000).map(Answer.text)
     case ("goal_status", .text(let text)): return choices.contains(text) ? .text(text) : nil
-    case ("core_pick", .text(let text)): return (core_ids.flatMap { $0.isEmpty ? nil : $0 } ?? Core.order).contains(text) ? .text(text) : nil
+    case ("core_pick", .text(let text)):
+      return (core_ids.flatMap { $0.isEmpty ? nil : $0 } ?? Core.order).contains(text) ? .text(text) : nil
     case ("date", .text(let text)): return Day(text).map { .text($0.iso) }
     case ("short_set", .boxes(let said)):
       let said = said.prefix(boxes.count).map { $0.cut(300) ?? "" }
@@ -112,8 +115,10 @@ struct Core {
 
   static let all = [
     Core(id: "COM", name: "Communicating", group: "Communication", line: "I can share my ideas and listen to others."),
-    Core(id: "COL", name: "Collaborating", group: "Communication", line: "I can work with others toward a shared goal."),
-    Core(id: "CT", name: "Creative Thinking", group: "Thinking", line: "I can come up with new ideas and try them out."),
+    Core(
+      id: "COL", name: "Collaborating", group: "Communication", line: "I can work with others toward a shared goal."),
+    Core(
+      id: "CT", name: "Creative Thinking", group: "Thinking", line: "I can come up with new ideas and try them out."),
     Core(
       id: "CRT", name: "Critical & Reflective Thinking", group: "Thinking",
       line: "I can ask questions, weigh evidence and think about my learning."),
@@ -137,7 +142,9 @@ extension String {
   fileprivate func cut(_ most: Int) -> String? {
     // Postgres counts code points, where Swift counts what is seen.
     let text = trimmed
-    let cut = text.unicodeScalars.count > most ? String(String.UnicodeScalarView(text.unicodeScalars.prefix(most))).trimmed : text
+    let cut =
+      text.unicodeScalars.count > most
+      ? String(String.UnicodeScalarView(text.unicodeScalars.prefix(most))).trimmed : text
     return cut.isEmpty ? nil : cut
   }
 }

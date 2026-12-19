@@ -22,15 +22,18 @@ struct WritingView: View {
             .background(.white)
             .accessibilityLabel("Your Writing")
           if draft.count > Writing.most - 5000 {
-            Text("\(draft.count.formatted()) of 60,000 characters").font(.footnote).foregroundStyle(Color.ink2).padding(12)
+            Text("\(draft.count.formatted()) of 60,000 characters").font(.footnote).foregroundStyle(Color.ink2).padding(
+              12)
           }
         }
         .frame(maxWidth: 720)
         .onAppear { typing = true }
       } else {
         Screen {
-          Text("This has bold words, lists or a table, so it can be read and handed in here. Change it on the web page, at fullvision.ca/s.")
-            .padding(.top, 8)
+          Text(
+            "This has bold words, lists or a table, so it can be read and handed in here. Change it on the web page, at fullvision.ca/s."
+          )
+          .padding(.top, 8)
           Card { WritingText(writing: draft.body) }
         }
       }

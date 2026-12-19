@@ -18,7 +18,9 @@ struct Keychain: SessionStore {
   func read() -> SignedIn? {
     var found: CFTypeRef?
     let asked = query.merging([kSecReturnData: true]) { $1 }
-    guard SecItemCopyMatching(asked as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+    guard SecItemCopyMatching(asked as CFDictionary, &found) == errSecSuccess, let data = found as? Data else {
+      return nil
+    }
     return try? JSONDecoder().decode(SignedIn.self, from: data)
   }
 

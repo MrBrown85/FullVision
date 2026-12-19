@@ -93,7 +93,8 @@ struct Flow: Layout {
   }
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     for (view, frame) in zip(subviews, frames(subviews, width: bounds.width)) {
-      view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+      view.place(
+        at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
     }
   }
 
@@ -113,7 +114,8 @@ struct Columns: Layout {
   var spacing: CGFloat = 8
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let width = proposal.width ?? ideal(subviews) * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
+    let width =
+      proposal.width ?? ideal(subviews) * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
     let heights = rows(subviews, width).map(\.height)
     return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
   }
@@ -128,9 +130,18 @@ struct Columns: Layout {
     }
   }
 
-  private func ideal(_ subviews: Subviews) -> CGFloat { subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0 }
+  private func ideal(_ subviews: Subviews) -> CGFloat {
+    subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+  }
 
-  private func rows(_ subviews: Subviews, _ width: CGFloat) -> [(views: ArraySlice<LayoutSubview>, column: CGFloat, height: CGFloat)] {
+  /// One row of the grid: its views, each one's width, and the tallest one's height.
+  private struct Row {
+    let views: ArraySlice<LayoutSubview>
+    let column: CGFloat
+    let height: CGFloat
+  }
+
+  private func rows(_ subviews: Subviews, _ width: CGFloat) -> [Row] {
     guard !subviews.isEmpty else { return [] }
     let fit = max(1, min(subviews.count, Int((width + spacing) / (ideal(subviews) + spacing))))
     let count = Int((Double(subviews.count) / (Double(subviews.count) / Double(fit)).rounded(.up)).rounded(.up))
@@ -138,7 +149,8 @@ struct Columns: Layout {
     let all = Array(subviews)
     return stride(from: 0, to: all.count, by: count).map { at in
       let views = all[at..<min(at + count, all.count)]
-      return (views, column, views.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0)
+      let height = views.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+      return Row(views: views, column: column, height: height)
     }
   }
 }
@@ -169,9 +181,11 @@ struct PickRow: View {
   var body: some View {
     Button(action: press) {
       HStack(spacing: 12) {
-        Image(systemName: one ? (isOn ? "largecircle.fill.circle" : "circle") : (isOn ? "checkmark.square.fill" : "square"))
-          .font(.title3).foregroundStyle(isOn ? Color.action : Color.quietMark).contentTransition(.symbolEffect(.replace))
-          .accessibilityHidden(true)
+        Image(
+          systemName: one ? (isOn ? "largecircle.fill.circle" : "circle") : (isOn ? "checkmark.square.fill" : "square")
+        )
+        .font(.title3).foregroundStyle(isOn ? Color.action : Color.quietMark).contentTransition(.symbolEffect(.replace))
+        .accessibilityHidden(true)
         Text(title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
         Spacer(minLength: 0)
       }

@@ -34,7 +34,8 @@ protocol StudentServer: Sendable {
   /// The try: the first open starts one; Try Again asks for a new one.
   func quiz(_ id: String, newTry: Bool, _ signedIn: SignedIn) async throws(Refusal) -> QuizReply
   /// One answer saved; nil clears it.
-  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ signedIn: SignedIn) async throws(Refusal)
+  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ signedIn: SignedIn)
+    async throws(Refusal)
     -> QuizSaveReply
   func quizSend(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizSendReply
   func quizResult(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizResultReply
@@ -49,7 +50,8 @@ protocol StudentServer: Sendable {
   func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
   /// Puts one JPEG at the link it was given. "refused": the link would not take it.
   func put(_ jpeg: Data, at url: URL) async throws(Refusal)
-  func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) async throws(Refusal) -> FinishReply
+  func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) async throws(Refusal)
+    -> FinishReply
   func unsend(_ piece: String, revision: Bool, _ signedIn: SignedIn) async throws(Refusal)
   /// The student's own pages of one piece, every version's.
   func ownPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
@@ -102,7 +104,9 @@ struct Refusal: Error, Equatable {
   /// The session is over, or its card or class can no longer open.
   var endsSession: Bool { ["signed_out", "not_found", "card_stopped", "card_expired", "closed"].contains(code) }
   /// The card itself won't open. A call that never arrived can be tried again.
-  var stopsCard: Bool { ["not_found", "closed", "card_locked", "card_expired", "reprint", "card_stopped", "locked"].contains(code) }
+  var stopsCard: Bool {
+    ["not_found", "closed", "card_locked", "card_expired", "reprint", "card_stopped", "locked"].contains(code)
+  }
 
   /// The student page's own words (s/student.ts, MESSAGES).
   var words: String {
@@ -160,7 +164,8 @@ struct Refusal: Error, Equatable {
     case "not_found": "These questions aren’t open for you any more. Ask your teacher."
     case "bad_request": "Something went wrong. Try again later, or ask your teacher."
     case "closed": "These questions are closed now. Ask your teacher if you still need to answer."
-    case "not_open_yet": Day(opensOn).map { "These questions open on \($0.withWeekday)." } ?? "These questions are not open yet."
+    case "not_open_yet":
+      Day(opensOn).map { "These questions open on \($0.withWeekday)." } ?? "These questions are not open yet."
     case "invalid": "Part of your answer couldn’t be saved. Check your answers and try again."
     case "empty": "Answer at least one question before you send."
     case "too_many": waitWords

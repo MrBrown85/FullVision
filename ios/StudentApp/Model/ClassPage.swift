@@ -49,12 +49,15 @@ struct ClassPage {
   /// Work due after today, soonest first.
   var comingUp: [Piece] { onAssignments.filter(isLater) }
   /// My Learning's list: what is in and waiting, then what came back, Excused and Missing.
-  var listed: [Piece] { pieces.filter { $0.stand == .handedIn } + pieces.filter { [.back, .excused, .missing].contains($0.stand) } }
+  var listed: [Piece] {
+    pieces.filter { $0.stand == .handedIn } + pieces.filter { [.back, .excused, .missing].contains($0.stand) }
+  }
 
   /// What the teacher asked to be revised, by name.
   func toRevise(_ piece: Piece) -> [String] {
     let asked = piece.revision?.criterion_ids ?? []
-    return reply.rubrics.first { $0.id == piece.assessment.rubric_id }?.criteria.filter { asked.contains($0.id) }.map(\.name) ?? []
+    return reply.rubrics.first { $0.id == piece.assessment.rubric_id }?.criteria.filter { asked.contains($0.id) }.map(
+      \.name) ?? []
   }
 
   private func isLater(_ piece: Piece) -> Bool {
@@ -108,10 +111,14 @@ struct Piece: Identifiable {
   }
 
   /// The kinds of work it takes now; none once it is closed. A server that does not say takes photos and writing.
-  var takes: (photos: Bool, files: Bool, writing: Bool) {
-    guard let work, work.open, work.students_send != "nothing" else { return (false, false, false) }
-    guard let kinds = work.takes else { return (true, work.students_send == "photos_files", true) }
-    return (kinds.photos, kinds.files, kinds.writing)
+  var takes: WaysIn {
+    guard let work, work.open, work.students_send != "nothing" else {
+      return WaysIn(photos: false, files: false, writing: false)
+    }
+    guard let kinds = work.takes else {
+      return WaysIn(photos: true, files: work.students_send == "photos_files", writing: true)
+    }
+    return WaysIn(photos: kinds.photos, files: kinds.files, writing: kinds.writing)
   }
   var takesWork: Bool { takes.photos || takes.files || takes.writing }
   /// Its last day to hand in has passed.
@@ -136,22 +143,29 @@ struct Piece: Identifiable {
 
   /// The line under its title: "Returned Dec 8 · Late".
   func standing(countsAsZero: Bool) -> String {
-    if stand == .handedIn { return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "waiting for feedback"].joinedByDots }
+    if stand == .handedIn {
+      return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "waiting for feedback"].joinedByDots
+    }
     switch result.kind {
     case .missing:
       return [due.map { "Due " + $0.short }, countsAsZero ? "counts as 0 until it’s in" : nil].joinedByDots
     case .excused where result.result.text.isEmpty:
       return ""
     default:
-      return [cameBack, result.updated ? result.result.was.map { "was " + $0 } : nil, isLate ? "Late" : nil, isExcused ? "Excused" : nil]
-        .joinedByDots
+      return [
+        cameBack, result.updated ? result.result.was.map { "was " + $0 } : nil, isLate ? "Late" : nil,
+        isExcused ? "Excused" : nil,
+      ]
+      .joinedByDots
     }
   }
 
   var isExcused: Bool { result.kind == .excused }
 
   /// The line under the title on Your Feedback.
-  var feedbackLine: String { result.feedbackOnly ? "No Grade Yet" : [cameBack, isExcused ? "Excused" : nil].joinedByDots }
+  var feedbackLine: String {
+    result.feedbackOnly ? "No Grade Yet" : [cameBack, isExcused ? "Excused" : nil].joinedByDots
+  }
 
   private var cameBack: String? {
     if result.updated, let day = Day(result.updatedAt) ?? Day(assessment.returned_at) { return "Updated " + day.short }
@@ -161,4 +175,11 @@ struct Piece: Identifiable {
 
 extension [String?] {
   fileprivate var joinedByDots: String { compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ") }
+}
+
+/// The kinds of work a piece takes: photos, files and writing.
+struct WaysIn: Hashable {
+  let photos: Bool
+  let files: Bool
+  let writing: Bool
 }

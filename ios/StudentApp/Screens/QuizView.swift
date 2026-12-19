@@ -19,7 +19,8 @@ struct QuizView: View {
             Text(quiz.message ?? "")
           } actions: {
             if again {
-              Button("Try Again", systemImage: "arrow.clockwise") { Task { await quiz.load() } }.buttonStyle(.borderedProminent)
+              Button("Try Again", systemImage: "arrow.clockwise") { Task { await quiz.load() } }.buttonStyle(
+                .borderedProminent)
             } else {
               Button("Close") { dismiss() }.buttonStyle(.borderedProminent)
             }
@@ -73,12 +74,19 @@ private struct ResumeView: View {
         CardTitle("Pick Up Where You Left Off")
         Text(
           "\(n.done) of \(n.all) answered."
-            + (session.demo == nil ? " Your answers are kept with your class, so any phone you sign in on with your card has them." : ""))
-        if changed > 0 { ChangedChip(words: changed == 1 ? "1 Question Changed" : "\(changed) Questions Changed").padding(.top, 10) }
+            + (session.demo == nil
+              ? " Your answers are kept with your class, so any phone you sign in on with your card has them." : ""))
+        if changed > 0 {
+          ChangedChip(words: changed == 1 ? "1 Question Changed" : "\(changed) Questions Changed").padding(.top, 10)
+        }
       }
     }
     .safeAreaInset(edge: .bottom) {
-      Foot { BigButton("Carry On at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) { quiz.carryOn() } }
+      Foot {
+        BigButton("Carry On at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
+          quiz.carryOn()
+        }
+      }
     }
   }
 }
@@ -122,11 +130,14 @@ private struct TakeView: View {
   var body: some View {
     ScrollViewReader { scroller in
       Form {
-        Section {} header: {
+        Section {
+        } header: {
           QuizHead(quiz: quiz).textCase(nil).foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
         ForEach(quiz.questions) { question in
-          if let passage = question.passage, quiz.questions.first(where: { $0.passage?.id == passage.id })?.id == question.id {
+          if let passage = question.passage,
+            quiz.questions.first(where: { $0.passage?.id == passage.id })?.id == question.id
+          {
             PassageSection(passage: passage, hidden: $hidden)
           }
           QuizQuestionSection(quiz: quiz, question: question, of: quiz.questions.count, typing: $typing)
@@ -155,7 +166,9 @@ private struct TakeView: View {
   private var bar: some View {
     let n = quiz.count
     return Foot {
-      if let message = quiz.message { Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading) }
+      if let message = quiz.message {
+        Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
+      }
       ProgressView(value: Double(n.done), total: Double(max(n.all, 1))) {
         Pair {
           Text("\(n.done) of \(n.all) answered")
@@ -173,16 +186,21 @@ private struct TakeView: View {
     }
   }
 
-  @ViewBuilder private func buttons(_ n: (done: Int, all: Int, unanswered: [Int])) -> some View {
+  @ViewBuilder private func buttons(_ n: Answered) -> some View {
     if !n.unanswered.isEmpty, n.done > 0 {
-      Button { quiz.nextUnanswered() } label: {
+      Button {
+        quiz.nextUnanswered()
+      } label: {
         Label("Next Unanswered", systemImage: "arrow.down").fontWeight(.semibold).lineLimit(1).fixedSize()
           .frame(maxWidth: .infinity, minHeight: 28)
       }
       .buttonStyle(.bordered).controlSize(.large)
     }
-    Button { quiz.askToSend() } label: {
-      Label(n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(1).fixedSize()
+    Button {
+      quiz.askToSend()
+    } label: {
+      Label(n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(1)
+        .fixedSize()
         .frame(maxWidth: .infinity, minHeight: 28)
     }
     .buttonStyle(.borderedProminent).controlSize(.large)
@@ -224,7 +242,8 @@ private struct SendCheckView: View {
       QuizHead(quiz: quiz, title: left > 0 ? "Send Your Answers?" : "Ready to Send")
       Card {
         if left > 0 {
-          Text(left == 1 ? "You haven’t answered 1 question." : "You haven’t answered \(left) questions.").fontWeight(.semibold)
+          Text(left == 1 ? "You haven’t answered 1 question." : "You haven’t answered \(left) questions.").fontWeight(
+            .semibold)
           Flow {
             ForEach(n.unanswered, id: \.self) { at in
               Button("Question \(at)") { quiz.goBack(to: at) }.buttonStyle(.bordered).font(.subheadline)
@@ -232,22 +251,29 @@ private struct SendCheckView: View {
           }
           .padding(.top, 10)
         } else {
-          Label(n.all == 1 ? "Your question is answered." : "Every question is answered.", systemImage: "checkmark.circle.fill")
-            .fontWeight(.semibold)
+          Label(
+            n.all == 1 ? "Your question is answered." : "Every question is answered.",
+            systemImage: "checkmark.circle.fill"
+          )
+          .fontWeight(.semibold)
         }
         Text(quiz.triesNote).foregroundStyle(Color.ink2).padding(.top, 12)
       }
     }
     .safeAreaInset(edge: .bottom) {
       Foot {
-        if let message = quiz.message { Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading) }
+        if let message = quiz.message {
+          Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
+        }
         if left > 0 {
           BigButton("Go Back and Answer", systemImage: "arrow.uturn.backward", prominent: true) {
             quiz.goBack(to: n.unanswered.first)
           }
           BigButton("Send Anyway", systemImage: "paperplane", busy: quiz.busy) { Task { await quiz.send() } }
         } else {
-          BigButton(n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy) {
+          BigButton(
+            n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy
+          ) {
             Task { await quiz.send() }
           }
           BigButton("Go Back", systemImage: "arrow.uturn.backward") { quiz.goBack() }
@@ -265,7 +291,8 @@ private struct SentQuizView: View {
 
   var body: some View {
     let n = quiz.count
-    let at = Day.moment(quiz.sentAt).map { $0.formatted(.dateTime.month(.abbreviated).day().hour().minute()) + ". " } ?? ""
+    let at =
+      Day.moment(quiz.sentAt).map { $0.formatted(.dateTime.month(.abbreviated).day().hour().minute()) + ". " } ?? ""
     Screen {
       QuizHead(quiz: quiz)
       Card {
@@ -279,7 +306,9 @@ private struct SentQuizView: View {
                 : "You answered \(n.done) of \(n.all) questions.") + " Your teacher returns it with your result.")
           if quiz.closed { Text(quiz.closedOn.map { "This quiz closed on \($0)." } ?? "This quiz is closed.") }
           if quiz.canTryAgain {
-            Text((quiz.tries == 0 ? "This quiz lets you try again." : "This quiz allows \(quiz.tries) tries.") + " A new try starts with no answers.")
+            Text(
+              (quiz.tries == 0 ? "This quiz lets you try again." : "This quiz allows \(quiz.tries) tries.")
+                + " A new try starts with no answers.")
           }
           if let message = quiz.message { Message(text: message) }
         }
@@ -291,7 +320,10 @@ private struct SentQuizView: View {
     .safeAreaInset(edge: .bottom) {
       if quiz.canTryAgain {
         Foot {
-          BigButton(quiz.triesLeft.map { "Try Again (\($0) Left)" } ?? "Try Again", systemImage: "arrow.clockwise", prominent: true, busy: quiz.busy) {
+          BigButton(
+            quiz.triesLeft.map { "Try Again (\($0) Left)" } ?? "Try Again", systemImage: "arrow.clockwise",
+            prominent: true, busy: quiz.busy
+          ) {
             Task { await quiz.tryAgainQuiz() }
           }
         }

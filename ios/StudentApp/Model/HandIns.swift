@@ -33,7 +33,8 @@ final class HandIns {
   }
 
   private func make(_ piece: String, _ title: String, _ way: Way, writes: Bool) -> HandIn {
-    HandIn(piece: piece, title: title, way: way, writes: writes, server: server, me: me, outbox: outbox, ended: ended) { [weak self] in
+    HandIn(piece: piece, title: title, way: way, writes: writes, server: server, me: me, outbox: outbox, ended: ended) {
+      [weak self] in
       await self?.changed()
       if let self, self.showing?.piece != piece, let done = self.all[piece] { self.tidy(done) }
     }

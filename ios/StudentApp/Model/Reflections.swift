@@ -229,7 +229,10 @@ final class Answering: Identifiable {
       // An earlier try landed, and its answer was lost.
       guard error.code == "already_sent" else {
         message = error.reflectWords(sending: true)
-        if let wrong = error.question, let part = parts.firstIndex(where: { $0.questions.contains { $0.id == wrong } }) { show(part, wrong) }
+        if let wrong = error.question, let part = parts.firstIndex(where: { $0.questions.contains { $0.id == wrong } })
+        {
+          show(part, wrong)
+        }
         return
       }
     }

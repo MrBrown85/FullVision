@@ -17,12 +17,24 @@ struct SettingsView: View {
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
         if let demo = session.demo {
           Section("Demo Mode") {
-            Picker(selection: Binding { demo } set: { grading in Task { await session.setDemo(grading, revising: session.demoRevises) } }) {
+            Picker(
+              selection: Binding {
+                demo
+              } set: { grading in
+                Task { await session.setDemo(grading, revising: session.demoRevises) }
+              }
+            ) {
               ForEach(DemoClass.Grading.allCases) { Text($0.label).tag($0) }
             } label: {
               Label("Grading", systemImage: "percent")
             }
-            Toggle(isOn: Binding { session.demoRevises } set: { on in Task { await session.setDemo(demo, revising: on) } }) {
+            Toggle(
+              isOn: Binding {
+                session.demoRevises
+              } set: { on in
+                Task { await session.setDemo(demo, revising: on) }
+              }
+            ) {
               Label("Work to Revise", systemImage: "arrow.clockwise")
             }
           }
@@ -31,7 +43,9 @@ struct SettingsView: View {
       }
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } } }
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } }
+      }
       .sheet(isPresented: $adding) { CardView(adding: true) }
     }
     .presentationDetents([.medium, .large])
@@ -40,7 +54,8 @@ struct SettingsView: View {
   /// "2 new · 1 to do": its bulletins, then its work.
   private func counts(_ opened: OpenedClass) -> String {
     let new = session.bulletins?.newCount(in: opened.enrollment_id) ?? 0
-    return [(new, "new"), (opened.to_do ?? 0, "to do")].filter { $0.0 > 0 }.map { "\($0) \($1)" }.joined(separator: " · ")
+    return [(new, "new"), (opened.to_do ?? 0, "to do")].filter { $0.0 > 0 }.map { "\($0) \($1)" }.joined(
+      separator: " · ")
   }
 
   private func row(_ opened: OpenedClass) -> some View {

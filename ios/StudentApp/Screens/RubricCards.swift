@@ -18,11 +18,15 @@ struct CriterionCard: View {
       .font(.headline)
       .padding(.horizontal, 8)
       .padding(.bottom, 8)
-      if let was = row.was { Text("Was " + was).font(.subheadline).foregroundStyle(Color.ink2).padding([.horizontal, .bottom], 8) }
+      if let was = row.was {
+        Text("Was " + was).font(.subheadline).foregroundStyle(Color.ink2).padding([.horizontal, .bottom], 8)
+      }
       if mine == nil { TeacherWords(row: row) }
       ForEach(Array(levels.enumerated()), id: \.offset) { at, level in
         if at == mine {
-          OwnLevel(level: level, name: levels.count == 4 ? level.name : row.levelName ?? level.name, sign: levels.count == 4 ? sign : nil)
+          OwnLevel(
+            level: level, name: levels.count == 4 ? level.name : row.levelName ?? level.name,
+            sign: levels.count == 4 ? sign : nil)
           TeacherWords(row: row)
         } else {
           OtherLevel(level: level, open: at + 1 == mine || (level.checks.contains { $0.ticked }))
@@ -55,7 +59,10 @@ private struct OwnLevel: View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 8) {
         Text(name).font(.headline).foregroundStyle(look.text)
-        if let sign { Image(systemName: sign + ".circle.fill").font(.title3).foregroundStyle(.white, look.text).accessibilityLabel(sign) }
+        if let sign {
+          Image(systemName: sign + ".circle.fill").font(.title3).foregroundStyle(.white, look.text).accessibilityLabel(
+            sign)
+        }
       }
       LevelWords(level: level)
     }
@@ -74,7 +81,9 @@ private struct OtherLevel: View {
 
   var body: some View {
     let bare = level.descriptor.isEmpty && level.checks.isEmpty
-    Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
+    Button {
+      withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
+    } label: {
       VStack(alignment: .leading, spacing: 4) {
         HStack {
           Text(level.name).font(.subheadline.bold()).foregroundStyle(LevelLook(level.level).text)
@@ -116,7 +125,11 @@ struct SinglePointCard: View {
 
   var body: some View {
     Card {
-      Pair { Text(row.name) } trailing: { Text(row.text).foregroundStyle(LevelLook(row.level).text) }.font(.headline)
+      Pair {
+        Text(row.name)
+      } trailing: {
+        Text(row.text).foregroundStyle(LevelLook(row.level).text)
+      }.font(.headline)
       note("Went Beyond", row.beyond, LevelLook(4))
       note("Work On", row.comment, LevelLook(2))
       if let own = row.own, !own.isEmpty { Said(text: own).padding(.top, 8) }

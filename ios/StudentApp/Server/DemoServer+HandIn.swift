@@ -1,0 +1,99 @@
+import Foundation
+import StudentAPI
+import UIKit
+
+/// Demo Mode's handing in: what was handed in, kept on the device until Sign Out.
+extension DemoServer {
+  func sampleWork() throws(Refusal) -> DemoClass.Sample {
+    do { return try DemoClass.sample(revising: revising) } catch { throw Refusal() }
+  }
+
+  func work(_ signedIn: SignedIn) throws(Refusal) -> WorkReply {
+    var reply = try sampleWork().work
+    let titles = try samples().flatMap(\.assessments).reduce(into: [:]) { $0[$1.id] = $1.title }
+    for at in reply.assessments.indices {
+      let piece = reply.assessments[at]
+      guard let mine = handed[piece.id] else { continue }
+      // The poster's teacher has started on it, as on the web page.
+      let grading = titles[piece.id] == "Disease Research Poster"
+      reply.assessments[at].sent = SentWork(
+        submission_id: mine.submission, sent_at: mine.at.formatted(.iso8601), sent_by: "student", on_paper: false,
+        is_late: piece.late_now, note: mine.note, pages: mine.files.count, grading: grading,
+        can_change: !grading && piece.open,
+        writing: mine.writing?.words.count)
+    }
+    return reply
+  }
+
+  func feedback(_ signedIn: SignedIn) throws(Refusal) -> FeedbackReply {
+    var reply = try sampleWork().feedback
+    for at in reply.assessments.indices where handed[reply.assessments[at].id]?.way == .revision {
+      reply.assessments[at].revision?.state = "sent"
+      reply.assessments[at].revision?.revision_version = 2
+    }
+    return reply
+  }
+
+  func start(_ sending: Sending, _ signedIn: SignedIn) throws(Refusal) -> StartReply {
+    // The same request again is the same send, as the server has it.
+    let files = started[sending.request]?.1 ?? sending.pages.map { _ in UUID().uuidString }
+    started[sending.request] = (sending, files)
+    if files.isEmpty { _ = try finish(sending.way, sending.request, files: [], signedIn) }
+    return StartReply(
+      ok: true, submission_id: sending.request, state: files.isEmpty ? "sent" : "sending",
+      files: files.enumerated().map { at, id in
+        UploadLink(file_id: id, page: at + 1, upload_url: "demo:mine/\(id)", thumb_upload_url: "demo:mine/\(id)-thumb")
+      })
+  }
+
+  /// Slow enough to see, as a real one is.
+  func put(_ jpeg: Data, at url: URL) async throws(Refusal) {
+    try? await Task.sleep(for: .milliseconds(250))
+    pictures[url] = jpeg
+  }
+
+  func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) throws(Refusal) -> FinishReply {
+    guard let (sending, _) = started.removeValue(forKey: submission) else { throw Refusal(code: "not_found") }
+    let mine = Handed(
+      submission: submission, way: way, files: files, note: sending.note,
+      writing: sending.draft == nil ? nil : drafts.removeValue(forKey: sending.piece)?.body)
+    handed[sending.piece] = mine
+    return FinishReply(
+      ok: true, submission_id: submission, sent_at: mine.at.formatted(.iso8601), late: false, pages: files.count)
+  }
+
+  func unsend(_ piece: String, revision: Bool, _ signedIn: SignedIn) {
+    guard let mine = handed.removeValue(forKey: piece) else { return }
+    if let writing = mine.writing, drafts[piece] == nil { drafts[piece] = Draft(body: writing, rev: 1) }
+  }
+
+  /// The sample's returned lab has one page in.
+  func ownPages(_ piece: String, _ signedIn: SignedIn) throws(Refusal) -> [WorkFile] {
+    let sample = try sampleWork().work.assessments.first { $0.id == piece }?.sent
+    let first = sample.map {
+      WorkFile(
+        file_id: "sample", submission_id: $0.submission_id, version: 1, page: 1, url: "demo:cell-lab-cece-1",
+        thumb_url: "demo:cell-lab-cece-1")
+    }
+    guard let mine = handed[piece] else { return [first].compactMap(\.self) }
+    return [first].compactMap(\.self)
+      + mine.files.enumerated().map { at, id in
+        WorkFile(
+          file_id: id, submission_id: mine.submission, version: first == nil ? 1 : 2, page: at + 1,
+          url: "demo:mine/\(id)",
+          thumb_url: "demo:mine/\(id)-thumb")
+      }
+  }
+
+  func writing(_ piece: String, _ signedIn: SignedIn) -> WritingReply {
+    let sent = handed[piece].flatMap { mine in
+      mine.writing.map { SentWriting(submission_id: mine.submission, version: mine.way == .revision ? 2 : 1, body: $0) }
+    }
+    return WritingReply(ok: true, draft: drafts[piece], sent: [sent].compactMap(\.self))
+  }
+
+  func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) -> Int {
+    drafts[piece] = Draft(body: body, rev: rev + 1)
+    return rev + 1
+  }
+}

@@ -23,7 +23,8 @@ struct QuizBackView: View {
         if let total = back.total {
           Card {
             Text("Your Total").font(.subheadline.weight(.semibold))
-            Text("\(QuizNumber.figure(total.earned, places: 2)) of \(QuizNumber.figure(total.possible, places: 2))").font(.title.bold())
+            Text("\(QuizNumber.figure(total.earned, places: 2)) of \(QuizNumber.figure(total.possible, places: 2))")
+              .font(.title.bold())
           }
           .accessibilityElement(children: .combine)
         }
@@ -63,7 +64,9 @@ struct QuizBackView: View {
       }
       .padding(.bottom, back.wait || back.fixesSent || back.toFix > 0 ? 6 : 0)
       ForEach(Array(back.questions.enumerated()), id: \.element.id) { at, one in
-        if let passage = one.question.passage, back.questions.first(where: { $0.question.passage?.id == passage.id })?.id == one.id {
+        if let passage = one.question.passage,
+          back.questions.first(where: { $0.question.passage?.id == passage.id })?.id == one.id
+        {
           DisclosureGroup(passage.title) { Text(passage.text).padding(.top, 6) }
             .fontWeight(.semibold).padding(12).background(Color.said, in: .rect(cornerRadius: 12)).padding(.top, 10)
         }
@@ -88,8 +91,12 @@ private struct MarkedAnswer: View {
       }
       Text(q.prompt)
       if let picture = q.picture { QuizPicture(id: picture, quiz: quiz.id, home: quiz.home) }
-      Text(said.isEmpty ? "You didn’t answer this question." : (q.kind == .choice || q.kind == .trueFalse ? "You chose: " : "Your answer: ") + said)
-        .fontWeight(.semibold)
+      Text(
+        said.isEmpty
+          ? "You didn’t answer this question."
+          : (q.kind == .choice || q.kind == .trueFalse ? "You chose: " : "Your answer: ") + said
+      )
+      .fontWeight(.semibold)
       if one.result != "right" {
         let right = q.words(one.answer)
         if !right.isEmpty { Text("Right Answer: " + right) }
@@ -108,15 +115,28 @@ private struct MarkedAnswer: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private var mark: (word: String, icon: String, colour: Color)? {
+  private var mark: Mark? {
     switch one.result {
-    case "right": ("Right", "checkmark.circle.fill", LevelLook(3).line)
-    case "partly": ("Partly Right", "circle.lefthalf.filled", LevelLook(2).line)
-    case "wrong": ("Not Right", "xmark.circle.fill", Color.missing)
-    case "waiting": ("Not Assessed Yet", "ellipsis.circle", Color.ink2)
-    case "out": ("Doesn’t Count", "minus.circle", Color.ink2)
-    case "level" where one.level > 0: (QuizLevel.name(one.level), "circle.fill", LevelLook(one.level).line)
+    case "right": Mark("Right", "checkmark.circle.fill", LevelLook(3).line)
+    case "partly": Mark("Partly Right", "circle.lefthalf.filled", LevelLook(2).line)
+    case "wrong": Mark("Not Right", "xmark.circle.fill", Color.missing)
+    case "waiting": Mark("Not Assessed Yet", "ellipsis.circle", Color.ink2)
+    case "out": Mark("Doesn’t Count", "minus.circle", Color.ink2)
+    case "level" where one.level > 0: Mark(QuizLevel.name(one.level), "circle.fill", LevelLook(one.level).line)
     default: nil
     }
+  }
+}
+
+/// How one answer was marked: its words, its symbol and its colour.
+private struct Mark {
+  let word: String
+  let icon: String
+  let colour: Color
+
+  init(_ word: String, _ icon: String, _ colour: Color) {
+    self.word = word
+    self.icon = icon
+    self.colour = colour
   }
 }

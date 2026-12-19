@@ -15,7 +15,9 @@ struct HandoutView: View {
         Link(destination: url) { name(icon: "link") }
       }
     case .pdf:
-      Button { open = true } label: {
+      Button {
+        open = true
+      } label: {
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .top, spacing: 12) {
             ForEach(0..<min(count, 2), id: \.self) { HandoutPreview(handout: handout, at: $0, open: open) }
@@ -29,7 +31,9 @@ struct HandoutView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .sheet(isPresented: $open) { PagesReader(title: handout.title, shares: true) { await session.handouts?.file(handout)?.pdf } }
+      .sheet(isPresented: $open) {
+        PagesReader(title: handout.title, shares: true) { await session.handouts?.file(handout)?.pdf }
+      }
     case .html, .txt, .epub:
       VStack(alignment: .leading, spacing: 2) {
         Label(handout.title, systemImage: "doc.text").font(.subheadline.weight(.semibold))
@@ -56,11 +60,17 @@ private struct HandoutPreview: View {
 
   var body: some View {
     Group {
-      if let image { Image(uiImage: image).resizable().scaledToFit() } else { Color.white.aspectRatio(8.5 / 11, contentMode: .fit) }
+      if let image {
+        Image(uiImage: image).resizable().scaledToFit()
+      } else {
+        Color.white.aspectRatio(8.5 / 11, contentMode: .fit)
+      }
     }
     .clipShape(.rect(cornerRadius: 8))
     .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.16)) }
-    .task(id: Moment(open: open, readAt: session.readAt)) { if image == nil { image = await session.handouts?.preview(handout, at) } }
+    .task(id: Moment(open: open, readAt: session.readAt)) {
+      if image == nil { image = await session.handouts?.preview(handout, at) }
+    }
   }
 }
 

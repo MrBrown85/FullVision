@@ -31,7 +31,8 @@ struct RootView: View {
     Group {
       switch session.place {
       case .start: CardView()
-      case .opening: ProgressView("Opening Your Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
+      case .opening:
+        ProgressView("Opening Your Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
       case .page(let page): MainView(page: page)
       case .unreached: Unreached()
       }
@@ -56,7 +57,8 @@ private struct Unreached: View {
     } description: {
       Text(Refusal().words)
     } actions: {
-      Button("Try Again", systemImage: "arrow.clockwise") { Task { await session.resume() } }.buttonStyle(.borderedProminent)
+      Button("Try Again", systemImage: "arrow.clockwise") { Task { await session.resume() } }.buttonStyle(
+        .borderedProminent)
       SignOutButton()
     }
     .background(Color.page)
@@ -73,7 +75,9 @@ struct MainView: View {
     TabView(selection: $session.section) {
       Tab("Bulletins", image: "tab-bulletins", value: .bulletins) { BulletinsView(page: page).id(page.enrollment) }
         .badge(session.bulletins?.newCount ?? 0)
-      Tab("Assignments", image: "tab-assignments", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
+      Tab("Assignments", image: "tab-assignments", value: .assignments) {
+        AssignmentsView(page: page).id(page.enrollment)
+      }
       Tab("My Learning", image: "tab-learning", value: .learning) { LearningView(page: page).id(page.enrollment) }
         .badge(session.newCount)
       Tab("Reflect", image: "tab-reflect", value: .reflect) { ReflectView(page: page).id(page.enrollment) }
@@ -92,7 +96,13 @@ private struct HandInSheet: ViewModifier {
   @Environment(Session.self) private var session
 
   func body(content: Content) -> some View {
-    content.sheet(item: Binding { session.handIns?.showing } set: { session.handIns?.showing = $0 }) { handIn in
+    content.sheet(
+      item: Binding {
+        session.handIns?.showing
+      } set: {
+        session.handIns?.showing = $0
+      }
+    ) { handIn in
       if let piece = page.piece(handIn.piece) { HandInView(handIn: handIn, piece: piece) }
     }
   }
@@ -103,7 +113,13 @@ private struct QuizSheet: ViewModifier {
   @Environment(Session.self) private var session
 
   func body(content: Content) -> some View {
-    content.sheet(item: Binding { session.quizzes?.open } set: { session.quizzes?.open = $0 }) { quiz in
+    content.sheet(
+      item: Binding {
+        session.quizzes?.open
+      } set: {
+        session.quizzes?.open = $0
+      }
+    ) { quiz in
       QuizView(quiz: quiz, top: page.piece(quiz.id))
     }
   }
@@ -113,7 +129,13 @@ private struct QuestionsSheet: ViewModifier {
   @Environment(Session.self) private var session
 
   func body(content: Content) -> some View {
-    content.sheet(item: Binding { session.reflections?.answering } set: { session.reflections?.answering = $0 }) {
+    content.sheet(
+      item: Binding {
+        session.reflections?.answering
+      } set: {
+        session.reflections?.answering = $0
+      }
+    ) {
       QuestionsView(answering: $0)
     }
   }

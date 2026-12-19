@@ -10,7 +10,9 @@ struct Drafts: Sendable {
   private func place(_ enrollment: String, _ id: String) -> URL { folder.appending(path: enrollment + "." + id) }
 
   func keep(_ answers: some Encodable, _ enrollment: String, _ id: String) {
-    guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return }
+    guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
+      return
+    }
     var top = folder, values = URLResourceValues()
     values.isExcludedFromBackup = true
     try? top.setResourceValues(values)
@@ -22,7 +24,8 @@ struct Drafts: Sendable {
   }
   /// Lets go of this class's drafts but those of `open`.
   func keepOnly(_ open: Set<String>, _ enrollment: String) {
-    for name in names where name.hasPrefix(enrollment + ".") && !open.contains(String(name.dropFirst(enrollment.count + 1))) {
+    for name in names
+    where name.hasPrefix(enrollment + ".") && !open.contains(String(name.dropFirst(enrollment.count + 1))) {
       try? FileManager.default.removeItem(at: folder.appending(path: name))
     }
   }

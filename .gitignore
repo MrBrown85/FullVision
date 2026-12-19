@@ -60,3 +60,4 @@ supabase/functions/_shared/student-math.gen.js
 ios/build/
 ios/**/.build/
 ios/**/xcuserdata/
+ios/.tools/

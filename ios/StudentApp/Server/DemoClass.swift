@@ -55,7 +55,9 @@ enum DemoClass {
   static func quiz(today: Day = .today) throws -> Quiz { try read(today).quiz }
 
   private static func read(_ today: Day) throws -> File {
-    guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
+    guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else {
+      throw CocoaError(.fileNoSuchFile)
+    }
     let text = try String(contentsOf: url, encoding: .utf8)
     let file = try JSONDecoder().decode(File.self, from: Data(text.utf8))
     guard let madeOn = Day(file.madeOn) else { throw CocoaError(.fileReadCorruptFile) }
@@ -64,7 +66,9 @@ enum DemoClass {
 
   static func pages(_ grading: Grading, revising: Bool = false, today: Day = .today) throws -> [ClassPage] {
     let sample = try sample(revising: revising, today: today)
-    return try replies(grading, today: today).map { ClassPage(reply: $0, today: today, work: sample.work, feedback: sample.feedback) }
+    return try replies(grading, today: today).map {
+      ClassPage(reply: $0, today: today, work: sample.work, feedback: sample.feedback)
+    }
   }
 
   /// Every date in the text, moved by so many days.

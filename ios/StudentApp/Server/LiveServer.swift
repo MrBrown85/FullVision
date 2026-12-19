@@ -20,7 +20,9 @@ struct LiveServer: StudentServer {
     #if DEBUG
       if let local = ProcessInfo.processInfo.environment["FV_SERVER"].flatMap(URL.init(string:)) { return local }
     #endif
-    return try! Servers.Server1.url()
+    do { return try Servers.Server1.url() } catch {
+      preconditionFailure("The contract's server address is not a web address: \(error)")
+    }
   }
 
   func card(_ code: String) async throws(Refusal) -> CardReply { try await ask("card", CardRequest(code: code)) }
@@ -28,7 +30,8 @@ struct LiveServer: StudentServer {
   func verify(_ code: String, _ proof: Proof) async throws(Refusal) -> VerifyReply {
     try await ask(
       "verify",
-      VerifyRequest(code: code, birthday: proof.birthday, student_number: proof.studentNumber, password: proof.password))
+      VerifyRequest(code: code, birthday: proof.birthday, student_number: proof.studentNumber, password: proof.password)
+    )
   }
 
   func addCard(_ code: String, _ proof: Proof, session: String) async throws(Refusal) -> VerifyReply {
@@ -48,7 +51,9 @@ struct LiveServer: StudentServer {
     let _: SeenReply = try await ask("seen", body)
   }
 
-  func done(session: String) async throws(Refusal) { let _: DoneReply = try await ask("done", DoneRequest(session: session)) }
+  func done(session: String) async throws(Refusal) {
+    let _: DoneReply = try await ask("done", DoneRequest(session: session))
+  }
 
   func handoutPages(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> [URL] {
     let reply: HandoutLinksReply = try await ask("handout-links", request(id, signedIn))
@@ -169,7 +174,7 @@ struct LiveServer: StudentServer {
       let status = (response as? HTTPURLResponse)?.statusCode, status < 500
     else { throw Refusal() }
     if 200..<300 ~= status || status == 409 { return }
-    let said = String(decoding: data.prefix(1000), as: UTF8.self)
+    let said = String(bytes: data.prefix(1000), encoding: .utf8) ?? ""
     if status == 400, said.contains(/"409"|duplicate|already exists/.ignoresCase()) { return }
     throw Refusal(code: "refused")
   }
@@ -206,7 +211,8 @@ struct LiveServer: StudentServer {
   }
   func quiz(_ id: String, newTry: Bool, _ me: SignedIn) async throws(Refusal) -> QuizReply {
     try await ask(
-      "quiz", QuizRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: id, new_try: newTry ? true : nil))
+      "quiz",
+      QuizRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: id, new_try: newTry ? true : nil))
   }
   func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ me: SignedIn) async throws(Refusal)
     -> QuizSaveReply
@@ -217,13 +223,16 @@ struct LiveServer: StudentServer {
         session: me.token, enrollment_id: me.enrollment, assessment_id: id, question_id: question, answer: answer,
         version: version))
   }
-  func quizSend(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizSendReply { try await ask("quiz-send", request(of: id, me)) }
+  func quizSend(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizSendReply {
+    try await ask("quiz-send", request(of: id, me))
+  }
   func quizResult(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizResultReply {
     try await ask("quiz-result", request(of: id, me))
   }
   func quizPicture(_ id: String, quiz: String, _ me: SignedIn) async throws(Refusal) -> (URL, String) {
     let reply: QuizPictureReply = try await ask(
-      "quiz-picture", QuizPictureRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: quiz, picture_id: id))
+      "quiz-picture",
+      QuizPictureRequest(session: me.token, enrollment_id: me.enrollment, assessment_id: quiz, picture_id: id))
     guard let url = URL(string: reply.url) else { throw Refusal() }
     return (url, reply.description ?? "")
   }
@@ -275,7 +284,9 @@ struct LiveServer: StudentServer {
   private func ask<Reply: Decodable>(_ route: String, _ body: some Encodable) async throws(Refusal) -> Reply {
     do {
       var request = URLRequest(
-        url: base.appending(path: route).appending(queryItems: [.init(name: "forceFunctionRegion", value: "ca-central-1")]))
+        url: base.appending(path: route).appending(queryItems: [
+          .init(name: "forceFunctionRegion", value: "ca-central-1")
+        ]))
       request.httpMethod = "POST"
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONEncoder().encode(body)

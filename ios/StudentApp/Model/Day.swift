@@ -38,7 +38,8 @@ struct Day: Comparable, Hashable {
 
   static func moment(_ text: String?) -> Date? {
     guard let text else { return nil }
-    return (try? Date(text, strategy: .iso8601)) ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+    return (try? Date(text, strategy: .iso8601))
+      ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
   }
 
   static var today: Day { Day(Date()) }
@@ -57,9 +58,13 @@ struct Day: Comparable, Hashable {
   /// "March 14, 2013"
   var long: String { date.formatted(Self.style.month(.wide).day().year()) }
   /// "2026-12-18"
-  var iso: String { date.formatted(.iso8601.year().month().day().dateSeparator(.dash).timeZone(separator: .omitted)).prefix(10).description }
+  var iso: String {
+    date.formatted(.iso8601.year().month().day().dateSeparator(.dash).timeZone(separator: .omitted)).prefix(10)
+      .description
+  }
 
-  private static let style = Date.FormatStyle(locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone)
+  private static let style = Date.FormatStyle(
+    locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone)
 
   static func < (a: Day, b: Day) -> Bool { a.date < b.date }
 }
