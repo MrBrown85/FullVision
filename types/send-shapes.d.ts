@@ -73,8 +73,6 @@ interface StudentSendJob {
   wordCant?: { name: string; reason: string; file: File } | null;
   /** The name of the file being read, while it is read. */
   reading?: string;
-  /** Where the writing came from (a Google Doc, Word, Pages): the key s/send-word-from.ts reads. */
-  wordFrom?: string | null;
   /** The question over a Word file that would replace saved writing. */
   wordAsk?: { file: File; name: string; savedAt?: string } | null;
   /** The message and request a kept (unsent) send holds (s/send-kept.ts). */

@@ -1861,7 +1861,7 @@ export interface StudentSendState {
         ? 'Due ' + fmtDay(p.dueDate, { weekday: 'short', month: 'short', day: 'numeric' })
         : '';
     return (
-      head('Check and Hand In', p.title, window.SendNote.about(p, !!send.about), SWD.helpHtml(p)) +
+      head('Check and Hand In', p.title, window.SendNote.about(p, !!send.about)) +
       (late
         ? // Sending Late: one amber panel with a clock.
           '<div class="sp-send-late-panel">' +

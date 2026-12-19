@@ -9,7 +9,6 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
 
    - A real Mac Word file: Opening it, then Check Your Writing, saved at once (Saved · Not Sent Yet), the one line
      that opens What Changed, who else gets the file, its picture under the writing, Edit, Back, and Send.
-   - Help: Where Is Your Work?, its tabs, and Paste It Here opening Write It Here.
    - An older .doc: its card, Paste It Here first, Choose Another File; then a Word file with tracked changes, a
      comment, an equation and highlighting: the amber row with Hand In a PDF, and Hand In a PDF sending a PDF instead.
    - Writing already started: Replace Your Writing?, Keep What I Have and Replace It.
@@ -108,10 +107,8 @@ for (const [where, device, font] of [
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, wide);
       await expect(page.getByText('Photos, PDFs, or Word, PowerPoint or Excel files.')).toBeVisible();
-      // One Help button, top right, 44 by 44; the two It's in … buttons are gone.
-      const help = page.getByRole('button', { name: 'Help' });
-      await expect(help).toBeVisible();
-      expect(await help.evaluate(el => [el.offsetWidth, el.offsetHeight])).toEqual([44, 44]);
+      // No Help button and no It's in … buttons: the student just chooses the file (Colin, Dec 19 2026).
+      await expect(page.getByRole('button', { name: 'Help' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^It’s in / })).toHaveCount(0);
       await fits(page);
       await shot(page, tag + '-word-pick');
@@ -166,34 +163,6 @@ for (const [where, device, font] of [
 
 test.describe('the ways in, and what is said', () => {
   test.use(PHONE);
-
-  test('Help: Where Is Your Work? with its tabs, and Paste It Here opening Write It Here', async ({ page }) => {
-    const { errors } = await demo(page);
-    await checkAndSend(page, false);
-    await page.getByRole('button', { name: 'Help' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Where Is Your Work?' });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole('heading', { name: 'Easiest: Copy and Paste' })).toBeVisible();
-    await expect(sheet.getByText('Press and hold the words, tap Select All, then Copy.')).toBeVisible();
-    await expect(sheet.getByRole('heading', { name: 'Or Hand It In as a Word File' })).toBeVisible();
-    await fits(page);
-    await named(page);
-    await contrast(page);
-    await shot(page, 'phone-word-from');
-    await sheet.getByRole('tab', { name: 'Pages' }).click();
-    await expect(sheet.getByRole('tab', { name: 'Pages' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByText('Tap ⋯, then Export, then Word.')).toBeVisible();
-    await page.getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Help' }).click();
-    await page.getByRole('tab', { name: 'Word' }).click();
-    await page
-      .getByRole('dialog', { name: 'Where Is Your Work?' })
-      .getByRole('button', { name: 'Paste It Here' })
-      .click();
-    await expect(page.getByRole('textbox', { name: 'Your writing' })).toBeVisible();
-    expect(errors).toEqual([]);
-  });
 
   test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Hand In a PDF', async ({
     page,

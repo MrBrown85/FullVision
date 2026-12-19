@@ -511,11 +511,6 @@ label.sp-btn:focus-within {
 
 /* A Word file becomes writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js; the board's row
    "Word Files Become Writing", artboards 63 to 67). */
-/* The Help button, at the top right of Check and Hand In (44 by 44, blue; opens Where Is Your Work?). */
-.sp-send-head .sp-wd-help {
-  margin-left: auto;
-  flex: none;
-}
 .sp-send-head .sp-send-title {
   flex: 1;
   min-width: 0;
@@ -716,95 +711,12 @@ section.sp-wd-file,
   width: auto;
 }
 
-/* The sheet (66) and the question (67), over Check and Send. */
+/* The question (67), over Check and Send. */
 .sp-wd-sheet-back {
   position: fixed;
   inset: 0;
   z-index: 5;
   background: rgba(0, 0, 0, 0.35);
-}
-.sp-wd-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 6;
-  max-width: 560px;
-  max-height: calc(var(--sp-screen-h, 100vh) * 0.9);
-  margin: 0 auto;
-  overflow-y: auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background: var(--surface);
-  border-radius: 20px 20px 0 0;
-}
-.sp-wd-sheet-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.sp-wd-sheet-title {
-  flex: 1;
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  outline: none;
-}
-.sp-wd-close {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--text);
-}
-.sp-wd-tabs {
-  display: flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--surface-2);
-}
-.sp-wd-tab {
-  flex: 1;
-  min-height: 40px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--text);
-  font-size: 15px;
-}
-.sp-wd-tab[aria-selected='true'] {
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  font-weight: 600;
-}
-.sp-wd-way {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-.sp-wd-way-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-.sp-wd-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding-left: 22px;
-  font-size: 16px;
-  line-height: 1.4;
 }
 .sp-wd-ask {
   position: fixed;
