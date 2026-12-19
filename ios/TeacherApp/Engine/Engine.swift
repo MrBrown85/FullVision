@@ -4,8 +4,9 @@ import os
 
 /// What the engine asks of the rest of the app: the network, and who is signed in.
 protocol EngineHost: AnyObject, Sendable {
-  /// One request the data layer makes (scripts/teacher-pack/host.mjs, request), as JSON. Status 0: no answer.
-  func send(_ json: String) async -> (status: Int, text: String)
+  /// One request the data layer makes (scripts/teacher-pack/host.mjs, request), as JSON, `file` its body when it is
+  /// a file. Status 0: no answer.
+  func send(_ json: String, file: Data?) async -> (status: Int, text: String)
   /// The signed-in session as the data layer reads it, { access_token, user: { id, email } }, or nil.
   func sessionJSON() -> String?
   /// A fresh session, or nil.

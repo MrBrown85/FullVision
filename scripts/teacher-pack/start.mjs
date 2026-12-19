@@ -3,6 +3,9 @@
 // it calls. Drawing, tabs and gestures are the app's own.
 const g = globalThis;
 
+// Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB.
+g.PhotoQueue.configure({ store: g.FullVisionTeacher.photoStore });
+
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
   /** The teacher's classes and the one last open (or `cid`), ready to read. Gives that class's id. */
   async open(cid) {

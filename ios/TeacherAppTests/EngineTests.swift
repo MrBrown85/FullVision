@@ -36,6 +36,90 @@ struct EngineTests {
     #expect(try await again.value(Int.self, score) == 4)
   }
 
+  @Test func demoPagesAreKeptThroughARestart() async throws {
+    let store = freshStore()
+    let first = Engine(store: store, host: nil)
+    try await first.start()
+    _ = try await first.call("FullVisionTeacher.startDemo()")
+    let cell = """
+      (() => { for (const a of getAssessments('sci8')) for (const s of getStudents('sci8'))
+        if (!getStudentSubmission('sci8', s.id, a.id)) return { sid: s.id, aid: a.id }; })()
+      """
+    let picked = try #require(try await first.value([String: String].self, cell))
+    let (sid, aid) = (picked["sid"]!, picked["aid"]!)
+    let (page, small) = (Data(repeating: 7, count: 300_000), Data("small".utf8))
+    let add = """
+      addStudentWorkPages('sci8', '\(sid)', '\(aid)',
+        [{ blob: \(first.file(page)), thumb: \(first.file(small)), width: 1200, height: 1600 }]).then(r => r.result)
+      """
+    #expect(try await first.value(String.self, add) == "sent")
+    #expect(store.loose.isEmpty)
+
+    let again = Engine(store: store, host: nil)
+    try await again.start()
+    _ = try await again.call("FullVisionTeacher.open()")
+    func shown(_ which: String) async throws -> Data? {
+      let open = """
+        openStudentWorkPage('sci8', getStudentSubmission('sci8', '\(sid)', '\(aid)').files[0], '\(which)')
+          .then(p => p.url)
+        """
+      return again.picture(try #require(try await again.value(String.self, open)))
+    }
+    #expect(try await shown("page") == page)
+    #expect(try await shown("thumb") == small)
+    _ = try await again.call("deleteStudentWork('sci8', '\(sid)', '\(aid)')")
+    #expect(store.waiting() == "[]")
+  }
+
+  @Test func uploadSendsTheFilesBytes() async throws {
+    let host = Server200()
+    let engine = Engine(store: freshStore(), host: host)
+    try await engine.start()
+    let page = Data((0..<200_000).map { UInt8($0 % 251) })
+    let sent = try await engine.value(
+      Bool.self,
+      "getSupabase().storage.from('student-photos').upload('a/b.jpg', \(engine.file(page)), {}).then(r => !r.error)")
+    #expect(sent == true)
+    #expect(host.bodies.get() == [page])
+    // What JavaScript itself put together goes as its own bytes, and is let go once sent.
+    _ = try await engine.call("getSupabase().storage.from('student-photos').upload('a/c.jpg', new Blob(['é!']), {})")
+    #expect(host.bodies.get().last == Data("é!".utf8))
+  }
+
+  @Test func aFullPhoneKeepsNoneOfThePages() throws {
+    let store = freshStore()
+    store.query("PRAGMA max_page_count = 100") { _ in }
+    func page(_ id: String, _ bytes: Int) -> String {
+      let name = store.put(Data(repeating: 1, count: bytes), type: "image/jpeg")
+      return #"{"meta":{"id":"\#(id)"},"photo":"\#(name)","thumb":null}"#
+    }
+    #expect(store.keep("[\(page("small", 10)),\(page("large", 1_000_000))]") == "full")
+    #expect(store.waiting() == "[]")
+    #expect(store.loose.count == 2)
+    #expect(store.keep("[\(page("small", 10))]") == "")
+    #expect(store.waiting() == #"[{"id":"small"}]"#)
+  }
+
+  final class Server200: EngineHost {
+    let bodies = Locked<[Data]>([])
+    func send(_ json: String, file: Data?) async -> (status: Int, text: String) {
+      if let file { bodies.set(bodies.get() + [file]) }
+      return (200, "{}")
+    }
+    func sessionJSON() -> String? { nil }
+    func refresh() async -> String? { nil }
+    func signOut() {}
+  }
+
+  @Test func showsTheSampleClassesPages() async throws {
+    let engine = Engine(store: freshStore(), host: nil)
+    try await engine.start()
+    #expect(engine.picture("/assets/sample-work/cell-lab-liam-1.jpg") != nil)
+    #expect(engine.picture("/assets/../teacher-pack.js") == nil)
+    let size = "fetch('/assets/sample-work/cell-lab-liam-1.jpg').then(r => r.blob()).then(b => b.size)"
+    #expect((try await engine.value(Int.self, size) ?? 0) > 1000)
+  }
+
   @Test func givesTheGoldenGrades() async throws {
     let golden =
       try JSONSerialization.jsonObject(

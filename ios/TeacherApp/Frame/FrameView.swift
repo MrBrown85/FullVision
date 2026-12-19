@@ -2,37 +2,29 @@ import FullVisionKit
 import SwiftUI
 
 /// The frame every screen sits in (teacher-mobile/tab-bar.ts, components.ts): the tabs, and over each the class, the
-/// Demo badge, the sync dot and ⋯. Each tab's screen is built in its own stage.
+/// Demo badge, the sync dot and ⋯. Each tab's screen is in a folder of its own,
+/// filled in its own stage.
 struct FrameView: View {
   @Environment(Teacher.self) private var teacher
   @AppStorage("td-mobile-tab") private var tab = "students"
 
   var body: some View {
     TabView(selection: $tab) {
-      Tab("Students", image: "tab-students", value: "students") { page("Students", stage: 3) }
-      Tab("Observe", image: "tab-observe", value: "observe") { page("Observe", stage: 4) }
-      Tab("Grade", image: "tab-grade", value: "grade") { page("Grade", stage: 2) }
+      Tab("Students", image: "tab-students", value: "students") { page { StudentsView() } }
+      Tab("Observe", image: "tab-observe", value: "observe") { page { ObserveView() } }
+      Tab("Grade", image: "tab-grade", value: "grade") { page { GradeView() } }
         .badge(teacher.toGrade)
       if teacher.bulletinsOn {
-        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page("Bulletins", stage: 5) }
+        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView() } }
       }
     }
   }
 
-  private func page(_ name: String, stage: Int) -> some View {
+  private func page(@ViewBuilder _ screen: () -> some View) -> some View {
     NavigationStack {
-      Screen {
-        VStack(spacing: 8) {
-          Text(name).font(.title2.bold()).foregroundStyle(Color.ink)
-          Text("\(name) for \(teacher.className) is built in Stage \(stage) of the teacher app.")
-            .foregroundStyle(Color.ink)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
-      }
-      .refreshable { await teacher.refresh() }
-      .toolbar { TopBar() }
+      screen()
+        .refreshable { await teacher.refresh() }
+        .toolbar { TopBar() }
     }
   }
 }

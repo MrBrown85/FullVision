@@ -6,7 +6,13 @@
 // it and answers; the app keeps the session, so sign-in is the app's own screen and this only reads it.
 //
 // FullVisionHost, from the app:
-//   request(json, done)   json: { method, path, query, headers, body } → done(status, text). Status 0: no answer.
+//   request(json, done, file)
+//                         json: { method, path, query, headers, body } → done(status, text). Status 0: no answer.
+//                         file: the name of the app's file to send as the body (files.mjs), or null.
+//   fetch(json, done, file)
+//                         json: { url, method, headers, text } → done(status, name, size, type): the answer's body is
+//                         one of the app's files. Only FullVision's own server, with no token but what `headers` has,
+//                         or a file of the sample class (/assets/sample-…), which the app carries.
 //   session()             the session as JSON text, { access_token, user: { id, email } }, or null.
 //   refresh(done)         a fresh session: done(json text or null).
 //   signOut()             forget the session.
@@ -15,8 +21,8 @@
 const g = globalThis;
 const host = () => g.FullVisionHost;
 
-function send(req) {
-  return new Promise(resolve => host().request(JSON.stringify(req), (status, text) => resolve({ status, text })));
+function send(req, file = null) {
+  return new Promise(resolve => host().request(JSON.stringify(req), (status, text) => resolve({ status, text }), file));
 }
 
 /* An answer as supabase-js gives it: { data, error }. No answer at all is the browser's failed fetch, which the
@@ -44,7 +50,30 @@ function answer({ status, text }) {
   };
 }
 
-const run = req => send(req).then(answer);
+/* fetch, for the few files that ask for a picture or an edge function themselves. The bytes stay with the app. */
+g.fetch = async (address, { method = 'GET', headers = {}, body } = {}) => {
+  const isFile = body instanceof g.Blob;
+  const json = JSON.stringify({ url: String(address), method, headers, text: isFile || body == null ? null : body });
+  const [status, name, size, type] = await new Promise(resolve =>
+    host().fetch(json, (...got) => resolve(got), isFile ? body.name() : null),
+  );
+  if (!status) throw new TypeError('Failed to fetch');
+  const text = async () => {
+    const words = host().files.text(name) || '';
+    host().files.release(name);
+    return words;
+  };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: key => (String(key).toLowerCase() === 'content-type' ? type : null) },
+    blob: async () => g.FullVisionTeacher.file(name, size, type),
+    text,
+    json: async () => JSON.parse(await text()),
+  };
+};
+
+const run = (req, file) => send(req, file).then(answer);
 
 /* from(table).select(columns).in(column, values): the only table reads the data layer makes (shared/data-rubrics.ts). */
 function query(table, headers) {
@@ -71,13 +100,6 @@ function query(table, headers) {
   return q;
 }
 
-function base64(bytes) {
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let bin = '';
-  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-  return g.btoa(bin);
-}
-
 function storage(bucket, headers) {
   const object = path => '/storage/v1/object/' + bucket + '/' + path;
   return {
@@ -87,9 +109,12 @@ function storage(bucket, headers) {
         'content-type': type,
         'x-upsert': opts && opts.upsert ? 'true' : 'false',
       });
-      return run({ method: 'POST', path: object(path), headers: h, bodyBase64: base64(body) }).then(r =>
-        r.error ? r : { data: { path }, error: null },
-      );
+      const file = new g.Blob([body], { type });
+      return run({ method: 'POST', path: object(path), headers: h }, file.name()).then(r => {
+        // Bytes JavaScript made were only with the app to be sent; a file of the app's own stays.
+        if (file.held) host().files.release(file.name());
+        return r.error ? r : { data: { path }, error: null };
+      });
     },
     createSignedUrl(path, expiresIn) {
       return run({

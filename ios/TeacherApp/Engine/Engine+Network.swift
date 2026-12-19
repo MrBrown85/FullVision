@@ -1,13 +1,15 @@
 import Foundation
 import JavaScriptCore
 
-/// FullVisionHost (scripts/teacher-pack/host.mjs): the network, the session and the curriculum bank.
+/// FullVisionHost (scripts/teacher-pack/host.mjs): the network, the session, the curriculum bank
+/// and the files (Engine+Files.swift).
 extension Engine {
   func installHost() {
-    let request: @convention(block) (String, JSValue) -> Void = { [unowned self] json, done in
+    let request: @convention(block) (String, JSValue, JSValue) -> Void = { [unowned self] json, done, file in
       let reply = Box(done)
+      let body = named(file)?.data
       Task { [weak self] in
-        let answer: (status: Int, text: String) = await self?.host?.send(json) ?? (0, "")
+        let answer: (status: Int, text: String) = await self?.host?.send(json, file: body) ?? (0, "")
         self?.queue.async { reply.value.call(withArguments: [answer.status, answer.text]) }
       }
     }
@@ -40,5 +42,6 @@ extension Engine {
         signOut: __hostSignOut, curriculum: __hostCurriculum, origin: __hostOrigin,
       };
       """)
+    installFiles()
   }
 }
