@@ -16,7 +16,7 @@ A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not
 
 ## The Stages
 
-Each ends with something Colin can hold and test in the simulator, and from Stage 2 on his own iPhone through TestFlight. A stage is one pull request. Every stage's screens meet the accessibility rules in Stage 1 before it is done.
+Each ends with something Colin can hold and test in the simulator; the app reaches a real iPhone only at Stage 9 (Colin, Dec 19; `docs/decisions/2026-12-19-teacher-app-simulator-sentry-fetch.md`). A stage is one pull request. Every stage's screens meet the accessibility rules in Stage 1 before it is done.
 
 After Stage 1, Stages 2 to 6 are built side by side, one session each in its own worktree. Each owns its tab's folder (`ios/TeacherApp/Grade/`, `Students/`, `Room/`, `Bulletins/`, `AddWork/`), and Stage 1 leaves them nothing shared to change: the whole contract, Demo Mode, the frame and every shared part are already in. A stage that finds it needs a shared change says so and waits rather than making it. Stages 7, 8 and 9 follow in order once 2 to 6 are in, since each reaches across every screen.
 
@@ -49,7 +49,7 @@ After Stage 1, Stages 2 to 6 are built side by side, one session each in its own
 - **One store:** what the data layer keeps, in one SQLite file the system never empties, protected while the phone is locked. Nothing kept only on the phone: every piece of teacher data is the server's, and the phone keeps a copy (`docs/status/device-only-to-server.md`).
 - **Demo Mode:** the web's own (`shared/seed-data.js`), so the two never differ. Every feature works there.
 - **The fake server:** `tests/helpers/teacher-pack.js` answers the pack's requests in Node; the Swift tests run with no server at all.
-- **Crash reports:** Sentry's Apple SDK, in the same Sentry account as the web. Reports go to Sentry's EU region, so the app scrubs them as `shared/sentry-init.js` does: no names, no work, no ids, nothing a teacher typed, and a test feeds the scrubber every kind of student data, as `tests/sentry-scrub.test.js` does. A failed save still shows only on the sync dot (rule 5).
+- **Crash reports:** Sentry's Apple SDK, in the same Sentry account as the web, in a project of its own made at Stage 9 (Colin, Dec 19). Reports go to Sentry's EU region, so the app scrubs them as `shared/sentry-init.js` does: no names, no work, no ids, nothing a teacher typed, and a test feeds the scrubber every kind of student data, as `tests/sentry-scrub.test.js` does. A failed save still shows only on the sync dot (rule 5).
 - **Accessibility,** for every screen from the first: VoiceOver reads every control by its label, text grows to the largest accessibility sizes without being cut off, Reduce Motion is followed, every target is at least 44 points. Each screen's UI test runs Apple's accessibility audit (`performAccessibilityAudit`).
 - **CI:** the app's check is required on `main` from its first pull request. Files kept small from the start (400 lines a file, 250 a type, 50 a function), enforced by SwiftLint.
 
@@ -80,9 +80,10 @@ Colin, Dec 19 2026: in (`docs/decisions/2026-12-19-teacher-app-notifications.md`
 
 Sent to the App Store only on Colin's word, as every release.
 
-- **TestFlight** from Stage 2 on, for Colin's own iPhone; for other teachers when he says, and only once the two below are in.
+- **A real iPhone:** Colin's Apple developer team set in the project, then TestFlight for his own iPhone first: a real-account sign-in, Google sign-in and spoken transcripts tried there. For other teachers when he says, and only once the two below are in.
+- **Its own Sentry project,** made in the same account, and the app pointed at it.
 - **The version check,** in the first version any other teacher installs: `fullvision.ca/teacher-app.json` holds the lowest version that still works; the app reads it at each open and, below it, shows Update FullVision with a button to the App Store. Raised only when Decided First, 3 can't be kept, which takes a release.
-- **The current grade math:** served at fullvision.ca with its version; when online, the app fetches it, runs the golden grades through it on the phone, and switches to it only if every one matches; otherwise it keeps what it has. Allowed by App Review (guideline 2.5.2: code run in JavaScriptCore that doesn't change what the app does). A grade-math change still waits for Colin's review (rule 2), and reaches the phone the day it ships, with no app update.
+- **The current grade math, alone** (Colin, Dec 19): `shared/calc.ts` and its one import served at fullvision.ca with its version; when online, the app fetches it, runs the golden grades through it on the phone, and switches to it only if every one matches; otherwise it keeps what it has. Allowed by App Review (guideline 2.5.2: code run in JavaScriptCore that doesn't change what the app does). A grade-math change still waits for Colin's review (rule 2), and reaches the phone the day it ships, with no app update.
 - **Sign in with Apple** beside Continue with Google (Colin, Dec 19: yes, and here, not in Stage 1). App Review's guideline 4.8 asks for it. In order: the first three Stage 9 rows of Server Changes, so an account made in the app opens on fullvision.ca and sign-in emails reach a teacher who hid their address; then Apple's button (`SignInWithAppleButton`) in the app.
 - **Apple's privacy details:** what the app keeps (the teacher's name and email, their classes and students' work), all of it for the app to work, none for tracking or ads; written from the contract, not from memory.
 - **App Review's way in:** Demo Mode from the sign-in screen, needing no account, named in the review notes.
@@ -104,7 +105,7 @@ Everything the app needs that the server doesn't do yet, in the order the stages
 | 9     | Continue with Apple on `login.html` and `teacher-mobile/index.html`                                                                                             | A web pull request; a release        |
 | 9     | FullVision's sending address registered with Apple's email relay                                                                                                | Apple developer settings             |
 | 9     | `teacher-app.json` on fullvision.ca, the lowest working app version                                                                                             | A web file; a release                |
-| 9     | The current grade math served on fullvision.ca, in the form Colin picks (For Colin to Decide)                                                                   | A release                            |
+| 9     | The current grade math alone (`calc.ts` and its one import) and its version served on fullvision.ca                                                             | A web pull request; a release        |
 
 The three calls the list found only by hand (`save_push_subscription`, `delete_push_subscription`, `update_observation_follow_up`) are already on the server.
 
@@ -124,7 +125,6 @@ Not wanted: hiding or blurring names or grades, in the app switcher or anywhere 
 
 ## For Colin to Decide When It Comes Up
 
-- **What Stage 9 fetches:** the app now carries the web's whole data layer (Decided First, 7), so the fresher copy fetched at Stage 9 could be the grade math alone or the whole pack, checked against the golden grades either way.
 - **Remind These 8:** needs a server change; the teacher's notifications (Stage 8) don't reach students, so it would need the students' app's too.
 
 ## Traps From the Students' App
