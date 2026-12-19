@@ -28,7 +28,10 @@ import { dbLogin } from '../_shared/db-login.ts';
 import { makeReporter } from '../_shared/error-report.ts';
 import { storageRest } from '../_shared/storage-rest.ts';
 import { authUser } from '../_shared/teacher-auth.ts';
+// Built by scripts/build-student-math.mjs before a check or a deploy; not in Git.
+import * as math from '../_shared/student-math.gen.js';
 import { makeHandler } from './handler.ts';
+import type { StudentMath } from './results.ts';
 import { sweepSecret } from './send-routes.ts';
 
 const sql = dbLogin(Deno.env.get('STUDENT_SUBMIT_DB_URL'));
@@ -78,6 +81,7 @@ const handle = makeHandler({
   whoIs: supabaseUrl && anonKey ? authUser(fetch, supabaseUrl, anonKey) : null,
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
   sweepSecret: photoSweepSecret,
+  math: math as unknown as StudentMath,
   ipKey,
   db: {
     // Every route: one statement, written in its own route file.

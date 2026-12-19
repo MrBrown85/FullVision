@@ -385,6 +385,8 @@ describe('a suggestion is never a grade: who calls quizSuggestions', () => {
         const rel = dir + '/' + e.name;
         if (e.isDirectory()) return walk(rel);
         if (!/\.(js|mjs|ts|html)$/.test(e.name)) return;
+        // The packed grade math (scripts/build-student-math.mjs) is calc.ts built, not another caller.
+        if (rel === 'supabase/functions/_shared/student-math.gen.js') return;
         if (/quizSuggestions/.test(readFileSync(join(ROOT, rel), 'utf-8'))) found.push(rel);
       });
     };

@@ -17,6 +17,8 @@
  *   (supabase/functions/student-submit/card-routes.ts), then read by
  *   s/student-data.ts and drawn by shared/student-view.ts in a context of
  *   their own, as on a phone.
+ * - The server: the same handler asked with `shape: 2`, which works the
+ *   results out itself (supabase/functions/student-submit/results.ts).
  *
  * Every figure, word and list must be equal. `learning` is
  * written as 2026111201's SQL builds it (E9 with grade_level and
@@ -36,6 +38,7 @@ import { tokensAtTheDatabase } from './helpers/session-hash.js';
 import { FAKE_KEY } from './helpers/card-key-fake.js';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
 import { openStudentPage } from './helpers/student-page-context.js';
+import { packedMath } from './helpers/student-math.js';
 
 // The stand-in database is handed the tokens the test sent; one sent as itself fails (2026112401).
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
@@ -44,6 +47,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(ROOT, file), 'utf-8');
 const NOW = '2026-11-12T20:00:00.000Z';
 const KEY = await readCardKey(FAKE_KEY);
+const MATH = await packedMath({ now: NOW });
 const SESSION = 'a'.repeat(64);
 
 const u = n => '7e570000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -464,12 +468,13 @@ function databaseReply(klass, shape) {
 }
 
 // The page as the phone gets it: through the edge function's own handler.
-async function throughEdge(dbReply) {
+async function throughEdge(dbReply, shape) {
   const handle = makeHandler({
     region: 'ca-central-1',
     ipKey: 'test-key',
     cardKey: KEY,
     log: () => {},
+    math: MATH,
     db: {
       check: async () => ({ ok: true }),
       submit: async () => ({ ok: true }),
@@ -487,7 +492,7 @@ async function throughEdge(dbReply) {
         origin: 'https://fullvision.ca',
         'cf-connecting-ip': '203.0.113.7',
       },
-      body: JSON.stringify({ route: 'page', session: SESSION, enrollment_id: S1 }),
+      body: JSON.stringify({ route: 'page', session: SESSION, enrollment_id: S1, shape }),
     }),
   );
   expect(res.status).toBe(200);
@@ -531,6 +536,23 @@ function phone() {
 
 const preview = () => StudentView.fromCache(CID, S1, { learning: true }).view;
 
+/* What the server worked out for the same class, held to a view piece by piece and My Learning whole. */
+async function serverMatches(dbReply, want) {
+  const text = await throughEdge(dbReply, 2);
+  expect(text).not.toContain(S2);
+  expect(text).not.toMatch(/DRAFT-SECRET|Colin Brown|Ministry words|teacher_id/);
+  const { results } = JSON.parse(text);
+  expect(Object.keys(results.pieces).sort()).toEqual(want.work.map(p => p.id).sort());
+  for (const p of want.work) {
+    const got = results.pieces[p.id];
+    expect(Object.keys(got)).toEqual(expect.arrayContaining(['kind', 'result', 'comment', 'competencies', 'rubric']));
+    for (const k of Object.keys(got)) expect(got[k], p.title + ': ' + k).toEqual(p[k]);
+  }
+  const ids = list => list.map(p => p.id);
+  const l = want.learning;
+  expect(results.learning).toEqual(l && { ...l, work: ids(l.work), missing: ids(l.missing) });
+}
+
 async function compare(opts, device, shape) {
   const klass = makeClass(opts);
   const seen = preview();
@@ -542,6 +564,8 @@ async function compare(opts, device, shape) {
   // Every piece on the page, whatever its status: its result, comment, competencies and rubric.
   expect(view.work).toHaveLength(seen.work.length);
   view.work.forEach((p, i) => expect(p, p.title).toEqual(seen.work[i]));
+  // The server's own results: Preview's, and on a reply from before 2026111201 what the device makes of it.
+  await serverMatches(databaseReply(klass, shape), shape === 'live' ? view : seen);
   return { want: seen.learning, got: view.learning, work: view.work, text };
 }
 

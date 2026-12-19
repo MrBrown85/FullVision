@@ -39,14 +39,15 @@ Edge functions and the student page are not covered by this.
 
 A function `student-submit` calls is granted to `fv_student_submit` in its migration (`teacher-cards`: `fv_teacher_cards`), inside `if exists (select 1 from pg_roles where rolname = ...)`; `service_role` alone refuses every student.
 
-Deploy from a checkout at the commit with Supabase's CLI, never through the Supabase tool (it rewrites `\uXXXX`):
+Deploy from a checkout at the commit with Supabase's CLI, never through the Supabase tool (it rewrites `\uXXXX`). `student-submit` needs the packed grade math, which is not in Git, so build it first:
 
 ```bash
+node scripts/build-student-math.mjs
 npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqjhbleyyaztmlh --no-verify-jwt --use-api --yes
 ```
 
 `supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site: `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/persistence/student-page-settings.spec.js -g "Cards Work Until"` (see "Live checks" in `docs/testing.md`).
 
-Then `functions download` the live function and `cmp` each file with the commit.
+Then `functions download` the live function and `cmp` each file with the commit (the packed math with the one just built).
 
 Both report failures to Sentry when `SENTRY_DSN_EDGE` is set; what an event may hold, never personal data: `docs/decisions/2026-12-10-edge-errors-to-sentry.md`.

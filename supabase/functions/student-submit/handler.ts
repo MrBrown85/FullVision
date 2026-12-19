@@ -19,6 +19,11 @@
 // read it), and answers with what the database said. Slips and phone reports
 // are gone (migrations/2026112414): their routes answer bad_request.
 //
+// The route is named in the body, or at the end of the address
+// (/student-submit/page), which docs/api/student-app.json needs to describe
+// each one. `version` answers with the grade math's fingerprint and asks the
+// database nothing.
+//
 // Kept free of Deno and database imports so the tests run it under Node
 // with stand-in database calls. index.ts wires the real ones.
 import type { CardKey } from '../_shared/card-key.ts';
@@ -47,6 +52,8 @@ import { KEPT_ROUTES, makeKeptRoutes } from './kept-routes.ts';
 import { RECORDING_ROUTES, makeRecordingRoutes } from './recording-routes.ts';
 // A take saved as it is recorded: its pieces' links, the list, a recovery's read, a drop (take-routes.ts).
 import { TAKE_ROUTES, makeTakeRoutes } from './take-routes.ts';
+// `shape: 2`: the student's results, worked out here (results.ts).
+import { feedbackResults, hasBefore, pageResults, type StudentMath } from './results.ts';
 
 export type Db = {
   // One statement (card-routes.ts and the other route files) with its parameters. Gives back the function's reply.
@@ -81,6 +88,8 @@ export type Options = {
   // Sends the function's own faults to Sentry (../_shared/error-report.ts). Given the route's name, the
   // outcome and the thrown error only, never the request. Absent: nothing is reported.
   report?: Report | null;
+  // The packed grade math (_shared/student-math.gen.js), for `shape: 2`. Absent: `shape` is not read.
+  math?: StudentMath | null;
 };
 
 export const REGION = 'ca-central-1';
@@ -241,6 +250,12 @@ export function identity(body: Record<string, unknown>): Identity | null {
   return { birthday, studentNumber, password };
 }
 
+/* The route an address names: what follows /student-submit/, or null. */
+function addressed(url: string): string | null {
+  const m = /\/student-submit\/([a-z-]{1,40})\/?$/.exec(new URL(url).pathname);
+  return m ? m[1] : null;
+}
+
 export function makeHandler(opts: Options) {
   const log = opts.log || (entry => console.log(JSON.stringify(entry)));
   /* A log line, and for the function's own faults one report to Sentry. The reporter decides what is a
@@ -291,6 +306,37 @@ export function makeHandler(opts: Options) {
     sweepSecret: opts.sweepSecret || null,
   });
 
+  /* `results` beside a good `page` or `feedback` reply, when the request asked for `shape: 2`. The reply itself is
+     never changed and never lost: results that would not work out are null, and the fault is reported. Before and
+     After needs the student's page too, so it is read here, only when a returned revision is in the reply. */
+  async function withResults(
+    route: unknown,
+    body: Record<string, unknown>,
+    result: Record<string, unknown>,
+    hash: string,
+  ): Promise<Record<string, unknown>> {
+    if (!opts.math || body.shape !== 2 || result.ok !== true) return result;
+    if (route !== 'page' && route !== 'feedback') return result;
+    let results: Record<string, unknown> | null = null;
+    try {
+      if (route === 'page') {
+        results = pageResults(opts.math, result);
+      } else if (hasBefore(result)) {
+        const params = await cardParams(CARD_ROUTES.page, body, null, null);
+        if (!Array.isArray(params)) throw new TypeError('page');
+        const page = cardReply(CARD_ROUTES.page, await opts.db.call(CARD_ROUTES.page.sql, [...params, hash]));
+        if (page.ok !== true) throw new TypeError('page');
+        results = feedbackResults(opts.math, result, page);
+      } else {
+        results = { math: opts.math.FINGERPRINT, before: {} };
+      }
+    } catch (e) {
+      log({ route, outcome: 'results', kind: e instanceof Error ? e.name : typeof e });
+      report(route, 'results', e);
+    }
+    return { ...result, shape: 2, results };
+  }
+
   return async function handle(req: Request): Promise<Response> {
     const origin = req.headers.get('origin');
     const started = Date.now();
@@ -325,6 +371,15 @@ export function makeHandler(opts: Options) {
     if ((size > MAX_BODY || length > MAX_BODY) && body.route !== 'writing-save') {
       return reply(413, { ok: false, error: 'too_large' }, origin);
     }
+
+    const named = addressed(req.url);
+    if (named !== null) {
+      if (body.route !== undefined && body.route !== named) {
+        return reply(400, { ok: false, error: 'bad_request' }, origin);
+      }
+      body.route = named;
+    }
+    if (body.route === 'version') return reply(200, { ok: true, math: opts.math?.FINGERPRINT ?? null }, origin);
 
     // The device's session token goes no further than here (2026112401): every route reads `session` as its
     // SHA-256, which is what the database keeps, so a token is never in a statement. A value of the wrong
@@ -404,6 +459,7 @@ export function makeHandler(opts: Options) {
       } else {
         return reply(400, { ok: false, error: 'bad_request' }, origin);
       }
+      result = await withResults(route, body, result, hash);
     } catch (e) {
       // The error's class only: a database message can quote a value.
       log({ route, outcome: 'error', kind: e instanceof Error ? e.name : typeof e, ms: Date.now() - started });
