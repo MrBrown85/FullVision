@@ -67,6 +67,17 @@ protocol StudentServer: Sendable {
   /// A part renamed, or what of it is kept changed.
   func recPartUpdate(_ part: String, _ patch: RecPatch, _ signedIn: SignedIn) async throws(Refusal) -> RecPart
   func recPartDelete(_ part: String, _ signedIn: SignedIn) async throws(Refusal)
+  /// A take kept on the server as it is recorded (take-routes.ts): begun, replacing an older one only when named.
+  func takeStart(_ take: TakeBegun, _ signedIn: SignedIn) async throws(Refusal) -> TakeInfo
+  /// Upload links for pieces `from` on, the lengths of pieces sent, and which of those asked about landed.
+  func takeLinks(_ asking: TakeAsk, _ signedIn: SignedIn) async throws(Refusal) -> TakeLinksReply
+  /// Puts one piece's bytes at its one-time link. Put twice, it is there already: that is the same piece.
+  func putPiece(_ data: Data, at url: URL) async throws(Refusal)
+  /// The student's unfinished takes of a piece.
+  func takeList(_ piece: String, device: String, _ signedIn: SignedIn) async throws(Refusal) -> [TakeInfo]
+  /// Download links for the pieces that landed, from `from`, 200 at a time.
+  func takeRead(_ take: String, from: Int, device: String, _ signedIn: SignedIn) async throws(Refusal) -> TakeReadReply
+  func takeDrop(_ take: String, _ signedIn: SignedIn) async throws(Refusal)
   /// Where each part's file can be played from, for a minute, by part.
   func recLinks(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [String: URL]
   /// Sends the recording, with its transcript when the student chose to. The same request again is the same send.
@@ -157,6 +168,8 @@ struct Refusal: Error, Equatable {
   var opensOn: String?
   /// The question whose answer was not taken.
   var question: String?
+  /// After take_exists: the older take, to name to replace it.
+  var take: String?
 
   /// The session is over, or its card or class can no longer open.
   var endsSession: Bool { ["signed_out", "not_found", "card_stopped", "card_expired", "closed"].contains(code) }
@@ -248,6 +261,19 @@ struct Refusal: Error, Equatable {
 }
 
 /// A part recorded on this device, before it is uploaded: how long, its loudness for the waveform, and its file's kind.
+/// Upload links asked for a take: names for pieces `from` on (`count`, at most 60), and the lengths of pieces sent,
+/// [[piece, ms], ...].
+struct TakeAsk: Equatable, Sendable {
+  let take: String, from: Int, count: Int, ms: [[Int]], device: String
+}
+
+/// A take begun on this phone: its own id, the piece, and this device's id.
+struct TakeBegun: Equatable, Sendable {
+  let id: String, piece: String, mime: String, device: String
+  /// After take_exists: the older take this one takes the place of.
+  var replacing: String?
+}
+
 struct NewPart: Equatable, Sendable {
   var name: String?
   let ms: Int, peaks: [Double], mime: String, bytes: Int

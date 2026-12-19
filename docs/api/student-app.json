@@ -2830,6 +2830,231 @@
           }
         }
       }
+    },
+    "/rec-take-start": {
+      "post": {
+        "operationId": "recTakeStart",
+        "summary": "Begin a take kept on the server as it is recorded",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The take. take_exists (with take_id), elsewhere, gone, work_closed, already_sent, kind_off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TakeStartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-take-links": {
+      "post": {
+        "operationId": "recTakeLinks",
+        "summary": "Upload links for a take's next pieces, and the lengths of those sent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeLinksRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The links and what landed. gone, too_many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TakeLinksReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-take-list": {
+      "post": {
+        "operationId": "recTakeList",
+        "summary": "The student's unfinished takes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeListRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The takes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TakeListReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-take-read": {
+      "post": {
+        "operationId": "recTakeRead",
+        "summary": "Download links for a take's pieces that landed, 200 at a time",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The pieces. gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TakeReadReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-take-drop": {
+      "post": {
+        "operationId": "recTakeDrop",
+        "summary": "Delete a take: kept as a part, started over or thrown away",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeDropRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether it went.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TakeDropReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2901,6 +3126,15 @@
             "type": "string",
             "format": "uuid",
             "description": "After invalid: the question whose answer the server would not take."
+          },
+          "take_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "After take_exists: the older take, to name as replace_take."
+          },
+          "started_at": {
+            "type": ["string", "null"],
+            "description": "After take_exists: when the older take began."
           }
         },
         "description": "A refusal. It comes with status 200, as a good reply does."
@@ -7597,6 +7831,320 @@
             "type": "string"
           },
           "late": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TakeInfo": {
+        "type": "object",
+        "required": [
+          "take_id",
+          "assessment_id",
+          "mime",
+          "started_at",
+          "last_at",
+          "pieces",
+          "ms",
+          "landed",
+          "bytes",
+          "elsewhere"
+        ],
+        "properties": {
+          "take_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "mime": {
+            "type": ["string", "null"],
+            "description": "The audio type the take began with, such as audio/mp4 or audio/webm."
+          },
+          "started_at": {
+            "type": ["string", "null"]
+          },
+          "last_at": {
+            "type": ["string", "null"]
+          },
+          "pieces": {
+            "type": "integer",
+            "description": "Pieces named so far."
+          },
+          "ms": {
+            "type": "integer",
+            "description": "The sound in the pieces that landed, as each device said it (10 seconds where it did not)."
+          },
+          "landed": {
+            "type": "integer",
+            "description": "Pieces that landed."
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "elsewhere": {
+            "type": "boolean",
+            "description": "Another device sent this take a piece in the last 60 seconds: it is still being recorded there."
+          }
+        },
+        "description": "A student's unfinished take of one piece, kept on the server as it is recorded (migrations/2026120108_recording_takes.sql)."
+      },
+      "TakeStartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "device", "assessment_id", "take_id", "mime"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": "string",
+            "description": "This device's own random id, made once and kept on it (8 to 64 letters, digits or dashes). The server keeps only its SHA-256."
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "take_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The device's own id for the take, made when the recording began."
+          },
+          "mime": {
+            "type": "string"
+          },
+          "replace_take": {
+            "type": "string",
+            "format": "uuid",
+            "description": "After take_exists: the older take this one takes the place of."
+          }
+        }
+      },
+      "TakeLinksRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "device", "take_id", "from", "count"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": "string",
+            "description": "This device's own random id, made once and kept on it (8 to 64 letters, digits or dashes). The server keeps only its SHA-256."
+          },
+          "take_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "integer",
+            "description": "The first piece to name, from 0."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many to name, 0 to 60. 0 only reports lengths and reads what landed."
+          },
+          "ms": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "description": "[[piece, length in ms], ...]: at most 120, each 1 ms to 15 seconds."
+          }
+        }
+      },
+      "TakeListRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "device"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": "string",
+            "description": "This device's own random id, made once and kept on it (8 to 64 letters, digits or dashes). The server keeps only its SHA-256."
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TakeReadRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "device", "take_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": "string",
+            "description": "This device's own random id, made once and kept on it (8 to 64 letters, digits or dashes). The server keeps only its SHA-256."
+          },
+          "take_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "integer"
+          }
+        }
+      },
+      "TakeDropRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "take_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "take_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TakeStartReply": {
+        "type": "object",
+        "required": ["ok", "replayed", "take"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "take": {
+            "$ref": "#/components/schemas/TakeInfo"
+          }
+        }
+      },
+      "TakeLinksReply": {
+        "type": "object",
+        "required": ["ok", "take", "links", "landed", "expires_at"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "take": {
+            "$ref": "#/components/schemas/TakeInfo"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["seq", "url"],
+              "properties": {
+                "seq": {
+                  "type": "integer"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "A one-time upload link: PUT the piece's bytes as application/octet-stream."
+                }
+              }
+            }
+          },
+          "landed": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "description": "[[piece, bytes], ...] of the pieces asked about that landed."
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "When a device should treat the links as gone (15 minutes)."
+          }
+        }
+      },
+      "TakeListReply": {
+        "type": "object",
+        "required": ["ok", "takes"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "takes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakeInfo"
+            }
+          }
+        }
+      },
+      "TakeReadReply": {
+        "type": "object",
+        "required": ["ok", "take", "pieces", "more"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "take": {
+            "$ref": "#/components/schemas/TakeInfo"
+          },
+          "pieces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["seq", "bytes", "url"],
+              "properties": {
+                "seq": {
+                  "type": "integer"
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "url": {
+                  "type": ["string", "null"],
+                  "description": "A 60-second download link."
+                }
+              }
+            }
+          },
+          "more": {
+            "type": "boolean",
+            "description": "More pieces follow: ask again from the next one."
+          }
+        }
+      },
+      "TakeDropReply": {
+        "type": "object",
+        "required": ["ok", "dropped"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "dropped": {
             "type": "boolean"
           }
         }
