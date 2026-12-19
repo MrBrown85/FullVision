@@ -28,6 +28,11 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
 - [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. Colin's call before Stage 1 (the plan's pick: run `calc.ts` in JavaScriptCore). Reuse: new.
 - [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
+- [ ] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
+- [ ] **The version check.** `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
+- [ ] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
+- [ ] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
+- [ ] **Shared parts in `ios/FullVisionKit`,** moved from the students' app as the teacher app first needs each, the students' tests still passing. Reuse: what each line below names.
 - [ ] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
 
 ## Sign In
@@ -35,7 +40,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only.
 - [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only.
 - [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only.
-- [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Later: before App Review, not Stage 1. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
+- [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Stage 9, before App Review. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
 - [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only.
 - [ ] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
 - [ ] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
@@ -131,7 +136,7 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `StudentApp/Recording/Transcriber.swift`.
 - [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
 - [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
-- [ ] **Uploads as a Live Activity.** Stage 6. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
+- [ ] **Uploads as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
 - [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
 - [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
 - [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
