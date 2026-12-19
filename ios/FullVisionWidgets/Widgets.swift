@@ -77,8 +77,7 @@ struct ToDoView: View {
   private var small: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text("To Do").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-      Text("\(toDo.count)").font(.system(size: 44, weight: .bold, design: .rounded))
-        .foregroundStyle(alarm ? Self.red : Self.ink)
+      number
       Spacer(minLength: 0)
       if let next {
         Text(next.title).font(.subheadline.weight(.semibold)).lineLimit(2).privacySensitive()
@@ -95,8 +94,7 @@ struct ToDoView: View {
     HStack(alignment: .top, spacing: 16) {
       VStack(alignment: .leading, spacing: 2) {
         Text("To Do").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-        Text("\(toDo.count)").font(.system(size: 44, weight: .bold, design: .rounded))
-          .foregroundStyle(alarm ? Self.red : Self.ink)
+        number
       }
       VStack(alignment: .leading, spacing: 8) {
         if items.isEmpty {
@@ -117,11 +115,29 @@ struct ToDoView: View {
     }
   }
 
+  /// The count, with a green check when nothing is left to do today (Colin, Dec 19), so 0 reads as done.
+  private var number: some View {
+    HStack(alignment: .center, spacing: 6) {
+      Text("\(toDo.count)").font(.system(size: 44, weight: .bold, design: .rounded))
+        .foregroundStyle(alarm ? Self.red : Self.ink)
+      if done {
+        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Self.green)
+          .accessibilityLabel("Done for today")
+      }
+    }
+  }
+
+  private var done: Bool { entry.glances != nil && toDo.isEmpty }
+
   private var circular: some View {
     ZStack {
       AccessoryWidgetBackground()
       VStack(spacing: -2) {
-        Text("\(toDo.count)").font(.title2.bold())
+        if done {
+          Image(systemName: "checkmark").font(.title3.bold())
+        } else {
+          Text("\(toDo.count)").font(.title2.bold())
+        }
         Text("To Do").font(.system(size: 9, weight: .semibold))
       }
     }
@@ -130,7 +146,11 @@ struct ToDoView: View {
 
   private var rectangular: some View {
     VStack(alignment: .leading, spacing: 1) {
-      Text("\(toDo.count) To Do").font(.headline)
+      HStack(spacing: 4) {
+        Text("\(toDo.count) To Do")
+        if done { Image(systemName: "checkmark.circle.fill") }
+      }
+      .font(.headline)
       if let next {
         Text(next.title).lineLimit(1).privacySensitive()
         Text(Self.when(next, on: entry.date)).font(.caption)
@@ -184,5 +204,6 @@ struct ToDoView: View {
   }
 
   static let red = Color(red: 0.776, green: 0.157, blue: 0.157)
+  static let green = Color(red: 0.141, green: 0.541, blue: 0.239)
   static let ink = Color(red: 0.11, green: 0.11, blue: 0.118)
 }

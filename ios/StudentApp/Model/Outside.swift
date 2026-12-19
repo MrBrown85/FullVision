@@ -16,8 +16,15 @@ final class Outside {
   /// Whether iOS has said yet: the offer to turn reminders on waits for it, so it never flashes.
   private(set) var known = false
 
+  /// Tests run inside the app on the simulator: there they keep to a folder of their own and leave the real
+  /// reminders, number and widgets alone.
+  @ObservationIgnored private let real: Bool
+
   init(center: UNUserNotificationCenter = .current(), folder: URL? = nil) {
-    (self.center, self.folder) = (center, folder)
+    let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    self.center = center
+    self.folder = folder ?? (testing ? URL.temporaryDirectory.appending(path: "Glance-" + UUID().uuidString) : nil)
+    real = !testing
   }
 
   /// What the widgets read for a class: its pieces on Assignments that still need handing in.
@@ -62,6 +69,7 @@ final class Outside {
   /// A class's page was read: its widgets, its reminders, and the icon's number follow.
   func show(_ glance: Glance) async {
     glance.write(to: folder)
+    guard real else { return }
     WidgetCenter.shared.reloadAllTimelines()
     await refreshAllowed()
     guard allowed == .authorized else { return }
@@ -87,6 +95,7 @@ final class Outside {
   /// Sign Out: nothing of the student is left outside the app.
   func forget() {
     Glance.forget(in: folder)
+    guard real else { return }
     center.removeAllPendingNotificationRequests()
     center.removeAllDeliveredNotifications()
     let center = center
