@@ -18,6 +18,8 @@ struct ClassPage {
   var learning: Learning? { reply.results?.learning }
   /// Missing work counts as 0 in a class with a course %; a Proficiency class leaves it out of a level.
   var missingCountsAsZero: Bool { reply.course.grading_system != "proficiency" }
+  /// The teacher turned on Reflect on Feedback for this class.
+  var reflectOn: Bool { feedback?.reflect_on_feedback == true }
 
   /// The work still to hand in.
   var toDoCount: Int { toDo.filter { $0.stand != .handedIn }.count }
@@ -33,13 +35,15 @@ struct ClassPage {
   init(reply: PageReply, today: Day, isIn: WhatIsIn) {
     (self.reply, self.today, work, feedback, groups) = (reply, today, isIn.work, isIn.feedback, isIn.groups)
     let taken = Dictionary((work?.send_work == true ? work?.assessments ?? [] : []).map { ($0.id, $0) }) { a, _ in a }
-    let asked = Dictionary((feedback?.assessments ?? []).map { ($0.id, $0.revision) }) { a, _ in a }
+    let asked = Dictionary((feedback?.assessments ?? []).map { ($0.id, $0) }) { a, _ in a }
     // A group of one is no group, and a reply of the wrong shape reads as none (shared/student-view.ts, groupsBy).
     let grouped = Dictionary((groups?.assessments ?? []).filter { $0.members >= 2 }.map { ($0.id, $0) }) { a, _ in a }
-    pieces = reply.assessments
+    var pieces = reply.assessments
       .compactMap { a in
         reply.results?.pieces.additionalProperties[a.id].map {
-          Piece(assessment: a, result: $0, work: taken[a.id], revision: asked[a.id] ?? nil, group: grouped[a.id])
+          Piece(
+            assessment: a, result: $0, work: taken[a.id], revision: asked[a.id]?.revision, group: grouped[a.id],
+            reflection: asked[a.id]?.reflection)
         }
       }
       .enumerated()
@@ -48,9 +52,34 @@ struct ClassPage {
         return a == b ? x.offset < y.offset : a > b
       }
       .map(\.element)
+    if let plan = Self.plan(feedback?.last_plan, pieces), let at = pieces.firstIndex(where: { $0.id == plan.piece }) {
+      pieces[at].plan = plan
+    }
+    self.pieces = pieces
   }
 
   func piece(_ id: String) -> Piece? { pieces.first { $0.id == id } }
+
+  /// Reflect on Feedback opens only on work that came back with a result, while the class has it on (s/reflect.ts).
+  func canReflect(_ piece: Piece) -> Bool {
+    reflectOn && piece.stand == .back && !piece.result.result.text.isEmpty
+  }
+
+  /// Your Plan From Last Time: the plan from the student's latest reflection goes on the piece still to do that is due
+  /// soonest on or after the day it was made, never the piece it was made on (shared/student-view.ts, planFor).
+  static func plan(_ last: LastPlan?, _ pieces: [Piece]) -> Plan? {
+    let words = last?.plan?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard let last, !words.isEmpty, let made = last.sent_at.map({ String($0.prefix(10)) }), !made.isEmpty else {
+      return nil
+    }
+    let next = pieces.filter { $0.result.kind == .due && $0.id != last.assessment_id }
+      .compactMap { p in (p.assessment.due_date ?? p.assessment.date).map { (p, String($0.prefix(10))) } }
+      .filter { $0.1 >= made }
+      .min { $0.1 < $1.1 }
+    guard let next else { return nil }
+    let from = pieces.first { $0.id == last.assessment_id }?.title ?? ""
+    return Plan(piece: next.0.id, text: words, from: from)
+  }
 
   /// Work due today or earlier, or with no due date, Missing, and to revise: revisions first, then the oldest due date.
   /// Work handed in stays in its place until it comes back (docs/decisions/2026-12-04-handed-in-stays.md).
@@ -98,6 +127,10 @@ struct Piece: Identifiable {
   var revision: Revision?
   /// Done One per Group: how many are in the group, and whether its work is in. Counts only, never a name.
   var group: GroupWork?
+  /// The student's reflection on its feedback, and the teacher's answers.
+  var reflection: Reflection?
+  /// Your Plan From Last Time, on the piece it goes on.
+  var plan: Plan?
 
   var id: String { assessment.id }
   var title: String { assessment.title }
@@ -194,6 +227,11 @@ struct WaysIn: Hashable {
   let photos: Bool
   let files: Bool
   let writing: Bool
+}
+
+/// The student's own plan from a reflection, and the title of the piece it was made on.
+struct Plan: Equatable {
+  let piece: String, text: String, from: String
 }
 
 /// What each piece takes and what is in, what the teacher wants revised, and the group pieces. nil: the server did not

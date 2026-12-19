@@ -1757,6 +1757,141 @@
           }
         }
       }
+    },
+    "/reflect": {
+      "post": {
+        "operationId": "reflect",
+        "summary": "Send a reflection on a piece's feedback",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reflection, as kept. reflect_off, not_returned, already_answered, too_many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ReflectReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reply": {
+      "post": {
+        "operationId": "reply",
+        "summary": "Say whether the teacher's answer makes sense now",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reflection, as kept. reflect_off, not_answered, already_asked, too_many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ReflectReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/answer-seen": {
+      "post": {
+        "operationId": "answerSeen",
+        "summary": "Mark the teacher's answers seen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerSeenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many were marked. too_many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AnswerSeenReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5272,6 +5407,132 @@
           },
           "started_it": {
             "type": "boolean"
+          }
+        }
+      },
+      "ReflectRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "reflection"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reflection": {
+            "$ref": "#/components/schemas/ReflectionSent"
+          }
+        }
+      },
+      "ReflectionSent": {
+        "type": "object",
+        "required": ["makes_sense"],
+        "description": "Yes needs a plan; Not Sure needs a question.",
+        "properties": {
+          "makes_sense": {
+            "type": "string",
+            "enum": ["yes", "not_sure"]
+          },
+          "question": {
+            "type": ["string", "null"],
+            "description": "The student's words, as typed: 1,000 characters at most."
+          },
+          "plan": {
+            "type": ["string", "null"],
+            "description": "The student's words, as typed: 1,000 characters at most."
+          },
+          "went_well": {
+            "type": ["string", "null"],
+            "description": "The student's words, as typed: 1,000 characters at most."
+          }
+        }
+      },
+      "ReplyRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "reply"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/ReplySent"
+          }
+        }
+      },
+      "ReplySent": {
+        "type": "object",
+        "required": ["sense_now"],
+        "description": "Still Not Sure needs a follow-up question.",
+        "properties": {
+          "sense_now": {
+            "type": "string",
+            "enum": ["yes", "not_sure"]
+          },
+          "follow_up": {
+            "type": ["string", "null"],
+            "description": "The student's words, as typed: 1,000 characters at most."
+          }
+        }
+      },
+      "AnswerSeenRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_ids"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ReflectReply": {
+        "type": "object",
+        "required": ["ok", "reflection"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "reflection": {
+            "$ref": "#/components/schemas/Reflection"
+          }
+        }
+      },
+      "AnswerSeenReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "seen": {
+            "type": "integer"
           }
         }
       }

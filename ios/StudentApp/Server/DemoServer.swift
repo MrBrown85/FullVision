@@ -249,6 +249,8 @@ actor DemoServer: StudentServer {
   // Work Together, kept here until Sign Out (DemoServer+Groups.swift)
   var teams: [String: Team] = [:]
   var joinTries: [Date] = []
+  // Reflections on feedback sent in Demo Mode, kept until Sign Out (DemoServer+Feedback.swift)
+  var reflected: [String: Reflection] = [:]
 
   /// Yes with nothing typed goes in. A wrong answer is counted as the server counts it.
   private func accept(_ proof: Proof) throws(Refusal) {

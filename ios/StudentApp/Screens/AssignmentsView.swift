@@ -81,6 +81,7 @@ struct AssignmentCard: View {
             Text(piece.closedWords).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
           }
         }
+        if let plan = piece.plan { PlanFromLastTime(plan: plan) }
         if piece.stand == .handedIn {
           if let group = piece.group, group.sent { groupSent(group) }
           if piece.work?.sent != nil {
