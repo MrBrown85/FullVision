@@ -42,6 +42,7 @@ struct RootView: View {
       guard phase == .active else { return }
       session.tryAgain()
       Task { await session.lookAgain() }
+      Task { await session.pickUpShared() }
     }
     .task { for await path in NWPathMonitor() where path.status == .satisfied { session.tryAgain() } }
   }
