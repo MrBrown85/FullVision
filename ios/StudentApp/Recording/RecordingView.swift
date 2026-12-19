@@ -221,6 +221,7 @@ struct RecordingView: View {
             recording.player.stop()
             recordingNow = true
           }
+          ChooseSoundFile(recording: recording)
         }
         if !recording.parts.isEmpty {
           BigButton(

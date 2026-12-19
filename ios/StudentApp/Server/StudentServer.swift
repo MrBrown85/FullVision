@@ -92,6 +92,8 @@ protocol StudentServer: Sendable {
   func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
   /// Puts one JPEG at the link it was given. "refused": the link would not take it.
   func put(_ jpeg: Data, at url: URL) async throws(Refusal)
+  /// The Word file a hand-in's writing came from, kept for the teacher to download (original-start, -finish).
+  func keepOriginal(_ docx: Data, with submission: String, _ signedIn: SignedIn) async throws(Refusal)
   func finish(_ way: Way, _ submission: String, files: [String], _ signedIn: SignedIn) async throws(Refusal)
     -> FinishReply
   func unsend(_ piece: String, revision: Bool, _ signedIn: SignedIn) async throws(Refusal)

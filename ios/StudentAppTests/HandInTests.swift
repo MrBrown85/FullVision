@@ -301,7 +301,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     #expect(writing.rev == 1 && writing.hasWords)
   }
 
-  @Test func formattingFromTheWebPageIsReadAndNeverRewritten() async throws {
+  @Test func formattingFromTheWebPageIsKeptAsItIs() async throws {
     let body = WritingBody(
       v: 1,
       blocks: [
@@ -311,7 +311,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     await server.setDraft(Draft(body: body, rev: 4))
     let writing = draft()
     await writing.open()
-    #expect(!writing.canEdit && writing.body == body && writing.rev == 4)
+    #expect(writing.body == body && writing.rev == 4)
     #expect(writing.body.lines.map { String($0.characters) } == ["Lab", "1. one", "a  |  b"])
     await writing.save()
     #expect(await server.saves.isEmpty)
@@ -347,6 +347,21 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     #expect(try desk.piece(poster).work?.sent?.writing == 27 && !writing.hasWords)
     let sent = await desk.session.handIns?.writing(try desk.piece(poster).id)
     #expect(sent?.plain == "My poster is about measles.")
+  }
+
+  @Test func aWordFilesWritingIsHandedInAndTheFileGoesToTheTeacher() async throws {
+    let desk = await Desk()
+    let handIn = try await desk.handIn(poster, pages: 0)
+    let writing = try #require(handIn.writing)
+    for _ in 0..<100 where writing.status != .saved { try await Task.sleep(for: .milliseconds(10)) }
+    let lab = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "lab.docx")
+    let word = try WordFile.read(Data(contentsOf: lab))
+    writing.bringIn(word)
+    await handIn.go()
+    guard case .done = handIn.step else { Issue.record("\(handIn.step) \(handIn.message ?? "")"); return }
+    for _ in 0..<100 where await desk.server.originals.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(await desk.server.originals.values.first == word.file.count)
+    #expect(writing.original == nil)
   }
 
   @Test func writingThatWouldNotSaveIsNotHandedIn() async throws {

@@ -37,6 +37,7 @@ private struct Gather: View {
   @State private var files = false
   @State private var photos: [PhotosPickerItem] = []
   @State private var writing = false
+  @State private var waitingWord: WordFile.Read?
   @State private var together: TeamScreen.Start?
   @FocusState private var noting: Bool
 
@@ -79,7 +80,9 @@ private struct Gather: View {
       .frame(maxWidth: .infinity)
       .background(.bar)
     }
-    .navigationDestination(isPresented: $writing) { if let draft = handIn.writing { WritingView(draft: draft) } }
+    .navigationDestination(isPresented: $writing) {
+      if let draft = handIn.writing { WritingView(draft: draft, word: waitingWord).onAppear { waitingWord = nil } }
+    }
     .navigationDestination(item: $together) { _ in
       if let team { TeamScreen(team: team, title: piece.title, open: $together) }
     }
@@ -92,10 +95,22 @@ private struct Gather: View {
       .ignoresSafeArea()
     }
     .fileImporter(
-      isPresented: $files, allowedContentTypes: (takes.files ? [.pdf] : []) + (takes.photos ? [.image] : []),
+      isPresented: $files,
+      allowedContentTypes: (takes.files ? [.pdf] : []) + (takes.photos ? [.image] : [])
+        + (takes.writing ? [.wordDocument] : []),
       allowsMultipleSelection: true
     ) { chosen in
-      guard case .success(let urls) = chosen else { return }
+      guard case .success(var urls) = chosen else { return }
+      // A Word file becomes Write It Here's writing (s/send-word.ts), opened to check.
+      if let word = urls.first(where: { $0.pathExtension.lowercased() == "docx" }), let draft = handIn.writing {
+        urls.removeAll { $0.pathExtension.lowercased() == "docx" }
+        if let read = try? WordFile.read(word) {
+          if draft.hasWords { waitingWord = read } else { draft.bringIn(read) }
+          writing = true
+        } else {
+          handIn.couldNotRead()
+        }
+      }
       let read = urls.compactMap { url in
         let allowed = url.startAccessingSecurityScopedResource()
         defer { if allowed { url.stopAccessingSecurityScopedResource() } }
@@ -273,7 +288,7 @@ private struct WritingCard: View {
       Pair {
         Text("Your Writing").font(.headline)
       } trailing: {
-        Button(draft.canEdit ? "Edit" : "Read", action: edit).buttonStyle(.bordered)
+        Button("Edit", action: edit).buttonStyle(.bordered)
       }
       Text(draft.body.words).lineLimit(4).padding(.top, 6)
       if !sends {

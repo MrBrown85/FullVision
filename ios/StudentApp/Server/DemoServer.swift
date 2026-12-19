@@ -70,6 +70,8 @@ actor DemoServer: StudentServer {
     return names.compactMap { URL(string: "demo:" + $0) }
   }
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) -> URL? { nil }
+  /// Demo Mode keeps nothing.
+  func keepOriginal(_ docx: Data, with submission: String, _ signedIn: SignedIn) {}
   /// The web page's Demo Mode has no handout of these kinds, so none is asked for.
   func handoutFile(_ id: String, _ signedIn: SignedIn) throws(Refusal) -> HandoutFileReply { throw Refusal() }
 

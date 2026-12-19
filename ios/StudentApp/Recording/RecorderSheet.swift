@@ -10,19 +10,38 @@ struct RecorderSheet: View {
   let replacing: RecPart?
   @State private var recorder = Recorder()
   @State private var askingToThrow = false
+  @State private var script: String?
+  @AppStorage("showingScript") private var showingScript = false
+  @State private var writingScript: Writing?
+  @State private var countdown: Int?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 24) {
-        Spacer()
-        Text(Recording.clock(Int(recorder.seconds * 1000)))
-          .font(.system(size: 64, weight: .light).monospacedDigit())
-          .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
-        Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 48)
-        Text(said).font(.headline).foregroundStyle(Color.ink2)
-        Spacer()
+      VStack(spacing: showingScript ? 12 : 24) {
+        if showingScript {
+          if let script {
+            Teleprompter(words: script, running: recorder.state == .recording)
+              .overlay { if let countdown { Counting(number: countdown) } }
+          } else {
+            NoScript { writingScript = recording.scriptDraft() }
+          }
+          HStack(spacing: 16) {
+            Text(Recording.clock(Int(recorder.seconds * 1000)))
+              .font(.system(size: 28, weight: .light).monospacedDigit())
+              .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
+            Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 24)
+          }
+        } else {
+          Spacer()
+          Text(Recording.clock(Int(recorder.seconds * 1000)))
+            .font(.system(size: 64, weight: .light).monospacedDigit())
+            .accessibilityLabel("Recorded " + Recording.clock(Int(recorder.seconds * 1000)))
+          Meter(level: recorder.level, on: recorder.state == .recording).frame(height: 48)
+          Text(said).font(.headline).foregroundStyle(Color.ink2)
+          Spacer()
+        }
         if recorder.denied {
           denied
         } else if recorder.failed {
@@ -40,6 +59,12 @@ struct RecorderSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           if recorder.state == .idle { Button("Cancel") { dismiss() } }
         }
+        ToolbarItemGroup(placement: .primaryAction) {
+          if showingScript, script != nil, recorder.state == .idle {
+            Button("Edit My Script", systemImage: "square.and.pencil") { writingScript = recording.scriptDraft() }
+          }
+          Toggle("Show My Script", systemImage: "text.alignleft", isOn: $showingScript.animation())
+        }
       }
       .confirmationDialog("Throw Away This Part?", isPresented: $askingToThrow, titleVisibility: .visible) {
         Button("Throw It Away", role: .destructive) {
@@ -50,6 +75,17 @@ struct RecorderSheet: View {
       }
     }
     .interactiveDismissDisabled(recorder.state != .idle)
+    .onChange(of: writingScript == nil) { if writingScript == nil { Task { script = await recording.script() } } }
+    .sheet(item: $writingScript) { draft in
+      NavigationStack {
+        WritingView(draft: draft)
+          .task { await draft.open() }
+          .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Done") { writingScript = nil }.fontWeight(.semibold) }
+          }
+      }
+    }
+    .task { script = await recording.script() }
     .onDisappear { if recorder.state != .idle { keep() } }
   }
 
@@ -68,9 +104,20 @@ struct RecorderSheet: View {
         let before = Double(recording.totalMs - (replacing.map(Recording.keptMs) ?? 0)) / 1000
         let aim = Double(recording.rec?.target_ms ?? 0) / 1000
         recorder.about = (RecordingAttributes(title: recording.title, aim: aim), before)
-        Task { await recorder.start() }
+        Task {
+          // With the teleprompter up, 3, 2, 1 first, so the student is ready for the first line.
+          if showingScript, script != nil {
+            for number in [3, 2, 1] {
+              countdown = number
+              try? await Task.sleep(for: .seconds(1))
+            }
+            countdown = nil
+          }
+          await recorder.start()
+        }
       }
       .tint(Color.missing)
+      .disabled(countdown != nil)
     case .recording, .paused:
       HStack(spacing: 12) {
         Button("Throw It Away", systemImage: "trash", role: .destructive) { askingToThrow = true }

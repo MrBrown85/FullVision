@@ -131,6 +131,7 @@ final class HandIn: Identifiable {
       let at = try await handIn(again: true)
       guard !isStopped else { return }
       drop()
+      keepOriginal()
       writing?.handedIn()
       keptDraft = nil
       step = .done(at)
@@ -154,6 +155,7 @@ final class HandIn: Identifiable {
       way: way, piece: piece, request: request ?? "", pages: pages.map(\.size), note: note.isEmpty ? nil : note,
       draft: keptDraft, followed: way == .revision ? nil : followed)
     let started = try await server.start(asked, me)
+    submission = started.submission_id
     if started.state == "sent" { return Day.moment(started.sent_at) ?? Date() }
     let links = Dictionary(started.files.map { ($0.file_id, $0) }) { a, _ in a }
     for at in pages.indices where pages[at].file == nil {
@@ -278,5 +280,15 @@ final class HandIn: Identifiable {
   func end() {
     UIApplication.shared.endBackgroundTask(id)
     id = .invalid
+  }
+}
+
+extension HandIn {
+  /// A Word file the handed-in writing came from goes to the teacher afterwards, quietly: if it fails, the writing is
+  /// still in (s/send-word-keep.ts, handedIn).
+  fileprivate func keepOriginal() {
+    guard let docx = writing?.original, keptDraft != nil, let submission else { return }
+    let (server, me) = (server, me)
+    Task { try? await server.keepOriginal(docx, with: submission, me) }
   }
 }

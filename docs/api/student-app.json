@@ -2650,6 +2650,96 @@
           }
         }
       }
+    },
+    "/original-start": {
+      "post": {
+        "operationId": "originalStart",
+        "summary": "The Word file a hand-in's writing came from, kept for the teacher: a link to put it at",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OriginalStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OriginalStartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/original-finish": {
+      "post": {
+        "operationId": "originalFinish",
+        "summary": "The Word file is there: checked and kept",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OriginalFinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A good reply, or a refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OriginalFinishReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7235,6 +7325,77 @@
             "items": {
               "$ref": "#/components/schemas/MarkedFile"
             }
+          }
+        }
+      },
+      "OriginalStartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "submission_id", "bytes"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The hand-in its writing went with, in the last two hours."
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "The .docx, at most 20 MB."
+          }
+        }
+      },
+      "OriginalStartReply": {
+        "type": "object",
+        "required": ["ok", "upload_url"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "PUT the file here, as application/vnd.openxmlformats-officedocument.wordprocessingml.document."
+          },
+          "finish_by": {
+            "type": "string"
+          }
+        }
+      },
+      "OriginalFinishRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "submission_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The hand-in its writing went with, in the last two hours."
+          }
+        }
+      },
+      "OriginalFinishReply": {
+        "type": "object",
+        "required": ["ok", "bytes"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "bytes": {
+            "type": ["integer", "null"],
+            "description": "null: the file was not a Word document this keeps, and it was dropped."
           }
         }
       }
