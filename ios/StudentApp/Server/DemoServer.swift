@@ -68,6 +68,43 @@ actor DemoServer: StudentServer {
   }
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) -> URL? { nil }
 
+  // MARK: Bulletins, the first class's alone, with what was seen and chosen kept here until Sign Out
+
+  private var saw: [String: String] = [:]
+  private var reactions: [String: String?] = [:]
+
+  func bulletins(_ signedIn: SignedIn) throws(Refusal) -> BulletinsReply {
+    guard var reply = try? DemoClass.bulletins() else { throw Refusal() }
+    // A sample from later today is five minutes old, as on the web page.
+    let latest = Date(timeIntervalSinceNow: -300)
+    for at in reply.bulletins.indices {
+      let id = reply.bulletins[at].id
+      if let posted = Day.moment(reply.bulletins[at].posted_at), posted > latest {
+        reply.bulletins[at].posted_at = latest.formatted(.iso8601)
+      }
+      if let seen = saw[id] { reply.bulletins[at].seen_at = seen }
+      if let word = reactions[id] { reply.bulletins[at].reaction = word }
+    }
+    let first = reply.new[0].enrollment_id
+    reply.new = opened.map {
+      NewBulletins(enrollment_id: $0, count: $0 == first ? reply.bulletins.count { $0.seen_at == nil } : 0)
+    }
+    if signedIn.enrollment != first { reply.bulletins = [] }
+    return reply
+  }
+  func sawBulletins(_ ids: [String], _ signedIn: SignedIn) {
+    for id in ids where saw[id] == nil { saw[id] = Date().formatted(.iso8601) }
+  }
+  func react(_ word: String?, to bulletin: String, _ signedIn: SignedIn) -> String? {
+    reactions[bulletin] = .some(word)
+    return word
+  }
+  func bulletinPages(_ file: String, _ signedIn: SignedIn) -> [URL] {
+    let title = (try? DemoClass.bulletins())?.bulletins.flatMap(\.files).first { $0.id == file }?.title
+    let names = title == "Photo" ? ["cell-board-1"] : ["cell-theory-1", "cell-theory-2"]
+    return names.compactMap { URL(string: "demo:" + $0) }
+  }
+
   /// What was handed in here, or the sample's picture as a JPEG as wide as a real page's.
   func file(_ url: URL) throws(Refusal) -> Data {
     if let mine = pictures[url] { return mine }

@@ -39,10 +39,10 @@ struct RootView: View {
     .task { await session.resume() }
     .onChange(of: phase) {
       guard phase == .active else { return }
-      session.handIns?.tryAgain()
+      session.tryAgain()
       Task { await session.lookAgain() }
     }
-    .task { for await path in NWPathMonitor() where path.status == .satisfied { session.handIns?.tryAgain() } }
+    .task { for await path in NWPathMonitor() where path.status == .satisfied { session.tryAgain() } }
   }
 }
 
@@ -71,7 +71,8 @@ struct MainView: View {
     @Bindable var session = session
     // The student page's four pictures (s/page-view.ts TABS), solid, as Apple draws a tab's.
     TabView(selection: $session.section) {
-      Tab("Bulletins", image: "tab-bulletins", value: .bulletins) { NotBuilt(name: "Bulletins") }
+      Tab("Bulletins", image: "tab-bulletins", value: .bulletins) { BulletinsView(page: page).id(page.enrollment) }
+        .badge(session.bulletins?.newCount ?? 0)
       Tab("Assignments", image: "tab-assignments", value: .assignments) { AssignmentsView(page: page).id(page.enrollment) }
       Tab("My Learning", image: "tab-learning", value: .learning) { LearningView(page: page).id(page.enrollment) }
         .badge(session.newCount)

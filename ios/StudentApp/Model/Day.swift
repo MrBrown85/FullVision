@@ -28,8 +28,12 @@ struct Day: Comparable, Hashable {
 
   /// "Dec 4, 12:11 PM"
   static func withTime(_ moment: Date) -> String {
+    Day(moment).short + ", " + time(moment)
+  }
+  /// "12:11 PM"
+  static func time(_ moment: Date) -> String {
     let time = Date.FormatStyle(locale: Locale(identifier: "en_CA"), calendar: calendar, timeZone: calendar.timeZone)
-    return Day(moment).short + ", " + moment.formatted(time.hour().minute())
+    return moment.formatted(time.hour().minute())
   }
 
   static func moment(_ text: String?) -> Date? {
@@ -46,6 +50,8 @@ struct Day: Comparable, Hashable {
   var short: String { date.formatted(Self.style.month(.abbreviated).day()) }
   /// "Fri, Dec 18"
   var withWeekday: String { date.formatted(Self.style.weekday(.abbreviated).month(.abbreviated).day()) }
+  /// "Tuesday"
+  var weekday: String { date.formatted(Self.style.weekday(.wide)) }
   /// "March 14, 2013"
   var long: String { date.formatted(Self.style.month(.wide).day().year()) }
   /// "2026-12-18"

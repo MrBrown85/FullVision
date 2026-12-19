@@ -2,7 +2,7 @@ import Foundation
 import StudentAPI
 
 /// Demo Mode's two classes: the web page's own sample, as the server would send it. tests/ios-demo-class.test.js makes
-/// demo.json and holds it to the web's. Science 8's also says what each piece takes. The file is as of one day, so its dates are moved to today.
+/// demo.json and holds it to the web's. Science 8's also has bulletins and says what each piece takes. The file is as of one day, so its dates are moved to today.
 enum DemoClass {
   enum Grading: String, CaseIterable, Identifiable {
     case proficiency, both
@@ -16,6 +16,7 @@ enum DemoClass {
     let both: [PageReply]
     let handIn: Sample
     let revise: Sample
+    let bulletins: BulletinsReply
   }
   /// What Science 8 takes, and what its teacher wants revised.
   struct Sample: Decodable {
@@ -31,6 +32,8 @@ enum DemoClass {
     let file = try read(today)
     return revising ? file.revise : file.handIn
   }
+
+  static func bulletins(today: Day = .today) throws -> BulletinsReply { try read(today).bulletins }
 
   private static func read(_ today: Day) throws -> File {
     guard let url = Bundle.main.url(forResource: "demo", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }

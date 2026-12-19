@@ -50,6 +50,32 @@ actor FakeServer: StudentServer {
   func seen(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal) { try note("seen") }
   func done(session: String) async throws(Refusal) { try note("done", session) }
 
+  // Bulletins are Demo Mode's, noted and refused here.
+  private(set) var told: [[String]] = []
+  private(set) var words: [String?] = []
+  private var extra: [Bulletin] = []
+  func post(_ bulletin: Bulletin) { extra.append(bulletin) }
+  func bulletins(_ me: SignedIn) async throws(Refusal) -> BulletinsReply {
+    try note("bulletins")
+    var reply = try await demo.bulletins(me)
+    reply.bulletins += extra
+    return reply
+  }
+  func sawBulletins(_ ids: [String], _ me: SignedIn) async throws(Refusal) {
+    told.append(ids.sorted())
+    try note("bulletin-seen")
+    await demo.sawBulletins(ids, me)
+  }
+  func react(_ word: String?, to bulletin: String, _ me: SignedIn) async throws(Refusal) -> String? {
+    words.append(word)
+    try note("bulletin-react")
+    return await demo.react(word, to: bulletin, me)
+  }
+  func bulletinPages(_ file: String, _ me: SignedIn) async throws(Refusal) -> [URL] {
+    try note("bulletin-files")
+    return pages
+  }
+
   // Handing in is Demo Mode's, noted and refused here.
   private(set) var sent: [Sending] = []
   /// The puts to refuse, counted from 0.
@@ -159,7 +185,7 @@ final class FakeStore: SessionStore, @unchecked Sendable {
     let (session, entry) = await signIn()
     #expect(session.page?.name == "Science 8" && entry.typed == "P3R8-WDK4")
     #expect(store.kept == SignedIn(token: "demo", enrollment: session.page?.enrollment ?? ""))
-    #expect(await server.asked == ["card P3R8WDK4", "verify P3R8WDK4", "page"])
+    #expect(await server.asked.filter { $0 != "bulletins" } == ["card P3R8WDK4", "verify P3R8WDK4", "page"])
   }
 
   @Test func openingTheAppAgainNeedsNoCard() async {
@@ -362,6 +388,14 @@ private final class Wire: URLProtocol, @unchecked Sendable {
       let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
       #expect(body["request_id"] as? String == "r" && body["note"] as? String == "Hi" && body["draft_rev"] as? Int == draft)
     }
+  }
+
+  @Test func takingAReactionBackSaysSo() async throws {
+    Wire.reply = #"{"ok":true,"reaction":null}"#
+    #expect(try await server.react(nil, to: "b", SignedIn(token: "t", enrollment: "e")) == nil)
+    #expect(Wire.request?.url?.lastPathComponent == "bulletin-react")
+    let body = try #require(JSONSerialization.jsonObject(with: Wire.body) as? [String: Any])
+    #expect(body["word"] is NSNull && body["bulletin_id"] as? String == "b" && body["session"] as? String == "t")
   }
 
   @Test func aPageIsUpWhenItIsTakenOrIsThereAlready() async throws {
