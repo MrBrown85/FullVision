@@ -43,8 +43,8 @@ describe('Help, in the header of Check and Hand In', () => {
     expect(view.helpHtml(false)).toBe('');
   });
   it('the line under the ways in is only its words: no It’s in Google Docs or It’s in Word', () => {
-    const html = load(true).hintHtml('Photos or Word files.');
-    expect(text(html)).toBe('Photos or Word files.');
+    const html = load(true).hintHtml('Photos, or Word, PowerPoint or Excel files.');
+    expect(text(html)).toBe('Photos, or Word, PowerPoint or Excel files.');
     expect(html).not.toContain('word-from');
   });
 });

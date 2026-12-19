@@ -26,6 +26,8 @@ final class HandIn: Identifiable {
   /// How many pages fit; fewer where the teacher has added some.
   private(set) var room = 30
   private(set) var finishBy: Date?
+  /// A PowerPoint, Excel, Keynote or Numbers file, handed in on its own as it is (AloneFile.swift).
+  private(set) var alone: AloneFile?
   var note = "" { didSet { if note.count > Self.noteRoom { note = String(note.prefix(Self.noteRoom)) } } }
   /// Did You Do It?, on Your Plan From Last Time (s/send-note.ts, planAsk): yes, partly, no, or not answered.
   var followed: String?
@@ -60,7 +62,7 @@ final class HandIn: Identifiable {
     followed = kept.followed
   }
 
-  var hasSomething: Bool { !pages.isEmpty || writing?.hasWords == true || keptDraft != nil }
+  var hasSomething: Bool { alone != nil || !pages.isEmpty || writing?.hasWords == true || keptDraft != nil }
   var isEmpty: Bool { !hasSomething && note.isEmpty }
   var isFull: Bool { pages.count >= room }
   var isUnderWay: Bool { step != .check }
@@ -106,6 +108,10 @@ final class HandIn: Identifiable {
   func go() async {
     guard step != .sending, hasSomething, !isReading, !isStopped else { return }
     message = nil
+    if let alone { await go(alone) } else { await send() }
+  }
+
+  private func send() async {
     if let writing, writing.hasWords {
       step = .sending
       await writing.save()
@@ -290,5 +296,35 @@ extension HandIn {
     guard let docx = writing?.original, keptDraft != nil, let submission else { return }
     let (server, me) = (server, me)
     Task { try? await server.keepOriginal(docx, with: submission, me) }
+  }
+}
+
+/// A PowerPoint, Excel, Keynote or Numbers file, handed in on its own as it is (AloneFile.swift).
+extension HandIn {
+  /// A file handed in as it is: only on its own, never with pages or writing, and never as a revision.
+  func choose(_ file: AloneFile, alongside more: Bool = false) {
+    guard step == .check else { return }
+    message = file.cant(way: way, with: more || !pages.isEmpty || writing?.hasWords == true)
+    if message == nil { alone = file }
+  }
+  func dropAlone() { alone = nil }
+
+  fileprivate func go(_ file: AloneFile) async {
+    if request == nil { renew() }
+    step = .sending
+    let asked = AloneStart(
+      way: way, piece: piece, kind: file.kind.ending, bytes: file.data.count, note: note.isEmpty ? nil : note,
+      followed: followed, request: request ?? "")
+    do throws(Refusal) {
+      let at = try await file.handIn(asked, server: server, me: me)
+      guard !isStopped else { return }
+      (alone, request) = (nil, nil)
+      step = .done(at)
+      UINotificationFeedbackGenerator().notificationOccurred(.success)
+      await changed()
+    } catch {
+      guard !isStopped else { return }
+      await refused(error)
+    }
   }
 }

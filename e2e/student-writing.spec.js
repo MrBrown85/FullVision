@@ -64,7 +64,7 @@ for (const [where, device] of [
     }) => {
       const { posts, errors } = await demo(page);
       await checkAndSend(page, wide);
-      await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
+      await expect(page.getByText('Photos, PDFs, or Word, PowerPoint or Excel files.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
       const sheet = await editor(page);
       await expect(page.getByRole('heading', { name: 'Science Fair Proposal' })).toBeVisible();

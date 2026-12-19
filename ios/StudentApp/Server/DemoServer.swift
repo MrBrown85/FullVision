@@ -248,6 +248,8 @@ actor DemoServer: StudentServer {
 
   struct Handed {
     let submission: String, way: Way, files: [String], note: String?, writing: WritingBody?
+    /// A file handed in as it is: its ending (pptx, xlsx…).
+    var kept: String?
     let at = Date()
   }
   var started: [String: (Sending, [String])] = [:]

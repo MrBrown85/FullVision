@@ -29,7 +29,7 @@ extension DemoServer {
         submission_id: mine.submission, sent_at: mine.at.formatted(.iso8601), sent_by: "student", on_paper: false,
         is_late: piece.late_now, note: mine.note, pages: mine.files.count, grading: grading,
         can_change: !grading && piece.open,
-        writing: mine.writing?.words.count)
+        writing: mine.writing?.words.count, kept: mine.kept)
     }
     return reply
   }
@@ -146,5 +146,21 @@ extension DemoServer {
   func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) -> Int {
     drafts[piece] = Draft(body: body, rev: rev + 1)
     return rev + 1
+  }
+}
+
+/// Demo Mode keeps a file handed in as it is on the device, as the web page's demo does (s/send-kept.ts).
+extension DemoServer {
+  func fileStart(_ file: AloneStart, _ signedIn: SignedIn) -> FileStartReply {
+    if handed[file.piece]?.submission == file.request {
+      return FileStartReply(ok: true, submission_id: file.request, state: "sent")
+    }
+    handed[file.piece] = Handed(
+      submission: file.request, way: file.way, files: [], note: file.note, writing: nil, kept: file.kind)
+    return FileStartReply(ok: true, submission_id: file.request, state: "sent")
+  }
+  func putFile(_ data: Data, type: String, at url: URL) {}
+  func fileFinish(_ submission: String, _ signedIn: SignedIn) -> FileFinishReply {
+    FileFinishReply(ok: true, submission_id: submission)
   }
 }

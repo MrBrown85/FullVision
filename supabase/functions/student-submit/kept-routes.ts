@@ -86,7 +86,16 @@ export const ERRORS = {
   ],
 } as const;
 
-const KINDS: Record<string, KeptKind> = { doc: 'doc', pages: 'pages' };
+const KINDS: Record<string, KeptKind> = {
+  doc: 'doc',
+  pages: 'pages',
+  ppt: 'ppt',
+  pptx: 'pptx',
+  xls: 'xls',
+  xlsx: 'xlsx',
+  key: 'key',
+  numbers: 'numbers',
+};
 const plan = (v: unknown): string | null | undefined =>
   v == null || v === '' ? null : v === 'yes' || v === 'partly' || v === 'no' ? v : undefined;
 

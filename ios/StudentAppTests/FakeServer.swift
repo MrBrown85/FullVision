@@ -256,12 +256,9 @@ actor FakeServer: StudentServer {
     try note("handout-links")
     return pages
   }
-  /// Word files kept for the teacher: the submission and the size.
-  private(set) var originals: [String: Int] = [:]
-  func keepOriginal(_ docx: Data, with submission: String, _ signedIn: SignedIn) async throws(Refusal) {
-    try note("original-start")
-    originals[submission] = docx.count
-  }
+  /// Files handed in as they are (FakeServer+Files.swift): the start asked, and the bytes put; Word files kept for
+  /// the teacher: the submission and the size.
+  var alones: [AloneStart] = [], alonePuts: [String: Int] = [:], originals: [String: Int] = [:]
   func handoutOriginal(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> URL? {
     try note("handout-original")
     return original

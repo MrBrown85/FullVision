@@ -81,13 +81,13 @@ describe('the ways in', () => {
         only({ photos: true, files: true }),
         ['Use the Camera', 'Choose a File'],
         'image/*,application/pdf',
-        'Send photos or a PDF.',
+        'Send photos, a PDF, or a PowerPoint or Excel file.',
       ],
       [
         only({ photos: true, writing: true, link: true }),
         ['Use the Camera', 'Choose a File', 'Write It Here', 'Paste a Link'],
         'image/*' + WORD,
-        'Photos or Word files.',
+        'Photos, or Word, PowerPoint or Excel files.',
       ],
     ];
     for (const [k, want, accept, hint] of cases) {
@@ -110,7 +110,7 @@ describe('the ways in', () => {
   });
 
   it('the Word-PDF line shows only with Photos and Files on and Text Editor off', () => {
-    const line = 'Send photos or a PDF. Made it in Word';
+    const line = 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word';
     for (const [k, shown] of [
       [only({ photos: true, files: true }), true],
       [only({ photos: true }), false],

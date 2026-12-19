@@ -23,7 +23,7 @@ import { makeHandler as makeRealHandler } from '../supabase/functions/student-su
 import { SQL as SEND_SQL } from '../supabase/functions/student-submit/send-routes.ts';
 import { SQL as ORIGINAL_SQL } from '../supabase/functions/student-submit/original-routes.ts';
 import { KEPT_ROUTES, SQL } from '../supabase/functions/student-submit/kept-routes.ts';
-import { inspectDoc, inspectPages, KEPT_TYPES } from '../supabase/functions/_shared/kept-file-check.ts';
+import { inspectDoc, inspectKept, inspectPages, KEPT_TYPES } from '../supabase/functions/_shared/kept-file-check.ts';
 import { originalPathParts } from '../supabase/functions/_shared/storage-rest.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 
@@ -136,14 +136,56 @@ describe("the server's own look at a kept file (kept-file-check.ts)", () => {
     expect(inspectPages(new Uint8Array(0)).why).toBe('size');
   });
 
-  it('the types stored are the two the bucket takes besides Word', () => {
-    expect(KEPT_TYPES).toEqual({ doc: 'application/msword', pages: 'application/vnd.apple.pages' });
+  // 2026121901 (Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well").
+  it('PowerPoint and Excel files, new and old, with no macros; Keynote and Numbers as Pages is', () => {
+    const office = (part, more = {}) =>
+      fflate.zipSync({ '[Content_Types].xml': enc('<Types/>'), [part]: enc('<x/>'), ...more });
+    const pptx = office('ppt/presentation.xml');
+    const xlsx = office('xl/workbook.xml');
+    expect(inspectKept('pptx', pptx)).toEqual({ ok: true });
+    expect(inspectKept('xlsx', xlsx)).toEqual({ ok: true });
+    expect(inspectKept('pptx', xlsx).why).toBe('not_pptx');
+    expect(inspectKept('xlsx', DOCX).why).toBe('not_xlsx');
+    expect(inspectKept('pptx', office('ppt/presentation.xml', { 'ppt/vbaProject.bin': enc('x') })).why).toBe('macros');
+    expect(inspectKept('xlsx', office('xl/workbook.xml', { 'xl/vbaProject.bin': enc('x') })).why).toBe('macros');
+    expect(inspectKept('ppt', withEntry('WordDocument', 'PowerPoint Document'))).toEqual({ ok: true });
+    expect(inspectKept('xls', withEntry('WordDocument', 'Workbook'))).toEqual({ ok: true });
+    expect(inspectKept('ppt', DOC).why).toBe('not_ppt');
+    expect(inspectKept('xls', DOC).why).toBe('not_xls');
+    expect(inspectKept('xls', withEntry('1Table', '_VBA_PROJECT_CUR', 1)).why).toBe('macros');
+    expect(inspectKept('key', PAGES)).toEqual({ ok: true });
+    expect(inspectKept('numbers', PAGES)).toEqual({ ok: true });
+    expect(inspectKept('key', fflate.zipSync({ 'index.apxl': enc('<key/>') }))).toEqual({ ok: true });
+    expect(inspectKept('key', pptx).why).toBe('not_pages');
+  });
+
+  it('the types stored are the ones the bucket takes besides Word', () => {
+    expect(KEPT_TYPES).toEqual({
+      doc: 'application/msword',
+      pages: 'application/vnd.apple.pages',
+      ppt: 'application/vnd.ms-powerpoint',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      key: 'application/vnd.apple.keynote',
+      numbers: 'application/vnd.apple.numbers',
+    });
   });
 
   it('a kept name is <class>/<submission>.docx, .doc or .pages, and nothing else', () => {
     expect(originalPathParts(PAGES_PATH)).toEqual({ course: COURSE, submission: SUB, kind: 'pages' });
     expect(originalPathParts(DOC_PATH).kind).toBe('doc');
-    for (const bad of [COURSE + '/' + SUB + '.docm', COURSE + '/' + SUB + '.pages.zip', SUB + '.pages', 7]) {
+    for (const kind of ['pptx', 'ppt', 'xlsx', 'xls', 'key', 'numbers']) {
+      expect(originalPathParts(COURSE + '/' + SUB + '.' + kind).kind).toBe(kind);
+    }
+    for (const bad of [
+      COURSE + '/' + SUB + '.docm',
+      COURSE + '/' + SUB + '.pptm',
+      COURSE + '/' + SUB + '.xlsm',
+      COURSE + '/' + SUB + '.pages.zip',
+      SUB + '.pages',
+      7,
+    ]) {
       expect(originalPathParts(bad)).toBeNull();
     }
   });

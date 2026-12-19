@@ -172,6 +172,19 @@ struct LiveServer: StudentServer {
   /// A file already there is one that got there: an earlier try's answer was lost.
   func put(_ jpeg: Data, at url: URL) async throws(Refusal) { try await put(jpeg, as: "image/jpeg", at: url) }
 
+  func fileStart(_ file: AloneStart, _ me: SignedIn) async throws(Refusal) -> FileStartReply {
+    try await ask(
+      "file-start",
+      FileStartRequest(
+        session: me.token, enrollment_id: me.enrollment, assessment_id: file.piece, intent: file.way.rawValue,
+        kind: file.kind, bytes: file.bytes, note: file.note, followed_plan: file.followed, request_id: file.request))
+  }
+  func putFile(_ data: Data, type: String, at url: URL) async throws(Refusal) { try await put(data, as: type, at: url) }
+  func fileFinish(_ submission: String, _ me: SignedIn) async throws(Refusal) -> FileFinishReply {
+    try await ask(
+      "file-finish", FileFinishRequest(session: me.token, enrollment_id: me.enrollment, submission_id: submission))
+  }
+
   func keepOriginal(_ docx: Data, with submission: String, _ me: SignedIn) async throws(Refusal) {
     let start: OriginalStartReply = try await ask(
       "original-start",
