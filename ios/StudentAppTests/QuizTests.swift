@@ -26,8 +26,13 @@ import Testing
   private func open(_ quizzes: Quizzes, _ piece: Piece) async throws -> TakingQuiz {
     quizzes.take(piece, line: "")
     let quiz = try #require(quizzes.open)
-    for _ in 0..<100 where quiz.mode == .loading { try await Task.sleep(for: .milliseconds(10)) }
+    try await until { quiz.mode != .loading }
     return quiz
+  }
+  /// Waits until `done` is true, up to 10 s. A save lands after a timer and a reply, and GitHub's simulator can be
+  /// hundreds of times slower than this Mac's, so a test waits for what it checks, never for a set time.
+  private func until(_ done: () async -> Bool) async throws {
+    for _ in 0..<500 where !(await done()) { try await Task.sleep(for: .milliseconds(20)) }
   }
   private func question(_ kind: String, _ body: QuizBody? = nil, choices: Int = 0) -> QuizItemQuestion {
     let list = (0..<choices).map { QuizChoice(id: "c\($0)", text: "Choice \($0)") }
@@ -103,7 +108,7 @@ import Testing
     #expect(quiz.mode == .take && quiz.count.all == 13 && quiz.tries == 2)
     let words = try #require(quiz.questions.first { $0.kind == .short })
     for typed in ["c", "cm", "cm "] { quiz.set(.string(typed), for: words) }
-    try await Task.sleep(for: .milliseconds(900))
+    try await until { await !server.quizSaves.isEmpty }
     let saved = await server.quizSaves
     #expect(saved.count == 1 && saved.first?.answer == .string("cm ") && saved.first?.version == 1)
     #expect(quizzes.offer(piece) == .carryOn && quiz.count.done == 1)
@@ -122,18 +127,18 @@ import Testing
     await server.refuse("quiz-save", "network")
     let truth = try #require(quiz.questions.first { $0.kind == .trueFalse })
     quiz.set(.bool(true), for: truth, quick: true)
-    try await Task.sleep(for: .milliseconds(400))
+    try await until { quiz.saving == .offline }
     #expect(!waiting.isEmpty && quiz.saving == .offline && quizzes.isWaiting)
     #expect(quiz.savedLine(demo: false) == "Saved on this phone. It’ll send when you’re back online.")
     await server.refuse("quiz-save", nil)
     quiz.tryAgain()
-    try await Task.sleep(for: .milliseconds(300))
+    try await until { waiting.isEmpty && !quizzes.isWaiting }
     let last = await server.quizSaves.last
     #expect(waiting.isEmpty && !quizzes.isWaiting && last?.answer == .bool(true))
     // Sending waits for nothing; a sign-out lets go of what never landed.
     await server.refuse("quiz-save", "network")
     quiz.set(.bool(false), for: truth, quick: true)
-    try await Task.sleep(for: .milliseconds(300))
+    try await until { quiz.saving == .offline }
     #expect(!waiting.isEmpty)
     session.signOut()
     #expect(waiting.isEmpty)
@@ -145,7 +150,7 @@ import Testing
     _ = try await server.quizSend(piece.id, SignedIn(token: "t", enrollment: "e"))
     let truth = try #require(quiz.questions.first { $0.kind == .trueFalse })
     quiz.set(.bool(true), for: truth, quick: true)
-    try await Task.sleep(for: .milliseconds(400))
+    try await until { quiz.mode == .sent }
     #expect(quiz.mode == .sent && quiz.message == "This quiz was sent on another phone." && waiting.isEmpty)
   }
 }
