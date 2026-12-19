@@ -24,6 +24,7 @@ struct StudentApp: App {
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .preferredColorScheme(.light)
     }
+    .backgroundTask(.appRefresh(Session.refreshTask)) { await session.refreshInBackground() }
   }
 }
 
@@ -53,6 +54,7 @@ struct RootView: View {
       Task { await session.bringUp(id, in: enrollment) }
     }
     .onChange(of: phase) {
+      if phase == .background { session.planRefresh() }
       guard phase == .active else { return }
       session.tryAgain()
       Task { await session.lookAgain() }

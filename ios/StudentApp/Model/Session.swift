@@ -47,7 +47,8 @@ final class Session {
   private(set) var readAt = Date.distantPast
   /// When the page showing was read, when it is the one kept on the phone because the server could not be reached.
   private(set) var offlineSince: Date?
-  private let lastPages: LastPages
+  /// Each class's page as last read, for offline.
+  let lastPages: LastPages
   /// Reminders, the icon's number and the widgets.
   let outside: Outside
   private var reading = false
@@ -230,7 +231,7 @@ final class Session {
   }
 
   /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
-  nonisolated private func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
+  nonisolated func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
     async let work = try? server.work(me)
     async let feedback = try? server.feedback(me)
     async let groups = try? server.groupWork(me)

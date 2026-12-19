@@ -61,6 +61,9 @@ final class Outside {
     }
   }
 
+  /// The classes the widgets show.
+  func kept() -> [String] { Glance.all(in: folder).map(\.enrollment) }
+
   /// How many need doing today across every class kept: the number on the app's icon.
   func count(now: Date = Date()) -> Int {
     Glance.all(in: folder).map { Glance.toDo($0.items, on: now).count }.reduce(0, +)
