@@ -99,6 +99,36 @@ import Testing
       back.questions[1].note == "Say more." && back.questions[0].question.words(back.questions[0].yours) == "True")
   }
 
+  @Test func wrongAnswersAreFixedAndSentOnce() async throws {
+    let json = #"""
+      {"ok":true,"returned":true,"shows":"right","questions":[
+        {"id":"q1","number":1,"kind":"true_false","prompt":"Sky is green","points":1,"multiple":false,"choices":null,
+         "your_answer":true,"result":"wrong","can_fix":true},
+        {"id":"q2","number":2,"kind":"text","prompt":"Explain","points":2,"multiple":false,"choices":null,
+         "your_answer":"No","result":"wrong","can_fix":true}],
+       "corrections":{"back":"half","sent":false,"closed":false}}
+      """#
+    let back = try #require(QuizBack(JSONDecoder().decode(QuizResultReply.self, from: Data(json.utf8))))
+    // Long answers aren't fixed on the page.
+    #expect(back.toFix == 1 && back.questions[1].canFix == false)
+    let (_, quizzes, piece) = try await signIn()
+    let quiz = TakingQuiz(id: piece.id, title: piece.title, line: "", back: back, in: quizzes)
+    let drafts = FixDrafts()
+    drafts.answers["q1"] = .bool(false)
+    drafts.why["q1"] = "  I misread it. "
+    let fixes = drafts.fixes(back)
+    #expect(fixes == [QuizFixing(question_id: "q1", answer: .bool(false), why: "I misread it.")])
+
+    await server.refuseFixes(Refusal(code: "bad_answer", question: "q1"))
+    #expect(await quizzes.sendFixes(quiz, fixes) == "Check your fix for Question 1, then press Send Fixes again.")
+    #expect(quiz.back?.fixesSent == false)
+    await server.refuseFixes(nil)
+    #expect(await quizzes.sendFixes(quiz, fixes) == nil)
+    #expect(await server.fixed == fixes)
+    #expect(quiz.back?.fixesSent == true && quiz.back?.toFix == 0)
+    #expect(quiz.back?.questions[0].fix?.answer == .bool(false) && quiz.back?.questions[0].fix?.why == "I misread it.")
+  }
+
   // MARK: Taking the sample
 
   @Test func anAnswerIsSavedOnceAfterAPauseThenSentAndTriedAgain() async throws {

@@ -6,12 +6,16 @@ struct FeedbackView: View {
   @Environment(Session.self) private var session
   @State private var reflecting = false
   @State private var listening = false
+  @State private var comparing = false
 
   var body: some View {
     Screen {
       VStack(alignment: .leading, spacing: 2) {
         Text(piece.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
         if !piece.feedbackLine.isEmpty { Text(piece.feedbackLine).font(.subheadline).foregroundStyle(Color.ink2) }
+      }
+      if piece.revision?.state == "returned", piece.before != nil {
+        BigButton("Before and After", systemImage: "rectangle.split.2x1") { comparing = true }
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
@@ -61,6 +65,9 @@ struct FeedbackView: View {
     .navigationTitle("Your Feedback")
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $reflecting) { ReflectFeedbackView(piece: piece) }
+    .navigationDestination(isPresented: $comparing) {
+      if let before = piece.before { BeforeAfterView(piece: piece, before: before) }
+    }
     .navigationDestination(isPresented: $listening) {
       if let recordings = session.recordings { ListenView(recording: recordings.recording(piece)) }
     }

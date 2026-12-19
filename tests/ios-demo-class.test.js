@@ -8,7 +8,7 @@
  */
 import { expect, it } from 'vitest';
 import { CARD_ROUTES, cardReply } from '../supabase/functions/student-submit/card-routes.ts';
-import { pageResults } from '../supabase/functions/student-submit/results.ts';
+import { feedbackResults, pageResults } from '../supabase/functions/student-submit/results.ts';
 import { packedMath, pinClock } from './helpers/student-math.js';
 import { openStudentPage } from './helpers/student-page-context.js';
 
@@ -88,8 +88,10 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
   let n = 0;
   const uuids = text => JSON.parse(text.replace(/"(demo-[^"]*)"/g, (_, v) => `"${uuid(v)}"`));
   const uuid = v => (known[v] = known[v] || '7e570000-0000-4000-8000-' + String(++n).padStart(12, '0'));
-  const reply = (system, enrollment) => {
-    const sent = cardReply(CARD_ROUTES.page, uuids(JSON.stringify(page.T.demoPage(system, enrollment))));
+  const sentOn = (pg, system, enrollment) =>
+    cardReply(CARD_ROUTES.page, uuids(JSON.stringify(pg.T.demoPage(system, enrollment))));
+  const reply = (system, enrollment, pg = page) => {
+    const sent = sentOn(pg, system, enrollment);
     const results = { ...pageResults(math, sent), math: 'demo' };
     // What only the web page reads (docs/api/student-app.json) stays out, so the app cannot come to lean on it.
     delete sent.learning;
@@ -97,13 +99,15 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     return { ...sent, shape: 2, results };
   };
   // The web's samples of work (s/send.ts, workOf) and of a revision (s/feedback.ts), without its own pictures.
-  const reply8 = page.T.demoPage('both', CLASSES[0]);
-  const state = more => ({ demo: true, demoSend: true, demoSent: {}, reply: reply8, page: reply8, ...more });
+  const state = (more, pg = page) => {
+    const reply8 = pg.T.demoPage('both', CLASSES[0]);
+    return { demo: true, demoSend: true, demoSent: {}, reply: reply8, page: reply8, ...more };
+  };
   const noPictures = (k, v) => (/thumbs$|^teacher_pages$/.test(k) ? undefined : v);
-  const handIn = more => {
-    const work = page.T.workOf(state(more));
+  const handIn = (more, pg = page) => {
+    const work = pg.T.workOf(state(more, pg));
     work.assessments = work.assessments.filter(a => a.students_send !== 'nothing');
-    const feedback = page.T.feedbackOf(state(more));
+    const feedback = pg.T.feedbackOf(state(more, pg));
     // Reflect on Feedback is on, as at the web's #demo-card-reflect: Cece's question, its answer, and her plan.
     const kept = a => a.revision || a.reflection;
     feedback.assessments = feedback.assessments
@@ -151,17 +155,32 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     const text = JSON.stringify({ aid, tries, questions: asked, picture: { description: sample.description } });
     return uuids(text.replace(/"(dq\d+[-a-z0-9]*|dps\d+)"/g, '"demo-$1"')); // its own ids too, as the server's are
   };
+  /* Work to Revise is the web's #demo-card-revise: the Cell Microscope Lab asked for again, and How Vaccines Work, whose
+     revision came back. Its pages have that piece, and feedback has its Before and After as the server works it out. */
+  const revisePage = openStudentPage();
+  pinClock(revisePage.ctx, NOW);
+  await revisePage.start('#demo-card-revise');
+  const revised = () => {
+    const sample = handIn({ demoRevise: true, demoReflect: true }, revisePage);
+    const before = feedbackResults(math, { ok: true, ...sample.feedback }, sentOn(revisePage, 'both', CLASSES[0]));
+    return { ...sample, feedback: { ...sample.feedback, shape: 2, results: { ...before, math: 'demo' } } };
+  };
   const made = {
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
     both: CLASSES.map(c => reply('both', c)),
+    revisePages: {
+      proficiency: CLASSES.map(c => reply('proficiency', c, revisePage)),
+      both: CLASSES.map(c => reply('both', c, revisePage)),
+    },
     handIn: handIn({ demoReflect: true }),
-    revise: handIn({ demoRevise: true, demoReflect: true }),
+    revise: revised(),
     bulletins: bulletins(),
     reflect: await reflect(),
     quiz: quiz(),
   };
   made.recording = await recordings(page, reply, uuid);
   expect(made.both.map(p => p.course.name)).toEqual(['Science 8', 'Humanities 8']);
+  expect(Object.values(made.revise.feedback.results.before)[0].rows.length).toBeGreaterThan(0);
   await expect(JSON.stringify(made, null, 1) + '\n').toMatchFileSnapshot('../ios/StudentApp/Demo/demo.json');
 });

@@ -39,6 +39,8 @@ protocol StudentServer: Sendable {
     -> QuizSaveReply
   func quizSend(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizSendReply
   func quizResult(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizResultReply
+  /// Send Fixes, once, under Corrections.
+  func quizFix(_ id: String, _ fixes: [QuizFixing], _ signedIn: SignedIn) async throws(Refusal)
   /// A question's picture: a link to it, and its description.
   func quizPicture(_ id: String, quiz: String, _ signedIn: SignedIn) async throws(Refusal) -> (URL, String)
 
@@ -93,6 +95,8 @@ protocol StudentServer: Sendable {
   func unsend(_ piece: String, revision: Bool, _ signedIn: SignedIn) async throws(Refusal)
   /// The student's own pages of one piece, every version's.
   func ownPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
+  /// A piece done One per Group: every member's pages, each send in turn; the student's own are `mine`.
+  func groupPages(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [WorkFile]
   func writing(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> WritingReply
   /// Saves the draft over the one it was changed from, and answers where it stands now.
   func save(_ body: WritingBody, over rev: Int, for piece: String, _ signedIn: SignedIn) async throws(Refusal) -> Int
@@ -114,6 +118,8 @@ struct Sending {
   var note: String?
   /// The draft to hand in with it.
   var draft: Int?
+  /// Did You Do It?, on Your Plan From Last Time: yes, partly or no. Never with a revision.
+  var followed: String?
 }
 
 /// What the student gave to show the card is theirs.
