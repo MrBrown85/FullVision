@@ -22,6 +22,9 @@ final class Recorder {
   private(set) var denied = false
   private(set) var failed = false
 
+  /// What the Lock Screen says while recording: the piece, the teacher's aim, and the seconds already in earlier parts.
+  var about: (piece: RecordingAttributes, before: TimeInterval)?
+  private var live: String?
   private var recorder: AVAudioRecorder?
   private var levels: [Double] = []
   private var ticking: Task<Void, Never>?
@@ -65,6 +68,7 @@ final class Recorder {
       made.isMeteringEnabled = true
       guard made.record(forDuration: Self.longest) else { throw CocoaError(.fileWriteUnknown) }
       (recorder, levels, state) = (made, [], .recording)
+      if let about { live = Live.recording(about.piece, at: about.before) }
       tick()
       listen()
     } catch {
@@ -76,12 +80,14 @@ final class Recorder {
     guard state == .recording else { return }
     recorder?.pause()
     state = .paused
+    Live.clock(live, running: false, at: (about?.before ?? 0) + (recorder?.currentTime ?? 0))
     level = 0
   }
 
   func resume() {
     guard state == .paused, recorder?.record() == true else { return }
     state = .recording
+    Live.clock(live, running: true, at: (about?.before ?? 0) + (recorder?.currentTime ?? 0))
   }
 
   /// The part as it stands, or nil when it is too short to keep (under half a second).
@@ -108,6 +114,8 @@ final class Recorder {
   }
 
   private func end() {
+    Live.end(live)
+    live = nil
     ticking?.cancel()
     listening?.cancel()
     (recorder, state, seconds, level) = (nil, .idle, 0, 0)

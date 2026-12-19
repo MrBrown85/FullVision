@@ -8,6 +8,8 @@ import WidgetKit
 /// Glance whenever its page is read; all of it goes at Sign Out.
 @MainActor @Observable
 final class Outside {
+  /// Tests run inside the app on the simulator.
+  nonisolated static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
   /// The afternoon before, after school.
   static let remindAt = 16
   @ObservationIgnored private let center: UNUserNotificationCenter
@@ -21,7 +23,7 @@ final class Outside {
   @ObservationIgnored private let real: Bool
 
   init(center: UNUserNotificationCenter = .current(), folder: URL? = nil) {
-    let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    let testing = Self.testing
     self.center = center
     self.folder = folder ?? (testing ? URL.temporaryDirectory.appending(path: "Glance-" + UUID().uuidString) : nil)
     real = !testing
@@ -34,7 +36,10 @@ final class Outside {
       guard group != .handedIn else { return nil }
       let kind: Glance.Item.Kind = group == .revise ? .revise : group == .missing ? .missing : .due
       let due = kind == .revise ? Day(piece.revision?.revise_by)?.date : piece.due?.date
-      return Glance.Item(id: piece.id, title: piece.title, kind: kind, due: due, enrollment: page.enrollment)
+      let ask = kind == .revise ? piece.revision?.what_to_fix.flatMap { $0.isEmpty ? nil : $0 } : nil
+      return Glance.Item(
+        id: piece.id, title: piece.title, kind: kind, due: due, enrollment: page.enrollment, ask: ask,
+        plan: piece.plan?.text, takes: piece.takesWork)
     }
     return Glance(enrollment: page.enrollment, course: page.name, items: items)
   }
@@ -69,9 +74,23 @@ final class Outside {
     Glance.all(in: folder).map { Glance.toDo($0.items, on: now).count }.reduce(0, +)
   }
 
-  /// A class's page was read: its widgets, its reminders, and the icon's number follow.
-  func show(_ glance: Glance) async {
+  /// A class's page was read: its widgets, its reminders, and the icon's number follow. What this read did not
+  /// include (bulletins, returned work, Reflect) stays as it was; `photo` is the newest bulletin's, when it has one.
+  func show(_ glance: Glance, photo: Data? = nil) async {
+    var glance = glance
+    if let old = Glance.all(in: folder).first(where: { $0.enrollment == glance.enrollment }) {
+      glance.news = glance.news ?? old.news
+      glance.back = glance.back ?? old.back
+      glance.reflect = glance.reflect ?? old.reflect
+    }
+    let place = Glance.photo(glance.enrollment, in: folder)
+    if let photo {
+      try? photo.write(to: place, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    } else if glance.news?.photo != true {
+      try? FileManager.default.removeItem(at: place)
+    }
     glance.write(to: folder)
+    Spotlight.show(glance, real: real)
     guard real else { return }
     WidgetCenter.shared.reloadAllTimelines()
     await refreshAllowed()
@@ -99,6 +118,7 @@ final class Outside {
   func forget() {
     Glance.forget(in: folder)
     guard real else { return }
+    Spotlight.forget()
     center.removeAllPendingNotificationRequests()
     center.removeAllDeliveredNotifications()
     let center = center

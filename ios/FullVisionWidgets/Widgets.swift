@@ -1,43 +1,97 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// FullVision's widgets (Colin, Dec 19): how much is to do, and what is next, across every class open in the app. They
-/// read what the app last wrote (Shared/Glance.swift) and ask nothing of the server. On a locked phone the titles are
-/// hidden; the count stays.
+/// FullVision's widgets (Colin, Dec 19): To Do, This Week, the newest bulletin, work that came back, and Reflect, each for
+/// every class or one; the Hand In control; and the Live Activities for sending and recording. They read what the app
+/// last wrote (Shared/Glance.swift) and ask nothing of the server.
 @main
 struct FullVisionWidgets: WidgetBundle {
-  var body: some Widget { ToDoWidget() }
-}
-
-struct ToDoWidget: Widget {
-  var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "ToDo", provider: Days()) { ToDoView(entry: $0) }
-      .configurationDisplayName("To Do")
-      .description("How much you have to do, and what is due next.")
-      .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+  var body: some Widget {
+    ToDoWidget()
+    WeekWidget()
+    BulletinWidget()
+    BackWidget()
+    ReflectWidget()
+    HandInControl()
+    SendingActivity()
+    RecordingActivity()
   }
 }
+
+// MARK: Which class
+
+/// Every class, or one: chosen by holding the widget and Edit Widget.
+struct ClassChoice: WidgetConfigurationIntent {
+  static let title: LocalizedStringResource = "Class"
+  static let description = IntentDescription("Show every class, or one.")
+  @Parameter(title: "Class") var course: CourseEntity?
+}
+
+struct CourseEntity: AppEntity {
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Class"
+  static let defaultQuery = CourseQuery()
+  let id: String
+  let name: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct CourseQuery: EntityQuery {
+  func entities(for identifiers: [String]) async throws -> [CourseEntity] {
+    all().filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [CourseEntity] { all() }
+  private func all() -> [CourseEntity] { Glance.all().map { CourseEntity(id: $0.enrollment, name: $0.course) } }
+}
+
+// MARK: The timeline
 
 struct Moment: TimelineEntry {
   let date: Date
   /// nil: no one is signed in.
   let glances: [Glance]?
+  var relevance: TimelineEntryRelevance?
+
+  var items: [Glance.Item] { Glance.sorted((glances ?? []).flatMap(\.items)) }
+  var toDo: [Glance.Item] { Glance.toDo(items, on: date) }
+  var signedOut: Bool { glances == nil }
+  var many: Bool { (glances ?? []).count > 1 }
+  func course(_ enrollment: String) -> String { glances?.first { $0.enrollment == enrollment }?.course ?? "" }
 }
 
-/// One moment for now and one for each of the next seven midnights, so Due Tomorrow becomes Due Today on its own.
-struct Days: TimelineProvider {
+/// Now, each of the next seven midnights (so Due Tomorrow becomes Due Today on its own), and 3 PM on each of those days.
+/// `ranks`: the afternoon before something is due, and the morning it is due, this widget asks to be on top of a stack.
+struct Days: AppIntentTimelineProvider {
+  var ranks = true
+
   func placeholder(in context: Context) -> Moment { Moment(date: Date(), glances: [Self.sample]) }
-  func getSnapshot(in context: Context, completion: @escaping (Moment) -> Void) {
-    let kept = Glance.all()
-    completion(Moment(date: Date(), glances: context.isPreview && kept.isEmpty ? [Self.sample] : kept))
+
+  func snapshot(for choice: ClassChoice, in context: Context) async -> Moment {
+    let kept = Self.kept(choice)
+    return Moment(date: Date(), glances: context.isPreview && (kept ?? []).isEmpty ? [Self.sample] : kept)
   }
-  func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
-    let kept = Glance.all()
-    let glances = kept.isEmpty ? nil : kept
-    let today = Calendar.current.startOfDay(for: Date())
-    let midnights = (1...7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
-    let moments = [Moment(date: Date(), glances: glances)] + midnights.map { Moment(date: $0, glances: glances) }
-    completion(Timeline(entries: moments, policy: .atEnd))
+
+  func timeline(for choice: ClassChoice, in context: Context) async -> Timeline<Moment> {
+    let glances = Self.kept(choice)
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    let days = (0...7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    let times = days.dropFirst() + days.compactMap { calendar.date(bySettingHour: 15, minute: 0, second: 0, of: $0) }
+    let moments = ([Date()] + times.filter { $0 > Date() }.sorted()).map { at in
+      Moment(date: at, glances: glances, relevance: ranks ? Self.rank(at, glances ?? []) : nil)
+    }
+    return Timeline(entries: moments, policy: .atEnd)
+  }
+
+  static func rank(_ at: Date, _ glances: [Glance]) -> TimelineEntryRelevance? {
+    Glance.rank(at, glances).map { TimelineEntryRelevance(score: $0.score, duration: $0.hours * 60 * 60) }
+  }
+
+  static func kept(_ choice: ClassChoice) -> [Glance]? {
+    let all = Glance.all()
+    guard !all.isEmpty else { return nil }
+    guard let one = choice.course?.id else { return all }
+    return all.filter { $0.enrollment == one }
   }
 
   /// The gallery's example: Demo Mode's science fair proposal.
@@ -46,164 +100,56 @@ struct Days: TimelineProvider {
     items: [
       Glance.Item(
         id: "1", title: "Science Fair Proposal", kind: .due,
-        due: Calendar.current.date(byAdding: .day, value: 1, to: Date()),
-        enrollment: "sample")
-    ])
+        due: Calendar.current.date(byAdding: .day, value: 1, to: Date()), enrollment: "sample")
+    ],
+    news: Glance.News(id: "n", body: "Bring the question you want to test.", at: Date(), new: true, photo: false),
+    back: [Glance.Back(id: "b", title: "Cell Microscope Lab", enrollment: "sample")],
+    reflect: Glance.Reflect(open: 1, next: "Goal Check-In", closes: nil))
 }
 
-struct ToDoView: View {
-  let entry: Moment
-  @Environment(\.widgetFamily) private var family
+// MARK: The look
 
-  private var items: [Glance.Item] { Glance.sorted((entry.glances ?? []).flatMap(\.items)) }
-  private var toDo: [Glance.Item] { Glance.toDo(items, on: entry.date) }
-  private var next: Glance.Item? { items.first }
-  private var alarm: Bool { toDo.contains { $0.kind == .missing } }
-
-  var body: some View {
-    Group {
-      switch family {
-      case .accessoryCircular: circular
-      case .accessoryRectangular: rectangular
-      case .accessoryInline: Text(entry.glances == nil ? "FullVision" : "\(toDo.count) To Do")
-      case .systemMedium: medium
-      default: small
-      }
-    }
-    .widgetURL(next.flatMap(Self.link))
-    .containerBackground(for: .widget) { Color.white }
-  }
-
-  private var small: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text("To Do").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-      number
-      Spacer(minLength: 0)
-      if let next {
-        Text(next.title).font(.subheadline.weight(.semibold)).lineLimit(2).privacySensitive()
-        Text(Self.when(next, on: entry.date)).font(.caption.weight(.semibold)).foregroundStyle(
-          Self.colour(next, entry.date))
-      } else {
-        Text(entry.glances == nil ? "Open FullVision to see your work." : "All Caught Up").font(.subheadline)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private var medium: some View {
-    HStack(alignment: .top, spacing: 16) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text("To Do").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-        number
-      }
-      VStack(alignment: .leading, spacing: 8) {
-        if items.isEmpty {
-          Text(entry.glances == nil ? "Open FullVision to see your work." : "All Caught Up").font(.subheadline)
-        }
-        ForEach(items.prefix(3)) { item in
-          Link(destination: Self.link(item) ?? URL(string: "fullvision://")!) {
-            VStack(alignment: .leading, spacing: 1) {
-              Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
-              Text([Self.when(item, on: entry.date), course(item)].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.caption).foregroundStyle(Self.colour(item, entry.date)).lineLimit(1)
-            }
-          }
-        }
-        Spacer(minLength: 0)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-
-  /// The count, with a green check when nothing is left to do today (Colin, Dec 19), so 0 reads as done.
-  private var number: some View {
-    HStack(alignment: .center, spacing: 6) {
-      Text("\(toDo.count)").font(.system(size: 44, weight: .bold, design: .rounded))
-        .foregroundStyle(alarm ? Self.red : Self.ink)
-      if done {
-        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Self.green)
-          .accessibilityLabel("Done for today")
-      }
-    }
-  }
-
-  private var done: Bool { entry.glances != nil && toDo.isEmpty }
-
-  private var circular: some View {
-    ZStack {
-      AccessoryWidgetBackground()
-      VStack(spacing: -2) {
-        if done {
-          Image(systemName: "checkmark").font(.title3.bold())
-        } else {
-          Text("\(toDo.count)").font(.title2.bold())
-        }
-        Text("To Do").font(.system(size: 9, weight: .semibold))
-      }
-    }
-    .accessibilityLabel("\(toDo.count) to do")
-  }
-
-  private var rectangular: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      HStack(spacing: 4) {
-        Text("\(toDo.count) To Do")
-        if done { Image(systemName: "checkmark.circle.fill") }
-      }
-      .font(.headline)
-      if let next {
-        Text(next.title).lineLimit(1).privacySensitive()
-        Text(Self.when(next, on: entry.date)).font(.caption)
-      } else {
-        Text(entry.glances == nil ? "Open FullVision" : "All Caught Up")
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func course(_ item: Glance.Item) -> String {
-    (entry.glances ?? []).count > 1 ? (entry.glances?.first { $0.enrollment == item.enrollment }?.course ?? "") : ""
-  }
-
-  /// Its band's words, as Assignments says them, for the day the widget shows.
-  static func when(_ item: Glance.Item, on day: Date) -> String {
-    let calendar = Calendar.current
-    let weekday = { (date: Date) in date.formatted(.dateTime.weekday(.abbreviated)) }
-    switch item.kind {
-    case .missing: return "Missing"
-    case .revise: return item.due.map { "Revise by " + weekday($0) } ?? "Needs Revision"
-    case .due:
-      guard let due = item.due else { return "No Due Date" }
-      let days =
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: day), to: calendar.startOfDay(for: due))
-        .day ?? 0
-      switch days {
-      case ..<0: return "Not Handed In Yet"
-      case 0: return "Due Today"
-      case 1: return "Due Tomorrow"
-      case 2..<7: return "Due " + due.formatted(.dateTime.weekday(.wide))
-      default: return "Due " + due.formatted(.dateTime.month(.abbreviated).day())
-      }
-    }
-  }
-
-  static func colour(_ item: Glance.Item, _ day: Date) -> Color {
-    switch item.kind {
-    case .missing: red
-    case .revise: Color(red: 0.494, green: 0.133, blue: 0.808)
-    case .due: when(item, on: day) == "Due Today" ? Color(red: 0.6, green: 0.4, blue: 0) : .secondary
-    }
-  }
-
-  /// fullvision://piece/<id>?class=<enrollment>: the app opens that piece on Assignments.
-  static func link(_ item: Glance.Item) -> URL? {
-    var parts = URLComponents()
-    (parts.scheme, parts.host, parts.path) = ("fullvision", "piece", "/" + item.id)
-    parts.queryItems = [URLQueryItem(name: "class", value: item.enrollment)]
-    return parts.url
-  }
-
+/// The app's colours, as the widgets draw them. Ink and the page follow the phone's light or dark, and StandBy.
+enum Ink {
   static let red = Color(red: 0.776, green: 0.157, blue: 0.157)
   static let green = Color(red: 0.141, green: 0.541, blue: 0.239)
-  static let ink = Color(red: 0.11, green: 0.11, blue: 0.118)
+  static let purple = Color(red: 0.494, green: 0.133, blue: 0.808)
+  static let amber = Color(red: 0.72, green: 0.48, blue: 0)
+  static let blue = Color(red: 0, green: 0.4, blue: 0.8)
+
+  static func of(_ item: Glance.Item, _ day: Date) -> Color {
+    switch item.kind {
+    case .missing: red
+    case .revise: purple
+    case .due: Glance.when(item, on: day) == "Due Today" ? amber : .secondary
+    }
+  }
+}
+
+extension View {
+  /// The page behind every widget: the phone's own, so dark mode and StandBy read.
+  func page() -> some View { containerBackground(for: .widget) { Color(uiColor: .systemBackground) } }
+}
+
+/// A count, with a green check when it is 0 (Colin, Dec 19), so 0 reads as done.
+struct Count: View {
+  let number: Int
+  var alarm = false
+  var size: CGFloat = 44
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 6) {
+      Text("\(number)").font(.system(size: size, weight: .bold, design: .rounded))
+        .foregroundStyle(alarm ? Ink.red : .primary)
+      if number == 0 {
+        Image(systemName: "checkmark.circle.fill").font(size > 30 ? .title2 : .body).foregroundStyle(Ink.green)
+          .accessibilityLabel("Done")
+      }
+    }
+  }
+}
+
+/// Before anyone has signed in.
+struct OpenTheApp: View {
+  var body: some View { Text("Open FullVision to see your work.").font(.subheadline).foregroundStyle(.secondary) }
 }

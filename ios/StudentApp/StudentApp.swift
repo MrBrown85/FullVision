@@ -1,3 +1,4 @@
+import CoreSpotlight
 import Network
 import SwiftUI
 import UserNotifications
@@ -45,13 +46,13 @@ struct RootView: View {
     }
     .task { await session.resume() }
     // A widget's piece: fullvision://piece/<id>?class=<enrollment>.
-    .onOpenURL { url in
-      guard url.scheme == "fullvision", url.host() == "piece", let id = url.pathComponents.last,
-        let enrollment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: {
-          $0.name == "class"
-        })?.value
+    // A widget, the Hand In control or a reminder: fullvision://<place>/<id>?class=<enrollment> (Glance.link).
+    .onOpenURL { url in Task { await session.follow(url) } }
+    // Search on the phone found an assignment.
+    .onContinueUserActivity(CSSearchableItemActionType) { activity in
+      guard let link = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: link)
       else { return }
-      Task { await session.bringUp(id, in: enrollment) }
+      Task { await session.follow(url) }
     }
     .onChange(of: phase) {
       if phase == .background { session.planRefresh() }
@@ -171,6 +172,6 @@ final class ReminderTaps: NSObject, UNUserNotificationCenterDelegate, Sendable {
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
     let info = response.notification.request.content.userInfo
     guard let piece = info["piece"] as? String, let enrollment = info["class"] as? String else { return }
-    await session.bringUp(piece, in: enrollment)
+    await session.follow(Glance.link(piece, enrollment, "piece"))
   }
 }

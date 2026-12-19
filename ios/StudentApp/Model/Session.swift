@@ -15,6 +15,8 @@ final class Session {
   var section: Section = .assignments
   /// A piece Assignments should bring into view.
   var bringUp: String?
+  /// A piece My Learning should open the feedback of.
+  var feedbackUp: String?
   private(set) var place: Place
   /// Why the card's first screen is showing, when the student did not ask for it.
   private(set) var message: String?
@@ -192,8 +194,7 @@ final class Session {
       bringUp = nil
       place = .opening
     }
-    Task { await bulletins.read() }
-    Task { await reflections.read() }
+    Task { await readOutside(bulletins, reflections) }
     Task { await quizzes.read() }
     Task { await recordings.read() }
     async let isIn = whatIsIn(server, next)
@@ -247,6 +248,7 @@ final class Session {
     let got = await whatIsIn(server, signedIn)
     guard mine == turn, ask == asks, let page else { return }
     place = .page(ClassPage(reply: page.reply, today: .today, isIn: got.or(page.isIn)))
+    await showOutside()
   }
 
   /// What is in, changed here once the server took a change (a reflection sent), without asking again. Dropped when
@@ -256,6 +258,7 @@ final class Session {
     var isIn = page.isIn
     edit(&isIn)
     place = .page(ClassPage(reply: page.reply, today: page.today, isIn: isIn))
+    Task { await showOutside() }
   }
 
   /// A reply with no results cannot be drawn: the app works out no grade.
@@ -304,6 +307,7 @@ final class Session {
     guard let signedIn, piece.result.unseen, opened.insert(piece.id).inserted else { return }
     let server = server
     Task { try? await server.seen([piece.id], signedIn) }
+    Task { await showOutside() }
   }
 
   /// Brings a piece's card up on Assignments.
@@ -314,21 +318,6 @@ final class Session {
 }
 
 extension Session {
-  /// The open class to the widgets, its reminders and the icon's number: again once reminders are turned on.
-  func showOutside() async {
-    guard let page else { return }
-    await outside.show(Outside.glance(page) { [quizzes] in quizzes?.offer($0) == .see })
-  }
-
-  /// A reminder or a widget was tapped: that piece on Assignments, in its own class.
-  func bringUp(_ piece: String, in enrollment: String) async {
-    guard signedIn != nil else { return }
-    if page?.enrollment != enrollment, page?.reply.classes.contains(where: { $0.enrollment_id == enrollment }) == true {
-      await switchClass(to: enrollment)
-    }
-    section = .assignments
-    bringUp = piece
-  }
 
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
   /// fails changes nothing and says nothing.
@@ -336,8 +325,18 @@ extension Session {
     guard let signedIn, page != nil, demo == nil, !reading, force || now.timeIntervalSince(readAt) > 20 else { return }
     let mine = turn
     reading = true
-    if let bulletins { Task { await bulletins.read(olderThan: 5) } }
-    if let reflections { Task { await reflections.read(olderThan: 5) } }
+    if let bulletins {
+      Task {
+        await bulletins.read(olderThan: 5)
+        await showOutside()
+      }
+    }
+    if let reflections {
+      Task {
+        await reflections.read(olderThan: 5)
+        await showOutside()
+      }
+    }
     if let quizzes { Task { await quizzes.read() } }
     asks += 1
     let ask = asks
