@@ -24,6 +24,7 @@ extension Engine {
         self?.queue.async { reply.value.call(withArguments: [fresh.map { $0 as Any } ?? NSNull()]) }
       }
     }
+    let changed: @convention(block) (String, String) -> Void = { [changed] in changed($0, $1) }
     let signOut: @convention(block) () -> Void = { [unowned self] in host?.signOut() }
     let curriculum: @convention(block) () -> Any = { [unowned self] in
       guard let url = resources.url(forResource: "curriculum", withExtension: "json") else { return NSNull() }
@@ -33,13 +34,14 @@ extension Engine {
     let parts: [(String, Any)] = [
       ("__hostRequest", request), ("__hostSession", session), ("__hostRefresh", refresh),
       ("__hostSignOut", signOut), ("__hostCurriculum", curriculum), ("__hostOrigin", origin),
+      ("__hostChanged", changed),
     ]
     for (name, block) in parts { context.setObject(block, forKeyedSubscript: name as NSString) }
     context.evaluateScript(
       """
       globalThis.FullVisionHost = {
         request: __hostRequest, session: __hostSession, refresh: __hostRefresh,
-        signOut: __hostSignOut, curriculum: __hostCurriculum, origin: __hostOrigin,
+        signOut: __hostSignOut, curriculum: __hostCurriculum, origin: __hostOrigin, changed: __hostChanged,
       };
       """)
     installFiles()

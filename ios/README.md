@@ -24,3 +24,12 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
 - `TeacherApp/Reports/`: crash reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.
+
+How a screen is built:
+
+- **It reads** with `teacher.engine.value(SomeType.self, "…")`: one expression that calls the functions the phone page calls and gives back only what the screen draws. It reads in `.task(id: teacher.version)`, which goes up when the data layer, or another device, changes something. Nothing in Swift works out a grade, a count or an order the web already works out.
+- **It writes** with `teacher.engine.call("…")` on the same function the phone page calls, then `teacher.changed()`. The queue, undo on the server and the sync dot come with it. Text goes in with `Teacher.quote`.
+- **An id it keeps** (the assessment on screen) goes through `teacher.current(id)`, because a new item's local id becomes the server's.
+- **Pictures:** `engine.file(data)` hands one to the data layer, `engine.picture(address)` gives the bytes at an address it answers.
+- **A `teacher-mobile/` or `teacher/` file is not in the pack** unless it is listed in `scripts/build-teacher-pack.mjs`. One that only works things out can be added there; one that draws can't. The pack's names are globals only when the file puts them on `window`.
+- **Another tab** is opened by setting the `td-mobile-tab` key.

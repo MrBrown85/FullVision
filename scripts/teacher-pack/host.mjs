@@ -13,6 +13,8 @@
 //                         json: { url, method, headers, text } → done(status, name, size, type): the answer's body is
 //                         one of the app's files. Only FullVision's own server, with no token but what `headers` has,
 //                         or a file of the sample class (/assets/sample-…), which the app carries.
+//   changed(from, to)     what the screens show has changed. When the server gave a new item its own id: from the local
+//                         id, to the server's. Otherwise both are ''.
 //   session()             the session as JSON text, { access_token, user: { id, email } }, or null.
 //   refresh(done)         a fresh session: done(json text or null).
 //   signOut()             forget the session.

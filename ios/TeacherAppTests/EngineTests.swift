@@ -36,6 +36,16 @@ struct EngineTests {
     #expect(try await again.value(Int.self, score) == 4)
   }
 
+  @Test func screensHearWhatChanged() async throws {
+    let heard = Locked<[[String]]>([])
+    let engine = Engine(store: freshStore(), host: nil) { heard.set(heard.get() + [[$0, $1]]) }
+    try await engine.start()
+    _ = try await engine.call("_invalidateAndRerender()")
+    _ = try await engine.call(
+      "document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'c1', to: 'server' } }))")
+    #expect(heard.get() == [["", ""], ["c1", "server"]])
+  }
+
   @Test func demoPagesAreKeptThroughARestart() async throws {
     let store = freshStore()
     let first = Engine(store: store, host: nil)

@@ -29,6 +29,14 @@ g.Event =
       this.type = type;
     }
   };
+g.CustomEvent =
+  g.CustomEvent ||
+  class CustomEvent extends g.Event {
+    constructor(type, { detail = null } = {}) {
+      super(type);
+      this.detail = detail;
+    }
+  };
 listeners(g);
 g.location = g.location || {
   hostname: 'app.fullvision.ca',

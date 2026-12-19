@@ -66,6 +66,8 @@ function fakeFiles() {
 export function fakeHost(answers = {}) {
   const host = {
     answers,
+    changes: [], // what the app's screens were told
+    changed: (from, to) => host.changes.push([from, to]),
     pictures: {}, // address → what fetch answers
     files: fakeFiles(),
     online: true,

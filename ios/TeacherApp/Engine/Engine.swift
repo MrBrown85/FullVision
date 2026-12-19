@@ -29,12 +29,18 @@ final class Engine: @unchecked Sendable {
   weak var host: EngineHost?
   /// Run before the pack: tests fix the clock here.
   let prelude: String?
+  /// What the screens show has changed. With two ids: a new item's local id is now the server's.
+  let changed: @Sendable (_ from: String, _ to: String) -> Void
   var context: JSContext!
   var timers: [Int: DispatchWorkItem] = [:]
   var nextTimer = 1
   let log = Logger(subsystem: "ca.fullvision.teacher", category: "engine")
 
-  init(store: Store, host: EngineHost?, resources: Bundle = .main, prelude: String? = nil) {
+  init(
+    store: Store, host: EngineHost?, resources: Bundle = .main, prelude: String? = nil,
+    changed: @escaping @Sendable (String, String) -> Void = { _, _ in }
+  ) {
+    self.changed = changed
     self.store = store
     self.host = host
     self.resources = resources

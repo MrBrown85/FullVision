@@ -6,6 +6,8 @@ import SwiftUI
 /// filled in its own stage.
 struct FrameView: View {
   @Environment(Teacher.self) private var teacher
+  @Environment(\.scenePhase) private var scene
+  /// The tab on screen. Any screen can open another tab by setting the same key.
   @AppStorage("td-mobile-tab") private var tab = "students"
 
   var body: some View {
@@ -18,6 +20,7 @@ struct FrameView: View {
         Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView() } }
       }
     }
+    .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
   private func page(@ViewBuilder _ screen: () -> some View) -> some View {
