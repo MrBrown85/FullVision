@@ -359,7 +359,6 @@ export const RecFlow = (function () {
     up.progress = 0;
     var take = up.take!;
     return Promise.resolve<unknown>(take.ready)
-      .then(() => (window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up)) as Promise<void>)
       .then(() =>
         window.RecData.addPart(
           R.aid,

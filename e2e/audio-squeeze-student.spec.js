@@ -219,11 +219,11 @@ test('a video keeps only its sound: it goes up as Opus audio, without its pictur
   expect(tracks.width).toBe(0); // no picture went up
 });
 
-test('a take already in Opus goes up exactly as recorded', async ({ page }) => {
+test('a take goes up exactly as recorded, MP4 with AAC where the browser records it', async ({ page }) => {
   test.skip(test.info().project.name.startsWith('webkit'), 'WebKit has no fake microphone here');
   await start(page);
   const recorded = await page.evaluate(() => window.AudioRecorder.support());
-  test.skip(!recorded.record || !/opus/.test(recorded.mime), 'this browser does not record Opus');
+  test.skip(!recorded.record, 'this browser does not record');
   await page.getByRole('button', { name: 'Record Here' }).click();
   await page.getByRole('button', { name: 'Start Recording' }).click();
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
@@ -233,7 +233,7 @@ test('a take already in Opus goes up exactly as recorded', async ({ page }) => {
   await page.getByRole('button', { name: 'Keep This Part' }).click();
   await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
   const [up] = await added(page);
-  expect(up.mime).toMatch(/^audio\/webm/);
+  expect(up.mime.split(';')[0]).toBe(recorded.mime.split(';')[0].replace('video/', 'audio/'));
   const parts = await page.evaluate(async () => {
     const list = await window.RecData.list();
     const rec = await window.RecData.load(list.find(r => r.summary.parts)?.assessmentId);
