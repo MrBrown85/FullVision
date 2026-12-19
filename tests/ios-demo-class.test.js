@@ -2,7 +2,7 @@
  * The iPhone app's Demo Mode is the web page's (CLAUDE.md rule 4: Demo Mode is the only sample data).
  *
  * ios/StudentApp/Demo/demo.json is what student-submit would answer for Demo Mode's two classes, results included,
- * as they stand on one day, with Science 8's bulletins, what it takes and, for Work to Revise, its returned lab asked for again; the
+ * as they stand on one day, with Science 8's bulletins, what it takes, its reflections on feedback and, for Work to Revise, its returned lab asked for again; the
  * app moves the dates to today. When the sample class, the grade math or the reply
  * changes, this fails: `npx vitest run tests/ios-demo-class.test.js -u` writes the file again.
  */
@@ -40,7 +40,11 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     const work = page.T.workOf(state(more));
     work.assessments = work.assessments.filter(a => a.students_send !== 'nothing');
     const feedback = page.T.feedbackOf(state(more));
-    feedback.assessments = feedback.assessments.filter(a => a.revision).map(a => ({ id: a.id, revision: a.revision }));
+    // Reflect on Feedback is on, as at the web's #demo-card-reflect: Cece's question, its answer, and her plan.
+    const kept = a => a.revision || a.reflection;
+    feedback.assessments = feedback.assessments
+      .filter(kept)
+      .map(a => ({ id: a.id, revision: a.revision ?? null, reflection: a.reflection ?? null }));
     return uuids(JSON.stringify({ work, feedback }, noPictures));
   };
   // Its bulletins (s/bulletins-demo.ts), their times as a clock in BC shows them wherever this runs.
@@ -87,8 +91,8 @@ it('ios/StudentApp/Demo/demo.json is Demo Mode’s class as the server would sen
     madeOn: DAY,
     proficiency: CLASSES.map(c => reply('proficiency', c)),
     both: CLASSES.map(c => reply('both', c)),
-    handIn: handIn({}),
-    revise: handIn({ demoRevise: true }),
+    handIn: handIn({ demoReflect: true }),
+    revise: handIn({ demoRevise: true, demoReflect: true }),
     bulletins: bulletins(),
     reflect: await reflect(),
     quiz: quiz(),

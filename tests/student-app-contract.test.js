@@ -452,6 +452,27 @@ describe('what student-submit answers is what the contract says', () => {
     check('Error', (await ask('/team-join', { ...piece, code: 'ZZZZ' }, { ok: false, error: 'wrong_code' })).body);
   });
 
+  it('reflect on feedback: a plan, a question, the answer and it seen', async () => {
+    const piece = { session: SESSION, enrollment_id: id(1), assessment_id: id(30) };
+    const at = '2026-12-18T17:00:00Z';
+    const kept = { makes_sense: 'yes', question: null, plan: 'Next time I’ll label it.', went_well: null, sent_at: at };
+    const plan = { makes_sense: 'yes', plan: 'Next time I’ll label it.' };
+    check('ReflectReply', (await ask('/reflect', { ...piece, reflection: plan }, { ok: true, reflection: kept })).body);
+    const asked = { ...piece, reflection: { makes_sense: 'not_sure', question: 'What does focus mean?' } };
+    check('Error', (await ask('/reflect', asked, { ok: false, error: 'already_answered' })).body);
+    const answered = {
+      sense_now: 'not_sure',
+      follow_up: 'Why?',
+      plan: null,
+      answer: 'Look again.',
+      follow_up_answer: null,
+    };
+    const reply = { ...piece, reply: { sense_now: 'not_sure', follow_up: 'Why?' } };
+    check('ReflectReply', (await ask('/reply', reply, { ok: true, reflection: answered })).body);
+    const seen = { session: SESSION, enrollment_id: id(1), assessment_ids: [id(30)] };
+    check('AnswerSeenReply', (await ask('/answer-seen', seen, { ok: true, seen: 1 })).body);
+  });
+
   it('a refusal, with the tries left, and a malformed request', async () => {
     const wrong = { ok: false, error: 'wrong_identity', tries_left: 3 };
     const { body } = await ask('/verify', { code: 'P3R8-WD4K', birthday: '2012-05-15' }, wrong);

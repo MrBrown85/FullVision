@@ -50,6 +50,12 @@ protocol StudentServer: Sendable {
   func groupWork(_ signedIn: SignedIn) async throws(Refusal) -> GroupWorkReply
   /// The student's own group on a piece (Work Together), after the change asked for.
   func team(_ piece: String, _ change: TeamChange, _ signedIn: SignedIn) async throws(Refusal) -> Team
+  /// A reflection on a returned piece's feedback (Reflect on Feedback). Answers what the server kept of it.
+  func reflect(_ piece: String, _ sent: ReflectionSent, _ signedIn: SignedIn) async throws(Refusal) -> Reflection
+  /// Whether the teacher's answer makes sense now, with one more question when it does not.
+  func reply(_ piece: String, _ sent: ReplySent, _ signedIn: SignedIn) async throws(Refusal) -> Reflection
+  /// The teacher's answers on these pieces were read, so they stop counting as new.
+  func answerSeen(_ pieces: [String], _ signedIn: SignedIn) async throws(Refusal)
   /// Starts a hand-in, or asks for the same one again. A draft handed in with no pages is in at once.
   func start(_ sending: Sending, _ signedIn: SignedIn) async throws(Refusal) -> StartReply
   /// Puts one JPEG at the link it was given. "refused": the link would not take it.

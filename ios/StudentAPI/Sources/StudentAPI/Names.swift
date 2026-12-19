@@ -108,3 +108,13 @@ extension Components.Schemas.QuizResultQuestion {
   public var answerJSON: Data? { answer.flatMap { try? JSONEncoder().encode($0) } }
   public var acceptedJSON: [Data] { (accepted ?? []).compactMap { try? JSONEncoder().encode($0) } }
 }
+public typealias ReflectRequest = Components.Schemas.ReflectRequest
+public typealias ReflectionSent = Components.Schemas.ReflectionSent
+public typealias ReplyRequest = Components.Schemas.ReplyRequest
+public typealias ReplySent = Components.Schemas.ReplySent
+public typealias AnswerSeenRequest = Components.Schemas.AnswerSeenRequest
+public typealias ReflectReply = Components.Schemas.ReflectReply
+public typealias AnswerSeenReply = Components.Schemas.AnswerSeenReply
+public typealias Reflection = Components.Schemas.Reflection
+public typealias LastPlan = Components.Schemas.LastPlan
+public typealias PieceFeedback = Components.Schemas.PieceFeedback
