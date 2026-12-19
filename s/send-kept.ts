@@ -34,7 +34,7 @@ export const SendKept = (function () {
     old_doc: { kind: 'doc', app: 'Word', type: 'application/msword' },
   };
   // Handed in as they are, never writing (2026121901): what the server calls each, by the file's ending.
-  var ALONE: Record<string, KeptKind & { what: string }> = {
+  const ALONE: Record<string, KeptKind & { what: string }> = {
     pptx: {
       kind: 'pptx',
       app: 'PowerPoint',
@@ -52,7 +52,7 @@ export const SendKept = (function () {
     key: { kind: 'key', app: 'Keynote', what: 'A Keynote File', type: 'application/vnd.apple.keynote' },
     numbers: { kind: 'numbers', app: 'Numbers', what: 'A Numbers File', type: 'application/vnd.apple.numbers' },
   };
-  var ALONE_ACCEPT = Object.keys(ALONE)
+  const ALONE_ACCEPT = Object.keys(ALONE)
     .map(function (k) {
       return '.' + k + ',' + ALONE[k]!.type;
     })
@@ -84,13 +84,13 @@ export const SendKept = (function () {
 
   function takes(send: StudentSendJob, reason: string) {
     var c = send && send.wordCant;
-    var k = kindFor(reason);
+    const k = kindFor(reason);
     return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
   }
 
   /** Whether piece `p` takes a file handed in as it is: where it takes files or writing.*/
   function takesAlone(p: SvPiece) {
-    var W = window.SendWays;
+    const W = window.SendWays;
     return !!(on() && W && (W.takes(p, 'files') || W.takes(p, 'writing')));
   }
 
@@ -101,15 +101,15 @@ export const SendKept = (function () {
 
   /** The kind of a file handed in as it is, by its ending, or ''.*/
   function aloneKind(f: File) {
-    var m = /\.([a-z]+)$/i.exec(String((f && f.name) || ''));
-    var ext = m ? m[1].toLowerCase() : '';
+    const m = /\.([a-z]+)$/i.exec(String((f && f.name) || ''));
+    const ext = m ? m[1].toLowerCase() : '';
     return Object.hasOwn(ALONE, ext) ? ext : '';
   }
 
   /** Files chosen on Check and Send: with a PowerPoint, Excel, Keynote or Numbers file among them, its card (the
       other files are not added); otherwise false and the files go on as before.*/
   function chosen(send: StudentSendJob, files: File[], p: SvPiece) {
-    var alone = files.filter(aloneKind);
+    const alone = files.filter(aloneKind);
     if (!alone.length || !takesAlone(p)) return false;
     if (files.length > 1) {
       send.message =
@@ -117,7 +117,7 @@ export const SendKept = (function () {
       StudentPage.paint('.sp-send-msg');
       return true;
     }
-    var f = alone[0];
+    const f = alone[0];
     send.keptMessage = '';
     send.wordCant = { name: String(f.name || 'File'), reason: aloneKind(f), file: f };
     StudentPage.paint('.sp-wd-cant');
@@ -125,17 +125,17 @@ export const SendKept = (function () {
   }
 
   function aloneName(f: File) {
-    var k = ALONE[aloneKind(f)];
+    const k = ALONE[aloneKind(f)];
     return k ? 'your ' + k.app + ' file' : 'that file';
   }
 
   /** The words for a file handed in as it is, when it can't be here: too big, a revision, or with pages.*/
   function aloneCant(send: StudentSendJob, k: KeptKind & { what: string }) {
-    var c = send.wordCant;
+    const c = send.wordCant;
     if (c && c.file && c.file.size > MAX_BYTES)
       return 'It is bigger than 20 MB. Save it as a PDF and choose that instead.';
     if (send.revision) {
-      var a = k.what.replace(/ File$/, ' file');
+      const a = k.what.replace(/ File$/, ' file');
       return (
         'A revision can’t be ' + a.charAt(0).toLowerCase() + a.slice(1) + '. Save it as a PDF and choose that instead.'
       );
@@ -146,9 +146,9 @@ export const SendKept = (function () {
   /** The card's words after its name, and its second button, for a Pages or .doc file; null for any other.
      @param steps (the copy steps for this device) */
   function card(send: StudentSendJob, reason: string, steps: string) {
-    var alone = ALONE[reason];
+    const alone = ALONE[reason];
     if (alone && on()) {
-      var can = takes(send, reason);
+      const can = takes(send, reason);
       return {
         alone: true,
         what: alone.what,
@@ -295,9 +295,9 @@ export const SendKept = (function () {
    * Send Just the File pressed.
    **/
   function go(send: StudentSendJob, host: StudentSendHost) {
-    var c = send.wordCant;
+    const c = send.wordCant;
     if (send.busy || !c || !takes(send, c.reason)) return Promise.resolve();
-    var k = kindFor(c.reason)!;
+    const k = kindFor(c.reason)!;
     send.busy = true;
     send.keptMessage = '';
     StudentPage.paint();

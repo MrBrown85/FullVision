@@ -157,7 +157,7 @@ export const SendWays = (function () {
     var own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
     var word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.js)
     var audio = w.RecFile && recording(p) ? ',audio/*' : ''; // a piece that takes a recording (s/rec-file.js)
-    var alone = w.SendKept ? w.SendKept.accept(p) : ''; // PowerPoint, Excel, Keynote, Numbers (s/send-kept.js)
+    const alone = w.SendKept ? w.SendKept.accept(p) : ''; // PowerPoint, Excel, Keynote, Numbers (s/send-kept.js)
     return (own.join(',') + word + alone + audio).replace(/^,/, '');
   }
 
@@ -206,10 +206,10 @@ export const SendWays = (function () {
     var alone = !k || !(files || writing || k.recording || k.link);
     if (!photos) return '';
     if (!files && !writing) return alone ? 'Take a photo of each page.' : '';
-    if (!files) return 'Photos or Word files.';
+    if (!files) return 'Photos, or Word, PowerPoint or Excel files.';
     return writing
-      ? 'Photos, PDFs or Word files.'
-      : 'Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first.';
+      ? 'Photos, PDFs, or Word, PowerPoint or Excel files.'
+      : 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word or Google? Save it as a PDF first.';
   }
 
   /**

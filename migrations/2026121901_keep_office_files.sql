@@ -1,6 +1,8 @@
 -- 2026121901_keep_office_files.sql: PowerPoint, Excel, Keynote and Numbers files handed in as they are.
 --
--- Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need to
+-- == What broke, and why this file ==
+-- A student could not hand in a PowerPoint or Excel file: the page took photos, PDFs and Word files only, and a
+-- slideshow or spreadsheet had to be saved as a PDF first, losing what made it one. Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need to
 -- convert to anything." 2026120106 kept a .doc or Pages file whole for the teacher to download, sent alone with no
 -- pages and no writing (Send Just the File). This takes six more kinds the same way: .pptx and .ppt, .xlsx and .xls,
 -- and Apple's .key and .numbers beside .pages. Nothing else changes: every other function already reads a kept
@@ -17,9 +19,15 @@
 -- It must be deployed after this, and only then can a page offer the new kinds; a page that offers them first
 -- gets "kind must be ..." back and says the file didn't send.
 --
+-- What it does to existing rows: none. One bucket row's allowed types gain six; the name check is replaced by one
+-- every existing row still meets (it takes the same three endings and six more).
+--
+-- Applied to live on Dec 19 2026 through apply_migration, which ran it as one transaction.
+--
 -- Undo: the three statements below with the 2026120106 values (the bucket's three types, the three endings, and
 -- p_kind not in ('doc', 'pages')), once no row's path ends with one of the six.
 
+begin;
 set local lock_timeout = '5s';
 
 -- == 1. The bucket ==
@@ -78,3 +86,5 @@ begin
   execute replace(_def, _old, _new);
 end
 $patch$;
+
+commit;

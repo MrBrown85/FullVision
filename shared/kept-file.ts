@@ -48,7 +48,7 @@ export const KeptFile = (function () {
    * The kept file's kind, when the submission is one (a key of KINDS), or ''.
    **/
   function kindOf(sub: GraderWorkSub): Kind | '' {
-    var k: string = sub && sub.kept && typeof sub.kept === 'object' ? String(sub.kept.kind) : '';
+    const k: string = sub && sub.kept && typeof sub.kept === 'object' ? String(sub.kept.kind) : '';
     return Object.hasOwn(KINDS, k) ? (k as Kind) : '';
   }
 
@@ -116,7 +116,7 @@ export const KeptFile = (function () {
   function download(b: HTMLButtonElement) {
     var k = b.getAttribute('data-kept-kind');
     if (!k || !Object.hasOwn(KINDS, k) || b.disabled) return;
-    var says = KINDS[k as Kind];
+    const says = KINDS[k as Kind];
     b.disabled = true;
     link(b.getAttribute('data-kept-cid') || '', b.getAttribute('data-kept-sub') || '', k || '').then(function (got) {
       b.disabled = false;

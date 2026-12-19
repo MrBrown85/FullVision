@@ -109,13 +109,13 @@ export const SendWordView = (function () {
   /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
       long, Choose a PDF Instead).*/
   function cantHtml(send: StudentSendJob, accept: string, pick: Function) {
-    var c = send.wordCant;
+    const c = send.wordCant;
     if (!c) return '';
     var says = CANT[c.reason as keyof typeof CANT] || NOT_WORD;
     var copy = cantSteps(c.reason);
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
-    var another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
+    const another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
     // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste It Here.
     if (kept && kept.alone) {
       return (
