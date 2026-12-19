@@ -26,13 +26,13 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`.
 - [ ] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`.
 - [ ] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`.
-- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
+- [ ] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
 - [ ] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern).
 - [ ] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (the plan's Decided First, 3). Reuse: new.
-- [ ] **The version check.** `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
+- [ ] **The version check** (Stage 9). `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
 - [ ] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
 - [ ] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
-- [ ] **Shared parts in `ios/FullVisionKit`,** moved from the students' app as the teacher app first needs each, the students' tests still passing. Reuse: what each line below names.
+- [ ] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names.
 - [ ] **The look.** Colours, cards, buttons. Reuse: `StudentApp/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
 
 ## Sign In
@@ -126,8 +126,8 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-teacher-app-apple-features.md`). What each uses: `docs/plans/swift-teacher-app-apple-parts.md`, Part 3.
 
-- [ ] **Face ID** to open the app, off until turned on. Stage 1. Apple: `LocalAuthentication`. Reuse: new.
-- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 1. Apple: `NSUserActivity`. Reuse: new.
+- [ ] **Face ID** to open the app, off until turned on. Stage 7. Apple: `LocalAuthentication`. Reuse: new.
+- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 7. Apple: `NSUserActivity`. Reuse: new.
 - [ ] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `StudentApp/HandIn/MarkedPage.swift`, `StudentApp/Model/Marking.swift`.
 - [ ] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `StudentApp/HandIn/AloneFile.swift`.
 - [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
