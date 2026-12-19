@@ -50,6 +50,7 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    'ios/TeacherApp/Grade/Pack/grade.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];
