@@ -1,0 +1,2648 @@
+{
+  "components": {
+    "securitySchemes": {
+      "apikey": { "in": "header", "name": "apikey", "type": "apiKey" },
+      "bearer": { "bearerFormat": "JWT", "scheme": "bearer", "type": "http" }
+    }
+  },
+  "info": {
+    "description": "Every database call the teacher phone page makes. Made by scripts/build-teacher-contract.mjs from types/database.d.ts; do not edit by hand. A call here only ever gains optional arguments and new answer fields (docs/plans/swift-teacher-app-plan.md, Decided First, point 3).",
+    "title": "FullVision teacher app: database calls",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/rpc/add_bulletin_file": {
+      "post": {
+        "operationId": "addBulletinFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_bulletin_id": { "type": "string" },
+                  "p_file": {},
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_bulletin_id", "p_file"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "add_bulletin_file"
+      }
+    },
+    "/rpc/add_rubric_overall_comment": {
+      "post": {
+        "operationId": "addRubricOverallComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_idempotency_key": { "type": "string" },
+                  "p_rubric_id": { "type": "string" },
+                  "p_text": { "type": "string" }
+                },
+                "required": ["p_rubric_id", "p_text"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "add_rubric_overall_comment"
+      }
+    },
+    "/rpc/answer_team_request": {
+      "post": {
+        "operationId": "answerTeamRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_answer": { "type": "string" },
+                  "p_asked_at": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_team_id": { "type": "string" }
+                },
+                "required": ["p_answer", "p_asked_at", "p_team_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "answer_team_request"
+      }
+    },
+    "/rpc/bootstrap_teacher": {
+      "post": {
+        "operationId": "bootstrapTeacher",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_display_name": { "type": "string" }, "p_email": { "type": "string" } },
+                "required": ["p_email"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "bootstrap_teacher"
+      }
+    },
+    "/rpc/cancel_revision": {
+      "post": {
+        "operationId": "cancelRevision",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_idempotency_key": { "type": "string" }, "p_request_id": { "type": "string" } },
+                "required": ["p_request_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "cancel_revision"
+      }
+    },
+    "/rpc/change_groups": {
+      "post": {
+        "operationId": "changeGroups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_groups": {},
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_assessment_id", "p_groups"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "change_groups"
+      }
+    },
+    "/rpc/confirm_quiz": {
+      "post": {
+        "operationId": "confirmQuiz",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_marks": {}
+                },
+                "required": ["p_assessment_id", "p_marks"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "confirm_quiz"
+      }
+    },
+    "/rpc/create_assessment": {
+      "post": {
+        "operationId": "createAssessment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_category_id": { "type": "string" },
+                  "p_copy_group": { "type": "string" },
+                  "p_core_competency_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_course_id": { "type": "string" },
+                  "p_date_assigned": { "type": "string" },
+                  "p_description": { "type": "string" },
+                  "p_due_date": { "type": "string" },
+                  "p_evidence_type": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_is_draft": { "type": "boolean" },
+                  "p_max_points": { "type": "number" },
+                  "p_module_id": { "type": "string" },
+                  "p_rubric_id": { "type": "string" },
+                  "p_score_mode": { "type": "string" },
+                  "p_students_see_factored": { "type": "boolean" },
+                  "p_tag_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_title": { "type": "string" },
+                  "p_weight": { "type": "number" }
+                },
+                "required": ["p_course_id", "p_title"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "create_assessment"
+      }
+    },
+    "/rpc/create_observation": {
+      "post": {
+        "operationId": "createObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_body": { "type": "string" },
+                  "p_context_type": { "type": "string" },
+                  "p_course_id": { "type": "string" },
+                  "p_custom_tag_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_dims": { "items": { "type": "string" }, "type": "array" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_level": { "type": "number" },
+                  "p_sentiment": { "type": "string" },
+                  "p_tag_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_template_id": { "type": "string" }
+                },
+                "required": ["p_body", "p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "create_observation"
+      }
+    },
+    "/rpc/create_observation_follow_up": {
+      "post": {
+        "operationId": "createObservationFollowUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_created_at": { "type": "string" },
+                  "p_follow_up_of": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_kind": { "type": "string" }
+                },
+                "required": ["p_body", "p_follow_up_of"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "create_observation_follow_up"
+      }
+    },
+    "/rpc/create_student_and_enroll": {
+      "post": {
+        "operationId": "createStudentAndEnroll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_date_of_birth": { "type": "string" },
+                  "p_designations": { "items": { "type": "string" }, "type": "array" },
+                  "p_email": { "type": "string" },
+                  "p_existing_student_id": { "type": "string" },
+                  "p_first_name": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_last_name": { "type": "string" },
+                  "p_preferred_name": { "type": "string" },
+                  "p_pronouns": { "type": "string" },
+                  "p_student_number": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_first_name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "create_student_and_enroll"
+      }
+    },
+    "/rpc/delete_assessment": {
+      "post": {
+        "operationId": "deleteAssessment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "delete_assessment"
+      }
+    },
+    "/rpc/delete_bulletin": {
+      "post": {
+        "operationId": "deleteBulletin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_bulletin_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_bulletin_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "delete_bulletin"
+      }
+    },
+    "/rpc/delete_competency_group": {
+      "post": {
+        "operationId": "deleteCompetencyGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_competency_group"
+      }
+    },
+    "/rpc/delete_course": {
+      "post": {
+        "operationId": "deleteCourse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_course"
+      }
+    },
+    "/rpc/delete_observation": {
+      "post": {
+        "operationId": "deleteObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_observation"
+      }
+    },
+    "/rpc/delete_observation_template": {
+      "post": {
+        "operationId": "deleteObservationTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_observation_template"
+      }
+    },
+    "/rpc/delete_push_subscription": {
+      "post": {
+        "operationId": "deletePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_endpoint": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_endpoint"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "delete_push_subscription"
+      }
+    },
+    "/rpc/delete_rubric": {
+      "post": {
+        "operationId": "deleteRubric",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_rubric"
+      }
+    },
+    "/rpc/delete_section": {
+      "post": {
+        "operationId": "deleteSection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_section"
+      }
+    },
+    "/rpc/delete_subject": {
+      "post": {
+        "operationId": "deleteSubject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_subject"
+      }
+    },
+    "/rpc/delete_submission": {
+      "post": {
+        "operationId": "deleteSubmission",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_idempotency_key": { "type": "string" }, "p_submission_id": { "type": "string" } },
+                "required": ["p_submission_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "delete_submission"
+      }
+    },
+    "/rpc/delete_tag": {
+      "post": {
+        "operationId": "deleteTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" } },
+                "required": ["p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "delete_tag"
+      }
+    },
+    "/rpc/edit_bulletin": {
+      "post": {
+        "operationId": "editBulletin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_bulletin_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_patch": {}
+                },
+                "required": ["p_bulletin_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "edit_bulletin"
+      }
+    },
+    "/rpc/finish_bulletin_file": {
+      "post": {
+        "operationId": "finishBulletinFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_bulletin_file_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_bulletin_file_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "finish_bulletin_file"
+      }
+    },
+    "/rpc/finish_handout_upload": {
+      "post": {
+        "operationId": "finishHandoutUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_idempotency_key": { "type": "string" }, "p_resource_id": { "type": "string" } },
+                "required": ["p_resource_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "finish_handout_upload"
+      }
+    },
+    "/rpc/finish_work_upload": {
+      "post": {
+        "operationId": "finishWorkUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_files": {},
+                  "p_idempotency_key": { "type": "string" },
+                  "p_submission_id": { "type": "string" }
+                },
+                "required": ["p_files", "p_submission_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "finish_work_upload"
+      }
+    },
+    "/rpc/get_class_bundle": {
+      "post": {
+        "operationId": "getClassBundle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" }, "p_if_version": { "type": "number" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "get_class_bundle"
+      }
+    },
+    "/rpc/get_gradebook": {
+      "post": {
+        "operationId": "getGradebook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "get_gradebook"
+      }
+    },
+    "/rpc/get_observations": {
+      "post": {
+        "operationId": "getObservations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_filters": {},
+                  "p_page": { "type": "number" },
+                  "p_page_size": { "type": "number" }
+                },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "get_observations"
+      }
+    },
+    "/rpc/get_submission_writing": {
+      "post": {
+        "operationId": "getSubmissionWriting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_submission_id": { "type": "string" } },
+                "required": ["p_submission_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "get_submission_writing"
+      }
+    },
+    "/rpc/level_quiz_answer": {
+      "post": {
+        "operationId": "levelQuizAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_attempt_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_level": { "type": "number" },
+                  "p_question_id": { "type": "string" }
+                },
+                "required": ["p_attempt_id", "p_level", "p_question_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "level_quiz_answer"
+      }
+    },
+    "/rpc/list_assessment_markup": {
+      "post": {
+        "operationId": "listAssessmentMarkup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_assessment_id": { "type": "string" } },
+                "required": ["p_assessment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_assessment_markup"
+      }
+    },
+    "/rpc/list_bulletin_seen": {
+      "post": {
+        "operationId": "listBulletinSeen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_bulletin_id": { "type": "string" } },
+                "required": ["p_bulletin_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_bulletin_seen"
+      }
+    },
+    "/rpc/list_bulletins": {
+      "post": {
+        "operationId": "listBulletins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_bulletins"
+      }
+    },
+    "/rpc/list_course_core_self_assessments": {
+      "post": {
+        "operationId": "listCourseCoreSelfAssessments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_core_self_assessments"
+      }
+    },
+    "/rpc/list_course_feedback": {
+      "post": {
+        "operationId": "listCourseFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_feedback"
+      }
+    },
+    "/rpc/list_course_goal_dates": {
+      "post": {
+        "operationId": "listCourseGoalDates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_goal_dates"
+      }
+    },
+    "/rpc/list_course_grade_returns": {
+      "post": {
+        "operationId": "listCourseGradeReturns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_grade_returns"
+      }
+    },
+    "/rpc/list_course_photo_expiry": {
+      "post": {
+        "operationId": "listCoursePhotoExpiry",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "additionalProperties": false, "properties": {}, "type": "object" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "course_id": { "type": "string" },
+                      "last_opened_at": { "type": "string" },
+                      "photos": { "type": "number" }
+                    },
+                    "required": ["course_id", "last_opened_at", "photos"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The answer."
+          }
+        },
+        "summary": "list_course_photo_expiry"
+      }
+    },
+    "/rpc/list_course_questionnaires": {
+      "post": {
+        "operationId": "listCourseQuestionnaires",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_questionnaires"
+      }
+    },
+    "/rpc/list_course_recordings": {
+      "post": {
+        "operationId": "listCourseRecordings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_recordings"
+      }
+    },
+    "/rpc/list_course_responses": {
+      "post": {
+        "operationId": "listCourseResponses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_responses"
+      }
+    },
+    "/rpc/list_course_student_profiles": {
+      "post": {
+        "operationId": "listCourseStudentProfiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "counts": {},
+                      "enrollment": {},
+                      "goals": {},
+                      "is_flagged": { "type": "boolean" },
+                      "letter": {},
+                      "overall_proficiency": { "type": "number" },
+                      "recent_observations": {},
+                      "reflections": {},
+                      "section_overrides": {},
+                      "student": {}
+                    },
+                    "required": [
+                      "counts",
+                      "enrollment",
+                      "goals",
+                      "is_flagged",
+                      "letter",
+                      "overall_proficiency",
+                      "recent_observations",
+                      "reflections",
+                      "section_overrides",
+                      "student"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The answer."
+          }
+        },
+        "summary": "list_course_student_profiles"
+      }
+    },
+    "/rpc/list_course_submissions_since": {
+      "post": {
+        "operationId": "listCourseSubmissionsSince",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" }, "p_version": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_course_submissions_since"
+      }
+    },
+    "/rpc/list_questionnaire_templates": {
+      "post": {
+        "operationId": "listQuestionnaireTemplates",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "additionalProperties": false, "properties": {}, "type": "object" } }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_questionnaire_templates"
+      }
+    },
+    "/rpc/list_quiz": {
+      "post": {
+        "operationId": "listQuiz",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_assessment_id": { "type": "string" } },
+                "required": ["p_assessment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_quiz"
+      }
+    },
+    "/rpc/list_quiz_tries": {
+      "post": {
+        "operationId": "listQuizTries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_assessment_id": { "type": "string" } },
+                "required": ["p_assessment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_quiz_tries"
+      }
+    },
+    "/rpc/list_quiz_written": {
+      "post": {
+        "operationId": "listQuizWritten",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_assessment_id": { "type": "string" } },
+                "required": ["p_assessment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_quiz_written"
+      }
+    },
+    "/rpc/list_teacher_courses": {
+      "post": {
+        "operationId": "listTeacherCourses",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "additionalProperties": false, "properties": {}, "type": "object" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "block": { "type": "string" },
+                      "calc_method": { "type": "string" },
+                      "color": { "type": "string" },
+                      "created_at": { "type": "string" },
+                      "curriculum_tags": { "items": { "type": "string" }, "type": "array" },
+                      "decay_weight": { "type": "number" },
+                      "description": { "type": "string" },
+                      "display_order": { "type": "number" },
+                      "grade_level": { "type": "string" },
+                      "grading_system": { "type": "string" },
+                      "id": { "type": "string" },
+                      "is_archived": { "type": "boolean" },
+                      "late_work_policy": { "type": "string" },
+                      "name": { "type": "string" },
+                      "timezone": { "type": "string" },
+                      "updated_at": { "type": "string" }
+                    },
+                    "required": [
+                      "block",
+                      "calc_method",
+                      "color",
+                      "created_at",
+                      "curriculum_tags",
+                      "decay_weight",
+                      "description",
+                      "display_order",
+                      "grade_level",
+                      "grading_system",
+                      "id",
+                      "is_archived",
+                      "late_work_policy",
+                      "name",
+                      "timezone",
+                      "updated_at"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The answer."
+          }
+        },
+        "summary": "list_teacher_courses"
+      }
+    },
+    "/rpc/list_team_requests": {
+      "post": {
+        "operationId": "listTeamRequests",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "list_team_requests"
+      }
+    },
+    "/rpc/mark_handed_in_paper": {
+      "post": {
+        "operationId": "markHandedInPaper",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_ids"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "mark_handed_in_paper"
+      }
+    },
+    "/rpc/mark_quiz_answer": {
+      "post": {
+        "operationId": "markQuizAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_attempt_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_note": { "type": "string" },
+                  "p_points": { "type": "number" },
+                  "p_question_id": { "type": "string" }
+                },
+                "required": ["p_attempt_id", "p_note", "p_points", "p_question_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "mark_quiz_answer"
+      }
+    },
+    "/rpc/note_course_opened": {
+      "post": {
+        "operationId": "noteCourseOpened",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_course_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": { "application/json": { "schema": { "type": "boolean" } } },
+            "description": "The answer."
+          }
+        },
+        "summary": "note_course_opened"
+      }
+    },
+    "/rpc/note_quiz_written": {
+      "post": {
+        "operationId": "noteQuizWritten",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_cells": {},
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_cells"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "note_quiz_written"
+      }
+    },
+    "/rpc/patch_teacher_preferences": {
+      "post": {
+        "operationId": "patchTeacherPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_idempotency_key": { "type": "string" }, "p_patch": {} },
+                "required": ["p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "patch_teacher_preferences"
+      }
+    },
+    "/rpc/post_bulletin": {
+      "post": {
+        "operationId": "postBulletin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_bulletin": {},
+                  "p_course_id": { "type": "string" },
+                  "p_files": {},
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_bulletin", "p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "post_bulletin"
+      }
+    },
+    "/rpc/reenrol_student": {
+      "post": {
+        "operationId": "reenrolStudent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_enrollment_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_enrollment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "reenrol_student"
+      }
+    },
+    "/rpc/remove_bulletin_file": {
+      "post": {
+        "operationId": "removeBulletinFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_bulletin_file_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_bulletin_file_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "remove_bulletin_file"
+      }
+    },
+    "/rpc/reopen_quiz": {
+      "post": {
+        "operationId": "reopenQuiz",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "reopen_quiz"
+      }
+    },
+    "/rpc/restore_teacher": {
+      "post": {
+        "operationId": "restoreTeacher",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "additionalProperties": false, "properties": {}, "type": "object" } }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "restore_teacher"
+      }
+    },
+    "/rpc/return_for_revision": {
+      "post": {
+        "operationId": "returnForRevision",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_request": {}
+                },
+                "required": ["p_assessment_id", "p_enrollment_id", "p_request"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "return_for_revision"
+      }
+    },
+    "/rpc/return_grades": {
+      "post": {
+        "operationId": "returnGrades",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_ids"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "return_grades"
+      }
+    },
+    "/rpc/return_work": {
+      "post": {
+        "operationId": "returnWork",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_ids"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "return_work"
+      }
+    },
+    "/rpc/save_categories": {
+      "post": {
+        "operationId": "saveCategories",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_categories": {},
+                  "p_course_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_if_version": { "type": "number" }
+                },
+                "required": ["p_categories", "p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": { "application/json": { "schema": { "items": { "type": "string" }, "type": "array" } } },
+            "description": "The answer."
+          }
+        },
+        "summary": "save_categories"
+      }
+    },
+    "/rpc/save_markup": {
+      "post": {
+        "operationId": "saveMarkup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_base_rev": { "type": "number" },
+                  "p_file_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_marks": {}
+                },
+                "required": ["p_file_id", "p_marks"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "save_markup"
+      }
+    },
+    "/rpc/save_push_subscription": {
+      "post": {
+        "operationId": "savePushSubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_auth": { "type": "string" },
+                  "p_endpoint": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_p256dh": { "type": "string" }
+                },
+                "required": ["p_auth", "p_endpoint", "p_p256dh"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "save_push_subscription"
+      }
+    },
+    "/rpc/save_quiz": {
+      "post": {
+        "operationId": "saveQuiz",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_quiz": {}
+                },
+                "required": ["p_assessment_id", "p_quiz"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "save_quiz"
+      }
+    },
+    "/rpc/save_recording_comments": {
+      "post": {
+        "operationId": "saveRecordingComments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_base_rev": { "type": "number" },
+                  "p_comments": {},
+                  "p_idempotency_key": { "type": "string" },
+                  "p_submission_id": { "type": "string" }
+                },
+                "required": ["p_comments", "p_submission_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "save_recording_comments"
+      }
+    },
+    "/rpc/save_report_config": {
+      "post": {
+        "operationId": "saveReportConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_blocks_config": {},
+                  "p_course_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_preset": { "type": "string" }
+                },
+                "required": ["p_blocks_config", "p_course_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "save_report_config"
+      }
+    },
+    "/rpc/save_score_comment": {
+      "post": {
+        "operationId": "saveScoreComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_comment": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" }
+                },
+                "required": ["p_assessment_id", "p_comment", "p_enrollment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "save_score_comment"
+      }
+    },
+    "/rpc/save_term_attendance": {
+      "post": {
+        "operationId": "saveTermAttendance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_absences": { "type": "number" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_lates": { "type": "number" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_term": { "type": "number" }
+                },
+                "required": ["p_absences", "p_enrollment_id", "p_lates", "p_term"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "save_term_attendance"
+      }
+    },
+    "/rpc/save_term_rating": {
+      "post": {
+        "operationId": "saveTermRating",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_payload": {},
+                  "p_term": { "type": "number" }
+                },
+                "required": ["p_enrollment_id", "p_payload", "p_term"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "save_term_rating"
+      }
+    },
+    "/rpc/save_writing_comments": {
+      "post": {
+        "operationId": "saveWritingComments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_base_rev": { "type": "number" },
+                  "p_comments": {},
+                  "p_idempotency_key": { "type": "string" },
+                  "p_submission_id": { "type": "string" }
+                },
+                "required": ["p_comments", "p_submission_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "save_writing_comments"
+      }
+    },
+    "/rpc/set_assessment_student_work": {
+      "post": {
+        "operationId": "setAssessmentStudentWork",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_patch": {}
+                },
+                "required": ["p_assessment_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "set_assessment_student_work"
+      }
+    },
+    "/rpc/set_course_feedback_options": {
+      "post": {
+        "operationId": "setCourseFeedbackOptions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_patch": {}
+                },
+                "required": ["p_course_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "set_course_feedback_options"
+      }
+    },
+    "/rpc/set_course_send_work": {
+      "post": {
+        "operationId": "setCourseSendWork",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_patch": {}
+                },
+                "required": ["p_course_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "set_course_send_work"
+      }
+    },
+    "/rpc/set_revision_request": {
+      "post": {
+        "operationId": "setRevisionRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_idempotency_key": { "type": "string" },
+                  "p_patch": {},
+                  "p_request_id": { "type": "string" }
+                },
+                "required": ["p_patch", "p_request_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "set_revision_request"
+      }
+    },
+    "/rpc/set_rubric_check": {
+      "post": {
+        "operationId": "setRubricCheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_check_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_on": { "type": "boolean" }
+                },
+                "required": ["p_assessment_id", "p_check_id", "p_enrollment_id", "p_on"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": { "application/json": { "schema": { "type": "boolean" } } },
+            "description": "The answer."
+          }
+        },
+        "summary": "set_rubric_check"
+      }
+    },
+    "/rpc/set_score_status": {
+      "post": {
+        "operationId": "setScoreStatus",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_status": { "type": "string" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_id", "p_status"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "set_score_status"
+      }
+    },
+    "/rpc/set_student_note": {
+      "post": {
+        "operationId": "setStudentNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_body", "p_enrollment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "set_student_note"
+      }
+    },
+    "/rpc/set_student_page_options": {
+      "post": {
+        "operationId": "setStudentPageOptions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_paused": { "type": "boolean" },
+                  "p_show_overall_grade": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_enrollment_ids", "p_paused", "p_show_overall_grade"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "set_student_page_options"
+      }
+    },
+    "/rpc/show_bulletin_again": {
+      "post": {
+        "operationId": "showBulletinAgain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_bulletin_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_bulletin_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "show_bulletin_again"
+      }
+    },
+    "/rpc/start_work_upload": {
+      "post": {
+        "operationId": "startWorkUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_mode": { "type": "string" },
+                  "p_pages": {}
+                },
+                "required": ["p_assessment_id", "p_enrollment_id", "p_pages"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "start_work_upload"
+      }
+    },
+    "/rpc/take_back_return": {
+      "post": {
+        "operationId": "takeBackReturn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_ids"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "take_back_return"
+      }
+    },
+    "/rpc/update_assessment": {
+      "post": {
+        "operationId": "updateAssessment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_id": { "type": "string" },
+                  "p_patch": {},
+                  "p_tag_ids": { "items": { "type": "string" }, "type": "array" }
+                },
+                "required": ["p_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_assessment"
+      }
+    },
+    "/rpc/update_course": {
+      "post": {
+        "operationId": "updateCourse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_course_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_patch": {}
+                },
+                "required": ["p_course_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_course"
+      }
+    },
+    "/rpc/update_enrollment": {
+      "post": {
+        "operationId": "updateEnrollment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" }, "p_patch": {} },
+                "required": ["p_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_enrollment"
+      }
+    },
+    "/rpc/update_observation": {
+      "post": {
+        "operationId": "updateObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_custom_tag_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_enrollment_ids": { "items": { "type": "string" }, "type": "array" },
+                  "p_id": { "type": "string" },
+                  "p_patch": {},
+                  "p_tag_ids": { "items": { "type": "string" }, "type": "array" }
+                },
+                "required": ["p_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_observation"
+      }
+    },
+    "/rpc/update_observation_follow_up": {
+      "post": {
+        "operationId": "updateObservationFollowUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_kind": { "type": "string" }
+                },
+                "required": ["p_body", "p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_observation_follow_up"
+      }
+    },
+    "/rpc/update_student": {
+      "post": {
+        "operationId": "updateStudent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_id": { "type": "string" }, "p_patch": {} },
+                "required": ["p_id", "p_patch"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "update_student"
+      }
+    },
+    "/rpc/upsert_competency_group": {
+      "post": {
+        "operationId": "upsertCompetencyGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_color": { "type": "string" },
+                  "p_counts_as_one": { "type": "boolean" },
+                  "p_course_id": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_name": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_id", "p_name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_competency_group"
+      }
+    },
+    "/rpc/upsert_core_self_assessment": {
+      "post": {
+        "operationId": "upsertCoreSelfAssessment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_core_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_goal": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_level": { "type": "number" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_term_key": { "type": "string" }
+                },
+                "required": ["p_body", "p_core_id", "p_enrollment_id", "p_goal", "p_level", "p_term_key"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_core_self_assessment"
+      }
+    },
+    "/rpc/upsert_goal": {
+      "post": {
+        "operationId": "upsertGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_section_id": { "type": "string" }
+                },
+                "required": ["p_body", "p_enrollment_id", "p_section_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_goal"
+      }
+    },
+    "/rpc/upsert_module": {
+      "post": {
+        "operationId": "upsertModule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_color": { "type": "string" },
+                  "p_course_id": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_name": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_id", "p_name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_module"
+      }
+    },
+    "/rpc/upsert_observation_template": {
+      "post": {
+        "operationId": "upsertObservationTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_course_id": { "type": "string" },
+                  "p_default_context_type": { "type": "string" },
+                  "p_default_dims": { "items": { "type": "string" }, "type": "array" },
+                  "p_default_sentiment": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" }
+                },
+                "required": ["p_body", "p_course_id", "p_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_observation_template"
+      }
+    },
+    "/rpc/upsert_reflection": {
+      "post": {
+        "operationId": "upsertReflection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_body": { "type": "string" },
+                  "p_confidence": { "type": "number" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_made_ms_ago": { "type": "number" },
+                  "p_section_id": { "type": "string" }
+                },
+                "required": ["p_body", "p_enrollment_id", "p_section_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_reflection"
+      }
+    },
+    "/rpc/upsert_rubric": {
+      "post": {
+        "operationId": "upsertRubric",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_copy_group": { "type": "string" },
+                  "p_course_id": { "type": "string" },
+                  "p_criteria": {},
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_linked_tag_ids": {},
+                  "p_name": { "type": "string" },
+                  "p_overall_comments": {},
+                  "p_scale": {},
+                  "p_style": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_criteria", "p_id", "p_name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_rubric"
+      }
+    },
+    "/rpc/upsert_rubric_score": {
+      "post": {
+        "operationId": "upsertRubricScore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_beyond": { "type": "string" },
+                  "p_comment": { "type": "string" },
+                  "p_criterion_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_modifier": { "type": "number" },
+                  "p_own_comment": { "type": "string" },
+                  "p_value": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_criterion_id", "p_enrollment_id", "p_value"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_rubric_score"
+      }
+    },
+    "/rpc/upsert_score": {
+      "post": {
+        "operationId": "upsertScore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_modifier": { "type": "number" },
+                  "p_out_of": { "type": "number" },
+                  "p_value": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_id", "p_value"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_score"
+      }
+    },
+    "/rpc/upsert_section": {
+      "post": {
+        "operationId": "upsertSection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_color": { "type": "string" },
+                  "p_competency_group_id": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_name": { "type": "string" },
+                  "p_subject_id": { "type": "string" }
+                },
+                "required": ["p_id", "p_name", "p_subject_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_section"
+      }
+    },
+    "/rpc/upsert_section_override": {
+      "post": {
+        "operationId": "upsertSectionOverride",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_enrollment_id": { "type": "string" },
+                  "p_level": { "type": "number" },
+                  "p_reason": { "type": "string" },
+                  "p_section_id": { "type": "string" }
+                },
+                "required": ["p_enrollment_id", "p_level", "p_section_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_section_override"
+      }
+    },
+    "/rpc/upsert_subject": {
+      "post": {
+        "operationId": "upsertSubject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_color": { "type": "string" },
+                  "p_course_id": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_name": { "type": "string" }
+                },
+                "required": ["p_course_id", "p_id", "p_name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_subject"
+      }
+    },
+    "/rpc/upsert_tag": {
+      "post": {
+        "operationId": "upsertTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_bank_id": { "type": "string" },
+                  "p_code": { "type": "string" },
+                  "p_display_order": { "type": "number" },
+                  "p_i_can_statements": { "items": { "type": "string" }, "type": "array" },
+                  "p_i_can_text": { "type": "string" },
+                  "p_id": { "type": "string" },
+                  "p_idempotency_key": { "type": "string" },
+                  "p_label": { "type": "string" },
+                  "p_section_id": { "type": "string" },
+                  "p_source_text": { "type": "string" }
+                },
+                "required": ["p_id", "p_label", "p_section_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_tag"
+      }
+    },
+    "/rpc/upsert_tag_score": {
+      "post": {
+        "operationId": "upsertTagScore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "p_assessment_id": { "type": "string" },
+                  "p_comment": { "type": "string" },
+                  "p_enrollment_id": { "type": "string" },
+                  "p_modifier": { "type": "number" },
+                  "p_tag_id": { "type": "string" },
+                  "p_value": { "type": "number" }
+                },
+                "required": ["p_assessment_id", "p_enrollment_id", "p_tag_id", "p_value"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "type": "string" } } }, "description": "The answer." }
+        },
+        "summary": "upsert_tag_score"
+      }
+    },
+    "/rpc/withdraw_student": {
+      "post": {
+        "operationId": "withdrawStudent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_enrollment_id": { "type": "string" }, "p_idempotency_key": { "type": "string" } },
+                "required": ["p_enrollment_id"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "withdraw_student"
+      }
+    }
+  },
+  "security": [{ "apikey": [], "bearer": [] }],
+  "servers": [{ "url": "https://{project}.supabase.co/rest/v1", "variables": { "project": { "default": "project" } } }],
+  "x-storage": [
+    { "bucket": "bulletin-files", "operation": "createSignedUrl" },
+    { "bucket": "bulletin-files", "operation": "upload" },
+    { "bucket": "handout-files", "operation": "upload" },
+    { "bucket": "student-audio", "operation": "createSignedUrl" },
+    { "bucket": "student-photos", "operation": "upload" }
+  ]
+}
