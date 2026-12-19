@@ -1,4 +1,5 @@
 import CoreSpotlight
+import FullVisionKit
 import Network
 import SwiftUI
 import UserNotifications
@@ -9,7 +10,7 @@ struct StudentApp: App {
   private let taps: ReminderTaps
 
   init() {
-    Keychain().forgetIfReinstalled()
+    Keychain<SignedIn>().forgetIfReinstalled()
     let session = Session()
     _session = State(initialValue: session)
     taps = ReminderTaps(session: session)

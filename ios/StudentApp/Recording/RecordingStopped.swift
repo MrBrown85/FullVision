@@ -1,3 +1,4 @@
+import FullVisionKit
 import SwiftUI
 
 /// Recording Stopped (s/rec-listen.ts, artboard 7): what a take that did not finish saved, a way to hear it, and

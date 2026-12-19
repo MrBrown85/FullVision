@@ -1,4 +1,5 @@
 import Foundation
+import FullVisionKit
 import Observation
 import StudentAPI
 
@@ -60,7 +61,7 @@ final class Session {
   private var asks = 0
 
   init(
-    live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
+    live: any StudentServer = LiveServer(), store: any SessionStore = Keychain<SignedIn>(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
     shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside(),
     takes: KeptTakes = KeptTakes()

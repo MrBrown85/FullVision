@@ -4,11 +4,15 @@ import SwiftUI
 /// `lazy`: the column itself is a lazy stack, so a long list makes its cards only as they come near. A lazy stack
 /// must be the column, not inside it: one in a plain stack is measured in the scroll view's sizing pass with no visible
 /// area, and its estimates moved the end of the page every pass, a loop that froze the Assignments tab (Dec 19).
-struct Screen<Content: View>: View {
+public struct Screen<Content: View>: View {
   var lazy = false
   @ViewBuilder var content: Content
 
-  var body: some View {
+  public init(lazy: Bool = false, @ViewBuilder content: () -> Content) {
+    (self.lazy, self.content) = (lazy, content())
+  }
+
+  public var body: some View {
     ScrollView {
       Group {
         if lazy {
@@ -26,11 +30,15 @@ struct Screen<Content: View>: View {
   }
 }
 
-struct Card<Content: View>: View {
+public struct Card<Content: View>: View {
   var padding: CGFloat = 16
   @ViewBuilder var content: Content
 
-  var body: some View {
+  public init(padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
+    (self.padding, self.content) = (padding, content())
+  }
+
+  public var body: some View {
     VStack(alignment: .leading, spacing: 0) { content }
       .padding(padding)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,20 +48,22 @@ struct Card<Content: View>: View {
   }
 }
 
-struct CardTitle: View {
+public struct CardTitle: View {
   let text: String
-  init(_ text: String) { self.text = text }
+  public init(_ text: String) { self.text = text }
 
-  var body: some View {
+  public var body: some View {
     Text(text).font(.title3.bold()).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
   }
 }
 
 /// The teacher's words.
-struct Said: View {
+public struct Said: View {
   let text: String
 
-  var body: some View {
+  public init(text: String) { self.text = text }
+
+  public var body: some View {
     Text(text)
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
@@ -63,11 +73,15 @@ struct Said: View {
 }
 
 /// Two things side by side, or the second under the first when the text is large.
-struct Pair<Leading: View, Trailing: View>: View {
+public struct Pair<Leading: View, Trailing: View>: View {
   @ViewBuilder var leading: Leading
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  public init(@ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing) {
+    (self.leading, self.trailing) = (leading(), trailing())
+  }
+
+  public var body: some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .firstTextBaseline, spacing: 12) {
         leading
@@ -84,8 +98,10 @@ struct Pair<Leading: View, Trailing: View>: View {
   }
 }
 
-struct Chevron: View {
-  var body: some View {
+public struct Chevron: View {
+  public init() {}
+
+  public var body: some View {
     Image(systemName: "chevron.right")
       .font(.footnote.weight(.semibold))
       .foregroundStyle(Color.quietMark)
@@ -94,14 +110,16 @@ struct Chevron: View {
 }
 
 /// Side by side, and on to the next line when there is no more room.
-struct Flow: Layout {
+public struct Flow: Layout {
   var spacing: CGFloat = 8
 
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+  public init(spacing: CGFloat = 8) { self.spacing = spacing }
+
+  public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let frames = frames(subviews, width: proposal.width ?? .infinity)
     return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
   }
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+  public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     for (view, frame) in zip(subviews, frames(subviews, width: bounds.width)) {
       view.place(
         at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
@@ -120,16 +138,18 @@ struct Flow: Layout {
 }
 
 /// As many equal columns as the widest of them fits, in even rows.
-struct Columns: Layout {
+public struct Columns: Layout {
   var spacing: CGFloat = 8
 
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+  public init(spacing: CGFloat = 8) { self.spacing = spacing }
+
+  public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width =
       proposal.width ?? ideal(subviews) * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
     let heights = rows(subviews, width).map(\.height)
     return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1)))
   }
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+  public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     var y = bounds.minY
     for row in rows(subviews, bounds.width) {
       for (at, view) in row.views.enumerated() {
@@ -166,11 +186,13 @@ struct Columns: Layout {
 }
 
 /// A list that did not come.
-struct DidNotLoad: View {
+public struct DidNotLoad: View {
   let title: String
   let again: () async -> Void
 
-  var body: some View {
+  public init(title: String, again: @escaping () async -> Void) { (self.title, self.again) = (title, again) }
+
+  public var body: some View {
     ContentUnavailableView {
       Label(title, systemImage: "wifi.exclamationmark")
     } description: {
@@ -182,13 +204,17 @@ struct DidNotLoad: View {
 }
 
 /// One of a list to choose from: a round mark when one is taken, a square when several are.
-struct PickRow: View {
+public struct PickRow: View {
   let title: String
   let isOn: Bool
   let one: Bool
   let press: () -> Void
 
-  var body: some View {
+  public init(title: String, isOn: Bool, one: Bool, press: @escaping () -> Void) {
+    (self.title, self.isOn, self.one, self.press) = (title, isOn, one, press)
+  }
+
+  public var body: some View {
     Button(action: press) {
       HStack(spacing: 12) {
         Image(

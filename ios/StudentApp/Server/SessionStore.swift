@@ -1,5 +1,4 @@
-import Foundation
-import Security
+import FullVisionKit
 
 /// Where the device keeps who is signed in.
 protocol SessionStore: Sendable {
@@ -7,33 +6,10 @@ protocol SessionStore: Sendable {
   func write(_ signedIn: SignedIn?)
 }
 
-/// The Keychain, on this device only: not in a backup, and not shared with the student's other devices.
-struct Keychain: SessionStore {
-  var service = "ca.fullvision.student.session"
+/// The shared Keychain (FullVisionKit), holding the student's sign-in under this app's own service name.
+extension Keychain: SessionStore where Value == SignedIn {}
 
-  private var query: [CFString: Any] {
-    [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "session"]
-  }
-
-  func read() -> SignedIn? {
-    var found: CFTypeRef?
-    let asked = query.merging([kSecReturnData: true]) { $1 }
-    guard SecItemCopyMatching(asked as CFDictionary, &found) == errSecSuccess, let data = found as? Data else {
-      return nil
-    }
-    return try? JSONDecoder().decode(SignedIn.self, from: data)
-  }
-
-  func write(_ signedIn: SignedIn?) {
-    SecItemDelete(query as CFDictionary)
-    guard let signedIn, let data = try? JSONEncoder().encode(signedIn) else { return }
-    let item: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-    SecItemAdd(query.merging(item) { $1 } as CFDictionary, nil)
-  }
-
-  /// The Keychain outlives a deleted app. A phone handed on and set up again must not open the last student's page.
-  func forgetIfReinstalled(_ defaults: UserDefaults = .standard) {
-    if !defaults.bool(forKey: "opened-before") { write(nil) }
-    defaults.set(true, forKey: "opened-before")
-  }
+extension Keychain where Value == SignedIn {
+  /// `ca.fullvision.student.session`: the name every released build used, so a signed-in student stays signed in.
+  init() { self.init(service: "ca.fullvision.student.session") }
 }

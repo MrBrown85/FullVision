@@ -1,3 +1,4 @@
+import FullVisionKit
 import SwiftUI
 
 /// A page of the student's work with the teacher's marks over it (s/work-marks.ts): a note's number opens its words
