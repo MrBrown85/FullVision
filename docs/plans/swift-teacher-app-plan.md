@@ -95,7 +95,7 @@ Everything the app needs that the server doesn't do yet, in the order the stages
 | Stage | Change                                                                                                                                                          | Kind                                 |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | 1     | `tests/teacher-app-contract.test.js`, holding the server to the app's calls                                                                                     | A web test                           |
-| 1     | `ca.fullvision.teacher://sign-in` added to Supabase Auth's allowed redirect URLs, for Continue with Google in the app                                           | Supabase settings, on Colin's OK     |
+| 1     | `ca.fullvision.teacher://sign-in` added to Supabase Auth's allowed redirect URLs, for Continue with Google in the app                                           | Supabase settings; done Dec 19       |
 | 8     | `push_subscription` and `save_push_subscription` take an APNs device token                                                                                      | A migration                          |
 | 8     | What happened, kept for notices: work handed in, a revision sent, short answers waiting, a group asking, a question on feedback, each with its teacher and time | A migration                          |
 | 8     | A notice's words, read by the phone with the teacher's own session                                                                                              | A migration (a new RPC)              |
