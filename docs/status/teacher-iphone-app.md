@@ -116,6 +116,26 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 - [ ] **App Icon Count**: the number on the app's icon. `shared/app-badge-teacher.ts`. RPCs: `save_push_subscription`, `delete_push_subscription` (found by hand). Reuse: `StudentApp/Model/Outside.swift`. Live only.
 - [ ] Switch to Desktop: web only; the app may link to fullvision.ca instead.
 
+## Beyond the Web Page
+
+Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-teacher-app-apple-features.md`). What each uses: `docs/plans/swift-teacher-app-apple-parts.md`, Part 3.
+
+- [ ] **Face ID** to open the app, off until turned on. Stage 1. Apple: `LocalAuthentication`. Reuse: new.
+- [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 1. Apple: `NSUserActivity`. Reuse: new.
+- [ ] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `StudentApp/HandIn/MarkedPage.swift`, `StudentApp/Model/Marking.swift`.
+- [ ] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `StudentApp/HandIn/AloneFile.swift`.
+- [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
+- [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
+- [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
+- [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `StudentApp/Recording/Transcriber.swift`.
+- [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
+- [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
+- [ ] **Uploads as a Live Activity.** Stage 6. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
+- [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
+- [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
+- [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
+- [ ] **Help tips**, a handful, each shown once. Stage 7. Apple: TipKit. Reuse: new.
+
 ## What the Script Cannot See
 
 It follows calls by function name, so a call made from a click handler wired by data attribute, through a stored callback, or by a name used everywhere (`answer`, `load`) is missed; the second run's list of "loaded, reached from no phone file" holds 98 such calls, nearly all the desktop's. The ones the phone makes were added above by hand: `save_push_subscription`, `delete_push_subscription`, `update_observation_follow_up`. A label built from pieces shows only its fixed part ("Comment for", "Grade the"). Run it again after each stage, and walk the phone page in Demo Mode for the rest.

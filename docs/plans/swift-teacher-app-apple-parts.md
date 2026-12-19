@@ -2,7 +2,7 @@
 
 Which part of Apple's iOS each screen and asset of the phone page (`teacher-mobile/`) becomes in the Swift teacher app, and what Apple offers that FullVision has not used yet. Companion to `docs/plans/swift-teacher-app-plan.md` and the feature checklist `docs/status/teacher-iphone-app.md`, whose screens and lines this follows. Written Dec 19 2026; nothing is built.
 
-Part 1 and Part 2 are parity: the same features, drawn with Apple's own parts. Part 3 is what Apple's parts make possible that the web page can't do; each item there is Colin's call before it is built.
+Part 1 and Part 2 are parity: the same features, drawn with Apple's own parts. Part 3 is what Apple's parts make possible that the web page can't do; Colin put all of it in the app on Dec 19.
 
 ## The Rules That Carry Over
 
@@ -74,7 +74,7 @@ The students' app draws its tabs from the web page's own pictures, filled when c
 ### Sign In
 
 - **Email and password:** `SecureField` and `TextField` with `textContentType(.username)`, `.password` and `.newPassword`, so iCloud Keychain and any password manager fill them in and offer a strong password on Create Account. The session goes in the Keychain (`Server/SessionStore.swift`).
-- **Continue with Google:** `ASWebAuthenticationSession`, Apple's sign-in sheet for a website's login. **App Review:** an app that offers Google sign-in must also offer Sign in with Apple or an equal private login (guideline 4.8), unless its education exemption covers it. Supabase Auth supports Apple. Colin's call before the app is sent for review.
+- **Continue with Google:** `ASWebAuthenticationSession`, Apple's sign-in sheet for a website's login. **App Review:** an app that offers Google sign-in must also offer Sign in with Apple or an equal private login (guideline 4.8), unless its education exemption covers it. Supabase Auth supports Apple. Still Colin's call, before the app is sent for review.
 - **Restore Account, Leave Demo Mode, Reset Demo Data:** `.confirmationDialog`, destructive buttons in red.
 
 ### Students
@@ -127,7 +127,7 @@ The students' app draws its tabs from the web page's own pictures, filled when c
 
 ## Part 3: What Apple Offers That FullVision Hasn't Used
 
-Each is Colin's call. Ordered by how much a teacher gains in a day of teaching.
+All fourteen are in (Colin, Dec 19 2026; `docs/decisions/2026-12-19-teacher-app-apple-features.md`). Ordered by how much a teacher gains in a day of teaching; the stage each is built in is in `docs/plans/swift-teacher-app-plan.md`, Beyond the Web Page.
 
 1. **Speak an observation.** A microphone on New Observation and Sweep writes the words out on the phone with Apple's `SpeechAnalyzer`, as the students' transcripts do: nothing is sent to Apple, nothing is summarised. An observation in the hallway in five seconds.
 2. **Observe from outside the app.** A Control Center control and a Lock Screen button for New Observation, the Action Button, and Siri: "Observe Cece in FullVision" opens New Observation with Cece chosen (App Intents, with the class's students as Siri's list). A widget lists who hasn't been observed this week; a tap opens Sweep on them. Widgets show names, which Colin allows everywhere.
@@ -137,11 +137,11 @@ Each is Colin's call. Ordered by how much a teacher gains in a day of teaching.
 6. **Live Activities for long jobs:** a class's pages going up, or Return 24 grades, shown on the Lock Screen and Dynamic Island until done. The students' app already has the pieces (`Live/`).
 7. **Handoff to the Mac.** In place of Switch to Desktop, the screen open on the phone (an assessment, a student) is offered in the Mac's Dock and opens on fullvision.ca at the same place (`NSUserActivity` with its web address).
 8. **Spotlight.** Typing a student's name in the iPhone's search opens their Profile (`CoreSpotlight`, kept on the phone and emptied at Sign Out, as the students' app does with assignments).
-9. **Shake to Undo** the last marking (`UndoManager`). The plan lists Undo Last Marking as open because Missing and Excused change grades; Colin's review.
+9. **Shake to Undo** the last marking (`UndoManager`). Missing and Excused change grades, so the pull request that builds it waits for Colin's review.
 10. **A sparkline for a competency's change** on the Profile (Swift Charts), in place of "Sep 15 · Developing, Dec 1 · Proficient": `docs/design.md` already asks for "a sparkline for change". The phone's rule that breakdowns by competency stay on the desktop applies; this only redraws what the phone page shows now.
 11. **Share into FullVision.** A PDF from the Scanner, Files or a photocopier email, shared from any app, opens Split a Scan or Add Work, as the students' share extension does (`FullVisionShare/`).
 12. **A Focus filter.** In a Teaching Focus, the app opens on the class of the block being taught.
 13. **Face ID to open the app** (the plan's open item): `LocalAuthentication`, off unless the teacher turns it on.
-14. **Help in place** with TipKit: one tip the first time a teacher meets a hidden gesture (press and hold a level). It runs against "no grey helper text", so at most a handful, each shown once; Colin's call.
+14. **Help in place** with TipKit: one tip the first time a teacher meets a hidden gesture (press and hold a level). It runs against "no grey helper text", so at most a handful, each shown once.
 
 **Not used, on purpose:** Apple Intelligence (Writing Tools, summaries, Genmoji), because FullVision is not an AI app; iCloud and CloudKit, because student data stays in Canada and the server is the only store; dark mode, light only like the students' app unless Colin says otherwise.
