@@ -1892,6 +1892,456 @@
           }
         }
       }
+    },
+    "/rec-list": {
+      "post": {
+        "operationId": "recList",
+        "summary": "Each piece taking a recording, and how it stands",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The pieces.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecListReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec": {
+      "post": {
+        "operationId": "rec",
+        "summary": "One piece's recording",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recording.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-part-start": {
+      "post": {
+        "operationId": "recPartStart",
+        "summary": "Start a part: the server answers an upload link",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecPartStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The part, uploading. work_closed, already_sent, too_many_parts, too_many_uploading, class_full, kind_off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecPartStartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-part-finish": {
+      "post": {
+        "operationId": "recPartFinish",
+        "summary": "The part is uploaded: the server checks the file",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecPartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The part, ready. gone, missing, not_audio, bad_file, work_closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecPartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-part-update": {
+      "post": {
+        "operationId": "recPartUpdate",
+        "summary": "Rename a part or change what is kept",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecPartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The part. already_sent, not_yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecPartReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-part-delete": {
+      "post": {
+        "operationId": "recPartDelete",
+        "summary": "Throw a part away",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecPartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether it went. already_sent, not_yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecDeleteReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-links": {
+      "post": {
+        "operationId": "recLinks",
+        "summary": "60-second links to the parts' files",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A link for each part, by its id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecLinksReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-send": {
+      "post": {
+        "operationId": "recSend",
+        "summary": "Send the recording",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "When it went. uploading, no_parts, already_sent, work_closed, revision_open, grading_started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecSendReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-unsend": {
+      "post": {
+        "operationId": "recUnsend",
+        "summary": "Take the recording back",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether it came back. cannot_change, grading_started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecUnsendReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-link": {
+      "post": {
+        "operationId": "recLink",
+        "summary": "Send a link as the work",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link, sent. kind_off, already_sent, work_closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecLinkReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5533,6 +5983,517 @@
           },
           "seen": {
             "type": "integer"
+          }
+        }
+      },
+      "RecSettings": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "takes_recording": {
+            "type": "boolean"
+          },
+          "takes_link": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": ["integer", "null"]
+          },
+          "per": {
+            "type": ["string", "null"]
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "closes_on": {
+            "type": ["string", "null"]
+          },
+          "late_now": {
+            "type": "boolean"
+          },
+          "self_groups": {
+            "type": "boolean"
+          },
+          "self_group_max": {
+            "type": ["integer", "null"]
+          }
+        },
+        "description": "How the teacher set the piece's recording."
+      },
+      "RecSummary": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "status": {
+            "type": ["string", "null"]
+          },
+          "parts": {
+            "type": ["integer", "null"]
+          },
+          "ms": {
+            "type": ["integer", "null"]
+          },
+          "last_at": {
+            "type": ["string", "null"]
+          },
+          "new_from_partner": {
+            "type": ["integer", "null"]
+          }
+        },
+        "description": "status: none, draft, sent, returned or revise."
+      },
+      "RecListRow": {
+        "type": "object",
+        "required": ["assessment_id", "settings", "summary"],
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RecSettings"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RecSummary"
+          }
+        }
+      },
+      "RecListReply": {
+        "type": "object",
+        "required": ["ok", "recordings"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "recordings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecListRow"
+            }
+          }
+        }
+      },
+      "RecPart": {
+        "type": "object",
+        "required": ["id", "state", "speakers", "keep", "peaks"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "by": {
+            "type": ["string", "null"]
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ms": {
+            "type": ["integer", "null"]
+          },
+          "keep": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": ["integer", "null"]
+              }
+            }
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            }
+          },
+          "mime": {
+            "type": ["string", "null"]
+          },
+          "at": {
+            "type": ["string", "null"]
+          },
+          "state": {
+            "type": "string",
+            "enum": ["ready", "uploading"]
+          },
+          "bytes": {
+            "type": ["integer", "null"]
+          }
+        },
+        "description": "One part of a recording. keep: the kept ranges, in ms into the part."
+      },
+      "RecMember": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "initials": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "RecSentLink": {
+        "type": ["object", "null"],
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "at": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "RecRevise": {
+        "type": ["object", "null"],
+        "required": [],
+        "properties": {
+          "revise_by": {
+            "type": ["string", "null"]
+          },
+          "what_to_fix": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "RecTranscriptLine": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "at": {
+            "type": "integer"
+          },
+          "part": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "RecTranscript": {
+        "type": ["object", "null"],
+        "required": [],
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "lang": {
+            "type": ["string", "null"]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecTranscriptLine"
+            }
+          }
+        }
+      },
+      "RecReply": {
+        "type": "object",
+        "required": ["ok", "parts", "members", "settings"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "me": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": ["string", "null"]
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "sent_by": {
+            "type": ["string", "null"]
+          },
+          "can_unsend": {
+            "type": ["boolean", "null"]
+          },
+          "target_ms": {
+            "type": ["integer", "null"]
+          },
+          "target_per": {
+            "type": ["string", "null"]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecPart"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecMember"
+            }
+          },
+          "link": {
+            "$ref": "#/components/schemas/RecSentLink"
+          },
+          "revise": {
+            "$ref": "#/components/schemas/RecRevise"
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/RecTranscript"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RecSettings"
+          }
+        },
+        "description": "One piece's recording: its parts in order, and where it stands."
+      },
+      "RecRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "rec-send, rec-link: the same id again is the same send."
+          },
+          "url": {
+            "type": "string",
+            "description": "rec-link: an https link."
+          }
+        }
+      },
+      "RecPartStartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "assessment_id", "ms", "mime", "bytes", "request_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "ms": {
+            "type": "integer"
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RecPatch": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "name": {
+            "type": ["string", "null"]
+          },
+          "keep": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "RecPartRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "part_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/RecPatch"
+          }
+        }
+      },
+      "RecPartStartReply": {
+        "type": "object",
+        "required": ["ok", "part_id", "part", "upload_url"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "part_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "finish_by": {
+            "type": ["string", "null"]
+          },
+          "part": {
+            "$ref": "#/components/schemas/RecPart"
+          },
+          "upload_url": {
+            "type": "string"
+          }
+        }
+      },
+      "RecPartReply": {
+        "type": "object",
+        "required": ["ok", "part"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "part": {
+            "$ref": "#/components/schemas/RecPart"
+          }
+        }
+      },
+      "RecDeleteReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecLinksReply": {
+        "type": "object",
+        "required": ["ok", "links"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecSendReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "submission_id": {
+            "type": ["string", "null"]
+          },
+          "sent_at": {
+            "type": ["string", "null"]
+          },
+          "late": {
+            "type": ["boolean", "null"]
+          },
+          "parts": {
+            "type": ["integer", "null"]
+          },
+          "ms": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "RecUnsendReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "unsent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecLinkReply": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "submission_id": {
+            "type": ["string", "null"]
+          },
+          "url": {
+            "type": ["string", "null"]
+          },
+          "at": {
+            "type": ["string", "null"]
           }
         }
       }

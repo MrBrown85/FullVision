@@ -36,6 +36,10 @@ struct AssignmentsView: View {
         switch stop {
         case .feedback(let id): if let piece = page.piece(id) { FeedbackView(piece: piece) }
         case .work(let id): if let piece = page.piece(id) { HandedInView(piece: piece) }
+        case .recording(let id):
+          if let piece = page.piece(id), let recordings = session.recordings {
+            RecordingView(recording: recordings.recording(piece))
+          }
         }
       }
     }
@@ -59,7 +63,7 @@ struct AssignmentsView: View {
 }
 
 struct AssignmentCard: View {
-  enum Stop: Hashable { case feedback(String), work(String) }
+  enum Stop: Hashable { case feedback(String), work(String), recording(String) }
 
   let piece: Piece
   let page: ClassPage
@@ -84,7 +88,8 @@ struct AssignmentCard: View {
         if let plan = piece.plan { PlanFromLastTime(plan: plan) }
         if piece.stand == .handedIn {
           if let group = piece.group, group.sent { groupSent(group) }
-          if piece.work?.sent != nil {
+          if piece.takesSound { recordingLink }
+          if piece.work?.sent != nil, !piece.takesSound || (piece.work?.sent?.pages ?? 0) > 0 {
             NavigationLink(value: Stop.work(piece.id)) {
               wide(piece.work?.sent?.can_change == true ? "See or Change It" : "See Your Work", "eye")
             }
@@ -101,6 +106,7 @@ struct AssignmentCard: View {
               Text("\(group.members) in your group. One of you sends it for the whole group.")
             }
             handIn
+            if piece.takesSound { recordingLink }
           }
           if piece.stand == .revise, piece.work?.sent != nil {
             NavigationLink(value: Stop.work(piece.id)) { wide("See Your First Version", "eye") }.buttonStyle(.bordered)
@@ -113,6 +119,18 @@ struct AssignmentCard: View {
       }
       .controlSize(.large)
       .padding(16)
+    }
+  }
+
+  /// Record Your Work, Keep Going or Your Recording: prominent when it is the only way to hand it in.
+  @ViewBuilder private var recordingLink: some View {
+    let button = session.recordings?.button(piece.id) ?? (words: "Record Your Work", icon: "mic")
+    let main = !piece.takesWork && piece.stand != .handedIn
+    if main {
+      NavigationLink(value: Stop.recording(piece.id)) { wide(button.words, button.icon) }.buttonStyle(
+        .borderedProminent)
+    } else {
+      NavigationLink(value: Stop.recording(piece.id)) { wide(button.words, button.icon) }.buttonStyle(.bordered)
     }
   }
 
