@@ -76,12 +76,14 @@ export function firstDraft(cid, aid) {
   return unit ? unit.st.id : null;
 }
 
-/** All Caught Up: what was returned (or graded, in a class that holds no grades), what is not in, and the next piece. */
-export function caughtUp(cid, aid) {
+/**
+ * All Caught Up: what was returned (or graded, in a class that holds no grades), what is not in, and the next piece.
+ * `going`: whose return is still held for Undo. */
+export function caughtUp(cid, aid, going) {
   const a = pieceOf(cid, aid);
   const holds = holdsGrades(cid);
   const done = getStudents(cid).filter(s =>
-    holds ? GradeState.stateOf(cid, s.id, aid) === GradeState.RETURNED : isGraded(cid, s.id, a),
+    going.includes(s.id) || (holds ? GradeState.stateOf(cid, s.id, aid) === GradeState.RETURNED : isGraded(cid, s.id, a)),
   ).length;
   const c = counts(cid, a);
   const out = c ? c.ids.notin.length : 0;

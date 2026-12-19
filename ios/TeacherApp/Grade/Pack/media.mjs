@@ -15,7 +15,7 @@ export async function picture(cid, aid, sid, fileId, which) {
   if (got) held.set(got.url, got.release);
   return got ? got.url : null;
 }
-export function letGo(url) {
+export function letGo(cid, url) {
   const release = held.get(url);
   held.delete(url);
   if (release) release();
@@ -161,4 +161,4 @@ export async function keptFile(cid, aid, sid) {
 /* ── App Icon Count ── */
 
 /** To Grade over every class on the phone, or null before any has loaded. */
-export const iconCount = () => AppBadgeTeacher.toGrade();
+export const iconCount = _cid => AppBadgeTeacher.toGrade();
