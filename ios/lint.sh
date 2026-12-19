@@ -21,7 +21,7 @@ if [ ! -x "$TOOL" ]; then
   unzip -oq "$ZIP" -d ".tools/swiftlint-$VERSION"
   rm "$ZIP"
 fi
-SOURCES=(StudentApp StudentAppTests StudentAPI/Sources)
+SOURCES=(StudentApp StudentAppTests StudentAPI/Sources Shared FullVisionShare)
 [ "${1:-}" = "--fix" ] && xcrun swift-format format --in-place --recursive --parallel "${SOURCES[@]}"
 xcrun swift-format lint --strict --recursive --parallel "${SOURCES[@]}"
 "$TOOL" lint --strict --quiet

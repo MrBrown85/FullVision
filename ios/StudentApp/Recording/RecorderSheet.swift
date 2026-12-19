@@ -1,3 +1,4 @@
+import StudentAPI
 import SwiftUI
 import UIKit
 
@@ -5,6 +6,8 @@ import UIKit
 /// Throw It Away drops it. The sheet can't be swiped away while a part is being made.
 struct RecorderSheet: View {
   let recording: Recording
+  /// Record It Again: the part the new take replaces.
+  let replacing: RecPart?
   @State private var recorder = Recorder()
   @State private var askingToThrow = false
   @Environment(\.dismiss) private var dismiss
@@ -29,7 +32,8 @@ struct RecorderSheet: View {
       }
       .padding(24)
       .navigationTitle(
-        recording.parts.isEmpty ? "Part 1" : "Part \(recording.parts.count + recording.uploads.count + 1)"
+        replacing.map { "Again: " + recording.name($0) }
+          ?? "Part \(recording.parts.count + recording.uploads.count + 1)"
       )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -86,7 +90,7 @@ struct RecorderSheet: View {
 
   /// Done: the part goes up while the student carries on.
   private func keep() {
-    if let take = recorder.stop() { Task { await recording.add(take) } }
+    if let take = recorder.stop() { Task { await recording.add(take, replacing: replacing?.id) } }
     dismiss()
   }
 }

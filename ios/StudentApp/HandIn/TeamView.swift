@@ -67,6 +67,9 @@ struct TeamScreen: View {
   let team: TeamWork
   let title: String
   @Binding var open: Start?
+  /// On a piece that takes a recording: Start Recording Together, and the parts already made go into the group.
+  var recording = false
+  var parts = 0
   @State private var typed = ""
   @State private var leaving = false
   @FocusState private var typing: Bool
@@ -138,7 +141,11 @@ struct TeamScreen: View {
       }
     }
     if let message = team.message { Message(text: message) }
-    BigButton("Add Our Work", systemImage: "tray.and.arrow.up", prominent: true) { open = nil }
+    BigButton(
+      recording ? "Start Recording Together" : "Add Our Work",
+      systemImage: recording ? "mic.fill" : "tray.and.arrow.up",
+      prominent: true
+    ) { open = nil }
     Button("Leave the Group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { leaving = true }
       .frame(maxWidth: .infinity)
       .padding(.top, 4)
@@ -167,6 +174,12 @@ struct TeamScreen: View {
       if let message = team.message { Message(text: message) }
     }
     .onAppear { typing = true }
+    if parts > 0 {
+      Card {
+        CardTitle("You Already Have " + (parts == 1 ? "1 Part" : "\(parts) Parts"))
+        Text("It goes with you into the group. Your groupmates hear it as soon as you join.")
+      }
+    }
     BigButton("Join the Group", systemImage: "person.badge.plus", prominent: true, busy: team.busy) {
       Task { await joinNow() }
     }

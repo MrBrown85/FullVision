@@ -12,16 +12,20 @@ final class Recording {
     let id: String
     let take: Take
     var failed = false
+    /// Record It Again: the part this take takes the place of.
+    var replacing: String?
   }
 
   let piece: String, title: String
-  private(set) var rec: RecReply?
+  var rec: RecReply?
   private(set) var uploads: [Upload] = []
   private(set) var busy = false
   /// The last thing that did not work, in a plain sentence.
   var message = ""
   let player = PartPlayer()
-  private let session: Session
+  /// The transcript written out on this phone, kept for this visit only, and whether it goes with the recording.
+  var transcript: TranscriptDraft?
+  let session: Session
 
   init(piece: String, title: String, session: Session) {
     (self.piece, self.title, self.session) = (piece, title, session)
@@ -32,17 +36,18 @@ final class Recording {
   var isSent: Bool { ["sent", "returned"].contains(status) }
   var isOpen: Bool { rec?.settings.open ?? false }
   var canChange: Bool { isOpen && !isSent }
+  var isRevising: Bool { status == "revise" }
   var takesRecording: Bool { rec?.settings.takes_recording ?? false }
   var takesLink: Bool { rec?.settings.takes_link ?? false }
   var totalMs: Int { parts.reduce(0) { $0 + Self.keptMs($1) } }
 
   /// How long a part plays: what is kept of it.
-  static func keptMs(_ part: RecPart) -> Int {
+  nonisolated static func keptMs(_ part: RecPart) -> Int {
     let kept = part.keep.reduce(0) { $0 + (($1.last ?? 0) ?? 0) - (($1.first ?? 0) ?? 0) }
     return kept > 0 ? kept : part.ms ?? 0
   }
   /// The first and last millisecond kept.
-  static func span(_ part: RecPart) -> (Int, Int) {
+  nonisolated static func span(_ part: RecPart) -> (Int, Int) {
     let from = (part.keep.first?.first ?? 0) ?? 0
     let to = (part.keep.last?.last ?? nil) ?? part.ms ?? 0
     return (from, max(from, to))
@@ -54,7 +59,7 @@ final class Recording {
   func mine(_ part: RecPart) -> Bool { part.by == nil || part.by == rec?.me || rec?.me == nil }
 
   /// "4:05"
-  static func clock(_ ms: Int) -> String {
+  nonisolated static func clock(_ ms: Int) -> String {
     let all = max(0, ms) / 1000
     return all >= 3600
       ? String(format: "%d:%02d:%02d", all / 3600, all / 60 % 60, all % 60)
@@ -66,8 +71,8 @@ final class Recording {
   }
 
   /// A take from the microphone: started, its file put where the server says, then checked.
-  func add(_ take: Take) async {
-    let upload = Upload(id: UUID().uuidString.lowercased(), take: take)
+  func add(_ take: Take, replacing: String? = nil) async {
+    let upload = Upload(id: UUID().uuidString.lowercased(), take: take, replacing: replacing)
     uploads.append(upload)
     await up(upload)
   }
@@ -93,6 +98,11 @@ final class Recording {
         guard let url = URL(string: started.upload_url) else { throw Refusal() }
         try await server.putAudio(take.file, mime: Take.mime, at: url)
         _ = try await server.recPartFinish(started.part_id, me)
+      }
+      // Record It Again: the new take goes where the old part was, and the old one goes.
+      if let old = upload.replacing {
+        _ = try await server.recPartMove(started.part_id, before: old, me)
+        try await server.recPartDelete(old, me)
       }
       self.rec = try await server.rec(self.piece, me)
     }
@@ -144,10 +154,13 @@ final class Recording {
     }
   }
 
-  func send() async {
+  /// Send Recording, or Send Again after a revision; with the transcript when the student chose to send it.
+  func send(transcript: RecTranscriptSent? = nil) async {
     let request = UUID().uuidString.lowercased()
     player.stop()
-    await sent { server, me throws(Refusal) in try await server.recSend(self.piece, request: request, me) }
+    await sent { server, me throws(Refusal) in
+      try await server.recSend(self.piece, request: request, transcript: transcript, me)
+    }
   }
 
   func unsend() async {
@@ -179,13 +192,13 @@ final class Recording {
   }
 
   /// The card and the class's list show what changed.
-  private func after() async {
+  func after() async {
     await session.recordings?.read()
     await session.askWhatIsIn()
   }
 
   @discardableResult
-  private func go(_ ask: (any StudentServer, SignedIn) async throws(Refusal) -> Void) async -> Bool {
+  func go(_ ask: (any StudentServer, SignedIn) async throws(Refusal) -> Void) async -> Bool {
     guard let me = session.signedIn else { return false }
     busy = true
     message = ""

@@ -65,8 +65,16 @@ protocol StudentServer: Sendable {
   func recPartDelete(_ part: String, _ signedIn: SignedIn) async throws(Refusal)
   /// Where each part's file can be played from, for a minute, by part.
   func recLinks(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> [String: URL]
-  /// Sends the recording. The same request again is the same send.
-  func recSend(_ piece: String, request: String, _ signedIn: SignedIn) async throws(Refusal)
+  /// Sends the recording, with its transcript when the student chose to. The same request again is the same send.
+  func recSend(_ piece: String, request: String, transcript: RecTranscriptSent?, _ signedIn: SignedIn)
+    async throws(Refusal)
+  /// Moves a part before another, or last; answers the new order.
+  func recPartMove(_ part: String, before: String?, _ signedIn: SignedIn) async throws(Refusal) -> [String]
+  /// Splits a part at a moment of its file into two.
+  func recPartSplit(_ part: String, at: Int, request: String, _ signedIn: SignedIn) async throws(Refusal)
+    -> RecSplitReply
+  /// A returned recording's comments at their moments, and its criteria.
+  func recFeedback(_ piece: String, _ signedIn: SignedIn) async throws(Refusal) -> RecFeedbackReply
   func recUnsend(_ piece: String, _ signedIn: SignedIn) async throws(Refusal)
   /// Sends a link as the work.
   func recLink(_ piece: String, url: String, request: String, _ signedIn: SignedIn) async throws(Refusal)

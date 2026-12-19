@@ -21,6 +21,7 @@ final class Session {
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
   private(set) var demoRevises = false
+  private(set) var demoRecording = DemoClass.RecSample.none
 
   private(set) var server: any StudentServer
   private let live: any StudentServer
@@ -40,6 +41,8 @@ final class Session {
   /// Quiz answers not yet saved.
   let quizWaiting: Drafts
   private let device: UserDefaults
+  /// What another app shares onto a piece, through FullVision's share sheet.
+  let shelf: Shelf
   private var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
@@ -49,9 +52,12 @@ final class Session {
 
   init(
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain(), outbox: Outbox = Outbox(),
-    drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard
+    drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
+    shelf: Shelf = Shelf()
   ) {
-    (self.live, self.store, self.outbox, self.drafts, self.device) = (live, store, outbox, drafts, device)
+    (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
+      live, store, outbox, drafts, device, shelf
+    )
     self.quizWaiting = quizWaiting
     let kept = store.read()
     if kept == nil {
@@ -59,6 +65,7 @@ final class Session {
       drafts.empty()
       quizWaiting.empty()
       Bulletins.forget(device)
+      shelf.forget()
     }
     server = live
     signedIn = kept
@@ -78,15 +85,16 @@ final class Session {
   }
 
   func startDemo(check: String = "identity") {
-    (demo, demoRevises) = (.proficiency, false)
+    (demo, demoRevises, demoRecording) = (.proficiency, false, .none)
     server = DemoServer(check: check)
   }
 
   /// Changes the sample: its grading, or whether a returned lab is asked for again. What was handed in starts over.
-  func setDemo(_ grading: DemoClass.Grading, revising: Bool) async {
+  func setDemo(_ grading: DemoClass.Grading, revising: Bool, recording: DemoClass.RecSample? = nil) async {
     guard let signedIn, let page, demo != nil else { return }
-    (demo, demoRevises) = (grading, revising)
-    server = DemoServer(grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id))
+    (demo, demoRevises, demoRecording) = (grading, revising, recording ?? demoRecording)
+    server = DemoServer(
+      grading: grading, revising: revising, keeping: page.reply.classes.map(\.enrollment_id), recording: demoRecording)
     await open(signedIn, staying: true)
   }
 
@@ -112,6 +120,7 @@ final class Session {
     }
     handIns?.stop()
     handIns = nil
+    shelf.forget()
     bulletins = nil
     reflections?.stop()
     reflections = nil
@@ -185,6 +194,7 @@ final class Session {
       if !staying, bulletins.list?.isEmpty == false { section = .bulletins }
       try show(reply, got)
       handIns?.pickUp()
+      await pickUpShared()
     } catch {
       guard mine == turn else { return }
       if error.endsSession { end(error) } else { place = .unreached }
@@ -256,6 +266,21 @@ final class Session {
     place = .page(ClassPage(reply: reply, today: .today, isIn: got.or(before?.isIn ?? WhatIsIn())))
     readAt = page?.work == nil ? .distantPast : Date()
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
+    if let page { shelf.set(page.shareable, for: page.enrollment) }
+  }
+
+  /// Photos and PDFs shared onto this class's pieces from another app go into each piece's Check and Hand In, for the
+  /// student to look over and send.
+  func pickUpShared() async {
+    guard let signedIn, let page, let handIns else { return }
+    for shared in shelf.waiting(for: signedIn.enrollment) {
+      let files = shelf.files(shared)
+      shelf.take(shared)
+      guard let piece = page.piece(shared.piece), piece.takesWork, !files.isEmpty else { continue }
+      handIns.open(piece, piece.stand == .revise ? .revision : .new)
+      await handIns.showing?.add(files)
+      (section, bringUp) = (.assignments, piece.id)
+    }
   }
 
   func end(_ refusal: Refusal) {

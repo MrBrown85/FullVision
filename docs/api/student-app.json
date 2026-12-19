@@ -2342,6 +2342,141 @@
           }
         }
       }
+    },
+    "/rec-part-move": {
+      "post": {
+        "operationId": "recPartMove",
+        "summary": "Move a part",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecMoveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The parts in their new order. already_sent, work_closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecOrderReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-part-split": {
+      "post": {
+        "operationId": "recPartSplit",
+        "summary": "Split a part in two",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecSplitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Both halves and the order. bad_split, not_yours, too_many_parts, uploading.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecSplitReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rec-feedback": {
+      "post": {
+        "operationId": "recFeedback",
+        "summary": "The teacher's comments on a returned recording",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comments at their moments, and the criteria.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RecFeedbackReply"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was malformed, or the server failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6130,7 +6265,7 @@
       },
       "RecMember": {
         "type": "object",
-        "required": [],
+        "required": ["id"],
         "properties": {
           "id": {
             "type": "string"
@@ -6169,7 +6304,7 @@
       },
       "RecTranscriptLine": {
         "type": "object",
-        "required": [],
+        "required": ["at", "part", "text"],
         "properties": {
           "at": {
             "type": "integer"
@@ -6283,6 +6418,9 @@
           "url": {
             "type": "string",
             "description": "rec-link: an https link."
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/RecTranscriptSent"
           }
         }
       },
@@ -6340,6 +6478,14 @@
                 "type": "integer"
               }
             }
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Everyone who speaks in the part, the recorder first."
           }
         }
       },
@@ -6494,6 +6640,174 @@
           },
           "at": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "RecTranscriptSent": {
+        "type": ["object", "null"],
+        "required": ["lang", "lines"],
+        "properties": {
+          "lang": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecTranscriptLine"
+            }
+          }
+        },
+        "description": "Written out on the phone. at: ms into the whole recording; part: the part's id."
+      },
+      "RecMoveRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "part_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "before_id": {
+            "type": ["string", "null"],
+            "description": "The part it goes before; null for last."
+          }
+        }
+      },
+      "RecOrderReply": {
+        "type": "object",
+        "required": ["ok", "order"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecSplitRequest": {
+        "type": "object",
+        "required": ["session", "enrollment_id", "part_id", "at", "request_id"],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "description": "ms into the part's file."
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RecSplitReply": {
+        "type": "object",
+        "required": ["ok", "part", "second", "order"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "part": {
+            "$ref": "#/components/schemas/RecPart"
+          },
+          "second": {
+            "$ref": "#/components/schemas/RecPart"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecComment": {
+        "type": "object",
+        "required": ["id", "at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          },
+          "crit": {
+            "type": ["string", "null"]
+          },
+          "text": {
+            "type": ["string", "null"]
+          },
+          "mark": {
+            "type": ["boolean", "null"]
+          }
+        },
+        "description": "A teacher's comment at a moment of the recording (ms into it). mark: a level clicked there, often with no words."
+      },
+      "RecCriterion": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "level": {
+            "type": ["number", "null"]
+          },
+          "modifier": {
+            "type": ["number", "null"]
+          }
+        }
+      },
+      "RecFeedbackReply": {
+        "type": "object",
+        "required": ["ok", "comments", "criteria"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "returned": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecComment"
+            }
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecCriterion"
+            }
           }
         }
       }
