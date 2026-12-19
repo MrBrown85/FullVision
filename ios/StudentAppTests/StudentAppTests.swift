@@ -18,7 +18,7 @@ private let madeOn = Day("2026-12-18")!
     let page = try DemoClass.pages(.both, today: madeOn)[0]
     #expect(
       page.toDo.map(\.title) == ["Immune System Quick Check", "Disease Research Poster", "Data Patterns Quick Check"])
-    #expect(page.comingUp.map(\.title) == ["Science Fair Proposal"])
+    #expect(page.comingUp.map(\.title) == ["Science Fair Proposal", "The Conscription Crisis"])
     #expect(
       page.listed.map(\.title) == [
         "Immune System Quick Check", "Energy Transfer Investigation", "Cell Structure Quiz", "Cell Microscope Lab",
@@ -38,7 +38,7 @@ private let madeOn = Day("2026-12-18")!
   @Test func datesMoveToTodaySoTheSampleNeverGoesStale() throws {
     let later = madeOn.adding(200)
     let page = try DemoClass.pages(.both, today: later)[0]
-    #expect(page.toDo.count == 3 && page.comingUp.count == 1)
+    #expect(page.toDo.count == 3 && page.comingUp.count == 2)
     #expect(page.toDo.map { Standing($0, today: later)?.word } == ["Missing", "Not Handed In Yet", "Due Today"])
     #expect(
       DemoClass.move(#"{"a":"2026-12-31T16:00:00","b":"12-31"}"#, by: 1) == #"{"a":"2027-01-01T16:00:00","b":"12-31"}"#)

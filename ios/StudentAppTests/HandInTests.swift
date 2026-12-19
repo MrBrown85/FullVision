@@ -44,7 +44,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
 @MainActor @Suite struct HandInTests {
   @Test func photosGoInAndTheCardSaysHandedInUntilItIsTakenBack() async throws {
     let desk = await Desk()
-    #expect(desk.session.page?.comingUpCount == 1)
+    #expect(desk.session.page?.comingUpCount == 2)
     let handIn = try await desk.handIn(fair, pages: 4)
     handIn.note = "Page 2 is the back."
     await handIn.go()
@@ -55,7 +55,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     #expect(await desk.count("finish 4") == 1)
     let piece = try desk.piece(fair)
     #expect(piece.stand == .handedIn && piece.work?.sent?.pages == 4)
-    #expect(desk.session.page?.comingUpCount == 0 && desk.session.page?.comingUp.map(\.title) == [fair])
+    #expect(desk.session.page?.comingUpCount == 1 && desk.session.page?.comingUp.map(\.title).first == fair)
     #expect(desk.session.page?.listed.first?.title == fair && desk.kept.isEmpty)
     #expect(await desk.session.handIns?.unsend(piece) == nil)
     #expect(try desk.piece(fair).stand == .toDo)

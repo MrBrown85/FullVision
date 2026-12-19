@@ -31,6 +31,8 @@ final class Session {
   private(set) var bulletins: Bulletins?
   private(set) var reflections: Reflections?
   private(set) var quizzes: Quizzes?
+  /// The pieces taking a recording or a link, and each one opened.
+  private(set) var recordings: Recordings?
   /// The open class's work on its way in.
   private(set) var handIns: HandIns?
   let outbox: Outbox
@@ -159,6 +161,8 @@ final class Session {
     quizzes?.stop()
     let quizzes = Quizzes(server: server, me: next, waiting: live ? quizWaiting : nil, ended: ended)
     self.quizzes = quizzes
+    let recordings = Recordings(session: self)
+    self.recordings = recordings
     if demo == nil { store.write(next) }
     message = nil
     reading = false
@@ -170,6 +174,7 @@ final class Session {
     Task { await bulletins.read() }
     Task { await reflections.read() }
     Task { await quizzes.read() }
+    Task { await recordings.read() }
     async let isIn = whatIsIn(server, next)
     do throws(Refusal) {
       let reply = try await server.page(next)
@@ -225,7 +230,7 @@ final class Session {
   }
 
   /// Work went in, or was taken back.
-  private func askWhatIsIn() async {
+  func askWhatIsIn() async {
     guard let signedIn else { return }
     let mine = turn
     asks += 1
@@ -253,7 +258,7 @@ final class Session {
     quizzes?.returned = page?.pieces.filter { $0.stand == .back }.map(\.id) ?? []
   }
 
-  private func end(_ refusal: Refusal) {
+  func end(_ refusal: Refusal) {
     if refusal.code != "signed_out", let token { tellServer(token) }
     leave(refusal.pageWords)
   }
