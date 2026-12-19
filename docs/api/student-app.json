@@ -3,7 +3,7 @@
   "info": {
     "title": "FullVision student app",
     "version": "2",
-    "description": "What a student's app may ask student-submit for, and what it gets back. Every call is a POST with ?forceFunctionRegion=ca-central-1. tests/student-app-contract.test.js holds real replies to it. A key not named here may be added later: an app ignores it."
+    "description": "What a student's app may ask student-submit for, and what it gets back. Every call is a POST with ?forceFunctionRegion=ca-central-1. tests/student-app-contract.test.js holds real replies to it. A key not named here may be added later: an app ignores it. A part that may be null says so in its own type: Apple's generator drops a key written as anyOf with null, without failing."
   },
   "servers": [
     {
@@ -573,17 +573,10 @@
             }
           },
           "scale": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/RubricColumn"
-                }
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/RubricColumn"
+            },
             "description": "The rubric's own level columns. Null or absent: the four levels."
           }
         }
@@ -817,20 +810,13 @@
             "description": "What the web page works My Learning out from, and it will go. An app reads results.learning."
           },
           "results": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Results"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Results"
           }
         },
         "description": "results is null when they would not work out: show the work, say the results did not load, and offer Try Again."
       },
       "Results": {
-        "type": "object",
+        "type": ["object", "null"],
         "required": ["math", "pieces", "learning"],
         "properties": {
           "math": {
@@ -845,14 +831,7 @@
             "description": "By assessment id."
           },
           "learning": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Learning"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Learning"
           }
         }
       },
@@ -892,14 +871,7 @@
             }
           },
           "rubric": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ResultRubric"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/ResultRubric"
           }
         }
       },
@@ -1043,14 +1015,28 @@
             }
           },
           "next": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ResultStep"
+            "type": ["object", "null"],
+            "required": ["level", "name", "descriptor", "checks"],
+            "properties": {
+              "level": {
+                "type": "integer"
               },
-              {
-                "type": "null"
+              "name": {
+                "type": "string"
+              },
+              "descriptor": {
+                "type": "string"
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ResultCheck"
+                }
+              },
+              "you": {
+                "type": "boolean"
               }
-            ]
+            }
           },
           "goal": {
             "type": "string"
@@ -1070,7 +1056,7 @@
         }
       },
       "ResultRubric": {
-        "type": "object",
+        "type": ["object", "null"],
         "required": ["id", "name", "style", "rows"],
         "properties": {
           "id": {
@@ -1091,7 +1077,7 @@
         }
       },
       "Learning": {
-        "type": "object",
+        "type": ["object", "null"],
         "required": [
           "mode",
           "empty",
@@ -1127,67 +1113,46 @@
                 "type": "string"
               },
               "letter": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "required": ["grade", "pct"],
-                    "properties": {
-                      "grade": {
-                        "type": "string"
-                      },
-                      "pct": {
-                        "type": "string"
-                      }
-                    }
+                "type": ["object", "null"],
+                "required": ["grade", "pct"],
+                "properties": {
+                  "grade": {
+                    "type": "string"
                   },
-                  {
-                    "type": "null"
+                  "pct": {
+                    "type": "string"
                   }
-                ]
+                }
               }
             }
           },
           "trend": {
-            "anyOf": [
-              {
-                "type": "object",
-                "required": ["dir", "from"],
-                "properties": {
-                  "dir": {
-                    "type": "integer",
-                    "enum": [1, -1]
-                  },
-                  "from": {
-                    "type": "string"
-                  }
-                }
+            "type": ["object", "null"],
+            "required": ["dir", "from"],
+            "properties": {
+              "dir": {
+                "type": "integer",
+                "enum": [1, -1]
               },
-              {
-                "type": "null"
+              "from": {
+                "type": "string"
               }
-            ]
+            }
           },
           "next": {
-            "anyOf": [
-              {
-                "type": "object",
-                "required": ["id", "name", "text"],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "text": {
-                    "type": "string"
-                  }
-                }
+            "type": ["object", "null"],
+            "required": ["id", "name", "text"],
+            "properties": {
+              "id": {
+                "type": "string"
               },
-              {
-                "type": "null"
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
               }
-            ]
+            }
           },
           "categories": {
             "type": "array",
@@ -1214,14 +1179,74 @@
             }
           },
           "strongest": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Skill"
+            "type": ["object", "null"],
+            "required": ["id", "name", "level", "text", "code", "iCan", "pieces", "next"],
+            "properties": {
+              "id": {
+                "type": "string"
               },
-              {
-                "type": "null"
+              "name": {
+                "type": "string"
+              },
+              "level": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "iCan": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "pieces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "title", "date", "value", "level", "text", "code"],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number",
+                      "description": "Where the dot sits. Never shown as a number."
+                    },
+                    "level": {
+                      "type": "number"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "next": {
+                "type": ["object", "null"],
+                "required": ["top", "text"],
+                "properties": {
+                  "top": {
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
               }
-            ]
+            }
           },
           "missing": {
             "type": "array",
@@ -1335,23 +1360,16 @@
             }
           },
           "next": {
-            "anyOf": [
-              {
-                "type": "object",
-                "required": ["top", "text"],
-                "properties": {
-                  "top": {
-                    "type": "boolean"
-                  },
-                  "text": {
-                    "type": "string"
-                  }
-                }
+            "type": ["object", "null"],
+            "required": ["top", "text"],
+            "properties": {
+              "top": {
+                "type": "boolean"
               },
-              {
-                "type": "null"
+              "text": {
+                "type": "string"
               }
-            ]
+            }
           }
         }
       },

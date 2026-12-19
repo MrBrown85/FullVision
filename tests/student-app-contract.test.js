@@ -25,7 +25,8 @@ const strict = v => {
   if (Array.isArray(v)) return v.map(strict);
   if (!v || typeof v !== 'object') return v;
   const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strict(x)]));
-  if (out.type === 'object' && out.properties && typeof out.properties === 'object') out.additionalProperties = false;
+  if ([out.type].flat().includes('object') && out.properties && typeof out.properties === 'object')
+    out.additionalProperties = false;
   return out;
 };
 const ajv = new Ajv({ allErrors: true, unknownFormats: 'ignore' });
@@ -121,6 +122,20 @@ describe('what student-submit answers is what the contract says', () => {
     check('Error', body);
     const bad = await ask('/seen', { session: SESSION, enrollment_id: id(1), assessment_ids: [] }, { ok: false });
     check('Error', bad.body);
+  });
+
+  // Apple's OpenAPI generator leaves out a key written as anyOf (or oneOf) with null and only warns: the Swift types
+  // then have no `results` at all.
+  it('a part that may be null says so in its own type', () => {
+    const bad = [];
+    const walk = (v, path) => {
+      if (!v || typeof v !== 'object') return;
+      if ([v.anyOf, v.oneOf].some(list => Array.isArray(list) && list.some(x => x.type === 'null'))) bad.push(path);
+      Object.entries(v).forEach(([k, x]) => walk(x, path + '/' + k));
+    };
+    walk(doc, '');
+    expect(bad).toEqual([]);
+    expect(doc.components.schemas.Results.type).toEqual(['object', 'null']);
   });
 
   it('a key nobody wrote down fails', () => {

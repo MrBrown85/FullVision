@@ -102,7 +102,7 @@ On Dec 18, on a temporary Supabase branch with no student data, since deleted. T
 
 A rubric's own level columns (the BC six-point guides) reach the device, and so the server's results, with pull request 2824.
 
-Proven on Dec 18: Apple's OpenAPI generator takes the contract, its code compiles, and it reads a real reply (Demo Mode's class, through the function's handler). The function's own `index.ts` starts in Deno with the packed math and answers `version`.
+Proven on Dec 18: Apple's OpenAPI generator takes the contract, and a small SwiftUI app in the iPhone simulator draws Assignments, one piece's feedback and My Learning from a reply (Demo Mode's class, through the function's field list and math). The first contract lost `results` in Swift without an error: the generator drops a key written as `anyOf` with null. `tests/student-app-contract.test.js` now refuses that. The function's own `index.ts` starts in Deno with the packed math and answers `version`.
 
 ## For Colin to Decide
 
