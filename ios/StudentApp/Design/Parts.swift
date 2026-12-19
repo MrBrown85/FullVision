@@ -1,16 +1,26 @@
 import SwiftUI
 
 /// A page: one column of cards on grey, no wider than reads well on an iPad.
+/// `lazy`: the column itself is a lazy stack, so a long list makes its cards only as they come near. A lazy stack
+/// must be the column, not inside it: one in a plain stack is measured in the scroll view's sizing pass with no visible
+/// area, and its estimates moved the end of the page every pass, a loop that froze the Assignments tab (Dec 19).
 struct Screen<Content: View>: View {
+  var lazy = false
   @ViewBuilder var content: Content
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 16) { content }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 24)
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
+      Group {
+        if lazy {
+          LazyVStack(alignment: .leading, spacing: 16) { content }
+        } else {
+          VStack(alignment: .leading, spacing: 16) { content }
+        }
+      }
+      .padding(.horizontal, 16)
+      .padding(.bottom, 24)
+      .frame(maxWidth: 720)
+      .frame(maxWidth: .infinity)
     }
     .background(Color.page)
   }
