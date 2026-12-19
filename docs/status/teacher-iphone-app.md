@@ -10,7 +10,7 @@ node scripts/feature-inventory.mjs --teacher --swift ios/TeacherApp
 
 It prints every server call the phone reaches and every label and sentence each screen shows, marking what the Swift app at `--swift` already names. Until that folder exists, every line is still to do.
 
-The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math is Colin's call before Stage 1.
+The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhere; grade math is Colin's call before Stage 1. Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
 
 ## What the List Found for the Plan
 
