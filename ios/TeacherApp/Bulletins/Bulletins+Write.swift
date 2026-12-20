@@ -28,7 +28,13 @@ extension Bulletins {
     guard !draft.files.isEmpty else {
       posted()
       Task {
-        _ = try? await teacher.engine.call(script)
+        do {
+          _ = try await teacher.engine.call(script)
+        } catch {
+          // It never reached the outbox: the words come back into the box.
+          if written[cid] == nil { written[cid] = draft }
+          draft.message = "Your bulletin was not posted. Try again."
+        }
         teacher.changed()
       }
       return true
@@ -48,9 +54,15 @@ extension Bulletins {
   func save(_ draft: BulletinDraft) async -> Bool {
     guard !draft.busy, let item = draft.editing else { return false }
     let cid = cid
-    let patch = (try? await teacher.engine.call(draft.patch(cid))) ?? nil
+    let patch: String?
+    do {
+      patch = try await teacher.engine.call(draft.patch(cid))
+    } catch {
+      draft.message = "Your edit could not be read. Try again."
+      return false
+    }
     guard let patch else {
-      // Deleted from another device while Edit was open.
+      // The data layer no longer has it: deleted from another device while Edit was open.
       edits[item.id] = nil
       return true
     }
@@ -70,7 +82,7 @@ extension Bulletins {
       edits[item.id] = nil
       Task {
         let out = await send("editBulletin(\(course), \(id), \(patch)).then(\(BulletinScript.outcome))")
-        guard let out, !out.ok, out.gone != true else { return }
+        guard !out.ok, out.gone != true else { return }
         draft.message = "Your edit was not saved. " + out.message
         (edits[item.id], notes[item.id]) = (draft, draft.message)
       }
@@ -83,8 +95,8 @@ extension Bulletins {
     let removes = BulletinDraft.json(draft.removed)
     let out = await send(
       "saveBulletinChanges(\(course), \(id), \(patch), \(adds), \(removes)).then(\(BulletinScript.outcome))")
-    guard out?.ok == true else {
-      draft.message = out.map(\.message).flatMap { $0.isEmpty ? nil : $0 } ?? "Your edit was not saved. Try again."
+    guard out.ok else {
+      draft.message = out.message.isEmpty ? "Your edit was not saved. Try again." : out.message
       edits[item.id] = draft
       return false
     }

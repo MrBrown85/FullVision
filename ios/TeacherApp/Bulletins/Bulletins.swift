@@ -62,27 +62,29 @@ struct BulletinFeed: Decodable, Equatable {
   /// The class's date, as YYYY-MM-DD.
   let today: String
   let items: [BulletinItem]
-  /// A refused delete's words, by bulletin.
-  let notes: [String: String]
-  /// Reminders ticked off the bar on this phone.
-  let ticked: [String]
+  struct Refusal: Decodable, Equatable {
+    let id: String
+    let bulletin: String
+    let message: String
+  }
+  /// Delete refusals the outbox holds, until they are read.
+  let refused: [Refusal]
+  /// The reminder on the bar, or none: the web's own pick, with the ones ticked off on this phone left out.
+  let reminderID: String
   let pieces: [Piece]
 
-  /// Of the reminders pinned now and not ticked off, the one due soonest (one with no date after those with one),
-  /// the newest of a tie (s/bulletins-view.ts, pinnedReminder).
-  var reminder: BulletinItem? {
-    items.filter { $0.isReminder && $0.pinned && !ticked.contains($0.id) }
-      .min { a, b in
-        let (x, y) = (a.until.isEmpty ? "9999-12-31" : a.until, b.until.isEmpty ? "9999-12-31" : b.until)
-        return x == y ? a.at > b.at : x < y
-      }
-  }
+  var reminder: BulletinItem? { items.first { $0.id == reminderID } }
 }
 
 struct BulletinOutcome: Decodable {
   let ok: Bool
   let gone: Bool?
   let message: String
+  /// A refused delete's place in the outbox, to be let go once its words are read.
+  let refused: [String]?
+
+  /// What a call that did not answer at all comes to: it did not go through.
+  static let notSent = BulletinOutcome(ok: false, gone: false, message: "", refused: nil)
 }
 
 /// The Bulletins tab's state: what the data layer last said, and a refused save's words on its bubble.
@@ -111,8 +113,11 @@ final class Bulletins {
 
   func read() async {
     guard !cid.isEmpty else { return }
-    feed = try? await teacher.engine.value(BulletinFeed.self, BulletinScript.feed(cid))
-    for (id, note) in feed?.notes ?? [:] { notes[id] = note }
+    // A read that fails leaves what was on screen.
+    guard let read = try? await teacher.engine.value(BulletinFeed.self, BulletinScript.feed(cid)) else { return }
+    feed = read
+    for refusal in read.refused { notes[refusal.bulletin] = refusal.message }
+    if !read.refused.isEmpty { _ = try? await teacher.engine.call(BulletinScript.dismiss(read.refused.map(\.id))) }
   }
 
   /// The class is read again from the server; the screen reads again when it changed.
@@ -124,23 +129,23 @@ final class Bulletins {
   func release() { Task { _ = try? await teacher.engine.call(BulletinScript.release) } }
 
   /// A write to the data layer, then the screen reads what changed.
-  func send(_ script: String) async -> BulletinOutcome? {
-    let out = try? await teacher.engine.value(BulletinOutcome.self, script)
+  func send(_ script: String) async -> BulletinOutcome {
+    let out = (try? await teacher.engine.value(BulletinOutcome.self, script)) ?? .notSent
     teacher.changed()
     return out
   }
 
   func hideReminder(_ id: String) async {
-    _ = try? await teacher.engine.call(BulletinScript.tick(id, on: true))
+    _ = try? await teacher.engine.call(BulletinScript.hide(id))
     teacher.changed()
   }
 
   /// Pin or Unpin from ⋯: the students' bar goes up or comes down at once. Pinned again, it shows on this phone too.
   func pin(_ item: BulletinItem, on: Bool) async {
     notes[item.id] = nil
-    if on { _ = try? await teacher.engine.call(BulletinScript.tick(item.id, on: false)) }
+    if on { _ = try? await teacher.engine.call(BulletinScript.unhide(item.id)) }
     let out = await send(BulletinScript.pin(cid, item.id, on: on))
-    if let out, !out.ok, out.gone != true {
+    if !out.ok, out.gone != true {
       notes[item.id] =
         out.message.isEmpty ? (on ? "It could not be pinned." : "It could not be unpinned.") : out.message
     }
@@ -149,7 +154,12 @@ final class Bulletins {
   func delete(_ item: BulletinItem) async {
     notes[item.id] = nil
     let out = await send(BulletinScript.delete(cid, item.id))
-    if let out, !out.ok, out.gone != true { notes[item.id] = out.message }
+    if !out.ok, out.gone != true {
+      notes[item.id] = out.message.isEmpty ? "It could not be deleted. Try again." : out.message
+    }
+    if let refused = out.refused, !refused.isEmpty {
+      _ = try? await teacher.engine.call(BulletinScript.dismiss(refused))
+    }
   }
 
   /// Where Take It Back stands now: waiting, sent or none.
