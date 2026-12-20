@@ -24,6 +24,8 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
 - `TeacherApp/Reports/`: crash reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.
+- `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the web's own models (`scripts/teacher-pack/add-work.mjs`). Names and sticker codes are read on the phone with Vision.
+- `TeacherShare/`: the teacher app's share extension. Files shared from any app wait on the App Group's shelf (`group.ca.fullvision.teacher`) until Add Work opens them.
 
 How a screen is built:
 
