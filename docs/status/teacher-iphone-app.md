@@ -112,9 +112,9 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 ## Add Work
 
-- [ ] **Add Work for one student**: pages from the camera or a file, Save and Grade. `teacher-mobile/add-work.ts`. RPCs: `start_work_upload`, storage `student-photos` upload, `finish_work_upload`, `set_assessment_student_work`, `mark_handed_in_paper`. Reuse: `FullVisionKit/Camera/PageCamera.swift`, `FullVisionKit/Pages/WorkPage.swift`, `StudentApp/Server/Outbox.swift`. Uploads live only.
-- [ ] **Add Work for the Class**: files to each student, Already In, Replace Them or Add as More Pages, On Paper, Move To…, Leave Not In, Grade in Scan Order. `teacher/add-work-class.ts`, `teacher/add-work-stage.ts`. RPCs: as above, and `list_course_submissions_since`. Reuse: `FullVisionKit/Camera/PageCamera.swift`.
-- [ ] **Split a Scan**: one PDF of everyone's pages, Pages per Student, One Page More or Fewer, Leave Out Blank Pages, Match the Named Pieces, Class List Order, Check the N Pieces. `teacher-mobile/split-scan.ts`, `split-scan-model.ts`, `teacher/add-work-split.ts`, `teacher/add-work-split-model.ts`. RPCs: as above. Reuse: `FullVisionKit/Files/PagesReader.swift` (PDF pages); the splitting is new.
+- [x] **Add Work for one student**: pages from the camera or a file, Save and Grade. `teacher-mobile/add-work.ts`. RPCs: `start_work_upload`, storage `student-photos` upload, `finish_work_upload`, `set_assessment_student_work`, `mark_handed_in_paper`. Reuse: `FullVisionKit/Camera/PageCamera.swift`, `FullVisionKit/Pages/WorkPage.swift`, `StudentApp/Server/Outbox.swift`. Uploads live only. Built in `ios/TeacherApp/AddWork/` on the web's own models in the engine (`scripts/teacher-pack/add-work.mjs`); pages wait in the app's store until sent, and Replace Them asks first. Uploads go while the app is open; not in the background yet (Stage 7).
+- [x] **Add Work for the Class**: files to each student, Already In, Replace Them or Add as More Pages, On Paper, Move To…, Leave Not In, Grade in Scan Order. `teacher/add-work-class.ts`, `teacher/add-work-stage.ts`. RPCs: as above, and `list_course_submissions_since`. Reuse: `FullVisionKit/Camera/PageCamera.swift`. Grade in Scan Order opens only the first student until Grade (Stage 2) can take a list. Two Classes and the Upside Down? sticker hint are desktop only.
+- [x] **Split a Scan**: one PDF of everyone's pages, Pages per Student, One Page More or Fewer, Leave Out Blank Pages, Match the Named Pieces, Class List Order, Check the N Pieces. `teacher-mobile/split-scan.ts`, `split-scan-model.ts`, `teacher/add-work-split.ts`, `teacher/add-work-split-model.ts`. RPCs: as above. Reuse: `FullVisionKit/Files/PagesReader.swift` (PDF pages); the splitting is the web's own, in the engine.
 
 ## Settings
 
@@ -134,8 +134,8 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
 - [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`. Built (`ios/TeacherApp/Observe/SpeakButton.swift`); not tried: the simulator has no speech model, so it needs a real iPhone.
-- [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
-- [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
+- [x] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new. A name read is only offered; the teacher taps it on. A sticker names its piece By Sticker, checked in Check the N Pieces.
+- [x] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`. In `ios/TeacherShare/`, App Group `group.ca.fullvision.teacher`. Tested by a shared scan placed on the shelf; not yet tried from Photos or Files on a real iPhone.
 - [ ] **Uploads as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
 - [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
 - [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
