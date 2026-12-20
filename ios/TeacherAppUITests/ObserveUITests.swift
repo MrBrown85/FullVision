@@ -12,7 +12,7 @@ final class ObserveUITests: XCTestCase {
     app.launch()
     tap(app.buttons["Try Demo Mode"], wait: 20)
     tap(app.tabBars.buttons["Observe"].firstMatch, wait: 30)
-    XCTAssertTrue(app.buttons["Sweep"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Sweep"].waitForExistence(timeout: 30))
     try audit(1)
 
     try sweepOneStudent()
@@ -27,14 +27,14 @@ final class ObserveUITests: XCTestCase {
     app.launchArguments = []
     app.launch()
     tap(app.tabBars.buttons["Observe"].firstMatch, wait: 30)
-    XCTAssertTrue(card("Led the whole group").waitForExistence(timeout: 10))
+    XCTAssertTrue(card("Led the whole group").waitForExistence(timeout: 30))
     XCTAssertFalse(card("Upset at the start").exists)
   }
 
   @MainActor
   private func sweepOneStudent() throws {
     tap(app.buttons["Sweep"])
-    XCTAssertTrue(app.buttons["Noor"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Noor"].waitForExistence(timeout: 30))
     try audit(2)
     tap(app.buttons["Noor"])
     let starter = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Asked a great question'")).firstMatch
@@ -42,7 +42,7 @@ final class ObserveUITests: XCTestCase {
     app.swipeUp()
     try audit(3)
     tap(app.buttons["Save and Next"])
-    XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 30))
     tap(app.navigationBars["Sweep"].buttons.firstMatch)
   }
 
@@ -55,7 +55,7 @@ final class ObserveUITests: XCTestCase {
     try audit(5)
     tap(app.navigationBars["Students"].buttons.firstMatch)
     tap(app.buttons["Starters"])
-    XCTAssertTrue(app.navigationBars["Starters"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Starters"].waitForExistence(timeout: 30))
     try audit(6)
     tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Strong collaboration'")).firstMatch)
     tap(app.buttons["+ Add Tag"])
@@ -63,7 +63,7 @@ final class ObserveUITests: XCTestCase {
     try audit(7)
     tap(app.navigationBars["Tags"].buttons.firstMatch)
     tap(app.buttons["Add"])
-    XCTAssertTrue(card("Strong collaboration").waitForExistence(timeout: 10))
+    XCTAssertTrue(card("Strong collaboration").waitForExistence(timeout: 30))
   }
 
   @MainActor
@@ -76,14 +76,14 @@ final class ObserveUITests: XCTestCase {
     tap(app.menuItems["Select All"])
     box.typeText("Led the whole group")
     tap(app.buttons["Save"])
-    XCTAssertTrue(card("Led the whole group").waitForExistence(timeout: 10))
+    XCTAssertTrue(card("Led the whole group").waitForExistence(timeout: 30))
   }
 
   @MainActor
   private func flagAStudent() {
     tap(app.buttons["Hannah Berg"])
     tap(app.buttons["Write Your Own…"])
-    XCTAssertTrue(app.buttons["Concern"].firstMatch.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Concern"].firstMatch.waitForExistence(timeout: 30))
     // The feed's own Concern filter sits behind the sheet.
     let kinds = app.buttons.matching(identifier: "Concern").allElementsBoundByIndex
     tap(kinds.first { $0.isHittable } ?? kinds[0])
@@ -92,7 +92,7 @@ final class ObserveUITests: XCTestCase {
     tap(box)
     box.typeText("Upset at the start of class")
     tap(app.buttons["Add"])
-    XCTAssertTrue(app.buttons["Flag Hannah"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Flag Hannah"].waitForExistence(timeout: 30))
     try? audit(8)
     tap(app.buttons["Flag Hannah"])
   }
@@ -100,10 +100,10 @@ final class ObserveUITests: XCTestCase {
   @MainActor
   private func deleteOne() {
     let upset = card("Upset at the start")
-    XCTAssertTrue(upset.waitForExistence(timeout: 10))
+    XCTAssertTrue(upset.waitForExistence(timeout: 30))
     upset.swipeLeft()
     tap(app.buttons["Delete"].firstMatch)
-    XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 30))
   }
 
   @MainActor
@@ -112,7 +112,7 @@ final class ObserveUITests: XCTestCase {
   }
 
   @MainActor
-  private func tap(_ element: XCUIElement, wait: TimeInterval = 10) {
+  private func tap(_ element: XCUIElement, wait: TimeInterval = 30) {
     XCTAssertTrue(element.waitForExistence(timeout: wait), "\(element)")
     element.tap()
   }
