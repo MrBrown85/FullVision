@@ -22,8 +22,8 @@ struct PointsView: View {
           .font(.title2.weight(.semibold))
           .focused($typing)
           .modifier(Field())
-          .accessibilityLabel("Points for \(page.name), out of \(points.max.formatted())")
-        Text("/ \(points.max.formatted())").font(.title3).foregroundStyle(Color.ink2)
+          .accessibilityLabel("Points for \(page.name), out of \(points.maxText)")
+        Text("/ \(points.maxText)").font(.title3).foregroundStyle(Color.ink2)
         step("plus", 1, "Plus 1")
       }
       .padding(.top, 8)
@@ -46,7 +46,9 @@ struct PointsView: View {
       if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) }
     }
     .onChange(of: points.text) { if !typing { text = points.text } }
-    .onChange(of: text) { if typing, text != points.text { grading.type("points") { [text] in await save(text) } } }
+    .onChange(of: text) {
+      if typing, text != points.text { grading.type("\(page.id)/points", text) { [text] in await save(text) } }
+    }
     .onChange(of: typing) { if !typing { Task { await commit() } } }
     .toolbar {
       if typing {
@@ -68,7 +70,11 @@ struct PointsView: View {
     .accessibilityLabel(label)
   }
 
-  private func save(_ text: String) async { grading.say(await teacher.mark("setPoints", page.aid, page.sid, text)) }
+  private func save(_ text: String) async -> Bool {
+    let answer = await teacher.mark("setPoints", page.aid, page.sid, text)
+    grading.say(answer)
+    return answer != nil
+  }
 
   /// Saved, and the box shows the score that stands.
   private func commit() async {

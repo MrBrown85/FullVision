@@ -132,7 +132,7 @@ private struct RevisionSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
-    .task { rows = await teacher.grade("revisionRows", page.aid) ?? [] }
+    .task { rows = (try? await teacher.read("revisionRows", page.aid)) ?? rows }
   }
 
   private func send() async {

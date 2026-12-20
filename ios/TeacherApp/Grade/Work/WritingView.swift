@@ -41,7 +41,7 @@ struct WritingView: View {
         CommentSheet(
           title: "Comment \(number(of: comment, in: loaded))", comment: comment,
           quote: WritingMap(loaded.body, plain: loaded.plain).quote(comment.start..<comment.end),
-          bank: { await teacher.grade("wholeBank", page.aid, page.sid) ?? [] },
+          bank: { try? await teacher.read("wholeBank", page.aid, page.sid) },
           save: { await save(comment, $0, loaded.rev) })
       }
     }
@@ -155,7 +155,7 @@ private struct CommentSheet: View {
   let title: String
   let comment: WritingView.Comment
   let quote: String
-  let bank: () async -> [BankComment]
+  let bank: () async -> [BankComment]?
   /// False when it failed: the sheet stays open with the words in it.
   let save: (String) async -> Bool
   @Environment(\.dismiss) private var dismiss

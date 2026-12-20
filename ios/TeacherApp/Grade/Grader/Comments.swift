@@ -4,12 +4,16 @@ import SwiftUI
 /// A box the teacher writes in. It saves a moment after the last key, and before anything leaves the card. With a
 /// `bank`, From the Bank fills it from the rubric's own comments, most used first.
 struct TypedField: View {
+  /// The page and the row: where unsaved words are kept.
+  let key: String
   let label: String
   let saved: String
   var titled = false
   var limit = Int.max
-  var bank: (() async -> [BankComment])?
-  let save: (String) async -> Void
+  /// Nil from it when the read failed: the sheet shows nothing rather than an empty bank.
+  var bank: (() async -> [BankComment]?)?
+  /// False when it failed: the words stay, to be saved again.
+  let save: (String) async -> Bool
   @Environment(Grading.self) private var grading
   @State private var text = ""
   @State private var choosing = false
@@ -30,11 +34,11 @@ struct TypedField: View {
           .frame(minHeight: 44)
       }
     }
-    .onAppear { text = saved }
+    .onAppear { text = grading.unsaved(key) ?? saved }
     .onChange(of: saved) { if !typing { text = saved } }
     .onChange(of: text) {
       if text.count > limit { text = String(text.prefix(limit)) }
-      if text != saved { grading.type(label) { [text] in await save(text) } }
+      if text != saved { grading.type(key, text) { [text] in await save(text) } }
     }
     .onChange(of: typing) { if !typing { Task { await grading.saveTyped() } } }
     .sheet(isPresented: $choosing) { BankSheet(load: bank ?? { [] }) { text = $0 } }
@@ -45,7 +49,7 @@ struct TypedField: View {
 struct BankComment: Decodable, Equatable, Sendable { let text: String, label: String, tone: Int }
 
 struct BankSheet: View {
-  let load: () async -> [BankComment]
+  let load: () async -> [BankComment]?
   let choose: (String) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var comments: [BankComment]?
@@ -92,9 +96,9 @@ struct RowComment: View {
     let alone = row.own.count == 1 && row.own[0].label.isEmpty
     if !alone, open || !row.comment.isEmpty {
       TypedField(
-        label: "Comment on \(row.name)", saved: row.comment, limit: 500,
-        bank: { await teacher.grade("bank", page.aid, row.sid, row.id) ?? [] },
-        save: { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, $0) })
+        key: "\(page.id)/\(row.sid)/\(row.id)", label: "Comment on \(row.name)", saved: row.comment, limit: 500,
+        bank: { try? await teacher.read("bank", page.aid, row.sid, row.id) },
+        save: { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, $0) != nil })
       if row.comment.isEmpty, !row.suggest.isEmpty {
         Button(row.suggest, systemImage: "arrow.counterclockwise") {
           Task { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, row.suggest) }
@@ -106,9 +110,10 @@ struct RowComment: View {
     }
     ForEach(lines, id: \.sid) { own in
       if !own.label.isEmpty { Text(own.label).font(.subheadline.weight(.semibold)) }
-      TypedField(label: own.label.isEmpty ? "Comment for \(own.name)" : own.label, saved: own.text, limit: 500) {
-        await teacher.mark("setOwnLine", page.aid, own.sid, row.id, $0)
-      }
+      TypedField(
+        key: "\(page.id)/\(own.sid)/\(row.id)/own", label: own.label.isEmpty ? "Comment for \(own.name)" : own.label,
+        saved: own.text, limit: 500
+      ) { await teacher.mark("setOwnLine", page.aid, own.sid, row.id, $0) != nil }
     }
     let rest = row.own.filter { own in !own.label.isEmpty && !lines.contains { $0.sid == own.sid } }
     if open || !row.comment.isEmpty, !rest.isEmpty {

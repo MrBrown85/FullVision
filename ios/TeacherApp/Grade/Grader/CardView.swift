@@ -38,10 +38,10 @@ struct CardView: View {
     }
     Card {
       TypedField(
-        label: card.comment.label, saved: card.comment.text, titled: true,
-        bank: card.comment.bank ? { await teacher.grade("bank", page.aid, page.sid, nil) ?? [] } : nil
+        key: "\(page.id)/comment", label: card.comment.label, saved: card.comment.text, titled: true,
+        bank: card.comment.bank ? { try? await teacher.read("bank", page.aid, page.sid, nil) } : nil
       ) {
-        await teacher.mark("setComment", page.aid, page.sid, $0)
+        await teacher.mark("setComment", page.aid, page.sid, $0) != nil
       }
     }
   }

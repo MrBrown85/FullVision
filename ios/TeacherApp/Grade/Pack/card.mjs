@@ -88,7 +88,7 @@ export function rowMoves(cid, aid, sid, row) {
 function points(cid, a, sid) {
   const max = pointsPossibleFor(cid, sid, a);
   const raw = getPointsScore(cid, sid, a.id);
-  return { max, text: raw == null ? '' : formatPoints(raw), ...pointsLook(a, raw, max) };
+  return { max, maxText: formatPoints(max), text: raw == null ? '' : formatPoints(raw), ...pointsLook(a, raw, max) };
 }
 
 function pointsLook(a, value, max) {
@@ -193,6 +193,9 @@ export function setPoints(cid, aid, sid, text) {
   if (next !== was && !said) Grader.setPoints(cid, sid, aid, next);
   return said;
 }
+
+/** A student's first name as the class shows it (displayNameFirst). */
+export const firstName = (cid, sid) => first(studentOf(cid, sid));
 
 /** − and +, inside the same limits as typing. */
 export function stepPoints(cid, aid, sid, by) {

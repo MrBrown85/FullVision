@@ -28,6 +28,8 @@ struct GradeCard: Decodable, Equatable, Sendable {
 
   struct Points: Decodable, Equatable, Sendable {
     let max: Double
+    /// The total as the page writes it (formatPoints).
+    let maxText: String
     let text: String
     let percent: String
     let bonus: Bool

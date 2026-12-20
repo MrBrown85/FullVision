@@ -66,12 +66,13 @@ final class MarkUp: Identifiable {
 
   init(page: GradePage, files: [CardWork.File], at: Int) { (self.page, self.files, self.at) = (page, files, at) }
 
+  /// The page and its marks. When the marks can't be read the page stays blank, so nothing is drawn over them or saved.
   func open(_ teacher: Teacher) async {
     image = nil
     let file = files[at].id
     let picture = await teacher.workPicture(page, file, "page")
-    let now: Page? = await teacher.grade("pageMarks", page.aid, page.sid, file, true)
-    (marks, rev, sees) = (now?.marks ?? [], now?.rev ?? 0, now?.sees ?? "")
+    guard let now: Page = try? await teacher.read("pageMarks", page.aid, page.sid, file, true) else { return }
+    (marks, rev, sees) = (now.marks, now.rev, now.sees)
     signs = marks.filter { $0.type != .pen && $0.type != .highlight }
     (touched, canUndo, canRedo) = (false, false, false)
     image = picture

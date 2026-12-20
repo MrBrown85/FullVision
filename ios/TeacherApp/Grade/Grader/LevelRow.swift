@@ -254,7 +254,9 @@ private struct RowMore: View {
     }
     .accessibilityLabel("More for \(row.name)")
     .task(id: teacher.version) {
-      if more == .group { members = await teacher.grade("rowMoves", page.aid, page.sid, row.id) ?? [] }
+      if more == .group, let now: [Member] = try? await teacher.read("rowMoves", page.aid, page.sid, row.id) {
+        members = now
+      }
     }
   }
 

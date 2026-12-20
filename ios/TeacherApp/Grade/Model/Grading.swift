@@ -52,7 +52,12 @@ final class Grading {
   /// Not-in cards whose rows were opened, and rows whose checklist or comment is open.
   var opened: Set<String> = []
   private var how: [String: Any] = [:]
-  private var typed: [String: () async -> Void] = [:]
+  /// Words typed and not saved yet, by page and row; each stays until its save works.
+  private struct Typed { let id = UUID(), text: String, save: () async -> Bool }
+  private var typed: [String: Typed] = [:]
+  /// False until the grader's first read worked: until then it shows nothing.
+  private(set) var loaded = false
+  private var opening: (aid: String, sid: String?)?
   private var typing: Task<Void, Never>?
   private var holding: Task<Void, Never>?
 
@@ -71,17 +76,31 @@ final class Grading {
     how = pieces ? ["pieces": sid ?? ""] : order.map { ["ids": $0] } ?? (waiting ? ["only": true] : [:])
     cards = [:]
     caughtUp = nil
-    pages = await teacher.grade("pages", aid, how) ?? []
-    if how["only"] != nil { how = ["ids": pages.map(\.sid)] }
-    let card: GradeCard? = if let sid { await teacher.grade("card", aid, sid, false) } else { nil }
-    at = pages.first { $0.aid == aid && $0.sid == card?.sid }?.id ?? pages.first?.id
+    opening = (aid, sid)
+    await tryOpening()
+  }
+
+  /// The first read: on a failure nothing shows, and the next change in the data layer tries again.
+  private func tryOpening() async {
+    guard let (aid, sid) = opening else { return }
+    do {
+      let now: [GradePage] = try await teacher.read("pages", aid, how) ?? []
+      let card: GradeCard? = if let sid { try await teacher.read("card", aid, sid, false) } else { nil }
+      pages = now
+      if how["only"] != nil { how = ["ids": pages.map(\.sid)] }
+      at = pages.first { $0.aid == aid && $0.sid == (card?.sid ?? sid) }?.id ?? pages.first?.id
+      (loaded, opening) = (true, nil)
+    } catch {
+      return
+    }
   }
 
   /// After a change: who is graded, and the cards when a member of a group came or went.
   func readPages() async {
+    guard loaded else { return await tryOpening() }
     guard let page else { return }
     let was = index ?? 0
-    let now: [GradePage] = await teacher.grade("pages", page.aid, how) ?? pages
+    guard let now: [GradePage] = try? await teacher.read("pages", page.aid, how) else { return }
     if how["pieces"] != nil {
       pages = pages.map { old in now.first { $0.id == old.id } ?? old }
     } else if now != pages {
@@ -102,9 +121,10 @@ final class Grading {
 
   // MARK: What is typed
 
-  /// Words typed are saved a moment after the last key, and before anything leaves the card.
-  func type(_ key: String, save: @escaping () async -> Void) {
-    typed[key] = save
+  /// Words typed are saved a moment after the last key, and before anything leaves the card. `key` is the page and
+  /// the row, so two rows named alike never share one.
+  func type(_ key: String, _ text: String, save: @escaping () async -> Bool) {
+    typed[key] = Typed(text: text, save: save)
     typing?.cancel()
     typing = Task {
       try? await Task.sleep(for: .milliseconds(800))
@@ -112,10 +132,13 @@ final class Grading {
     }
   }
 
+  /// What was typed in this box and not saved yet, so the box shows it again after a swipe away and back.
+  func unsaved(_ key: String) -> String? { typed[key]?.text }
+
   func saveTyped() async {
-    let waiting = typed.values
-    typed = [:]
-    for save in waiting { await save() }
+    for (key, entry) in typed {
+      if await entry.save(), typed[key]?.id == entry.id { typed[key] = nil }
+    }
   }
 
   // MARK: Returning
@@ -148,7 +171,8 @@ final class Grading {
   func takeBack() async {
     guard let page, let card else { return }
     let held = Held(kind: .takingBack, page: page.id, aid: page.aid, ids: [page.sid])
-    await hold(held, says: "Taking back from \(card.name.split(separator: " ").first ?? "")", 6)
+    let name: String = await teacher.grade("firstName", card.sid) ?? card.name
+    await hold(held, says: "Taking back from \(name)", 6)
   }
 
   private func hold(_ new: Held, says text: String, _ seconds: Int) async {

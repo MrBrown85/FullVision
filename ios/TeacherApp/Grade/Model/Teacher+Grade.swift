@@ -4,10 +4,16 @@ import os
 private let log = Logger(subsystem: "ca.fullvision.teacher", category: "grade")
 
 extension Teacher {
-  /// One of the grader's functions (Pack/grade.mjs), on the class on screen: its answer, or nil when it has none.
-  /// Strings go through `current`, so an id the server has replaced since is never sent.
+  /// One of the grader's functions (Pack/grade.mjs), on the class on screen: its answer, or nil when it has none or
+  /// it failed. Every string, in arrays and dictionaries too, goes through `current`, so an id the server has replaced
+  /// since is never sent.
   func grade<Answer: Decodable & Sendable>(_ name: String, _ arguments: Any?...) async -> Answer? {
-    await ask(name, arguments)
+    try? await call(name, arguments)
+  }
+
+  /// The same, but a failed read throws, so the screen keeps what it shows instead of taking it for nothing there.
+  func read<Answer: Decodable & Sendable>(_ name: String, _ arguments: Any?...) async throws -> Answer? {
+    try await call(name, arguments)
   }
 
   /// A change, after which the screens read again. Its answer is what to say when it was refused, or what was done;
@@ -23,13 +29,9 @@ extension Teacher {
     }
   }
 
-  private func ask<Answer: Decodable & Sendable>(_ name: String, _ arguments: [Any?]) async -> Answer? {
-    try? await call(name, arguments)
-  }
-
   private func call<Answer: Decodable & Sendable>(_ name: String, _ arguments: [Any?]) async throws -> Answer? {
     guard let classID else { throw GradeError.noClass }
-    let all = [classID] + arguments.map { ($0 as? String).map(current) ?? $0 ?? NSNull() }
+    let all = [classID] + arguments.map(fresh)
     guard let list = String(bytes: try JSONSerialization.data(withJSONObject: all), encoding: .utf8) else {
       throw GradeError.unreadable
     }
@@ -39,6 +41,18 @@ extension Teacher {
     } catch {
       log.error("\(name, privacy: .public): \(String(describing: error), privacy: .public)")
       throw error
+    }
+  }
+}
+
+extension Teacher {
+  fileprivate func fresh(_ value: Any?) -> Any {
+    switch value {
+    case let text as String: current(text)
+    case let list as [Any]: list.map(fresh)
+    case let map as [String: Any]: map.mapValues(fresh)
+    case let value?: value
+    case nil: NSNull()
     }
   }
 }

@@ -18,7 +18,7 @@ struct GraderView: View {
 
   var body: some View {
     Group {
-      if let grading {
+      if let grading, grading.loaded {
         cards(grading).environment(grading).modifier(Asking(grading: grading))
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -27,7 +27,7 @@ struct GraderView: View {
     .background(Color.page)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
-    .toolbar { if let grading { GraderBar(grading: grading) } }
+    .toolbar { if let grading, grading.loaded { GraderBar(grading: grading) } }
     .task {
       guard grading == nil else { return }
       let new = Grading(teacher: teacher)
