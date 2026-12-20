@@ -108,3 +108,8 @@ struct Words: View {
     }
   }
 }
+
+extension Color {
+  /// The blue of a pale button's words: Apple's own tint on its pale fill passes the contrast audit only just.
+  static let paleButton = Color(hex: 0x00509E)
+}

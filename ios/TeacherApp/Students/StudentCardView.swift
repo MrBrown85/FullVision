@@ -18,7 +18,7 @@ struct StudentCardView: View {
             Button { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") } label: {
               Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.bordered).tint(.paleButton)
             Button { open(.profile(student.id)) } label: { Text("Profile").frame(maxWidth: .infinity, minHeight: 28) }
               .buttonStyle(.borderedProminent)
           }
@@ -112,7 +112,7 @@ struct ToGradeBox: View {
           if row.grade {
             Button("Grade") { open(.grade(row.aid, student.id)) }.buttonStyle(.borderedProminent)
           } else {
-            Button("Add Work", systemImage: "camera") { adding = row }.buttonStyle(.bordered)
+            Button("Add Work", systemImage: "camera") { adding = row }.buttonStyle(.bordered).tint(.paleButton)
           }
         }
         .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56)

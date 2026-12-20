@@ -73,7 +73,7 @@ private struct Who: View {
           if !profile.learnsBest.isEmpty { Chip(text: profile.learnsBest) }
         }
         Button("+ Observe") { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") }
-          .buttonStyle(.bordered).controlSize(.large).frame(minHeight: 44)
+          .buttonStyle(.bordered).tint(.paleButton).controlSize(.large).frame(minHeight: 44)
       }
     }
   }
