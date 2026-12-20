@@ -24,7 +24,8 @@ final class FrameUITests: XCTestCase {
       // (accessibilityShowsLargeContentViewer, FrameView). A page scrolling under the glass tab bar is read against the
       // bar, not its own white card (the Students tab's work rows). Every other finding fails the test.
       let frame = issue.element?.frame ?? .null
-      return (issue.auditType == .dynamicType && topBar.contains(frame)) || frame.maxY > footBar.minY - 56
+      return (issue.auditType == .dynamicType && topBar.contains(frame))
+        || (issue.auditType == .contrast && frame.maxY > footBar.minY - 56)
     }
   }
 }

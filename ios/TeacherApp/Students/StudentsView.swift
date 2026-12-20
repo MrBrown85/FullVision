@@ -25,7 +25,7 @@ struct StudentsView: View {
         }
       }
       // A delete waiting out its Undo is sent when the app leaves the screen.
-      .onChange(of: scene) { if scene != .active { Task { await model.flush(teacher) } } }
+      .onChange(of: scene) { if scene == .background { Task { await model.flush(teacher) } } }
       .sheet(isPresented: $everyone) {
         if let list = model.list {
           AllStudentsView(students: list.students) { id in
@@ -67,6 +67,9 @@ struct StudentsView: View {
       }
     }
     .tabViewStyle(.page(indexDisplayMode: .never))
+    // Under the floating tab bar, so a card's rows scroll behind the glass; each card leaves room to scroll clear.
+    // Only the container: the keyboard (All Students' search) must not move the pages.
+    .ignoresSafeArea(.container, edges: .bottom)
   }
 
   @ToolbarContentBuilder private var sortMenu: some ToolbarContent {

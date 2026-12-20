@@ -4,6 +4,19 @@
 // parts (shared/obs-card.ts) and its follow-ups' words (shared/obs-follow-ups.ts), levels and wording from
 // shared/calc.ts and shared/competency-wording.ts. What is written out here is what those files keep private inside
 // their HTML (teacher-mobile/student-card.ts, student-detail.ts, tab-grade.ts), laid out the same way.
+/* global
+BC_DESIGNATIONS, CONFIDENCE_LABELS, CompetencyWording, GradeState, Grader, GraderWork, MGradePhotos,
+MStudentDetail, OBS_FOLLOW_UP_KINDS, OBS_SENTIMENTS, ObsCard, ObsFollowUps, PROF_LABELS, PhotoExpiry,
+Questionnaires, QuizPiece, StudentVoice, assessmentCellValue, assessmentInYearToDate, courseGradeMode,
+displayName, displayNameFirst, displayNameWithLast, evidenceChange, folderAverageNote, formatLevel,
+formatPoints, formatScoreLevel, fullName, getActiveTerm, getAssessmentCategoryName, getAssignedAssessments,
+getAssignmentStatus, getAssignmentStatuses, getCoreCompetency, getGroupProficiency, getGroupedSections,
+getObservationFollowUps, getOverallProficiency, getReturnSettings, getSectionProficiency, getSections,
+getStudentQuickObs, getStudents, getTagById, getTagScores, isObservationResolved, isOpenConcern,
+isPrivateObservation, isReflectionObservation, isStudentFlagged, levelWord, pieceTotal, resolveTag, roundLevel,
+samePieceDateOrder, sectionCountedEvidence, showsCategoryBadge, sortStudents, studentGradeBadges,
+studentGradeSummary
+*/
 const g = globalThis;
 
 /* A date as the Profile and the cards show it: "Jun 14", whatever the year. */
@@ -16,21 +29,21 @@ const first = st => displayNameFirst(st) || displayName(st);
 
 // ── The card ────────────────────────────────────────────────────
 
-/* A piece's result as a short pill (student-card.ts, _result): `mark` is Complete or Incomplete, which the screen
-   tints; `level` is calc.ts's. null when there is none. */
+/* A piece's result as a short pill, and its colour (student-card.ts, _result: the pill's tone): calc.ts's level, and
+   level 3 and 1 for Complete and Incomplete, which have none. null when there is none. */
 function result(cid, sid, a) {
   const cell = assessmentCellValue(cid, sid, a);
-  if (cell.status === 'NS') return { text: 'Missing', level: 0, mark: null };
-  if (cell.status === 'EXC') return { text: 'Excused', level: 0, mark: null };
+  if (cell.status === 'NS') return { text: 'Missing', level: 0 };
+  if (cell.status === 'EXC') return { text: 'Excused', level: 0 };
   if (cell.kind === 'complete') {
-    return { text: cell.mark === 'complete' ? 'Complete' : 'Incomplete', level: 0, mark: cell.mark };
+    return cell.mark === 'complete' ? { text: 'Complete', level: 3 } : { text: 'Incomplete', level: 1 };
   }
   if (cell.kind === 'points') {
     const out = formatPoints(cell.outOf || pieceTotal(a) || 100);
-    return { text: formatPoints(cell.value) + ' / ' + out, level: cell.level || 0, mark: null };
+    return { text: formatPoints(cell.value) + ' / ' + out, level: cell.level || 0 };
   }
   if (cell.kind === 'level' || (cell.kind === 'dibels' && cell.text !== '—')) {
-    return { text: cell.text, level: cell.level || 0, mark: null };
+    return { text: cell.text, level: cell.level || 0 };
   }
   return null;
 }
@@ -75,7 +88,11 @@ const drafts = (cid, st) => {
       const cell = assessmentCellValue(cid, st.id, a);
       const mark = cell.mark === 'complete' ? 'Complete' : 'Incomplete';
       const grade =
-        cell.kind === 'complete' ? mark : cell.kind === 'points' || cell.kind === 'level' ? MStudentDetail.cellText(cell, a) : '';
+        cell.kind === 'complete'
+          ? mark
+          : cell.kind === 'points' || cell.kind === 'level'
+            ? MStudentDetail.cellText(cell, a)
+            : '';
       return { aid: a.id, title: a.title, grade };
     });
 };
@@ -162,9 +179,7 @@ function answer(q, v) {
   if (q.kind === 'core_pick' && v.text) return coreLabel(String(v.text).trim());
   if (/^(rating|date|ranking|likert|section)$/.test(q.kind)) return StudentVoice.answerText(q, v);
   if (Array.isArray(v.json)) {
-    return v.json
-      .filter(x => String(x || '').trim())
-      .join(', ');
+    return v.json.filter(x => String(x || '').trim()).join(', ');
   }
   if (v.text != null && String(v.text).trim()) return String(v.text);
   return v.num != null ? String(v.num) : '';
@@ -172,7 +187,9 @@ function answer(q, v) {
 const ans = it => (it && it.v ? answer(it.q, it.v) : '');
 const titleCase = text =>
   String(text).replace(/[A-Za-z']+/g, (w, at) =>
-    at > 0 && /^(a|an|the|of|in|on|to|and|or|at|by|for)$/i.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1),
+    at > 0 && /^(a|an|the|of|in|on|to|and|or|at|by|for)$/i.test(w)
+      ? w.toLowerCase()
+      : w.charAt(0).toUpperCase() + w.slice(1),
   );
 const obDay = ob => ob.date || (ob.created || '').slice(0, 10);
 
@@ -299,7 +316,8 @@ const sectionOf = (cid, sid, sec) => {
     if (lines.length) insight = { kind: 'alert', text: lines.join('\n') };
   }
   // Where the student is now and the next step, as the phone page words them at the top of an opened competency.
-  const lines = prof > 0 && sec.tags[0] ? CompetencyWording.lines(sec.tags[0], Math.max(1, Math.min(4, roundLevel(prof)))) : null;
+  const lines =
+    prof > 0 && sec.tags[0] ? CompetencyWording.lines(sec.tags[0], Math.max(1, Math.min(4, roundLevel(prof)))) : null;
   const word = lines ? levelWord(cid, prof) : '';
   return {
     id: sec.id,
@@ -316,7 +334,13 @@ const sectionOf = (cid, sid, sec) => {
 
 const competencies = (cid, sid) => {
   const grouped = getGroupedSections(cid);
-  const plain = sections => ({ name: '', note: '', level: 0, text: '', sections: sections.map(s => sectionOf(cid, sid, s)) });
+  const plain = sections => ({
+    name: '',
+    note: '',
+    level: 0,
+    text: '',
+    sections: sections.map(s => sectionOf(cid, sid, s)),
+  });
   if (!grouped.groups.length) return [plain(getSections(cid))];
   const groups = grouped.groups
     .filter(gi => gi.sections.length)
@@ -359,7 +383,10 @@ function profile(cid, sid, hidden = []) {
   const term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
   const rows = work(cid, sid);
   const inTerm = ob =>
-    !term || !term.startsOn || !term.endsOn || (obDay(ob).slice(0, 10) >= term.startsOn && obDay(ob).slice(0, 10) <= term.endsOn);
+    !term ||
+    !term.startsOn ||
+    !term.endsOn ||
+    (obDay(ob).slice(0, 10) >= term.startsOn && obDay(ob).slice(0, 10) <= term.endsOn);
   const allObs = getStudentQuickObs(cid, sid);
   const ctx = ObsCard.context(cid, { hidden: Object.fromEntries(hidden.map(id => [id, true])) });
   const { entries, voice, loaded } = voiceOf(cid, sid);
@@ -369,7 +396,11 @@ function profile(cid, sid, hidden = []) {
   const learns = a ? ans(a.learns) : '';
   const about = [];
   if (a) {
-    [['Good At', ans(a.goodAt)], ['Hard Right Now', ans(a.hard)], ['Outside School', ans(a.outside)]]
+    [
+      ['Good At', ans(a.goodAt)],
+      ['Hard Right Now', ans(a.hard)],
+      ['Outside School', ans(a.outside)],
+    ]
       .concat((a.rest || []).map(it => [it.q.prompt || '', ans(it)]))
       .forEach(p => p[1] && about.push({ label: p[0], text: p[1] }));
   }
@@ -385,7 +416,9 @@ function profile(cid, sid, hidden = []) {
     initials: initials(st),
     pronouns: st.pronouns || '',
     say: a ? ans(a.say) : '',
-    designations: (st.designations || []).filter(code => BC_DESIGNATIONS[code]).map(code => code + ' ' + BC_DESIGNATIONS[code].name),
+    designations: (st.designations || [])
+      .filter(code => BC_DESIGNATIONS[code])
+      .map(code => code + ' ' + BC_DESIGNATIONS[code].name),
     badges: badges(st),
     flagged: !!isStudentFlagged(cid, sid),
     concerns: allObs.filter(o => isOpenConcern(o)).length,

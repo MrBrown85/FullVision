@@ -36,7 +36,7 @@ final class StudentsModel {
   func profile(_ teacher: Teacher, _ sid: String) async -> StudentProfile? {
     guard let cid = teacher.classID else { return nil }
     return try? await teacher.engine.value(
-      StudentProfile.self, StudentsReader.profile(cid, sid, hidden: hidden))
+      StudentProfile.self, StudentsReader.profile(cid, sid, hidden: hidden + hidden.map(teacher.current)))
   }
 
   // MARK: Return

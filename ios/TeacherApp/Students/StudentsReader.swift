@@ -1,6 +1,6 @@
 import Foundation
 
-/// The questions the Students tab asks the data layer: each is one call to `Pack/students.mjs`, which answers with the
+/// The questions the Students tab asks the data layer: each is one call to `scripts/teacher-pack/students.mjs`, which answers with the
 /// phone page's own functions (`shared/calc.ts`, `teacher-mobile/grade-photos.ts`, `shared/obs-card.ts` and the rest),
 /// so a level, a word or an order is the web's. Swift draws what comes back.
 @MainActor

@@ -119,7 +119,12 @@ struct Words: View {
             }
         }
       if whole > shown + 1 || open {
-        Button(open ? "Less" : "More") { open.toggle() }.font(.subheadline.weight(.semibold))
+        Button {
+          open.toggle()
+        } label: {
+          Text(open ? "Less" : "More").font(.subheadline.weight(.semibold))
+            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+        }
       }
     }
   }

@@ -41,6 +41,7 @@ struct StudentCardView: View {
       if !student.pieces.isEmpty { work }
     }
     .safeAreaPadding(.top, 12)
+    .contentMargins(.bottom, 80, for: .scrollContent)
   }
 
   private var who: some View {
@@ -76,7 +77,7 @@ struct StudentCardView: View {
           HStack(spacing: 12) {
             Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            Pill(text: piece.text, level: piece.tint)
+            Pill(text: piece.text, level: piece.level)
             Chevron()
           }
           .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(.rect)

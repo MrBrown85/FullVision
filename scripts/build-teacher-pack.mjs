@@ -68,7 +68,7 @@ export async function packTeacherPack() {
     // A competency's Now and Next Step wording on the Profile (Stage 3); the bank's two files come with it.
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
-    'ios/TeacherApp/Students/Pack/students.mjs',
+    'scripts/teacher-pack/students.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];

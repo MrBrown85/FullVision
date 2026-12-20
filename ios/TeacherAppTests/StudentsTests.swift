@@ -63,7 +63,7 @@ struct StudentsTests {
       #expect((card.level?.word ?? "") == want.word, "\(card.name)")
       #expect(card.gradePills.map(\.text) == want.pills, "\(card.name)")
       // A Complete or Incomplete piece has no level of its own; every other piece shows the engine's.
-      for piece in card.pieces where piece.mark == nil {
+      for piece in card.pieces where !["Complete", "Incomplete"].contains(piece.text) {
         #expect(piece.level == want.levels[piece.aid], "\(card.name) \(piece.title)")
       }
 

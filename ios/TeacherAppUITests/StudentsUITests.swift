@@ -23,7 +23,8 @@ final class StudentsUITests: XCTestCase {
     search.tap()
     search.typeText("noor")
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Noor Al-Rashid,")).firstMatch.tap()
-    XCTAssertTrue(app.buttons["Noor Al-Rashid, All Students"].waitForExistence(timeout: 5))
+    let noor = app.buttons["Noor Al-Rashid, All Students"]
+    XCTAssertTrue(noor.waitForExistence(timeout: 5))
 
     app.buttons["Profile"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Noor Al-Rashid"].waitForExistence(timeout: 5))
@@ -47,7 +48,7 @@ final class StudentsUITests: XCTestCase {
     try app.performAccessibilityAudit { issue in
       guard let element = issue.element, element.exists else { return true }
       let frame = element.frame
-      if frame.minY < top + 24 || frame.maxY > foot - 56 { return true }
+      if issue.auditType == .contrast && (frame.minY < top + 24 || frame.maxY > foot - 56) { return true }
       // "Nearly passed" is the audit's own near miss: the same text passes or not by a pixel of anti-aliasing (white
       // initials on the avatar's darkest-to-lightest colours, all above 4.5:1 by their values). "Failed" still fails.
       if issue.compactDescription == "Contrast nearly passed" { return true }
