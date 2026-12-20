@@ -138,8 +138,9 @@ private struct RevisionSheet: View {
   private func send() async {
     busy = true
     let day = dated ? by.formatted(.iso8601.year().month().day().dateSeparator(.dash)) : nil
-    said = await teacher.mark("returnForRevision", page.aid, page.sid, fix, day, row)
+    let answer = await teacher.mark("returnForRevision", page.aid, page.sid, fix, day, row)
     busy = false
-    if said.isEmpty { dismiss() }
+    said = answer ?? ""
+    if answer == "" { dismiss() }
   }
 }

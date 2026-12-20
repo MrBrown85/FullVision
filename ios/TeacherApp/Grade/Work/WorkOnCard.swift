@@ -110,9 +110,8 @@ private struct NothingIn: View {
         ForEach(paper.levels, id: \.value) { level in
           Button(level.title) {
             Task {
-              grading.say(await teacher.mark("setFromPaper", page.aid, page.sid, level.value)) {
-                await grading.teacher.mark("undoFromPaper")
-              }
+              guard let done = await teacher.mark("setFromPaper", page.aid, page.sid, level.value) else { return }
+              grading.say(done) { await grading.teacher.mark("undoFromPaper") }
             }
           }
         }

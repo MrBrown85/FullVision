@@ -149,7 +149,7 @@ extension Grading {
   func setStatus(_ aid: String, _ sid: String, _ value: String) {
     let was = card?.more.statuses.first { $0.sid == sid }?.status ?? ""
     Task {
-      let done = await teacher.mark("setStatus", aid, sid, value)
+      guard let done = await teacher.mark("setStatus", aid, sid, value) else { return }
       say(done) { [teacher] in
         await teacher.mark("setStatus", aid, sid, was.isEmpty || was == value ? value : was)
       }

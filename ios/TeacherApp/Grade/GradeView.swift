@@ -107,7 +107,7 @@ struct GradeView: View {
 
   private func read() async {
     let now: GradeList? = await teacher.grade("list", mode)
-    if !Task.isCancelled { list = now }
+    if !Task.isCancelled, let now { list = now }
   }
 }
 

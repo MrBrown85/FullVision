@@ -50,7 +50,7 @@ struct WorkWallView: View {
     .task(id: [String(teacher.version), sort ?? "", filter, by ?? ""]) {
       let how = ["sort": sort, "filter": filter, "by": by].compactMapValues { $0 }
       let now: Wall? = await teacher.grade("wall", assessment, how)
-      if !Task.isCancelled { (wall, sort) = (now, sort ?? now?.sort) }
+      if !Task.isCancelled, let now { (wall, sort) = (now, sort ?? now.sort) }
     }
   }
 

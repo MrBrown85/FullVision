@@ -76,11 +76,11 @@ struct MomentSheet: View {
 
   private func move(to at: Int) async { moment = await teacher.grade("moment", page.aid, page.sid, at) ?? moment }
 
+  /// Saved, then closed; a failed save keeps the sheet open with the words in it.
   private func done(_ words: String) {
-    dismiss()
     let new: [String: Any] = [
       "id": open.comment?.id ?? "", "at": moment?.at ?? open.at, "crit": crit, "text": words,
     ]
-    Task { await teacher.mark("saveMoment", page.aid, page.sid, new) }
+    Task { if await teacher.mark("saveMoment", page.aid, page.sid, new) != nil { dismiss() } }
   }
 }

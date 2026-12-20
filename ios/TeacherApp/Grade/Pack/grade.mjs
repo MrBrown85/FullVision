@@ -10,4 +10,36 @@ import * as units from './units.mjs';
 import * as wall from './wall.mjs';
 import * as work from './work.mjs';
 
-globalThis.FVGrade = { ...list, ...teams, ...units, ...card, ...levels, ...media, ...moves, ...wall, ...work };
+const all = { ...list, ...teams, ...units, ...card, ...levels, ...media, ...moves, ...wall, ...work };
+
+// The changes the screens make. One that throws shows on the sync dot (getSaveProblem, the only place a save problem
+// shows) until a change saves again; the screen keeps what the teacher entered.
+const CHANGES = [
+  'pickFilter', 'clearFilters', 'returnAll', 'answerGroup', 'okAllGroups', 'moveToGroup',
+  'setLevel', 'setMod', 'setTick', 'setCriterionComment', 'setOwnLine', 'setComment',
+  'setPoints', 'stepPoints', 'setCompletion', 'setStatus', 'returnCard', 'takeBack', 'returnForRevision',
+  'cancelRevision', 'gradeSeparately', 'rejoin', 'apartOnRow', 'backOnRow', 'undoBackOnRow',
+  'savePageMarks', 'saveWritingComment', 'saveMoment', 'unsubmit', 'setFromPaper', 'undoFromPaper',
+];
+let failed = false;
+const before = window.getSaveProblem;
+window.getSaveProblem = () => before() || (failed ? "A change couldn't be saved on this iPhone. Try it again." : null);
+
+function kept(change) {
+  const done = answer => ((failed = false), answer);
+  const fail = error => {
+    failed = true;
+    throw error;
+  };
+  return (...args) => {
+    try {
+      const answer = change(...args);
+      return answer instanceof Promise ? answer.then(done, fail) : done(answer);
+    } catch (error) {
+      return fail(error);
+    }
+  };
+}
+for (const name of CHANGES) all[name] = kept(all[name]);
+
+globalThis.FVGrade = all;

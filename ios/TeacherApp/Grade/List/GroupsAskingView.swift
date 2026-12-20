@@ -92,8 +92,10 @@ private struct ChangeGroupView: View {
             ForEach(member.to, id: \.value) { place in
               Button(place.title) {
                 Task {
-                  done(await teacher.grade("moveToGroup", assessment, member.id, place.value) ?? [])
+                  let moved: [AskingGroup]? = await teacher.grade("moveToGroup", assessment, member.id, place.value)
                   teacher.changed()
+                  guard let moved else { return }
+                  done(moved)
                   dismiss()
                 }
               }

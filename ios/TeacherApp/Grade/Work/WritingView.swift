@@ -95,9 +95,9 @@ struct WritingView: View {
     failed = loaded == nil
   }
 
-  private func save(_ comment: Comment, _ text: String, _ rev: Int) async {
+  private func save(_ comment: Comment, _ text: String, _ rev: Int) async -> Bool {
     let new: [String: Any] = ["id": comment.id, "start": comment.start, "end": comment.end, "text": text]
-    await teacher.mark("saveWritingComment", page.aid, page.sid, new, rev)
+    return await teacher.mark("saveWritingComment", page.aid, page.sid, new, rev) != nil
   }
 }
 
@@ -156,7 +156,8 @@ private struct CommentSheet: View {
   let comment: WritingView.Comment
   let quote: String
   let bank: () async -> [BankComment]
-  let save: (String) async -> Void
+  /// False when it failed: the sheet stays open with the words in it.
+  let save: (String) async -> Bool
   @Environment(\.dismiss) private var dismiss
   @State private var text = ""
   @State private var choosing = false
@@ -189,9 +190,9 @@ private struct CommentSheet: View {
   }
 
   private func done(_ words: String) {
-    dismiss()
-    if !comment.id.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      Task { await save(words) }
+    guard !comment.id.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+      return dismiss()
     }
+    Task { if await save(words) { dismiss() } }
   }
 }

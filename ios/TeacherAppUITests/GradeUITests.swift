@@ -7,6 +7,7 @@ final class GradeUITests: XCTestCase {
 
   @MainActor
   func testAClassIsGradedReturnedAndKept() throws {
+    continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-signedOut"]
     app.launchEnvironment["FV_STORE"] = UUID().uuidString
@@ -24,13 +25,10 @@ final class GradeUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Return and Next"].firstMatch.waitForExistence(timeout: 10))
     try audit(app)
     try readAndMark(app)
-    var cards = 0
-    while !app.staticTexts["All Caught Up"].exists, cards < 6 {
-      cards += 1
+    // Four to grade, as the row said; a group shares one card, so there may be fewer.
+    for _ in 0..<4 where !app.staticTexts["All Caught Up"].exists {
       gradeCard(app)
-      let names = ["Return and Next", "Return and Finish"]
-      let button = app.buttons.allElementsBoundByIndex.first { names.contains($0.label) && $0.isHittable }
-      try XCTUnwrap(button).tap()
+      try XCTUnwrap(returnButton(app)).tap()
       _ = app.staticTexts["All Caught Up"].waitForExistence(timeout: 1)
     }
     XCTAssertTrue(app.staticTexts["All Caught Up"].waitForExistence(timeout: 5))
@@ -45,21 +43,50 @@ final class GradeUITests: XCTestCase {
     XCTAssertFalse(row.exists)
   }
 
-  /// Proficient on every row of the card on screen; the cards either side are there too, off the screen.
+  /// Proficient on every row of the card on screen; the cards either side are there too, off the screen. Once the
+  /// card has stopped sliding in, each row is found by its name; a tap scrolls its button into view, and the level
+  /// must show as chosen within three seconds or the test fails.
   @MainActor
   private func gradeCard(_ app: XCUIApplication) {
-    for _ in 0..<10 {
-      let rows = app.groups(named: "Level for").allElementsBoundByIndex
-      guard
-        let row = rows.first(where: {
-          (0..<app.frame.maxX).contains($0.frame.minX) && !$0.buttons["Proficient"].isSelected
-        })
-      else { return }
-      for _ in 0..<8 where !row.buttons["Proficient"].isHittable { app.swipeUp() }
-      row.buttons["Proficient"].tap()
-      // A level shows once the engine has saved it; the rows are read again after that.
-      Thread.sleep(forTimeInterval: 1)
+    var rows = onScreen(app)
+    for _ in 0..<6 {
+      Thread.sleep(forTimeInterval: 0.5)
+      let now = onScreen(app)
+      if now == rows { break }
+      rows = now
     }
+    let names = rows.map(\.name)
+    XCTAssertFalse(names.isEmpty)
+    for name in names {
+      let rows = app.otherElements.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+      guard let row = rows.first(where: { (0..<app.frame.maxX).contains($0.frame.minX) }) else {
+        return XCTFail("\(name) left the screen")
+      }
+      let level = row.buttons["Proficient"]
+      if level.isSelected { continue }
+      // The Return bar sits over the bottom of the card: a row under it is scrolled clear once.
+      let bar = returnButton(app)?.frame.minY ?? app.frame.maxY
+      if level.frame.maxY > bar { app.swipeUp(velocity: .slow) }
+      XCTAssertLessThan(level.frame.maxY, bar, "\(name) is still under the Return bar")
+      level.tap()
+      let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: level)
+      XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 3), .completed, "\(name) took no level")
+    }
+  }
+
+  /// Return and Next, or Return and Finish on the last card.
+  @MainActor
+  private func returnButton(_ app: XCUIApplication) -> XCUIElement? {
+    let names = ["Return and Next", "Return and Finish"]
+    return app.buttons.allElementsBoundByIndex.first { names.contains($0.label) && $0.isHittable }
+  }
+
+  /// The level rows on the card in the middle of the screen, with where each is, to see when the card has settled.
+  @MainActor
+  private func onScreen(_ app: XCUIApplication) -> [Spot] {
+    app.groups(named: "Level for").allElementsBoundByIndex
+      .filter { (0..<app.frame.maxX).contains($0.frame.minX) }
+      .map { Spot(name: $0.label, frame: $0.frame) }
   }
 
   /// The first page full screen, one line drawn on it and kept.
@@ -98,6 +125,11 @@ final class GradeUITests: XCTestCase {
         || (issue.auditType == .elementDetection && issue.element == nil && onPage)
     }
   }
+}
+
+private struct Spot: Equatable {
+  let name: String
+  let frame: CGRect
 }
 
 extension XCUIApplication {

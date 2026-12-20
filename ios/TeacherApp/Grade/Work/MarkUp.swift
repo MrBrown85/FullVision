@@ -85,7 +85,8 @@ final class MarkUp: Identifiable {
     guard let data = try? JSONEncoder().encode(all), let list = try? JSONSerialization.jsonObject(with: data) else {
       return false
     }
-    message = await teacher.mark("savePageMarks", files[at].id, list, rev)
+    guard let said = await teacher.mark("savePageMarks", files[at].id, list, rev) else { return false }
+    message = said
     if message.isEmpty {
       touched = false
       let now: Page? = await teacher.grade("pageMarks", page.aid, page.sid, files[at].id, false)
