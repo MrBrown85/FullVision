@@ -98,7 +98,14 @@ final class BulletinsUITests: XCTestCase {
         XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)
     ).firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 5))
-    field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    // A field that has just come in can still be moving into place: tap again until it has the keyboard.
+    let focused = NSPredicate(format: "hasKeyboardFocus == true")
+    for _ in 0..<3 {
+      field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+      if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 2) == .completed {
+        break
+      }
+    }
     field.typeText(text)
   }
 }
