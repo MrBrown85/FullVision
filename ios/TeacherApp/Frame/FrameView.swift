@@ -2,7 +2,7 @@ import FullVisionKit
 import SwiftUI
 
 /// The frame every screen sits in (teacher-mobile/tab-bar.ts, components.ts): the tabs, and over each the class, the
-/// Demo badge, the sync dot and ⋯. Each tab's screen is in a folder of its own,
+/// Demo badge, the sync dot and the gear. Each tab's screen is in a folder of its own,
 /// filled in its own stage.
 struct FrameView: View {
   @Environment(Teacher.self) private var teacher
@@ -22,6 +22,7 @@ struct FrameView: View {
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
+    .modifier(ComposeAccessory(on: tab == "observe"))
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
@@ -100,6 +101,32 @@ struct SyncDot: View {
     case "error": .missing
     case "syncing": .newDot
     default: Color(hex: 0x2E7D32)
+    }
+  }
+}
+
+/// New Observation, as Apple's own apps put a screen's main action by the tab bar: a glass bar just above it, which
+/// moves in beside the tab when the bar shrinks. iOS 26.1 and later; on 26.0 Observe draws its own round button.
+private struct ComposeAccessory: ViewModifier {
+  let on: Bool
+  @State private var writing = false
+
+  func body(content: Content) -> some View {
+    if #available(iOS 26.1, *) {
+      content
+        .tabViewBottomAccessory(isEnabled: on) {
+          Button {
+            writing = true
+          } label: {
+            Label("New Observation", systemImage: "square.and.pencil")
+              .font(.body.weight(.semibold)).foregroundStyle(Color.action)
+              .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+        }
+        .sheet(isPresented: $writing) { NewObservationView(student: nil) }
+    } else {
+      content
     }
   }
 }
