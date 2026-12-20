@@ -51,7 +51,10 @@ final class StudentsUITests: XCTestCase {
       // "Nearly passed" is the audit's own near miss: the same text passes or not by a pixel of anti-aliasing (white
       // initials on the avatar's darkest-to-lightest colours, all above 4.5:1 by their values). "Failed" still fails.
       if issue.compactDescription == "Contrast nearly passed" { return true }
-      return issue.auditType == .dynamicType || issue.auditType == .textClipped
+      if issue.auditType == .dynamicType || issue.auditType == .textClipped { return true }
+      // The CI log keeps only the names of failing tests, so a finding is written to it here.
+      NSLog("AUDIT FINDING \(issue.compactDescription) | \(element.label) | \(element.elementType.rawValue) | \(frame)")
+      return false
     }
   }
 }
