@@ -143,13 +143,16 @@ private struct BulletinFeedView: View {
   }
 
   private var actions: some View {
+    // Not a solid bar: the feed scrolls on under the buttons and the tab bar, and shows through around them. Each
+    // button has its own white behind it, so no words show through a button.
     VStack(spacing: 8) {
       BigButton("Post a Photo", systemImage: "camera", prominent: true) { sheet = .photo }
+        .background(.white, in: .rect(cornerRadius: 12))
       BigButton("Write a Bulletin", systemImage: "square.and.pencil") { sheet = .write(model.box()) }
+        .background(.white, in: .rect(cornerRadius: 12))
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
-    .background(.white)
   }
 
   private func act(_ action: BulletinRow.Action) {

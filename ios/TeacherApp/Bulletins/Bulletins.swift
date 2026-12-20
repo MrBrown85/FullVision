@@ -143,8 +143,12 @@ final class Bulletins {
   /// Pin or Unpin from ⋯: the students' bar goes up or comes down at once. Pinned again, it shows on this phone too.
   func pin(_ item: BulletinItem, on: Bool) async {
     notes[item.id] = nil
-    if on { _ = try? await teacher.engine.call(BulletinScript.unhide(item.id)) }
     let out = await send(BulletinScript.pin(cid, item.id, on: on))
+    // Pinned again, its bar shows on this phone again: only once the pin has gone through.
+    if on, out.ok {
+      _ = try? await teacher.engine.call(BulletinScript.unhide(item.id))
+      teacher.changed()
+    }
     if !out.ok, out.gone != true {
       notes[item.id] =
         out.message.isEmpty ? (on ? "It could not be pinned." : "It could not be unpinned.") : out.message

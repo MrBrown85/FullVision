@@ -129,7 +129,11 @@ final class BulletinDraft {
       "reactions": reactions,
     ]
     let id = Teacher.quote(editing?.id ?? "")
-    return "bulletinEditPatch(\(Self.json(fields)), getBulletins(\(Teacher.quote(cid))).find(b => b.id === \(id)))"
+    // A bulletin deleted meanwhile gives nothing (undefined), where bulletinEditPatch would throw on it.
+    return """
+      (b => b ? bulletinEditPatch(\(Self.json(fields)), b) : undefined)(
+        getBulletins(\(Teacher.quote(cid))).find(b => b.id === \(id)))
+      """
   }
 
   static func json(_ value: Any) -> String {

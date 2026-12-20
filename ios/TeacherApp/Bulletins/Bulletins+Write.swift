@@ -83,7 +83,7 @@ extension Bulletins {
       Task {
         let out = await send("editBulletin(\(course), \(id), \(patch)).then(\(BulletinScript.outcome))")
         guard !out.ok, out.gone != true else { return }
-        draft.message = "Your edit was not saved. " + out.message
+        draft.message = out.message.isEmpty ? "Your edit was not saved." : "Your edit was not saved. " + out.message
         (edits[item.id], notes[item.id]) = (draft, draft.message)
       }
       return true

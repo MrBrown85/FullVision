@@ -45,6 +45,15 @@ struct BulletinTests {
     #expect(server.uploads.withLock { $0 } == [photo.jpeg])
   }
 
+  /// An edit of a bulletin deleted from another device meanwhile gives nothing to send, rather than an error.
+  @Test func editingABulletinDeletedMeanwhileGivesNoPatch() async throws {
+    let engine = try await opened(EngineTests().freshStore(), BulletinServer(), online: true)
+    let draft = BulletinDraft()
+    draft.words = "Changed words"
+    let patch = try await engine.call(draft.patch(BulletinServer.course))
+    #expect(patch == nil)
+  }
+
   private func opened(_ store: Store, _ server: BulletinServer, online: Bool) async throws -> Engine {
     let engine = Engine(store: store, host: server)
     try await engine.start()
