@@ -19,8 +19,8 @@ extension Engine {
           return { id: ob.id, sid: ob.studentId, name: p.name, withText: p.withText, quoted: p.quoted,
             isPrivate: p.private, context: p.context, contextKey: ob.context || null, assessment: p.assessment,
             text: ob.text, sentiment: ob.sentiment || null, kindLabel: kindLabel(ob.sentiment),
-            quotedNote: p.quoted && ((p.quoted === 'Quoted' ? 'Quoted in a report' : p.quoted) + '. Changes here show in '
-              + (/Reports /.test(p.quoted) ? 'those reports.' : 'that report.')),
+            quotedNote: p.quoted && ((p.quoted === 'Quoted' ? 'Quoted in a report' : p.quoted)
+              + '. Changes here show in ' + (/Reports /.test(p.quoted) ? 'those reports.' : 'that report.')),
             created: ob.created || '', day: ObsCard.obDay(ob),
             tags: (ob.dims || []).map(key => ({ key, label: resolveTag(key).label })),
             followUps: getObservationFollowUps(cid, ob.id).length };
