@@ -53,7 +53,7 @@ Every icon the phone page draws is an inline SVG in the file that uses it. Each 
 
 ### Tab Icons
 
-The students' app draws its tabs from the web page's own pictures, filled when chosen (Colin, Dec 18), in `Assets.xcassets` (`tab-assignments`, `tab-learning`, `tab-reflect`, `tab-bulletins`). The teacher app does the same: Bulletins reuses `tab-bulletins` as it is; Students, Observe and Grade are drawn from `teacher-mobile/index.html`'s tab pictures. To Grade's count on the Grade tab is Apple's `.badge`.
+The students' app draws its tabs from the web page's own pictures, filled when chosen (Colin, Dec 18), in `Assets.xcassets` (`tab-assignments`, `tab-learning`, `tab-reflect`, `tab-bulletins`). The teacher app does the same. Bulletins in both apps is a speech bubble, as Messages has it (Colin, Dec 19), not the web page's picture; Students, Observe and Grade are drawn from `teacher-mobile/index.html`'s tab pictures. To Grade's count on the Grade tab is Apple's `.badge`.
 
 ### Everything Else
 
