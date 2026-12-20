@@ -30,7 +30,9 @@ struct WorkOnCard: View {
     ScrollView(.horizontal) {
       HStack(spacing: 10) {
         ForEach(Array(files.enumerated()), id: \.element.id) { at, file in
-          Button { reading = .page(at) } label: {
+          Button {
+            reading = .page(at)
+          } label: {
             WorkPicture(page: page, file: file.id, marks: file.marks ?? [])
               .frame(height: files.count > 1 ? 260 : 320)
           }
@@ -44,7 +46,9 @@ struct WorkOnCard: View {
   }
 
   private func lines(_ writing: CardWork.Lines) -> some View {
-    Button { reading = .writing } label: {
+    Button {
+      reading = .writing
+    } label: {
       VStack(alignment: .leading, spacing: 6) {
         if !writing.title.isEmpty { Text(writing.title).font(.headline) }
         ForEach(writing.rest, id: \.self) { Text($0) }
@@ -87,7 +91,8 @@ private struct NothingIn: View {
           Switcher(
             name: "Status",
             chosen: Binding(
-              get: { person.status }, set: { grading.setStatus(page.aid, person.sid, $0.isEmpty ? person.status : $0) }),
+              get: { person.status },
+              set: { grading.setStatus(page.aid, person.sid, $0.isEmpty ? person.status : $0) }),
             choices: [("None", ""), ("Missing", "NS"), ("Excused", "EXC")])
         }
         if let paper = notIn.paper, paper.can { fromPaper(paper) }
@@ -138,7 +143,11 @@ struct WorkPicture: View {
           .overlay { MarksOver(marking: Marking(marks.map(\.kit))) }
       } else {
         Color.page.aspectRatio(0.77, contentMode: .fit).overlay {
-          if failed { Image(systemName: "photo.badge.exclamationmark").foregroundStyle(Color.ink2) } else { ProgressView() }
+          if failed {
+            Image(systemName: "photo.badge.exclamationmark").foregroundStyle(Color.ink2)
+          } else {
+            ProgressView()
+          }
         }
       }
     }
@@ -168,7 +177,8 @@ private struct MarksOver: View {
       }
       for sign in marking.signs {
         context.draw(
-          Text(sign.tick ? "✓" : "✗").font(.system(size: 16, weight: .heavy)).foregroundStyle(MarkedPage.color(sign.ink)),
+          Text(sign.tick ? "✓" : "✗").font(.system(size: 16, weight: .heavy)).foregroundStyle(
+            MarkedPage.color(sign.ink)),
           at: place(sign.at))
       }
       for note in marking.notes {

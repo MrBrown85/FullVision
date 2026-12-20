@@ -32,8 +32,12 @@ struct ReturnBar: View {
 
   private var buttons: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) { lead; main }
-      VStack(spacing: 10) { lead; main }
+      HStack(spacing: 10) {
+        lead; main
+      }
+      VStack(spacing: 10) {
+        lead; main
+      }
     }
   }
 
@@ -71,13 +75,16 @@ struct ReturnBar: View {
     }
   }
 
-  @ViewBuilder private func button(_ title: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+  /// Return waits for every row: shown in dark grey words, readable, until it can be pressed.
+  @ViewBuilder private func button(_ title: String, prominent: Bool = false, action: @escaping () -> Void) -> some View
+  {
+    let waiting = prominent && card.bar.act == .waiting
     let face = Button(action: action) {
-      Text(title).fontWeight(.semibold).lineLimit(1).frame(maxWidth: .infinity, minHeight: 28)
+      Text(title).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 28)
+        .foregroundStyle(waiting ? Color.ink2 : prominent ? .white : Color.action)
     }
-    .background(card.bar.act == .waiting && prominent ? Color.black.opacity(0.06) : .clear, in: .rect(cornerRadius: 12))
     .controlSize(.large)
-    if prominent, card.bar.act != .waiting { face.buttonStyle(.borderedProminent) } else { face.buttonStyle(.bordered) }
+    if prominent, !waiting { face.buttonStyle(.borderedProminent) } else { face.buttonStyle(.bordered) }
   }
 }
 

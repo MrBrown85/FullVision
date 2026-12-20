@@ -8,7 +8,9 @@ struct GraderBar: ToolbarContent {
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .principal) {
-      Button { listing = true } label: {
+      Button {
+        listing = true
+      } label: {
         VStack(spacing: 0) {
           HStack(spacing: 4) {
             Text(grading.page?.name ?? "").font(.headline).lineLimit(1)
@@ -56,7 +58,11 @@ private struct ClassList: View {
             .contentShape(.rect)
           }
           .accessibilityAddTraits(page.id == grading.at ? .isSelected : [])
-          .contextMenu { Button("Grade \(page.name)") { grading.at = page.id; dismiss() } } preview: {
+          .contextMenu {
+            Button("Grade \(page.name)") {
+              grading.at = page.id; dismiss()
+            }
+          } preview: {
             FirstPage(page: page).environment(grading.teacher)
           }
         }

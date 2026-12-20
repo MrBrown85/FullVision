@@ -58,7 +58,9 @@ struct RecordingView: View {
   private func content(_ recording: Recording) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       ForEach(recording.parts) { part in
-        Button { play(recording, from: part.at) } label: {
+        Button {
+          play(recording, from: part.at)
+        } label: {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
               Text(part.title).fontWeight(.semibold).foregroundStyle(Color.ink)
@@ -74,7 +76,9 @@ struct RecordingView: View {
         .buttonStyle(.plain)
         .accessibilityHint("Plays from here")
       }
-      Wave(recording: recording, at: player.at, seek: { play(recording, from: $0) }, pick: { open = .init(at: $0.at, comment: $0) })
+      Wave(
+        recording: recording, at: player.at, seek: { play(recording, from: $0) },
+        pick: { open = .init(at: $0.at, comment: $0) })
       HStack {
         Text(Self.time(player.at)).accessibilityLabel("At \(Self.time(player.at))")
         Spacer()
@@ -90,25 +94,31 @@ struct RecordingView: View {
         player.pause()
         open = .init(at: player.at, comment: nil)
       }
-      ForEach(recording.comments) { comment in
-        Button { open = .init(at: comment.at, comment: comment) } label: {
-          HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(comment.time).font(.subheadline.bold().monospacedDigit()).foregroundStyle(Color.action)
-            VStack(alignment: .leading, spacing: 2) {
-              if let about = recording.about.first(where: { $0.id == comment.crit }) {
-                Text(about.name).font(.subheadline).foregroundStyle(Color.ink2)
-              }
-              Text(comment.text).foregroundStyle(Color.ink)
+      comments(recording)
+    }
+  }
+
+  private func comments(_ recording: Recording) -> some View {
+    ForEach(recording.comments) { comment in
+      Button {
+        open = .init(at: comment.at, comment: comment)
+      } label: {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+          Text(comment.time).font(.subheadline.bold().monospacedDigit()).foregroundStyle(Color.action)
+          VStack(alignment: .leading, spacing: 2) {
+            if let about = recording.about.first(where: { $0.id == comment.crit }) {
+              Text(about.name).font(.subheadline).foregroundStyle(Color.ink2)
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
+            Text(comment.text).foregroundStyle(Color.ink)
           }
-          .frame(minHeight: 44)
-          .contentShape(.rect)
+          .multilineTextAlignment(.leading)
+          Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Edits the comment")
+        .frame(minHeight: 44)
+        .contentShape(.rect)
       }
+      .buttonStyle(.plain)
+      .accessibilityHint("Edits the comment")
     }
   }
 
@@ -125,7 +135,11 @@ struct RecordingView: View {
       Spacer()
       control("gobackward.10", "Back 10 Seconds") { play(recording, from: max(0, player.at - 10000)) }
       control(player.playing ? "pause.fill" : "play.fill", player.playing ? "Pause" : "Play", big: true) {
-        if player.playing { player.pause() } else { play(recording, from: player.at >= recording.total ? 0 : player.at) }
+        if player.playing {
+          player.pause()
+        } else {
+          play(recording, from: player.at >= recording.total ? 0 : player.at)
+        }
       }
       control("goforward.10", "Forward 10 Seconds") { play(recording, from: min(recording.total, player.at + 10000)) }
       Spacer()
@@ -179,7 +193,8 @@ struct RecordingView: View {
     data.starts(with: Data("RIFF".utf8)) ? "wav" : data.dropFirst(4).starts(with: Data("ftyp".utf8)) ? "m4a" : "webm"
   }
   static func time(_ ms: Int) -> String {
-    Duration.milliseconds(ms).formatted(.time(pattern: .minuteSecond(padMinuteToLength: 1, roundFractionalSeconds: .down)))
+    Duration.milliseconds(ms).formatted(
+      .time(pattern: .minuteSecond(padMinuteToLength: 1, roundFractionalSeconds: .down)))
   }
   private static func speed(_ rate: Float) -> String { rate.formatted() + "×" }
 }
@@ -211,7 +226,9 @@ private struct Wave: View {
         .accessibilityValue(RecordingView.time(at))
         .accessibilityAdjustableAction { seek(min(recording.total, max(0, at + ($0 == .increment ? 10000 : -10000)))) }
         ForEach(recording.comments) { comment in
-          Button { pick(comment) } label: {
+          Button {
+            pick(comment)
+          } label: {
             Image(systemName: "text.bubble.fill").foregroundStyle(Color.action).frame(width: 44, height: 28)
               .contentShape(.rect)
           }

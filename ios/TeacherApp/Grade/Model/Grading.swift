@@ -125,7 +125,8 @@ final class Grading {
     await saveTyped()
     let going: Returning? = await teacher.grade("returning", page.aid, page.sid)
     guard let going, self.page == page else { return }
-    await hold(.init(kind: .returning, page: page.id, aid: page.aid, ids: going.ids), says: "Returned to \(going.name)", 7)
+    await hold(
+      .init(kind: .returning, page: page.id, aid: page.aid, ids: going.ids), says: "Returned to \(going.name)", 7)
     await moveOn(from: page)
   }
 

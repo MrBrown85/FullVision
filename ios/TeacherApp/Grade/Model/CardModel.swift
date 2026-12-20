@@ -128,13 +128,15 @@ struct GradeRow: Decodable, Equatable, Identifiable, Sendable {
   var level: Level? { buttons.first(where: \.on) }
 }
 
+/// A level Grade From Paper can set.
+struct PaperLevel: Decodable, Equatable, Sendable { let value: Int, title: String, tone: Int }
+
 struct CardWork: Decodable, Equatable, Sendable {
   struct NotIn: Decodable, Equatable, Sendable {
     struct Paper: Decodable, Equatable, Sendable {
-      struct Level: Decodable, Equatable, Sendable { let value: Int, title: String, tone: Int }
       let title: String
       let can: Bool
-      let levels: [Level]
+      let levels: [PaperLevel]
     }
     let add: String
     let late: String

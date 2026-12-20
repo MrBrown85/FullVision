@@ -41,8 +41,8 @@ struct WritingView: View {
         CommentSheet(
           title: "Comment \(number(of: comment, in: loaded))", comment: comment,
           quote: WritingMap(loaded.body, plain: loaded.plain).quote(comment.start..<comment.end),
-          bank: { await teacher.grade("wholeBank", page.aid, page.sid) ?? [] }
-        ) { await save(comment, $0, loaded.rev) }
+          bank: { await teacher.grade("wholeBank", page.aid, page.sid) ?? [] },
+          save: { await save(comment, $0, loaded.rev) })
       }
     }
   }
@@ -62,12 +62,15 @@ struct WritingView: View {
         Text("Select words in the writing, then choose Comment.").font(.subheadline).foregroundStyle(Color.ink2)
       }
       ForEach(Array(loaded.comments.enumerated()), id: \.element.id) { at, comment in
-        Button { open = comment } label: {
+        Button {
+          open = comment
+        } label: {
           HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(at + 1)").font(.footnote.bold()).foregroundStyle(.white).frame(minWidth: 24, minHeight: 24)
               .background(Color.action, in: .rect(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 4) {
-              Text("“\(map.quote(comment.start..<comment.end))”").font(.subheadline).foregroundStyle(Color.ink2).lineLimit(2)
+              Text("“\(map.quote(comment.start..<comment.end))”").font(.subheadline).foregroundStyle(Color.ink2)
+                .lineLimit(2)
               Text(comment.text).foregroundStyle(Color.ink)
             }
             .multilineTextAlignment(.leading)
@@ -110,7 +113,8 @@ private struct CommentedText: UIViewRepresentable {
     func textView(
       _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
     ) -> UIMenu? {
-      let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { [comment] _ in comment(range) }
+      let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { [comment] _ in comment(range)
+      }
       return UIMenu(children: [action] + suggestedActions)
     }
   }
@@ -141,7 +145,8 @@ private struct CommentedText: UIViewRepresentable {
 
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
     guard let width = proposal.width, width > 0, width < .infinity else { return nil }
-    return CGSize(width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+    return CGSize(
+      width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
   }
 }
 
@@ -185,6 +190,8 @@ private struct CommentSheet: View {
 
   private func done(_ words: String) {
     dismiss()
-    if !comment.id.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Task { await save(words) } }
+    if !comment.id.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      Task { await save(words) }
+    }
   }
 }

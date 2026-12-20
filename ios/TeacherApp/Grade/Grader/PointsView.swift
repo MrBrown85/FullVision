@@ -42,7 +42,9 @@ struct PointsView: View {
       text = points.text
       if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) }
     }
-    .onChange(of: grading.at) { if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) } }
+    .onChange(of: grading.at) {
+      if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) }
+    }
     .onChange(of: points.text) { if !typing { text = points.text } }
     .onChange(of: text) { if typing, text != points.text { grading.type("points") { [text] in await save(text) } } }
     .onChange(of: typing) { if !typing { Task { await commit() } } }
@@ -57,7 +59,9 @@ struct PointsView: View {
   }
 
   private func step(_ icon: String, _ by: Int, _ label: String) -> some View {
-    Button { Task { await teacher.mark("stepPoints", page.aid, page.sid, by) } } label: {
+    Button {
+      Task { await teacher.mark("stepPoints", page.aid, page.sid, by) }
+    } label: {
       Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
     }
     .buttonStyle(.plain)
@@ -102,7 +106,9 @@ struct CompletionView: View {
   }
 
   private func button(_ value: String, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
-    Button { Task { await teacher.mark("setCompletion", page.aid, page.sid, value) } } label: {
+    Button {
+      Task { await teacher.mark("setCompletion", page.aid, page.sid, value) }
+    } label: {
       Label(title, systemImage: icon).font(.headline)
         .foregroundStyle(mark == value ? .white : Color.ink)
         .frame(maxWidth: .infinity, minHeight: 52)

@@ -23,7 +23,8 @@ struct GradeTests {
     let page = "'sci8', 'sci8a1', 'st1', 'demo-sub-st1-sci8a1-p1'"
     let line = #"[{ id: 'm1', type: 'pen', color: 'red', width: 0.004, points: [[0.1, 0.2], [0.5, 0.2]] }]"#
     let again = try await restarted { engine in
-      let said = try await engine.value(String.self, "FVGrade.savePageMarks('sci8', 'demo-sub-st1-sci8a1-p1', \(line), 0)")
+      let said = try await engine.value(
+        String.self, "FVGrade.savePageMarks('sci8', 'demo-sub-st1-sci8a1-p1', \(line), 0)")
       #expect(said == "")
     }
     let kept = try await again.call("FVGrade.pageMarks(\(page), false).then(p => p.marks.map(m => m.id))")

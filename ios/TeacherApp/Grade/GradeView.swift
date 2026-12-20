@@ -42,10 +42,6 @@ struct GradeView: View {
 
   private func content(_ list: GradeList) -> some View {
     List {
-      Section {
-      } header: {
-        bar(list).textCase(nil).listRowInsets(.init(top: 0, leading: 0, bottom: 0, trailing: 0))
-      }
       if list.mode == "toreturn" {
         returns(list)
       } else if !list.any {
@@ -57,8 +53,11 @@ struct GradeView: View {
       }
     }
     .listSectionSpacing(12)
-    .contentMargins(.top, 8, for: .scrollContent)
+    .contentMargins(.top, 4, for: .scrollContent)
     .scrollContentBackground(.hidden)
+    .safeAreaInset(edge: .top, spacing: 0) {
+      bar(list).padding(.horizontal, 16).padding(.bottom, 4).background(Color.page)
+    }
   }
 
   private func bar(_ list: GradeList) -> some View {

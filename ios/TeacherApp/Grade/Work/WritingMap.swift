@@ -35,9 +35,13 @@ struct WritingMap {
       let here = range.clamped(to: piece.plain)
       guard !here.isEmpty else { return nil }
       guard !piece.isTable else { return piece.shown }
-      let units = { (count: Int) in String(String.UnicodeScalarView(piece.text.unicodeScalars.prefix(count))).utf16.count }
+      let units = { (count: Int) in
+        String(String.UnicodeScalarView(piece.text.unicodeScalars.prefix(count))).utf16.count
+      }
       let from = piece.plain.lowerBound
-      return (piece.shown.lowerBound + units(here.lowerBound - from))..<(piece.shown.lowerBound + units(here.upperBound - from))
+      return
+        (piece.shown.lowerBound + units(here.lowerBound - from))..<(piece.shown.lowerBound
+        + units(here.upperBound - from))
     }
     guard let first = ranges.first, let last = ranges.last else { return NSRange(location: 0, length: 0) }
     return NSRange(first.lowerBound..<last.upperBound)
@@ -49,9 +53,13 @@ struct WritingMap {
       let here = picked.clamped(to: piece.shown)
       guard !here.isEmpty else { return nil }
       guard !piece.isTable else { return piece.plain }
-      let count = { (units: Int) in String(decoding: Array(piece.text.utf16.prefix(units)), as: UTF16.self).unicodeScalars.count }
+      let count = { (units: Int) in
+        String(decoding: Array(piece.text.utf16.prefix(units)), as: UTF16.self).unicodeScalars.count
+      }
       let from = piece.shown.lowerBound
-      return (piece.plain.lowerBound + count(here.lowerBound - from))..<(piece.plain.lowerBound + count(here.upperBound - from))
+      return
+        (piece.plain.lowerBound + count(here.lowerBound - from))..<(piece.plain.lowerBound
+        + count(here.upperBound - from))
     }
     guard let first = ranges.first, let last = ranges.last, !first.isEmpty else { return nil }
     return first.lowerBound..<last.upperBound

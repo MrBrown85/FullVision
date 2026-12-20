@@ -116,7 +116,9 @@ final class MarkUp: Identifiable {
     canvas?.undoManager?.redo()
     drew()
   }
-  private func look() { (canUndo, canRedo) = (canvas?.undoManager?.canUndo ?? false, canvas?.undoManager?.canRedo ?? false) }
+  private func look() {
+    (canUndo, canRedo) = (canvas?.undoManager?.canUndo ?? false, canvas?.undoManager?.canRedo ?? false)
+  }
 
   func stamp(x: Double, y: Double) {
     let place = { (value: Double) in (value * 10000).rounded() / 10000 }
@@ -147,11 +149,12 @@ final class MarkUp: Identifiable {
     } else if text.isEmpty {
       set(signs.filter { $0.id != note.id })
     } else {
-      set(signs.map { old in
-        var new = old
-        if old.id == note.id { new.text = text }
-        return new
-      })
+      set(
+        signs.map { old in
+          var new = old
+          if old.id == note.id { new.text = text }
+          return new
+        })
     }
   }
 

@@ -70,7 +70,9 @@ private struct ToolRow: View {
     VStack(spacing: 8) {
       HStack(spacing: 4) {
         ForEach(MarkUp.Tool.allCases, id: \.self) { tool in
-          Button { work.tool = tool } label: {
+          Button {
+            work.tool = tool
+          } label: {
             Image(systemName: tool.icon).font(.title3)
               .foregroundStyle(work.tool == tool ? .white : Color.ink)
               .frame(maxWidth: .infinity, minHeight: 44)
@@ -85,7 +87,9 @@ private struct ToolRow: View {
       }
       HStack(spacing: 20) {
         ForEach(WorkMark.Ink.allCases, id: \.self) { ink in
-          Button { work.color = ink } label: {
+          Button {
+            work.color = ink
+          } label: {
             Circle().fill(MarkedPage.color(ink.kit)).frame(width: 26, height: 26)
               .padding(4)
               .overlay { if work.color == ink { Circle().stroke(Color.ink, lineWidth: 2.5) } }

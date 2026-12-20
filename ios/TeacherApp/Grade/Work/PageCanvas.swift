@@ -108,7 +108,8 @@ final class CanvasView: PKCanvasView {
     let color = PageDrawing.color(sign.type == .note ? .red : sign.color ?? (sign.type == .tick ? .green : .red))
     let name = sign.type == .tick ? "checkmark" : sign.type == .cross ? "xmark" : "\(number).circle.fill"
     pin.setImage(
-      UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .heavy)), for: .normal)
+      UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .heavy)),
+      for: .normal)
     pin.tintColor = color
     pin.accessibilityLabel =
       sign.type == .note ? "Note \(number): \(sign.text ?? "")" : sign.type == .tick ? "Tick" : "Cross"

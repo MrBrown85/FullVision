@@ -32,7 +32,9 @@ struct ReaderView: View {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
         if files.indices.contains(at), files[at].marks != nil, case .page = start {
           ToolbarItem(placement: .primaryAction) {
-            Button("Mark Up", systemImage: "pencil.tip.crop.circle") { marking = MarkUp(page: page, files: files, at: at) }
+            Button("Mark Up", systemImage: "pencil.tip.crop.circle") {
+              marking = MarkUp(page: page, files: files, at: at)
+            }
           }
         }
       }
@@ -76,7 +78,8 @@ private struct ReadPage: View {
       }
       .simultaneousGesture(
         MagnifyGesture().updating($pinch) { now, pinch, _ in pinch = now.magnification }
-          .onEnded { zoom = min(5, max(1, zoom * $0.magnification)) })
+          .onEnded { zoom = min(5, max(1, zoom * $0.magnification)) }
+      )
       .onTapGesture(count: 2) { zoom = zoom > 1 ? 1 : 2.5 }
     }
     .task { image = await teacher.workPicture(page, file.id, "page") }
@@ -119,7 +122,9 @@ private struct ScoreBar: View {
       HStack(spacing: 8) {
         Menu {
           ForEach(places) { other in
-            Button { on = other.id } label: {
+            Button {
+              on = other.id
+            } label: {
               Text([other.part.name, other.row.name].filter { !$0.isEmpty }.joined(separator: " · "))
               Text(other.row.level?.said ?? "Not scored")
             }

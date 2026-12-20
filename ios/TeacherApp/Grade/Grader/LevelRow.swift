@@ -23,8 +23,12 @@ struct LevelRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 8) { name; Spacer(minLength: 0); tools }
-        VStack(alignment: .leading, spacing: 4) { name; tools }
+        HStack(spacing: 8) {
+          name; Spacer(minLength: 0); tools
+        }
+        VStack(alignment: .leading, spacing: 4) {
+          name; tools
+        }
       }
       if let checks = row.checks, !checks.suggested.isEmpty, !isOpen("detail") {
         Text(checks.suggested).font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(checks.tone).text)
@@ -32,7 +36,11 @@ struct LevelRow: View {
       LevelButtons(page: page, row: row).disabled(locked)
       if !row.now.isEmpty { Text(row.now).font(.subheadline.weight(.semibold)) }
       if isOpen("detail") {
-        if let checks = row.checks { Checklist(page: page, row: row, checks: checks) } else { LooksLike(words: row.words) }
+        if let checks = row.checks {
+          Checklist(page: page, row: row, checks: checks)
+        } else {
+          LooksLike(words: row.words)
+        }
       }
       if row.criterion { RowComment(page: page, row: row, open: isOpen("comment")) }
     }
@@ -40,7 +48,9 @@ struct LevelRow: View {
 
   @ViewBuilder private var name: some View {
     if detail {
-      Button { toggle("detail") } label: {
+      Button {
+        toggle("detail")
+      } label: {
         HStack(spacing: 6) {
           title
           Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2)
@@ -51,20 +61,26 @@ struct LevelRow: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(
-        row.checks.map { "\(row.name), checklist, \($0.ticked) ticked" } ?? "\(row.name), what each level looks like")
+        row.checks.map { "\(row.name), checklist, \($0.ticked) ticked" } ?? "\(row.name), what each level looks like"
+      )
       .accessibilityValue(isOpen("detail") ? "Open" : "Closed")
     } else {
       title.frame(minHeight: 44)
     }
   }
-  private var title: some View { Text(row.name).font(.headline).foregroundStyle(Color.ink).multilineTextAlignment(.leading) }
+  private var title: some View {
+    Text(row.name).font(.headline).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
+  }
 
   private var tools: some View {
     HStack(spacing: 8) {
       FineTune(page: page, row: row).disabled(locked)
       if row.criterion {
         let has = !row.comment.isEmpty || row.own.contains { !$0.text.isEmpty }
-        Button { toggle("comment") } label: {
+        Button {
+          toggle("comment")
+        } label: {
           Image(systemName: has ? "text.bubble.fill" : "text.bubble").foregroundStyle(has ? Color.action : Color.ink)
             .modifier(Square())
         }
@@ -140,7 +156,10 @@ struct LevelButtons: View {
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
-          LongPressGesture(minimumDuration: 0.45).onEnded { _ in if !row.criterion { (wasHeld, showing) = (true, level) } })
+          LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+            if !row.criterion { (wasHeld, showing) = (true, level) }
+          }
+        )
         .accessibilityLabel(level.said)
         .accessibilityAddTraits(level.on ? .isSelected : [])
         .accessibilityActions { if !row.criterion { Button("What This Level Looks Like") { showing = level } } }
@@ -149,7 +168,7 @@ struct LevelButtons: View {
     .sensoryFeedback(.selection, trigger: row.level?.value)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Level for \(row.name)")
-    .sheet(item: $showing, onDismiss: { wasHeld = false }) { LevelSheet(tag: row.id, level: $0.value) }
+    .sheet(item: $showing, onDismiss: { wasHeld = false }, content: { LevelSheet(tag: row.id, level: $0.value) })
   }
 
   private func choose(_ level: GradeRow.Level) {

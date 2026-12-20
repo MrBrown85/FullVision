@@ -93,10 +93,8 @@ struct RowComment: View {
     if !alone, open || !row.comment.isEmpty {
       TypedField(
         label: "Comment on \(row.name)", saved: row.comment, limit: 500,
-        bank: { await teacher.grade("bank", page.aid, row.sid, row.id) ?? [] }
-      ) {
-        await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, $0)
-      }
+        bank: { await teacher.grade("bank", page.aid, row.sid, row.id) ?? [] },
+        save: { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, $0) })
       if row.comment.isEmpty, !row.suggest.isEmpty {
         Button(row.suggest, systemImage: "arrow.counterclockwise") {
           Task { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, row.suggest) }

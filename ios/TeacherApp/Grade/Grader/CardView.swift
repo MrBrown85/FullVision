@@ -30,7 +30,11 @@ struct CardView: View {
     if let completion = card.completion { CompletionView(page: page, mark: completion.mark, locked: card.locked) }
     let closed = card.work?.notIn != nil && !grading.opened.contains(page.id)
     ForEach(card.parts, id: \.name) { part in
-      if closed { NotScored(page: page, rows: part.rows) } else { PartView(page: page, part: part, locked: card.locked) }
+      if closed {
+        NotScored(page: page, rows: part.rows)
+      } else {
+        PartView(page: page, part: part, locked: card.locked)
+      }
     }
     Card {
       TypedField(
@@ -46,7 +50,9 @@ struct CardView: View {
     Flow {
       ForEach(chips, id: \.self) { chip in
         if let sid = chip.sid, let status = chip.status {
-          Button { grading.setStatus(page.aid, sid, status) } label: {
+          Button {
+            grading.setStatus(page.aid, sid, status)
+          } label: {
             Label(chip.text, systemImage: "xmark").labelStyle(TrailingIcon())
           }
           .accessibilityLabel("Take Off \(chip.text)")
@@ -88,7 +94,9 @@ private struct PartView: View {
         Pair {
           Text(part.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
         } trailing: {
-          if let overall = part.overall { Text(overall.text).fontWeight(.semibold).foregroundStyle(LevelLook(overall.tone).text) }
+          if let overall = part.overall {
+            Text(overall.text).fontWeight(.semibold).foregroundStyle(LevelLook(overall.tone).text)
+          }
         }
         .padding(.bottom, 12)
       }
@@ -110,7 +118,9 @@ private struct NotScored: View {
     Card(padding: 0) {
       ForEach(Array(rows.enumerated()), id: \.element.id) { at, row in
         if at > 0 { Divider().padding(.leading, 16) }
-        Button { grading.opened.insert(page.id) } label: {
+        Button {
+          grading.opened.insert(page.id)
+        } label: {
           HStack {
             Text(row.name).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer()

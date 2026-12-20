@@ -88,10 +88,13 @@ struct WorkWallView: View {
               .accessibilityAddTraits(.isHeader)
           }
           LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: size.isAccessibilitySize ? 1 : 2), spacing: 12
+            columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: size.isAccessibilitySize ? 1 : 2),
+            spacing: 12
           ) {
             ForEach(group.rows) { row in
-              Button { going = Going(student: row.sid, order: order) } label: {
+              Button {
+                going = Going(student: row.sid, order: order)
+              } label: {
                 WallCardView(assessment: assessment, card: row)
               }
               .buttonStyle(.plain)
@@ -106,7 +109,9 @@ struct WorkWallView: View {
 
   private func pill(_ one: Wall.Filter) -> some View {
     let isOn = one.value == filter
-    return Button { filter = one.value } label: {
+    return Button {
+      filter = one.value
+    } label: {
       HStack(spacing: 6) {
         if one.level > 0 { Circle().fill(isOn ? .white : LevelLook(one.level).text).frame(width: 8, height: 8) }
         Text("\(one.title) \(one.count)")
@@ -177,7 +182,8 @@ private struct WallCardView: View {
       .accessibilityHidden(true)
     } else if let file = card.file {
       WorkPicture(
-        page: GradePage(aid: assessment, sid: card.sid, name: card.name, graded: false, piece: nil), file: file, which: "thumb")
+        page: GradePage(aid: assessment, sid: card.sid, name: card.name, graded: false, piece: nil), file: file,
+        which: "thumb")
     } else {
       Text(card.bare).font(.subheadline).foregroundStyle(Color.ink2)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

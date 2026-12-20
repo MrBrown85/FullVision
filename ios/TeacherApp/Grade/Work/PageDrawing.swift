@@ -21,7 +21,9 @@ import PencilKit
   func drawing(_ marks: [WorkMark]) -> PKDrawing {
     PKDrawing(
       strokes: marks.enumerated().compactMap { at, mark in
-        guard mark.type == .pen || mark.type == .highlight, let places = mark.points, places.count > 1 else { return nil }
+        guard mark.type == .pen || mark.type == .highlight, let places = mark.points, places.count > 1 else {
+          return nil
+        }
         let size = (mark.width ?? (mark.type == .highlight ? Self.highlight : Self.pen)) * Self.width
         let points = places.filter { $0.count == 2 }.map { pair in
           PKStrokePoint(
@@ -53,7 +55,8 @@ import PencilKit
     if places.count == 1 { places.append(places[0]) }
     guard places.count > 1 else { return nil }
     let width = type == .highlight ? Self.highlight : Self.pen
-    return WorkMark(id: UUID().uuidString.lowercased(), type: type, color: ink(stroke.ink.color), width: width, points: places)
+    return WorkMark(
+      id: UUID().uuidString.lowercased(), type: type, color: ink(stroke.ink.color), width: width, points: places)
   }
 
   private func place(_ at: CGPoint) -> [Double] { [share(at.x / Self.width), share(at.y / height)] }
@@ -68,5 +71,7 @@ import PencilKit
     color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
     return [red, green, blue]
   }
-  private func far(_ one: [CGFloat], _ two: [CGFloat]) -> CGFloat { zip(one, two).map { ($0 - $1) * ($0 - $1) }.reduce(0, +) }
+  private func far(_ one: [CGFloat], _ two: [CGFloat]) -> CGFloat {
+    zip(one, two).map { ($0 - $1) * ($0 - $1) }.reduce(0, +)
+  }
 }
