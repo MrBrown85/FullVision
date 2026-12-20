@@ -57,7 +57,7 @@ struct ClassWorkView: View {
         Button {
           Task { await split(work.shared, straightening: true) }
         } label: {
-          Label("Split a Scan", systemImage: "scissors").fixedSize(horizontal: false, vertical: true)
+          Line("Split a Scan", "scissors")
         }
       } header: {
         Text("Everyone’s Pages in One File").foregroundStyle(Color.ink2)
@@ -65,16 +65,24 @@ struct ClassWorkView: View {
     } else {
       Section {
         if work.hasScan {
-          Button("Back to the Pieces", systemImage: "scissors") { path.append(Step.pieces) }
+          Button {
+            path.append(Step.pieces)
+          } label: {
+            Line("Back to the Pieces", "scissors")
+          }
         } else {
           Menu {
             PageSourceItems { splitting = $0 }
           } label: {
-            Label("Split a Scan", systemImage: "scissors").frame(maxWidth: .infinity, alignment: .leading)
+            Line("Split a Scan", "scissors").frame(maxWidth: .infinity, alignment: .leading)
           }
         }
         if let first = sheet.rows.first(where: { $0.had == "none" && $0.pieces.isEmpty && !$0.onPaper }) {
-          Button("Add Work for the \(sheet.notIn) Not In", systemImage: "camera") { path.append(Step.walk(first.id)) }
+          Button {
+            path.append(Step.walk(first.id))
+          } label: {
+            Line("Add Work for the \(sheet.notIn) Not In", "camera")
+          }
         }
       }
     }
@@ -136,21 +144,19 @@ private struct AddedView: View {
     let still = sheet.rows.filter { $0.had == "none" && !leftNotIn.contains($0.id) }
     List {
       Section {
-        Label(title, systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
-          .fixedSize(horizontal: false, vertical: true)
+        Line(title, "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
         if sheet.added > 0, sheet.onPaper > 0 { Text("\(sheet.onPaper) set to Handed in on paper") }
         if !sheet.said.isEmpty { Message(text: sheet.said) }
         if !sheet.scanOrder.isEmpty {
           Button {
             grade(sheet.scanOrder)
           } label: {
-            Label("Grade in Scan Order", systemImage: "checkmark.rectangle.stack")
-              .fixedSize(horizontal: false, vertical: true)
+            Line("Grade in Scan Order", "checkmark.rectangle.stack")
           }
         }
         if let left = sheet.scan?.pieces.count, left > 0 {
           Button(action: pieces) {
-            Label("Back to the Pieces", systemImage: "scissors")
+            Line("Back to the Pieces", "scissors")
             Text("\(left) \(left == 1 ? "piece" : "pieces") left on the scan.").font(.subheadline)
           }
         }
@@ -181,5 +187,19 @@ private struct AddedView: View {
     func students(_ n: Int) -> String { n == 1 ? "1 Student" : "\(n) Students" }
     return sheet.added > 0 || sheet.onPaper == 0
       ? "Added Work for \(students(sheet.added))" : "Set \(students(sheet.onPaper)) to Handed In on Paper"
+  }
+}
+
+/// A list row's icon and words. Apple's audit reads a Label in a list row as clipped.
+private struct Line: View {
+  let text: String
+  let icon: String
+  init(_ text: String, _ icon: String) { (self.text, self.icon) = (text, icon) }
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon).accessibilityHidden(true)
+      Text(text)
+    }
   }
 }
