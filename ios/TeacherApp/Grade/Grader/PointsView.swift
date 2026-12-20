@@ -63,7 +63,7 @@ struct PointsView: View {
 
   private func step(_ icon: String, _ by: Int, _ label: String) -> some View {
     Button {
-      Task { teacher.canUndo(await teacher.mark("stepPoints", page.aid, page.sid, by), undo, "Points") }
+      Task { await teacher.canUndo(await teacher.mark("stepPoints", page.aid, page.sid, by), undo, "Points") }
     } label: {
       Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
     }
@@ -116,7 +116,7 @@ struct CompletionView: View {
 
   private func button(_ value: String, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
     Button {
-      Task { teacher.canUndo(await teacher.mark("setCompletion", page.aid, page.sid, value), undo, "Completion") }
+      Task { await teacher.canUndo(await teacher.mark("setCompletion", page.aid, page.sid, value), undo, "Completion") }
     } label: {
       Label(title, systemImage: icon).font(.headline)
         .foregroundStyle(mark == value ? .white : Color.ink)

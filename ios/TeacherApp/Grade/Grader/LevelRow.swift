@@ -118,7 +118,9 @@ struct FineTune: View {
     ForEach(row.mods, id: \.value) { mod in
       let look = LevelLook(row.level?.tone ?? 0)
       Button {
-        Task { teacher.canUndo(await teacher.mark("setMod", page.aid, row.sid, row.id, mod.value), undo, "Fine-Tune") }
+        Task {
+          await teacher.canUndo(await teacher.mark("setMod", page.aid, row.sid, row.id, mod.value), undo, "Fine-Tune")
+        }
       } label: {
         Image(systemName: mod.value > 0 ? "plus" : "minus")
           .foregroundStyle(mod.on ? .white : mod.can ? look.text : Color.quietMark)
@@ -177,7 +179,7 @@ struct LevelButtons: View {
   private func choose(_ level: GradeRow.Level) {
     Task {
       let answer = await teacher.mark("setLevel", page.aid, row.sid, row.id, level.value)
-      teacher.canUndo(answer, undo, "Level")
+      await teacher.canUndo(answer, undo, "Level")
       if !level.on { chosen() }
     }
   }

@@ -61,11 +61,18 @@ private enum GradeError: Error { case noClass, unreadable }
 
 extension Teacher {
   /// After a level, + or −, points or completion mark is set: a shake offers to put it back (Pack/undo.mjs). Only a
-  /// change that was not refused (an empty answer) is kept, as the pack keeps only those.
-  func canUndo(_ answer: String?, _ undo: UndoManager?, _ what: String) {
-    guard answer == "", let undo else { return }
+  /// change the pack kept for Undo (it changed a score and was not refused) is offered, so the two lists agree.
+  func canUndo(_ answer: String?, _ undo: UndoManager?, _ what: String) async {
+    let kept: Bool? = await grade("undoKept")
+    guard answer == "", kept == true, let undo else { return }
     undo.registerUndo(withTarget: self) { teacher in Task { await teacher.mark("undoMark") } }
     undo.setActionName(what)
+  }
+
+  /// The grader closed or the class changed: nothing left to shake back, here or in the pack.
+  func clearUndo(_ undo: UndoManager?) async {
+    undo?.removeAllActions()
+    let _: String? = await grade("undoClear")
   }
 }
 
