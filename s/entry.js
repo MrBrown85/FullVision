@@ -7,6 +7,7 @@
 
 import '../shared/html.ts';
 import '../shared/build-flags.ts';
+import '../shared/bulletin-reactions.ts';
 import '../shared/loading-screen.ts';
 import './student-data.ts';
 import '../shared/recording-model.ts';

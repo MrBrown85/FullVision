@@ -3,7 +3,7 @@ import PhotosUI
 import SwiftUI
 import VisionKit
 
-/// Post a Photo of the board (tab-bulletins.ts): Apple's document camera squares it, then a caption and Post. A phone
+/// Post a Photo (tab-bulletins.ts): Apple's document camera squares it, then a caption and Post. A phone
 /// with no document camera (the simulator) chooses a photo instead.
 struct BulletinPhotoSheet: View {
   let model: Bulletins
@@ -55,7 +55,7 @@ struct BulletinPhotoSheet: View {
 
   private var empty: some View {
     ContentUnavailableView {
-      Label("Take a photo of the board.", systemImage: "camera")
+      Label("Post a photo or a scanned page.", systemImage: "camera")
     } description: {
       Text(draft.message)
     } actions: {
@@ -100,7 +100,7 @@ struct BulletinPhotoSheet: View {
 
   private func post() async {
     guard let page else { return }
-    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo of the Board", pages: [page])]
+    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo", pages: [page])]
     if await model.post(draft) { dismiss() }
   }
 }

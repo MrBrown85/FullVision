@@ -43,7 +43,7 @@ struct QuickMenu: View {
       .navigationTitle(student.name).navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .task { starters = await teacher.engine.starters() ?? starters }
   }
 }

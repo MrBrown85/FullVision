@@ -11,7 +11,7 @@
    through SP.askClass, which adds the device's session:
      bulletins       { ok, bulletins: [...], new: [ { enrollment_id, count } ] }
      bulletin-seen   { bulletin_ids } -> { ok, seen }
-     bulletin-react  { bulletin_id, word: got_it | done | question | null } -> { ok, reaction }
+     bulletin-react  { bulletin_id, word: one of BULLETIN_REACTIONS or null } -> { ok, reaction }
      bulletin-files  { bulletin_file_id } -> { ok, pages: [ { page, url } ] },
                      links signed for 60 seconds
    Only the keys named here are read from an answer: one the page does not
@@ -42,6 +42,7 @@
    browser coming back online. Nothing is ever shown about it: no banner, no
    message (CLAUDE.md rule 5). Nothing here is a grade. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import { reactionWord } from '../shared/bulletin-reactions.ts';
 import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
 (function () {
@@ -62,7 +63,6 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   var LINK_FRESH = 45000; // a file's links last 60 seconds; asked again after this
   var MAX_SEEN = 100;
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  var WORD_IDS = { got_it: 1, done: 1, question: 1 };
   var UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
   var S: SBulletinsPageState = null as unknown as SBulletinsPageState; // the page's state (student.js)
@@ -212,7 +212,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         })
         .slice(0, 20),
       seen_at: timeOk(x.seen_at) ? x.seen_at : null,
-      reaction: has(WORD_IDS, x.reaction) ? x.reaction : null,
+      reaction: reactionWord(x.reaction),
     };
   }
 
@@ -558,7 +558,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     var b = B.list.filter(function (x) {
       return x.id === id;
     })[0];
-    if (!b || !b.reactions_on || !has(WORD_IDS, word)) return;
+    if (!b || !b.reactions_on || reactionWord(word) !== word) return;
     // One tap chooses it; a tap on the one chosen takes it back.
     b.reaction = b.reaction === word ? null : word;
     B.want[id] = b.reaction;
@@ -578,7 +578,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         return x.id === id;
       })[0];
       if (res && res.ok === true) {
-        var landed = has(WORD_IDS, res.reaction) ? res.reaction : null;
+        var landed = reactionWord(res.reaction);
         if (b) b.server = landed;
         // Changed again while this one was on its way: the newest is sent.
         if (held.want[id] !== word) return sendReaction(id);

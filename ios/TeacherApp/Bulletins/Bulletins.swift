@@ -91,6 +91,8 @@ struct BulletinOutcome: Decodable {
 @MainActor @Observable
 final class Bulletins {
   private(set) var feed: BulletinFeed?
+  /// What is open over the feed: the box by the tab bar opens these too.
+  var sheet: BulletinSheet?
   /// A refused edit, pin or delete says so under its bubble.
   var notes: [String: String] = [:]
   /// Words not yet posted, by class, and edits not yet saved, by bulletin.

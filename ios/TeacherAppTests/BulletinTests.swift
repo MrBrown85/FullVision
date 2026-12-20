@@ -14,7 +14,7 @@ struct BulletinTests {
     let photo = try #require(WorkPage.photo(Self.board()))
     let draft = BulletinDraft()
     draft.words = "Lab goggles tomorrow"
-    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo of the Board", pages: [photo])]
+    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo", pages: [photo])]
     do {
       let first = try await opened(store, server, online: true)
       server.online.withLock { $0 = false }

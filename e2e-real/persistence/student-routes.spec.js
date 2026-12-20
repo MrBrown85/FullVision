@@ -689,8 +689,8 @@ test.describe('Student routes — every student-submit route a student uses, liv
     const b = (feed.bulletins || []).find(x => x.body === 'Lab sheet due Monday.');
     expect(b, 'the bulletin reaches the student: ' + JSON.stringify(feed).slice(0, 400)).toBeTruthy();
     expect((await ok(page, student, 'bulletin-seen', { bulletin_ids: [b.id] })).seen).toBeGreaterThanOrEqual(0);
-    const reacted = await ok(page, student, 'bulletin-react', { bulletin_id: b.id, word: 'got_it' });
-    expect(reacted.reaction).toBe('got_it');
+    const reacted = await ok(page, student, 'bulletin-react', { bulletin_id: b.id, word: 'thumbs_up' });
+    expect(reacted.reaction).toBe('thumbs_up');
     await ok(page, student, 'bulletin-react', { bulletin_id: b.id, word: null });
     await ok(page, student, 'done');
   });

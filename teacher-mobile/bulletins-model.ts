@@ -47,11 +47,11 @@ export const MBulletinsModel = (function () {
     );
   }
 
-  /** Announcement, Reminder · Until Thu, Nov 19, or Photo of the Board.*/
+  /** Announcement, Reminder · Until Thu, Nov 19, or Photo.*/
   function kindLabel(b: Bulletin) {
     if (b.kind === 'reminder') return b.pinned_until ? 'Reminder · Until ' + dayText(b.pinned_until) : 'Reminder';
     var files = b.files || [];
-    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo of the Board';
+    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo';
     return 'Announcement';
   }
 

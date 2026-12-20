@@ -2,13 +2,14 @@ import FullVisionKit
 import SwiftUI
 
 /// The frame every screen sits in (teacher-mobile/tab-bar.ts, components.ts): the tabs, and over each the class, the
-/// Demo badge, the sync dot and ⋯. Each tab's screen is in a folder of its own,
+/// Demo badge, the sync dot and the gear. Each tab's screen is in a folder of its own,
 /// filled in its own stage.
 struct FrameView: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.scenePhase) private var scene
   /// The tab on screen. Any screen can open another tab by setting the same key.
   @AppStorage("td-mobile-tab") private var tab = "students"
+  @State private var bulletins: Bulletins?
 
   var body: some View {
     TabView(selection: $tab) {
@@ -17,9 +18,13 @@ struct FrameView: View {
       Tab("Grade", image: "tab-grade", value: "grade") { page { GradeView() } }
         .badge(teacher.toGrade)
       if teacher.bulletinsOn {
-        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView() } }
+        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView(model: bulletins) } }
       }
     }
+    // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
+    .tabBarMinimizeBehavior(.onScrollDown)
+    .modifier(ScreenAccessory(tab: tab, bulletins: bulletins))
+    .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
@@ -49,27 +54,25 @@ struct TopBar: ToolbarContent {
         HStack(spacing: 4) {
           Text(teacher.className).lineLimit(1).foregroundStyle(Color.ink)
           Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(Color.actionOnTint)
+          // Which class, and that it is the sample: one place, beside its name (the design council, Dec 19).
+          if teacher.isDemo {
+            Text("Demo").font(.footnote.bold()).foregroundStyle(Color.ink).fixedSize()
+              .padding(.horizontal, 6).padding(.vertical, 3)
+              .background(Color.said, in: .capsule)
+              .padding(.leading, 2)
+          }
         }
         .font(.headline)
-        .padding(.horizontal, 8)
+        // Tight: a wider bar makes iOS fold Students' Sort away under a ⋯ on a 402-point phone.
+        .padding(.horizontal, 2)
         .frame(minHeight: 44)
       }
-      .accessibilityLabel("Choose a Class, \(teacher.className)")
+      .accessibilityLabel("Choose a Class, \(teacher.className)" + (teacher.isDemo ? ", Demo" : ""))
       .accessibilityShowsLargeContentViewer()
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
-      // One item, so that a screen's own button fits beside them.
-      HStack(spacing: 0) {
-        if teacher.isDemo {
-          Text("Demo").font(.caption.bold()).foregroundStyle(Color.ink).fixedSize().padding(.horizontal, 8).padding(
-            .vertical, 2
-          )
-          .background(Color.said, in: .capsule)
-          .accessibilityShowsLargeContentViewer()
-        }
-        SyncDot()
-      }
-      Button("Settings", systemImage: "ellipsis") { settings = true }
+      SyncDot()
+      Button("Settings", systemImage: "gearshape") { settings = true }
         .sheet(isPresented: $settings) { SettingsView() }
     }
   }
@@ -102,5 +105,39 @@ struct SyncDot: View {
     case "syncing": .newDot
     default: Color(hex: 0x2E7D32)
     }
+  }
+}
+
+/// A screen's main action, as Apple's own apps put it by the tab bar: a glass bar just above it, which moves in beside
+/// the tab when the bar shrinks. Observe has New Observation, Bulletins the box to write in. iOS 26.1 and later; on 26.0
+/// each screen draws its own.
+private struct ScreenAccessory: ViewModifier {
+  let tab: String
+  let bulletins: Bulletins?
+  @State private var writing = false
+
+  private var on: Bool { tab == "observe" || (tab == "bulletins" && bulletins?.feed?.offered == true) }
+
+  func body(content: Content) -> some View {
+    if #available(iOS 26.1, *) {
+      content
+        .tabViewBottomAccessory(isEnabled: on) {
+          if tab == "bulletins", let bulletins { BulletinBox(model: bulletins) } else { newObservation }
+        }
+        .sheet(isPresented: $writing) { NewObservationView(student: nil) }
+    } else {
+      content
+    }
+  }
+
+  private var newObservation: some View {
+    Button {
+      writing = true
+    } label: {
+      Label("New Observation", systemImage: "square.and.pencil")
+        .font(.body.weight(.semibold)).foregroundStyle(Color.action)
+        .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }

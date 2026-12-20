@@ -4877,7 +4877,7 @@ export function seedDemoRevisions() {
 /* ── Sample bulletins (Bulletins, behind the build switch) ─────────
    Three bulletins for the sample class, from the Bulletins board: a pinned
    reminder linked to Cell Microscope Lab, an announcement with a two-page
-   PDF, a link and reactions, and a Photo of the Board. Who has seen each is the
+   PDF, a link and reactions, and a Photo. Who has seen each is the
    students' ids, so "Seen by 19 of 27" works; pause one student in Class
    Settings and the count follows. The pictures are drawn, in
    assets/sample-bulletins. Written once per class, the first time Bulletins is
@@ -4974,7 +4974,7 @@ export function seedDemoBulletins() {
     // Eight students have not opened it.
     seen: except(['st3', 'st6', 'st7', 'st12', 'st15', 'st18', 'st22', 'st24']),
     reactions: {
-      got_it: [
+      thumbs_up: [
         'st1',
         'st5',
         'st8',
@@ -4990,7 +4990,7 @@ export function seedDemoBulletins() {
         'st23',
         'st25',
       ].filter(has),
-      question: ['st2', 'st4'].filter(has),
+      heart: ['st2', 'st4'].filter(has),
     },
   });
   var board = Object.assign(base(3), {

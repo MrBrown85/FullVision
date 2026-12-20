@@ -134,6 +134,6 @@ private struct StarterForm: View {
       }
       .onAppear { (text, kind) = (starter?.text ?? "", starter?.sentiment) }
     }
-    .presentationDetents([.medium])
+    .halfSheet([.medium])
   }
 }

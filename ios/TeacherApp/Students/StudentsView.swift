@@ -10,6 +10,8 @@ struct StudentsView: View {
   @State private var current: String?
   @State private var pushed: Stop?
   @State private var everyone = false
+  /// The top bar's height, measured: the cards run up under the bar, so they start this far down.
+  @State private var barTop: CGFloat = 0
 
   var body: some View {
     content
@@ -51,25 +53,37 @@ struct StudentsView: View {
       } else {
         VStack(spacing: 0) {
           PhotoLines(list: list)
-          cards(list.students)
+          cards(list.students, under: list.photoLines.isEmpty)
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { if $0 > 0 { barTop = $0 } })
       }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 
-  private func cards(_ students: [StudentCard]) -> some View {
-    TabView(selection: $current) {
-      ForEach(students) { student in
-        StudentCardView(student: student, model: model, open: open)
-          .tag(Optional(student.id))
+  /// The cards side by side, a swipe apart. SwiftUI's own paging scroll, not a page-style TabView: that one is UIKit's
+  /// pager, which cut each card off flat at the top bar and handed it no safe area (Colin, Dec 19: names hidden under
+  /// the pills). Here each card scrolls behind the bars' glass; neither pager hands a card the bar's height, so it is
+  /// measured (barTop) and given to each card. under: not with the photo lines over the cards.
+  private func cards(_ students: [StudentCard], under: Bool) -> some View {
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: 0) {
+        ForEach(students) { student in
+          StudentCardView(student: student, model: model, open: open, top: under ? barTop : 0)
+            .containerRelativeFrame(.horizontal)
+            .id(Optional(student.id))
+        }
       }
+      .scrollTargetLayout()
     }
-    .tabViewStyle(.page(indexDisplayMode: .never))
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $current)
+    .scrollIndicators(.hidden)
+    .onAppear { if current == nil { current = students.first?.id } }
     // Under the floating tab bar, so a card's rows scroll behind the glass; each card leaves room to scroll clear.
     // Only the container: the keyboard (All Students' search) must not move the pages.
-    .ignoresSafeArea(.container, edges: .bottom)
+    .ignoresSafeArea(.container, edges: under ? [.top, .bottom] : .bottom)
   }
 
   @ToolbarContentBuilder private var sortMenu: some ToolbarContent {

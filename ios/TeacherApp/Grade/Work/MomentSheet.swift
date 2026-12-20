@@ -44,7 +44,7 @@ struct MomentSheet: View {
         ToolbarItem(placement: .confirmationAction) { Button("Save") { done(text) } }
       }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .task {
       (crit, text) = (open.comment?.crit ?? "", open.comment?.text ?? "")
       await move(to: open.at)

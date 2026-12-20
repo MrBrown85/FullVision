@@ -279,3 +279,9 @@ final class FakeStore: SessionStore, @unchecked Sendable {
   func read() -> SignedIn? { kept }
   func write(_ signedIn: SignedIn?) { kept = signedIn }
 }
+
+/// Waits until `done` is true, up to 10 s. A save lands after a timer and a reply, and GitHub's simulator can be
+/// hundreds of times slower than this Mac's, so a test waits for what it checks, never for a set time.
+@MainActor func until(_ done: () async -> Bool) async throws {
+  for _ in 0..<500 where !(await done()) { try await Task.sleep(for: .milliseconds(20)) }
+}

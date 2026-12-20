@@ -607,7 +607,7 @@ describe('Bulletins (B1g)', () => {
         link_url: 'https://example.org/lab',
         link_title: 'Lab Safety',
         pinned: true,
-        files: [{ title: 'Lab Sheet' }, { title: 'Photo of the Board' }],
+        files: [{ title: 'Lab Sheet' }, { title: 'Photo' }],
         seen: 2,
       }),
       B('b1', { seen: 3, link_url: 'https://example.org/x' }),
@@ -632,7 +632,7 @@ describe('Bulletins (B1g)', () => {
         'Reminder',
         'Words b2',
         'Lab Safety (https://example.org/lab)',
-        'Lab Sheet; Photo of the Board',
+        'Lab Sheet; Photo',
         'Yes',
         '2 of 3',
       ],
@@ -648,13 +648,13 @@ describe('Bulletins (B1g)', () => {
       ok: true,
       seen: ['s1', 's3'],
       not_seen: ['s2'],
-      reactions: { got_it: ['s3'], done: [], question: ['s1'] },
+      reactions: { thumbs_up: ['s3'], heart: [], question: ['s1'] },
     };
     const s = sheet(rows({ bulletinSeen: (cid, id) => (cid === CID && id === 'b1' ? who : null) }), 'Bulletins Seen');
     expect(s.columns.map(c => c.header)).toEqual(['Class', 'Posted', 'Bulletin', 'Student', 'Seen', 'Reaction']);
     expect(s.rows).toEqual([
-      ['Science 9', '2026-11-10', 'Words b1', 'Teddy Okafor', 'Yes', 'I Have a Question'],
-      ['Science 9', '2026-11-10', 'Words b1', 'Sam Zhou', 'Yes', 'Got It'],
+      ['Science 9', '2026-11-10', 'Words b1', 'Teddy Okafor', 'Yes', 'Question Mark'],
+      ['Science 9', '2026-11-10', 'Words b1', 'Sam Zhou', 'Yes', 'Thumbs Up'],
     ]);
     // A read that failed lists no student; the bulletin is still there.
     const failed = rows({ bulletinSeen: () => ({ ok: false, seen: ['s1'], reactions: {} }) });

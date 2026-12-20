@@ -8,6 +8,7 @@ struct PiecesView: View {
   let check: () -> Void
   /// The piece being named, by its first page.
   @FocusState private var naming: Int?
+  @Environment(\.scenePhase) private var phase
 
   var body: some View {
     Group {
@@ -30,7 +31,8 @@ struct PiecesView: View {
           .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom) { if naming == nil, scan.named > 0 { checkBar(scan) } }
-        .task(id: scan.pieces.map(\.key)) { await work.readNames() }
+        // Stopped while the app is away; the names still to read are read on coming back.
+        .task(id: phase == .active ? scan.pieces.map(\.key) : []) { if phase == .active { await work.readNames() } }
       }
     }
     .navigationTitle("Split the Scan")

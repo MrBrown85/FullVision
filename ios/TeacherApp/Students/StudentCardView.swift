@@ -7,6 +7,8 @@ struct StudentCardView: View {
   let student: StudentCard
   let model: StudentsModel
   let open: (Stop) -> Void
+  /// Room for the top bar, when the cards run up under it.
+  var top: CGFloat = 0
 
   var body: some View {
     Screen {
@@ -40,7 +42,7 @@ struct StudentCardView: View {
       if !student.drafts.isEmpty { ToReturnBox(student: student, model: model) }
       if !student.pieces.isEmpty { work }
     }
-    .safeAreaPadding(.top, 12)
+    .safeAreaPadding(.top, 12 + top)
     .contentMargins(.bottom, 80, for: .scrollContent)
   }
 
@@ -82,7 +84,7 @@ struct StudentCardView: View {
           }
           .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CellPress())
         Divider().padding(.leading, 16)
       }
       if student.pieceCount > student.pieces.count {
@@ -96,7 +98,7 @@ struct StudentCardView: View {
           }
           .padding(.horizontal, 16).frame(minHeight: 52).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CellPress())
       }
     }
   }
@@ -126,11 +128,14 @@ struct ToGradeBox: View {
               row.missing ? Color.missing : row.grade ? Color.handedIn : Color.ink2)
           }
           Spacer(minLength: 8)
-          if row.grade {
-            Button("Grade") { open(.grade(row.aid, student.id)) }.buttonStyle(.borderedProminent)
-          } else {
-            Button("Add Work", systemImage: "camera") { adding = row }.buttonStyle(.bordered).tint(.paleButton)
+          Group {
+            if row.grade {
+              Button("Grade") { open(.grade(row.aid, student.id)) }.buttonStyle(.borderedProminent)
+            } else {
+              Button("Add Work", systemImage: "camera") { adding = row }.buttonStyle(.bordered).tint(.paleButton)
+            }
           }
+          .modifier(RowAction())
         }
         .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56)
         .accessibilityElement(children: .contain)
@@ -163,6 +168,7 @@ struct ToReturnBox: View {
           Spacer(minLength: 8)
           Button("Return") { Task { await ret(draft.aid) } }
             .buttonStyle(.borderedProminent)
+            .modifier(RowAction())
             .accessibilityLabel("Return, \(draft.title)")
         }
         .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56)
@@ -185,5 +191,22 @@ struct ToReturnBox: View {
     } else {
       await model.returnGrades(teacher, aid: aid, sid: student.id)
     }
+  }
+}
+
+/// A button on a row of a box (Grade, Add Work, Return): a capsule in semibold small type, as Apple's in-row buttons
+/// are, so the piece's title beside it has room and seldom wraps.
+struct RowAction: ViewModifier {
+  func body(content: Content) -> some View {
+    content.font(.subheadline.weight(.semibold)).buttonBorderShape(.capsule).controlSize(.regular)
+  }
+}
+
+/// A whole row of a card greys under the finger, as a row of Apple's lists does.
+struct CellPress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background(Color.ink.opacity(configuration.isPressed ? 0.07 : 0))
+      .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.25), value: configuration.isPressed)
   }
 }

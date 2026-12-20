@@ -131,7 +131,7 @@ private struct RevisionSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .task { rows = (try? await teacher.read("revisionRows", page.aid)) ?? rows }
   }
 

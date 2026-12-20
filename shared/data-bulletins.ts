@@ -30,12 +30,15 @@
    (shared/data-bulletins-demo.js). The refusals' plain sentences are
    shared/bulletins-refusals.js. Both load after this file. */
 
+import { BULLETIN_REACTIONS, eachReaction, idList, reactionCounts, reactionIds } from './bulletin-reactions.ts';
+import type { BulletinReactionWord } from './bulletin-reactions.ts';
+export type { BulletinReactionWord };
+
 export var BULLETIN_WORDS_MAX = 2000;
 export var BULLETIN_LINK_MAX = 2000;
 export var BULLETIN_NAME_MAX = 200;
 export var BULLETIN_PAGES_MAX = 20;
 export var BULLETIN_REFRESH_MS = 15000;
-export var BULLETIN_REACTION_WORDS = { got_it: 'Got It', done: 'Done', question: 'Have a Question' };
 export var BULLETIN_BUCKET = 'bulletin-files';
 
 export type BulletinFile = {
@@ -84,7 +87,7 @@ export type BulletinRow = {
   can_see?: number | string | null;
   reactions?: Partial<Record<keyof BulletinReactions, number | string>> | null;
 };
-export type BulletinReactions = { got_it: number; done: number; question: number };
+export type BulletinReactions = Record<BulletinReactionWord, number>;
 export type BulletinWriteResult = { ok: boolean; message?: string; gone?: boolean };
 export type Bulletin = {
   id: string;
@@ -325,16 +328,15 @@ export function bulletinSeenText(seen: number, canSee: number) {
   return 'Seen by ' + s + ' of ' + m + ' · ' + Math.max(0, m - s) + ' Not Seen';
 }
 
-/** "14 Got It · 2 Have a Question", '' when none or Reactions is off.*/
+/** "👍 14 · ❓ 2", '' when none or Reactions is off.*/
 export function bulletinReactionText(b: { reactions_on?: boolean; reactions?: Partial<BulletinReactions> }) {
   if (!b || !b.reactions_on) return '';
   var r = b.reactions || {};
-  return ['got_it', 'done', 'question']
-    .filter(function (w) {
-      return Number(r[w as 'got_it']) > 0;
-    })
-    .map(function (w) {
-      return Number(r[w as 'got_it']) + ' ' + BULLETIN_REACTION_WORDS[w as 'got_it'];
+  return BULLETIN_REACTIONS.filter(function (x) {
+    return Number(r[x.id]) > 0;
+  })
+    .map(function (x) {
+      return x.emoji + ' ' + Number(r[x.id]);
     })
     .join(' · ');
 }
@@ -358,8 +360,7 @@ export function bulletinsSorted(list: Bulletin[]) {
 /* ── What the server sent ───────────────────────────────────────────────── */
 
 export function _bltReactions(r: BulletinRow['reactions']): BulletinReactions {
-  var o = r && typeof r === 'object' ? r : {};
-  return { got_it: Number(o.got_it) || 0, done: Number(o.done) || 0, question: Number(o.question) || 0 };
+  return reactionCounts(r);
 }
 
 export function _bltFile(f: BulletinFileRow | null | undefined): BulletinFile | null {
@@ -517,7 +518,7 @@ export function _bltWaitingBulletin(e: BulletinWaiting): Bulletin {
     }),
     seen: 0,
     can_see: 0,
-    reactions: { got_it: 0, done: 0, question: 0 },
+    reactions: reactionCounts(null),
   };
 }
 
@@ -718,7 +719,7 @@ export function getBulletinSeen(
   ok: boolean;
   not_seen: string[];
   seen: string[];
-  reactions: { got_it: string[]; done: string[]; question: string[] };
+  reactions: Record<BulletinReactionWord, string[]>;
   paused: string[];
   no_card: string[];
 }> {
@@ -726,11 +727,7 @@ export function getBulletinSeen(
     ok: false,
     not_seen: [] as string[],
     seen: [] as string[],
-    reactions: {
-      got_it: [] as string[],
-      done: [] as string[],
-      question: [] as string[],
-    },
+    reactions: reactionIds(null),
     paused: [] as string[],
     no_card: [] as string[],
   };
@@ -739,7 +736,7 @@ export function getBulletinSeen(
     var store = _bltDemoLoad(cid);
     var groups = _bltDemoGroups(cid);
     var seen = store.seen[bulletinId] || [];
-    var r = store.reactions[bulletinId] || {};
+    const given = reactionIds(store.reactions[bulletinId]);
     var asked = function (ids: string[]) {
       var set = {};
       (ids || []).forEach(function (id) {
@@ -756,7 +753,7 @@ export function getBulletinSeen(
         return seenIds.indexOf(id) < 0;
       }),
       seen: seenIds,
-      reactions: { got_it: asked(r.got_it), done: asked(r.done), question: asked(r.question) },
+      reactions: eachReaction(w => asked(given[w])),
       paused: groups.paused,
       no_card: groups.no_card,
     });
@@ -771,17 +768,13 @@ export function getBulletinSeen(
     .then(function (res) {
       var data = _rpcObject(res && res.data);
       if ((res && res.error) || !data) return none;
-      var ids = function (v: unknown) {
-        return Array.isArray(v) ? v.map(String) : [];
-      };
-      var rx = data.reactions && typeof data.reactions === 'object' ? data.reactions : {};
       return {
         ok: true,
-        not_seen: ids(data.not_seen),
-        seen: ids(data.seen),
-        reactions: { got_it: ids(rx.got_it), done: ids(rx.done), question: ids(rx.question) },
-        paused: ids(data.paused),
-        no_card: ids(data.no_card),
+        not_seen: idList(data.not_seen),
+        seen: idList(data.seen),
+        reactions: reactionIds(data.reactions),
+        paused: idList(data.paused),
+        no_card: idList(data.no_card),
       };
     })
     .then(null, function () {
@@ -1441,7 +1434,6 @@ Object.assign(window, {
   BULLETIN_WORDS_MAX,
   BULLETIN_NAME_MAX,
   BULLETIN_PAGES_MAX,
-  BULLETIN_REACTION_WORDS,
   BULLETIN_BUCKET,
   _bltMem,
   bulletinLinkProblem,

@@ -184,7 +184,7 @@ private struct CommentSheet: View {
         ToolbarItem(placement: .confirmationAction) { Button("Save") { done(text) } }
       }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .onAppear { text = comment.text }
     .sheet(isPresented: $choosing) { BankSheet(load: bank) { text = $0 } }
   }

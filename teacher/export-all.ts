@@ -14,6 +14,7 @@
    computes one. Grades read exactly as the class shows them. The export is
    read-only: there is no import. A class backup for restoring is Class
    Settings → Class Actions → Download Class Backup. */
+import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
 export const ExportAll = (function () {
   'use strict';
 
@@ -43,11 +44,6 @@ export const ExportAll = (function () {
   var RESOURCE_KIND_WORDS: Record<string, string> = { html: 'Web Page', txt: 'Text File', epub: 'EPUB' };
   // Bulletins (B1g): a bulletin's kind and a student's reaction as the screens name them.
   var BULLETIN_KIND_WORDS: Record<string, string> = { announcement: 'Announcement', reminder: 'Reminder' };
-  var BULLETIN_REACTION_NAMES: Record<string, string> = {
-    got_it: 'Got It',
-    done: 'Done',
-    question: 'I Have a Question',
-  };
   // Quizzes (Q6): a marked question's result as the returned view words it (docs/DECISIONS.md, "Quizzes" 21).
   var QUIZ_RESULT_WORDS: Record<string, string> = {
     right: 'Right',
@@ -409,9 +405,9 @@ export const ExportAll = (function () {
             if (!who || !who.ok) return;
             var seenIds = who.seen || [];
             var reaction: Record<string, string> = {};
-            Object.keys(BULLETIN_REACTION_NAMES).forEach(function (w) {
-              ((who.reactions && who.reactions[w]) || []).forEach(function (sid) {
-                reaction[sid] = BULLETIN_REACTION_NAMES[w];
+            BULLETIN_REACTIONS.forEach(function (r) {
+              ((who.reactions && who.reactions[r.id]) || []).forEach(function (sid) {
+                reaction[sid] = r.name;
               });
             });
             students.forEach(function (st) {

@@ -50,23 +50,25 @@ public struct BulletinContent: Equatable, Sendable {
 
 /// One bulletin as a message, as Messages draws one: its words, link, photos and PDF pages. `mine` is the teacher's
 /// own, blue on the right; students see it grey on the left. The time is not in the bubble: pulling the feed left shows
-/// it (`bulletinTime`), and VoiceOver reads it. What a reader can do with it (the piece a reminder is about, reactions)
-/// goes in the two slots, so the students' feed and the teacher's list draw the same bubble. `holdsActions`: the slots
-/// hold something to press, so the bubble takes the width.
-public struct BulletinBubble<Linked: View, Reactions: View>: View {
+/// it (`bulletinTime`), and VoiceOver reads it. The piece a reminder is about goes in the slot, so the students' feed
+/// and the teacher's list draw the same bubble. `holdsActions`: the slot holds something to press, so the bubble takes
+/// the width. `tapbacks`: a reader may react, as in Messages: hold the bubble down, or tap it twice, for the six; the
+/// one chosen sits on its corner.
+public struct BulletinBubble<Linked: View>: View {
   let bulletin: BulletinContent
   let pages: SharedPages
   let mine: Bool
   let holdsActions: Bool
+  let tapbacks: Tapbacks?
   let linked: Linked
-  let reactions: Reactions
+  @State private var picking = false
 
   public init(
     _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, holdsActions: Bool = false,
-    @ViewBuilder linked: () -> Linked, @ViewBuilder reactions: () -> Reactions
+    tapbacks: Tapbacks? = nil, @ViewBuilder linked: () -> Linked
   ) {
     (self.bulletin, self.pages, self.mine, self.holdsActions) = (bulletin, pages, mine, holdsActions)
-    (self.linked, self.reactions) = (linked(), reactions())
+    (self.tapbacks, self.linked) = (tapbacks, linked())
   }
 
   public var body: some View {
@@ -78,16 +80,42 @@ public struct BulletinBubble<Linked: View, Reactions: View>: View {
         linked
         if let link = bulletin.link { WebsiteCard(link: link) }
         ForEach(bulletin.files, id: \.id) { BulletinFileView(file: $0, pages: pages, mine: mine) }
-        reactions
       }
       .foregroundStyle(mine ? .white : Color.ink)
       .padding(.vertical, 8)
       .padding(.leading, mine ? 12 : 17)
       .padding(.trailing, mine ? 17 : 12)
       .background(fill, in: MessageShape(mine: mine))
+      .contentShape(MessageShape(mine: mine))
+      .overlay(alignment: mine ? .topLeading : .topTrailing) {
+        if let chosen = tapbacks?.chosen {
+          TapbackBadge(tapback: chosen).offset(x: mine ? -12 : 12, y: -14).transition(.scale.combined(with: .opacity))
+        }
+      }
+      .padding(.top, tapbacks?.chosen == nil ? 0 : 14)
+      .simultaneousGesture(TapGesture(count: 2).onEnded { if tapbacks != nil { picking = true } })
+      .simultaneousGesture(
+        LongPressGesture(minimumDuration: 0.35).onEnded { _ in if tapbacks != nil { picking = true } }
+      )
+      .popover(isPresented: $picking, arrowEdge: .bottom) {
+        if let tapbacks { TapbackBar(tapbacks: tapbacks) { picking = false }.presentationCompactAdaptation(.popover) }
+      }
+      .sensoryFeedback(.impact(weight: .light), trigger: picking) { _, on in on }
+      .animation(.snappy(duration: 0.25), value: tapbacks?.chosen)
       .frame(maxWidth: 520, alignment: mine ? .trailing : .leading)
       .accessibilityElement(children: .contain)
-      .accessibilityValue(bulletin.time)
+      .accessibilityValue(
+        [bulletin.time, tapbacks?.chosen.map { "You reacted " + $0.name }].compactMap(\.self).joined(separator: ", ")
+      )
+      .accessibilityActions {
+        if let tapbacks {
+          ForEach(Tapback.allCases) { tapback in
+            Button(tapbacks.chosen == tapback ? "Take Back " + tapback.name : "React " + tapback.name) {
+              tapbacks.pick(tapback)
+            }
+          }
+        }
+      }
       if !mine { Spacer(minLength: isWide ? 32 : 56) }
     }
   }
@@ -106,15 +134,15 @@ public struct BulletinBubble<Linked: View, Reactions: View>: View {
       Label("Reminder" + (bulletin.until.map { " · Until " + $0 } ?? ""), systemImage: "pin.fill")
         .font(.footnote.weight(.semibold)).foregroundStyle(mine ? .white : Color(hex: 0x8A4B00))
     } else if bulletin.link == nil, bulletin.files.count == 1, bulletin.files[0].isPhoto {
-      Text("Photo of the Board").font(.footnote.weight(.semibold))
+      Text("Photo").font(.footnote.weight(.semibold))
     }
   }
 }
 
-extension BulletinBubble where Linked == EmptyView, Reactions == EmptyView {
-  /// A bubble with nothing to press.
-  public init(_ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false) {
-    self.init(bulletin, pages: pages, mine: mine, linked: { EmptyView() }, reactions: { EmptyView() })
+extension BulletinBubble where Linked == EmptyView {
+  /// A bubble with nothing in its slot.
+  public init(_ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, tapbacks: Tapbacks? = nil) {
+    self.init(bulletin, pages: pages, mine: mine, tapbacks: tapbacks, linked: { EmptyView() })
   }
 }
 

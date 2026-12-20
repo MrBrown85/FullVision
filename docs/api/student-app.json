@@ -5390,7 +5390,7 @@
           },
           "reaction": {
             "type": ["string", "null"],
-            "description": "This student’s own: got_it, done or question."
+            "description": "This student’s own: heart, thumbs_up, thumbs_down, haha, emphasize or question (Messages’ six)."
           }
         }
       },
@@ -5470,7 +5470,7 @@
           },
           "word": {
             "type": ["string", "null"],
-            "description": "got_it, done or question. null, which must be sent, takes it back."
+            "description": "heart, thumbs_up, thumbs_down, haha, emphasize or question (Messages’ six); got_it or done, from a page not yet updated, is kept as thumbs_up. null, which must be sent, takes it back."
           }
         }
       },

@@ -96,7 +96,7 @@ export const DashBulletins = (function () {
     return window.BulletinsFormat || null;
   }
 
-  /** "Reminder", "Announcement" or "Photo of the Board".*/
+  /** "Reminder", "Announcement" or "Photo".*/
   function kindText(b: Bulletin) {
     if (b.kind === 'reminder') return 'Reminder';
     var h = _helpers();

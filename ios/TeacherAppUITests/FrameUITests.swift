@@ -12,7 +12,7 @@ final class FrameUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Try Demo Mode"].waitForExistence(timeout: 10))
     app.buttons["Try Demo Mode"].tap()
     XCTAssertTrue(app.tabBars.buttons["Grade"].waitForExistence(timeout: 20))
-    XCTAssertTrue(app.buttons["Choose a Class, Science 8"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Choose a Class, Science 8, Demo"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Sync Status, All changes saved"].waitForExistence(timeout: 5))
   }
 }

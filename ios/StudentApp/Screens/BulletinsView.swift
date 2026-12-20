@@ -123,12 +123,11 @@ private struct Bubble: View {
 
   var body: some View {
     BulletinBubble(
-      content, pages: bulletins.pages,
-      holdsActions: bulletin.reactions_on || bulletin.assessment_id != nil || bulletin.link_url != nil
+      content, pages: bulletins.pages, holdsActions: bulletin.assessment_id != nil || bulletin.link_url != nil,
+      tapbacks: bulletin.reactions_on
+        ? Tapbacks(chosen: bulletins.reaction(to: bulletin)) { bulletins.react($0, to: bulletin) } : nil
     ) {
       if isReminder, let piece = bulletin.assessment_id.flatMap(page.piece) { LinkedPiece(piece: piece, page: page) }
-    } reactions: {
-      if bulletin.reactions_on { reactions }
     }
     .bulletinTime(content.time)
     // Seen once most of it, or as much as fits, has been on screen for a moment (s/seen-watch.ts).
@@ -154,26 +153,6 @@ private struct Bubble: View {
         BulletinAttachment(id: $0.id, isPhoto: $0.kind == "photo", title: $0.title, pageCount: $0.page_count)
       },
       time: (Day.moment(bulletin.posted_at).map(Day.time) ?? "") + (bulletin.edited_at == nil ? "" : " · Edited"))
-  }
-
-  private var reactions: some View {
-    let chosen = bulletins.reaction(to: bulletin)
-    return Flow(spacing: 6) {
-      ForEach(Bulletins.Reaction.allCases, id: \.self) { word in
-        let isOn = chosen == word
-        Button {
-          bulletins.react(word, to: bulletin)
-        } label: {
-          Text(word.label).font(.subheadline.weight(.semibold)).foregroundStyle(isOn ? .white : Color.ink)
-            .padding(.horizontal, 12).frame(minHeight: 44)
-            .background(isOn ? Color.action : .white, in: .rect(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-      }
-    }
-    .animation(.snappy(duration: 0.2), value: chosen)
-    .sensoryFeedback(.selection, trigger: chosen)
   }
 }
 

@@ -446,7 +446,7 @@ test('offline, the Demo Inbox draws its thumbnails and Bulletins draws its photo
 
   await page.goto(server.origin + '/bulletins');
   await appDrawn(page);
-  await expect(page.locator('.bulletin-post', { hasText: 'Photo of the Board' })).toBeVisible();
+  await expect(page.locator('.bulletin-post', { hasText: 'Photo' })).toBeVisible();
   await expect.poll(async () => (await drawn('.bulletin-thumb')).length, { timeout: 15000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await drawn('.bulletin-thumb')).every(Boolean)).toBe(true);
   expect(server.takeLog()).toEqual([]);

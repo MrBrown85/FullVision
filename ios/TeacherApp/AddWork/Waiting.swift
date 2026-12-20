@@ -3,6 +3,8 @@ import Foundation
 /// The Add Work sheet as scripts/teacher-pack/add-work.mjs gives it: what waits for each student, and the scan being
 /// split. Every word and count in it is the data layer's.
 struct Waiting: Decodable, Sendable {
+  /// Counts up with each answer, so an older one that arrives late is known.
+  let no: Int
   let title: String
   let rows: [Row]
   /// Students who would be added now, and "Add Work for 3 Students".

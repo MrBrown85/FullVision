@@ -144,7 +144,7 @@ private struct NoteSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    .halfSheet([.medium])
     .onAppear { (text, typing) = (note.text, true) }
   }
 }

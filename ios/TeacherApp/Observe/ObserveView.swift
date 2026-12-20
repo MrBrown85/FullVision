@@ -61,10 +61,16 @@ struct ObserveView: View {
     } message: { _ in
       Text("It has follow-ups, and they are deleted with it.")
     }
+    // From iOS 26.1 New Observation is the tab bar's accessory (FrameView, ScreenAccessory); before it, a glass
+    // circle by the bar's right end.
     .safeAreaInset(edge: .bottom, alignment: .trailing) {
-      Button("New Observation", systemImage: "plus") { sheet = .new(nil) }
-        .labelStyle(.iconOnly).font(.title2.bold()).buttonStyle(.borderedProminent).controlSize(.large)
-        .padding(.horizontal, 16).padding(.bottom, 8)
+      if #unavailable(iOS 26.1) {
+        Button("New Observation", systemImage: "square.and.pencil") { sheet = .new(nil) }
+          .labelStyle(.iconOnly).font(.title2.weight(.medium)).foregroundStyle(Color.action)
+          .frame(width: 56, height: 56)
+          .glassEffect(.regular.interactive(), in: .circle)
+          .padding(.trailing, 16).padding(.bottom, 4)
+      }
     }
     .undoBar($notice)
   }

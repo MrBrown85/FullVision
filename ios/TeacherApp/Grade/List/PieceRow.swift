@@ -12,22 +12,22 @@ struct PieceRow: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 4) {
         Button {
           if row.quiz { quiz = true } else { open(Opened(assessment: row.id, waiting: row.waiting > 0)) }
         } label: {
           words.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPress())
         if row.asking > 0 {
           Button("\(row.asking) \(row.asking == 1 ? "Group" : "Groups") Asking", systemImage: "person.2") {
             show(.asking(row))
           }
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(Color.revise)
-          .buttonStyle(.bordered)
-          .buttonBorderShape(.roundedRectangle(radius: 10))
-          .tint(.revise)
+          .frame(minHeight: 32)
+          .buttonStyle(.borderless)
+          .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
         }
       }
       more
@@ -43,26 +43,27 @@ struct PieceRow: View {
     }
   }
 
+  /// The title, then one quiet line. What waits is the only colour: words, since a filled shape reads as a button.
   private var words: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 3) {
       Text(row.title).font(.headline).foregroundStyle(Color.ink)
-      if row.waiting + row.notIn > 0 || row.done {
-        Flow(spacing: 6) {
-          if row.waiting > 0 { Pill(text: "\(row.waiting) to Grade", strong: true) }
-          if row.notIn > 0 { Pill(text: "\(row.notIn) Not In") }
-          if row.done { Pill(text: "All Graded") }
-        }
-      }
-      Text(row.line).font(.subheadline).foregroundStyle(Color.ink2)
-      ProgressView(value: row.progress).tint(Color.action).accessibilityHidden(true)
+      Text(line).font(.subheadline).foregroundStyle(Color.ink2).contentTransition(.numericText())
     }
+  }
+
+  private var line: AttributedString {
+    var waiting = AttributedString(row.waiting > 0 ? "\(row.waiting) to Grade" : "")
+    waiting.foregroundColor = .action
+    waiting.font = .subheadline.weight(.semibold)
+    let rest = [row.notIn > 0 ? "\(row.notIn) Not In" : "", row.graded, row.date].filter { !$0.isEmpty }
+    return waiting + AttributedString((row.waiting > 0 ? " · " : "") + rest.joined(separator: " · "))
   }
 
   private var more: some View {
     Menu {
-      if let menu { items(menu) }
+      if let menu { Section(menu.line) { items(menu) } }
     } label: {
-      Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Color.ink)
+      Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Color.ink2)
         .frame(width: 44, height: 44).contentShape(.rect)
     }
     .accessibilityLabel("More for \(row.title)")
@@ -97,18 +98,16 @@ struct PieceRow: View {
   }
 }
 
-/// A count on a row.
-struct Pill: View {
-  let text: String
-  var strong = false
-
-  var body: some View {
-    Text(text)
-      .font(.footnote.weight(.semibold))
-      .foregroundStyle(strong ? .white : Color.ink)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 4)
-      .background(strong ? Color.action : Color.page, in: .rect(cornerRadius: 6))
+/// A list row's tap: the row greys under the finger, as Apple's lists do, and lifts back when let go.
+struct RowPress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background {
+        RoundedRectangle(cornerRadius: 12)
+          .fill(Color.ink.opacity(configuration.isPressed ? 0.07 : 0))
+          .padding(.horizontal, -10).padding(.vertical, -6)
+      }
+      .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.25), value: configuration.isPressed)
   }
 }
 
@@ -124,19 +123,16 @@ struct ReturnRow: View {
       Button {
         Task { open(Opened(assessment: row.id, student: await teacher.grade("firstDraft", row.id))) }
       } label: {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
           Text(row.title).font(.headline).foregroundStyle(Color.ink)
-          Text("\(row.drafts) \(row.drafts == 1 ? "draft" : "drafts")").font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.ink)
-          Text(row.names).font(.subheadline).foregroundStyle(Color.ink2).lineLimit(2)
-          Text(row.line).font(.subheadline).foregroundStyle(Color.ink2)
+          Text("\(row.date) · \(row.names)").font(.subheadline).foregroundStyle(Color.ink2).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(RowPress())
       Button("Return \(row.drafts)") { asking = true }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.bordered).tint(.actionOnTint).fontWeight(.semibold)
         .buttonBorderShape(.roundedRectangle(radius: 10))
         .accessibilityLabel("\(row.ask.button), \(row.title)")
         .confirmationDialog(row.ask.title, isPresented: $asking, titleVisibility: .visible) {

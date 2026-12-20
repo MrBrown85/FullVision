@@ -23,7 +23,7 @@ describe('what a group asking says', () => {
     expect(M().addedText({ photos: 1, writing: true, parts: 0 }, 3, true)).toBe('1 photo, writing so far');
     expect(M().addedText({ photos: 0, writing: false, parts: 3 }, 2, false)).toBe('3 recorded parts added so far');
     expect(M().addedText({ photos: 0, writing: false, parts: 0 }, 2, false)).toBe('Nothing added yet');
-    expect(M().addedText({ photos: 0, writing: false, parts: 0 }, 2, true)).toBe('Nothing yet');
+    expect(M().addedText({ photos: 0, writing: false, parts: 0 }, 2, true)).toBe('No work added yet');
     expect(M().addedText({ photos: 0, writing: false, parts: 0 }, 5, false)).toBe('5 in the group');
   });
 

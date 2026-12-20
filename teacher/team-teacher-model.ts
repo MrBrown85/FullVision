@@ -56,7 +56,7 @@ export const TeamTeacherModel = (function () {
     if (added.parts) bits.push(_plural(added.parts, 'recorded part', 'recorded parts'));
     if (bits.length) return bits.join(', ') + (phone ? ' so far' : ' added so far');
     if (count >= 5) return count + ' in the group';
-    return phone ? 'Nothing yet' : 'Nothing added yet';
+    return phone ? 'No work added yet' : 'Nothing added yet';
   }
 
   /**

@@ -46,7 +46,7 @@ struct LevelSheet: View {
       }
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .task { words = await teacher.grade("levelSheet", tag, level) }
   }
 }

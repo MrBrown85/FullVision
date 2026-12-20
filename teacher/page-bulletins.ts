@@ -389,7 +389,7 @@ export const PageBulletins = (function () {
     h +=
       '<div class="bulletin-react-row"><span class="bulletin-react-label" id="bulletin-react-label">Let Students React</span>' +
       (d.reactions
-        ? '<span class="bulletin-react-chip">Got It</span><span class="bulletin-react-chip">Done</span><span class="bulletin-react-chip">I Have a Question</span>'
+        ? '<span class="bulletin-react-chip">' + BULLETIN_REACTIONS.map(r => r.emoji).join(' ') + '</span>'
         : '') +
       '<button type="button" class="bulletin-sw" role="switch" data-bulletin="reactions" aria-labelledby="bulletin-react-label" aria-checked="' +
       d.reactions +

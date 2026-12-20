@@ -232,7 +232,7 @@ private struct ConflictSheet: View {
       .disabled(busy)
       BigButton("Skip \(student?.first ?? "")", systemImage: "forward", action: skip).tint(.actionOnTint).disabled(busy)
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .interactiveDismissDisabled(busy)
     .modifier(ReplaceAsk(about: $replacing) { choose("replace") })
     .task {
