@@ -44,6 +44,7 @@ struct SweepPanel: View {
         }
         .disabled(draft.text.isEmpty)
         BigButton(tile.skipped ? "Undo Skip" : "Skip", systemImage: "forward") { Task { await skip() } }
+          .tint(Color.ink)
       }
     }
     .task(id: first) { sorted = first == nil ? nil : await teacher.engine.starters(kind: first) }

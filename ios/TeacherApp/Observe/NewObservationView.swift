@@ -166,7 +166,7 @@ struct FlagOffer: View {
           }
         }
       }
-      BigButton("Not Now", systemImage: "clock", action: done)
+      BigButton("Not Now", systemImage: "clock", action: done).tint(Color.ink)
     }
     .navigationTitle("Concern Added").navigationBarTitleDisplayMode(.inline)
     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) } }
