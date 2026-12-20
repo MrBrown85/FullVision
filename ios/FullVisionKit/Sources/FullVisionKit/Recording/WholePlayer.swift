@@ -16,6 +16,7 @@ public struct RecordedPart: Equatable, Sendable {
 public final class WholePlayer {
   public private(set) var at = 0
   public private(set) var playing = false
+  public var rate: Float = 1 { didSet { if playing { player?.rate = rate } } }
   private struct Piece { let id: String, url: URL, from: Int, to: Int }
   private var parts: [Piece] = []
   private var index = 0
@@ -95,6 +96,7 @@ public final class WholePlayer {
         return
       }
     }
+    made.defaultRate = rate
     made.play()
     (player, playing, at) = (made, true, offset + part.from + ms)
   }

@@ -1,0 +1,161 @@
+import FullVisionKit
+import SwiftUI
+
+/// What opens full screen: the pages at one of them, or the writing.
+enum Reading: Identifiable {
+  case page(Int)
+  case writing
+  var id: String { if case .page(let at) = self { "page \(at)" } else { "writing" } }
+}
+
+/// The work full screen, with the marks under it one row at a time (teacher-mobile/grade-reader.ts).
+struct ReaderView: View {
+  let page: GradePage
+  let start: Reading
+  @Environment(Grading.self) private var grading
+  @Environment(\.dismiss) private var dismiss
+  @State private var at = 0
+  @State private var marking: MarkUp?
+
+  private var card: GradeCard? { grading.cards[page.id] }
+  private var files: [CardWork.File] { card?.work?.files ?? [] }
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if case .writing = start { WritingView(page: page) } else { pages }
+      }
+      .background(Color.page)
+      .navigationTitle(page.name)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+        if files.indices.contains(at), files[at].marks != nil, case .page = start {
+          ToolbarItem(placement: .primaryAction) {
+            Button("Mark Up", systemImage: "pencil.tip.crop.circle") {
+              marking = MarkUp(page: page, files: files, at: at)
+            }
+          }
+        }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { if let card { ScoreBar(page: page, card: card) } }
+    }
+    .onAppear { if case .page(let first) = start { at = first } }
+    .fullScreenCover(item: $marking) { MarkUpView(work: $0) { at = $0 } }
+  }
+
+  private var pages: some View {
+    TabView(selection: $at) {
+      ForEach(Array(files.enumerated()), id: \.element.id) { at, file in
+        ReadPage(page: page, file: file).tag(at)
+      }
+    }
+    .tabViewStyle(.page(indexDisplayMode: files.count > 1 ? .always : .never))
+    .indexViewStyle(.page(backgroundDisplayMode: .always))
+  }
+}
+
+/// One page, zoomed with two fingers, its notes under it.
+private struct ReadPage: View {
+  let page: GradePage
+  let file: CardWork.File
+  @Environment(Teacher.self) private var teacher
+  @State private var image: UIImage?
+  @State private var zoom = 1.0
+  @GestureState private var pinch = 1.0
+
+  var body: some View {
+    GeometryReader { box in
+      ScrollView(zoom > 1 ? [.horizontal, .vertical] : .vertical) {
+        if let image {
+          MarkedPage(image: image, marking: Marking((file.marks ?? []).map(\.kit)), label: file.label)
+            .padding(12)
+            .frame(width: box.size.width * min(5, max(1, zoom * pinch)))
+            .padding(.bottom, 32)
+        } else {
+          ProgressView().frame(width: box.size.width, height: 300)
+        }
+      }
+      .simultaneousGesture(
+        MagnifyGesture().updating($pinch) { now, pinch, _ in pinch = now.magnification }
+          .onEnded { zoom = min(5, max(1, zoom * $0.magnification)) }
+      )
+      .onTapGesture(count: 2) { zoom = zoom > 1 ? 1 : 2.5 }
+    }
+    .task { image = await teacher.workPicture(page, file.id, "page") }
+  }
+}
+
+/// The card's marks under the work: one row at a time, going on to the next row with no level.
+private struct ScoreBar: View {
+  let page: GradePage
+  let card: GradeCard
+  @Environment(Grading.self) private var grading
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var on: String?
+
+  private struct Place: Identifiable {
+    let part: GradeCard.Part
+    let row: GradeRow
+    var id: String { row.sid + " " + row.id }
+  }
+  private var places: [Place] { card.parts.flatMap { part in part.rows.map { Place(part: part, row: $0) } } }
+
+  var body: some View {
+    VStack(spacing: 10) {
+      if let points = card.points {
+        PointsView(page: page, points: points, locked: card.locked)
+      } else if let completion = card.completion {
+        CompletionView(page: page, mark: completion.mark, locked: card.locked)
+      } else if let place = places.first(where: { $0.id == on }) ?? places.first {
+        row(place)
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
+    .background(.bar)
+    .overlay(alignment: .top) { Color.hairline.frame(height: 0.5) }
+  }
+
+  private func row(_ place: Place) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 8) {
+        Menu {
+          ForEach(places) { other in
+            Button {
+              on = other.id
+            } label: {
+              Text([other.part.name, other.row.name].filter { !$0.isEmpty }.joined(separator: " · "))
+              Text(other.row.level?.said ?? "Not scored")
+            }
+          }
+        } label: {
+          HStack(spacing: 6) {
+            Text(place.row.name).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+            Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+          }
+          .foregroundStyle(Color.ink)
+          .frame(minHeight: 44)
+        }
+        .accessibilityLabel("\(place.row.name), \(place.row.level?.said ?? "Not scored")")
+        .accessibilityHint("Chooses another row")
+        Spacer(minLength: 0)
+        FineTune(page: page, row: place.row)
+      }
+      LevelButtons(page: page, row: place.row) { next(after: place) }
+    }
+    .id(place.id)
+    .transition(still ? .identity : .push(from: .trailing))
+    .disabled(card.locked || place.part.held == true)
+  }
+
+  private func next(after place: Place) {
+    let all = places
+    guard let at = all.firstIndex(where: { $0.id == place.id }) else { return }
+    guard let next = (all[(at + 1)...] + all[..<at]).first(where: { $0.row.level == nil }) else { return }
+    Task {
+      try? await Task.sleep(for: .milliseconds(220))
+      withAnimation(still ? nil : .easeOut(duration: 0.2)) { on = next.id }
+    }
+  }
+}

@@ -1,0 +1,210 @@
+// The Grade tab's list as plain data (teacher-mobile/tab-grade.ts, List): the pieces shown, what waits on each, the
+// filters, and the To Return list.
+import { counts, holdsGrades, isGraded, lineOf, newestFirst, pieceOf, pieces, roster } from './parts.mjs';
+import { shortName, studentOf, takesWork } from './parts.mjs';
+import { askingCount } from './teams.mjs';
+
+const DAY = 86400000;
+const key = cid => 'gb-grade-filters-' + cid;
+const terms = cid => getReportingTerms(cid) || [];
+
+/* ── Filters ── */
+
+function filtersOf(cid) {
+  const raw = _safeParseLS(key(cid), null) || {};
+  const dates = ['week', '30d', ...terms(cid).map(t => 'term:' + t.ordinal)];
+  return {
+    category: Array.isArray(raw.category) ? raw.category : [],
+    module: Array.isArray(raw.module) ? raw.module : [],
+    dateRange: dates.includes(raw.dateRange) ? raw.dateRange : 'all',
+    gradedStatus: ['has-ungraded', 'fully-graded'].includes(raw.gradedStatus) ? raw.gradedStatus : 'all',
+  };
+}
+
+const keep = (cid, f) => _safeLSSet(key(cid), JSON.stringify(f));
+const activeCount = f => Object.values(f).filter(v => (Array.isArray(v) ? v.length : v !== 'all')).length;
+
+function passes(cid, f, students, a) {
+  if (f.category.length && !f.category.includes(a.categoryId || '__none')) return false;
+  if (f.module.length && !f.module.includes(a.moduleId || '__none')) return false;
+  if (!inRange(cid, f.dateRange, a)) return false;
+  if (f.gradedStatus === 'all') return true;
+  const all = students.every(s => isGraded(cid, s.id, a));
+  return f.gradedStatus === 'fully-graded' ? all : !all;
+}
+
+// A piece with no date is in no range and in no term.
+function inRange(cid, range, a) {
+  if (range === 'all') return true;
+  if (!a.date) return false;
+  const day = parseLocalDate(a.date);
+  const term = terms(cid).find(t => 'term:' + t.ordinal === range);
+  if (term) return day >= parseLocalDate(term.starts_on) && day <= parseLocalDate(term.ends_on);
+  return day >= new Date(Date.now() - (range === 'week' ? 7 : 30) * DAY);
+}
+
+export function filters(cid) {
+  const f = filtersOf(cid);
+  const one = (kind, value, title) => ({ kind, value, title, on: f[kind] === value });
+  const many = (kind, list, none) =>
+    [...list.map(x => [x.id, x.name]), ['__none', none]].map(([value, title]) => ({
+      kind,
+      value,
+      title,
+      on: f[kind].includes(value),
+    }));
+  const categories = getCategories(cid) || [];
+  const modules = getModules(cid) || [];
+  return [
+    {
+      title: 'Status',
+      choices: [
+        one('gradedStatus', 'has-ungraded', 'Needs Grading'),
+        one('gradedStatus', 'fully-graded', 'All Graded'),
+      ],
+    },
+    {
+      title: 'Date',
+      choices: [
+        one('dateRange', 'week', 'This Week'),
+        one('dateRange', '30d', 'Last 30 Days'),
+        ...terms(cid).map(t => one('dateRange', 'term:' + t.ordinal, t.label)),
+      ],
+    },
+    ...(categories.length ? [{ title: 'Category', choices: many('category', categories, 'No Category') }] : []),
+    ...(modules.length ? [{ title: 'Module', choices: many('module', modules, 'No Module') }] : []),
+  ];
+}
+
+/** A choice tapped: taken, or let go of when it was taken. */
+export function pickFilter(cid, kind, value) {
+  const f = filtersOf(cid);
+  if (!Array.isArray(f[kind])) f[kind] = f[kind] === value ? 'all' : value;
+  else f[kind] = f[kind].includes(value) ? f[kind].filter(v => v !== value) : [...f[kind], value];
+  keep(cid, f);
+  return filters(cid);
+}
+
+export function clearFilters(cid) {
+  _safeLSSet(key(cid), '{}');
+  return filters(cid);
+}
+
+/* ── The list ── */
+
+const listsWork = cid => GraderWork.workOnInClass(cid) || GraderQuiz.waitingInClass(cid);
+const quizWaiting = (cid, a) => (GraderQuiz.work(cid, a.id) ? GraderWork.workCounts(cid, a.id).tograde : 0);
+
+function rowOf(cid, a, students) {
+  const c = counts(cid, a);
+  const quiz = quizWaiting(cid, a);
+  const graded = students.filter(s => isGraded(cid, s.id, a)).length;
+  const waiting = quiz || (c ? c.tograde : 0);
+  const notIn = c ? c.ids.notin.length : 0;
+  const asking = askingCount(cid, a.id);
+  const bare = !GraderWork.workOnInClass(cid);
+  const tags = (a.tagIds || []).length;
+  return {
+    id: a.id,
+    title: a.title,
+    quiz: quiz > 0,
+    waiting,
+    notIn,
+    asking,
+    done: !waiting && !notIn && !asking && !!c && students.length > 0 && graded >= students.length,
+    line: lineOf(cid, a) + (bare ? ' · ' + tags + (tags === 1 ? ' competency' : ' competencies') : ''),
+    progress: students.length ? graded / students.length : 0,
+  };
+}
+
+const draftsOf = (cid, a) => GraderWork.draftsReturned(cid, a.id, roster(cid, 'lastName'));
+
+function returnRow(cid, a) {
+  const waiting = draftsOf(cid, a);
+  return {
+    id: a.id,
+    title: a.title,
+    drafts: waiting.length,
+    names: GradeState.draftNames(cid, waiting).join(', '),
+    line: lineOf(cid, a),
+    ask: {
+      title: GradeState.returnQuestion(waiting.length),
+      message: GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, a.id, roster(cid, 'lastName')),
+      button: GradeState.returnNGraded(waiting.length),
+    },
+  };
+}
+
+/**
+ * The tab as it is now. `mode`: the segment on screen, or null when it opens: All while a filter is kept, else the first.
+ * Recent is a date range of its own, so it lets go of the filter's.
+ */
+export function list(cid, mode) {
+  const f = filtersOf(cid);
+  if (mode === 'recent' && f.dateRange !== 'all') {
+    f.dateRange = 'all';
+    keep(cid, f);
+  }
+  const start = listsWork(cid) ? 'tograde' : 'recent';
+  const returns = holdsGrades(cid)
+    ? newestFirst(pieces(cid))
+        .filter(a => draftsOf(cid, a).length)
+        .map(a => returnRow(cid, a))
+    : [];
+  const segments = [
+    start === 'tograde'
+      ? { value: start, title: 'To Grade', count: GraderWork.classWorkCounts(cid, roster(cid)).tograde }
+      : { value: start, title: 'Recent', count: 0 },
+    ...(holdsGrades(cid)
+      ? [{ value: 'toreturn', title: 'To Return', count: returns.reduce((n, r) => n + r.drafts, 0) }]
+      : []),
+    { value: 'all', title: 'All', count: 0 },
+  ];
+  const known = segments.some(s => s.value === mode);
+  const at = known ? mode : !mode && activeCount(f) ? 'all' : start;
+  const students = getStudents(cid);
+  const rows = newestFirst(pieces(cid))
+    .filter(a => passes(cid, f, students, a) && (at !== 'recent' || inRange(cid, '30d', a)))
+    .map(a => rowOf(cid, a, students))
+    .filter(r => at !== 'tograde' || r.waiting);
+  return { mode: at, segments, rows, returns, filters: activeCount(f), any: pieces(cid).length > 0 };
+}
+
+/** What a piece's ⋯ offers (openRowMenu), or what a quiz's card says in its place. */
+export function menu(cid, aid) {
+  const a = pieceOf(cid, aid);
+  if (!a) return null;
+  const c = counts(cid, a);
+  const waiting = c ? c.ids.tograde : [];
+  const notIn = c ? c.ids.notin : [];
+  return {
+    title: a.title,
+    line: lineOf(cid, a),
+    quiz: quizWaiting(cid, a),
+    waiting: c ? c.tograde : 0,
+    firstWaiting: waiting.length ? displayNameWithLast(studentOf(cid, waiting[0])) : '',
+    notIn: notIn.length,
+    notInNames: notIn.map(sid => shortName(studentOf(cid, sid))).join(', '),
+    firstNotIn: notIn[0] || null,
+    scan: canAddForClass(cid, a),
+    wall: takesWork(cid, a),
+    everyone: getStudents(cid).length,
+  };
+}
+
+// Split a Scan is offered where the computer offers Add Work for the Class (teacher/add-work-class.ts, offered).
+function canAddForClass(cid, a) {
+  if (a.isDraft || isDibelsScored(a)) return false;
+  const units = groupGradingUnits(cid, a, roster(cid));
+  return !units || units.some(u => !u.linked);
+}
+
+/** Return every draft on the piece as it is now, partners with them. */
+export function returnAll(cid, aid) {
+  const waiting = holdsGrades(cid) ? GraderWork.draftsIn(cid, aid, roster(cid, 'lastName')) : [];
+  if (waiting.length) Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+  return waiting.length;
+}
+
+/** Signed in, the class's quizzes are read for the count, and the screens are told. Demo Mode reads nothing. */
+export const loadQuizzes = cid => GraderQuiz.load(cid, () => FullVisionHost.changed('', ''));
