@@ -7,6 +7,7 @@ struct TeacherApp: App {
 
   init() {
     CrashReports.start()
+    TypingInView.start()
     // Tests open the app with a store of their own, by name (TeacherAppUITests), so each starts from nothing.
     let temp = FileManager.default.temporaryDirectory
     let url =
