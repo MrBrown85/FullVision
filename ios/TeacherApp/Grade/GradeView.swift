@@ -11,6 +11,7 @@ struct GradeView: View {
   @State private var opened: Opened?
   @State private var sheet: PieceSheet?
   @State private var filtering = false
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     Group {
@@ -56,7 +57,7 @@ struct GradeView: View {
       if list.mode == "toreturn" {
         returns(list)
       } else if !list.any {
-        empty("No Assessments", "Create assessments on the desktop app", all: false)
+        empty("No Assessments", "Make assessments in FullVision on a computer.", all: false)
       } else if list.mode == "tograde", list.rows.isEmpty {
         empty("All Caught Up", "Nothing is waiting to grade in \(teacher.className).", icon: "checkmark.circle")
       } else {
@@ -88,7 +89,7 @@ struct GradeView: View {
 
   @ViewBuilder private func returns(_ list: GradeList) -> some View {
     if list.returns.isEmpty {
-      empty("Nothing to Return", "No grades are waiting as drafts in \(teacher.className).")
+      empty("Nothing to Return", "Nothing graded is waiting to go back to students in \(teacher.className).")
     } else {
       Section {
         ForEach(list.returns) { ReturnRow(row: $0) { opened = $0 } }
@@ -111,7 +112,9 @@ struct GradeView: View {
 
   private func read() async {
     let now: GradeList? = await teacher.grade("list", mode)
-    if !Task.isCancelled, let now { list = now }
+    guard !Task.isCancelled, let now, now != list else { return }
+    // The rows move rather than jump: a graded piece slides out, counts roll, a switch of segment cross-fades.
+    withAnimation(list == nil || still ? nil : .snappy(duration: 0.3)) { list = now }
   }
 }
 

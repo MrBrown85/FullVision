@@ -18,7 +18,7 @@ struct PieceRow: View {
         } label: {
           words.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPress())
         if row.asking > 0 {
           Button("\(row.asking) \(row.asking == 1 ? "Group" : "Groups") Asking", systemImage: "person.2") {
             show(.asking(row))
@@ -28,6 +28,7 @@ struct PieceRow: View {
           .buttonStyle(.bordered)
           .buttonBorderShape(.roundedRectangle(radius: 10))
           .tint(.revise)
+          .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
         }
       }
       more
@@ -48,13 +49,16 @@ struct PieceRow: View {
       Text(row.title).font(.headline).foregroundStyle(Color.ink)
       if row.waiting + row.notIn > 0 || row.done {
         Flow(spacing: 6) {
-          if row.waiting > 0 { Pill(text: "\(row.waiting) to Grade", strong: true) }
-          if row.notIn > 0 { Pill(text: "\(row.notIn) Not In") }
-          if row.done { Pill(text: "All Graded") }
+          if row.waiting > 0 { Pill(text: "\(row.waiting) to Grade", strong: true).transition(.opacity) }
+          if row.notIn > 0 { Pill(text: "\(row.notIn) Not In").transition(.opacity) }
+          if row.done { Pill(text: "All Graded").transition(.opacity) }
         }
       }
       Text(row.line).font(.subheadline).foregroundStyle(Color.ink2)
-      ProgressView(value: row.progress).tint(Color.action).accessibilityHidden(true)
+      // How much is graded; an empty bar says nothing, so none shows until the first grade.
+      if row.progress > 0 {
+        ProgressView(value: row.progress).tint(Color.action).accessibilityHidden(true)
+      }
     }
   }
 
@@ -109,6 +113,20 @@ struct Pill: View {
       .padding(.horizontal, 8)
       .padding(.vertical, 4)
       .background(strong ? Color.action : Color.page, in: .rect(cornerRadius: 6))
+      .contentTransition(.numericText())
+  }
+}
+
+/// A list row's tap: the row greys under the finger, as Apple's lists do, and lifts back when let go.
+struct RowPress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background {
+        RoundedRectangle(cornerRadius: 12)
+          .fill(Color.ink.opacity(configuration.isPressed ? 0.07 : 0))
+          .padding(.horizontal, -10).padding(.vertical, -6)
+      }
+      .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.25), value: configuration.isPressed)
   }
 }
 
@@ -134,7 +152,7 @@ struct ReturnRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(RowPress())
       Button("Return \(row.drafts)") { asking = true }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.roundedRectangle(radius: 10))
