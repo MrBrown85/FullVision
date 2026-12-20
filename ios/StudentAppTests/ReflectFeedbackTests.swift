@@ -53,7 +53,12 @@ import Testing
     #expect(await server.reflectionsSent.map(\.plan) == ["I’ll practise labelling every part."])
     #expect(await server.reflectionsSent.first?.went_well == nil)
     #expect(model.step == .sent && model.kept?.plan == "I’ll practise labelling every part.")
-    #expect(try piece(session, "Data Patterns Quick Check").plan?.from == "Cell Microscope Lab")
+    // Where it goes depends on the day it was sent, so it is placed as if sent on Dec 19, when Data Patterns was next.
+    let sent = LastPlan(assessment_id: lab.id, plan: model.kept?.plan, sent_at: "2026-12-19T20:00:00Z")
+    let next = ClassPage.plan(sent, try #require(session.page).pieces)
+    let titles = try #require(session.page).pieces.filter { $0.id == next?.piece }.map(\.title)
+    #expect(titles == ["Data Patterns Quick Check"])
+    #expect(next?.from == "Cell Microscope Lab")
   }
 
   @Test func aStudentStillNotSureAsksOnceMore() async throws {
