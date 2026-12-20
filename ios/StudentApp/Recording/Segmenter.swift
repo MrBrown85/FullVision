@@ -18,6 +18,9 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
   private let queue = DispatchQueue(label: "ca.fullvision.segmenter")
   private let rate: Double
   private var frames: Int64 = 0
+  /// Sound handed in that the writer has not taken yet, oldest first, each with the frame it starts at.
+  private var waiting: [(sound: Sound, at: Int64)] = []
+  private var retrying = false
   private var head = Data()
   private var next = 0
   private var started = false
@@ -62,8 +65,27 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
     guard let mono = Self.mono(buffer) else { return }
     let sound = Sound(buffer: mono)
     queue.async { [self] in
-      guard started, input.isReadyForMoreMediaData, let timed = Self.sample(sound.buffer, at: frames) else { return }
-      if input.append(timed) { frames += Int64(sound.buffer.frameLength) }
+      guard started else { return }
+      waiting.append((sound, frames))
+      frames += Int64(sound.buffer.frameLength)
+      write()
+    }
+  }
+
+  /// Gives the writer what waits, in order. On a busy phone the writer falls behind and takes no more for a moment:
+  /// the sound is held and tried again, never dropped, which left gaps in a recording.
+  private func write() {
+    while let next = waiting.first, writer.status == .writing, input.isReadyForMoreMediaData {
+      waiting.removeFirst()
+      if let timed = Self.sample(next.sound.buffer, at: next.at) { input.append(timed) }
+    }
+    // A writer that has failed or been stopped takes nothing ever again.
+    if writer.status != .writing { waiting = [] }
+    guard !waiting.isEmpty, !retrying else { return }
+    retrying = true
+    queue.asyncAfter(deadline: .now() + .milliseconds(20)) { [self] in
+      retrying = false
+      write()
     }
   }
 
@@ -73,10 +95,20 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
       queue.async { [self] in
         guard started else { return done.resume() }
         started = false
-        input.markAsFinished()
-        writer.finishWriting { done.resume() }
+        close(done)
       }
     }
+  }
+
+  /// Ends the file once the writer has taken everything that waits.
+  private func close(_ done: CheckedContinuation<Void, Never>) {
+    write()
+    guard waiting.isEmpty else {
+      queue.asyncAfter(deadline: .now() + .milliseconds(20)) { [self] in close(done) }
+      return
+    }
+    input.markAsFinished()
+    writer.finishWriting { done.resume() }
   }
 
   /// Stops at once: nothing more is written.
@@ -84,6 +116,7 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
     queue.async { [self] in
       guard started else { return }
       started = false
+      waiting = []
       writer.cancelWriting()
     }
   }

@@ -53,4 +53,19 @@ struct SegmenterTests {
     // What landed before the app was closed still plays.
     #expect(abs(try await Self.plays(all[0].data) - 10) < 0.3)
   }
+
+  /// A busy phone's writer falls behind the microphone. What it can't take yet is held, not dropped: here the sound
+  /// comes all at once, in many recordings, so every writer falls behind.
+  @Test func aWriterThatFallsBehindLosesNoSound() async throws {
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+    let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4800))
+    buffer.frameLength = 4800
+    let takes = try (0..<20).map { _ in
+      let pieces = Pieces()
+      return (pieces: pieces, segmenter: try Segmenter(rate: 48_000) { pieces.add($0) })
+    }
+    for take in takes { for _ in 0..<250 { take.segmenter.append(buffer) } }
+    for take in takes { await take.segmenter.finish() }
+    for take in takes { #expect(abs(take.pieces.all.reduce(0) { $0 + $1.ms } - 25_000) < 300) }
+  }
 }

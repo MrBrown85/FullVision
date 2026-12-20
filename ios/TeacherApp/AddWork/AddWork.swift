@@ -110,18 +110,23 @@ final class AddWork {
     await ask("turned(\(tile.no), \(page.js(engine)))")
   }
 
-  /// Reads the name at the top of each piece with none, one after another, so it can be offered. A failed read
-  /// looks the same as a page with no words, so a page is called read only after three empty tries, and never when the
-  /// reading was stopped.
-  func readNames(_ read: (WorkPage, [String]) async -> [String] = PageReading.topLines) async {
-    var tries: [String: Int] = [:]
+  /// Reads the name at the top of each piece with none, one after another, so it can be offered. A page with no words
+  /// is called read after three tries, and never when the reading was stopped. A page Vision failed to read is never
+  /// called read: after three failures it waits for the next reading (the pieces change, or the app comes back).
+  func readNames(_ read: (WorkPage, [String]) async -> [String]? = PageReading.topLines) async {
+    var empty: [String: Int] = [:], failed: [String: Int] = [:]
     let names = (sheet?.rows ?? []).flatMap { $0.name.split(separator: " ").map(String.init) }
-    while !Task.isCancelled, let piece = sheet?.scan?.pieces.first(where: { !$0.read && $0.sid.isEmpty }),
+    while !Task.isCancelled,
+      let piece = sheet?.scan?.pieces.first(where: { !$0.read && $0.sid.isEmpty && failed[$0.key, default: 0] < 3 }),
       let page = pages[piece.key]
     {
-      let lines = await read(page, names)
-      tries[piece.key, default: 0] += 1
-      if lines.isEmpty, Task.isCancelled || tries[piece.key, default: 0] < 3 {
+      guard let lines = await read(page, names) else {
+        failed[piece.key, default: 0] += 1
+        try? await Task.sleep(for: .milliseconds(300))
+        continue
+      }
+      empty[piece.key, default: 0] += lines.isEmpty ? 1 : 0
+      if lines.isEmpty, Task.isCancelled || empty[piece.key, default: 0] < 3 {
         try? await Task.sleep(for: .milliseconds(300))
         continue
       }
