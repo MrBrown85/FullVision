@@ -50,10 +50,28 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    // The phone page's own words for work, scores and observations, called by the Students tab (Stage 3).
+    'teacher-mobile/grade-audio-model.ts',
+    'teacher-mobile/grade-audio-player.ts',
+    'teacher-mobile/grade-audio-moments.ts',
+    'teacher-mobile/grade-photos.ts',
+    'teacher-mobile/student-detail.ts',
+    'shared/obs-card.ts',
+    'shared/obs-follow-ups.ts',
+    // What a student told their teacher in a questionnaire, for the Students profile (Stage 3).
+    'shared/questionnaire-templates.ts',
+    'shared/questionnaires.ts',
+    'shared/student-voice.ts',
+    // The words for work a student sent, on a Students card (Stage 3).
+    'shared/writing-work.ts',
+    'shared/kept-file.ts',
+    // A competency's Now and Next Step wording on the Profile (Stage 3); the bank's two files come with it.
+    'shared/rubric-draft.ts',
+    'shared/competency-wording.ts',
+    'scripts/teacher-pack/students.mjs',
     'ios/TeacherApp/Grade/Pack/grade.mjs',
     // Observe and Sweep's lists and order (Stage 4): the screens are Swift, these only work things out.
     'shared/obs-capture.ts',
-    'shared/obs-card.ts',
     'teacher-mobile/sweep.ts',
     'teacher-mobile/bulletins-model.ts',
     'teacher-mobile/bulletins-pin-done.ts',

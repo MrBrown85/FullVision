@@ -14,6 +14,7 @@ struct GraderView: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scene
+  @Environment(\.undoManager) private var undo
   @State private var grading: Grading?
 
   var body: some View {
@@ -35,7 +36,12 @@ struct GraderView: View {
       grading = new
     }
     .task(id: teacher.version) { await grading?.readPages() }
-    .onDisappear { Task { await grading?.leave() } }
+    .onDisappear {
+      Task {
+        await grading?.leave()
+        await teacher.clearUndo(undo)
+      }
+    }
     .onChange(of: scene) { if scene == .background { leaveApp() } }
   }
 

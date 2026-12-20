@@ -6,6 +6,7 @@ import * as list from './list.mjs';
 import * as media from './media.mjs';
 import * as moves from './moves.mjs';
 import * as teams from './teams.mjs';
+import { undoClear, undoKept, undoable, undoMark } from './undo.mjs';
 import * as units from './units.mjs';
 import * as wall from './wall.mjs';
 import * as work from './work.mjs';
@@ -19,7 +20,7 @@ const CHANGES = [
   'setLevel', 'setMod', 'setTick', 'setCriterionComment', 'setOwnLine', 'setComment',
   'setPoints', 'stepPoints', 'setCompletion', 'setStatus', 'returnCard', 'takeBack', 'returnForRevision',
   'cancelRevision', 'gradeSeparately', 'rejoin', 'apartOnRow', 'backOnRow', 'undoBackOnRow',
-  'savePageMarks', 'saveWritingComment', 'saveMoment', 'unsubmit', 'setFromPaper', 'undoFromPaper',
+  'savePageMarks', 'saveWritingComment', 'saveMoment', 'unsubmit', 'setFromPaper', 'undoFromPaper', 'undoMark',
 ];
 let failed = false;
 const before = window.getSaveProblem;
@@ -40,6 +41,8 @@ function kept(change) {
     }
   };
 }
+Object.assign(all, { undoClear, undoKept, undoMark });
+for (const name of ['setLevel', 'setMod', 'setPoints', 'stepPoints', 'setCompletion']) all[name] = undoable(all[name]);
 for (const name of CHANGES) all[name] = kept(all[name]);
 
 globalThis.FVGrade = all;

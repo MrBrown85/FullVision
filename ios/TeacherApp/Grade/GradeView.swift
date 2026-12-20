@@ -4,6 +4,7 @@ import SwiftUI
 /// The Grade tab (teacher-mobile/tab-grade.ts, List): what waits to grade, what waits to return, and every assessment.
 struct GradeView: View {
   @Environment(Teacher.self) private var teacher
+  @Environment(\.undoManager) private var undo
   /// The segment on screen; nil until one is chosen, when the list opens where the web page's does.
   @State private var mode: String?
   @State private var list: GradeList?
@@ -22,7 +23,10 @@ struct GradeView: View {
       let _: Bool? = await teacher.grade("refreshAsking")
       await read()
     }
-    .onChange(of: teacher.classID) { (mode, list) = (nil, nil) }
+    .onChange(of: teacher.classID) {
+      (mode, list) = (nil, nil)
+      Task { await teacher.clearUndo(undo) }
+    }
     .navigationDestination(item: $opened) { open in
       if open.wall {
         WorkWallView(assessment: open.assessment)
