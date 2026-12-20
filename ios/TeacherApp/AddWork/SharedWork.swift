@@ -29,7 +29,8 @@ struct SharedWork: ViewModifier {
         if let using { shelf.drop(using) }
         using = nil
       } content: { shared in
-        AddWorkView(assessment: shared.assessment, shared: shared.files)
+        // The app's light look doesn't reach this sheet's list headers when the phone is in Dark Mode.
+        AddWorkView(assessment: shared.assessment, shared: shared.files).preferredColorScheme(.light)
       }
   }
 
