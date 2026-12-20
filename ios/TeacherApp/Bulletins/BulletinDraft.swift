@@ -77,10 +77,15 @@ final class BulletinDraft {
         return
       }
       let isPDF = pages.first?.from == "pdf"
-      files.append(NewFile(kind: isPDF ? "pdf" : "photo", title: String((title.isEmpty ? (isPDF ? "PDF" : "Photo") : title).prefix(200)), pages: pages))
+      files.append(
+        NewFile(
+          kind: isPDF ? "pdf" : "photo", title: String((title.isEmpty ? (isPDF ? "PDF" : "Photo") : title).prefix(200)),
+          pages: pages))
       message = ""
     } catch {
-      message = error == .tooManyPages ? "That PDF has more than \(Self.pagesMost) pages." : "That file couldn't be used. Choose a photo or a PDF."
+      message =
+        error == .tooManyPages
+        ? "That PDF has more than \(Self.pagesMost) pages." : "That file couldn't be used. Choose a photo or a PDF."
     }
   }
 
@@ -104,7 +109,8 @@ final class BulletinDraft {
       let pages = file.pages.map {
         "{ blob: \(engine.file($0.jpeg)), thumb: \(engine.file($0.thumb)), width: \($0.width), height: \($0.height) }"
       }
-      return "{ kind: \(Self.json(file.kind)), title: \(Self.json(file.title)), pages: [\(pages.joined(separator: ", "))] }"
+      return
+        "{ kind: \(Self.json(file.kind)), title: \(Self.json(file.title)), pages: [\(pages.joined(separator: ", "))] }"
     }
     return "[\(all.joined(separator: ", "))]"
   }

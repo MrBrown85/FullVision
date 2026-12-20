@@ -94,7 +94,8 @@ final class BulletinsUITests: XCTestCase {
   @MainActor
   private func type(_ text: String, into name: String, in app: XCUIApplication) {
     let field = app.descendants(matching: .any).matching(
-      NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", name,
+      NSPredicate(
+        format: "label == %@ AND (elementType == %d OR elementType == %d)", name,
         XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)
     ).firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 5))

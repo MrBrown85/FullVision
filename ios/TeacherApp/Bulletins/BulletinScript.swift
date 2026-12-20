@@ -50,14 +50,16 @@ enum BulletinScript {
     """
     (async () => {
       const cid = \(quote(cid)); let hit = null;
-      getBulletins(cid).forEach(b => (b.files || []).forEach(f => { if (String(f.id) === \(quote(file))) hit = { b, f }; }));
+      getBulletins(cid).forEach(b =>
+        (b.files || []).forEach(f => { if (String(f.id) === \(quote(file))) hit = { b, f }; }));
       if (!hit) return [];
       if (hit.b.waiting) {
         const shot = hit.f.kind === 'photo' && hit.b.key ? await getBulletinWaitingPicture(hit.b.key) : null;
         return shot && shot.url ? [shot.url] : [];
       }
       const out = [];
-      for (let i = 0; i < hit.f.page_count; i++) out.push(((await getBulletinPage(cid, hit.f, i)) || {}).url || 'about:blank');
+      for (let i = 0; i < hit.f.page_count; i++)
+        out.push(((await getBulletinPage(cid, hit.f, i)) || {}).url || 'about:blank');
       return out;
     })()
     """
@@ -65,7 +67,10 @@ enum BulletinScript {
 
   /// The pictures held for the screen, let go when the tab is left.
   static let release = """
-    (() => { releaseBulletinPictures(); if (typeof releaseBulletinWaitingPictures === 'function') releaseBulletinWaitingPictures(); })()
+    (() => {
+      releaseBulletinPictures();
+      if (typeof releaseBulletinWaitingPictures === 'function') releaseBulletinWaitingPictures();
+    })()
     """
 
   /// Ticking a reminder off its bar hides it on this phone only; pinning it again shows it again.
@@ -111,11 +116,13 @@ enum BulletinScript {
   static func seen(_ cid: String, _ id: String) -> String {
     """
     (async () => {
-      const cid = \(quote(cid)), id = \(quote(id)), d = await getBulletinSeen(cid, id), students = getStudents(cid) || [];
+      const cid = \(quote(cid)), id = \(quote(id)), d = await getBulletinSeen(cid, id);
+      const students = getStudents(cid) || [];
       const who = ids => (ids || []).map(s => { const st = students.find(x => x.id === s);
         return { id: s, name: st ? displayName(st) : 'A student' }; });
       const b = getBulletins(cid).find(x => x.id === id), r = d.reactions || {};
-      return { ok: !!d.ok, title: b ? MBulletinsModel.seenLine(b).main : '', notSeen: who(d.not_seen), seen: who(d.seen),
+      return { ok: !!d.ok, title: b ? MBulletinsModel.seenLine(b).main : '',
+        notSeen: who(d.not_seen), seen: who(d.seen),
         reactions: b && b.reactions_on ? [['Have a Question', r.question], ['Got It', r.got_it], ['Done', r.done]]
           .map(([word, ids]) => ({ word, who: who(ids) })).filter(g => g.who.length) : [],
         paused: who(d.paused), noCard: who(d.no_card) };

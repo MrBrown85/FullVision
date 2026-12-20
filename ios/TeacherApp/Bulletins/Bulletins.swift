@@ -141,7 +141,8 @@ final class Bulletins {
     if on { _ = try? await teacher.engine.call(BulletinScript.tick(item.id, on: false)) }
     let out = await send(BulletinScript.pin(cid, item.id, on: on))
     if let out, !out.ok, out.gone != true {
-      notes[item.id] = out.message.isEmpty ? (on ? "It could not be pinned." : "It could not be unpinned.") : out.message
+      notes[item.id] =
+        out.message.isEmpty ? (on ? "It could not be pinned." : "It could not be unpinned.") : out.message
     }
   }
 
@@ -192,8 +193,8 @@ extension Teacher {
 @MainActor
 enum SampleSVG {
   static func picture(_ svg: Data) async -> Data? {
-    let text = String(decoding: svg, as: UTF8.self)
-    guard let box = text.firstMatch(of: /viewBox="0 0 (\d+) (\d+)"/), let width = Double(box.1),
+    guard let text = String(bytes: svg, encoding: .utf8),
+      let box = text.firstMatch(of: /viewBox="0 0 (\d+) (\d+)"/), let width = Double(box.1),
       let height = Double(box.2)
     else { return nil }
     let page = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: height))
