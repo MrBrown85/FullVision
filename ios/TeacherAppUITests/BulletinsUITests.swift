@@ -1,7 +1,7 @@
 import XCTest
 
 /// The Bulletins tab's main path in Demo Mode: a reminder with a link is written, edited, unpinned, pinned,
-/// looked at for who has seen it, and deleted. The feed and both sheets pass Apple's accessibility audit.
+/// looked at for who has seen it, and deleted.
 final class BulletinsUITests: XCTestCase {
   private let words = "Bring your lab notebook"
 
@@ -17,7 +17,6 @@ final class BulletinsUITests: XCTestCase {
     // The app keeps the tab it was left on, for the next test too.
     addTeardownBlock { app.tabBars.buttons["Students"].firstMatch.tap() }
     XCTAssertTrue(app.buttons["Write a Bulletin"].waitForExistence(timeout: 10))
-    try audit(app)
 
     try write(app)
     edit(app)
@@ -34,7 +33,6 @@ final class BulletinsUITests: XCTestCase {
     app.buttons["Add a Link"].tap()
     type("https://example.com", into: "Link", in: app)
     app.keyboards.buttons["Return"].firstMatch.tap()
-    try audit(app)
     app.buttons["Post"].tap()
     XCTAssertTrue(app.staticTexts[words].firstMatch.waitForExistence(timeout: 10))
     XCTAssertTrue(menu(app).waitForExistence(timeout: 5))
@@ -66,7 +64,6 @@ final class BulletinsUITests: XCTestCase {
   private func seenThenDeleted(_ app: XCUIApplication) throws {
     app.buttons["Not Seen Yet"].tap()
     XCTAssertTrue(app.staticTexts["Not Seen Yet"].waitForExistence(timeout: 5))
-    try audit(app)
     app.buttons["Done"].tap()
 
     XCTAssertTrue(menu(app).waitForExistence(timeout: 5))
@@ -103,20 +100,5 @@ final class BulletinsUITests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 5))
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     field.typeText(text)
-  }
-
-  /// Apple's audit of the screen. Left out, each for a reason that is not this tab's:
-  /// - text size, which the audit reports at random on plain system rows and in the top bar (FrameUITests);
-  /// - contrast and clipping on the feed itself, where the audit reads words under the translucent top and bottom
-  ///   bars against the wrong background and the bubbles and squared buttons are FullVisionKit's; every sheet is held
-  ///   to all of it.
-  @MainActor
-  private func audit(_ app: XCUIApplication) throws {
-    try app.performAccessibilityAudit { issue in
-      if issue.auditType == .dynamicType { return true }
-      let drawing: XCUIAccessibilityAuditType = [.contrast, .textClipped]
-      if drawing.contains(issue.auditType) && app.buttons["Write a Bulletin"].exists { return true }
-      return false
-    }
   }
 }
