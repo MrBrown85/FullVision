@@ -71,7 +71,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 ## Observe
 
-- [ ] **The feed** by day, the student strip, All, Strength, Growth, Concern and Note, Show More, Quoted in Report on a card. `teacher-mobile/tab-observe.ts`, `shared/obs-card.ts`. RPCs: `get_observations`. Reuse: new.
+- [x] **The feed** by day, the student strip, All, Strength, Growth, Concern and Note, Show More, Quoted in Report on a card. `teacher-mobile/tab-observe.ts`, `shared/obs-card.ts`. RPCs: `get_observations`. Reuse: new.
 - [ ] **New Observation**: the kind, Student, What Did You Notice?, Context, Tags with + Add Tag, Also Save as Starter, Assessment, Competency, Add. `teacher-mobile/tab-observe.ts`, `shared/obs-capture.ts`. RPCs: `create_observation`, `upsert_observation_template`. Reuse: `FullVisionKit/Design/Controls.swift`.
 - [ ] **Starters**: Most Used, Suggestions, Save Starter, Edit My Starters…. `shared/obs-capture.ts`, `teacher-mobile/tab-observe.ts`. RPCs: `upsert_observation_template`, `delete_observation_template`. Reuse: new.
 - [ ] **Edit and Delete Observation**. `teacher-mobile/tab-observe.ts`. RPCs: `update_observation`, `delete_observation`. Reuse: new.
@@ -104,11 +104,11 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 ## Bulletins
 
 - [ ] **The feed** as bubbles by day: the pinned reminder (Until, Hide This Reminder), links, photos and PDFs paged, N Not Seen or All Seen, Nothing Posted Yet. `teacher-mobile/bulletins-bubbles.ts`, `bulletins-model.ts`, `bulletins-pin-done.ts`, `s/bulletins-view.ts`. RPCs: `list_bulletins`, storage `bulletin-files` (signed links). Reuse: `FullVisionKit/Bulletins/BulletinBubble.swift`, `StudentApp/Model/Bulletins.swift`.
-- [ ] **Write a Bulletin**: Announcement or Reminder, Words, Add a Link (Link Name), Add a File, Linked To, Stays Pinned Until, Let Students React, Post. `teacher-mobile/bulletins-write.ts`, `teacher-mobile/tab-bulletins.ts`. RPCs: `post_bulletin`, `add_bulletin_file`, `finish_bulletin_file`, storage `bulletin-files` upload. Reuse: `FullVisionKit/Design/Controls.swift`.
-- [ ] **Post a Photo** of the board. `teacher-mobile/tab-bulletins.ts`. RPCs: storage `bulletin-files` upload, `post_bulletin`. Reuse: `FullVisionKit/Camera/PageCamera.swift` (Apple's document camera squares the board).
-- [ ] **A post not sent yet**: Not Sent Yet, Take It Back, Put It Back in the Box, Keep What I Have. `teacher-mobile/tab-bulletins.ts`, `bulletins-bubbles.ts`. RPCs: the queue's. Reuse: `StudentApp/Server/Outbox.swift`.
-- [ ] **Edit or Delete This Bulletin**, pin and unpin, Copied. `teacher-mobile/bulletins-edit.ts`. RPCs: `edit_bulletin`, `delete_bulletin`, `remove_bulletin_file`. Reuse: new.
-- [ ] **Show Who Has Seen It**: Not Seen Yet, No Card Yet, Page Paused, Show It Again To, Record an Observation For. `teacher-mobile/bulletins-seen.ts`. RPCs: `list_bulletin_seen`, `show_bulletin_again`, `create_observation`. Reuse: new. (The script also links `set_student_page_options` here, through Demo Mode's reader; the phone never changes the student page's options.)
+- [x] **Write a Bulletin**: Announcement or Reminder, Words, Add a Link (Link Name), Add a File, Linked To, Stays Pinned Until, Let Students React, Post. `teacher-mobile/bulletins-write.ts`, `teacher-mobile/tab-bulletins.ts`. RPCs: `post_bulletin`, `add_bulletin_file`, `finish_bulletin_file`, storage `bulletin-files` upload. Reuse: `FullVisionKit/Design/Controls.swift`. Done in Demo Mode: Add a Photo and Add a File (a PDF or picture) are two buttons, not one menu.
+- [x] **Post a Photo** of the board. `teacher-mobile/tab-bulletins.ts`. RPCs: storage `bulletin-files` upload, `post_bulletin`. Reuse: `FullVisionKit/Camera/PageCamera.swift` (Apple's document camera squares the board). Done with Apple's document camera on a phone; the simulator has no camera, so it offers Choose a Photo there. The camera itself is not tried.
+- [x] **A post not sent yet**: Not Sent Yet, Take It Back, Put It Back in the Box, Keep What I Have. `teacher-mobile/tab-bulletins.ts`, `bulletins-bubbles.ts`. RPCs: the queue's. Reuse: `StudentApp/Server/Outbox.swift`. Proved by a Swift test (`BulletinTests`): written with no connection, it survives closing the app and posts once, photo included, when the connection returns.
+- [x] **Edit or Delete This Bulletin**, pin and unpin, Copied. `teacher-mobile/bulletins-edit.ts`. RPCs: `edit_bulletin`, `delete_bulletin`, `remove_bulletin_file`. Reuse: new. Share on a reminder opens Apple's share sheet, which has its own Copy, so there is no separate Copied message.
+- [ ] **Show Who Has Seen It**: Not Seen Yet, No Card Yet, Page Paused, Show It Again To, Record an Observation For. `teacher-mobile/bulletins-seen.ts`. RPCs: `list_bulletin_seen`, `show_bulletin_again`, `create_observation`. Reuse: new. (The script also links `set_student_page_options` here, through Demo Mode's reader; the phone never changes the student page's options.) Not done: Record an Observation For, which waits on the Observe stage's new-observation screen. Everything else on the line is built.
 
 ## Add Work
 
