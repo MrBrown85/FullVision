@@ -11,6 +11,7 @@ struct StudentApp: App {
 
   init() {
     Keychain<SignedIn>().forgetIfReinstalled()
+    TypingInView.start()
     let session = Session()
     _session = State(initialValue: session)
     taps = ReminderTaps(session: session)
