@@ -116,6 +116,9 @@ final class ObserveUITests: XCTestCase {
     XCTAssertTrue(upset.waitForExistence(timeout: 30))
     upset.swipeLeft()
     tap(app.buttons["Delete"].firstMatch)
+    // Every delete asks first, naming the student.
+    XCTAssertTrue(app.alerts["Delete Hannah Berg’s Observation?"].waitForExistence(timeout: 10))
+    tap(app.alerts.buttons["Delete"])
     XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 30))
   }
 

@@ -71,6 +71,7 @@ struct MyStartersView: View {
   @Environment(Teacher.self) private var teacher
   @State private var starters = Starters()
   @State private var editing: Edited?
+  @State private var deleting: Starter?
 
   struct Edited: Identifiable {
     let id = UUID()
@@ -90,9 +91,7 @@ struct MyStartersView: View {
         }
         .buttonStyle(.plain)
         .swipeActions {
-          Button("Delete", systemImage: "trash", role: .destructive) {
-            Task { await teacher.removeStarter(starter.key) }
-          }
+          Button("Delete", systemImage: "trash.fill", role: .destructive) { deleting = starter }.tint(.red)
         }
       }
     }
@@ -100,6 +99,13 @@ struct MyStartersView: View {
     .toolbar { Button("Add Starter", systemImage: "plus") { editing = Edited(starter: nil) } }
     .task(id: teacher.version) { starters = await teacher.engine.starters() ?? starters }
     .sheet(item: $editing) { StarterForm(starter: $0.starter) }
+    .alert("Delete This Starter?", isPresented: .presence($deleting), presenting: deleting) { starter in
+      Button("Cancel", role: .cancel) {}
+      Button("Delete", role: .destructive) { Task { await teacher.removeStarter(starter.key) } }
+    } message: { starter in
+      let words = starter.text.count > 60 ? starter.text.prefix(59) + "…" : starter.text
+      Text("Are you sure you want to delete “\(words)”?")
+    }
   }
 }
 

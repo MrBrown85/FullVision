@@ -55,11 +55,16 @@ struct ObserveView: View {
     .onChange(of: teacher.classID) { filter = "all" }
     .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
     .sheet(item: $sheet) { sheetContent($0) }
-    .confirmationDialog("Delete This Observation?", isPresented: asked, titleVisibility: .visible, presenting: asking) {
-      card in
-      Button("Delete Observation", role: .destructive) { hold(card) }
-    } message: { _ in
-      Text("It has follow-ups, and they are deleted with it.")
+    // Every delete asks first, naming whose it is (Colin, Dec 20 2026); Undo still follows it.
+    .alert(
+      "Delete \(asking.map { $0.name + "’s" } ?? "This") Observation?", isPresented: asked, presenting: asking
+    ) { card in
+      Button("Cancel", role: .cancel) {}
+      Button("Delete", role: .destructive) { hold(card) }
+    } message: { card in
+      Text(
+        "Are you sure you want to delete this observation of \(card.name)?"
+          + (card.followUps > 0 ? " Its follow-ups are deleted with it." : ""))
     }
     // From iOS 26.1 New Observation is the tab bar's accessory (FrameView, ScreenAccessory); before it, a glass
     // circle by the bar's right end.
@@ -140,7 +145,8 @@ struct ObserveView: View {
             ObservationRow(card: card)
           }
           .buttonStyle(.plain)
-          .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
+          // Red, as Mail's is: the app's blue tint would otherwise colour it.
+          .swipeActions { Button("Delete", systemImage: "trash.fill", role: .destructive) { delete(card) }.tint(.red) }
           .contextMenu {
             Button("Show Only \(card.name)", systemImage: "person") { filter = "student:\(card.sid)" }
           }
@@ -189,7 +195,7 @@ struct ObserveView: View {
   }
 
   private func delete(_ card: ObsCard) {
-    if card.followUps > 0 { asking = card } else { hold(card) }
+    asking = card
   }
 
   /// A delete hides the card and offers Undo before it reaches the data layer, in the class it was made in.
