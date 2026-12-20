@@ -63,9 +63,11 @@ struct TopBar: ToolbarContent {
       // One item, so that a screen's own button fits beside them.
       HStack(spacing: 0) {
         if teacher.isDemo {
-          Text("Demo").font(.caption.bold()).foregroundStyle(Color.ink).fixedSize().padding(.horizontal, 8).padding(.vertical, 2)
-            .background(Color.said, in: .capsule)
-            .accessibilityShowsLargeContentViewer()
+          Text("Demo").font(.caption.bold()).foregroundStyle(Color.ink).fixedSize().padding(.horizontal, 8).padding(
+            .vertical, 2
+          )
+          .background(Color.said, in: .capsule)
+          .accessibilityShowsLargeContentViewer()
         }
         SyncDot()
       }

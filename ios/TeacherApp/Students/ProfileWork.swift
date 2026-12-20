@@ -14,9 +14,13 @@ struct WorkRows: View {
       }
       if profile.work.isEmpty { Text("No assessments yet").foregroundStyle(Color.ink2) }
       ForEach(profile.work) { piece in
-        Button { open(.grade(piece.aid, profile.id)) } label: { row(piece) }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Grade \(piece.title)")
+        Button {
+          open(.grade(piece.aid, profile.id))
+        } label: {
+          row(piece)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Grade \(piece.title)")
         Divider()
       }
     }

@@ -45,7 +45,8 @@ struct StudentsView: View {
   @ViewBuilder private var content: some View {
     if let list = model.list {
       if list.students.isEmpty {
-        ContentUnavailableView("No Students", systemImage: "person.2", description: Text("Add students on the desktop app"))
+        ContentUnavailableView(
+          "No Students", systemImage: "person.2", description: Text("Add students on the desktop app"))
       } else {
         VStack(spacing: 0) {
           PhotoLines(list: list)

@@ -64,7 +64,9 @@ private struct Who: View {
           DesignationBadges(badges: profile.badges)
           if profile.flagged { Chip(text: "Flagged", alert: true) }
           if profile.concerns > 0 {
-            Button { concerns() } label: {
+            Button {
+              concerns()
+            } label: {
               Chip(text: "\(profile.concerns) Open \(profile.concerns == 1 ? "Concern" : "Concerns") ›", alert: true)
             }
             .buttonStyle(.plain).frame(minHeight: 44)
@@ -81,9 +83,11 @@ private struct Who: View {
   /// "SEE-see · she/her": a syllable written in capitals is the stressed one, bold.
   @ViewBuilder private var line: some View {
     if !profile.say.isEmpty || !profile.pronouns.isEmpty {
-      Text(stressed(profile.say) + AttributedString(profile.say.isEmpty || profile.pronouns.isEmpty ? "" : " · ")
-        + AttributedString(profile.pronouns))
-        .foregroundStyle(Color.ink2)
+      Text(
+        stressed(profile.say) + AttributedString(profile.say.isEmpty || profile.pronouns.isEmpty ? "" : " · ")
+          + AttributedString(profile.pronouns)
+      )
+      .foregroundStyle(Color.ink2)
     }
   }
 

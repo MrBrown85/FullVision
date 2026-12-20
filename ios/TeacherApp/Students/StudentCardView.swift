@@ -12,15 +12,25 @@ struct StudentCardView: View {
     Screen {
       Card {
         VStack(alignment: .leading, spacing: 14) {
-          Button { open(.everyone) } label: { who }.buttonStyle(.plain)
+          Button {
+            open(.everyone)
+          } label: {
+            who
+          }.buttonStyle(.plain)
           if let level = student.level { levelLine(level) }
           Beside {
-            Button { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") } label: {
+            Button {
+              UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
+            } label: {
               Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
             }
             .buttonStyle(.bordered).tint(.paleButton)
-            Button { open(.profile(student.id)) } label: { Text("Profile").frame(maxWidth: .infinity, minHeight: 28) }
-              .buttonStyle(.borderedProminent)
+            Button {
+              open(.profile(student.id))
+            } label: {
+              Text("Profile").frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.borderedProminent)
           }
           .fontWeight(.semibold)
           .controlSize(.large)
@@ -59,7 +69,9 @@ struct StudentCardView: View {
   private var work: some View {
     Card(padding: 0) {
       ForEach(student.pieces) { piece in
-        Button { open(.grade(piece.aid, student.id)) } label: {
+        Button {
+          open(.grade(piece.aid, student.id))
+        } label: {
           HStack(spacing: 12) {
             Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
@@ -72,7 +84,9 @@ struct StudentCardView: View {
         Divider().padding(.leading, 16)
       }
       if student.pieceCount > student.pieces.count {
-        Button { open(.profile(student.id)) } label: {
+        Button {
+          open(.profile(student.id))
+        } label: {
           HStack {
             Text("All \(student.pieceCount) Pieces").foregroundStyle(Color.action)
             Spacer()
@@ -106,7 +120,8 @@ struct ToGradeBox: View {
         Beside {
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).foregroundStyle(Color.ink)
-            Text(row.line).font(.subheadline).foregroundStyle(row.missing ? Color.missing : row.grade ? Color.handedIn : Color.ink2)
+            Text(row.line).font(.subheadline).foregroundStyle(
+              row.missing ? Color.missing : row.grade ? Color.handedIn : Color.ink2)
           }
           Spacer(minLength: 8)
           if row.grade {

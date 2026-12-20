@@ -135,9 +135,11 @@ struct FollowUps: View {
         Button {
           open.toggle()
         } label: {
-          Label("\(items.count) \(items.count == 1 ? "follow-up" : "follow-ups") · last \(last.date)",
-            systemImage: open ? "chevron.down" : "chevron.right")
-            .font(.subheadline)
+          Label(
+            "\(items.count) \(items.count == 1 ? "follow-up" : "follow-ups") · last \(last.date)",
+            systemImage: open ? "chevron.down" : "chevron.right"
+          )
+          .font(.subheadline)
         }
         .frame(minHeight: 44)
       }
@@ -148,7 +150,9 @@ struct FollowUps: View {
     }
     if open {
       ForEach(items) { item in
-        Button { edit(item) } label: {
+        Button {
+          edit(item)
+        } label: {
           VStack(alignment: .leading, spacing: 2) {
             Text([item.date, item.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))
               .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)

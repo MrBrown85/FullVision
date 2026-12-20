@@ -36,7 +36,8 @@ struct StudentsTests {
           ? formatPoints(c.value) + '/' + formatPoints(c.outOf || pieceTotal(a) || 100) + ' · '
             + formatPointsPercent(c.value, c.outOf || pieceTotal(a) || 100)
           : c.text])),
-        sections: Object.fromEntries(sections.map(x => [x.id, formatLevel(cid, getSectionProficiency(cid, s.id, x.id))])),
+        sections: Object.fromEntries(
+          sections.map(x => [x.id, formatLevel(cid, getSectionProficiency(cid, s.id, x.id))])),
         points: Object.fromEntries(sections.map(x => [x.id, x.tags.flatMap(t => getTagScores(cid, s.id, t.id))
           .filter(e => e.score > 0).map(e => Number(e.score)).sort()])),
       }];

@@ -77,7 +77,8 @@ struct Beside<Content: View>: View {
   @ViewBuilder var content: Content
 
   var body: some View {
-    let layout = size.isAccessibilitySize
+    let layout =
+      size.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
     layout { content }.frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -97,10 +98,20 @@ struct Words: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Color.said, in: .rect(cornerRadius: 12))
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { if !open { shown = $0 } }
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          if !open { shown = $0 }
+        }
         .background(alignment: .top) {
-          Text(text).padding(12).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-            .hidden().onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { whole = $0 }
+          Text(text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .hidden()
+            .onGeometryChange(for: CGFloat.self) {
+              $0.size.height
+            } action: {
+              whole = $0
+            }
         }
       if whole > shown + 1 || open {
         Button(open ? "Less" : "More") { open.toggle() }.font(.subheadline.weight(.semibold))

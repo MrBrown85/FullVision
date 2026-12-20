@@ -17,7 +17,11 @@ struct AllStudentsView: View {
   var body: some View {
     NavigationStack {
       List(shown) { student in
-        Button { pick(student.id) } label: { row(student) }.buttonStyle(.plain)
+        Button {
+          pick(student.id)
+        } label: {
+          row(student)
+        }.buttonStyle(.plain)
       }
       .overlay {
         if shown.isEmpty {
