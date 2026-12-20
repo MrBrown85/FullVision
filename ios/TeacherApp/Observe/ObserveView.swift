@@ -41,13 +41,11 @@ struct ObserveView: View {
 
   var body: some View {
     List {
-      strip
-      Section {
-        Chips(name: "Show", choices: filters, chosen: filter) { filter = $0 }.padding(.horizontal, 4)
-      }
-      .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+      top
       feedRows
     }
+    .listSectionSpacing(.compact)
+    .contentMargins(.top, 0, for: .scrollContent)
     .navigationDestination(isPresented: $sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
       await load()
@@ -70,39 +68,46 @@ struct ObserveView: View {
     .undoBar($notice)
   }
 
-  /// All and the four kinds, then the one student being shown, if any.
-  private var filters: [(String, String)] {
-    let only = students.filter { filter == "student:\($0.id)" }.map { (filter, $0.name) }
-    return [("all", "All")] + kinds.map { ("sentiment:\($0.id)", $0.title) } + only
+  /// All and the four kinds, one track as the phone page's; showing one student lights none of them.
+  private var filters: [(title: String, value: String)] {
+    [("All", "all")] + kinds.map { ($0.title, "sentiment:\($0.id)") }
   }
 
   private var asked: Binding<Bool> {
     Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
   }
 
-  private var strip: some View {
+  /// The faces and the filter track, spaced as the phone page's (.m-obs-faces, .m-obs-track).
+  private var top: some View {
     Section {
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          Button {
-            sweeping = true
-          } label: {
-            Face(name: "Sweep", label: "Sweep", symbol: "person.3.sequence")
-          }
-          .accessibilityLabel("Sweep")
-          ForEach(students) { student in
+      VStack(spacing: 0) {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(alignment: .top, spacing: 12) {
             Button {
-              sheet = .quick(student)
+              sweeping = true
             } label: {
-              Face(name: student.first, label: student.name)
+              Face(name: "Sweep", symbol: "person.3.sequence")
             }
-            .accessibilityLabel(student.name)
+            .accessibilityLabel("Sweep")
+            ForEach(students) { student in
+              Button {
+                sheet = .quick(student)
+              } label: {
+                Face(name: student.first, initials: student.initials, color: Self.color(student.color))
+              }
+              .accessibilityLabel(student.name)
+            }
           }
+          .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
-        .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 4)
+        Track(name: "Show", chosen: $filter, choices: filters).padding(.horizontal, 16)
       }
     }
     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+  }
+
+  private static func color(_ css: String) -> Color {
+    Color(hex: UInt32(css.dropFirst(), radix: 16) ?? 0x0066CC)
   }
 
   @ViewBuilder private var feedRows: some View {

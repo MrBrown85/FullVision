@@ -47,30 +47,28 @@ struct ObservationRow: View {
 /// A student's face on the strip: their first name under their initials.
 struct Face: View {
   let name: String
-  let label: String
+  /// A student's initials on their own colour; Sweep's icon on light blue.
+  var initials = ""
+  var color = Color.action
   var symbol: String?
-  @ScaledMetric(relativeTo: .body) private var circle: CGFloat = 44
+  @ScaledMetric(relativeTo: .body) private var circle: CGFloat = 48
 
   var body: some View {
     VStack(spacing: 4) {
       ZStack {
-        Circle().fill(symbol == nil ? Color.said : Color.action)
+        Circle().fill(symbol == nil ? color : Color.said)
         if let symbol {
-          Image(systemName: symbol).foregroundStyle(.white).accessibilityHidden(true)
+          Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Color.action)
+            .accessibilityHidden(true)
         } else {
-          Text(Self.initials(label)).font(.subheadline.bold()).foregroundStyle(Color.ink)
+          Text(initials).font(.callout.weight(.semibold)).foregroundStyle(.white)
         }
       }
       .frame(width: circle, height: circle)
-      Text(name).font(.caption).foregroundStyle(Color.ink).multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+      Text(name).font(.caption).fontWeight(symbol == nil ? .regular : .semibold)
+        .foregroundStyle(symbol == nil ? Color.ink2 : Color.action).lineLimit(1)
     }
-    .frame(minWidth: 56, maxWidth: circle * 2)
+    .frame(width: max(52, circle + 4))
     .contentShape(.rect)
-  }
-
-  static func initials(_ name: String) -> String {
-    let words = name.split(separator: " ")
-    return String([words.first, words.count > 1 ? words.last : nil].compactMap { $0?.first })
   }
 }

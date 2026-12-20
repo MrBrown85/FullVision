@@ -53,9 +53,11 @@ struct Chips: View {
         Button {
           press(key)
         } label: {
-          Text(word).foregroundStyle(chosen == key ? .white : Color.ink).frame(minHeight: 30)
+          Text(word).foregroundStyle(chosen == key ? .white : Color.ink)
+            .padding(.horizontal, 12).frame(minHeight: 36)
+            .background(chosen == key ? Color.action : Color(hex: 0xE5E5EA), in: .rect(cornerRadius: 8))
         }
-        .buttonStyle(.borderedProminent).tint(chosen == key ? Color.action : Color(hex: 0xE5E5EA))
+        .buttonStyle(.plain)
         .font(.subheadline.weight(chosen == key ? .bold : .regular))
         .accessibilityAddTraits(chosen == key ? .isSelected : [])
       }
@@ -165,5 +167,40 @@ enum ObsWhen {
   /// "Oct 16"
   static func short(_ day: String) -> String? {
     date(day: day)?.formatted(.dateTime.month(.abbreviated).day().locale(locale))
+  }
+}
+
+/// One grey track of choices with a white thumb on the chosen one, words on one line: the phone page's
+/// `.m-segmented` (.m-obs-track). None is lit when the value is none of them.
+struct Track: View {
+  let name: String
+  @Binding var chosen: String
+  let choices: [(title: String, value: String)]
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(choices, id: \.value) { choice in
+        let isOn = choice.value == chosen
+        Button {
+          chosen = choice.value
+        } label: {
+          Text(choice.title).font(.subheadline.weight(isOn ? .semibold : .regular))
+            .foregroundStyle(isOn ? Color.ink : Color.ink2).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 4).frame(maxWidth: .infinity, minHeight: 44)
+            .background {
+              if isOn {
+                RoundedRectangle(cornerRadius: 7).fill(.white).shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+              }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+      }
+    }
+    .padding(2)
+    .background(Color(hex: 0xE5E5EA), in: .rect(cornerRadius: 9))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(name)
   }
 }

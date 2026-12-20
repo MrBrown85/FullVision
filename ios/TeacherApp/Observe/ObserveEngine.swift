@@ -34,8 +34,13 @@ extension Engine {
       [ObsStudent].self,
       """
       (() => { const cid = \(quote(cid));
+        // The phone page's avatar colour and initials (teacher-mobile/components.ts, avatarColor and avatarInitials).
+        const color = id => { let h = 0; for (let i = 0; i < id.length; i++) h = (h << 5) - h + id.charCodeAt(i);
+          return _AVATAR_COLORS[Math.abs(h) % _AVATAR_COLORS.length]; };
         return sortStudents(getStudents(cid).slice(), 'alpha').map(s => ({ id: s.id,
           first: displayNameFirst(s), name: displayName(s),
+          color: color(s.id),
+          initials: ((s.preferred || s.firstName || '').charAt(0) + (s.lastName || '').charAt(0)).toUpperCase(),
           flagged: isStudentFlagged(cid, s.id) }));
       })()
       """)
