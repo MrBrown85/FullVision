@@ -1,7 +1,7 @@
 import XCTest
 
-/// The Bulletins tab's main path in Demo Mode: a reminder with a link is written, edited, unpinned, pinned,
-/// looked at for who has seen it, and deleted.
+/// The Bulletins tab's main path in Demo Mode: a reminder with a link is written in the composer, edited there,
+/// unpinned, pinned, looked at for who has seen it, and deleted.
 final class BulletinsUITests: XCTestCase {
   private let words = "Bring your lab notebook"
 
@@ -16,7 +16,7 @@ final class BulletinsUITests: XCTestCase {
     app.tabBars.buttons["Bulletins"].firstMatch.tap()
     // The app keeps the tab it was left on, for the next test too.
     addTeardownBlock { app.tabBars.buttons["Students"].firstMatch.tap() }
-    XCTAssertTrue(app.buttons["Write a Bulletin"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Add to a Bulletin"].waitForExistence(timeout: 10))
 
     try write(app)
     edit(app)
@@ -26,13 +26,16 @@ final class BulletinsUITests: XCTestCase {
 
   @MainActor
   private func write(_ app: XCUIApplication) throws {
-    app.buttons["Write a Bulletin"].tap()
+    // Written in the composer at the foot of the feed, which opens into a card with its tools once typed in.
+    type(words, into: "Words", in: app)
     XCTAssertTrue(app.buttons["Post"].waitForExistence(timeout: 5))
     app.buttons["Reminder"].tap()
-    type(words, into: "Words", in: app)
     app.buttons["Add a Link"].tap()
-    type("https://example.com", into: "Link", in: app)
-    app.keyboards.buttons["Return"].firstMatch.tap()
+    let link = app.alerts.textFields.firstMatch
+    XCTAssertTrue(link.waitForExistence(timeout: 5))
+    link.typeText("https://example.com")
+    app.alerts.buttons["Add"].tap()
+    XCTAssertTrue(app.buttons["Link: https://example.com"].waitForExistence(timeout: 5))
     app.buttons["Post"].tap()
     XCTAssertTrue(app.staticTexts[words].firstMatch.waitForExistence(timeout: 10))
     XCTAssertTrue(menu(app).waitForExistence(timeout: 5))
