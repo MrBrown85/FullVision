@@ -1,8 +1,8 @@
 import FullVisionKit
 import SwiftUI
 
-/// The Bulletins tab (teacher-mobile/tab-bulletins.ts): the class's feed. Writing starts in the box by the tab bar
-/// (BulletinBox), which opens its sheets through the same model.
+/// The Bulletins tab (teacher-mobile/tab-bulletins.ts): the class's feed, written to from the composer at its foot,
+/// as a conversation in Messages is.
 struct BulletinsView: View {
   let model: Bulletins?
 
@@ -13,15 +13,11 @@ struct BulletinsView: View {
 
 /// What is open over the feed.
 enum BulletinSheet: Identifiable {
-  case write(BulletinDraft)
   case seen(BulletinItem)
-  case photo
 
   var id: String {
     switch self {
-    case .write(let draft): "write " + (draft.editing?.id ?? "new")
     case .seen(let item): "seen " + item.id
-    case .photo: "photo"
     }
   }
 }
@@ -49,6 +45,8 @@ private struct BulletinFeedView: View {
       .showsBulletinTimes()
       .background(.white)
       .defaultScrollAnchor(.bottom)
+      .defaultScrollAnchor(.bottom, for: .sizeChanges)
+      .scrollDismissesKeyboard(.interactively)
       .onScrollGeometryChange(for: CGFloat.self, of: \.contentSize.height) { _, _ in
         if following, let last = feed?.items.last { scroller.scrollTo(last.id, anchor: .bottom) }
       }
@@ -56,6 +54,15 @@ private struct BulletinFeedView: View {
       .onChange(of: feed?.items.last?.id) { _, last in
         following = true
         if let last { scroller.scrollTo(last, anchor: .bottom) }
+      }
+      // As Messages does, writing shows the newest bulletin above the composer, or the one being edited.
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+        guard let shown = model.editing?.editing?.id ?? feed?.items.last?.id else { return }
+        following = model.editing == nil
+        withAnimation { scroller.scrollTo(shown, anchor: .bottom) }
+      }
+      .onChange(of: model.editing?.editing?.id) { _, editing in
+        if let editing { withAnimation { scroller.scrollTo(editing, anchor: .bottom) } }
       }
       .safeAreaInset(edge: .top, spacing: 8) {
         if let reminder = feed?.reminder {
@@ -75,10 +82,8 @@ private struct BulletinFeedView: View {
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        // From iOS 26.1 the box is the tab bar's accessory (FrameView, ScreenAccessory).
-        if #unavailable(iOS 26.1), feed?.offered == true {
-          BulletinBox(model: model).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
-            .padding(.horizontal, 16).padding(.vertical, 8)
+        if let feed, feed.offered {
+          BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
         }
       }
       .refreshable { await model.refresh() }
@@ -96,10 +101,7 @@ private struct BulletinFeedView: View {
     .onDisappear { model.release() }
     .sheet(item: $model.sheet) { which in
       switch which {
-      case .write(let draft):
-        BulletinWriteSheet(model: model, draft: draft, pieces: feed?.pieces ?? [], today: feed?.today ?? "")
       case .seen(let item): BulletinSeenSheet(model: model, item: item)
-      case .photo: BulletinPhotoSheet(model: model)
       }
     }
     .alert("Delete This Bulletin?", isPresented: .presence($deleting), presenting: deleting) { item in
@@ -154,7 +156,7 @@ private struct BulletinFeedView: View {
   private func act(_ action: BulletinRow.Action) {
     switch action {
     case .seen(let item): model.sheet = .seen(item)
-    case .edit(let item): model.sheet = .write(model.box(editing: item))
+    case .edit(let item): model.editing = model.box(editing: item)
     case .delete(let item): deleting = item
     case .takeBack(let item): Task { await ask(item) }
     }

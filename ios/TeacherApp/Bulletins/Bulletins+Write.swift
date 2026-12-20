@@ -1,7 +1,7 @@
 import Foundation
 
 /// Post and Save, as the phone page's Write a Bulletin does them (tab-bulletins.ts, postWritten; bulletins-edit.ts,
-/// save). Each gives true when the sheet can close.
+/// save). Each gives true when the composer can let go of it.
 extension Bulletins {
   private struct Posted: Decodable {
     let ok: Bool
@@ -23,16 +23,22 @@ extension Bulletins {
     }
     let script =
       "postBulletin(\(Teacher.quote(cid)), \(draft.script), \(draft.filesScript(teacher.engine)), { queue: true })"
-    // Words only: it waits in the outbox as Not Sent Yet, and the sheet closes at once. One refused comes back.
-    let posted = { if self.written[cid] === draft { self.written[cid] = nil } }
+    // Words only: it waits in the outbox as Not Sent Yet, and the box empties at once. One refused comes back.
+    let posted = {
+      if self.written[cid] === draft { self.written[cid] = nil }
+      self.boxTurn += 1
+    }
     guard !draft.files.isEmpty else {
       posted()
       Task {
         do {
           _ = try await teacher.engine.call(script)
         } catch {
-          // It never reached the outbox: the words come back into the box.
-          if written[cid] == nil { written[cid] = draft }
+          // It never reached the outbox: the words come back into the box, unless new ones are in it.
+          if written[cid]?.isEmpty ?? true {
+            written[cid] = draft
+            boxTurn += 1
+          }
           draft.message = "Your bulletin was not posted. Try again."
         }
         teacher.changed()
@@ -112,6 +118,12 @@ extension Bulletins {
     let draft = BulletinDraft()
     written[cid] = draft
     return draft
+  }
+
+  /// What the composer holds: a sent bulletin being edited, else this class's new one. Read again when the box turns.
+  var composing: BulletinDraft {
+    _ = boxTurn
+    return editing ?? box()
   }
 
   /// The box for Edit: an edit that was not saved comes back into it.

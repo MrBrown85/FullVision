@@ -74,8 +74,11 @@ private struct Who: View {
           ForEach(profile.languages, id: \.self) { Chip(text: $0) }
           if !profile.learnsBest.isEmpty { Chip(text: profile.learnsBest) }
         }
-        Button("+ Observe") { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") }
-          .buttonStyle(.bordered).tint(.paleButton).controlSize(.large).frame(minHeight: 44)
+        Button("+ Observe") {
+          UserDefaults.standard.set(profile.id, forKey: "td-observe-for")
+          UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
+        }
+        .buttonStyle(.bordered).tint(.paleButton).controlSize(.large).frame(minHeight: 44)
       }
     }
   }

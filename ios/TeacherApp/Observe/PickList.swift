@@ -72,38 +72,3 @@ struct PickList: View {
     }
   }
 }
-
-/// A form's row that opens a picker: its name, and what is picked or None.
-struct PickedRow: View {
-  let name: String
-  let value: String
-
-  var body: some View {
-    LabeledContent(name) { Text(value.isEmpty ? "None" : value).foregroundStyle(Color.ink2) }
-  }
-}
-
-/// The chosen tags as chips, each with its ×, and + Add Tag.
-struct TagRows: View {
-  @Binding var tags: [String]
-  let options: ObsOptions
-
-  var body: some View {
-    Section {
-      ForEach(tags, id: \.self) { key in
-        HStack {
-          TagChip(label: options.tagLabel(key))
-          Spacer()
-          Button("Remove \(options.tagLabel(key))", systemImage: "xmark.circle.fill") { tags.removeAll { $0 == key } }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Color.ink2)
-            .frame(minWidth: 44, minHeight: 32)
-        }
-      }
-      NavigationLink("+ Add Tag") {
-        PickList(title: "Tags", groups: options.tags, chosen: $tags, multiple: true, searchable: false)
-      }
-    } header: {
-      Text("Tags").foregroundStyle(Color.ink2)
-    }
-  }
-}
