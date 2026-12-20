@@ -24,7 +24,9 @@ final class StudentsUITests: XCTestCase {
     let noor = app.buttons["Noor Al-Rashid, All Students"]
     XCTAssertTrue(noor.waitForExistence(timeout: 5))
 
-    app.buttons["Profile"].firstMatch.tap()
+    // The cards beside Noor's are laid out too: tap the Profile on screen.
+    let profiles = app.buttons.matching(identifier: "Profile").allElementsBoundByIndex
+    try XCTUnwrap(profiles.first { $0.isHittable }).tap()
     XCTAssertTrue(app.navigationBars["Noor Al-Rashid"].waitForExistence(timeout: 5))
     let competencies = app.buttons["Competencies"]
     for _ in 0..<8 where !competencies.isHittable { app.swipeUp() }
