@@ -42,4 +42,15 @@ struct GradeTests {
     let texts = try await again.call("FVGrade.writing('sci8', 'sci8a4', 'st8').then(w => w.comments.map(c => c.text))")
     #expect(texts?.contains("Strong start") == true)
   }
+
+  /// Each date is one heading over its pieces, newest first, and a category wears the website's colours.
+  @Test func theListIsByDateWithEachCategorysColours() async throws {
+    let engine = try await restarted { _ in }
+    let list = try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', 'all')"))
+    #expect(list.days.count > 1)
+    #expect(Set(list.days.map(\.title)).count == list.days.count)
+    let tags = list.days.flatMap(\.rows).compactMap(\.tag)
+    let checks = try #require(tags.first { $0.name == "Quizzes & Checks" })
+    #expect(checks.fill == 0xF5E9FB)  // hsl(280, 70%, 95%), third in CATEGORY_PALETTE
+  }
 }

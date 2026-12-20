@@ -58,10 +58,16 @@ struct GradeView: View {
         returns(list)
       } else if !list.any {
         empty("No Assessments", "Make assessments in FullVision on a computer.", all: false)
-      } else if list.mode == "tograde", list.rows.isEmpty {
+      } else if list.mode == "tograde", list.days.isEmpty {
         empty("All Caught Up", "Nothing is waiting to grade in \(teacher.className).", icon: "checkmark.circle")
       } else {
-        Section { ForEach(list.rows) { PieceRow(row: $0, open: { opened = $0 }, show: { sheet = $0 }) } }
+        ForEach(list.days) { day in
+          Section {
+            ForEach(day.rows) { PieceRow(row: $0, open: { opened = $0 }, show: { sheet = $0 }) }
+          } header: {
+            Text(day.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2).textCase(nil)
+          }
+        }
       }
     }
     .listSectionSpacing(12)

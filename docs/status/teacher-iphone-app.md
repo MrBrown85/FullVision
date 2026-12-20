@@ -80,7 +80,7 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 ## Grade
 
-- [x] **The assessment list**: To Grade, To Return and All (Recent, See All Assessments), N to Grade and N Not In on each, All Caught Up, No Assessments. `teacher-mobile/tab-grade.ts`. RPCs: none. Reuse: `StudentApp/Model/AssignmentGroups.swift` (the pattern). Built: `ios/TeacherApp/Grade/GradeView.swift`, `List/`.
+- [x] **The assessment list**: To Grade, To Return and All (Recent, See All Assessments), N to Grade and N Not In on each, All Caught Up, No Assessments. `teacher-mobile/tab-grade.ts`. RPCs: none. Reuse: `StudentApp/Model/AssignmentGroups.swift` (the pattern). Built: `ios/TeacherApp/Grade/GradeView.swift`, `List/`. Under date headings, each piece wearing its category's tag in the website's colours (Colin, Dec 20).
 - [x] **Filter**: Status (Needs Grading, All Graded), Date (This Week, Last 30 Days, each term), Category, Module, Clear All. `teacher-mobile/tab-grade.ts`. RPCs: none (kept per class on the device). Reuse: new. Built: `List/FilterSheet.swift`.
 - [x] **An assessment's ⋯**: Grade the N Waiting, Add Work for the N Not In, Split a Scan, Work Wall, Grade Everyone. `teacher-mobile/tab-grade.ts`. RPCs: none. Reuse: new. Built: `List/PieceRow.swift`; Add Work and Split a Scan open Stage 6's `AddWorkView`.
 - [x] **The grader's frame**: who is on screen and the switcher, the progress bar, Next Student, Return and Next, Return and Finish, All Caught Up. `teacher-mobile/tab-grade.ts`, `teacher-mobile/grade-look.ts`. RPCs: `return_work`, `return_grades`. Reuse: new. Built: `Grader/`. Return waits 7 seconds for Undo, and is sent at the next Return, on leaving the grader, or when the app goes to the background.

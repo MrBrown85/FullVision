@@ -43,20 +43,53 @@ struct PieceRow: View {
     }
   }
 
-  /// The title, then one quiet line. What waits is the only colour: words, since a filled shape reads as a button.
+  /// The title, then its category's tag with what waits at the far edge, so the counts line up down the list. What is
+  /// left goes beside the count where there is room, else under it; in the largest text, all of it goes under the tag.
   private var words: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: 5) {
       Text(row.title).font(.headline).foregroundStyle(Color.ink)
-      Text(line).font(.subheadline).foregroundStyle(Color.ink2).contentTransition(.numericText())
+      if row.tag != nil || !line("").characters.isEmpty {
+        ViewThatFits(in: .horizontal) {
+          beside(Text(line(" · ")))
+          beside(Text(line("\n")))
+          VStack(alignment: .leading, spacing: 5) {
+            tag
+            counts(Text(line(" · ")))
+          }
+        }
+      }
     }
   }
 
-  private var line: AttributedString {
+  private func beside(_ words: Text) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      tag.lineLimit(1).fixedSize()
+      Spacer(minLength: 0)
+      counts(words).multilineTextAlignment(.trailing).fixedSize()
+    }
+  }
+
+  @ViewBuilder private var tag: some View {
+    if let tag = row.tag {
+      Text(tag.name)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(tag.text.map { Color(hex: $0) } ?? Color.ink2)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(tag.fill.map { Color(hex: $0) } ?? Color.page, in: .rect(cornerRadius: 5))
+    }
+  }
+
+  private func counts(_ words: Text) -> some View {
+    words.font(.footnote).foregroundStyle(Color.ink2).contentTransition(.numericText())
+  }
+
+  /// What waits, then the rest, with this between them.
+  private func line(_ between: String) -> AttributedString {
     var waiting = AttributedString(row.waiting > 0 ? "\(row.waiting) to Grade" : "")
     waiting.foregroundColor = .action
-    waiting.font = .subheadline.weight(.semibold)
-    let rest = [row.notIn > 0 ? "\(row.notIn) Not In" : "", row.graded, row.date].filter { !$0.isEmpty }
-    return waiting + AttributedString((row.waiting > 0 ? " · " : "") + rest.joined(separator: " · "))
+    waiting.font = .footnote.weight(.semibold)
+    let rest = [row.notIn > 0 ? "\(row.notIn) Not In" : "", row.graded, row.competencies].filter { !$0.isEmpty }
+    return waiting + AttributedString((row.waiting > 0 && !rest.isEmpty ? between : "") + rest.joined(separator: " · "))
   }
 
   private var more: some View {
