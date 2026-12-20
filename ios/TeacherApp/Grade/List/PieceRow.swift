@@ -70,7 +70,7 @@ struct PieceRow: View {
 
   @ViewBuilder private func items(_ menu: PieceMenu) -> some View {
     if menu.waiting > 0 {
-      item("Grade the \(menu.waiting) Waiting", "Starts with \(menu.firstWaiting)", "checkmark") {
+      item("Grade the \(menu.waiting) Waiting", "Starts with \(menu.firstWaiting)", "tray.full") {
         open(Opened(assessment: row.id, waiting: true))
       }
     }
