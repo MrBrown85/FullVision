@@ -42,4 +42,35 @@ struct GradeTests {
     let texts = try await again.call("FVGrade.writing('sci8', 'sci8a4', 'st8').then(w => w.comments.map(c => c.text))")
     #expect(texts?.contains("Strong start") == true)
   }
+
+  /// Each date is one heading over its pieces, newest first, and a category wears the website's colours.
+  @Test func theListIsByDateWithEachCategorysColours() async throws {
+    let engine = try await restarted { _ in }
+    let list = try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', 'all')"))
+    #expect(list.days.count > 1)
+    #expect(Set(list.days.map(\.title)).count == list.days.count)
+    let tags = list.days.flatMap(\.rows).compactMap(\.tag)
+    let checks = try #require(tags.first { $0.name == "Quizzes & Checks" })
+    #expect(checks.fill == 0xF5E9FB)  // hsl(280, 70%, 95%), third in CATEGORY_PALETTE
+  }
+
+  /// A list with nothing in it is not on the slider; asked for, the first that has something answers.
+  @Test func anEmptyListIsNotOnTheSlider() async throws {
+    let engine = try await restarted { _ in }
+    func list(_ mode: String) async throws -> GradeList {
+      try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', '\(mode)')"))
+    }
+    let first = try await list("toreturn")
+    #expect(first.mode == "toreturn")
+    #expect(first.segments.map(\.value) == ["tograde", "toreturn", "all"])
+    for piece in first.returns { _ = try await engine.call("FVGrade.returnAll('sci8', '\(piece.id)')") }
+    let returned = try await list("toreturn")
+    #expect(returned.mode == "tograde")
+    #expect(returned.segments.map(\.value) == ["tograde", "all"])
+    // Nothing waits: no work in the class has been handed in.
+    _ = try await engine.call("(GraderWork.workCounts = () => null, GraderQuiz.work = () => null, 0)")
+    let done = try await list("tograde")
+    #expect(done.mode == "all")
+    #expect(done.segments.map(\.value) == ["all"])
+  }
 }

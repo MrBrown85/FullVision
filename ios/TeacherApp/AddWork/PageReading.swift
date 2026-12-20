@@ -1,3 +1,4 @@
+import CoreML
 import CryptoKit
 import FullVisionKit
 import PDFKit
@@ -94,15 +95,28 @@ nonisolated enum PageReading {
     return (request.results ?? []).compactMap(\.payloadStringValue)
   }
 
-  /// The lines written on the top quarter of a page, where a name goes.
-  static func topLines(_ page: WorkPage, names: [String]) async -> [String] {
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.usesLanguageCorrection = false
-    request.customWords = names
-    request.regionOfInterest = CGRect(x: 0, y: 0.75, width: 1, height: 0.25)
-    try? VNImageRequestHandler(data: page.jpeg).perform([request])
-    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+  /// The lines written on the top quarter of a page, where a name goes; nil when Vision failed to read it, which is not
+  /// the same as a page with no words. A failed read is tried once more on the processor alone.
+  static func topLines(_ page: WorkPage, names: [String]) async -> [String]? {
+    for onCPU in [false, true] {
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = .accurate
+      request.usesLanguageCorrection = false
+      request.customWords = names
+      request.regionOfInterest = CGRect(x: 0, y: 0.75, width: 1, height: 0.25)
+      if onCPU, let cpu { request.setComputeDevice(cpu, for: .main) }
+      do {
+        try VNImageRequestHandler(data: page.jpeg).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+      } catch {
+        continue
+      }
+    }
+    return nil
+  }
+
+  private static var cpu: MLComputeDevice? {
+    MLComputeDevice.allComputeDevices.first { if case .cpu = $0 { true } else { false } }
   }
 
   /// The top of a page as a picture, wide enough to read the name on it.

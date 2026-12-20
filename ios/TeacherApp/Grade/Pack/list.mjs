@@ -102,6 +102,38 @@ function gradedWords(graded, all, countsWork, left) {
   return countsWork ? '' : graded + ' of ' + all + ' Graded';
 }
 
+// The website's colour for the category at this place in the class's list, as the numbers Swift draws with.
+function hexOf(hsl) {
+  const [h, s, l] = hsl.match(/[\d.]+/g).map(Number);
+  const part = n => {
+    const k = (n + h / 30) % 12;
+    const c = l / 100 - (s / 100) * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(c * 255);
+  };
+  return part(0) * 65536 + part(8) * 256 + part(4);
+}
+
+/** A piece's category and its colours, as the website's Assignments page has them; null in a class with none. */
+function tagOf(cid, a) {
+  if (!showsCategoryBadge(cid, a)) return null;
+  const order = (getCategories(cid) || [])
+    .slice()
+    .sort(
+      (x, y) =>
+        Number(x.displayOrder || 0) - Number(y.displayOrder || 0) ||
+        String(x.name || '').localeCompare(String(y.name || '')),
+    );
+  const at = order.findIndex(c => c.id === getAssessmentCategoryId(a));
+  const name = getAssessmentCategoryName(cid, a);
+  if (at < 0) return { name, fill: null, text: null };
+  const tint = categoryTintByIndex(at, name);
+  return { name, fill: hexOf(tint.bg), text: hexOf(tint.fg) };
+}
+
+// "Monday, Dec 14", the heading over a day's pieces.
+const dayOf = a =>
+  a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { weekday: 'long' }) + ', ' + dateOf(a) : dateOf(a);
+
 function rowOf(cid, a, students) {
   const c = counts(cid, a);
   const quiz = quizWaiting(cid, a);
@@ -119,7 +151,9 @@ function rowOf(cid, a, students) {
     notIn,
     asking,
     graded: gradedWords(graded, students.length, !!c, waiting + notIn + asking),
-    date: dateOf(a) + (bare ? ' · ' + tags + (tags === 1 ? ' competency' : ' competencies') : ''),
+    competencies: bare ? tags + (tags === 1 ? ' Competency' : ' Competencies') : '',
+    tag: tagOf(cid, a),
+    day: dayOf(a),
   };
 }
 
@@ -142,7 +176,8 @@ function returnRow(cid, a) {
 }
 
 /**
- * The tab as it is now. `mode`: the segment on screen, or null when it opens: All while a filter is kept, else the first.
+ * The tab as it is now. `mode`: the segment on screen, or null when it opens: All while a filter is kept, else To Grade,
+ * or what there is when nothing waits.
  * Recent is a date range of its own, so it lets go of the filter's.
  */
 export function list(cid, mode) {
@@ -151,29 +186,35 @@ export function list(cid, mode) {
     f.dateRange = 'all';
     keep(cid, f);
   }
-  const start = listsWork(cid) ? 'tograde' : 'recent';
   const returns = holdsGrades(cid)
     ? newestFirst(pieces(cid))
         .filter(a => draftsOf(cid, a).length)
         .map(a => returnRow(cid, a))
     : [];
-  const segments = [
-    start === 'tograde'
-      ? { value: start, title: 'To Grade', count: GraderWork.classWorkCounts(cid, roster(cid)).tograde }
-      : { value: start, title: 'Recent', count: 0 },
-    ...(holdsGrades(cid)
-      ? [{ value: 'toreturn', title: 'To Return', count: returns.reduce((n, r) => n + r.drafts, 0) }]
-      : []),
-    { value: 'all', title: 'All', count: 0 },
-  ];
-  const known = segments.some(s => s.value === mode);
-  const at = known ? mode : !mode && activeCount(f) ? 'all' : start;
   const students = getStudents(cid);
-  const rows = newestFirst(pieces(cid))
-    .filter(a => passes(cid, f, students, a) && (at !== 'recent' || inRange(cid, '30d', a)))
-    .map(a => rowOf(cid, a, students))
-    .filter(r => at !== 'tograde' || r.waiting);
-  return { mode: at, segments, rows, returns, filters: activeCount(f), any: pieces(cid).length > 0 };
+  const all = newestFirst(pieces(cid)).map(a => ({ a, row: rowOf(cid, a, students) }));
+  const waiting = all.filter(x => x.row.waiting);
+  // A list with nothing in it has no choice on the slider (Colin, Dec 20). Only a class that takes no work has Recent.
+  const segments = [
+    ...(waiting.length ? [{ value: 'tograde', title: 'To Grade' }] : []),
+    ...(returns.length ? [{ value: 'toreturn', title: 'To Return' }] : []),
+    ...(listsWork(cid) ? [] : [{ value: 'recent', title: 'Recent' }]),
+    { value: 'all', title: 'All' },
+  ];
+  const has = value => segments.some(s => s.value === value);
+  const at = has(mode) ? mode : !mode && activeCount(f) ? 'all' : ['tograde', 'recent', 'all'].find(has);
+  // The filter is for looking things up, in All and Recent: To Grade always shows everything that waits.
+  const shown =
+    at === 'tograde'
+      ? waiting
+      : all.filter(({ a }) => passes(cid, f, students, a) && (at !== 'recent' || inRange(cid, '30d', a)));
+  // Newest first already, so each day's pieces are side by side.
+  const days = [];
+  for (const { day, ...row } of shown.map(x => x.row)) {
+    if (!days.length || days[days.length - 1].title !== day) days.push({ title: day, rows: [] });
+    days[days.length - 1].rows.push(row);
+  }
+  return { mode: at, segments, days, returns, filters: activeCount(f), any: pieces(cid).length > 0 };
 }
 
 /** What a piece's ⋯ offers (openRowMenu), or what a quiz's card says in its place. */

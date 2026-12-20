@@ -79,6 +79,15 @@ jobs:
       - name: Build and test in the simulator
         run: bash ios/test.sh
 
+      # xcodebuild -quiet names a failing Swift test but not what it expected (Dec 20 2026).
+      - name: What the failing tests said
+        if: failure()
+        run: |
+          for result in ios/build/Logs/Test/*.xcresult; do
+            xcrun xcresulttool get test-results summary --path "$result" --compact |
+              jq -r '.testFailures[]? | "\(.testIdentifierString): \(.failureText)"'
+          done
+
   iphone-app:
     runs-on: ubuntu-latest
     needs: [ios-changes, ios-app]

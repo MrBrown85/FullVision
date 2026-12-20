@@ -67,13 +67,17 @@ public struct Switcher<Value: Hashable>: View {
   let choices: [(title: String, value: Value)]
   /// A choice whose title is red: To Do when something is Missing.
   var alert: Value?
+  /// Over a list that scrolls behind it: the track is the bars' glass, and the
+  /// choice on is grey, as on the tab bar.
+  var floats = false
   @Environment(\.accessibilityReduceMotion) private var still
   @Namespace private var space
 
   public init(
-    name: String, chosen: Binding<Value>, choices: [(title: String, value: Value)], alert: Value? = nil
+    name: String, chosen: Binding<Value>, choices: [(title: String, value: Value)], alert: Value? = nil,
+    floats: Bool = false
   ) {
-    (self.name, _chosen, self.choices, self.alert) = (name, chosen, choices, alert)
+    (self.name, _chosen, self.choices, self.alert, self.floats) = (name, chosen, choices, alert, floats)
   }
 
   public var body: some View {
@@ -91,7 +95,8 @@ public struct Switcher<Value: Hashable>: View {
             .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
             .background {
               if isOn {
-                RoundedRectangle(cornerRadius: 8).fill(.white).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+                RoundedRectangle(cornerRadius: 8).fill(floats ? Color(hex: 0x767680).opacity(0.16) : .white)
+                  .shadow(color: .black.opacity(floats ? 0 : 0.12), radius: 1.5, y: 1)
                   .matchedGeometryEffect(id: "thumb", in: space)
               }
             }
@@ -103,7 +108,8 @@ public struct Switcher<Value: Hashable>: View {
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(3)
-    .background(Color(hex: 0x767680).opacity(0.12), in: .rect(cornerRadius: 10))
+    .background(Color(hex: 0x767680).opacity(floats ? 0 : 0.12), in: .rect(cornerRadius: 10))
+    .glassEffect(floats ? .regular : .identity, in: .rect(cornerRadius: 10))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(name)
   }

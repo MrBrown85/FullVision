@@ -2,7 +2,7 @@ import Foundation
 
 /// The Grade tab as Pack/list.mjs gives it.
 struct GradeList: Decodable, Equatable, Sendable {
-  struct Segment: Decodable, Equatable, Sendable { let value: String, title: String, count: Int }
+  struct Segment: Decodable, Equatable, Sendable { let value: String, title: String }
 
   struct Row: Decodable, Equatable, Identifiable, Sendable {
     let id: String
@@ -13,7 +13,20 @@ struct GradeList: Decodable, Equatable, Sendable {
     let asking: Int
     /// "All Graded", or how many are where no count of work says what is left; often empty.
     let graded: String
-    let date: String
+    /// "3 Competencies", in a class that takes no work; else empty.
+    let competencies: String
+    /// Its category; nil in a class that has none.
+    let tag: Tag?
+  }
+
+  /// A category's name and the website's colours for it; none for No Category.
+  struct Tag: Decodable, Equatable, Sendable { let name: String, fill: UInt32?, text: UInt32? }
+
+  /// One date's pieces, under its heading.
+  struct Day: Decodable, Equatable, Identifiable, Sendable {
+    let title: String
+    let rows: [Row]
+    var id: String { title }
   }
 
   /// A piece with drafts on it, and what Return N asks.
@@ -29,7 +42,7 @@ struct GradeList: Decodable, Equatable, Sendable {
 
   let mode: String
   let segments: [Segment]
-  let rows: [Row]
+  let days: [Day]
   let returns: [Return]
   /// How many of the filter's parts are in use.
   let filters: Int

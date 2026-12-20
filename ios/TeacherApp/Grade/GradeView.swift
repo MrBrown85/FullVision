@@ -46,56 +46,75 @@ struct GradeView: View {
   }
 
   private func content(_ list: GradeList) -> some View {
-    VStack(spacing: 0) {
-      bar(list).padding(.horizontal, 16).padding(.vertical, 4)
-      rows(list)
-    }
-  }
-
-  private func rows(_ list: GradeList) -> some View {
     List {
       if list.mode == "toreturn" {
         returns(list)
       } else if !list.any {
         empty("No Assessments", "Make assessments in FullVision on a computer.", all: false)
-      } else if list.mode == "tograde", list.rows.isEmpty {
-        empty("All Caught Up", "Nothing is waiting to grade in \(teacher.className).", icon: "checkmark.circle")
+      } else if list.days.isEmpty {
+        if list.mode == "recent" {
+          empty("Nothing Recent", "No assessments in the last 30 days.")
+        } else {
+          empty("No Matches", "No assessments fit the filter.", icon: "line.3.horizontal.decrease", all: false)
+        }
       } else {
-        Section { ForEach(list.rows) { PieceRow(row: $0, open: { opened = $0 }, show: { sheet = $0 }) } }
+        ForEach(list.days) { day in
+          Section {
+            ForEach(day.rows) {
+              PieceRow(row: $0, toGrade: list.mode == "tograde", open: { opened = $0 }, show: { sheet = $0 })
+            }
+          } header: {
+            Text(day.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2).textCase(nil)
+          }
+        }
       }
     }
     .listSectionSpacing(12)
     .contentMargins(.top, 4, for: .scrollContent)
     .scrollContentBackground(.hidden)
+    // The rows scroll behind it, as they do behind the pills above.
+    .safeAreaBar(edge: .top) { bar(list) }
   }
 
-  private func bar(_ list: GradeList) -> some View {
-    HStack(spacing: 10) {
-      Switcher(
-        name: "Assessments", chosen: Binding(get: { list.mode }, set: { mode = $0 }),
-        choices: list.segments.map { ($0.count > 0 ? "\($0.title) \($0.count)" : $0.title, $0.value) })
-      Button {
-        filtering = true
-      } label: {
-        Image(systemName: "line.3.horizontal.decrease").font(.body.weight(.semibold))
-          .frame(width: 46, height: 46)
-          .foregroundStyle(list.filters > 0 ? .white : Color.ink)
-          .background(list.filters > 0 ? Color.action : .white, in: .rect(cornerRadius: 10))
+  /// The lists that have something in them, and the filter where it works. With one list and no filter, nothing.
+  @ViewBuilder private func bar(_ list: GradeList) -> some View {
+    let filters = list.any && ["all", "recent"].contains(list.mode)
+    if list.segments.count > 1 || filters {
+      HStack(spacing: 10) {
+        if list.segments.count > 1 {
+          Switcher(
+            name: "Assessments", chosen: Binding(get: { list.mode }, set: { mode = $0 }),
+            choices: list.segments.map { ($0.title, $0.value) }, floats: true)
+        } else {
+          Spacer()
+        }
+        if filters { filter(list.filters) }
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(list.filters > 0 ? "Filter, \(list.filters) On" : "Filter")
+      .padding(.horizontal, 16).padding(.vertical, 4)
     }
   }
 
-  @ViewBuilder private func returns(_ list: GradeList) -> some View {
-    if list.returns.isEmpty {
-      empty("Nothing to Return", "Nothing graded is waiting to go back to students in \(teacher.className).")
-    } else {
-      Section {
-        ForEach(list.returns) { ReturnRow(row: $0) { opened = $0 } }
-      } footer: {
-        Text("Graded but not returned. Students see these after you return them.").foregroundStyle(Color.ink2)
-      }
+  private func filter(_ on: Int) -> some View {
+    Button {
+      filtering = true
+    } label: {
+      Image(systemName: "line.3.horizontal.decrease").font(.body.weight(.semibold))
+        .frame(width: 46, height: 46)
+        .foregroundStyle(on > 0 ? .white : Color.ink)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(
+      on > 0 ? .regular.tint(Color.action).interactive() : .regular.interactive(), in: .rect(cornerRadius: 10)
+    )
+    .accessibilityLabel(on > 0 ? "Filter, \(on) On" : "Filter")
+  }
+
+  private func returns(_ list: GradeList) -> some View {
+    Section {
+      ForEach(list.returns) { ReturnRow(row: $0) { opened = $0 } }
+    } footer: {
+      Text("Graded but not returned. Students see these after you return them.").foregroundStyle(Color.ink2)
     }
   }
 
@@ -115,6 +134,8 @@ struct GradeView: View {
     guard !Task.isCancelled, let now, now != list else { return }
     // The rows move rather than jump: a graded piece slides out, counts roll, a switch of segment cross-fades.
     withAnimation(list == nil || still ? nil : .snappy(duration: 0.3)) { list = now }
+    // The list on screen emptied and left the slider: stay where that led, even when something waits again.
+    if mode != nil { mode = now.mode }
   }
 }
 
