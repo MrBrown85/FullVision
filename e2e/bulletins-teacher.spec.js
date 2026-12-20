@@ -56,9 +56,9 @@ test('the Bulletins tab is after Assignments, and the page has the sample bullet
   await expect(cards(page).first().locator('.bulletin-kind-label')).toHaveText('Reminder · Until Fri, Nov 20');
   await expect(cards(page).first().locator('.bulletin-foot')).toContainText('Linked to Cell Microscope Lab');
   await expect(feed(page)).toContainText('Seen by 19 of 27 · 8 Not Seen');
-  await expect(feed(page)).toContainText('14 Got It · 2 Have a Question');
+  await expect(feed(page)).toContainText('👍 14 · ❓ 2');
   await expect(feed(page)).toContainText('Seen by All 27');
-  await expect(feed(page)).toContainText('Photo of the Board');
+  await expect(feed(page)).toContainText('Photo');
   await expect(feed(page)).toContainText('PDF · Cell Theory Reading');
 });
 
@@ -264,8 +264,9 @@ test('Seen by opens the list: not seen first, then Remind', async ({ page }) => 
   expect(heads[0]).toBe('Not Seen Yet8');
   expect(heads[1]).toBe('Seen19');
   await expect(list.locator('.bsl-group.is-seen')).toContainText('Jordan Kim');
-  await expect(list.locator('.bsl-group.is-question .bsl-head')).toHaveText('Have a Question2');
-  await expect(list.locator('.bsl-group.is-question')).toContainText('Noor Al-Rashid');
+  const asked = list.locator('.bsl-group.is-react', { hasText: 'Question Mark' });
+  await expect(asked.locator('.bsl-head')).toHaveText('❓ Question Mark2');
+  await expect(asked).toContainText('Noor Al-Rashid');
   await expect(list.locator('.bsl-group.is-not')).not.toContainText('Jordan Kim');
   await list.getByRole('button', { name: 'Remind All 8' }).click();
   await expect(list).toContainText('Back at the top of their student page.');
@@ -451,7 +452,7 @@ test('a photo added in Demo Mode shows its pages, and its thumbnails never link 
   await expect(page.locator('.bulletin-chip')).toContainText('board');
   await expect(page.locator('#bulletin-compose')).toContainText("Check the photo for students' faces before you post.");
   await page.locator('#bulletin-post').click();
-  const card = feed(page).locator('.bulletin-post', { hasText: 'Photo of the Board' }).first();
+  const card = feed(page).locator('.bulletin-post', { hasText: 'Photo' }).first();
   const thumb = card.locator('.bulletin-thumb-link').first();
   await expect(thumb.locator('img')).toHaveAttribute('src', /^data:image\//);
   expect(await thumb.getAttribute('href')).toBe(null);

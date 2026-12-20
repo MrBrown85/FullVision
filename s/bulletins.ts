@@ -11,8 +11,7 @@
    through SP.askClass, which adds the device's session:
      bulletins       { ok, bulletins: [...], new: [ { enrollment_id, count } ] }
      bulletin-seen   { bulletin_ids } -> { ok, seen }
-     bulletin-react  { bulletin_id, word: heart | thumbs_up | thumbs_down | haha | emphasize | question | null }
-                     -> { ok, reaction }
+     bulletin-react  { bulletin_id, word: one of BULLETIN_REACTIONS or null } -> { ok, reaction }
      bulletin-files  { bulletin_file_id } -> { ok, pages: [ { page, url } ] },
                      links signed for 60 seconds
    Only the keys named here are read from an answer: one the page does not
@@ -43,6 +42,7 @@
    browser coming back online. Nothing is ever shown about it: no banner, no
    message (CLAUDE.md rule 5). Nothing here is a grade. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import { reactionWord } from '../shared/bulletin-reactions.ts';
 import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
 (function () {
@@ -63,9 +63,6 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   var LINK_FRESH = 45000; // a file's links last 60 seconds; asked again after this
   var MAX_SEEN = 100;
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  // Messages' six (2026121902). got_it and done, kept before it, read as a thumbs up.
-  var WORD_IDS = { heart: 1, thumbs_up: 1, thumbs_down: 1, haha: 1, emphasize: 1, question: 1 };
-  var OLD_WORDS: Record<string, string> = { got_it: 'thumbs_up', done: 'thumbs_up' };
   var UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
   var S: SBulletinsPageState = null as unknown as SBulletinsPageState; // the page's state (student.js)
@@ -215,7 +212,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         })
         .slice(0, 20),
       seen_at: timeOk(x.seen_at) ? x.seen_at : null,
-      reaction: reactionOf(x.reaction),
+      reaction: reactionWord(x.reaction),
     };
   }
 
@@ -543,11 +540,6 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── Reactions ─────────────────────────────────────────────── */
 
-  function reactionOf(w: unknown): string | null {
-    var s = OLD_WORDS[String(w)] || String(w || '');
-    return has(WORD_IDS, s) ? s : null;
-  }
-
   // The group's buttons put right in place, as the student chose.
   function showReaction(b: SBulletin) {
     if (typeof document === 'undefined') return;
@@ -566,7 +558,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     var b = B.list.filter(function (x) {
       return x.id === id;
     })[0];
-    if (!b || !b.reactions_on || !has(WORD_IDS, word)) return;
+    if (!b || !b.reactions_on || reactionWord(word) !== word) return;
     // One tap chooses it; a tap on the one chosen takes it back.
     b.reaction = b.reaction === word ? null : word;
     B.want[id] = b.reaction;
@@ -586,7 +578,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         return x.id === id;
       })[0];
       if (res && res.ok === true) {
-        var landed = reactionOf(res.reaction);
+        var landed = reactionWord(res.reaction);
         if (b) b.server = landed;
         // Changed again while this one was on its way: the newest is sent.
         if (held.want[id] !== word) return sendReaction(id);

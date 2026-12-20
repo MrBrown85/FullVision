@@ -51,6 +51,7 @@ export type StudentDataPage = {
   classes: Array<{ enrollmentId: string; name: string; block: string; toDo: number | null }>;
 };
 
+import { BULLETIN_REACTIONS, reactionIds } from '../shared/bulletin-reactions.ts';
 export var StudentData = (function () {
   'use strict';
 
@@ -849,15 +850,7 @@ export var StudentData = (function () {
       })
       .map(function (b) {
         var until = dayOf(b.pinned_until);
-        var mine = reactions[b.id] || {};
-        // Messages' six; a sample kept before 2026121902 has got_it and done, both a thumbs up.
-        var word = ['heart', 'thumbs_up', 'thumbs_down', 'haha', 'emphasize', 'question', 'got_it', 'done']
-          .filter(function (w) {
-            return has(mine[w]);
-          })
-          .map(function (w) {
-            return w === 'got_it' || w === 'done' ? 'thumbs_up' : w;
-          })[0];
+        const given = reactionIds(reactions[b.id]);
         return {
           id: String(b.id),
           kind: b.kind === 'reminder' ? 'reminder' : 'announcement',
@@ -886,7 +879,7 @@ export var StudentData = (function () {
               };
             }),
           seen_at: has(seen[b.id]) ? String(b.posted_at) : null,
-          reaction: word || null,
+          reaction: BULLETIN_REACTIONS.find(x => given[x.id].includes('st1'))?.id || null,
         };
       })
       .sort(function (x, y) {

@@ -379,7 +379,7 @@ export const MBulletins = (function () {
         top +
         '<div class="m-addwork-view">' +
         '<div class="m-addwork-empty">' +
-        esc(_cam.busy ? 'Getting the photo ready…' : 'Take a photo of the board.') +
+        esc(_cam.busy ? 'Getting the photo ready…' : 'Post a photo or a scanned page.') +
         '</div>' +
         W.MAddWork.shutterHtml({ label: 'Take a photo', accept: 'image/*', multiple: false, busy: _cam.busy }) +
         '</div>' +
@@ -476,7 +476,7 @@ export const MBulletins = (function () {
     cam.msg = '';
     _drawCamera();
     var draft = { kind: 'announcement', body: cam.caption, reactions_on: false };
-    var files = [{ kind: 'photo', title: 'Photo of the Board', pages: [cam.page!] }];
+    var files = [{ kind: 'photo', title: 'Photo', pages: [cam.page!] }];
     return Promise.resolve(W.postBulletin(cam.cid, draft, files, { queue: true })).then(function (out) {
       if (_cam !== cam) return out;
       if (out && out.ok) {

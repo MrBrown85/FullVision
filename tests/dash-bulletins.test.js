@@ -60,11 +60,11 @@ describe('which bulletins show', () => {
 });
 
 describe('the kind label', () => {
-  it('Reminder, Announcement and Photo of the Board (never just Photo)', () => {
+  it('Reminder, Announcement and Photo', () => {
     expect(H.kindText(b('r', { kind: 'reminder', pinned_until: '2026-11-19' }))).toBe('Reminder');
     expect(H.kindText(b('a'))).toBe('Announcement');
-    expect(H.kindText(b('p', { files: [{ kind: 'photo' }] }))).toBe('Photo of the Board');
-    expect(H.kindText(b('p', { body: '', files: [{ kind: 'photo' }] }))).toBe('Photo of the Board');
+    expect(H.kindText(b('p', { files: [{ kind: 'photo' }] }))).toBe('Photo');
+    expect(H.kindText(b('p', { body: '', files: [{ kind: 'photo' }] }))).toBe('Photo');
     expect(H.kindText(b('x', { files: [{ kind: 'pdf' }] }))).toBe('Announcement');
   });
 });

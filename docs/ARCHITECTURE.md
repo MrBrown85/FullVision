@@ -169,6 +169,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-take-back.ts`: Take Back a returned grade
 - `shared/data-writing-comments.ts`
 - `shared/data-reflect.ts`
+- `shared/bulletin-reactions.ts`
 - `shared/data-bulletins.ts`
 - `shared/bulletins-refusals.ts`
 - `shared/data-bulletins-demo.ts`

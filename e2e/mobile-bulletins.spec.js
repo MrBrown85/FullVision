@@ -101,7 +101,7 @@ test('the fourth tab is last; Post a Photo shows the photo, a caption and the fa
   // Posted just now: the newest, so the last bubble, under Today, as students see it.
   const first = page.locator('.m-bubble-item').last();
   await expect(page.locator('#m-bulletin-feed > .sp-bulletin-day').last()).toHaveText('Today');
-  await expect(first.locator('.sp-bulletin-kind')).toHaveText('Photo of the Board');
+  await expect(first.locator('.sp-bulletin-kind')).toHaveText('Photo');
   await expect(first.locator('.sp-bulletin-words')).toHaveText('Tonight’s question');
   await expect(first.locator('.sp-bulletin-file-img')).toHaveAttribute('src', /^data:image\/jpeg/);
   await expect(first.locator('.m-bulletin-seen')).toHaveText('Not Seen Yet');
@@ -302,7 +302,7 @@ test('with motion on: a new photo comes in last, the feed stays at its newest, a
   await expect(page.locator('#m-bulletin-caption')).toBeVisible({ timeout: 15000 });
   await page.locator('[data-m-bulletin-cam="post"]').click();
   const added = page.locator('.m-bubble-item').last();
-  await expect(added.locator('.sp-bulletin-kind')).toHaveText('Photo of the Board');
+  await expect(added.locator('.sp-bulletin-kind')).toHaveText('Photo');
   // The bubble that was last is the same element, now one up (it was not drawn again).
   await expect(page.locator('.sp-bulletin[data-mark="kept"]')).toHaveCount(1);
   // At the newest when it came in, the feed is still at its end.

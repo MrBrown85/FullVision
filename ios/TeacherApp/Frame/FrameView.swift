@@ -9,6 +9,7 @@ struct FrameView: View {
   @Environment(\.scenePhase) private var scene
   /// The tab on screen. Any screen can open another tab by setting the same key.
   @AppStorage("td-mobile-tab") private var tab = "students"
+  @State private var bulletins: Bulletins?
 
   var body: some View {
     TabView(selection: $tab) {
@@ -17,12 +18,13 @@ struct FrameView: View {
       Tab("Grade", image: "tab-grade", value: "grade") { page { GradeView() } }
         .badge(teacher.toGrade)
       if teacher.bulletinsOn {
-        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView() } }
+        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView(model: bulletins) } }
       }
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
-    .modifier(ComposeAccessory(on: tab == "observe"))
+    .modifier(ScreenAccessory(tab: tab, bulletins: bulletins))
+    .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
@@ -105,28 +107,36 @@ struct SyncDot: View {
   }
 }
 
-/// New Observation, as Apple's own apps put a screen's main action by the tab bar: a glass bar just above it, which
-/// moves in beside the tab when the bar shrinks. iOS 26.1 and later; on 26.0 Observe draws its own round button.
-private struct ComposeAccessory: ViewModifier {
-  let on: Bool
+/// A screen's main action, as Apple's own apps put it by the tab bar: a glass bar just above it, which moves in beside
+/// the tab when the bar shrinks. Observe has New Observation, Bulletins the box to write in. iOS 26.1 and later; on 26.0
+/// each screen draws its own.
+private struct ScreenAccessory: ViewModifier {
+  let tab: String
+  let bulletins: Bulletins?
   @State private var writing = false
+
+  private var on: Bool { tab == "observe" || (tab == "bulletins" && bulletins?.feed?.offered == true) }
 
   func body(content: Content) -> some View {
     if #available(iOS 26.1, *) {
       content
         .tabViewBottomAccessory(isEnabled: on) {
-          Button {
-            writing = true
-          } label: {
-            Label("New Observation", systemImage: "square.and.pencil")
-              .font(.body.weight(.semibold)).foregroundStyle(Color.action)
-              .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
-          }
-          .buttonStyle(.plain)
+          if tab == "bulletins", let bulletins { BulletinBox(model: bulletins) } else { newObservation }
         }
         .sheet(isPresented: $writing) { NewObservationView(student: nil) }
     } else {
       content
     }
+  }
+
+  private var newObservation: some View {
+    Button {
+      writing = true
+    } label: {
+      Label("New Observation", systemImage: "square.and.pencil")
+        .font(.body.weight(.semibold)).foregroundStyle(Color.action)
+        .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }

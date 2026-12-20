@@ -1,21 +1,18 @@
 import FullVisionKit
 import SwiftUI
 
-/// The Bulletins tab (teacher-mobile/tab-bulletins.ts): the class's feed, with Post a Photo and Write a Bulletin.
+/// The Bulletins tab (teacher-mobile/tab-bulletins.ts): the class's feed. Writing starts in the box by the tab bar
+/// (BulletinBox), which opens its sheets through the same model.
 struct BulletinsView: View {
-  @Environment(Teacher.self) private var teacher
-  @State private var model: Bulletins?
+  let model: Bulletins?
 
   var body: some View {
-    Group {
-      if let model { BulletinFeedView(model: model) } else { ProgressView() }
-    }
-    .onAppear { if model == nil { model = Bulletins(teacher: teacher) } }
+    if let model { BulletinFeedView(model: model) } else { ProgressView() }
   }
 }
 
 /// What is open over the feed.
-private enum BulletinSheet: Identifiable {
+enum BulletinSheet: Identifiable {
   case write(BulletinDraft)
   case seen(BulletinItem)
   case photo
@@ -30,10 +27,9 @@ private enum BulletinSheet: Identifiable {
 }
 
 private struct BulletinFeedView: View {
-  let model: Bulletins
+  @Bindable var model: Bulletins
   @Environment(Teacher.self) private var teacher
   @Environment(\.scenePhase) private var phase
-  @State private var sheet: BulletinSheet?
   @State private var deleting: BulletinItem?
   @State private var takingBack: BulletinItem?
   /// Whether the post being taken back had reached students when it was asked.
@@ -78,7 +74,13 @@ private struct BulletinFeedView: View {
           .transition(.scale(scale: 0.96).combined(with: .opacity))
         }
       }
-      .safeAreaInset(edge: .bottom, spacing: 0) { if feed?.offered == true { actions } }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        // From iOS 26.1 the box is the tab bar's accessory (FrameView, ScreenAccessory).
+        if #unavailable(iOS 26.1), feed?.offered == true {
+          BulletinBox(model: model).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+      }
       .refreshable { await model.refresh() }
     }
     .task(id: teacher.version) { await model.read() }
@@ -92,7 +94,7 @@ private struct BulletinFeedView: View {
       }
     }
     .onDisappear { model.release() }
-    .sheet(item: $sheet) { which in
+    .sheet(item: $model.sheet) { which in
       switch which {
       case .write(let draft):
         BulletinWriteSheet(model: model, draft: draft, pieces: feed?.pieces ?? [], today: feed?.today ?? "")
@@ -149,23 +151,10 @@ private struct BulletinFeedView: View {
       .accessibilityAddTraits(.isHeader)
   }
 
-  private var actions: some View {
-    // Not a solid bar: the feed scrolls on under the buttons and the tab bar, and shows through around them. Each
-    // button has its own white behind it, so no words show through a button.
-    VStack(spacing: 8) {
-      BigButton("Post a Photo", systemImage: "camera", prominent: true) { sheet = .photo }
-        .background(.white, in: .rect(cornerRadius: 12))
-      BigButton("Write a Bulletin", systemImage: "square.and.pencil") { sheet = .write(model.box()) }
-        .background(.white, in: .rect(cornerRadius: 12))
-    }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 8)
-  }
-
   private func act(_ action: BulletinRow.Action) {
     switch action {
-    case .seen(let item): sheet = .seen(item)
-    case .edit(let item): sheet = .write(model.box(editing: item))
+    case .seen(let item): model.sheet = .seen(item)
+    case .edit(let item): model.sheet = .write(model.box(editing: item))
     case .delete(let item): deleting = item
     case .takeBack(let item): Task { await ask(item) }
     }

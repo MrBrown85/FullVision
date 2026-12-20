@@ -4877,7 +4877,7 @@ export function seedDemoRevisions() {
 /* ── Sample bulletins (Bulletins, behind the build switch) ─────────
    Three bulletins for the sample class, from the Bulletins board: a pinned
    reminder linked to Cell Microscope Lab, an announcement with a two-page
-   PDF, a link and reactions, and a Photo of the Board. Who has seen each is the
+   PDF, a link and reactions, and a Photo. Who has seen each is the
    students' ids, so "Seen by 19 of 27" works; pause one student in Class
    Settings and the count follows. The pictures are drawn, in
    assets/sample-bulletins. Written once per class, the first time Bulletins is

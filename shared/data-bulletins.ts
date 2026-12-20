@@ -30,30 +30,15 @@
    (shared/data-bulletins-demo.js). The refusals' plain sentences are
    shared/bulletins-refusals.js. Both load after this file. */
 
+import { BULLETIN_REACTIONS, eachReaction, idList, reactionCounts, reactionIds } from './bulletin-reactions.ts';
+import type { BulletinReactionWord } from './bulletin-reactions.ts';
+export type { BulletinReactionWord };
+
 export var BULLETIN_WORDS_MAX = 2000;
 export var BULLETIN_LINK_MAX = 2000;
 export var BULLETIN_NAME_MAX = 200;
 export var BULLETIN_PAGES_MAX = 20;
 export var BULLETIN_REFRESH_MS = 15000;
-/** A student's reaction: one of the six Messages has, by the word the server keeps (2026121902). */
-export var BULLETIN_REACTIONS = [
-  { id: 'heart', emoji: '\u2764\ufe0f', name: 'Heart' },
-  { id: 'thumbs_up', emoji: '\ud83d\udc4d', name: 'Thumbs Up' },
-  { id: 'thumbs_down', emoji: '\ud83d\udc4e', name: 'Thumbs Down' },
-  { id: 'haha', emoji: '\ud83d\ude02', name: 'Ha Ha' },
-  { id: 'emphasize', emoji: '\u203c\ufe0f', name: 'Exclamation Marks' },
-  { id: 'question', emoji: '\u2753', name: 'Question Mark' },
-] as const;
-export type BulletinReactionWord = (typeof BULLETIN_REACTIONS)[number]['id'];
-/** A word kept before 2026121902, as the six read it: Got It and Done were both a thumbs up. */
-export function bulletinReactionWord(w: unknown): BulletinReactionWord | null {
-  var s = w === 'got_it' || w === 'done' ? 'thumbs_up' : String(w || '');
-  return BULLETIN_REACTIONS.some(function (r) {
-    return r.id === s;
-  })
-    ? (s as BulletinReactionWord)
-    : null;
-}
 export var BULLETIN_BUCKET = 'bulletin-files';
 
 export type BulletinFile = {
@@ -356,15 +341,6 @@ export function bulletinReactionText(b: { reactions_on?: boolean; reactions?: Pa
     .join(' · ');
 }
 
-/** No one yet, for each of the six.*/
-export function bulletinNoReactions<T>(none: () => T): Record<BulletinReactionWord, T> {
-  var out = {} as Record<BulletinReactionWord, T>;
-  BULLETIN_REACTIONS.forEach(function (x) {
-    out[x.id] = none();
-  });
-  return out;
-}
-
 /** The time a bulletin sorts by.*/
 export function _bltTime(b: Partial<Bulletin>) {
   return String((b && (b.posted_at || b.created_at)) || '');
@@ -384,17 +360,7 @@ export function bulletinsSorted(list: Bulletin[]) {
 /* ── What the server sent ───────────────────────────────────────────────── */
 
 export function _bltReactions(r: BulletinRow['reactions']): BulletinReactions {
-  var o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
-  // A server not yet on 2026121902 sends got_it and done: both a thumbs up.
-  var old = !('thumbs_up' in o);
-  var out = bulletinNoReactions(function () {
-    return 0;
-  });
-  BULLETIN_REACTIONS.forEach(function (x) {
-    out[x.id] = Number(o[x.id]) || 0;
-  });
-  if (old) out.thumbs_up = (Number(o.got_it) || 0) + (Number(o.done) || 0);
-  return out;
+  return reactionCounts(r);
 }
 
 export function _bltFile(f: BulletinFileRow | null | undefined): BulletinFile | null {
@@ -552,9 +518,7 @@ export function _bltWaitingBulletin(e: BulletinWaiting): Bulletin {
     }),
     seen: 0,
     can_see: 0,
-    reactions: bulletinNoReactions(function () {
-      return 0;
-    }),
+    reactions: reactionCounts(null),
   };
 }
 
@@ -763,9 +727,7 @@ export function getBulletinSeen(
     ok: false,
     not_seen: [] as string[],
     seen: [] as string[],
-    reactions: bulletinNoReactions(function () {
-      return [] as string[];
-    }),
+    reactions: reactionIds(null),
     paused: [] as string[],
     no_card: [] as string[],
   };
@@ -774,7 +736,7 @@ export function getBulletinSeen(
     var store = _bltDemoLoad(cid);
     var groups = _bltDemoGroups(cid);
     var seen = store.seen[bulletinId] || [];
-    var r = store.reactions[bulletinId] || {};
+    const given = reactionIds(store.reactions[bulletinId]);
     var asked = function (ids: string[]) {
       var set = {};
       (ids || []).forEach(function (id) {
@@ -791,15 +753,7 @@ export function getBulletinSeen(
         return seenIds.indexOf(id) < 0;
       }),
       seen: seenIds,
-      reactions: (function () {
-        var out = bulletinNoReactions(function () {
-          return [] as string[];
-        });
-        BULLETIN_REACTIONS.forEach(function (x) {
-          out[x.id] = asked((r as Record<string, string[]>)[x.id]);
-        });
-        return out;
-      })(),
+      reactions: eachReaction(w => asked(given[w])),
       paused: groups.paused,
       no_card: groups.no_card,
     });
@@ -814,31 +768,13 @@ export function getBulletinSeen(
     .then(function (res) {
       var data = _rpcObject(res && res.data);
       if ((res && res.error) || !data) return none;
-      var ids = function (v: unknown) {
-        return Array.isArray(v) ? v.map(String) : [];
-      };
-      var rx = data.reactions && typeof data.reactions === 'object' ? data.reactions : {};
       return {
         ok: true,
-        not_seen: ids(data.not_seen),
-        seen: ids(data.seen),
-        reactions: (function () {
-          // A server not yet on 2026121902 sends got_it and done: both a thumbs up.
-          var old = !('thumbs_up' in rx);
-          var out = bulletinNoReactions(function () {
-            return [] as string[];
-          });
-          BULLETIN_REACTIONS.forEach(function (x) {
-            out[x.id] = ids((rx as Record<string, unknown>)[x.id]);
-          });
-          if (old)
-            out.thumbs_up = ids((rx as Record<string, unknown>).got_it).concat(
-              ids((rx as Record<string, unknown>).done),
-            );
-          return out;
-        })(),
-        paused: ids(data.paused),
-        no_card: ids(data.no_card),
+        not_seen: idList(data.not_seen),
+        seen: idList(data.seen),
+        reactions: reactionIds(data.reactions),
+        paused: idList(data.paused),
+        no_card: idList(data.no_card),
       };
     })
     .then(null, function () {
@@ -1498,9 +1434,6 @@ Object.assign(window, {
   BULLETIN_WORDS_MAX,
   BULLETIN_NAME_MAX,
   BULLETIN_PAGES_MAX,
-  BULLETIN_REACTIONS,
-  bulletinReactionWord,
-  bulletinNoReactions,
   BULLETIN_BUCKET,
   _bltMem,
   bulletinLinkProblem,

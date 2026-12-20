@@ -149,7 +149,7 @@ test.describe('on a phone, 390 px', () => {
     await expect(bar(page).locator('[data-tab="bulletins"] .sp-tab-badge')).toHaveText('2');
     await expect(page.locator('.sp-bulletin-day')).toHaveText(['Monday', 'Yesterday', 'Today']);
     await expect(page.locator('.sp-bulletin-time')).toHaveText(['8:42 a.m.', '2:30 p.m.', '9:58 a.m.', '10:15 a.m.']);
-    await expect(page.locator('.sp-bulletin-kind')).toHaveText(['Reminder · Until Sun, Nov 22', 'Photo of the Board']);
+    await expect(page.locator('.sp-bulletin-kind')).toHaveText(['Reminder · Until Sun, Nov 22', 'Photo']);
     // At the top of the page (Colin, Dec 5 2026): the reminder's bar just under the header, the oldest bulletin under it.
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const head = await page.locator('.sp-head').boundingBox();

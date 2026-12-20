@@ -66,6 +66,7 @@ import '../shared/take-back-match.ts';
 import '../shared/data-take-back.ts';
 import '../shared/data-writing-comments.ts';
 import '../shared/data-reflect.ts';
+import '../shared/bulletin-reactions.ts';
 import '../shared/data-bulletins.ts';
 import '../shared/bulletins-refusals.ts';
 import '../shared/data-bulletins-demo.ts';

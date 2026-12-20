@@ -31,6 +31,7 @@
    `fresh`: it was not seen when this class was opened (the New line sits
    before the first one). Nothing here is a grade (plan rule 14). */
 import { StudentBulletinsTabs } from './bulletins-tabs.ts';
+import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
 
 export const StudentBulletinsView = (function () {
   'use strict';
@@ -42,15 +43,6 @@ export const StudentBulletinsView = (function () {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  // Messages' six reactions, as the server takes them (the contract, bulletin_react; 2026121902).
-  var WORDS = [
-    { id: 'heart', emoji: '\u2764\ufe0f', label: 'Heart' },
-    { id: 'thumbs_up', emoji: '\ud83d\udc4d', label: 'Thumbs Up' },
-    { id: 'thumbs_down', emoji: '\ud83d\udc4e', label: 'Thumbs Down' },
-    { id: 'haha', emoji: '\ud83d\ude02', label: 'Ha Ha' },
-    { id: 'emphasize', emoji: '\u203c\ufe0f', label: 'Exclamation Marks' },
-    { id: 'question', emoji: '\u2753', label: 'Question Mark' },
-  ];
   // The only addresses a page is drawn from: this device's own copy, or Demo Mode's pictures.
   var PAGE_URL =
     /^(blob:[^"'<>\s]+|(\.\.)?\/assets\/sample-bulletins\/[\w.-]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/;
@@ -119,7 +111,7 @@ export const StudentBulletinsView = (function () {
     if (b.kind === 'reminder')
       return b.pinned_until ? 'Reminder' + SEP + 'Until ' + dateLabel(b.pinned_until) : 'Reminder';
     var files = b.files || [];
-    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo of the Board';
+    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo';
     return '';
   }
 
@@ -269,7 +261,7 @@ export const StudentBulletinsView = (function () {
     if (!b.reactions_on) return '';
     return (
       '<div class="sp-bulletin-reacts" role="group" aria-label="React">' +
-      WORDS.map(function (w) {
+      BULLETIN_REACTIONS.map(function (w) {
         var on = b.reaction === w.id;
         return (
           '<button type="button" class="sp-bulletin-react' +
@@ -281,7 +273,7 @@ export const StudentBulletinsView = (function () {
           '" aria-pressed="' +
           (on ? 'true' : 'false') +
           '" aria-label="' +
-          esc(w.label) +
+          esc(w.name) +
           '"' +
           (preview ? ' disabled' : '') +
           '>' +

@@ -3,7 +3,7 @@
    better looking ... you've got space"). Opened from Seen by N of M on a
    bulletin: a summary bar, then Not Seen Yet and Seen side by side as name
    chips with initials, Show It Again under the ones who have not seen it,
-   and each reaction (Got It, Done, Have a Question) with the names who gave
+   and each reaction (Messages' six emoji) with the names who gave
    it. Notes about paused pages and missing cards close it. */
 import { esc } from '../shared/html.ts';
 import type { Bulletin } from '../shared/data-bulletins.ts';

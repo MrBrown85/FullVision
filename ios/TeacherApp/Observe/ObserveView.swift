@@ -61,7 +61,7 @@ struct ObserveView: View {
     } message: { _ in
       Text("It has follow-ups, and they are deleted with it.")
     }
-    // From iOS 26.1 New Observation is the tab bar's accessory (FrameView, ComposeAccessory); before it, a glass
+    // From iOS 26.1 New Observation is the tab bar's accessory (FrameView, ScreenAccessory); before it, a glass
     // circle by the bar's right end.
     .safeAreaInset(edge: .bottom, alignment: .trailing) {
       if #unavailable(iOS 26.1) {

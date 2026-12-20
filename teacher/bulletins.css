@@ -17,7 +17,7 @@
 }
 /* Polished Nov 18 (Colin: "boring and hard to follow"): a card per bulletin
    with its kind in colour at the left, the words large, and what came of it
-   (who has seen it, Got It, the linked work) on its own line under a rule. */
+   (who has seen it, the reactions, the linked work) on its own line under a rule. */
 .bulletin-col {
   width: 100%;
   max-width: 680px;

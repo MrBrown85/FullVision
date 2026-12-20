@@ -134,7 +134,7 @@ public struct BulletinBubble<Linked: View>: View {
       Label("Reminder" + (bulletin.until.map { " · Until " + $0 } ?? ""), systemImage: "pin.fill")
         .font(.footnote.weight(.semibold)).foregroundStyle(mine ? .white : Color(hex: 0x8A4B00))
     } else if bulletin.link == nil, bulletin.files.count == 1, bulletin.files[0].isPhoto {
-      Text("Photo of the Board").font(.footnote.weight(.semibold))
+      Text("Photo").font(.footnote.weight(.semibold))
     }
   }
 }

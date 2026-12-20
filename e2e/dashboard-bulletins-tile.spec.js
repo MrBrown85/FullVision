@@ -101,10 +101,10 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
   expect(inside.scrolls).toEqual([0, 0]);
   expect(inside.words).toEqual([true, true, true]);
 
-  // The sample bulletins: the pinned reminder first, a Photo of the Board, no kind called Photo.
+  // The sample bulletins: the pinned reminder first, a Photo, no kind called Photo.
   const kinds = await page.locator('.dash-bulletins-kind').allTextContents();
   expect(kinds[0]).toBe('Reminder');
-  expect(kinds).toContain('Photo of the Board');
+  expect(kinds).toContain('Photo');
   expect(kinds).not.toContain('Photo');
   await expect(page.locator('.dash-bulletins-head')).toContainText('Bulletins');
   await expect(page.locator('.dash-bulletins-write')).toHaveText('Write a Bulletin');

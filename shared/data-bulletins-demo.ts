@@ -6,31 +6,11 @@
 
 /* ── Demo Mode: kept on this device ─────────────────────────────────────── */
 
+import { eachReaction, reactionIds } from './bulletin-reactions.ts';
 import { _bltToday } from './bulletins-refusals.ts';
 
 export function _bltDemoKey(cid: string) {
   return 'gb-bulletins-' + cid;
-}
-
-/** Who gave each of the six, from what was kept; a device's sample kept before 2026121902 has got_it and done, both a
- * thumbs up. */
-export function _bltDemoReactions(
-  kept: Record<string, unknown> | null | undefined,
-): Record<BulletinReactionWord, string[]> {
-  var r = kept && typeof kept === 'object' ? kept : {};
-  var ids = function (v: unknown) {
-    return Array.isArray(v) ? v.map(String) : [];
-  };
-  var out = bulletinNoReactions(function () {
-    return [] as string[];
-  });
-  BULLETIN_REACTIONS.forEach(function (x) {
-    out[x.id] = ids(r[x.id]);
-  });
-  out.thumbs_up = out.thumbs_up.concat(ids(r.got_it), ids(r.done)).filter(function (id, i, all) {
-    return all.indexOf(id) === i;
-  });
-  return out;
 }
 
 /** A sample bulletin as seed-data writes it: the server's row, with who saw it and who reacted. */
@@ -75,7 +55,7 @@ export function saveDemoBulletinsSeed(cid: string, rows: BulletinSeedRow[]): boo
     delete row.reactions;
     store.bulletins.push(row as BulletinRow);
     store.seen[r.id] = seen;
-    store.reactions[r.id] = _bltDemoReactions(reactions);
+    store.reactions[r.id] = reactionIds(reactions);
   });
   _bltDemoSave(cid, store);
   return true;
@@ -128,14 +108,8 @@ export function _bltDemoBulletin(
   };
   b.seen = seen.length;
   b.can_see = groups.can_see.length;
-  var mine = _bltDemoReactions(r);
-  var counts = bulletinNoReactions(function () {
-    return 0;
-  });
-  BULLETIN_REACTIONS.forEach(function (x) {
-    counts[x.id] = inCan(mine[x.id]);
-  });
-  b.reactions = counts;
+  const given = reactionIds(r);
+  b.reactions = eachReaction(w => inCan(given[w]));
   // As the server computes it: pinned only while its last day has not gone by.
   if (b.pinned && b.pinned_until && b.pinned_until < _bltToday(cid)) b.pinned = false;
   return b;
@@ -256,7 +230,7 @@ export function _bltDemoPost(
     );
     store.bulletins.push(row as BulletinRow);
     store.seen[id] = [];
-    store.reactions[id] = _bltDemoReactions({});
+    store.reactions[id] = reactionIds(null);
     _bltDemoSave(cid, store);
     _bltDemoRead(cid);
     _bltChanged(cid);
