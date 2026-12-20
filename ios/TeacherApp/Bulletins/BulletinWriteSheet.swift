@@ -29,6 +29,7 @@ struct BulletinWriteSheet: View {
         Section("Words") {
           TextField("Words", text: $draft.words, prompt: Text(verbatim: ""), axis: .vertical)
             .lineLimit(3...10)
+            .accessibilityLabel("Words")
             .focused($writing)
             .onChange(of: draft.words) {
               if draft.words.count > BulletinDraft.wordsMost {
@@ -100,7 +101,9 @@ struct BulletinWriteSheet: View {
           .keyboardType(.URL)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
+          .accessibilityLabel("Link")
         TextField("Link Name", text: $draft.linkName, prompt: Text("Link Name (Optional)"))
+          .accessibilityLabel("Link Name")
       } else {
         Button("Add a Link", systemImage: "link") { draft.linkOn = true }
       }

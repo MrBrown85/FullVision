@@ -38,6 +38,8 @@ private struct BulletinFeedView: View {
   @State private var takingBack: BulletinItem?
   /// Whether the post being taken back had reached students when it was asked.
   @State private var reached = false
+  /// The feed stays on the newest, at the bottom, while pictures arrive; until the teacher scrolls.
+  @State private var following = true
 
   private var feed: BulletinFeed? { model.feed }
 
@@ -50,9 +52,18 @@ private struct BulletinFeedView: View {
       }
       .background(.white)
       .defaultScrollAnchor(.bottom)
+      .onScrollGeometryChange(for: CGFloat.self, of: \.contentSize.height) { _, _ in
+        if following, let last = feed?.items.last { scroller.scrollTo(last.id, anchor: .bottom) }
+      }
+      .onScrollPhaseChange { _, now in if now == .interacting { following = false } }
+      .onChange(of: feed?.items.last?.id) { _, last in
+        following = true
+        if let last { scroller.scrollTo(last, anchor: .bottom) }
+      }
       .safeAreaInset(edge: .top, spacing: 0) {
         if let reminder = feed?.reminder {
           BulletinReminderBar(reminder: reminder) {
+            following = false
             withAnimation { scroller.scrollTo(reminder.id, anchor: .center) }
           } hide: {
             Task { await model.hideReminder(reminder.id) }
@@ -138,7 +149,7 @@ private struct BulletinFeedView: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
-    .background(.bar)
+    .background(.white)
   }
 
   private func act(_ action: BulletinRow.Action) {
