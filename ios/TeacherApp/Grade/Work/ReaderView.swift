@@ -86,13 +86,16 @@ private struct ReadPage: View {
   }
 }
 
-/// The card's marks under the work: one row at a time, going on to the next row with no level.
+/// The card's marks under the work: one row at a time. It stays on a row once a level is picked, so − and + can follow
+/// (Colin, Dec 19: it moved on before he could tap them); Next, a sideways swipe or the row's name moves on.
 private struct ScoreBar: View {
   let page: GradePage
   let card: GradeCard
   @Environment(Grading.self) private var grading
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var on: String?
+  /// The side the next row comes in from: 1 from the right, -1 from the left.
+  @State private var from = 1
 
   private struct Place: Identifiable {
     let part: GradeCard.Part
@@ -140,22 +143,37 @@ private struct ScoreBar: View {
         .accessibilityLabel("\(place.row.name), \(place.row.level?.said ?? "Not scored")")
         .accessibilityHint("Chooses another row")
         Spacer(minLength: 0)
-        FineTune(page: page, row: place.row)
+        FineTune(page: page, row: place.row).disabled(card.locked || place.part.held == true)
+        if places.count > 1 {
+          Button {
+            step(1, from: place)
+          } label: {
+            Image(systemName: "chevron.right").foregroundStyle(Color.ink).modifier(Square())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Next Row")
+        }
       }
-      LevelButtons(page: page, row: place.row) { next(after: place) }
+      LevelButtons(page: page, row: place.row)
+        .disabled(card.locked || place.part.held == true)
     }
     .id(place.id)
-    .transition(still ? .identity : .push(from: .trailing))
-    .disabled(card.locked || place.part.held == true)
+    .transition(still ? .identity : .push(from: from > 0 ? .trailing : .leading))
+    .contentShape(.rect)
+    .gesture(
+      DragGesture(minimumDistance: 30).onEnded { drag in
+        let (x, y) = (drag.translation.width, drag.translation.height)
+        guard abs(x) > 40, abs(x) > abs(y) * 1.5 else { return }
+        step(x < 0 ? 1 : -1, from: place)
+      }
+    )
   }
 
-  private func next(after place: Place) {
+  /// The next row (1) or the one before (-1), round to the start: what the web page's swipe does.
+  private func step(_ by: Int, from place: Place) {
     let all = places
-    guard let at = all.firstIndex(where: { $0.id == place.id }) else { return }
-    guard let next = (all[(at + 1)...] + all[..<at]).first(where: { $0.row.level == nil }) else { return }
-    Task {
-      try? await Task.sleep(for: .milliseconds(220))
-      withAnimation(still ? nil : .easeOut(duration: 0.2)) { on = next.id }
-    }
+    guard all.count > 1, let at = all.firstIndex(where: { $0.id == place.id }) else { return }
+    from = by
+    withAnimation(still ? nil : .snappy(duration: 0.25)) { on = all[(at + by + all.count) % all.count].id }
   }
 }
