@@ -113,6 +113,10 @@ function uncheck() {
 
 /* ── The class ── */
 
+// "Scan, pages 3–4", "PDF · 3 pages".
+const whatOf = ({ id, from, pages }) =>
+  id in s.fromScan ? from : `${from} · ${g._plural(pages.length, 'page', 'pages')}`;
+
 function rowOf(r) {
   const work = sub(r.sid);
   return {
@@ -122,7 +126,7 @@ function rowOf(r) {
     had: r.had,
     already: already(work),
     conflict: work ? conflict(first(r.sid), work) : null,
-    pieces: r.pieces.map(p => ({ id: p.id, from: p.from, pages: p.pages.length, key: p.pages[0].key })),
+    pieces: r.pieces.map(p => ({ id: p.id, what: whatOf(p), key: p.pages[0].key })),
     choices: r.pieces.length ? s.stage.choices(r.sid) : [],
     choice: r.choice,
     onPaper: r.onPaper,

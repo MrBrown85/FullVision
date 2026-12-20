@@ -78,6 +78,7 @@ struct OneStudentView: View {
         BigButton(
           way.rawValue, systemImage: way.icon, prominent: pages.isEmpty && way == PageSource.offered.first
         ) { source = way }
+        .tint(pages.isEmpty && way == PageSource.offered.first ? .action : .actionOnTint)
       }
     }
     .disabled(busy)
@@ -219,8 +220,9 @@ private struct ConflictSheet: View {
       BigButton("Replace Them", systemImage: "arrow.2.squarepath") {
         if conflict.warning.isEmpty { choose("replace") } else { replacing = conflict }
       }
+      .tint(.actionOnTint)
       .disabled(busy)
-      BigButton("Skip \(student?.first ?? "")", systemImage: "forward", action: skip).disabled(busy)
+      BigButton("Skip \(student?.first ?? "")", systemImage: "forward", action: skip).tint(.actionOnTint).disabled(busy)
     }
     .presentationDetents([.medium, .large])
     .interactiveDismissDisabled(busy)

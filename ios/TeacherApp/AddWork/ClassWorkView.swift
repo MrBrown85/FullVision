@@ -54,9 +54,13 @@ struct ClassWorkView: View {
   @ViewBuilder private func waysIn(_ sheet: Waiting) -> some View {
     if !work.shared.isEmpty {
       Section {
-        Button("Split a Scan", systemImage: "scissors") { Task { await split(work.shared, straightening: true) } }
+        Button {
+          Task { await split(work.shared, straightening: true) }
+        } label: {
+          Label("Split a Scan", systemImage: "scissors").fixedSize(horizontal: false, vertical: true)
+        }
       } header: {
-        Text("Everyone’s Pages in One File")
+        Text("Everyone’s Pages in One File").foregroundStyle(Color.ink2)
       }
     } else {
       Section {
@@ -133,10 +137,16 @@ private struct AddedView: View {
     List {
       Section {
         Label(title, systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
+          .fixedSize(horizontal: false, vertical: true)
         if sheet.added > 0, sheet.onPaper > 0 { Text("\(sheet.onPaper) set to Handed in on paper") }
         if !sheet.said.isEmpty { Message(text: sheet.said) }
         if !sheet.scanOrder.isEmpty {
-          Button("Grade in Scan Order", systemImage: "checkmark.rectangle.stack") { grade(sheet.scanOrder) }
+          Button {
+            grade(sheet.scanOrder)
+          } label: {
+            Label("Grade in Scan Order", systemImage: "checkmark.rectangle.stack")
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
         if let left = sheet.scan?.pieces.count, left > 0 {
           Button(action: pieces) {
@@ -146,7 +156,7 @@ private struct AddedView: View {
         }
       }
       if !still.isEmpty {
-        Section("Still Not In (\(still.count))") {
+        Section {
           ForEach(still) { row in
             VStack(alignment: .leading, spacing: 8) {
               Text(row.name).font(.headline)
@@ -154,11 +164,13 @@ private struct AddedView: View {
                 Button("On Paper") { Task { await work.markOnPaper(row.id) } }
                 Button("Leave Not In") { _ = withAnimation { leftNotIn.insert(row.id) } }
               }
-              .buttonStyle(.bordered)
+              .buttonStyle(.bordered).tint(.actionOnTint)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(row.name)
           }
+        } header: {
+          Text("Still Not In (\(still.count))").foregroundStyle(Color.ink2)
         }
       }
     }

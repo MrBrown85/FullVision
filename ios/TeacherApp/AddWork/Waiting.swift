@@ -33,7 +33,7 @@ struct Waiting: Decodable, Sendable {
 
   /// Pages waiting on a student's row.
   struct Piece: Decodable, Identifiable, Sendable {
-    let id: String, from: String, pages: Int, key: String
+    let id: String, what: String, key: String
   }
 
   /// Work already in: "Cece already sent 2 photos", when, and what Replace Them would delete.

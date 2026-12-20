@@ -24,13 +24,15 @@ struct StudentList<Top: View>: View {
     List {
       if let words = work.refused ?? (sheet.said.isEmpty ? nil : sheet.said) { Message(text: words) }
       top
-      Section(work.shared.isEmpty ? "Students" : "One Student’s Pages") {
+      Section {
         ForEach(onlyWaiting ? sheet.rows.filter { !$0.pieces.isEmpty } : sheet.rows) { row in
           StudentRow(
             row: row, work: work, pick: { (adding, source) = (row.id, $0) },
             move: { moving = Moving(piece: $0, from: row.id) },
             replace: { (replacingFor, replacing) = (row.id, row.conflict) })
         }
+      } header: {
+        Text(work.shared.isEmpty ? "Students" : "One Student’s Pages").foregroundStyle(Color.ink2)
       }
     }
     .scrollContentBackground(.hidden)
@@ -94,8 +96,13 @@ private struct StudentRow: View {
 
   @ViewBuilder private var add: some View {
     if !work.shared.isEmpty {
-      Button("Add for \(row.first)", systemImage: "plus") { Task { await work.addShared(to: row.id) } }
-        .labelStyle(.iconOnly).frame(width: 44, height: 44).buttonStyle(.borderless)
+      Button {
+        Task { await work.addShared(to: row.id) }
+      } label: {
+        Image(systemName: "plus").frame(width: 44, height: 44).contentShape(.rect)
+      }
+      .buttonStyle(.borderless)
+      .accessibilityLabel("Add for \(row.first)")
     } else {
       Menu {
         PageSourceItems(pick: pick)
@@ -114,7 +121,7 @@ private struct StudentRow: View {
   private func waiting(_ piece: Waiting.Piece) -> some View {
     HStack(spacing: 12) {
       Thumb(page: work.pages[piece.key])
-      Text("\(piece.from) · \(piece.pages) \(piece.pages == 1 ? "page" : "pages")").font(.subheadline)
+      Text(piece.what).font(.subheadline)
       Spacer(minLength: 0)
       Menu {
         Button("Move To…", systemImage: "arrow.right") { move(piece.id) }
@@ -122,7 +129,7 @@ private struct StudentRow: View {
       } label: {
         Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect)
       }
-      .accessibilityLabel("\(piece.from), for \(row.first)")
+      .accessibilityLabel("\(piece.what), for \(row.first)")
     }
   }
 

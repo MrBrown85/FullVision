@@ -29,7 +29,7 @@ struct PiecesView: View {
           }
           .scrollDismissesKeyboard(.interactively)
         }
-        .safeAreaInset(edge: .bottom) { if naming == nil { checkBar(scan) } }
+        .safeAreaInset(edge: .bottom) { if naming == nil, scan.named > 0 { checkBar(scan) } }
         .task(id: scan.pieces.map(\.key)) { await work.readNames() }
       }
     }
@@ -121,7 +121,7 @@ private struct PieceCard: View {
         }
         Text("Piece \(piece.at + 1) · \(piece.range)").font(.subheadline.weight(.semibold))
         if let offered = piece.offered {
-          BigButton("\(offered.name)?", systemImage: "text.viewfinder") { take(offered.id) }
+          BigButton("\(offered.name)?", systemImage: "text.viewfinder") { take(offered.id) }.tint(.actionOnTint)
             .accessibilityLabel("Name read: \(offered.name). Put it on this piece.")
         }
         name
@@ -130,14 +130,15 @@ private struct PieceCard: View {
         }
         if piece.bySticker { Label("By Sticker", systemImage: "qrcode").font(.subheadline) }
         if piece.useSticker {
-          Button("Use Sticker") { Task { await work.cut("useSticker", "\(piece.at)") } }.buttonStyle(.bordered)
+          Button("Use Sticker") { Task { await work.cut("useSticker", "\(piece.at)") } }
+            .buttonStyle(.bordered).tint(.actionOnTint)
         }
         PageTiles(work: work, tiles: piece.pages)
         Flow {
-          Button("One Page Fewer") { Task { await work.cut("fewer", "\(piece.at)") } }.disabled(!piece.fewer)
-          Button("One Page More") { Task { await work.cut("more", "\(piece.at)") } }.disabled(!piece.more)
+          if piece.fewer { Button("One Page Fewer") { Task { await work.cut("fewer", "\(piece.at)") } } }
+          if piece.more { Button("One Page More") { Task { await work.cut("more", "\(piece.at)") } } }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.bordered).tint(.actionOnTint)
       }
     }
     .task(id: piece.key) { if let page = work.pages[piece.key] { top = await PageReading.top(page) } }
@@ -162,7 +163,7 @@ private struct PieceCard: View {
         Text(fit.on.isEmpty ? fit.name : "\(fit.name) · \(fit.on)")
           .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(.bordered).tint(.actionOnTint)
     }
   }
 

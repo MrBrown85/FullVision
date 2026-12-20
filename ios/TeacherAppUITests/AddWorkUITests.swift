@@ -8,7 +8,7 @@ final class AddWorkUITests: XCTestCase {
   private func shelf() throws -> URL {
     let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent()
-    let pdf = try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 594, height: 792)).pdfData { context in
+    let pdf = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 594, height: 792)).pdfData { context in
       for name in ["cell-lab-cece-1", "cell-lab-sam-1"] {
         context.beginPage()
         UIImage(contentsOfFile: repo.appending(path: "assets/sample-work/\(name).jpg").path())?.draw(
@@ -58,9 +58,9 @@ final class AddWorkUITests: XCTestCase {
 
   /// Every finding fails the test but the size of words in the top bar, which iOS caps (FrameUITests).
   @MainActor private func audit(_ app: XCUIApplication) throws {
-    let topBar = app.navigationBars.firstMatch.frame
+    let topBars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
     try app.performAccessibilityAudit { issue in
-      issue.auditType == .dynamicType && topBar.contains(issue.element?.frame ?? .null)
+      issue.auditType == .dynamicType && topBars.contains { $0.contains(issue.element?.frame ?? .null) }
     }
   }
 }
