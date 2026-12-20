@@ -7,6 +7,7 @@ NAME="${1:-iPhone 17}"
 # -skipPackagePluginValidation: the contract's Swift is made by Apple's generator, a build plugin Xcode asks about once.
 xcodebuild test -project StudentApp.xcodeproj -scheme StudentApp -destination "platform=iOS Simulator,name=$NAME" \
   -derivedDataPath build -skipPackagePluginValidation -quiet
-# The teacher app: its build packs the web's data layer with Node (npm ci first).
+# The teacher app: its build packs the web's data layer with Node (npm ci first). Not -quiet: a failed UI test's message
+# (which audit finding) only shows in the full log.
 xcodebuild test -project TeacherApp.xcodeproj -scheme TeacherApp -destination "platform=iOS Simulator,name=$NAME" \
-  -derivedDataPath build -skipPackagePluginValidation -quiet
+  -derivedDataPath build -skipPackagePluginValidation
