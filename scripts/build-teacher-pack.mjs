@@ -69,6 +69,9 @@ export async function packTeacherPack() {
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
     'scripts/teacher-pack/students.mjs',
+    'teacher-mobile/bulletins-model.ts',
+    'teacher-mobile/bulletins-pin-done.ts',
+    's/bulletins-view.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];
