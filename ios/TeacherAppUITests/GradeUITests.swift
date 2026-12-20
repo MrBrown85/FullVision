@@ -29,9 +29,8 @@ final class GradeUITests: XCTestCase {
     for _ in 0..<4 {
       gradeCard(app)
       let button = try XCTUnwrap(returnButton(app))
-      let last = button.label == "Return and Finish"
-      button.tap()
-      if last { break }
+      tap(app, button.frame)
+      if button.name == "Return and Finish" { break }
     }
     XCTAssertTrue(app.staticTexts["All Caught Up"].waitForExistence(timeout: 10))
     app.buttons["Done"].tap()
@@ -46,8 +45,8 @@ final class GradeUITests: XCTestCase {
   }
 
   /// Proficient on every row of the card on screen; the cards either side are there too, off the screen. Once the
-  /// card has stopped sliding in, each row is found by its name; a tap scrolls its button into view, and the level
-  /// must show as chosen within ten seconds or the test fails. Every wait is bounded, for a slow simulator in CI.
+  /// card has stopped sliding in, each row's button is found in one snapshot of the screen and tapped where it is,
+  /// and the level must show as chosen within ten seconds or the test fails. Every wait is bounded, for CI.
   @MainActor
   private func gradeCard(_ app: XCUIApplication) {
     var rows = onScreen(app)
@@ -57,36 +56,80 @@ final class GradeUITests: XCTestCase {
       if now == rows, !now.isEmpty { break }
       rows = now
     }
-    let names = rows.map(\.name)
-    XCTAssertFalse(names.isEmpty)
-    for name in names {
-      let rows = app.otherElements.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
-      guard let row = rows.first(where: { (0..<app.frame.maxX).contains($0.frame.minX) }) else {
-        return XCTFail("\(name) left the screen")
-      }
-      let level = row.buttons["Proficient"]
-      if level.isSelected { continue }
+    XCTAssertFalse(rows.isEmpty)
+    for name in rows.map(\.name) {
+      guard var level = proficient(app, on: name) else { return XCTFail("\(name) left the screen") }
+      if level.selected { continue }
       // The Return bar sits over the bottom of the card: a row under it is scrolled clear once.
       let bar = returnButton(app)?.frame.minY ?? app.frame.maxY
-      if level.frame.maxY > bar { app.swipeUp(velocity: .slow) }
+      if level.frame.maxY > bar {
+        app.swipeUp(velocity: .slow)
+        guard let moved = proficient(app, on: name) else { return XCTFail("\(name) left the screen") }
+        level = moved
+      }
       XCTAssertLessThan(level.frame.maxY, bar, "\(name) is still under the Return bar")
-      level.tap()
-      let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: level)
-      XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 10), .completed, "\(name) took no level")
+      tap(app, level.frame)
+      var chosen = false
+      for _ in 0..<20 where !chosen {
+        Thread.sleep(forTimeInterval: 0.5)
+        chosen = proficient(app, on: name)?.selected == true
+      }
+      XCTAssertTrue(chosen, "\(name) took no level")
     }
   }
 
-  /// Return and Next, or Return and Finish on the last card.
+  /// The Proficient button of the row with this name on the card on screen: where it is, and whether it is chosen.
   @MainActor
-  private func returnButton(_ app: XCUIApplication) -> XCUIElement? {
+  private func proficient(_ app: XCUIApplication, on name: String) -> (frame: CGRect, selected: Bool)? {
+    guard let screen = try? app.snapshot() else { return nil }
+    var found: (frame: CGRect, selected: Bool)?
+    func look(_ element: XCUIElementSnapshot, inRow: Bool) {
+      let row = inRow || (element.label == name && (0..<screen.frame.maxX).contains(element.frame.minX))
+      if row, element.elementType == .button, element.label == "Proficient" {
+        found = (element.frame, element.isSelected)
+      }
+      for child in element.children where found == nil { look(child, inRow: row) }
+    }
+    look(screen, inRow: false)
+    return found
+  }
+
+  @MainActor
+  private func tap(_ app: XCUIApplication, _ frame: CGRect) {
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+  }
+
+  /// Return and Next, or Return and Finish on the last card, read from one snapshot of the screen as the cards move.
+  @MainActor
+  private func returnButton(_ app: XCUIApplication) -> Spot? {
     let names = ["Return and Next", "Return and Finish"]
     for _ in 0..<20 {
-      if let button = app.buttons.allElementsBoundByIndex.first(where: { names.contains($0.label) && $0.isHittable }) {
-        return button
+      if let screen = try? app.snapshot(),
+        let spot = find(
+          in: screen,
+          where: {
+            $0.elementType == .button && names.contains($0.label) && $0.isEnabled
+              && (0..<screen.frame.maxX).contains($0.frame.midX) && $0.frame.maxY <= screen.frame.maxY
+          }
+        ).first
+      {
+        return spot
       }
       Thread.sleep(forTimeInterval: 0.5)
     }
     return nil
+  }
+
+  /// Every element in a snapshot that passes the test, with where it is.
+  @MainActor
+  private func find(in screen: XCUIElementSnapshot, where test: (XCUIElementSnapshot) -> Bool) -> [Spot] {
+    var found: [Spot] = []
+    func look(_ element: XCUIElementSnapshot) {
+      if test(element) { found.append(Spot(name: element.label, frame: element.frame)) }
+      element.children.forEach(look)
+    }
+    look(screen)
+    return found
   }
 
   /// The level rows on the card in the middle of the screen, with where each is, to see when the card has settled.
@@ -94,17 +137,9 @@ final class GradeUITests: XCTestCase {
   @MainActor
   private func onScreen(_ app: XCUIApplication) -> [Spot] {
     guard let screen = try? app.snapshot() else { return [] }
-    var rows: [Spot] = []
-    func look(_ element: XCUIElementSnapshot) {
-      if element.elementType == .other, element.label.hasPrefix("Level for"),
-        (0..<screen.frame.maxX).contains(element.frame.minX)
-      {
-        rows.append(Spot(name: element.label, frame: element.frame))
-      }
-      element.children.forEach(look)
+    return find(in: screen) {
+      $0.elementType == .other && $0.label.hasPrefix("Level for") && (0..<screen.frame.maxX).contains($0.frame.minX)
     }
-    look(screen)
-    return rows
   }
 
   /// The first page full screen, one line drawn on it and kept.
