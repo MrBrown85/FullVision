@@ -71,12 +71,12 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 
 ## Observe
 
-- [ ] **The feed** by day, the student strip, All, Strength, Growth, Concern and Note, Show More, Quoted in Report on a card. `teacher-mobile/tab-observe.ts`, `shared/obs-card.ts`. RPCs: `get_observations`. Reuse: new.
-- [ ] **New Observation**: the kind, Student, What Did You Notice?, Context, Tags with + Add Tag, Also Save as Starter, Assessment, Competency, Add. `teacher-mobile/tab-observe.ts`, `shared/obs-capture.ts`. RPCs: `create_observation`, `upsert_observation_template`. Reuse: `FullVisionKit/Design/Controls.swift`.
-- [ ] **Starters**: Most Used, Suggestions, Save Starter, Edit My Starters…. `shared/obs-capture.ts`, `teacher-mobile/tab-observe.ts`. RPCs: `upsert_observation_template`, `delete_observation_template`. Reuse: new.
-- [ ] **Edit and Delete Observation**. `teacher-mobile/tab-observe.ts`. RPCs: `update_observation`, `delete_observation`. Reuse: new.
-- [ ] **Flag a student** (Concern Added). `teacher-mobile/tab-observe.ts`. RPCs: `update_enrollment`. Reuse: new.
-- [ ] **Sweep**: N of 27 Observed Today, Roster Order or Longest Since Observed, each student's kind and starters, Write Instead…, Save and Next, Skip. `teacher-mobile/sweep.ts`. RPCs: `create_observation`. Reuse: new.
+- [x] **The feed** by day, the student strip, All, Strength, Growth, Concern and Note, Show More, Quoted in Report on a card. `teacher-mobile/tab-observe.ts`, `shared/obs-card.ts`. RPCs: `get_observations`. Reuse: new. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in. Press and hold a card for one student's. Follow-ups on a card are the Follow Up line's (Students).
+- [x] **New Observation**: the kind, Student, What Did You Notice?, Context, Tags with + Add Tag, Also Save as Starter, Assessment, Competency, Add. `teacher-mobile/tab-observe.ts`, `shared/obs-capture.ts`. RPCs: `create_observation`, `upsert_observation_template`. Reuse: `FullVisionKit/Design/Controls.swift`. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in.
+- [x] **Starters**: Most Used, Suggestions, Save Starter, Edit My Starters…. `shared/obs-capture.ts`, `teacher-mobile/tab-observe.ts`. RPCs: `upsert_observation_template`, `delete_observation_template`. Reuse: new. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in.
+- [x] **Edit and Delete Observation**. `teacher-mobile/tab-observe.ts`. RPCs: `update_observation`, `delete_observation`. Reuse: new. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in.
+- [x] **Flag a student** (Concern Added). `teacher-mobile/tab-observe.ts`. RPCs: `update_enrollment`. Reuse: new. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in.
+- [x] **Sweep**: N of 27 Observed Today, Roster Order or Longest Since Observed, each student's kind and starters, Write Instead…, Save and Next, Skip. `teacher-mobile/sweep.ts`. RPCs: `create_observation`. Reuse: new. In `ios/TeacherApp/Observe`; Demo Mode only, not tried signed in.
 
 ## Grade
 
@@ -133,7 +133,7 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [x] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new. Built: a level, + or −, points or completion mark, put back newest first by the web's own `Grader.undo`, which leaves a cell changed since alone. Only real changes are kept, and the list is cleared when the grader closes or the class changes. Ticks, comments and statuses keep their own Undo. A shake has not been tried: the simulator's tools can't shake it, so only the undo itself is tested.
 - [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
 - [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
-- [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`.
+- [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`. Built (`ios/TeacherApp/Observe/SpeakButton.swift`); not tried: the simulator has no speech model, so it needs a real iPhone.
 - [x] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new. A name read is only offered; the teacher taps it on. A sticker names its piece By Sticker, checked in Check the N Pieces.
 - [x] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`. In `ios/TeacherShare/`, App Group `group.ca.fullvision.teacher`. Tested by a shared scan placed on the shelf; not yet tried from Photos or Files on a real iPhone.
 - [ ] **Uploads as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
