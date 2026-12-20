@@ -18,13 +18,14 @@ struct BulletinWriteSheet: View {
     NavigationStack {
       Form {
         if draft.editing == nil { notPosted }
+        // A header, not a row, so the form does not trim the switch's corners.
         Section {
+        } header: {
           Switcher(
             name: "Kind of bulletin", chosen: $draft.isReminder,
             choices: [("Announcement", false), ("Reminder", true)]
           )
-          .listRowInsets(EdgeInsets())
-          .listRowBackground(Color.clear)
+          .textCase(nil).listRowInsets(EdgeInsets())
         }
         Section("Words") {
           TextField("Words", text: $draft.words, prompt: Text(verbatim: ""), axis: .vertical)

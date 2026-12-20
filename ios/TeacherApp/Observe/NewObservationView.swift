@@ -35,7 +35,6 @@ struct NewObservationView: View {
   private var form: some View {
     Form {
       if let failure { Section { Message(text: failure) } }
-      Section { TypeChoices(kind: $draft.sentiment) }
       Section {
         NavigationLink {
           PickList(title: "Students", groups: [studentGroup], chosen: $draft.students, multiple: true)
@@ -46,6 +45,8 @@ struct NewObservationView: View {
           .accessibilityLabel("Observation")
         SpeakButton { draft.text = joined(draft.text, $0) }
         NavigationLink("Starters") { StartersView(draft: draft, pick: apply) }
+      } header: {
+        TypeChoices(kind: $draft.sentiment)
       }
       Section { ContextMenu(context: $draft.context, choices: options.contexts) }
       TagRows(tags: $draft.tags, options: options)

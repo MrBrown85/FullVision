@@ -17,11 +17,12 @@ struct EditObservationView: View {
     NavigationStack {
       Form {
         if let note = card.quotedNote { Section { Message(text: note) } }
-        Section { TypeChoices(kind: $kind) }
         Section {
           TextField("What did you notice?", text: $text, axis: .vertical).lineLimit(3...)
             .accessibilityLabel("Observation")
           SpeakButton { text = joined(text, $0) }
+        } header: {
+          TypeChoices(kind: $kind)
         }
         Section {
           // An observation from a reflection keeps its context for good.

@@ -40,6 +40,9 @@ struct ObsStudent: Decodable, Identifiable, Hashable {
   /// The web's displayNameFirst.
   let first: String
   let name: String
+  /// The web's avatar colour ("#1565c0") and initials (MComponents.avatarColor, avatarInitials).
+  let color: String
+  let initials: String
   let flagged: Bool
 }
 

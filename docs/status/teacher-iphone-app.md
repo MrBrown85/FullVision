@@ -48,26 +48,26 @@ The plan's calls hold: iPhone only; no hiding or blurring names or grades anywhe
 ## The Frame
 
 - [x] **The tab bar**: Students, Observe, Grade with To Grade's count, Bulletins. `teacher-mobile/tab-bar.ts`. RPCs: none. Reuse: `StudentApp/StudentApp.swift` (its tab view), the tab icons in `StudentApp/Assets.xcassets`.
-- [ ] **The top bar**: the class, the Demo badge, Sort on Students, ⋯ for Settings. `teacher-mobile/components.ts`. RPCs: none. Reuse: `StudentApp/Screens/ClassHeader.swift`. Built but for Sort, which comes with Students (Stage 3).
+- [x] **The top bar**: the class, the Demo badge, Sort on Students, ⋯ for Settings. `teacher-mobile/components.ts`. RPCs: none. Reuse: `StudentApp/Screens/ClassHeader.swift`. Sort is on the Students screen's own bar (Stage 3).
 - [x] **The sync dot** (Sync Status, All Changes Saved), the only place a failure shows (rule 5); a tap tries again. `teacher-mobile/components.ts`. RPCs: the queue's own. Reuse: new.
 - [ ] **Undo** on a change's toast (Back to Group Grade). `teacher-mobile/components.ts`, `teacher-mobile/grade-group-moves.ts`. RPCs: the change's own. Reuse: new.
 - [x] Pull to refresh, the page kept when drawn again, one tab sliding to the next: done by SwiftUI. `teacher-mobile/pull-refresh.ts`, `screen-keep.ts`, `pin-page.ts`, `tab-slide.ts`, `tab-room.ts`. Reuse: `FullVisionKit/Design/Parts.swift`.
 
 ## Students
 
-- [ ] **The student card stack**, swiped: the level and its bars, + Observe, Profile, To Grade with Add Work on each piece, every piece with its result, All N Pieces. `teacher-mobile/card-stack.ts`, `teacher-mobile/student-card.ts`. RPCs: none (the class copy; results from `shared/calc.ts`). Reuse: `StudentApp/Screens/LearningView.swift`.
-- [ ] **To Return on a student's card**: Draft, Return. `teacher-mobile/student-card.ts`. RPCs: `return_grades`. Reuse: new.
-- [ ] **All Students** (the name at the top), No Students, and how long photos are kept (Photos In…, Open Class). `teacher-mobile/students-list.ts`, `shared/photo-expiry.ts`. RPCs: `list_course_photo_expiry`. Reuse: new. Photo expiry live only.
-- [ ] **Sort Students**: Name, Proficiency, Missing Work, Last Observed. `teacher-mobile/tab-students.ts`. RPCs: none. Reuse: new.
-- [ ] **Profile, the top**: how to say the name, pronouns, languages, Learns Best With…, + Observe. `teacher-mobile/student-detail.ts`. RPCs: `list_course_student_profiles`. Reuse: `StudentApp/Screens/LearningView.swift`.
-- [ ] **A Private Note From** the student. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: new.
-- [ ] **The student's goal**, its check-ins (Working On It) and Core Competency. `teacher-mobile/student-detail.ts`. RPCs: `list_course_goal_dates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift` (answers shown, not asked).
-- [ ] **About Me**: Good At, Hard Right Now, Outside School. `teacher-mobile/student-detail.ts`. RPCs: `list_course_questionnaires`, `list_questionnaire_templates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`.
-- [ ] **What You've Noticed**: the student's observations, Open Concerns, Flagged, All N Observations. `teacher-mobile/student-detail.ts`, `shared/obs-card.ts`. RPCs: `get_observations`, `delete_observation`. Reuse: new.
-- [ ] **Follow Up** on an observation: + Follow Up, Edit Follow-Up, Delete Follow-Up, Resolved. `shared/obs-follow-ups.ts`, `teacher-mobile/student-detail.ts`. RPCs: `create_observation_follow_up`, `update_observation_follow_up` (found by hand), `delete_observation`. Reuse: new.
-- [ ] **Reflections**: the student's answers to each reflection. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`, `QuestionSection+Scales.swift`.
-- [ ] **All Work**, each piece opening the grader. `teacher-mobile/student-detail.ts`. RPCs: none. Reuse: `StudentApp/Screens/LearningView.swift`.
-- [ ] **Competencies**: each one's levels over time, Improving From, Dropped From, Consistently Across N Assessments. `teacher-mobile/student-detail.ts`. RPCs: none (grade math). Reuse: `FullVisionKit/Rubric/RubricCards.swift`.
+- [x] **The student card stack**, swiped: the level and its bars, + Observe, Profile, To Grade with Add Work on each piece, every piece with its result, All N Pieces. `teacher-mobile/card-stack.ts`, `teacher-mobile/student-card.ts`. RPCs: none (the class copy; results from `shared/calc.ts`). Reuse: `StudentApp/Screens/LearningView.swift`. Built; the Grade and Add Work buttons open the other stages' screens, which are placeholders until they land.
+- [x] **To Return on a student's card**: Draft, Return. `teacher-mobile/student-card.ts`. RPCs: `return_grades`. Reuse: new.
+- [x] **All Students** (the name at the top), No Students, and how long photos are kept (Photos In…, Open Class). `teacher-mobile/students-list.ts`, `shared/photo-expiry.ts`. RPCs: `list_course_photo_expiry`. Reuse: new. Photo expiry live only. Photo expiry tried in Demo Mode only (no lines show there). No letter index down the side: the list follows the chosen sort, as the web's does.
+- [x] **Sort Students**: Name, Proficiency, Missing Work, Last Observed. `teacher-mobile/tab-students.ts`. RPCs: none. Reuse: new.
+- [x] **Profile, the top**: how to say the name, pronouns, languages, Learns Best With…, + Observe. `teacher-mobile/student-detail.ts`. RPCs: `list_course_student_profiles`. Reuse: `StudentApp/Screens/LearningView.swift`. + Observe only switches to the Observe tab until Stage 4's sheet is in.
+- [x] **A Private Note From** the student. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: new.
+- [x] **The student's goal**, its check-ins (Working On It) and Core Competency. `teacher-mobile/student-detail.ts`. RPCs: `list_course_goal_dates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift` (answers shown, not asked).
+- [x] **About Me**: Good At, Hard Right Now, Outside School. `teacher-mobile/student-detail.ts`. RPCs: `list_course_questionnaires`, `list_questionnaire_templates`, `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`.
+- [x] **What You've Noticed**: the student's observations, Open Concerns, Flagged, All N Observations. `teacher-mobile/student-detail.ts`, `shared/obs-card.ts`. RPCs: `get_observations`, `delete_observation`. Reuse: new.
+- [x] **Follow Up** on an observation: + Follow Up, Edit Follow-Up, Delete Follow-Up, Resolved. `shared/obs-follow-ups.ts`, `teacher-mobile/student-detail.ts`. RPCs: `create_observation_follow_up`, `update_observation_follow_up` (found by hand), `delete_observation`. Reuse: new.
+- [x] **Reflections**: the student's answers to each reflection. `teacher-mobile/student-detail.ts`. RPCs: `list_course_responses`. Reuse: `StudentApp/Screens/QuestionSection.swift`, `QuestionSection+Scales.swift`.
+- [x] **All Work**, each piece opening the grader. `teacher-mobile/student-detail.ts`. RPCs: none. Reuse: `StudentApp/Screens/LearningView.swift`.
+- [x] **Competencies**: each one's levels over time, Improving From, Dropped From, Consistently Across N Assessments. `teacher-mobile/student-detail.ts`. RPCs: none (grade math). Reuse: `FullVisionKit/Rubric/RubricCards.swift`. Each opens to its Now and Next Step wording.
 
 ## Observe
 
@@ -130,9 +130,9 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 7. Apple: `NSUserActivity`. Reuse: new.
 - [x] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `FullVisionKit/Pages/MarkedPage.swift`, `FullVisionKit/Pages/Marking.swift`. Built with `PKCanvasView` and the app's own tool row: Apple's tool picker offers any colour, and a mark keeps only red, green or blue.
 - [x] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `FullVisionKit/Files/FileKind.swift`. Built: `Work/KeptFileView.swift`.
-- [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
-- [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
-- [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
+- [x] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new. Built: a level, + or −, points or completion mark, put back newest first by the web's own `Grader.undo`, which leaves a cell changed since alone. Only real changes are kept, and the list is cleared when the grader closes or the class changes. Ticks, comments and statuses keep their own Undo. A shake has not been tried: the simulator's tools can't shake it, so only the undo itself is tested.
+- [x] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
+- [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`. Not built: Colin, Dec 19, no student names in the iPhone's search.
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`. Built (`ios/TeacherApp/Observe/SpeakButton.swift`); not tried: the simulator has no speech model, so it needs a real iPhone.
 - [x] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new. A name read is only offered; the teacher taps it on. A sticker names its piece By Sticker, checked in Check the N Pieces.
 - [x] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`. In `ios/TeacherShare/`, App Group `group.ca.fullvision.teacher`. Tested by a shared scan placed on the shelf; not yet tried from Photos or Files on a real iPhone.
