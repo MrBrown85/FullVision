@@ -10,7 +10,6 @@ struct StudentsView: View {
   @State private var current: String?
   @State private var pushed: Stop?
   @State private var everyone = false
-  private let links = StudentLinks.shared
 
   var body: some View {
     content
@@ -27,7 +26,6 @@ struct StudentsView: View {
       }
       // A delete waiting out its Undo is sent when the app leaves the screen.
       .onChange(of: scene) { if scene != .active { Task { await model.flush(teacher) } } }
-      .onChange(of: links.pending, initial: true) { _, link in openLink(link) }
       .sheet(isPresented: $everyone) {
         if let list = model.list {
           AllStudentsView(students: list.students) { id in
@@ -89,18 +87,6 @@ struct StudentsView: View {
 
   private func read() async {
     await model.read(teacher)
-    if let list = model.list { StudentSpotlight.show(list.students, course: teacher.className, cid: teacher.classID) }
-  }
-
-  /// A student found in Spotlight: their Profile, in the class it was found in.
-  private func openLink(_ link: StudentLinks.Link?) {
-    guard let link else { return }
-    Task {
-      if link.cid != teacher.classID { await teacher.switchClass(link.cid) }
-      links.pending = nil
-      current = link.sid
-      pushed = .profile(link.sid)
-    }
   }
 
   private struct Reading: Equatable {

@@ -118,9 +118,4 @@ struct StudentsTests {
     #expect(await observation() == nil)
     teacher.account.signOutHere()
   }
-
-  @Test func aSpotlightResultNamesItsClassAndStudent() {
-    #expect(StudentSpotlight.link("fv-student:sci8:st1") == StudentLinks.Link(cid: "sci8", sid: "st1"))
-    #expect(StudentSpotlight.link("something else") == nil)
-  }
 }

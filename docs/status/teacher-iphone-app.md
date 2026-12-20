@@ -132,7 +132,7 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `FullVisionKit/Files/FileKind.swift`.
 - [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
 - [x] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
-- [x] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`. Results are written and emptied at Sign Out and tested; a search on the simulator itself was not tried.
+- [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`. Not built: Colin, Dec 19, no student names in the iPhone's search.
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`.
 - [ ] **Names and sticker codes read** from scanned pages. Stage 6. Apple: Vision text and barcode reading. Reuse: new.
 - [ ] **Share into FullVision** from any app, to Add Work or Split a Scan. Stage 6. Apple: a share extension and App Group. Reuse: `ios/FullVisionShare/`, `ios/Shared/Shelf.swift`.
