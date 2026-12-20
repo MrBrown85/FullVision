@@ -16,17 +16,19 @@ final class GradeUITests: XCTestCase {
     XCTAssertTrue(app.tabBars.buttons["Grade"].waitForExistence(timeout: 20))
     app.tabBars.buttons["Grade"].firstMatch.tap()
 
+    // The counts are read from the screen: Demo Mode's work is dated from today, so they change with the day.
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", piece)).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 10))
-    XCTAssertTrue(row.label.contains("4 to Grade"))
+    let waiting = try XCTUnwrap(count(in: row.label, before: " to Grade"))
+    let toGrade = try XCTUnwrap(count(in: segment(app, "To Grade").label, before: nil))
     try audit(app)
     row.tap()
 
     XCTAssertTrue(app.buttons["Return and Next"].firstMatch.waitForExistence(timeout: 10))
     try audit(app)
     try readAndMark(app)
-    // Four to grade, as the row said; a group shares one card, so there may be fewer.
-    for _ in 0..<4 {
+    // As many as the row said were waiting; a group shares one card, so there may be fewer.
+    for _ in 0..<waiting {
       gradeCard(app)
       let button = try XCTUnwrap(returnButton(app))
       tap(app, button.frame)
@@ -39,9 +41,22 @@ final class GradeUITests: XCTestCase {
     app.launchArguments = []
     app.launch()
     // Nothing is left to grade on it, so it has left the To Grade list: the levels and returns were kept.
-    XCTAssertTrue(app.buttons["To Return 2"].waitForExistence(timeout: 20))
-    XCTAssertFalse(app.buttons["To Grade 33"].exists)
+    let after = segment(app, "To Grade")
+    XCTAssertTrue(after.waitForExistence(timeout: 20))
+    XCTAssertEqual(count(in: after.label, before: nil), toGrade - waiting)
     XCTAssertFalse(row.exists)
+  }
+
+  /// One of the list's choices, To Grade or To Return, whose label ends with its count.
+  @MainActor
+  private func segment(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + " ")).firstMatch
+  }
+
+  /// The number in "4 to Grade, …" (before " to Grade") or at the end of "To Grade 33" (before nil).
+  private func count(in label: String, before end: String?) -> Int? {
+    let words = end.flatMap { label.components(separatedBy: $0).first } ?? label
+    return words.split(separator: " ").last.flatMap { Int($0) }
   }
 
   /// Proficient on every row of the card on screen; the cards either side are there too, off the screen. Once the
