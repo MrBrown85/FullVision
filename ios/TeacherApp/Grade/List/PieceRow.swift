@@ -43,29 +43,24 @@ struct PieceRow: View {
     }
   }
 
-  /// The title, then its category's tag with what waits at the far edge, so the counts line up down the list. What is
-  /// left goes beside the count where there is room, else under it; in the largest text, all of it goes under the tag.
+  /// The title, then its category's tag with the row's one count at the far edge, so the counts line up down the list.
+  /// Where the two don't fit side by side, as in the largest text, the count goes under the tag.
   private var words: some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(row.title).font(.headline).foregroundStyle(Color.ink)
-      if row.tag != nil || !line("").characters.isEmpty {
+      if row.tag != nil || !said.isEmpty {
         ViewThatFits(in: .horizontal) {
-          beside(Text(line(" · ")))
-          beside(Text(line("\n")))
+          HStack(alignment: .firstTextBaseline, spacing: 8) {
+            tag.lineLimit(1).fixedSize()
+            Spacer(minLength: 0)
+            count.lineLimit(1).fixedSize()
+          }
           VStack(alignment: .leading, spacing: 5) {
             tag
-            counts(Text(line(" · ")))
+            count
           }
         }
       }
-    }
-  }
-
-  private func beside(_ words: Text) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
-      tag.lineLimit(1).fixedSize()
-      Spacer(minLength: 0)
-      counts(words).multilineTextAlignment(.trailing).fixedSize()
     }
   }
 
@@ -79,17 +74,18 @@ struct PieceRow: View {
     }
   }
 
-  private func counts(_ words: Text) -> some View {
-    words.font(.footnote).foregroundStyle(Color.ink2).contentTransition(.numericText())
+  private var count: some View {
+    Text(said)
+      .font(.footnote.weight(row.waiting > 0 ? .semibold : .regular))
+      .foregroundStyle(row.waiting > 0 ? Color.action : Color.ink2)
+      .contentTransition(.numericText())
   }
 
-  /// What waits, then the rest, with this between them.
-  private func line(_ between: String) -> AttributedString {
-    var waiting = AttributedString(row.waiting > 0 ? "\(row.waiting) to Grade" : "")
-    waiting.foregroundColor = .action
-    waiting.font = .footnote.weight(.semibold)
-    let rest = [row.notIn > 0 ? "\(row.notIn) Not In" : "", row.graded, row.competencies].filter { !$0.isEmpty }
-    return waiting + AttributedString((row.waiting > 0 && !rest.isEmpty ? between : "") + rest.joined(separator: " · "))
+  /// One thing only: what waits to grade, else who is not in (always in ⋯ too), else how the grading stands.
+  private var said: String {
+    if row.waiting > 0 { return "\(row.waiting) to Grade" }
+    if row.notIn > 0 { return "\(row.notIn) Not In" }
+    return row.graded.isEmpty ? row.competencies : row.graded
   }
 
   private var more: some View {
