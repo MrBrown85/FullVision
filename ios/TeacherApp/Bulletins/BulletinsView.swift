@@ -60,15 +60,21 @@ private struct BulletinFeedView: View {
         following = true
         if let last { scroller.scrollTo(last, anchor: .bottom) }
       }
-      .safeAreaInset(edge: .top, spacing: 0) {
+      .safeAreaInset(edge: .top, spacing: 8) {
         if let reminder = feed?.reminder {
-          BulletinReminderBar(reminder: reminder) {
+          PinnedBar(
+            body: reminder.body,
+            until: BulletinDraft.day.date(from: reminder.until).map {
+              "Until " + $0.formatted(.dateTime.weekday(.wide))
+            }
+          ) {
             following = false
-            withAnimation { scroller.scrollTo(reminder.id, anchor: .center) }
+            withAnimation { scroller.scrollTo(reminder.id, anchor: .top) }
           } hide: {
             Task { await model.hideReminder(reminder.id) }
           }
           .id(reminder.id)
+          .transition(.scale(scale: 0.96).combined(with: .opacity))
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) { if feed?.offered == true { actions } }
