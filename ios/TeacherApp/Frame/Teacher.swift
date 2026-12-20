@@ -183,7 +183,7 @@ final class Teacher {
       .map(c => ({ id: String(c.id), name: String(c.name || 'Untitled class') }))
     """
 
-  static func quote(_ text: String) -> String {
+  nonisolated static func quote(_ text: String) -> String {
     let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()
     return (String(bytes: data, encoding: .utf8)?.dropFirst().dropLast()).map(String.init) ?? #""""#
   }
