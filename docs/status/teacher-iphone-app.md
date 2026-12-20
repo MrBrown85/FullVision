@@ -139,7 +139,7 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Uploads as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`, `StudentApp/Model/Live.swift`.
 - [ ] **New Observation from outside the app:** Control Center, the Lock Screen, the Action Button, Siri, and the Not Observed widget. Stage 7. Apple: App Intents, WidgetKit controls and widgets. Reuse: `StudentApp/Model/Asking.swift`, `ios/FullVisionWidgets/`.
 - [ ] **Return N as a Live Activity.** Stage 7. Apple: ActivityKit. Reuse: `ios/Live/`.
-- [ ] **A Teaching Focus filter** opening the class being taught. Stage 7. Apple: `SetFocusFilterIntent`. Reuse: new.
+- [ ] **A Teaching Focus filter** opening the class being taught. Not built: Colin, Dec 19, dropped (`docs/decisions/2026-12-19-teacher-app-no-focus-filter.md`).
 - [ ] **Help tips**, a handful, each shown once. Stage 7. Apple: TipKit. Reuse: new.
 
 ## Notifications, the App Icon Count and Widgets

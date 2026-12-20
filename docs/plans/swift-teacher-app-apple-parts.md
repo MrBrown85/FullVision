@@ -140,7 +140,7 @@ All fourteen are in (Colin, Dec 19 2026; `docs/decisions/2026-12-19-teacher-app-
 9. **Shake to Undo** the last marking (`UndoManager`). Missing and Excused change grades, so the pull request that builds it waits for Colin's review.
 10. **A sparkline for a competency's change** on the Profile (Swift Charts), in place of "Sep 15 · Developing, Dec 1 · Proficient": `docs/design.md` already asks for "a sparkline for change". The phone's rule that breakdowns by competency stay on the desktop applies; this only redraws what the phone page shows now.
 11. **Share into FullVision.** A PDF from the Scanner, Files or a photocopier email, shared from any app, opens Split a Scan or Add Work, as the students' share extension does (`FullVisionShare/`).
-12. **A Focus filter.** In a Teaching Focus, the app opens on the class of the block being taught.
+12. **A Focus filter (dropped, Colin, Dec 19).** In a Teaching Focus, the app opens on the class of the block being taught.
 13. **Face ID to open the app** (the plan's open item): `LocalAuthentication`, off unless the teacher turns it on.
 14. **Help in place** with TipKit: one tip the first time a teacher meets a hidden gesture (press and hold a level). It runs against "no grey helper text", so at most a handful, each shown once.
 
