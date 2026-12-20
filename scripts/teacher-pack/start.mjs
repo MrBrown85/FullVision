@@ -24,6 +24,8 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     await g.initData(active);
     await g.loadSeedIfNeeded();
     g.migrateAllStudents();
+    // Bulletins written offline go on where they stopped (teacher-mobile/tab-bulletins.ts, boot).
+    g.resumeBulletinUploads();
     return active;
   },
 

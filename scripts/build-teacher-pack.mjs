@@ -50,6 +50,9 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    'teacher-mobile/bulletins-model.ts',
+    'teacher-mobile/bulletins-pin-done.ts',
+    's/bulletins-view.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];
