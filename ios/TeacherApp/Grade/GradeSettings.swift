@@ -1,3 +1,4 @@
+import BackgroundTasks
 import FullVisionKit
 import SwiftUI
 import UserNotifications
@@ -32,10 +33,23 @@ struct GradeSettings: View {
 /// The number on the icon: the web page's own count (shared/app-badge-teacher.ts), none while the switch is off.
 @MainActor enum IconCount {
   static let key = "fv-app-badge"
+  /// A few times a day iOS wakes the app for a moment; the class is read again so the number is current.
+  nonisolated static let refresh = "ca.fullvision.teacher.refresh"
 
   static func show(_ teacher: Teacher) async {
     let isOn = UserDefaults.standard.bool(forKey: key)
     guard let count: Int = isOn ? await teacher.grade("iconCount") : 0 else { return }
     try? await UNUserNotificationCenter.current().setBadgeCount(count)
+    if isOn {
+      let next = BGAppRefreshTaskRequest(identifier: refresh)
+      next.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 60 * 60)
+      try? BGTaskScheduler.shared.submit(next)
+    }
+  }
+
+  static func refreshed(_ teacher: Teacher) async {
+    guard UserDefaults.standard.bool(forKey: key), teacher.phase == .open else { return }
+    await teacher.refresh()
+    await show(teacher)
   }
 }

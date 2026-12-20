@@ -25,6 +25,7 @@ struct TeacherApp: App {
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .preferredColorScheme(.light)
     }
+    .backgroundTask(.appRefresh(IconCount.refresh)) { await IconCount.refreshed(teacher) }
   }
 }
 
