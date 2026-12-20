@@ -113,8 +113,11 @@ private struct StarterForm: View {
   var body: some View {
     NavigationStack {
       Form {
-        TypeChoices(kind: $kind)
-        TextField("Starter", text: $text, axis: .vertical).lineLimit(2...)
+        Section {
+          TextField("Starter", text: $text, axis: .vertical).lineLimit(2...)
+        } header: {
+          TypeChoices(kind: $kind)
+        }
       }
       .navigationTitle(starter == nil ? "Add Starter" : "Edit Starter").navigationBarTitleDisplayMode(.inline)
       .toolbar {

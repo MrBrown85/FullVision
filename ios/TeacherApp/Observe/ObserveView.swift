@@ -101,7 +101,10 @@ struct ObserveView: View {
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
-        Track(name: "Show", chosen: Binding(get: { filter }, set: { filter = $0 ?? "all" }), choices: filters).padding(
+        Track(
+          name: "Show", chosen: Binding(get: { filter }, set: { filter = $0 ?? "all" }), choices: filters,
+          fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) })
+        ).padding(
           .horizontal, 16)
       }
     }

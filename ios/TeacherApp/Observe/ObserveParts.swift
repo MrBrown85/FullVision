@@ -20,7 +20,8 @@ struct TypeBlock: View {
     }
   }
 
-  private static let fills = [
+  /// Each kind's colour, the web's (OBS_SENTIMENTS, .obs-band-tab.on).
+  static let fills = [
     "strength": Color(hex: 0x2E7D32), "growth": Color(hex: 0x1565C0), "concern": Color(hex: 0x9A5B00),
     "note": Color(hex: 0xF2C200),
   ]
@@ -47,8 +48,12 @@ struct TypeChoices: View {
   @State private var kinds: [Choice] = []
 
   var body: some View {
-    Track(name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, clears: true)
-      .task { kinds = await teacher.engine.kinds() ?? kinds }
+    Track(
+      name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, clears: true, fill: TypeBlock.fills
+    )
+    .task { kinds = await teacher.engine.kinds() ?? kinds }
+    // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
+    .textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
   }
 }
 
@@ -151,6 +156,9 @@ struct Track: View {
   @Binding var chosen: String?
   let choices: [(title: String, value: String)]
   var clears = false
+  /// The lit choice's colour, words in white (or ink on yellow): the kind choice, as the web's .obs-band-tab.on. Without
+  /// it, a white thumb.
+  var fill: [String: Color] = [:]
   @Environment(\.accessibilityReduceMotion) private var still
   @Namespace private var thumb
 
@@ -164,11 +172,13 @@ struct Track: View {
           }
         } label: {
           Text(choice.title).font(.subheadline.weight(isOn ? .semibold : .regular))
-            .foregroundStyle(isOn ? Color.ink : Color.ink2).lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(isOn ? Self.words(on: fill[choice.value], choice.value) : Color.ink2).lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 4).frame(maxWidth: .infinity, minHeight: 44)
             .background {
               if isOn {
-                RoundedRectangle(cornerRadius: 7).fill(.white).shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+                RoundedRectangle(cornerRadius: 7).fill(fill[choice.value] ?? .white)
+                  .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
                   .matchedGeometryEffect(id: "thumb", in: thumb)
               }
             }
@@ -182,5 +192,9 @@ struct Track: View {
     .background(Color(hex: 0xE5E5EA), in: .rect(cornerRadius: 9))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(name)
+  }
+
+  private static func words(on color: Color?, _ value: String) -> Color {
+    color == nil || value.hasSuffix("note") ? Color.ink : .white
   }
 }
