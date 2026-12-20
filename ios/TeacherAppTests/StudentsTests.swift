@@ -9,11 +9,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct StudentsTests {
-  /// What the engine's own functions answer for one student, asked apart from the Students readers.
+  /// What the engine's own functions answer for one student, asked apart from the Students module and with nothing
+  /// worked out here: the same grade-math and phone-page functions, called by name.
   struct Truth: Decodable {
     let word: String
     let pills: [String]
-    let pieces: [String: String]
+    let levels: [String: Int]
     let work: [String: String]
     let sections: [String: String]
     let points: [String: [Double]]
@@ -22,24 +23,18 @@ struct StudentsTests {
   static let truth = """
     (() => Object.fromEntries(getStudents('sci8').map(s => {
       const cid = 'sci8', badges = studentGradeBadges(cid, s.id);
-      const word = courseGradeMode(cid) === 'letter'
-        ? studentGradeSummary(cid, s.id).text || '' : levelWord(cid, getOverallProficiency(cid, s.id));
       const cells = getAssignedAssessments(cid).map(a => [a, assessmentCellValue(cid, s.id, a)]);
       const sections = getSections(cid);
       return [s.id, {
-        word, pills: [badges.prof, badges.letter].filter(Boolean).map(b => b.text),
-        pieces: Object.fromEntries(cells.map(([a, c]) => [a.id,
-          c.status === 'NS' ? 'Missing' : c.status === 'EXC' ? 'Excused' : c.kind === 'points'
-            ? formatPoints(c.value) + ' / ' + formatPoints(c.outOf || pieceTotal(a) || 100)
-            : c.kind === 'complete' ? (c.mark === 'complete' ? 'Complete' : 'Incomplete') : c.text])),
-        work: Object.fromEntries(cells.map(([a, c]) => [a.id, c.kind === 'points'
-          ? formatPoints(c.value) + '/' + formatPoints(c.outOf || pieceTotal(a) || 100) + ' · '
-            + formatPointsPercent(c.value, c.outOf || pieceTotal(a) || 100)
-          : c.text])),
+        word: courseGradeMode(cid) === 'letter'
+          ? studentGradeSummary(cid, s.id).text || '' : levelWord(cid, getOverallProficiency(cid, s.id)),
+        pills: [badges.prof, badges.letter].filter(Boolean).map(b => b.text),
+        levels: Object.fromEntries(cells.map(([a, c]) => [a.id, c.level || 0])),
+        work: Object.fromEntries(cells.map(([a, c]) => [a.id, MStudentDetail.cellText(c, a)])),
         sections: Object.fromEntries(
           sections.map(x => [x.id, formatLevel(cid, getSectionProficiency(cid, s.id, x.id))])),
         points: Object.fromEntries(sections.map(x => [x.id, x.tags.flatMap(t => getTagScores(cid, s.id, t.id))
-          .filter(e => e.score > 0).map(e => Number(e.score)).sort()])),
+          .filter(e => e.score > 0).map(e => Number(e.score))])),
       }];
     })))()
     """
@@ -67,7 +62,10 @@ struct StudentsTests {
       let want = try #require(truth[card.id])
       #expect((card.level?.word ?? "") == want.word, "\(card.name)")
       #expect(card.gradePills.map(\.text) == want.pills, "\(card.name)")
-      for piece in card.pieces { #expect(piece.text == want.pieces[piece.aid], "\(card.name) \(piece.title)") }
+      // A Complete or Incomplete piece has no level of its own; every other piece shows the engine's.
+      for piece in card.pieces where piece.mark == nil {
+        #expect(piece.level == want.levels[piece.aid], "\(card.name) \(piece.title)")
+      }
 
       let profile = try #require(await model.profile(teacher, card.id), "\(card.name)")
       #expect(!profile.work.isEmpty)
@@ -112,6 +110,12 @@ struct StudentsTests {
     #expect(await observation() == nil)
     model.undoDelete(teacher, id: watched.id)
     #expect(await observation() != nil)
+
+    // Deleted and the app leaves the screen: the delete is sent then, not six seconds later, and Undo has nothing to undo.
+    model.deleteObservation(teacher, sid: card.id, id: watched.id)
+    await model.flush(teacher)
+    model.undoDelete(teacher, id: watched.id)
+    #expect(await observation() == nil)
     teacher.account.signOutHere()
   }
 

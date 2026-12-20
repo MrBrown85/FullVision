@@ -5,6 +5,7 @@ import SwiftUI
 /// on the name away and Sort on the top bar.
 struct StudentsView: View {
   @Environment(Teacher.self) private var teacher
+  @Environment(\.scenePhase) private var scene
   @State private var model = StudentsModel()
   @State private var current: String?
   @State private var pushed: Stop?
@@ -24,6 +25,8 @@ struct StudentsView: View {
           current = model.list?.students.first?.id
         }
       }
+      // A delete waiting out its Undo is sent when the app leaves the screen.
+      .onChange(of: scene) { if scene != .active { Task { await model.flush(teacher) } } }
       .onChange(of: links.pending, initial: true) { _, link in openLink(link) }
       .sheet(isPresented: $everyone) {
         if let list = model.list {

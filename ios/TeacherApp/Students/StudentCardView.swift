@@ -76,7 +76,7 @@ struct StudentCardView: View {
           HStack(spacing: 12) {
             Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            Pill(text: piece.text, level: piece.level)
+            Pill(text: piece.text, level: piece.tint)
             Chevron()
           }
           .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(.rect)

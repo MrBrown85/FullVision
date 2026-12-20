@@ -50,6 +50,14 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    // The phone page's own words for work, scores and observations, called by the Students tab (Stage 3).
+    'teacher-mobile/grade-audio-model.ts',
+    'teacher-mobile/grade-audio-player.ts',
+    'teacher-mobile/grade-audio-moments.ts',
+    'teacher-mobile/grade-photos.ts',
+    'teacher-mobile/student-detail.ts',
+    'shared/obs-card.ts',
+    'shared/obs-follow-ups.ts',
     // What a student told their teacher in a questionnaire, for the Students profile (Stage 3).
     'shared/questionnaire-templates.ts',
     'shared/questionnaires.ts',
@@ -60,6 +68,7 @@ export async function packTeacherPack() {
     // A competency's Now and Next Step wording on the Profile (Stage 3); the bank's two files come with it.
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
+    'ios/TeacherApp/Students/Pack/students.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];

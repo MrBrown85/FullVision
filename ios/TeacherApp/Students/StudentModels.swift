@@ -15,7 +15,10 @@ struct StudentCard: Decodable, Identifiable, Equatable {
   struct Piece: Decodable, Equatable, Identifiable {
     let aid: String, title: String, text: String
     let level: Int
+    /// Complete or Incomplete, which has no level of its own; the pill takes the colour of the level beside it.
+    let mark: String?
     var id: String { aid }
+    var tint: Int { mark == "complete" ? 3 : mark == "incomplete" ? 1 : level }
   }
   struct ToGrade: Decodable, Equatable, Identifiable {
     let aid: String, title: String, line: String
@@ -71,6 +74,7 @@ struct StudentProfile: Decodable, Equatable {
       var id: String { key }
     }
     let items: [Item]
+    let summary: String
     let resolved: Bool
     let kinds: [Kind]
   }

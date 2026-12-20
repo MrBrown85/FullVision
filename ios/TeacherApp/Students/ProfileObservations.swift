@@ -131,12 +131,12 @@ struct FollowUps: View {
 
   var body: some View {
     Beside {
-      if let last = items.last {
+      if !items.isEmpty {
         Button {
           open.toggle()
         } label: {
           Label(
-            "\(items.count) \(items.count == 1 ? "follow-up" : "follow-ups") · last \(last.date)",
+            observation.follow.summary,
             systemImage: open ? "chevron.down" : "chevron.right"
           )
           .font(.subheadline)
