@@ -20,6 +20,8 @@ struct FrameView: View {
         Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView() } }
       }
     }
+    // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
+    .tabBarMinimizeBehavior(.onScrollDown)
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
