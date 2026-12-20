@@ -49,9 +49,9 @@ struct AllStudentsView: View {
       }
       Spacer(minLength: 8)
       if student.gradePills.isEmpty {
-        Pill(text: "—")
+        LevelPill(text: "—")
       } else {
-        ForEach(student.gradePills, id: \.text) { Pill(text: $0.text, level: $0.level) }
+        ForEach(student.gradePills, id: \.text) { LevelPill(text: $0.text, level: $0.level) }
       }
     }
     .frame(minHeight: 44)

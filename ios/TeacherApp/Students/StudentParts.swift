@@ -33,7 +33,7 @@ struct Avatar: View {
 }
 
 /// A short word in a tinted pill: IEP, MOD, ELL, a result.
-struct Pill: View {
+struct LevelPill: View {
   let text: String
   var level = 0
 
