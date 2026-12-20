@@ -26,12 +26,14 @@ final class GradeUITests: XCTestCase {
     try audit(app)
     try readAndMark(app)
     // Four to grade, as the row said; a group shares one card, so there may be fewer.
-    for _ in 0..<4 where !app.staticTexts["All Caught Up"].exists {
+    for _ in 0..<4 {
       gradeCard(app)
-      try XCTUnwrap(returnButton(app)).tap()
-      _ = app.staticTexts["All Caught Up"].waitForExistence(timeout: 1)
+      let button = try XCTUnwrap(returnButton(app))
+      let last = button.label == "Return and Finish"
+      button.tap()
+      if last { break }
     }
-    XCTAssertTrue(app.staticTexts["All Caught Up"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["All Caught Up"].waitForExistence(timeout: 10))
     app.buttons["Done"].tap()
 
     app.terminate()
@@ -45,14 +47,14 @@ final class GradeUITests: XCTestCase {
 
   /// Proficient on every row of the card on screen; the cards either side are there too, off the screen. Once the
   /// card has stopped sliding in, each row is found by its name; a tap scrolls its button into view, and the level
-  /// must show as chosen within three seconds or the test fails.
+  /// must show as chosen within ten seconds or the test fails. Every wait is bounded, for a slow simulator in CI.
   @MainActor
   private func gradeCard(_ app: XCUIApplication) {
     var rows = onScreen(app)
-    for _ in 0..<6 {
+    for _ in 0..<20 {
       Thread.sleep(forTimeInterval: 0.5)
       let now = onScreen(app)
-      if now == rows { break }
+      if now == rows, !now.isEmpty { break }
       rows = now
     }
     let names = rows.map(\.name)
@@ -70,7 +72,7 @@ final class GradeUITests: XCTestCase {
       XCTAssertLessThan(level.frame.maxY, bar, "\(name) is still under the Return bar")
       level.tap()
       let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: level)
-      XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 3), .completed, "\(name) took no level")
+      XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 10), .completed, "\(name) took no level")
     }
   }
 
@@ -78,15 +80,31 @@ final class GradeUITests: XCTestCase {
   @MainActor
   private func returnButton(_ app: XCUIApplication) -> XCUIElement? {
     let names = ["Return and Next", "Return and Finish"]
-    return app.buttons.allElementsBoundByIndex.first { names.contains($0.label) && $0.isHittable }
+    for _ in 0..<20 {
+      if let button = app.buttons.allElementsBoundByIndex.first(where: { names.contains($0.label) && $0.isHittable }) {
+        return button
+      }
+      Thread.sleep(forTimeInterval: 0.5)
+    }
+    return nil
   }
 
   /// The level rows on the card in the middle of the screen, with where each is, to see when the card has settled.
+  /// One snapshot of the screen, so a row leaving while it is read can't fail the test.
   @MainActor
   private func onScreen(_ app: XCUIApplication) -> [Spot] {
-    app.groups(named: "Level for").allElementsBoundByIndex
-      .filter { (0..<app.frame.maxX).contains($0.frame.minX) }
-      .map { Spot(name: $0.label, frame: $0.frame) }
+    guard let screen = try? app.snapshot() else { return [] }
+    var rows: [Spot] = []
+    func look(_ element: XCUIElementSnapshot) {
+      if element.elementType == .other, element.label.hasPrefix("Level for"),
+        (0..<screen.frame.maxX).contains(element.frame.minX)
+      {
+        rows.append(Spot(name: element.label, frame: element.frame))
+      }
+      element.children.forEach(look)
+    }
+    look(screen)
+    return rows
   }
 
   /// The first page full screen, one line drawn on it and kept.
@@ -101,7 +119,9 @@ final class GradeUITests: XCTestCase {
     try audit(app)
     page.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
       .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
-    XCTAssertTrue(app.buttons["Undo"].isEnabled)
+    let undone = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "isEnabled == true"), object: app.buttons["Undo"])
+    XCTAssertEqual(XCTWaiter().wait(for: [undone], timeout: 10), .completed)
     app.buttons["Done"].tap()
     app.buttons["Close"].tap()
   }
