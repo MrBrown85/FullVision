@@ -1,5 +1,7 @@
 # The Teacher App Uses Apple's Parts Beyond the Web Page (2026-12-19)
 
+Item 12 superseded by `docs/decisions/2026-12-19-teacher-app-no-focus-filter.md`.
+
 The Swift teacher app builds all fourteen of the Apple features listed in `docs/plans/swift-teacher-app-apple-parts.md`, Part 3, each in the stage that owns its screen (`docs/plans/swift-teacher-app-plan.md`, Beyond the Web Page):
 
 1. Speak an observation, written out on the phone; nothing is sent to Apple.
