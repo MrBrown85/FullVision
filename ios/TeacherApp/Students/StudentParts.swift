@@ -5,7 +5,12 @@ import SwiftUI
 /// (teacher-mobile/components.ts, avatarColor).
 struct Avatar: View {
   let id: String, initials: String
-  var size: CGFloat = 36
+  @ScaledMetric private var size: CGFloat
+
+  init(id: String, initials: String, size: CGFloat = 36) {
+    (self.id, self.initials) = (id, initials)
+    _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+  }
 
   private static let palette: [UInt32] = [
     0x2E7D32, 0x1565C0, 0x7B1FA2, 0xC62828, 0xC54600, 0x283593, 0x00695C, 0xAD1457, 0x4E342E, 0x00838F, 0x4A7C2A,

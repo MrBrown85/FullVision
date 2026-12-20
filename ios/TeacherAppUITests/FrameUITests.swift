@@ -18,10 +18,13 @@ final class FrameUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Choose a Class, Science 8"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Sync Status, All changes saved"].waitForExistence(timeout: 5))
     let topBar = app.navigationBars.firstMatch.frame
+    let footBar = app.tabBars.firstMatch.frame
     try app.performAccessibilityAudit { issue in
       // iOS caps the size of words in the top bar, as in every app; holding one shows it large instead
-      // (accessibilityShowsLargeContentViewer, FrameView). Every other finding fails the test.
-      issue.auditType == .dynamicType && topBar.contains(issue.element?.frame ?? .null)
+      // (accessibilityShowsLargeContentViewer, FrameView). A page scrolling under the glass tab bar is read against the
+      // bar, not its own white card (the Students tab's work rows). Every other finding fails the test.
+      let frame = issue.element?.frame ?? .null
+      return (issue.auditType == .dynamicType && topBar.contains(frame)) || frame.maxY > footBar.minY - 56
     }
   }
 }

@@ -40,6 +40,7 @@ struct StudentCardView: View {
       if !student.drafts.isEmpty { ToReturnBox(student: student, model: model) }
       if !student.pieces.isEmpty { work }
     }
+    .safeAreaPadding(.top, 12)
   }
 
   private var who: some View {
