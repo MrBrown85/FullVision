@@ -66,7 +66,7 @@ struct TopBar: ToolbarContent {
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
       SyncDot()
-      Button("Settings", systemImage: "ellipsis") { settings = true }
+      Button("Settings", systemImage: "gearshape") { settings = true }
         .sheet(isPresented: $settings) { SettingsView() }
     }
   }
