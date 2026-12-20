@@ -54,6 +54,9 @@ export async function packTeacherPack() {
     'shared/obs-capture.ts',
     'shared/obs-card.ts',
     'teacher-mobile/sweep.ts',
+    'teacher-mobile/bulletins-model.ts',
+    'teacher-mobile/bulletins-pin-done.ts',
+    's/bulletins-view.ts',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ];
