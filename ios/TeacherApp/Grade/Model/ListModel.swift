@@ -66,7 +66,7 @@ struct PieceMenu: Decodable, Equatable, Sendable {
   let everyone: Int
 }
 
-struct AskingGroup: Decodable, Equatable, Identifiable, Sendable {
+struct AskingGroup: Decodable, Hashable, Identifiable, Sendable {
   let id: String
   let askedAt: String
   let names: String

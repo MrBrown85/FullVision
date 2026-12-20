@@ -1,21 +1,36 @@
 import FullVisionKit
 import SwiftUI
 
-/// Groups students made, asking for the teacher's OK (teacher-mobile/team-phone.ts).
+/// Groups students made, asking for the teacher's OK (teacher-mobile/team-phone.ts). Laid out as Apple's Ask to Buy:
+/// per group a quiet Say No and a solid OK, the names opening Change Group, and a swipe either way (design audit,
+/// Dec 19).
 struct GroupsAskingView: View {
   let assessment: String
   let title: String
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
   @State private var groups: [AskingGroup]?
+  @State private var changing: AskingGroup?
 
   var body: some View {
     NavigationStack {
       List {
-        Section(title) { ForEach(groups ?? []) { row($0) } }
+        Section {
+          ForEach(groups ?? []) { row($0) }
+        } header: {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline).foregroundStyle(Color.ink)
+            Text("Students made these groups. OK them, or tap one to change who's in it.")
+              .font(.subheadline).foregroundStyle(Color.ink2)
+          }
+          .textCase(nil).padding(.bottom, 6)
+        }
       }
       .navigationTitle(count)
       .navigationBarTitleDisplayMode(.inline)
+      .navigationDestination(item: $changing) { group in
+        ChangeGroupView(assessment: assessment, group: group) { groups = $0 }
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -25,7 +40,8 @@ struct GroupsAskingView: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    // Tall enough for every group: at half height the third was cut off.
+    .presentationDetents([.large])
     .task { groups = await teacher.grade("asking", assessment) }
   }
 
@@ -35,31 +51,51 @@ struct GroupsAskingView: View {
   }
 
   private func row(_ group: AskingGroup) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(group.names).font(.headline)
-        Text(group.note).font(.subheadline).foregroundStyle(Color.ink2)
-      }
-      Columns {
-        button("Say No", "xmark") { reply(group, false) }
-        NavigationLink {
-          ChangeGroupView(assessment: assessment, group: group) { groups = $0 }
-        } label: {
-          label("Change", "pencil")
+    VStack(alignment: .leading, spacing: 12) {
+      Button {
+        changing = group
+      } label: {
+        HStack(spacing: 8) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(group.names).font(.headline).foregroundStyle(Color.ink)
+            Text(group.note).font(.subheadline).foregroundStyle(Color.ink2)
+          }
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
-        .buttonStyle(.bordered)
-        button("OK", "checkmark") { reply(group, true) }
+        .contentShape(.rect)
       }
-      .buttonBorderShape(.roundedRectangle(radius: 10))
+      .buttonStyle(.plain)
+      .accessibilityLabel(group.names)
+      .accessibilityValue(group.note)
+      .accessibilityHint("Change who's in this group")
+      HStack(spacing: 12) {
+        Button {
+          reply(group, false)
+        } label: {
+          word("Say No").foregroundStyle(Color.ink)
+        }
+        .buttonStyle(.bordered).tint(.gray)
+        Button {
+          reply(group, true)
+        } label: {
+          word("OK")
+        }
+        .buttonStyle(.borderedProminent)
+      }
+      .buttonBorderShape(.roundedRectangle(radius: 12))
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, 6)
+    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+      Button("OK", systemImage: "checkmark") { reply(group, true) }.tint(Color.action)
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+      Button("Say No", systemImage: "xmark") { reply(group, false) }.tint(.gray)
+    }
   }
 
-  private func button(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) { label(title, icon) }.buttonStyle(.bordered).accessibilityLabel(title)
-  }
-  private func label(_ title: String, _ icon: String) -> some View {
-    Label(title, systemImage: icon).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+  private func word(_ title: String) -> some View {
+    Text(title).font(.body.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, minHeight: 32)
   }
 
   private func reply(_ group: AskingGroup, _ ok: Bool) {
@@ -86,23 +122,35 @@ private struct ChangeGroupView: View {
 
   var body: some View {
     List {
-      Section("Who Moves?") {
+      Section {
         ForEach(members) { member in
-          Menu(member.name) {
-            ForEach(member.to, id: \.value) { place in
-              Button(place.title) {
-                Task {
-                  let moved: [AskingGroup]? = await teacher.grade("moveToGroup", assessment, member.id, place.value)
-                  teacher.changed()
-                  guard let moved else { return }
-                  done(moved)
-                  dismiss()
+          Menu {
+            Section("Move \(member.first) To") {
+              ForEach(member.to, id: \.value) { place in
+                Button(place.title) {
+                  Task {
+                    let moved: [AskingGroup]? = await teacher.grade("moveToGroup", assessment, member.id, place.value)
+                    teacher.changed()
+                    guard let moved else { return }
+                    done(moved)
+                    dismiss()
+                  }
                 }
               }
             }
+          } label: {
+            HStack {
+              Text(member.name).foregroundStyle(Color.ink)
+              Spacer(minLength: 8)
+              Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
           }
-          .accessibilityHint("Move \(member.first) To")
+          .accessibilityHint("Move \(member.first) to another group")
         }
+      } header: {
+        Text("Tap a student to move them to another group.").font(.subheadline).foregroundStyle(Color.ink2)
+          .textCase(nil)
       }
     }
     .navigationTitle("Change Group")
