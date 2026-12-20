@@ -146,14 +146,15 @@ extension Engine {
   // MARK: Saves
 
   /// Saves one observation for each student, as the phone page's sheet does. `complete` is true only when each
-  /// student got an id; if a save stops partway, `saved` names the students who did get theirs. Nil: nothing ran.
-  func add(_ draft: ObsDraft, in cid: String) async -> ObsSaved? {
-    await read(
+  /// student got an id; if a save stops partway, `saved` names the students who did get theirs and `problem` says
+  /// why, in the phone page's words (a full phone, or an error).
+  func add(_ draft: ObsDraft, in cid: String) async -> ObsSaved {
+    let saved = await read(
       ObsSaved.self,
       """
       (() => { const cid = \(quote(cid)), d = \(parsed(draft)), saved = [];
+        let starter = d.starter || null, problem = null, thrown = false;
         try {
-          let starter = d.starter || null;
           if (d.saveStarter) {
             const made = addObservationTemplate(null,
               { text: d.text.trim(), sentiment: d.sentiment, context: d.context, dims: d.tags });
@@ -163,15 +164,21 @@ extension Engine {
           const link = d.competency ? { competencyId: d.competency, level: null } : null;
           for (const sid of d.students) {
             const before = new Set(getStudentQuickObs(cid, sid).map(o => o.id));
-            addQuickOb(cid, sid, d.text, d.tags.slice(), d.sentiment, d.context, ac && { ...ac }, link, starter);
+            const ok = addQuickOb(cid, sid, d.text, d.tags.slice(), d.sentiment, d.context, ac && { ...ac }, link,
+              starter);
             const made = getStudentQuickObs(cid, sid).find(o => !before.has(o.id));
-            if (!made) break;
+            if (ok === false) {
+              problem = "Couldn't save — local storage full. Try again after freeing space.";
+              break;
+            }
+            if (!made) { problem = 'Failed to save — try again'; thrown = true; break; }
             saved.push({ sid, id: made.id });
           }
-        } catch (e) {}
-        return { saved, complete: saved.length === d.students.length };
+        } catch (e) { problem = 'Failed to save — try again'; thrown = true; }
+        return { saved, complete: saved.length === d.students.length, starter, problem, thrown };
       })()
       """)
+    return saved ?? ObsSaved()
   }
 
   func update(_ card: ObsCard, _ changes: ObsChanges, in cid: String) async {

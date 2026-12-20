@@ -40,7 +40,7 @@ struct PickList: View {
   }
 
   private func row(_ title: String, detail: String?, id: String) -> some View {
-    HStack {
+    ObsBeside {
       PickRow(title: title, isOn: chosen.contains(id), one: !multiple) {
         if !multiple {
           chosen = [id]

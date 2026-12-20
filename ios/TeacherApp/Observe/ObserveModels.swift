@@ -147,6 +147,11 @@ struct ObsSaved: Decodable, Equatable {
   var saved: [One] = []
   /// One new id for each student asked for; otherwise some were saved and the rest were not.
   var complete = false
+  /// The starter made for these words, so asking again does not make it twice.
+  var starter: String?
+  /// The web's words for what went wrong, and whether it was an error thrown (the web says nothing then in New Observation).
+  var problem: String?
+  var thrown = false
   var ids: [String] { saved.map(\.id) }
 }
 

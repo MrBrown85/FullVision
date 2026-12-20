@@ -186,8 +186,13 @@ struct ObserveView: View {
     let draft = ObsDraft(
       students: [student.id], text: starter.text, sentiment: starter.sentiment, context: starter.context,
       tags: starter.dims, starter: starter.key.hasPrefix("suggested-") ? nil : starter.key)
-    // A save that did not go through leaves the menu open, to try again.
-    guard let saved = await teacher.saveObservation(draft), saved.complete else { return }
+    let saved = await teacher.saveObservation(draft)
+    guard saved.complete else {
+      // As the phone page does: an error closes the menu, and a full phone leaves it open, to try again.
+      if saved.thrown { sheet = nil }
+      notice = saved.problem.map { UndoNotice(text: $0) }
+      return
+    }
     sheet = nil
     notice = UndoNotice(text: "Observation Added") {
       for id in saved.ids { await teacher.deleteObservation(id, of: student.id) }

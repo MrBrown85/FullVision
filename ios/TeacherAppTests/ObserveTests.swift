@@ -33,7 +33,7 @@ struct ObserveTests {
     #expect(read.students == [one.id, two.id])
     #expect(read.sentiment == "concern")
     #expect(read.text == "Led the lab")
-    let saved = try #require(await first.add(read, in: "sci8"))
+    let saved = await first.add(read, in: "sci8")
     #expect(saved.complete)
     let ids = saved.ids
     #expect(ids.count == 2)
@@ -56,17 +56,30 @@ struct ObserveTests {
     #expect(sweep.tiles.first { $0.id == two.id }?.skipped == true)
   }
 
-  @Test func aSaveThatStopsPartwayIsNotCalledDone() async throws {
+  @Test func aSaveThatStopsPartwayIsNotCalledDoneAndNeverMakesTheStarterTwice() async throws {
     let engine = try await demo()
     let students = try #require(await engine.students("sci8"))
     // The second save fails, as a full phone or a broken record would make it.
     _ = try await engine.call(
-      "(() => { const real = addQuickOb; let n = 0; globalThis.addQuickOb = (...a) => { if (n++) throw new Error('x'); return real(...a); }; })()"
-    )
-    let draft = ObsDraft(students: [students[0].id, students[1].id], text: "Led the lab")
-    let saved = try #require(await engine.add(draft, in: "sci8"))
+      """
+      (() => { const real = addQuickOb; globalThis.realAddQuickOb = real; let n = 0;
+        globalThis.addQuickOb = (...a) => { if (n++) throw new Error('x'); return real(...a); }; })()
+      """)
+    var draft = ObsDraft(students: [students[0].id, students[1].id], text: "Led the lab", saveStarter: true)
+    let saved = await engine.add(draft, in: "sci8")
     #expect(!saved.complete)
     #expect(saved.saved.map(\.sid) == [students[0].id])
+    #expect(saved.problem == "Failed to save \u{2014} try again")
+    let starter = try #require(saved.starter)
+
+    // Asking again for the student left, as the sheet does, makes no second starter.
+    _ = try await engine.call("globalThis.addQuickOb = globalThis.realAddQuickOb")
+    (draft.students, draft.starter, draft.saveStarter) = ([students[1].id], starter, false)
+    let again = await engine.add(draft, in: "sci8")
+    #expect(again.complete)
+    let own = try #require(await engine.starters())
+    #expect(!own.suggested)
+    #expect(own.items.filter { $0.text == "Led the lab" }.count == 1)
   }
 
   @Test func aDeleteWaitingForUndoIsCarriedOutWhenTheAppIsLeft() async throws {

@@ -5,17 +5,18 @@ import SwiftUI
 /// them the context, the assessment, the tags and "Quoted in Report N".
 struct ObservationRow: View {
   let card: ObsCard
+  @Environment(\.dynamicTypeSize) private var size
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 8) {
+      ObsBeside {
         TypeBlock(kind: card.sentiment, word: card.kindLabel)
         Pair {
           Text(card.name).font(.headline).foregroundStyle(Color.ink)
         } trailing: {
           Text(ObsWhen.time(card.created)).font(.subheadline).foregroundStyle(Color.ink2)
         }
-        Chevron()
+        if !size.isAccessibilitySize { Chevron() }
       }
       if !card.withText.isEmpty { Text(card.withText).font(.subheadline).foregroundStyle(Color.ink2) }
       Text(card.text).foregroundStyle(Color.ink)
@@ -48,6 +49,7 @@ struct Face: View {
   let name: String
   let label: String
   var symbol: String?
+  @ScaledMetric(relativeTo: .body) private var circle: CGFloat = 44
 
   var body: some View {
     VStack(spacing: 4) {
@@ -59,10 +61,11 @@ struct Face: View {
           Text(Self.initials(label)).font(.subheadline.bold()).foregroundStyle(Color.ink)
         }
       }
-      .frame(width: 44, height: 44)
-      Text(name).font(.caption).foregroundStyle(Color.ink).lineLimit(1)
+      .frame(width: circle, height: circle)
+      Text(name).font(.caption).foregroundStyle(Color.ink).multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(minWidth: 56)
+    .frame(minWidth: 56, maxWidth: circle * 2)
     .contentShape(.rect)
   }
 

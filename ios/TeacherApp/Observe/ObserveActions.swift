@@ -3,8 +3,8 @@ import Foundation
 /// A save from a screen: the data layer's call, then the screens read again (`changed`).
 extension Teacher {
   /// What the save did; a screen counts it as done only when `complete`, and otherwise keeps the words.
-  func saveObservation(_ draft: ObsDraft) async -> ObsSaved? {
-    guard let classID else { return nil }
+  func saveObservation(_ draft: ObsDraft) async -> ObsSaved {
+    guard let classID else { return ObsSaved() }
     let saved = await engine.add(draft, in: classID)
     changed()
     return saved

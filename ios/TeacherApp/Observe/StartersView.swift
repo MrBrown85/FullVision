@@ -6,7 +6,7 @@ struct StarterRow: View {
   let starter: Starter
 
   var body: some View {
-    HStack(spacing: 12) {
+    ObsBeside(spacing: 12) {
       TypeBlock(kind: starter.sentiment, word: starter.kindLabel)
       Text(starter.text).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)

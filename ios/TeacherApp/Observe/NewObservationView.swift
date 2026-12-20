@@ -14,6 +14,7 @@ struct NewObservationView: View {
   @State private var toFlag: [ObsStudent]?
   @State private var added = false
   @State private var who = ""
+  @State private var failure: String?
 
   var body: some View {
     NavigationStack {
@@ -33,6 +34,7 @@ struct NewObservationView: View {
 
   private var form: some View {
     Form {
+      if let failure { Section { Message(text: failure) } }
       Section { TypeChoices(kind: $draft.sentiment) }
       Section {
         NavigationLink {
@@ -127,11 +129,15 @@ struct NewObservationView: View {
     guard let cid = teacher.classID else { return }
     let read = await teacher.engine.shorthand(draft, in: cid)
     guard !read.text.isEmpty, !read.students.isEmpty else { return }
-    guard let saved = await teacher.saveObservation(read) else { return }
+    failure = nil
+    let saved = await teacher.saveObservation(read)
     guard saved.complete else {
-      // Some students may have theirs: asking again saves only the others, and the words stay.
+      // Some students may have theirs: asking again saves only the others, and the words stay. The phone page says
+      // something only when the phone is full.
       draft = read
       draft.students.removeAll { id in saved.saved.contains { $0.sid == id } }
+      if let starter = saved.starter { (draft.starter, draft.saveStarter) = (starter, false) }
+      failure = saved.thrown ? nil : saved.problem
       return
     }
     added = true

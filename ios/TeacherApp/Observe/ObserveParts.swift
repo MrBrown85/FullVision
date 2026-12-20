@@ -6,6 +6,7 @@ import SwiftUI
 struct TypeBlock: View {
   let kind: String?
   let word: String?
+  @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 22
 
   var body: some View {
     if let kind, let word {
@@ -14,7 +15,7 @@ struct TypeBlock: View {
         .background(Self.fills[kind] ?? .clear, in: .rect(cornerRadius: 4))
     } else {
       RoundedRectangle(cornerRadius: 4).strokeBorder(Color.hairline, style: .init(dash: [3]))
-        .frame(width: 74, height: 22)
+        .frame(width: 74, height: height)
         .accessibilityHidden(true)
     }
   }
@@ -23,6 +24,20 @@ struct TypeBlock: View {
     "strength": Color(hex: 0x2E7D32), "growth": Color(hex: 0x1565C0), "concern": Color(hex: 0x9A5B00),
     "note": Color(hex: 0xF2C200),
   ]
+}
+
+/// Side by side, or one under the other at the largest text sizes, where the words would be squeezed.
+struct ObsBeside<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var size
+  var spacing: CGFloat = 8
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: spacing))
+    layout { content }
+  }
 }
 
 /// Choices side by side as squared buttons, on to a second line when they don't fit. `chosen` marks the one that is on.
@@ -77,7 +92,8 @@ struct TagChip: View {
 struct UndoNotice: Equatable {
   let id = UUID()
   let text: String
-  let undo: @MainActor () async -> Void
+  /// Nil for a plain line, such as a save that did not go through.
+  var undo: (@MainActor () async -> Void)?
 
   static func == (lhs: UndoNotice, rhs: UndoNotice) -> Bool { lhs.id == rhs.id }
 }
@@ -89,11 +105,13 @@ extension View {
         HStack {
           Text(now.text).foregroundStyle(Color.ink)
           Spacer(minLength: 12)
-          Button("Undo") {
-            notice.wrappedValue = nil
-            Task { await now.undo() }
+          if let undo = now.undo {
+            Button("Undo") {
+              notice.wrappedValue = nil
+              Task { await undo() }
+            }
+            .buttonStyle(.bordered)
           }
-          .buttonStyle(.bordered)
         }
         .padding(12)
         .background(.regularMaterial, in: .rect(cornerRadius: 12))

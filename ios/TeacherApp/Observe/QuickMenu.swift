@@ -29,7 +29,7 @@ struct QuickMenu: View {
               posting = true
               Task { await post(starter) }
             } label: {
-              HStack {
+              ObsBeside {
                 StarterRow(starter: starter)
                 Text("Post").font(.subheadline.bold()).foregroundStyle(Color.action)
               }
