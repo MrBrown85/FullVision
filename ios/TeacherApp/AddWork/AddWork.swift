@@ -45,8 +45,12 @@ final class AddWork {
   }
 
   private func ask(_ call: String) async {
-    if let now = try? await engine.value(Waiting.self, "FullVisionTeacher.addWork." + call) { sheet = now }
+    if let now = try? await engine.value(Waiting.self, "FullVisionTeacher.addWork." + call) { show(now) }
   }
+
+  /// Two changes at once (a name tapped while the next page is read) can answer out of order. An older answer shown
+  /// over a newer one would lose the name offered there: the reading is over by then and does not ask again.
+  func show(_ now: Waiting) { if now.no > sheet?.no ?? 0 { sheet = now } }
 
   // MARK: Pages
 
@@ -106,13 +110,21 @@ final class AddWork {
     await ask("turned(\(tile.no), \(page.js(engine)))")
   }
 
-  /// Reads the name at the top of each piece with none, one after another, so it can be offered.
-  func readNames() async {
+  /// Reads the name at the top of each piece with none, one after another, so it can be offered. A failed read
+  /// looks the same as a page with no words, so a page is called read only after three empty tries, and never when the
+  /// reading was stopped.
+  func readNames(_ read: (WorkPage, [String]) async -> [String] = PageReading.topLines) async {
+    var tries: [String: Int] = [:]
     let names = (sheet?.rows ?? []).flatMap { $0.name.split(separator: " ").map(String.init) }
     while !Task.isCancelled, let piece = sheet?.scan?.pieces.first(where: { !$0.read && $0.sid.isEmpty }),
       let page = pages[piece.key]
     {
-      let lines = await PageReading.topLines(page, names: names)
+      let lines = await read(page, names)
+      tries[piece.key, default: 0] += 1
+      if lines.isEmpty, Task.isCancelled || tries[piece.key, default: 0] < 3 {
+        try? await Task.sleep(for: .milliseconds(300))
+        continue
+      }
       await ask("lines(\(Teacher.quote(piece.key)), [\(lines.map(Teacher.quote).joined(separator: ","))])")
     }
   }

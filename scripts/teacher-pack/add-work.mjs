@@ -10,6 +10,7 @@
 import { already, conflict, day, named, refusal } from './add-work-words.mjs';
 
 const g = globalThis;
+let views = 0; // how many answers were given: the app never shows an older one over a newer one
 let s = null; // the open sheet: the class and assessment, its students, what waits for each, and the scan being split
 
 const Split = () => g.AddWorkSplitModel;
@@ -149,6 +150,7 @@ function view() {
   const left = s.m ? s.m.pieces().length : 0;
   const students = n => g._plural(n, 'Student', 'Students');
   return {
+    no: ++views,
     title: g._piece(s.cid, s.aid)?.title || 'Untitled',
     rows: s.stage.rows().map(rowOf),
     ready: c.ready,

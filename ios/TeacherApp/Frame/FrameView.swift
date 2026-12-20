@@ -57,13 +57,14 @@ struct TopBar: ToolbarContent {
           // Which class, and that it is the sample: one place, beside its name (the design council, Dec 19).
           if teacher.isDemo {
             Text("Demo").font(.footnote.bold()).foregroundStyle(Color.ink).fixedSize()
-              .padding(.horizontal, 8).padding(.vertical, 3)
+              .padding(.horizontal, 6).padding(.vertical, 3)
               .background(Color.said, in: .capsule)
-              .padding(.leading, 4)
+              .padding(.leading, 2)
           }
         }
         .font(.headline)
-        .padding(.horizontal, 8)
+        // Tight: a wider bar makes iOS fold Students' Sort away under a ⋯ on a 402-point phone.
+        .padding(.horizontal, 2)
         .frame(minHeight: 44)
       }
       .accessibilityLabel("Choose a Class, \(teacher.className)" + (teacher.isDemo ? ", Demo" : ""))

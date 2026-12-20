@@ -108,6 +108,29 @@ struct AddWorkTests {
     #expect(sheet.rows.filter { $0.had == "none" }.count == 15)
   }
 
+  /// Vision gives nothing for Sam's page the first time: it is read again, and the name offered.
+  @Test func aPageThatReadsEmptyIsReadAgain() async throws {
+    let teacher = try await demo()
+    let work = AddWork(teacher: teacher, assessment: Self.lab)
+    await work.open()
+    let pages = try ["cell-lab-cece-1", "cell-lab-sam-1"].map { try sample($0, teacher) }
+    await work.split([try #require(HandoutFile.pdf(of: pages))], straightening: true)
+    var reads = 0
+    await work.readNames { page, names in
+      reads += 1
+      return reads == 2 ? [] : await PageReading.topLines(page, names: names)
+    }
+    #expect(work.sheet?.scan?.pieces.map { $0.offered?.name } == ["Cece Adeyemi", "Sam Blackwood"])
+    #expect(reads == 3)
+
+    // An answer from before Cece was named arrives late: her name stays, and Sam's is still offered.
+    let before = try #require(work.sheet)
+    await work.name(try #require(before.scan).pieces[0], try id("Cece Adeyemi", before))
+    work.show(before)
+    #expect(work.sheet?.scan?.pieces.map(\.name) == ["Cece Adeyemi", ""])
+    #expect(work.sheet?.scan?.pieces[1].offered?.name == "Sam Blackwood")
+  }
+
   @Test func replaceAndAddTouchOnlyThatStudent() async throws {
     let teacher = try await demo()
     let work = AddWork(teacher: teacher, assessment: Self.lab)
