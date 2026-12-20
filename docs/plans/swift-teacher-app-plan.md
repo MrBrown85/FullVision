@@ -50,7 +50,7 @@ After Stage 1, Stages 2 to 6 are built side by side, one session each in its own
 - **Demo Mode:** the web's own (`shared/seed-data.js`), so the two never differ. Every feature works there.
 - **The fake server:** `tests/helpers/teacher-pack.js` answers the pack's requests in Node; the Swift tests run with no server at all.
 - **Crash reports:** Sentry's Apple SDK, in the same Sentry account as the web, in a project of its own made at Stage 9 (Colin, Dec 19). Reports go to Sentry's EU region, so the app scrubs them as `shared/sentry-init.js` does: no names, no work, no ids, nothing a teacher typed, and a test feeds the scrubber every kind of student data, as `tests/sentry-scrub.test.js` does. A failed save still shows only on the sync dot (rule 5).
-- **Accessibility,** for every screen from the first: VoiceOver reads every control by its label, text grows to the largest accessibility sizes without being cut off, Reduce Motion is followed, every target is at least 44 points. Each screen's UI test runs Apple's accessibility audit (`performAccessibilityAudit`).
+- **Accessibility,** for every screen from the first: VoiceOver reads every control by its label, text grows to the largest accessibility sizes without being cut off, Reduce Motion is followed, every target is at least 44 points. The UI tests don't run Apple's accessibility audit (Colin, Dec 19: it failed on GitHub's machines and not on ours).
 - **CI:** the app's check is required on `main` from its first pull request. Files kept small from the start (400 lines a file, 250 a type, 50 a function), enforced by SwiftLint.
 
 ## Beyond the Web Page
