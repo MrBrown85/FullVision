@@ -48,8 +48,9 @@ final class ObserveUITests: XCTestCase {
     tap(app.navigationBars["Sweep"].buttons.firstMatch)
 
     app.swipeUp()
-    tap(app.buttons["New Observation"])
-    app.swipeUp()
+    tap(box())
+    tap(app.buttons["Choose Students"])
+    tap(app.buttons["Done"])
   }
 
   @MainActor
@@ -66,16 +67,17 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func addWithAStarterAndATag() throws {
-    tap(app.buttons["New Observation"])
-    tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Student' AND label != 'Students'")).firstMatch)
+    // Written in the composer at the foot of the feed, which opens into a card once the box has the cursor.
+    tap(box())
+    tap(app.buttons["Choose Students"])
     tap(app.buttons["Cece Adeyemi"].firstMatch)
-    tap(app.navigationBars["Students"].buttons.firstMatch)
+    tap(app.buttons["Done"])
     tap(app.buttons["Starters"])
     XCTAssertTrue(app.navigationBars["Starters"].waitForExistence(timeout: 30))
     tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Strong collaboration'")).firstMatch)
-    tap(app.buttons["+ Add Tag"])
+    tap(app.buttons["Tags"])
     tap(app.buttons["Curiosity & Exploration"])
-    tap(app.navigationBars["Tags"].buttons.firstMatch)
+    tap(app.buttons["Done"])
     tap(app.buttons["Add"])
     XCTAssertTrue(card("Strong collaboration").waitForExistence(timeout: 30))
   }
@@ -83,8 +85,8 @@ final class ObserveUITests: XCTestCase {
   @MainActor
   private func editIt() {
     tap(card("Strong collaboration"))
-    let words = app.textFields["Observation"].firstMatch
-    let box = words.exists ? words : app.textViews["Observation"].firstMatch
+    XCTAssertTrue(app.buttons["Stop Editing"].waitForExistence(timeout: 30))
+    let box = box()
     tap(box)
     box.press(forDuration: 1)
     tap(app.menuItems["Select All"])
@@ -97,12 +99,9 @@ final class ObserveUITests: XCTestCase {
   private func flagAStudent() throws {
     tap(app.buttons["Hannah Berg"])
     tap(app.buttons["Write Your Own…"])
-    XCTAssertTrue(app.buttons["Concern"].firstMatch.waitForExistence(timeout: 30))
-    // The feed's own Concern filter sits behind the sheet.
-    let kinds = app.buttons.matching(identifier: "Concern").allElementsBoundByIndex
-    tap(kinds.first { $0.isHittable } ?? kinds[0])
-    let words = app.textFields["Observation"].firstMatch
-    let box = words.exists ? words : app.textViews["Observation"].firstMatch
+    // The composer's dot, not the feed's Concern filter.
+    tap(app.buttons["kind-concern"])
+    let box = box()
     tap(box)
     box.typeText("Upset at the start of class")
     tap(app.buttons["Add"])
@@ -120,6 +119,13 @@ final class ObserveUITests: XCTestCase {
     XCTAssertTrue(app.alerts["Delete Hannah Berg’s Observation?"].waitForExistence(timeout: 10))
     tap(app.alerts.buttons["Delete"])
     XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 30))
+  }
+
+  /// The composer's words box: a text field, or a text view once it has grown.
+  @MainActor
+  private func box() -> XCUIElement {
+    let words = app.textFields["Observation"].firstMatch
+    return words.exists ? words : app.textViews["Observation"].firstMatch
   }
 
   @MainActor

@@ -23,7 +23,6 @@ struct FrameView: View {
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
-    .modifier(ScreenAccessory(tab: tab))
     .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
@@ -105,38 +104,5 @@ struct SyncDot: View {
     case "syncing": .newDot
     default: Color(hex: 0x2E7D32)
     }
-  }
-}
-
-/// A screen's main action, as Apple's own apps put it by the tab bar: a glass bar just above it, which moves in beside
-/// the tab when the bar shrinks. Observe has New Observation; Bulletins writes in its own composer, which rides on the
-/// keyboard. iOS 26.1 and later; on 26.0 Observe draws its own.
-private struct ScreenAccessory: ViewModifier {
-  let tab: String
-  @State private var writing = false
-
-  private var on: Bool { tab == "observe" }
-
-  func body(content: Content) -> some View {
-    if #available(iOS 26.1, *) {
-      content
-        .tabViewBottomAccessory(isEnabled: on) {
-          newObservation
-        }
-        .sheet(isPresented: $writing) { NewObservationView(student: nil) }
-    } else {
-      content
-    }
-  }
-
-  private var newObservation: some View {
-    Button {
-      writing = true
-    } label: {
-      Label("New Observation", systemImage: "square.and.pencil")
-        .font(.body.weight(.semibold)).foregroundStyle(Color.action)
-        .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
-    }
-    .buttonStyle(.plain)
   }
 }
