@@ -2,7 +2,7 @@ import FullVisionKit
 import PhotosUI
 import SwiftUI
 
-/// A bulletin's files in Write a Bulletin: a sent one's own, then the new ones, each with Remove, and Add a File.
+/// A bulletin's files in Write a Bulletin: a sent one's own, then the new ones, each with Remove, and Add a Photo and Add a File.
 struct BulletinFilesSection: View {
   @Bindable var draft: BulletinDraft
   @State private var fromPhotos = false
@@ -19,13 +19,8 @@ struct BulletinFilesSection: View {
           draft.files.removeAll { $0.id == file.id }
         }
       }
-      Menu {
-        Button("Photo Library", systemImage: "photo.on.rectangle") { fromPhotos = true }
-        Button("Files", systemImage: "folder") { fromFiles = true }
-      } label: {
-        Label("Add a File", systemImage: "paperclip")
-      }
-      .disabled(draft.busy)
+      Button("Add a Photo", systemImage: "photo.on.rectangle") { fromPhotos = true }.disabled(draft.busy)
+      Button("Add a File", systemImage: "paperclip") { fromFiles = true }.disabled(draft.busy)
     }
     .photosPicker(isPresented: $fromPhotos, selection: $photo, matching: .images, preferredItemEncoding: .compatible)
     .fileImporter(isPresented: $fromFiles, allowedContentTypes: [.image, .pdf]) { chosen in
