@@ -130,7 +130,7 @@ Not on the phone page; in the app on Colin's word (`docs/decisions/2026-12-19-te
 - [ ] **Handoff** to the Mac at the same place, in place of Switch to Desktop. Stage 7. Apple: `NSUserActivity`. Reuse: new.
 - [x] **Mark Up with PencilKit.** Stage 2. Apple: `PKCanvasView`, `PKToolPicker`. Reuse: `FullVisionKit/Pages/MarkedPage.swift`, `FullVisionKit/Pages/Marking.swift`. Built with `PKCanvasView` and the app's own tool row: Apple's tool picker offers any colour, and a mark keeps only red, green or blue.
 - [x] **Quick Look** for Word, Pages, PowerPoint, Excel, Keynote and Numbers files. Stage 2. Apple: `QLPreviewController`. Reuse: `FullVisionKit/Files/FileKind.swift`. Built: `Work/KeptFileView.swift`.
-- [ ] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new.
+- [x] **Shake to Undo** the last marking; Colin reviews its pull request. Stage 2. Apple: `UndoManager`. Reuse: new. Built: a level, + or −, points or completion mark, put back newest first by the web's own `Grader.undo`, which leaves a cell changed since alone. Ticks, comments and statuses keep their own Undo. A shake has not been tried: the simulator's tools can't shake it, so only the undo itself is tested.
 - [ ] **A sparkline** for each competency's change on the Profile. Stage 3. Apple: Swift Charts. Reuse: new.
 - [ ] **Spotlight** finds a student by name. Stage 3. Apple: `CoreSpotlight`. Reuse: `StudentApp/Model/Spotlight.swift`.
 - [ ] **Speak an observation**, written out on the phone. Stage 4. Apple: `SpeechAnalyzer`. Reuse: `FullVisionKit/Recording/SpeechToText.swift`.

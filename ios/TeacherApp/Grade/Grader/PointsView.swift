@@ -7,6 +7,7 @@ struct PointsView: View {
   let points: GradeCard.Points
   let locked: Bool
   @Environment(Teacher.self) private var teacher
+  @Environment(\.undoManager) private var undo
   @Environment(Grading.self) private var grading
   @State private var text = ""
   @FocusState private var typing: Bool
@@ -62,7 +63,7 @@ struct PointsView: View {
 
   private func step(_ icon: String, _ by: Int, _ label: String) -> some View {
     Button {
-      Task { await teacher.mark("stepPoints", page.aid, page.sid, by) }
+      Task { teacher.canUndo(await teacher.mark("stepPoints", page.aid, page.sid, by), undo, "Points") }
     } label: {
       Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
     }
@@ -73,6 +74,7 @@ struct PointsView: View {
   private func save(_ text: String) async -> Bool {
     let answer = await teacher.mark("setPoints", page.aid, page.sid, text)
     grading.say(answer)
+    await teacher.canUndo(answer, undo, "Points")
     return answer != nil
   }
 
@@ -100,6 +102,7 @@ struct CompletionView: View {
   let mark: String
   let locked: Bool
   @Environment(Teacher.self) private var teacher
+  @Environment(\.undoManager) private var undo
 
   var body: some View {
     Card {
@@ -113,7 +116,7 @@ struct CompletionView: View {
 
   private func button(_ value: String, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
     Button {
-      Task { await teacher.mark("setCompletion", page.aid, page.sid, value) }
+      Task { teacher.canUndo(await teacher.mark("setCompletion", page.aid, page.sid, value), undo, "Completion") }
     } label: {
       Label(title, systemImage: icon).font(.headline)
         .foregroundStyle(mark == value ? .white : Color.ink)

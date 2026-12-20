@@ -112,12 +112,13 @@ struct FineTune: View {
   let page: GradePage
   let row: GradeRow
   @Environment(Teacher.self) private var teacher
+  @Environment(\.undoManager) private var undo
 
   var body: some View {
     ForEach(row.mods, id: \.value) { mod in
       let look = LevelLook(row.level?.tone ?? 0)
       Button {
-        Task { await teacher.mark("setMod", page.aid, row.sid, row.id, mod.value) }
+        Task { teacher.canUndo(await teacher.mark("setMod", page.aid, row.sid, row.id, mod.value), undo, "Fine-Tune") }
       } label: {
         Image(systemName: mod.value > 0 ? "plus" : "minus")
           .foregroundStyle(mod.on ? .white : mod.can ? look.text : Color.quietMark)
@@ -136,6 +137,7 @@ struct LevelButtons: View {
   let row: GradeRow
   var chosen: () -> Void = {}
   @Environment(Teacher.self) private var teacher
+  @Environment(\.undoManager) private var undo
   @State private var showing: GradeRow.Level?
   @State private var wasHeld = false
 
@@ -174,7 +176,8 @@ struct LevelButtons: View {
 
   private func choose(_ level: GradeRow.Level) {
     Task {
-      await teacher.mark("setLevel", page.aid, row.sid, row.id, level.value)
+      let answer = await teacher.mark("setLevel", page.aid, row.sid, row.id, level.value)
+      teacher.canUndo(answer, undo, "Level")
       if !level.on { chosen() }
     }
   }

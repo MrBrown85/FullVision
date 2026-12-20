@@ -59,6 +59,16 @@ extension Teacher {
 
 private enum GradeError: Error { case noClass, unreadable }
 
+extension Teacher {
+  /// After a level, + or −, points or completion mark is set: a shake offers to put it back (Pack/undo.mjs). Only a
+  /// change that was not refused (an empty answer) is kept, as the pack keeps only those.
+  func canUndo(_ answer: String?, _ undo: UndoManager?, _ what: String) {
+    guard answer == "", let undo else { return }
+    undo.registerUndo(withTarget: self) { teacher in Task { await teacher.mark("undoMark") } }
+    undo.setActionName(what)
+  }
+}
+
 extension Grading {
   /// Says what a change answered; a failed one (nil) shows only on the sync dot.
   func say(_ words: String?) {
