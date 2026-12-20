@@ -4,9 +4,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 NAME="${1:-iPhone 17}"
+# A CI Mac that has just started can take minutes to list its simulators (Dec 20 2026).
+for _ in $(seq 30); do
+  if xcrun simctl list devices available | grep -F "$NAME (" >/dev/null; then break; fi
+  echo "Waiting for the $NAME simulator"
+  sleep 10
+done
 # -skipPackagePluginValidation: the contract's Swift is made by Apple's generator, a build plugin Xcode asks about once.
 xcodebuild test -project StudentApp.xcodeproj -scheme StudentApp -destination "platform=iOS Simulator,name=$NAME" \
   -derivedDataPath build -skipPackagePluginValidation -quiet
-# The teacher app: its build packs the web's data layer with Node (npm ci first).
+# The teacher app: its build packs the web's data layer with Node (npm ci first). Its screen tests wait on a real app,
+# and a slow CI Mac missed a wait in a different one each run: a test that fails runs once more.
 xcodebuild test -project TeacherApp.xcodeproj -scheme TeacherApp -destination "platform=iOS Simulator,name=$NAME" \
-  -derivedDataPath build -skipPackagePluginValidation -quiet
+  -derivedDataPath build -skipPackagePluginValidation -retry-tests-on-failure -test-iterations 2 -quiet
