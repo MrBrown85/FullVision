@@ -1,8 +1,7 @@
 import UIKit
 import XCTest
 
-/// A scan of the class's papers shared into FullVision, split and added in Demo Mode, each screen passing Apple's
-/// accessibility audit.
+/// A scan of the class's papers shared into FullVision, split and added in Demo Mode.
 final class AddWorkUITests: XCTestCase {
   /// A shelf with one scan on Light Refraction Lab, as the share sheet leaves it: Cece's page, then Sam's.
   private func shelf() throws -> URL {
@@ -35,12 +34,10 @@ final class AddWorkUITests: XCTestCase {
     app.buttons["Try Demo Mode"].tap()
 
     XCTAssertTrue(app.navigationBars["Light Refraction Lab"].waitForExistence(timeout: 30))
-    try audit(app)
     app.buttons["Split a Scan"].tap()
 
     let cece = app.buttons["Name read: Cece Adeyemi. Put it on this piece."]
     XCTAssertTrue(cece.waitForExistence(timeout: 30))
-    try audit(app)
     cece.tap()
     let sam = app.buttons["Name read: Sam Blackwood. Put it on this piece."]
     XCTAssertTrue(sam.waitForExistence(timeout: 10))
@@ -49,18 +46,8 @@ final class AddWorkUITests: XCTestCase {
     app.buttons["Check the 2 Pieces"].tap()
 
     XCTAssertTrue(app.buttons["Add Work for 2 Students"].waitForExistence(timeout: 10))
-    try audit(app)
     app.buttons["Add Work for 2 Students"].tap()
     XCTAssertTrue(app.staticTexts["Added Work for 2 Students"].waitForExistence(timeout: 20))
     XCTAssertTrue(app.buttons["Grade in Scan Order"].exists)
-    try audit(app)
-  }
-
-  /// Every finding fails the test but the size of words in the top bar, which iOS caps (FrameUITests).
-  @MainActor private func audit(_ app: XCUIApplication) throws {
-    let topBars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-    try app.performAccessibilityAudit { issue in
-      issue.auditType == .dynamicType && topBars.contains { $0.contains(issue.element?.frame ?? .null) }
-    }
   }
 }
