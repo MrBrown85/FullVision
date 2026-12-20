@@ -87,7 +87,7 @@ private struct ReadPage: View {
 }
 
 /// The card's marks under the work: one row at a time. It stays on a row once a level is picked, so − and + can follow
-/// (Colin, Dec 19: it moved on before he could tap them); back and forward, a sideways swipe or the row's name moves.
+/// (Colin, Dec 19: it moved on before he could tap them); ‹ and › before the name, a sideways swipe or the name's menu moves.
 private struct ScoreBar: View {
   let page: GradePage
   let card: GradeCard
@@ -120,42 +120,28 @@ private struct ScoreBar: View {
     .overlay(alignment: .top) { Color.hairline.frame(height: 0.5) }
   }
 
+  /// ‹ › and the name on the left, − and + on the right: the arrows go with the criterion they change, not with the
+  /// marks (Colin, Dec 19). Both sit before the name, as Safari's do, so they stay in one place whatever its length.
   private func row(_ place: Place) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        Menu {
-          ForEach(places) { other in
-            Button {
-              on = other.id
-            } label: {
-              Text([other.part.name, other.row.name].filter { !$0.isEmpty }.joined(separator: " · "))
-              Text(other.row.level?.said ?? "Not scored")
-            }
-          }
-        } label: {
-          HStack(spacing: 6) {
-            Text(place.row.name).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
-            Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
-          }
-          .foregroundStyle(Color.ink)
-          .frame(minHeight: 44)
-        }
-        .accessibilityLabel("\(place.row.name), \(place.row.level?.said ?? "Not scored")")
-        .accessibilityHint("Chooses another row")
-        Spacer(minLength: 0)
-        FineTune(page: page, row: place.row).disabled(card.locked || place.part.held == true)
+    let push: AnyTransition = still ? .identity : .push(from: from > 0 ? .trailing : .leading)
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 0) {
         if places.count > 1 {
-          HStack(spacing: 4) {
-            arrow("chevron.left", "Previous Row", -1, place)
-            arrow("chevron.right", "Next Row", 1, place)
-          }
+          arrow("chevron.left", "Previous Row", -1, place)
+          arrow("chevron.right", "Next Row", 1, place).padding(.trailing, 6)
+        }
+        name(place).id(place.id).transition(push)
+        Spacer(minLength: 8)
+        HStack(spacing: 8) {
+          FineTune(page: page, row: place.row).disabled(card.locked || place.part.held == true)
         }
       }
       LevelButtons(page: page, row: place.row)
         .disabled(card.locked || place.part.held == true)
+        .id(place.id)
+        .transition(push)
     }
-    .id(place.id)
-    .transition(still ? .identity : .push(from: from > 0 ? .trailing : .leading))
+    .clipped()
     .contentShape(.rect)
     .gesture(
       DragGesture(minimumDistance: 30).onEnded { drag in
@@ -166,11 +152,35 @@ private struct ScoreBar: View {
     )
   }
 
+  private func name(_ place: Place) -> some View {
+    Menu {
+      ForEach(places) { other in
+        Button {
+          on = other.id
+        } label: {
+          Text([other.part.name, other.row.name].filter { !$0.isEmpty }.joined(separator: " · "))
+          Text(other.row.level?.said ?? "Not scored")
+        }
+      }
+    } label: {
+      HStack(spacing: 6) {
+        Text(place.row.name).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+      }
+      .foregroundStyle(Color.ink)
+      .frame(minHeight: 44)
+    }
+    .accessibilityLabel("\(place.row.name), \(place.row.level?.said ?? "Not scored")")
+    .accessibilityHint("Chooses another row")
+  }
+
+  /// A plain arrow, not a grey square like − and +, so the two pairs don't read as one set.
   private func arrow(_ icon: String, _ said: String, _ by: Int, _ place: Place) -> some View {
     Button {
       step(by, from: place)
     } label: {
-      Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
+      Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Color.action)
+        .frame(width: 36, height: 44).contentShape(.rect)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(said)
