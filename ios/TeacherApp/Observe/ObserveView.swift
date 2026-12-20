@@ -69,7 +69,7 @@ struct ObserveView: View {
     .undoBar($notice)
   }
 
-  /// All and the four kinds, one track as the phone page's; showing one student lights none of them.
+  /// All and the four kinds, one track as the phone page's.
   private var filters: [(title: String, value: String)] {
     [("All", "all")] + kinds.map { ($0.title, "sentiment:\($0.id)") }
   }
@@ -79,8 +79,10 @@ struct ObserveView: View {
   }
 
   /// The faces and the filter track, spaced as the phone page's (.m-obs-faces, .m-obs-track).
+  /// A header, not a row, so the list does not trim the track's corners.
   private var top: some View {
     Section {
+    } header: {
       VStack(spacing: 0) {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(alignment: .top, spacing: 12) {
@@ -101,14 +103,15 @@ struct ObserveView: View {
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
+        // As wide as the cards below; no kind chosen (one student shown, say) lights All.
         Track(
-          name: "Show", chosen: Binding(get: { filter }, set: { filter = $0 ?? "all" }), choices: filters,
-          fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) })
-        ).padding(
-          .horizontal, 16)
+          name: "Show",
+          chosen: Binding(get: { filter.hasPrefix("sentiment:") ? filter : "all" }, set: { filter = $0 ?? "all" }),
+          choices: filters,
+          fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) }))
       }
+      .textCase(nil).listRowInsets(EdgeInsets())
     }
-    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
   }
 
   private static func color(_ css: String) -> Color {

@@ -41,15 +41,17 @@ struct ObsBeside<Content: View>: View {
   }
 }
 
-/// The four kinds; a tap on the chosen one clears it, as the phone page's tabs do.
+/// All and the four kinds, as the feed's filter has them; All is no kind.
 struct TypeChoices: View {
   @Binding var kind: String?
   @Environment(Teacher.self) private var teacher
   @State private var kinds: [Choice] = []
 
   var body: some View {
+    // All first, as on the feed's filter: no kind chosen is All.
     Track(
-      name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, clears: true, fill: TypeBlock.fills
+      name: "Type", chosen: Binding(get: { kind ?? "" }, set: { kind = ($0 ?? "").isEmpty ? nil : $0 }),
+      choices: [("All", "")] + kinds.map { ($0.title, $0.id) }, fill: TypeBlock.fills
     )
     .task { kinds = await teacher.engine.kinds() ?? kinds }
     // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
@@ -149,13 +151,11 @@ enum ObsWhen {
 }
 
 /// One grey track of choices with a white thumb that slides to the chosen one, words on one line: the phone page's
-/// `.m-segmented` (.m-obs-track), as iOS's own segmented control moves. None is lit when the value is none of them;
-/// with `clears`, a tap on the lit one turns it off.
+/// `.m-segmented` (.m-obs-track), as iOS's own segmented control moves. None is lit when the value is none of them.
 struct Track: View {
   let name: String
   @Binding var chosen: String?
   let choices: [(title: String, value: String)]
-  var clears = false
   /// The lit choice's colour, words in white (or ink on yellow): the kind choice, as the web's .obs-band-tab.on. Without
   /// it, a white thumb.
   var fill: [String: Color] = [:]
@@ -168,7 +168,7 @@ struct Track: View {
         let isOn = choice.value == chosen
         Button {
           withAnimation(still ? nil : .snappy(duration: 0.28)) {
-            chosen = isOn && clears ? nil : choice.value
+            chosen = choice.value
           }
         } label: {
           Text(choice.title).font(.subheadline.weight(isOn ? .semibold : .regular))
