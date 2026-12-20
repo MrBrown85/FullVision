@@ -33,12 +33,10 @@ export const isGraded = (cid, sid, a) =>
 export const counts = (cid, a) => (takesWork(cid, a) ? GraderWork.workCounts(cid, a.id, roster(cid)) : null);
 
 /** "Labs · Dec 11", the line under a piece's title. */
+export const dateOf = a =>
+  a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'No Date';
+
 export const lineOf = (cid, a) =>
-  [
-    showsCategoryBadge(cid, a) ? getAssessmentCategoryName(cid, a) : '',
-    a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'No Date',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  [showsCategoryBadge(cid, a) ? getAssessmentCategoryName(cid, a) : '', dateOf(a)].filter(Boolean).join(' · ');
 
 export const levelName = lv => PROF_LABELS[lv] || '';

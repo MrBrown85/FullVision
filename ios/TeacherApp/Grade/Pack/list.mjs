@@ -1,6 +1,6 @@
 // The Grade tab's list as plain data (teacher-mobile/tab-grade.ts, List): the pieces shown, what waits on each, the
 // filters, and the To Return list.
-import { counts, holdsGrades, isGraded, lineOf, newestFirst, pieceOf, pieces, roster } from './parts.mjs';
+import { counts, dateOf, holdsGrades, isGraded, lineOf, newestFirst, pieceOf, pieces, roster } from './parts.mjs';
 import { shortName, studentOf, takesWork } from './parts.mjs';
 import { askingCount } from './teams.mjs';
 
@@ -95,6 +95,12 @@ export function clearFilters(cid) {
 const listsWork = cid => GraderWork.workOnInClass(cid) || GraderQuiz.waitingInClass(cid);
 const quizWaiting = (cid, a) => (GraderQuiz.work(cid, a.id) ? GraderWork.workCounts(cid, a.id).tograde : 0);
 
+// What is graded, said only where no count of work already says what is left.
+function gradedWords(graded, all, countsWork, left) {
+  if (all && graded >= all && !left) return 'All Graded';
+  return countsWork || !graded ? '' : graded + ' of ' + all + ' Graded';
+}
+
 function rowOf(cid, a, students) {
   const c = counts(cid, a);
   const quiz = quizWaiting(cid, a);
@@ -111,9 +117,8 @@ function rowOf(cid, a, students) {
     waiting,
     notIn,
     asking,
-    done: !waiting && !notIn && !asking && !!c && students.length > 0 && graded >= students.length,
-    line: lineOf(cid, a) + (bare ? ' · ' + tags + (tags === 1 ? ' competency' : ' competencies') : ''),
-    progress: students.length ? graded / students.length : 0,
+    graded: gradedWords(graded, students.length, !!c, waiting + notIn + asking),
+    date: dateOf(a) + (bare ? ' · ' + tags + (tags === 1 ? ' competency' : ' competencies') : ''),
   };
 }
 
@@ -126,7 +131,7 @@ function returnRow(cid, a) {
     title: a.title,
     drafts: waiting.length,
     names: GradeState.draftNames(cid, waiting).join(', '),
-    line: lineOf(cid, a),
+    date: dateOf(a),
     ask: {
       title: GradeState.returnQuestion(waiting.length),
       message: GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, a.id, roster(cid, 'lastName')),

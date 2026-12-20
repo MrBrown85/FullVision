@@ -11,9 +11,9 @@ struct GradeList: Decodable, Equatable, Sendable {
     let waiting: Int
     let notIn: Int
     let asking: Int
-    let done: Bool
-    let line: String
-    let progress: Double
+    /// "All Graded", or how many are where no count of work says what is left; often empty.
+    let graded: String
+    let date: String
   }
 
   /// A piece with drafts on it, and what Return N asks.
@@ -23,7 +23,7 @@ struct GradeList: Decodable, Equatable, Sendable {
     let title: String
     let drafts: Int
     let names: String
-    let line: String
+    let date: String
     let ask: Ask
   }
 

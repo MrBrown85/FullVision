@@ -72,7 +72,7 @@ private struct ClassList: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
   }
 }
 

@@ -233,3 +233,11 @@ public struct PickRow: View {
     .sensoryFeedback(.selection, trigger: isOn)
   }
 }
+
+extension View {
+  /// A sheet that opens half way up, on a solid ground. iOS draws a half sheet in clear glass, and what is behind it
+  /// shows through the words.
+  public func halfSheet(_ heights: Set<PresentationDetent> = [.medium, .large]) -> some View {
+    presentationDetents(heights).presentationBackground(Color(.systemGroupedBackground))
+  }
+}

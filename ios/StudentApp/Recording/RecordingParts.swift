@@ -222,7 +222,7 @@ struct PartEditor: View {
         recording.message = ""
       }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
   }
 
   private var title: String { mode == .trim ? "Trim " : mode == .cut ? "Cut From " : "Split " }
@@ -297,6 +297,6 @@ struct WhoSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
   }
 }

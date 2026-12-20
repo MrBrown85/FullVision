@@ -61,7 +61,7 @@ struct SettingsView: View {
       }
       .sheet(isPresented: $adding) { CardView(adding: true) }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
   }
 
   /// "2 new · 1 to do": its bulletins, then its work.

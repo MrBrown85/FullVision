@@ -37,7 +37,7 @@ struct FilterSheet: View {
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
     }
-    .presentationDetents([.medium, .large])
+    .halfSheet()
     .task { parts = await teacher.grade("filters") ?? [] }
   }
 
