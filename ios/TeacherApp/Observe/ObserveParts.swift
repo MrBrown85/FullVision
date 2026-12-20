@@ -40,33 +40,6 @@ struct ObsBeside<Content: View>: View {
   }
 }
 
-/// Choices side by side as squared buttons, on to a second line when they don't fit. `chosen` marks the one that is on.
-struct Chips: View {
-  let name: String
-  let choices: [(String, String)]
-  let chosen: String?
-  let press: (String) -> Void
-
-  var body: some View {
-    Flow(spacing: 6) {
-      ForEach(choices, id: \.0) { key, word in
-        Button {
-          press(key)
-        } label: {
-          Text(word).foregroundStyle(chosen == key ? .white : Color.ink)
-            .padding(.horizontal, 12).frame(minHeight: 36)
-            .background(chosen == key ? Color.action : Color(hex: 0xE5E5EA), in: .rect(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .font(.subheadline.weight(chosen == key ? .bold : .regular))
-        .accessibilityAddTraits(chosen == key ? .isSelected : [])
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(name)
-  }
-}
-
 /// The four kinds; a tap on the chosen one clears it, as the phone page's tabs do.
 struct TypeChoices: View {
   @Binding var kind: String?
@@ -74,7 +47,7 @@ struct TypeChoices: View {
   @State private var kinds: [Choice] = []
 
   var body: some View {
-    Chips(name: "Type", choices: kinds.map { ($0.id, $0.title) }, chosen: kind) { kind = kind == $0 ? nil : $0 }
+    Track(name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, clears: true)
       .task { kinds = await teacher.engine.kinds() ?? kinds }
   }
 }
@@ -170,19 +143,25 @@ enum ObsWhen {
   }
 }
 
-/// One grey track of choices with a white thumb on the chosen one, words on one line: the phone page's
-/// `.m-segmented` (.m-obs-track). None is lit when the value is none of them.
+/// One grey track of choices with a white thumb that slides to the chosen one, words on one line: the phone page's
+/// `.m-segmented` (.m-obs-track), as iOS's own segmented control moves. None is lit when the value is none of them;
+/// with `clears`, a tap on the lit one turns it off.
 struct Track: View {
   let name: String
-  @Binding var chosen: String
+  @Binding var chosen: String?
   let choices: [(title: String, value: String)]
+  var clears = false
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Namespace private var thumb
 
   var body: some View {
     HStack(spacing: 0) {
       ForEach(choices, id: \.value) { choice in
         let isOn = choice.value == chosen
         Button {
-          chosen = choice.value
+          withAnimation(still ? nil : .snappy(duration: 0.28)) {
+            chosen = isOn && clears ? nil : choice.value
+          }
         } label: {
           Text(choice.title).font(.subheadline.weight(isOn ? .semibold : .regular))
             .foregroundStyle(isOn ? Color.ink : Color.ink2).lineLimit(1).minimumScaleFactor(0.7)
@@ -190,6 +169,7 @@ struct Track: View {
             .background {
               if isOn {
                 RoundedRectangle(cornerRadius: 7).fill(.white).shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+                  .matchedGeometryEffect(id: "thumb", in: thumb)
               }
             }
             .contentShape(.rect)

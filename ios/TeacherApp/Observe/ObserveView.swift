@@ -38,6 +38,7 @@ struct ObserveView: View {
   @State private var notice: UndoNotice?
   @State private var asking: ObsCard?
   @State private var sweeping = false
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     List {
@@ -100,7 +101,8 @@ struct ObserveView: View {
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
-        Track(name: "Show", chosen: $filter, choices: filters).padding(.horizontal, 16)
+        Track(name: "Show", chosen: Binding(get: { filter }, set: { filter = $0 ?? "all" }), choices: filters).padding(
+          .horizontal, 16)
       }
     }
     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
@@ -167,7 +169,9 @@ struct ObserveView: View {
 
   private func load() async {
     guard let cid = teacher.classID else { return }
-    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) { feed = found }
+    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) {
+      withAnimation(still ? nil : .snappy) { feed = found }
+    }
     if let found = await teacher.engine.students(cid) { students = found }
     if let found = await teacher.engine.kinds() { kinds = found }
   }
