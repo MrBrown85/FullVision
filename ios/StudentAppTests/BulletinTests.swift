@@ -18,9 +18,6 @@ import UIKit
     await entry.confirm(session)
     return session
   }
-  private func settle(_ done: () async -> Bool) async throws {
-    for _ in 0..<200 where !(await done()) { try await Task.sleep(for: .milliseconds(10)) }
-  }
   private func bulletin(_ id: String, kind: String = "announcement", posted: String, until: String? = nil) -> Bulletin {
     Bulletin(
       id: id, kind: kind, body: id, pinned: kind == "reminder", pinned_until: until, reactions_on: false,
@@ -74,13 +71,13 @@ import UIKit
     let list = try #require(bulletins.list)
     for bulletin in list + list { bulletins.saw(bulletin) }
     #expect(bulletins.newCount == 0)
-    try await settle { await server.told.count == 1 }
+    try await until { await server.told.count == 1 }
     let unseen = list.suffix(2).map(\.id).sorted()
     #expect(await server.told == [unseen])
     await server.refuse("bulletin-seen", nil)
     try await Task.sleep(for: .milliseconds(20))
     bulletins.tryAgain()
-    try await settle { await server.told.count == 2 }
+    try await until { await server.told.count == 2 }
     #expect(await server.told == [unseen, unseen])
     await bulletins.read()
     bulletins.tryAgain()
@@ -94,19 +91,19 @@ import UIKit
     bulletins.react(.thumbsUp, to: last())
     #expect(bulletins.reaction(to: last()) == .thumbsUp)
     bulletins.react(.heart, to: last())
-    try await settle { last().reaction == "heart" }
+    try await until { last().reaction == "heart" }
     #expect(await server.words.last == "heart" && bulletins.reaction(to: last()) == .heart)
     await server.refuse("bulletin-react", "network")
     bulletins.react(.heart, to: last())
-    try await settle { await server.words.last == .some(nil) }
+    try await until { await server.words.last == .some(nil) }
     #expect(bulletins.reaction(to: last()) == nil && last().reaction == "heart")
     await server.refuse("bulletin-react", nil)
     await bulletins.read()
-    try await settle { last().reaction == nil }
+    try await until { last().reaction == nil }
     #expect(last().reaction == nil && bulletins.reaction(to: last()) == nil)
     await server.refuse("bulletin-react", "reactions_off")
     bulletins.react(.question, to: last())
-    try await settle { bulletins.reaction(to: last()) == nil }
+    try await until { bulletins.reaction(to: last()) == nil }
     #expect(bulletins.reaction(to: last()) == nil)
     // Got It or Done, kept before Messages' six, is a thumbs up.
     #expect(Tapback(word: "got_it") == .thumbsUp && Tapback(word: "done") == .thumbsUp && Tapback(word: "x") == nil)
@@ -137,7 +134,7 @@ import UIKit
     let bulletins = try #require(session.bulletins)
     await server.refuse("bulletin-react", "not_found")
     bulletins.react(.heart, to: bulletins.list!.last!)
-    try await settle { bulletins.reaction(to: bulletins.list!.last!) == nil }
+    try await until { bulletins.reaction(to: bulletins.list!.last!) == nil }
     #expect(session.page != nil)
     await server.refuse("bulletins", "card_stopped")
     await bulletins.read()

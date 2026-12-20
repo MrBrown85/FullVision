@@ -29,11 +29,6 @@ import Testing
     try await until { quiz.mode != .loading }
     return quiz
   }
-  /// Waits until `done` is true, up to 10 s. A save lands after a timer and a reply, and GitHub's simulator can be
-  /// hundreds of times slower than this Mac's, so a test waits for what it checks, never for a set time.
-  private func until(_ done: () async -> Bool) async throws {
-    for _ in 0..<500 where !(await done()) { try await Task.sleep(for: .milliseconds(20)) }
-  }
   private func question(_ kind: String, _ body: QuizBody? = nil, choices: Int = 0) -> QuizItemQuestion {
     let list = (0..<choices).map { QuizChoice(id: "c\($0)", text: "Choice \($0)") }
     return QuizItemQuestion(

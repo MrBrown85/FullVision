@@ -76,9 +76,8 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     await desk.server.refuse("finish", nil)
     let again = Session(live: desk.server, store: desk.store, outbox: desk.outbox)
     await again.resume()
-    for _ in 0..<100 where again.page?.pieces.first(where: { $0.title == poster })?.stand != .handedIn {
-      try await Task.sleep(for: .milliseconds(10))
-    }
+    // The card says Handed In first; the finished hand-in is let go once the home screen's widgets are told.
+    try await until { again.handIns?.all.isEmpty == true && desk.kept.isEmpty }
     #expect(again.page?.pieces.first { $0.title == poster }?.stand == .handedIn)
     let requests = await desk.server.sent.map(\.request)
     #expect(requests.count == 2 && Set(requests).count == 1)
@@ -285,9 +284,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
       longest: .milliseconds(100))
   }
   private func saved(_ writing: Writing) async throws {
-    for _ in 0..<200 where writing.isUnsaved || writing.status != .saved {
-      try await Task.sleep(for: .milliseconds(10))
-    }
+    try await until { !writing.isUnsaved && writing.status == .saved }
   }
 
   @Test func whatIsTypedIsSavedAMomentAfterItStops() async throws {
@@ -339,7 +336,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let desk = await Desk()
     let handIn = try await desk.handIn(poster, pages: 0)
     let writing = try #require(handIn.writing)
-    for _ in 0..<100 where writing.status != .saved { try await Task.sleep(for: .milliseconds(10)) }
+    try await until { writing.status == .saved }
     #expect(!handIn.hasSomething)
     writing.text = "My poster is about measles."
     await handIn.go()
@@ -354,13 +351,13 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let desk = await Desk()
     let handIn = try await desk.handIn(poster, pages: 0)
     let writing = try #require(handIn.writing)
-    for _ in 0..<100 where writing.status != .saved { try await Task.sleep(for: .milliseconds(10)) }
+    try await until { writing.status == .saved }
     let lab = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "lab.docx")
     let word = try WordFile.read(Data(contentsOf: lab))
     writing.bringIn(word)
     await handIn.go()
     guard case .done = handIn.step else { Issue.record("\(handIn.step) \(handIn.message ?? "")"); return }
-    for _ in 0..<100 where await desk.server.originals.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await until { await !desk.server.originals.isEmpty }
     #expect(await desk.server.originals.values.first == word.file.count)
     #expect(writing.original == nil)
   }
@@ -369,7 +366,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     let desk = await Desk()
     let handIn = try await desk.handIn(poster, pages: 1)
     let writing = try #require(handIn.writing)
-    for _ in 0..<100 where writing.status != .saved { try await Task.sleep(for: .milliseconds(10)) }
+    try await until { writing.status == .saved }
     await desk.server.refuse("save", "network")
     writing.text = "Words"
     await handIn.go()

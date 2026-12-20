@@ -20,11 +20,8 @@ import Testing
     return (session, entry)
   }
   private func asked(_ text: String) async -> Bool {
-    for _ in 0..<50 {
-      if await server.asked.contains(text) { return true }
-      try? await Task.sleep(for: .milliseconds(10))
-    }
-    return false
+    try? await until { await server.asked.contains(text) }
+    return await server.asked.contains(text)
   }
 
   @Test func aCardOpensTheStudentsPageAndOnlyTheTokenAndClassAreKept() async {
