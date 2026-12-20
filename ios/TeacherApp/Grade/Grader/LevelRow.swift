@@ -10,6 +10,7 @@ struct LevelRow: View {
   @Environment(Teacher.self) private var teacher
   @Environment(Grading.self) private var grading
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.dynamicTypeSize) private var size
 
   private var detail: Bool { row.checks != nil || !row.words.isEmpty }
   private func key(_ what: String) -> String { "\(what) \(page.aid) \(row.sid) \(row.id)" }
@@ -22,12 +23,12 @@ struct LevelRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ViewThatFits(in: .horizontal) {
+      if size.isAccessibilitySize {
+        name
+        tools
+      } else {
         HStack(spacing: 8) {
           name; Spacer(minLength: 0); tools
-        }
-        VStack(alignment: .leading, spacing: 4) {
-          name; tools
         }
       }
       if let checks = row.checks, !checks.suggested.isEmpty, !isOpen("detail") {

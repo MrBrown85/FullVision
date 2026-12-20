@@ -41,6 +41,13 @@ struct GradeView: View {
   }
 
   private func content(_ list: GradeList) -> some View {
+    VStack(spacing: 0) {
+      bar(list).padding(.horizontal, 16).padding(.vertical, 4)
+      rows(list)
+    }
+  }
+
+  private func rows(_ list: GradeList) -> some View {
     List {
       if list.mode == "toreturn" {
         returns(list)
@@ -55,9 +62,6 @@ struct GradeView: View {
     .listSectionSpacing(12)
     .contentMargins(.top, 4, for: .scrollContent)
     .scrollContentBackground(.hidden)
-    .safeAreaInset(edge: .top, spacing: 0) {
-      bar(list).padding(.horizontal, 16).padding(.bottom, 4).background(Color.page)
-    }
   }
 
   private func bar(_ list: GradeList) -> some View {

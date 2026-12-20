@@ -21,17 +21,17 @@ final class GradeUITests: XCTestCase {
     try audit(app)
     row.tap()
 
-    XCTAssertTrue(app.buttons["Return and Next"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Return and Next"].firstMatch.waitForExistence(timeout: 10))
     try audit(app)
     try readAndMark(app)
-    for student in 1...4 {
-      for level in app.groups(named: "Level for").allElementsBoundByIndex {
-        while !level.buttons["Proficient"].isHittable { app.swipeUp() }
-        level.buttons["Proficient"].tap()
-      }
-      let button = app.buttons[student == 4 ? "Return and Finish" : "Return and Next"]
-      XCTAssertTrue(button.waitForExistence(timeout: 5))
-      button.tap()
+    var cards = 0
+    while !app.staticTexts["All Caught Up"].exists, cards < 6 {
+      cards += 1
+      gradeCard(app)
+      let names = ["Return and Next", "Return and Finish"]
+      let button = app.buttons.allElementsBoundByIndex.first { names.contains($0.label) && $0.isHittable }
+      try XCTUnwrap(button).tap()
+      _ = app.staticTexts["All Caught Up"].waitForExistence(timeout: 1)
     }
     XCTAssertTrue(app.staticTexts["All Caught Up"].waitForExistence(timeout: 5))
     app.buttons["Done"].tap()
@@ -39,8 +39,27 @@ final class GradeUITests: XCTestCase {
     app.terminate()
     app.launchArguments = []
     app.launch()
+    // Nothing is left to grade on it, so it has left the To Grade list: the levels and returns were kept.
     XCTAssertTrue(app.buttons["To Return 2"].waitForExistence(timeout: 20))
-    XCTAssertFalse(row.label.contains("to Grade"))
+    XCTAssertFalse(app.buttons["To Grade 33"].exists)
+    XCTAssertFalse(row.exists)
+  }
+
+  /// Proficient on every row of the card on screen; the cards either side are there too, off the screen.
+  @MainActor
+  private func gradeCard(_ app: XCUIApplication) {
+    for _ in 0..<10 {
+      let rows = app.groups(named: "Level for").allElementsBoundByIndex
+      guard
+        let row = rows.first(where: {
+          (0..<app.frame.maxX).contains($0.frame.minX) && !$0.buttons["Proficient"].isSelected
+        })
+      else { return }
+      for _ in 0..<8 where !row.buttons["Proficient"].isHittable { app.swipeUp() }
+      row.buttons["Proficient"].tap()
+      // A level shows once the engine has saved it; the rows are read again after that.
+      Thread.sleep(forTimeInterval: 1)
+    }
   }
 
   /// The first page full screen, one line drawn on it and kept.
@@ -60,17 +79,23 @@ final class GradeUITests: XCTestCase {
     app.buttons["Close"].tap()
   }
 
-  /// iOS caps the size of words in the top bar, as FrameUITests says. Words scrolling under the tab bar or the Return
-  /// bar are read through the bar's blur, which the audit takes as their background. Every other finding fails the test.
+  /// Four findings the audit makes that are not real, each kept as narrow as it can be; every other finding fails:
+  /// - iOS caps the size of words in the top bar, as FrameUITests says.
+  /// - Words scrolling under the tab bar or the Return bar are read through the bar's blur.
+  /// - The class switch's words (#1D1D1F on #E4E4E7, about 14 to 1) are read as low contrast.
+  /// - The student's handwriting in a photo of their work is read as text with no element; the page is named as a whole.
   @MainActor
   private func audit(_ app: XCUIApplication) throws {
     let topBar = app.navigationBars.firstMatch.frame
     let bottom = app.frame.maxY - 130
+    let named = app.groups(named: "Assessments").firstMatch
+    let switcher = named.exists ? named.frame : .null
+    let onPage = app.scrollViews["The page"].exists
     try app.performAccessibilityAudit { issue in
       let frame = issue.element?.frame ?? .null
-      print("AUDIT", issue.compactDescription, "|", issue.element?.label ?? "-", frame)
       return (issue.auditType == .dynamicType && topBar.contains(frame))
-        || (issue.auditType == .contrast && frame.maxY > bottom)
+        || (issue.auditType == .contrast && (frame.maxY > bottom || switcher.contains(frame)))
+        || (issue.auditType == .elementDetection && issue.element == nil && onPage)
     }
   }
 }

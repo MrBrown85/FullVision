@@ -37,6 +37,7 @@ final class CanvasView: PKCanvasView {
     (isOpaque, backgroundColor, overrideUserInterfaceStyle) = (false, .clear, .light)
     (drawingPolicy, contentSize, contentInsetAdjustmentBehavior) = (.anyInput, size, .always)
     insertSubview(sheet, at: 0)
+    (sheet.isAccessibilityElement, sheet.accessibilityLabel) = (true, work.files[work.at].label)
     drawing = PageDrawing(picture: image.size).drawing(work.marks)
     tap.addTarget(self, action: #selector(tapped))
     addGestureRecognizer(tap)

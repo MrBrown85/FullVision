@@ -7,6 +7,7 @@ struct ReturnBar: View {
   let card: GradeCard
   @Environment(Teacher.self) private var teacher
   @Environment(Grading.self) private var grading
+  @Environment(\.dynamicTypeSize) private var size
   @State private var revising = false
   @State private var busy = false
 
@@ -31,13 +32,10 @@ struct ReturnBar: View {
   }
 
   private var buttons: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) {
-        lead; main
-      }
-      VStack(spacing: 10) {
-        lead; main
-      }
+    let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+    return layout {
+      lead
+      main
     }
   }
 
@@ -69,13 +67,16 @@ struct ReturnBar: View {
     case .next: button(isLast ? "Finish" : "Next Student", prominent: true) { Task { await grading.next() } }
     case .waiting, .return:
       button(isLast ? "Return and Finish" : "Return and Next", prominent: true) {
-        Task { await grading.returnAndNext() }
+        if card.bar.act == .waiting {
+          grading.say("There’s nothing to return yet.")
+        } else {
+          Task { await grading.returnAndNext() }
+        }
       }
-      .disabled(card.bar.act == .waiting)
     }
   }
 
-  /// Return waits for every row: shown in dark grey words, readable, until it can be pressed.
+  /// Return waits until something is graded: grey until then, and a press says so.
   @ViewBuilder private func button(_ title: String, prominent: Bool = false, action: @escaping () -> Void) -> some View
   {
     let waiting = prominent && card.bar.act == .waiting
