@@ -18,8 +18,7 @@ final class GradeUITests: XCTestCase {
     // The counts are read from the screen: Demo Mode's work is dated from today, so they change with the day.
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", piece)).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 10))
-    let waiting = try XCTUnwrap(count(in: row.label, before: " to Grade"))
-    let toGrade = try XCTUnwrap(count(in: segment(app, "To Grade").label, before: nil))
+    let waiting = try XCTUnwrap(count(in: row.label))
     row.tap()
 
     XCTAssertTrue(app.buttons["Return and Next"].firstMatch.waitForExistence(timeout: 10))
@@ -38,22 +37,14 @@ final class GradeUITests: XCTestCase {
     app.launchArguments = []
     app.launch()
     // Nothing is left to grade on it, so it has left the To Grade list: the levels and returns were kept.
-    let after = segment(app, "To Grade")
-    XCTAssertTrue(after.waitForExistence(timeout: 20))
-    XCTAssertEqual(count(in: after.label, before: nil), toGrade - waiting)
+    let others = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' to Grade'")).firstMatch
+    XCTAssertTrue(others.waitForExistence(timeout: 20))
     XCTAssertFalse(row.exists)
   }
 
-  /// One of the list's choices, To Grade or To Return, whose label ends with its count.
-  @MainActor
-  private func segment(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + " ")).firstMatch
-  }
-
-  /// The number in "4 to Grade, …" (before " to Grade") or at the end of "To Grade 33" (before nil).
-  private func count(in label: String, before end: String?) -> Int? {
-    let words = end.flatMap { label.components(separatedBy: $0).first } ?? label
-    return words.split(separator: " ").last.flatMap { Int($0) }
+  /// The number in "Light Refraction Lab, Labs & Investigations, 4 to Grade".
+  private func count(in label: String) -> Int? {
+    label.components(separatedBy: " to Grade").first?.split(separator: " ").last.flatMap { Int($0) }
   }
 
   /// Proficient on every row of the card on screen; the cards either side are there too, off the screen. Once the

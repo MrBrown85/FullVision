@@ -176,7 +176,8 @@ function returnRow(cid, a) {
 }
 
 /**
- * The tab as it is now. `mode`: the segment on screen, or null when it opens: All while a filter is kept, else the first.
+ * The tab as it is now. `mode`: the segment on screen, or null when it opens: All while a filter is kept, else To Grade,
+ * or what there is when nothing waits.
  * Recent is a date range of its own, so it lets go of the filter's.
  */
 export function list(cid, mode) {
@@ -185,31 +186,31 @@ export function list(cid, mode) {
     f.dateRange = 'all';
     keep(cid, f);
   }
-  const start = listsWork(cid) ? 'tograde' : 'recent';
   const returns = holdsGrades(cid)
     ? newestFirst(pieces(cid))
         .filter(a => draftsOf(cid, a).length)
         .map(a => returnRow(cid, a))
     : [];
-  const segments = [
-    start === 'tograde'
-      ? { value: start, title: 'To Grade', count: GraderWork.classWorkCounts(cid, roster(cid)).tograde }
-      : { value: start, title: 'Recent', count: 0 },
-    ...(holdsGrades(cid)
-      ? [{ value: 'toreturn', title: 'To Return', count: returns.reduce((n, r) => n + r.drafts, 0) }]
-      : []),
-    { value: 'all', title: 'All', count: 0 },
-  ];
-  const known = segments.some(s => s.value === mode);
-  const at = known ? mode : !mode && activeCount(f) ? 'all' : start;
   const students = getStudents(cid);
-  const rows = newestFirst(pieces(cid))
-    .filter(a => passes(cid, f, students, a) && (at !== 'recent' || inRange(cid, '30d', a)))
-    .map(a => rowOf(cid, a, students))
-    .filter(r => at !== 'tograde' || r.waiting);
+  const all = newestFirst(pieces(cid)).map(a => ({ a, row: rowOf(cid, a, students) }));
+  const waiting = all.filter(x => x.row.waiting);
+  // A list with nothing in it has no choice on the slider (Colin, Dec 20). Only a class that takes no work has Recent.
+  const segments = [
+    ...(waiting.length ? [{ value: 'tograde', title: 'To Grade' }] : []),
+    ...(returns.length ? [{ value: 'toreturn', title: 'To Return' }] : []),
+    ...(listsWork(cid) ? [] : [{ value: 'recent', title: 'Recent' }]),
+    { value: 'all', title: 'All' },
+  ];
+  const has = value => segments.some(s => s.value === value);
+  const at = has(mode) ? mode : !mode && activeCount(f) ? 'all' : ['tograde', 'recent', 'all'].find(has);
+  // The filter is for looking things up, in All and Recent: To Grade always shows everything that waits.
+  const shown =
+    at === 'tograde'
+      ? waiting
+      : all.filter(({ a }) => passes(cid, f, students, a) && (at !== 'recent' || inRange(cid, '30d', a)));
   // Newest first already, so each day's pieces are side by side.
   const days = [];
-  for (const { day, ...row } of rows) {
+  for (const { day, ...row } of shown.map(x => x.row)) {
     if (!days.length || days[days.length - 1].title !== day) days.push({ title: day, rows: [] });
     days[days.length - 1].rows.push(row);
   }

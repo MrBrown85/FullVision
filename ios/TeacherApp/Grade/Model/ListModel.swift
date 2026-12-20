@@ -2,7 +2,7 @@ import Foundation
 
 /// The Grade tab as Pack/list.mjs gives it.
 struct GradeList: Decodable, Equatable, Sendable {
-  struct Segment: Decodable, Equatable, Sendable { let value: String, title: String, count: Int }
+  struct Segment: Decodable, Equatable, Sendable { let value: String, title: String }
 
   struct Row: Decodable, Equatable, Identifiable, Sendable {
     let id: String
