@@ -38,16 +38,15 @@ struct ObserveView: View {
   @State private var notice: UndoNotice?
   @State private var asking: ObsCard?
   @State private var sweeping = false
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     List {
-      strip
-      Section {
-        Chips(name: "Show", choices: filters, chosen: filter) { filter = $0 }.padding(.horizontal, 4)
-      }
-      .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+      top
       feedRows
     }
+    .listSectionSpacing(.compact)
+    .contentMargins(.top, 0, for: .scrollContent)
     .navigationDestination(isPresented: $sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
       await load()
@@ -70,39 +69,53 @@ struct ObserveView: View {
     .undoBar($notice)
   }
 
-  /// All and the four kinds, then the one student being shown, if any.
-  private var filters: [(String, String)] {
-    let only = students.filter { filter == "student:\($0.id)" }.map { (filter, $0.name) }
-    return [("all", "All")] + kinds.map { ("sentiment:\($0.id)", $0.title) } + only
+  /// The four kinds, one track; none lit shows every observation.
+  private var filters: [(title: String, value: String)] {
+    kinds.map { ($0.title, "sentiment:\($0.id)") }
   }
 
   private var asked: Binding<Bool> {
     Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
   }
 
-  private var strip: some View {
+  /// The faces and the filter track, spaced as the phone page's (.m-obs-faces, .m-obs-track).
+  /// A header, not a row, so the list does not trim the track's corners.
+  private var top: some View {
     Section {
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          Button {
-            sweeping = true
-          } label: {
-            Face(name: "Sweep", label: "Sweep", symbol: "person.3.sequence")
-          }
-          .accessibilityLabel("Sweep")
-          ForEach(students) { student in
+    } header: {
+      VStack(spacing: 0) {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(alignment: .top, spacing: 12) {
             Button {
-              sheet = .quick(student)
+              sweeping = true
             } label: {
-              Face(name: student.first, label: student.name)
+              Face(name: "Sweep", symbol: "person.3.sequence")
             }
-            .accessibilityLabel(student.name)
+            .accessibilityLabel("Sweep")
+            ForEach(students) { student in
+              Button {
+                sheet = .quick(student)
+              } label: {
+                Face(name: student.first, initials: student.initials, color: Self.color(student.color))
+              }
+              .accessibilityLabel(student.name)
+            }
           }
+          .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
-        .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 4)
+        // As wide as the cards below. No kind lit shows them all; a tap on the lit one turns it off.
+        Track(
+          name: "Show",
+          chosen: Binding(get: { filter.hasPrefix("sentiment:") ? filter : nil }, set: { filter = $0 ?? "all" }),
+          choices: filters,
+          fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) }))
       }
+      .textCase(nil).listRowInsets(EdgeInsets())
     }
-    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+  }
+
+  private static func color(_ css: String) -> Color {
+    Color(hex: UInt32(css.dropFirst(), radix: 16) ?? 0x0066CC)
   }
 
   @ViewBuilder private var feedRows: some View {
@@ -162,7 +175,9 @@ struct ObserveView: View {
 
   private func load() async {
     guard let cid = teacher.classID else { return }
-    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) { feed = found }
+    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) {
+      withAnimation(still ? nil : .snappy) { feed = found }
+    }
     if let found = await teacher.engine.students(cid) { students = found }
     if let found = await teacher.engine.kinds() { kinds = found }
   }
