@@ -7,6 +7,8 @@ struct StudentCardView: View {
   let student: StudentCard
   let model: StudentsModel
   let open: (Stop) -> Void
+  /// Room for the top bar, when the pages run up under it.
+  var top: CGFloat = 0
 
   var body: some View {
     Screen {
@@ -40,7 +42,7 @@ struct StudentCardView: View {
       if !student.drafts.isEmpty { ToReturnBox(student: student, model: model) }
       if !student.pieces.isEmpty { work }
     }
-    .safeAreaPadding(.top, 12)
+    .safeAreaPadding(.top, 12 + top)
     .contentMargins(.bottom, 80, for: .scrollContent)
   }
 

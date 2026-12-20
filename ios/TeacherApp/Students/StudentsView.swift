@@ -51,7 +51,7 @@ struct StudentsView: View {
       } else {
         VStack(spacing: 0) {
           PhotoLines(list: list)
-          cards(list.students)
+          cards(list.students, under: list.photoLines.isEmpty)
         }
       }
     } else {
@@ -59,17 +59,23 @@ struct StudentsView: View {
     }
   }
 
-  private func cards(_ students: [StudentCard]) -> some View {
-    TabView(selection: $current) {
-      ForEach(students) { student in
-        StudentCardView(student: student, model: model, open: open)
-          .tag(Optional(student.id))
+  /// under: the pages run up under the top bar too, so a card scrolls behind its glass instead of being cut off at
+  /// its edge (Colin, Dec 19); not with the photo lines over them.
+  private func cards(_ students: [StudentCard], under: Bool) -> some View {
+    GeometryReader { box in
+      // The pages hand their cards no safe area, so the top bar's height goes in by hand.
+      let top = under ? box.safeAreaInsets.top : 0
+      TabView(selection: $current) {
+        ForEach(students) { student in
+          StudentCardView(student: student, model: model, open: open, top: top)
+            .tag(Optional(student.id))
+        }
       }
+      .tabViewStyle(.page(indexDisplayMode: .never))
+      // Under the floating tab bar, so a card's rows scroll behind the glass; each card leaves room to scroll clear.
+      // Only the container: the keyboard (All Students' search) must not move the pages.
+      .ignoresSafeArea(.container, edges: under ? [.top, .bottom] : .bottom)
     }
-    .tabViewStyle(.page(indexDisplayMode: .never))
-    // Under the floating tab bar, so a card's rows scroll behind the glass; each card leaves room to scroll clear.
-    // Only the container: the keyboard (All Students' search) must not move the pages.
-    .ignoresSafeArea(.container, edges: .bottom)
   }
 
   @ToolbarContentBuilder private var sortMenu: some ToolbarContent {
