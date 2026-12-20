@@ -55,16 +55,16 @@ private struct Feed: View {
     let feed = bulletins.feed()
     ScrollViewReader { scroller in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: 6) {
           ClassName(page: page)
           ForEach(feed) { entry in
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
               if entry.startsNew { NewLine() }
               if let day = entry.day {
-                Text(day).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2).padding(.top, 6).frame(
-                  maxWidth: .infinity
-                )
-                .accessibilityAddTraits(.isHeader)
+                Text(day).font(.caption.weight(.medium)).foregroundStyle(Color.ink2).padding(.top, 10).padding(
+                  .bottom, 2
+                ).frame(maxWidth: .infinity)
+                  .accessibilityAddTraits(.isHeader)
               }
               Bubble(bulletin: entry.bulletin, page: page, bulletins: bulletins)
             }
@@ -81,6 +81,7 @@ private struct Feed: View {
       }
       .scrollPosition($place)
       .defaultScrollAnchor(.bottom)
+      .showsBulletinTimes()
       .safeAreaInset(edge: .top, spacing: 8) {
         if let reminder = bulletins.reminder {
           PinnedBar(body: reminder.body, until: Day(reminder.pinned_until).map { "Until " + $0.weekday }) {
@@ -129,6 +130,7 @@ private struct Bubble: View {
     } reactions: {
       if bulletin.reactions_on { reactions }
     }
+    .bulletinTime(content.time)
     // Seen once most of it, or as much as fits, has been on screen for a moment (s/seen-watch.ts).
     .onGeometryChange(for: Bool.self) { row in
       guard let screen = row.bounds(of: .scrollView) else { return false }

@@ -46,10 +46,11 @@ private struct BulletinFeedView: View {
   var body: some View {
     ScrollViewReader { scroller in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 10) { rows }
+        LazyVStack(alignment: .leading, spacing: 6) { rows }
           .padding(.horizontal, 16)
           .padding(.vertical, 12)
       }
+      .showsBulletinTimes()
       .background(.white)
       .defaultScrollAnchor(.bottom)
       .onScrollGeometryChange(for: CGFloat.self, of: \.contentSize.height) { _, _ in
@@ -127,7 +128,7 @@ private struct BulletinFeedView: View {
         ContentUnavailableView("Nothing Posted Yet", systemImage: "megaphone")
       }
       ForEach(Array(feed.items.enumerated()), id: \.element.id) { at, item in
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
           if at == 0 || feed.items[at - 1].day != item.day { day(item.day) }
           BulletinRow(model: model, item: item, note: model.notes[item.id], act: act)
         }
@@ -143,7 +144,7 @@ private struct BulletinFeedView: View {
   }
 
   private func day(_ words: String) -> some View {
-    Text(words).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2).padding(.top, 6)
+    Text(words).font(.caption.weight(.medium)).foregroundStyle(Color.ink2).padding(.top, 10).padding(.bottom, 2)
       .frame(maxWidth: .infinity)
       .accessibilityAddTraits(.isHeader)
   }
