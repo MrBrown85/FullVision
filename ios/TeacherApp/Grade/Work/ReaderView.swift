@@ -87,7 +87,7 @@ private struct ReadPage: View {
 }
 
 /// The card's marks under the work: one row at a time. It stays on a row once a level is picked, so − and + can follow
-/// (Colin, Dec 19: it moved on before he could tap them); Next, a sideways swipe or the row's name moves on.
+/// (Colin, Dec 19: it moved on before he could tap them); back and forward, a sideways swipe or the row's name moves.
 private struct ScoreBar: View {
   let page: GradePage
   let card: GradeCard
@@ -145,13 +145,10 @@ private struct ScoreBar: View {
         Spacer(minLength: 0)
         FineTune(page: page, row: place.row).disabled(card.locked || place.part.held == true)
         if places.count > 1 {
-          Button {
-            step(1, from: place)
-          } label: {
-            Image(systemName: "chevron.right").foregroundStyle(Color.ink).modifier(Square())
+          HStack(spacing: 4) {
+            arrow("chevron.left", "Previous Row", -1, place)
+            arrow("chevron.right", "Next Row", 1, place)
           }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Next Row")
         }
       }
       LevelButtons(page: page, row: place.row)
@@ -167,6 +164,16 @@ private struct ScoreBar: View {
         step(x < 0 ? 1 : -1, from: place)
       }
     )
+  }
+
+  private func arrow(_ icon: String, _ said: String, _ by: Int, _ place: Place) -> some View {
+    Button {
+      step(by, from: place)
+    } label: {
+      Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(said)
   }
 
   /// The next row (1) or the one before (-1), round to the start: what the web page's swipe does.
