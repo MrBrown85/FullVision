@@ -1,7 +1,8 @@
 import FullVisionKit
 import SwiftUI
 
-/// One bulletin as the students' bubble, with the teacher's own line under it (teacher-mobile/bulletins-bubbles.ts).
+/// One bulletin as the shared bubble, the teacher's own, with who has seen it and the menu under it
+/// (teacher-mobile/bulletins-bubbles.ts).
 struct BulletinRow: View {
   enum Action {
     case seen(BulletinItem)
@@ -16,11 +17,13 @@ struct BulletinRow: View {
   let act: (Action) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      BulletinBubble(content, pages: model.pages)
-      under.padding(.leading, 6)
-      if let note { Text(note).font(.footnote).foregroundStyle(Color.missing).padding(.leading, 6) }
+    // The teacher's own, so blue on the right as in Messages; who has seen it sits under it, where Messages says Read.
+    VStack(alignment: .trailing, spacing: 0) {
+      BulletinBubble(content, pages: model.pages, mine: true)
+      under.padding(.trailing, 2)
+      if let note { Text(note).font(.footnote).foregroundStyle(Color.missing).padding(.trailing, 6) }
     }
+    .bulletinTime(content.time)
   }
 
   private var content: BulletinContent {
@@ -41,11 +44,11 @@ struct BulletinRow: View {
   }
 
   @ViewBuilder private var under: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: 4) {
       if item.waiting {
-        Text("Not Sent Yet").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
+        Text("Not Sent Yet").font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2)
         if item.canTakeBack {
-          Button("Take It Back") { act(.takeBack(item)) }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+          Button("Take It Back") { act(.takeBack(item)) }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
         }
       } else {
         seen
@@ -67,7 +70,7 @@ struct BulletinRow: View {
           Text(item.seen.rest.isEmpty ? item.seen.main : item.seen.rest)
         }
       }
-      .font(.subheadline.weight(.semibold))
+      .font(.footnote.weight(.semibold))
       .frame(minHeight: 44)
     }
     .accessibilityLabel(item.seen.text)

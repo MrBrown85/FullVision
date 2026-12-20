@@ -48,46 +48,54 @@ public struct BulletinContent: Equatable, Sendable {
   }
 }
 
-/// One bulletin as a message: its words, link, photos and PDF pages, and its time. What a reader can do with it (the
-/// piece a reminder is about, reactions) goes in the two slots, so the students' feed and the teacher's list draw the
-/// same bubble. `holdsActions`: the slots hold something to press, so the bubble takes the width.
+/// One bulletin as a message, as Messages draws one: its words, link, photos and PDF pages. `mine` is the teacher's
+/// own, blue on the right; students see it grey on the left. The time is not in the bubble: pulling the feed left shows
+/// it (`bulletinTime`), and VoiceOver reads it. What a reader can do with it (the piece a reminder is about, reactions)
+/// goes in the two slots, so the students' feed and the teacher's list draw the same bubble. `holdsActions`: the slots
+/// hold something to press, so the bubble takes the width.
 public struct BulletinBubble<Linked: View, Reactions: View>: View {
   let bulletin: BulletinContent
   let pages: SharedPages
+  let mine: Bool
   let holdsActions: Bool
   let linked: Linked
   let reactions: Reactions
 
   public init(
-    _ bulletin: BulletinContent, pages: SharedPages, holdsActions: Bool = false,
+    _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, holdsActions: Bool = false,
     @ViewBuilder linked: () -> Linked, @ViewBuilder reactions: () -> Reactions
   ) {
-    (self.bulletin, self.pages, self.holdsActions) = (bulletin, pages, holdsActions)
+    (self.bulletin, self.pages, self.mine, self.holdsActions) = (bulletin, pages, mine, holdsActions)
     (self.linked, self.reactions) = (linked(), reactions())
   }
 
   public var body: some View {
     HStack(spacing: 0) {
+      if mine { Spacer(minLength: isWide ? 32 : 56) }
       VStack(alignment: .leading, spacing: 8) {
         kind
         if !bulletin.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text(verbatim: bulletin.words) }
         linked
         if let link = bulletin.link { WebsiteCard(link: link) }
-        ForEach(bulletin.files, id: \.id) { BulletinFileView(file: $0, pages: pages) }
+        ForEach(bulletin.files, id: \.id) { BulletinFileView(file: $0, pages: pages, mine: mine) }
         reactions
-        Text(bulletin.time).font(.caption).foregroundStyle(Color.ink2).frame(
-          maxWidth: isWide ? .infinity : nil, alignment: .trailing)
       }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 10)
-      .background(
-        bulletin.isReminder ? Color(hex: 0xFFF1C2) : Color(hex: 0xE9E9EB),
-        in: .rect(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20)
-      )
-      .frame(maxWidth: 520, alignment: .leading)
-      Spacer(minLength: isWide ? 32 : 56)
+      .foregroundStyle(mine ? .white : Color.ink)
+      .padding(.vertical, 8)
+      .padding(.leading, mine ? 12 : 17)
+      .padding(.trailing, mine ? 17 : 12)
+      .background(fill, in: MessageShape(mine: mine))
+      .frame(maxWidth: 520, alignment: mine ? .trailing : .leading)
+      .accessibilityElement(children: .contain)
+      .accessibilityValue(bulletin.time)
+      if !mine { Spacer(minLength: isWide ? 32 : 56) }
     }
-    .accessibilityElement(children: .contain)
+  }
+
+  /// Messages' blue for the teacher's own; a student's reminder keeps its yellow.
+  private var fill: Color {
+    if mine { return Color(hex: 0x0A7AFF) }
+    return bulletin.isReminder ? Color(hex: 0xFFF1C2) : Color(hex: 0xE9E9EB)
   }
 
   /// One with something to press takes the width.
@@ -96,7 +104,7 @@ public struct BulletinBubble<Linked: View, Reactions: View>: View {
   @ViewBuilder private var kind: some View {
     if bulletin.isReminder {
       Label("Reminder" + (bulletin.until.map { " · Until " + $0 } ?? ""), systemImage: "pin.fill")
-        .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0x8A4B00))
+        .font(.footnote.weight(.semibold)).foregroundStyle(mine ? .white : Color(hex: 0x8A4B00))
     } else if bulletin.link == nil, bulletin.files.count == 1, bulletin.files[0].isPhoto {
       Text("Photo of the Board").font(.footnote.weight(.semibold))
     }
@@ -105,8 +113,8 @@ public struct BulletinBubble<Linked: View, Reactions: View>: View {
 
 extension BulletinBubble where Linked == EmptyView, Reactions == EmptyView {
   /// A bubble with nothing to press.
-  public init(_ bulletin: BulletinContent, pages: SharedPages) {
-    self.init(bulletin, pages: pages, linked: { EmptyView() }, reactions: { EmptyView() })
+  public init(_ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false) {
+    self.init(bulletin, pages: pages, mine: mine, linked: { EmptyView() }, reactions: { EmptyView() })
   }
 }
 
@@ -126,6 +134,7 @@ private struct WebsiteCard: View {
           Text(site).font(.footnote).foregroundStyle(Color.ink2)
         }
         .multilineTextAlignment(.leading)
+        .foregroundStyle(Color.ink)
         Spacer(minLength: 0)
         Image(systemName: "safari").font(.title3).foregroundStyle(Color.action).accessibilityHidden(true)
       }
@@ -150,6 +159,7 @@ private struct WebsiteCard: View {
 private struct BulletinFileView: View {
   let file: BulletinAttachment
   let pages: SharedPages
+  let mine: Bool
   @State private var at = 0
   @State private var open = false
 
@@ -177,7 +187,8 @@ private struct BulletinFileView: View {
       .clipShape(.rect(cornerRadius: 12))
       .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
       if count > 1 || title != "Photo" {
-        Text(title + (count > 1 ? " · Page \(at + 1) of \(count)" : "")).font(.footnote).foregroundStyle(Color.ink2)
+        Text(title + (count > 1 ? " · Page \(at + 1) of \(count)" : "")).font(.footnote)
+          .foregroundStyle(mine ? Color.white.opacity(0.85) : Color.ink2)
           .accessibilityHidden(true)
       }
     }
