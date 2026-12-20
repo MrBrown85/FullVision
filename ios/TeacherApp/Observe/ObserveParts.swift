@@ -41,21 +41,17 @@ struct ObsBeside<Content: View>: View {
   }
 }
 
-/// All and the four kinds, as the feed's filter has them; All is no kind.
+/// The four kinds; none lit is no kind, and a tap on the lit one turns it off.
 struct TypeChoices: View {
   @Binding var kind: String?
   @Environment(Teacher.self) private var teacher
   @State private var kinds: [Choice] = []
 
   var body: some View {
-    // All first, as on the feed's filter: no kind chosen is All.
-    Track(
-      name: "Type", chosen: Binding(get: { kind ?? "" }, set: { kind = ($0 ?? "").isEmpty ? nil : $0 }),
-      choices: [("All", "")] + kinds.map { ($0.title, $0.id) }, fill: TypeBlock.fills
-    )
-    .task { kinds = await teacher.engine.kinds() ?? kinds }
-    // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
-    .textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+    Track(name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, fill: TypeBlock.fills)
+      .task { kinds = await teacher.engine.kinds() ?? kinds }
+      // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
+      .textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
   }
 }
 
@@ -151,7 +147,8 @@ enum ObsWhen {
 }
 
 /// One grey track of choices with a white thumb that slides to the chosen one, words on one line: the phone page's
-/// `.m-segmented` (.m-obs-track), as iOS's own segmented control moves. None is lit when the value is none of them.
+/// `.m-segmented` (.m-obs-track), as iOS's own segmented control moves. None is lit when the value is none of them; a tap on
+/// the lit one turns it off.
 struct Track: View {
   let name: String
   @Binding var chosen: String?
@@ -168,7 +165,7 @@ struct Track: View {
         let isOn = choice.value == chosen
         Button {
           withAnimation(still ? nil : .snappy(duration: 0.28)) {
-            chosen = choice.value
+            chosen = isOn ? nil : choice.value
           }
         } label: {
           Text(choice.title).font(.subheadline.weight(isOn ? .semibold : .regular))
@@ -188,6 +185,8 @@ struct Track: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
     }
+    // Its full height before the kinds have loaded, so a list header holding it is measured right the first time.
+    .frame(minHeight: 44)
     .padding(2)
     .background(Color(hex: 0xE5E5EA), in: .rect(cornerRadius: 9))
     .accessibilityElement(children: .contain)

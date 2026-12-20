@@ -69,9 +69,9 @@ struct ObserveView: View {
     .undoBar($notice)
   }
 
-  /// All and the four kinds, one track as the phone page's.
+  /// The four kinds, one track; none lit shows every observation.
   private var filters: [(title: String, value: String)] {
-    [("All", "all")] + kinds.map { ($0.title, "sentiment:\($0.id)") }
+    kinds.map { ($0.title, "sentiment:\($0.id)") }
   }
 
   private var asked: Binding<Bool> {
@@ -103,10 +103,10 @@ struct ObserveView: View {
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
-        // As wide as the cards below; no kind chosen (one student shown, say) lights All.
+        // As wide as the cards below. No kind lit shows them all; a tap on the lit one turns it off.
         Track(
           name: "Show",
-          chosen: Binding(get: { filter.hasPrefix("sentiment:") ? filter : "all" }, set: { filter = $0 ?? "all" }),
+          chosen: Binding(get: { filter.hasPrefix("sentiment:") ? filter : nil }, set: { filter = $0 ?? "all" }),
           choices: filters,
           fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) }))
       }
