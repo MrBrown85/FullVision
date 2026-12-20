@@ -23,23 +23,26 @@ nonisolated enum PageReading {
   static func read(
     _ files: [Data], scan: Bool, straightening: Bool, step: @escaping @MainActor (_ page: Int, _ of: Int) -> Void
   ) async -> (pages: [Page], refused: String?) {
-    var pages: [Page] = []
+    var opened: [(file: Data, pdf: PDFDocument?)] = []
     for file in files {
-      let one = file.starts(with: Data("%PDF-".utf8))
-      let pdf = one ? PDFDocument(data: file) : nil
-      if one {
-        guard let pdf else { return (pages, "That file couldn't be used. Try another photo.") }
-        guard !pdf.isLocked else {
-          return (pages, "That PDF has a password. Save a copy without one, then add it.")
-        }
-        guard pdf.pageCount <= mostInAScan, file.count <= mostInAFile else {
-          return (pages, scan ? tooBig : "That PDF is too long to add here.")
-        }
+      guard file.starts(with: Data("%PDF-".utf8)) else {
+        opened.append((file, nil))
+        continue
       }
-      let count = pdf?.pageCount ?? 1
-      for at in 0..<count {
-        guard !Task.isCancelled else { return (pages, nil) }
-        await step(pages.count + 1, pages.count - at + count)
+      guard let pdf = PDFDocument(data: file) else { return ([], "That file couldn't be used. Try another photo.") }
+      guard !pdf.isLocked else { return ([], "That PDF has a password. Save a copy without one, then add it.") }
+      guard pdf.pageCount <= mostInAScan, file.count <= mostInAFile else {
+        return ([], scan ? tooBig : "That PDF is too long to add here.")
+      }
+      opened.append((file, pdf))
+    }
+    let total = opened.reduce(0) { $0 + ($1.pdf?.pageCount ?? 1) }
+    guard !scan || total <= mostInAScan else { return ([], tooBig) }
+    var pages: [Page] = []
+    for (file, pdf) in opened {
+      for at in 0..<(pdf?.pageCount ?? 1) {
+        guard !Task.isCancelled else { return ([], "Reading stopped before the last page. Add the pages again.") }
+        await step(pages.count + 1, total)
         let page = autoreleasepool { () -> Page? in
           let data = pdf.map { alone($0, at) } ?? file
           guard let data, let page = try? WorkPage.pages(ofFile: data, straightening: straightening).first else {
@@ -53,7 +56,7 @@ nonisolated enum PageReading {
         pages.append(page)
       }
     }
-    return (pages, scan && pages.count > mostInAScan ? tooBig : nil)
+    return (pages, nil)
   }
 
   /// One page of a PDF, as a PDF of its own.

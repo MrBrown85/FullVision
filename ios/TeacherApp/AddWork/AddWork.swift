@@ -28,17 +28,12 @@ final class AddWork {
   var isWaiting: Bool {
     reading != nil || adding != nil || (sheet?.waiting ?? 0) > 0 || hasScan || !shared.isEmpty
   }
-  /// What would be let go by leaving: "3 pieces are waiting."
-  var whatWaits: String {
-    func line(_ n: Int, _ what: String) -> String { n == 1 ? "1 \(what) is waiting." : "\(n) \(what)s are waiting." }
-    if let pieces = sheet?.scan?.pieces.count, pieces > 0 { return line(pieces, "piece") }
-    return line(max(sheet?.waiting ?? 0, shared.count), "file")
-  }
   var hasScan: Bool { sheet?.scan.map { !$0.pieces.isEmpty } ?? false }
 
   func open() async {
     guard let course = teacher.classID, sheet == nil else { return }
-    await ask("open(\(Teacher.quote(teacher.current(course))), \(Teacher.quote(teacher.current(assessment))))")
+    await ask(
+      "open(\(Teacher.quote(teacher.current(course))), \(Teacher.quote(teacher.current(assessment))), \(shared.count))")
   }
 
   /// Read again: something changed on this phone or another device.
@@ -72,7 +67,7 @@ final class AddWork {
   func add(_ files: [Data], to student: String, straightening: Bool) async {
     guard let read = await read(files, scan: false, straightening: straightening) else { return }
     let from = read[0].page.from == "pdf" ? "PDF" : "Photos"
-    await ask("place('\(student)', '\(from)', \(read.js(engine)))")
+    await ask("place(\(Teacher.quote(student)), '\(from)', \(read.js(engine)))")
   }
 
   func addShared(to student: String) async {
@@ -93,7 +88,7 @@ final class AddWork {
     await ask("cut(" + (["'\(how)'"] + given).joined(separator: ", ") + ")")
   }
 
-  func name(_ piece: Waiting.Cut, _ student: String) async { await cut("name", "\(piece.at)", "'\(student)'") }
+  func name(_ piece: Waiting.Cut, _ student: String) async { await cut("name", "\(piece.at)", Teacher.quote(student)) }
 
   func fits(_ piece: Waiting.Cut, _ text: String) async -> [Waiting.Fit] {
     let call = "FullVisionTeacher.addWork.fits(\(piece.at), \(Teacher.quote(text)))"
@@ -118,17 +113,21 @@ final class AddWork {
       let page = pages[piece.key]
     {
       let lines = await PageReading.topLines(page, names: names)
-      await ask("lines('\(piece.key)', [\(lines.map(Teacher.quote).joined(separator: ","))])")
+      await ask("lines(\(Teacher.quote(piece.key)), [\(lines.map(Teacher.quote).joined(separator: ","))])")
     }
   }
 
   // MARK: The students
 
   func check() async { await ask("check()") }
-  func choose(_ student: String, _ choice: String) async { await ask("choose('\(student)', '\(choice)')") }
-  func onPaper(_ student: String, _ on: Bool) async { await ask("paper('\(student)', \(on))") }
-  func takeOff(_ student: String, _ piece: String) async { await ask("takeOff('\(student)', '\(piece)')") }
-  func move(_ piece: String, from: String, to: String) async { await ask("move('\(from)', '\(to)', '\(piece)')") }
+  func choose(_ student: String, _ choice: String) async { await ask("choose(\(Teacher.quote(student)), '\(choice)')") }
+  func onPaper(_ student: String, _ on: Bool) async { await ask("paper(\(Teacher.quote(student)), \(on))") }
+  func takeOff(_ student: String, _ piece: String) async {
+    await ask("takeOff(\(Teacher.quote(student)), \(Teacher.quote(piece)))")
+  }
+  func move(_ piece: String, from: String, to: String) async {
+    await ask("move(\(Teacher.quote(from)), \(Teacher.quote(to)), \(Teacher.quote(piece)))")
+  }
 
   /// Add Work for N Students.
   func add() async {
@@ -147,9 +146,12 @@ final class AddWork {
     teacher.changed()
   }
 
+  /// Leave Not In, for a student still not in after the others were added.
+  func leave(_ student: String) async { await ask("leave(\(Teacher.quote(student)))") }
+
   /// On Paper, for a student still not in after the others were added.
   func markOnPaper(_ student: String) async {
-    await ask("paperNow('\(student)')")
+    await ask("paperNow(\(Teacher.quote(student)))")
     teacher.changed()
   }
 }

@@ -12,11 +12,18 @@ struct Waiting: Decodable, Sendable {
   /// Students with nothing in and nothing waiting.
   let notIn: Int
   let said: String
-  let added: Int, onPaper: Int
+  /// After Add Work: "Added Work for 2 Students", "1 set to Handed in on paper", "3 pieces left on the scan.", and who
+  /// is still not in.
   let done: Bool
+  let doneTitle: String, paperLine: String, leftLine: String
+  let still: [Person]
+  /// What leaving lets go: "3 pieces are waiting."
+  let waits: String
   /// The students added, in the order their pieces came off the scan.
   let scanOrder: [String]
   let scan: Scan?
+
+  struct Person: Decodable, Identifiable, Sendable { let id: String, name: String }
 
   struct Row: Decodable, Identifiable, Sendable {
     let id: String, name: String, first: String

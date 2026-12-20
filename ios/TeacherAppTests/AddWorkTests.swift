@@ -94,7 +94,7 @@ struct AddWorkTests {
     #expect(work.sheet?.label == "Add Work for 5 Students")
     await work.add()
     let sheet = try #require(work.sheet)
-    #expect(sheet.done && sheet.added == 5 && !work.hasScan)
+    #expect(sheet.done && sheet.doneTitle == "Added Work for 5 Students" && !work.hasScan)
 
     let again = Engine(store: store, host: nil)
     try await again.start()

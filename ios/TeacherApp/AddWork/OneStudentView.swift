@@ -21,10 +21,14 @@ struct OneStudentView: View {
   @State private var busy = false
   @State private var said = ""
   @State private var conflict: Conflict?
+  /// Done was tapped with photos taken: once they are saved, out rather than on to the next student.
+  @State private var leaving = false
 
-  private static let most = 30
-
-  struct One: Decodable, Sendable { let id: String, title: String, name: String, first: String, short: String }
+  struct One: Decodable, Sendable {
+    let id: String, title: String, name: String, first: String, short: String
+    /// The most pages one piece of work can have, and the sentence that says so.
+    let most: Int, tooMany: String
+  }
   struct Saved: Decodable, Sendable { let result: String, said: String, conflict: Waiting.Conflict? }
   struct Conflict: Identifiable {
     let about: Waiting.Conflict
@@ -43,7 +47,7 @@ struct OneStudentView: View {
         if pages.isEmpty, !busy { Text("Take a photo of each page.") } else { taken }
         if !said.isEmpty { Message(text: said) }
         if busy { ProgressView().frame(maxWidth: .infinity) }
-        if pages.count < Self.most { ways }
+        if pages.count < who.most { ways }
       }
     }
     .navigationTitle(who?.title ?? "Add Work")
@@ -57,7 +61,7 @@ struct OneStudentView: View {
     .safeAreaInset(edge: .bottom) { save }
     .interactiveDismissDisabled(busy || !pages.isEmpty)
     .pageSource($source) { await add($0, straightening: $1) }
-    .sheet(item: $conflict) { shown in
+    .sheet(item: $conflict, onDismiss: { leaving = false }) { shown in
       ConflictSheet(
         student: who, assessment: assessment, conflict: shown.about, busy: busy, said: said,
         choose: { mode in Task { await send(mode) } }, skip: { Task { await goOn() } })
@@ -144,9 +148,10 @@ struct OneStudentView: View {
   private func add(_ files: [Data], straightening: Bool) async {
     (busy, said) = (true, "")
     let got = await PageReading.read(files, scan: false, straightening: straightening) { _, _ in }
-    let over = pages.count + got.pages.count > Self.most
-    pages += got.pages.prefix(Self.most - pages.count)
-    said = got.refused ?? (over ? "A piece of work can have 30 pages at most." : "")
+    let most = who?.most ?? 0
+    let over = pages.count + got.pages.count > most
+    pages += got.pages.prefix(max(most - pages.count, 0))
+    said = got.refused ?? (over ? who?.tooMany ?? "" : "")
     busy = false
   }
 
@@ -159,7 +164,7 @@ struct OneStudentView: View {
     busy = false
     guard let saved, saved.result == "sent" else {
       said = saved.map(\.said) ?? "The photos couldn't be kept. Try again."
-      if let about = saved?.conflict { conflict = Conflict(about: about) }
+      if let about = saved?.conflict { conflict = Conflict(about: about) } else { leaving = false }
       return
     }
     teacher.changed()
@@ -175,7 +180,7 @@ struct OneStudentView: View {
       if saved { grade(pile[at]) }
       return
     }
-    guard let next, let place = pile.firstIndex(of: next.id) else { return dismiss() }
+    guard !leaving, let next, let place = pile.firstIndex(of: next.id) else { return dismiss() }
     at = place
     await meet()
   }
@@ -183,7 +188,7 @@ struct OneStudentView: View {
   /// Done with photos taken and not saved: they are saved first. Cancel lets them go.
   private func close() async {
     guard walks, !pages.isEmpty else { return dismiss() }
-    next = nil
+    leaving = true
     await send("new")
   }
 }

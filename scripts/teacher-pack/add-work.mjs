@@ -17,7 +17,9 @@ const Stickers = () => g.AddWorkSplitStickers;
 const name = sid => Split().full(s.byId[sid]);
 const first = sid => Split().first(s.byId[sid]);
 const sub = sid => g.getStudentSubmission(s.cid, sid, s.aid);
-const TOO_MANY = 'A piece of work can have 30 pages at most.';
+// The most pages one piece of work can have (teacher-mobile/add-work.ts, MAX_PAGES).
+const MOST = 30;
+const TOO_MANY = `A piece of work can have ${MOST} pages at most.`;
 
 // The sticker on a page. A page with two students' stickers names no one (shared/scan-label-read.ts).
 async function sticker({ codes }) {
@@ -144,6 +146,8 @@ function view() {
   const c = s.stage.counts();
   const added = Object.keys(s.added);
   const inScan = s.scanned.filter(sid => s.added[sid]);
+  const left = s.m ? s.m.pieces().length : 0;
+  const students = n => g._plural(n, 'Student', 'Students');
   return {
     title: g._piece(s.cid, s.aid)?.title || 'Untitled',
     rows: s.stage.rows().map(rowOf),
@@ -152,8 +156,20 @@ function view() {
     notIn: c.notIn,
     label: s.stage.buttonLabel(),
     said: s.said,
-    added: added.length,
-    onPaper: s.paper,
+    doneTitle:
+      added.length > 0 || s.paper === 0
+        ? 'Added Work for ' + students(added.length)
+        : `Set ${students(s.paper)} to Handed In on Paper`,
+    paperLine: added.length > 0 && s.paper > 0 ? s.paper + ' set to Handed in on paper' : '',
+    leftLine: left ? g._plural(left, 'piece', 'pieces') + ' left on the scan.' : '',
+    still: s.stage
+      .rows()
+      .filter(r => r.had === 'none' && !s.left.includes(r.sid))
+      .map(r => ({ id: r.sid, name: name(r.sid) })),
+    // What leaving lets go.
+    waits: left
+      ? g._plural(left, 'piece is', 'pieces are') + ' waiting.'
+      : g._plural(Math.max(c.files, s.shared), 'file is', 'files are') + ' waiting.',
     done: (added.length > 0 || s.paper > 0) && !s.stopped && !c.files && !c.paper,
     scanOrder: inScan.length
       ? inScan.concat(s.list.map(st => st.id).filter(id => s.added[id] && !inScan.includes(id)))
@@ -207,11 +223,12 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
   addWork: {
     view,
     progress: () => (s && s.progress) || '',
-    open: after((cid, aid) => {
+    /** `shared`: how many files were shared into FullVision for it, not yet anyone's. */
+    open: after((cid, aid, shared = 0) => {
       if (s) letGo(s.pages);
       const list = g.AddWorkClass.students(cid, g._piece(cid, aid) || {});
       s = { cid, aid, list, m: null, stk: null, lines: {}, fromScan: {}, scanned: [], choices: {} };
-      Object.assign(s, { added: {}, paper: 0, said: '', stopped: null, progress: '', pages: [] });
+      Object.assign(s, { added: {}, paper: 0, said: '', stopped: null, progress: '', pages: [], left: [], shared });
       s.byId = Object.fromEntries(list.map(st => [st.id, st]));
       s.stage = g.AddWorkStage.stage(list.map(st => ({ id: st.id, had: g._had(sub(st.id)) })));
     }),
@@ -220,6 +237,7 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
       s = null;
     },
     place: after((sid, from, pages) => {
+      s.shared = 0;
       s.pages.push(...pages);
       if (s.stage.place(sid, { from, pages }).reason === 'too_many_pages') s.stage.note(sid, TOO_MANY);
     }),
@@ -243,6 +261,8 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
       s.choices[sid] = choice;
     }),
     paper: after((sid, on) => s.stage.setOnPaper(sid, on)),
+    /** Leave Not In, after the run: off the Still Not In list. */
+    leave: after(sid => s.left.push(sid)),
     run: after(run),
     /** On Paper after the run, for one student still not in. */
     paperNow: after(async sid => {
@@ -252,6 +272,7 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
 
     scan: after(async pages => {
       uncheck();
+      s.shared = 0;
       s.pages.push(...pages);
       const M = Split();
       s.m = M.model(
@@ -318,7 +339,15 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
       const last = String((st && st.lastName) || '').trim();
       const called = Split().first(st);
       return st && title != null
-        ? { id: sid, title, name: Split().full(st), first: called, short: called + (last ? ` ${last[0]}.` : '') }
+        ? {
+            id: sid,
+            title,
+            name: Split().full(st),
+            first: called,
+            short: called + (last ? ` ${last[0]}.` : ''),
+            most: MOST,
+            tooMany: TOO_MANY,
+          }
         : null;
     },
     /** The pictures of a student's pages already in, as addresses the app reads. */

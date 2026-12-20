@@ -109,7 +109,7 @@ struct ClassWorkView: View {
         Button("Leave", role: .destructive, action: leave)
         Button("Stay", role: .cancel) {}
       } message: {
-        Text(work.whatWaits)
+        Text(work.sheet?.waits ?? "")
       }
   }
 
@@ -138,14 +138,12 @@ private struct AddedView: View {
   let sheet: Waiting
   let grade: ([String]) -> Void
   let pieces: () -> Void
-  @State private var leftNotIn: Set<String> = []
 
   var body: some View {
-    let still = sheet.rows.filter { $0.had == "none" && !leftNotIn.contains($0.id) }
     List {
       Section {
-        Line(title, "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
-        if sheet.added > 0, sheet.onPaper > 0 { Text("\(sheet.onPaper) set to Handed in on paper") }
+        Line(sheet.doneTitle, "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
+        if !sheet.paperLine.isEmpty { Text(sheet.paperLine) }
         if !sheet.said.isEmpty { Message(text: sheet.said) }
         if !sheet.scanOrder.isEmpty {
           Button {
@@ -154,21 +152,21 @@ private struct AddedView: View {
             Line("Grade in Scan Order", "checkmark.rectangle.stack")
           }
         }
-        if let left = sheet.scan?.pieces.count, left > 0 {
+        if !sheet.leftLine.isEmpty {
           Button(action: pieces) {
             Line("Back to the Pieces", "scissors")
-            Text("\(left) \(left == 1 ? "piece" : "pieces") left on the scan.").font(.subheadline)
+            Text(sheet.leftLine).font(.subheadline)
           }
         }
       }
-      if !still.isEmpty {
+      if !sheet.still.isEmpty {
         Section {
-          ForEach(still) { row in
+          ForEach(sheet.still) { row in
             VStack(alignment: .leading, spacing: 8) {
               Text(row.name).font(.headline)
               Flow {
                 Button("On Paper") { Task { await work.markOnPaper(row.id) } }
-                Button("Leave Not In") { _ = withAnimation { leftNotIn.insert(row.id) } }
+                Button("Leave Not In") { Task { await work.leave(row.id) } }
               }
               .buttonStyle(.bordered).tint(.actionOnTint)
             }
@@ -176,17 +174,11 @@ private struct AddedView: View {
             .accessibilityLabel(row.name)
           }
         } header: {
-          Text("Still Not In (\(still.count))").foregroundStyle(Color.ink2)
+          Text("Still Not In (\(sheet.still.count))").foregroundStyle(Color.ink2)
         }
       }
     }
     .scrollContentBackground(.hidden)
-  }
-
-  private var title: String {
-    func students(_ n: Int) -> String { n == 1 ? "1 Student" : "\(n) Students" }
-    return sheet.added > 0 || sheet.onPaper == 0
-      ? "Added Work for \(students(sheet.added))" : "Set \(students(sheet.onPaper)) to Handed In on Paper"
   }
 }
 
