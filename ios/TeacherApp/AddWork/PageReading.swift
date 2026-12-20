@@ -23,18 +23,10 @@ nonisolated enum PageReading {
   static func read(
     _ files: [Data], scan: Bool, straightening: Bool, step: @escaping @MainActor (_ page: Int, _ of: Int) -> Void
   ) async -> (pages: [Page], refused: String?) {
-    var opened: [(file: Data, pdf: PDFDocument?)] = []
-    for file in files {
-      guard file.starts(with: Data("%PDF-".utf8)) else {
-        opened.append((file, nil))
-        continue
-      }
-      guard let pdf = PDFDocument(data: file) else { return ([], "That file couldn't be used. Try another photo.") }
-      guard !pdf.isLocked else { return ([], "That PDF has a password. Save a copy without one, then add it.") }
-      guard pdf.pageCount <= mostInAScan, file.count <= mostInAFile else {
-        return ([], scan ? tooBig : "That PDF is too long to add here.")
-      }
-      opened.append((file, pdf))
+    let opened: [(file: Data, pdf: PDFDocument?)]
+    switch open(files, scan: scan) {
+    case .success(let all): opened = all
+    case .failure(let refused): return ([], refused.words)
     }
     let total = opened.reduce(0) { $0 + ($1.pdf?.pageCount ?? 1) }
     guard !scan || total <= mostInAScan else { return ([], tooBig) }
@@ -57,6 +49,30 @@ nonisolated enum PageReading {
       }
     }
     return (pages, nil)
+  }
+
+  struct Refused: Error { let words: String }
+
+  /// Each file, with its PDF when it is one; or why one can't be used.
+  private static func open(_ files: [Data], scan: Bool) -> Result<[(file: Data, pdf: PDFDocument?)], Refused> {
+    var opened: [(file: Data, pdf: PDFDocument?)] = []
+    for file in files {
+      guard file.starts(with: Data("%PDF-".utf8)) else {
+        opened.append((file, nil))
+        continue
+      }
+      guard let pdf = PDFDocument(data: file) else {
+        return .failure(Refused(words: "That file couldn't be used. Try another photo."))
+      }
+      guard !pdf.isLocked else {
+        return .failure(Refused(words: "That PDF has a password. Save a copy without one, then add it."))
+      }
+      guard pdf.pageCount <= mostInAScan, file.count <= mostInAFile else {
+        return .failure(Refused(words: scan ? tooBig : "That PDF is too long to add here."))
+      }
+      opened.append((file, pdf))
+    }
+    return .success(opened)
   }
 
   /// One page of a PDF, as a PDF of its own.

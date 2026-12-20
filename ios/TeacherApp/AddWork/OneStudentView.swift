@@ -61,11 +61,14 @@ struct OneStudentView: View {
     .safeAreaInset(edge: .bottom) { save }
     .interactiveDismissDisabled(busy || !pages.isEmpty)
     .pageSource($source) { await add($0, straightening: $1) }
-    .sheet(item: $conflict, onDismiss: { leaving = false }) { shown in
-      ConflictSheet(
-        student: who, assessment: assessment, conflict: shown.about, busy: busy, said: said,
-        choose: { mode in Task { await send(mode) } }, skip: { Task { await goOn() } })
-    }
+    .sheet(
+      item: $conflict, onDismiss: { leaving = false },
+      content: { shown in
+        ConflictSheet(
+          student: who, assessment: assessment, conflict: shown.about, busy: busy, said: said,
+          choose: { mode in Task { await send(mode) } }, skip: { Task { await goOn() } })
+      }
+    )
     .task {
       guard pile.isEmpty else { return }
       pile = walks ? await ask([String].self, "notIn(\(cell))") ?? [] : []
