@@ -26,6 +26,8 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
   private var started = false
   private let onPiece: @Sendable (Piece) -> Void
   private var kept: [Piece] = []
+  /// The sound in the pieces handed on so far, in milliseconds.
+  private var delivered = 0
   private let keepingAll: Bool
 
   /// `rate` is the microphone's own; the sound is kept at it, mono, 64 kbps. Without `keepingAll` only the last pieces
@@ -56,6 +58,11 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
 
   /// The pieces made, in order: every one when `keepingAll`, else the last three.
   var made: [Piece] { queue.sync { kept } }
+
+  /// Why the writer stopped taking sound, if it failed.
+  var problem: String? {
+    queue.sync { writer.status == .failed ? writer.error?.localizedDescription ?? "failed" : nil }
+  }
 
   /// The sound so far, in seconds: what has been handed in, not the wall clock, so a pause leaves no gap.
   var seconds: Double { queue.sync { Double(frames) / rate } }
@@ -108,7 +115,15 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
       return
     }
     input.markAsFinished()
-    writer.finishWriting { done.resume() }
+    writer.finishWriting { [self] in queue.async { [self] in handedOn(done, waited: 0) } }
+  }
+
+  /// The writer can hand on its last piece after it says it has finished, on a busy Mac or phone (a recording came
+  /// out one piece short on CI, Dec 20 2026): finish waits until the pieces hold all the sound, for up to 2 seconds.
+  private func handedOn(_ done: CheckedContinuation<Void, Never>, waited: Int) {
+    let sound = Int(Double(frames) / rate * 1000)
+    guard writer.status == .completed, delivered < sound - 100, waited < 100 else { return done.resume() }
+    queue.asyncAfter(deadline: .now() + .milliseconds(20)) { [self] in handedOn(done, waited: waited + 1) }
   }
 
   /// Stops at once: nothing more is written.
@@ -134,6 +149,7 @@ final class Segmenter: NSObject, AVAssetWriterDelegate, @unchecked Sendable {
     let piece = Piece(seq: next, data: data, ms: max(1, min(15_000, ms ?? Int(Self.interval * 1000))))
     queue.async { [self] in
       kept.append(piece)
+      delivered += piece.ms
       // With a take keeping every piece, only the last few are held here, for stop() to make sure of them.
       if !keepingAll, kept.count > 3 { kept.removeFirst() }
     }
