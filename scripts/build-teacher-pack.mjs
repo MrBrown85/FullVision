@@ -50,6 +50,10 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
+    // Observe and Sweep's lists and order (Stage 4): the screens are Swift, these only work things out.
+    'shared/obs-capture.ts',
+    'shared/obs-card.ts',
+    'teacher-mobile/sweep.ts',
     'teacher-mobile/bulletins-model.ts',
     'teacher-mobile/bulletins-pin-done.ts',
     's/bulletins-view.ts',
