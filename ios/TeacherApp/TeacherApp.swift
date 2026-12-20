@@ -45,6 +45,7 @@ struct RootView: View {
       }
     }
     .animation(reduceMotion ? nil : .default, value: teacher.phase)
+    .modifier(SharedWork())
   }
 }
 
