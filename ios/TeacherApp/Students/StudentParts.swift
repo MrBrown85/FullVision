@@ -71,6 +71,18 @@ struct LevelBars: View {
   }
 }
 
+/// Side by side, or one under the other at the largest text sizes, where a word would otherwise break.
+struct Beside<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var size
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    let layout = size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+    layout { content }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
 /// The student's own words, cut at five lines with More (the phone's five-line cut).
 struct Words: View {
   let text: String

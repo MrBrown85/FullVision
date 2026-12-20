@@ -14,7 +14,7 @@ struct StudentCardView: View {
         VStack(alignment: .leading, spacing: 14) {
           Button { open(.everyone) } label: { who }.buttonStyle(.plain)
           if let level = student.level { levelLine(level) }
-          HStack(spacing: 12) {
+          Beside {
             Button { UserDefaults.standard.set("observe", forKey: "td-mobile-tab") } label: {
               Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
             }
@@ -34,10 +34,11 @@ struct StudentCardView: View {
 
   private var who: some View {
     HStack(spacing: 12) {
-      Avatar(id: student.id, initials: student.initials, size: 44)
-      Text(student.name).font(.title2.bold()).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
-      DesignationBadges(badges: student.badges)
-      Spacer(minLength: 0)
+      Beside {
+        Avatar(id: student.id, initials: student.initials, size: 44)
+        Text(student.name).font(.title2.bold()).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+        DesignationBadges(badges: student.badges)
+      }
       Image(systemName: "chevron.up.chevron.down").foregroundStyle(Color.quietMark).accessibilityHidden(true)
     }
     .frame(minHeight: 44)
@@ -102,7 +103,7 @@ struct ToGradeBox: View {
     Card(padding: 0) {
       CardTitle("To Grade").padding(.horizontal, 16).padding(.top, 14)
       ForEach(student.toGrade) { row in
-        HStack(spacing: 12) {
+        Beside {
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).foregroundStyle(Color.ink)
             Text(row.line).font(.subheadline).foregroundStyle(row.missing ? Color.missing : row.grade ? Color.handedIn : Color.ink2)
@@ -133,7 +134,7 @@ struct ToReturnBox: View {
     Card(padding: 0) {
       CardTitle("To Return").padding(.horizontal, 16).padding(.top, 14)
       ForEach(student.drafts) { draft in
-        HStack(spacing: 12) {
+        Beside {
           VStack(alignment: .leading, spacing: 2) {
             Text(draft.title).foregroundStyle(Color.ink)
             HStack(spacing: 6) {

@@ -65,11 +65,12 @@ struct ObservationCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Kind(kind: observation.kind, label: observation.kindLabel)
-        Text(observation.withText.isEmpty ? observation.when : "\(observation.withText) · \(observation.when)")
-          .font(.subheadline).foregroundStyle(Color.ink2)
-        Spacer(minLength: 0)
+      HStack(spacing: 8) {
+        Beside {
+          Kind(kind: observation.kind, label: observation.kindLabel)
+          Text(observation.withText.isEmpty ? observation.when : "\(observation.withText) · \(observation.when)")
+            .font(.subheadline).foregroundStyle(Color.ink2)
+        }
         Menu {
           Button("Delete Observation", systemImage: "trash", role: .destructive) { ask(observation) }
         } label: {
@@ -129,7 +130,7 @@ struct FollowUps: View {
   private var items: [StudentProfile.Follow.Item] { observation.follow.items }
 
   var body: some View {
-    HStack(spacing: 12) {
+    Beside {
       if let last = items.last {
         Button {
           open.toggle()
