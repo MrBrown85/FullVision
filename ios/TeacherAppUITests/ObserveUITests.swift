@@ -129,7 +129,10 @@ final class ObserveUITests: XCTestCase {
       let ignored =
         switch issue.auditType {
         case .dynamicType: true
-        case .contrast: element.map { found in !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -24).intersects(found.frame) } } ?? true
+        case .contrast:
+          element.map { found in
+            !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -24).intersects(found.frame) }
+          } ?? true
         case .textClipped: element?.label.hasPrefix("Search") ?? false
         default: false
         }
