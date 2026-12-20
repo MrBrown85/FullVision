@@ -13,6 +13,7 @@ struct NewObservationView: View {
   @State private var roster: [ObsStudent] = []
   @State private var toFlag: [ObsStudent]?
   @State private var added = false
+  @State private var who = ""
 
   var body: some View {
     NavigationStack {
@@ -23,6 +24,9 @@ struct NewObservationView: View {
       }
     }
     .task { await load() }
+    .task(id: draft.students) {
+      if let cid = teacher.classID { who = await teacher.engine.who(draft.students, in: cid) ?? "" }
+    }
     .sensoryFeedback(.success, trigger: added)
     .onDisappear { if !added { keep(draft.text) } }
   }
@@ -34,7 +38,7 @@ struct NewObservationView: View {
         NavigationLink {
           PickList(title: "Students", groups: [studentGroup], chosen: $draft.students, multiple: true)
         } label: {
-          PickedRow(name: "Student", value: chosenNames)
+          PickedRow(name: "Student", value: who)
         }
         TextField("What did you notice?", text: $draft.text, axis: .vertical).lineLimit(3...)
           .accessibilityLabel("Observation")
@@ -72,10 +76,6 @@ struct NewObservationView: View {
   }
 
   private var chosen: [ObsStudent] { roster.filter { draft.students.contains($0.id) } }
-
-  private var chosenNames: String {
-    chosen.count > 2 ? "\(chosen.count) students" : chosen.map(\.name).joined(separator: ", ")
-  }
 
   private var title: String { chosen.count == 1 ? chosen[0].name : "New Observation" }
 
@@ -120,14 +120,20 @@ struct NewObservationView: View {
   /// Unsent words are kept in the engine, so signing out drops them with everything else.
   private func keep(_ text: String) {
     let engine = teacher.engine
-    Task { _ = try? await engine?.call("globalThis.obsUnsent = \(literal(text))") }
+    Task { _ = try? await engine?.call("globalThis.obsUnsent = \(quote(text))") }
   }
 
   private func add() async {
     guard let cid = teacher.classID else { return }
     let read = await teacher.engine.shorthand(draft, in: cid)
     guard !read.text.isEmpty, !read.students.isEmpty else { return }
-    await teacher.saveObservation(read)
+    guard let saved = await teacher.saveObservation(read) else { return }
+    guard saved.complete else {
+      // Some students may have theirs: asking again saves only the others, and the words stay.
+      draft = read
+      draft.students.removeAll { id in saved.saved.contains { $0.sid == id } }
+      return
+    }
     added = true
     keep("")
     let unflagged = roster.filter { read.students.contains($0.id) && !$0.flagged }

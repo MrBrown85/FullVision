@@ -16,7 +16,7 @@ struct EditObservationView: View {
   var body: some View {
     NavigationStack {
       Form {
-        if let quoted = card.quoted { Section { Message(text: Self.notice(quoted)) } }
+        if let note = card.quotedNote { Section { Message(text: note) } }
         Section { TypeChoices(kind: $kind) }
         Section {
           TextField("What did you notice?", text: $text, axis: .vertical).lineLimit(3...)
@@ -55,11 +55,6 @@ struct EditObservationView: View {
     .task {
       if let cid = teacher.classID { options = await teacher.engine.options(cid) ?? options }
     }
-  }
-
-  private static func notice(_ quoted: String) -> String {
-    let lead = quoted == "Quoted" ? "Quoted in a report" : quoted
-    return "\(lead). Changes here show in \(quoted.contains("Reports ") ? "those reports" : "that report")."
   }
 
   private func save() async {

@@ -20,6 +20,8 @@ struct ObsCard: Decodable, Identifiable, Equatable {
   let assessment: String
   let text: String
   let sentiment: String?
+  let kindLabel: String?
+  let quotedNote: String?
   let created: String
   let day: String
   let tags: [ObsTag]
@@ -35,6 +37,7 @@ struct ObsFeed: Decodable, Equatable {
 
 struct ObsStudent: Decodable, Identifiable, Hashable {
   let id: String
+  /// The web's displayNameFirst.
   let first: String
   let name: String
   let flagged: Bool
@@ -68,6 +71,7 @@ struct Starter: Decodable, Identifiable, Equatable {
   let key: String
   let text: String
   let sentiment: String?
+  let kindLabel: String?
   let context: String?
   let dims: [String]
   let tags: [ObsTag]
@@ -119,22 +123,38 @@ struct SweepTile: Decodable, Identifiable, Equatable {
   let id: String
   let name: String
   let full: String
+  let first: String
   let done: Bool
   let skipped: Bool
 }
 
 struct SweepState: Decodable, Equatable {
   var order = "roster"
+  var heading = ""
+  var ending = ""
   var count = 0
   var tiles: [SweepTile] = []
   var next: String?
 }
 
-/// The four kinds of observation, in the order the phone page lists them (OBS_SENTIMENTS).
-enum ObsKind {
-  static let all = [("strength", "Strength"), ("growth", "Growth"), ("concern", "Concern"), ("note", "Note")]
+/// What one save did, student by student.
+struct ObsSaved: Decodable, Equatable {
+  struct One: Decodable, Equatable {
+    let sid: String
+    let id: String
+  }
+
+  var saved: [One] = []
+  /// One new id for each student asked for; otherwise some were saved and the rest were not.
+  var complete = false
+  var ids: [String] { saved.map(\.id) }
 }
 
-func literal(_ value: some Encodable) -> String {
-  (try? JSONEncoder().encode(value)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "null"
+/// A string as JavaScript text (one escaper for the app: `Teacher.quote`).
+func quote(_ text: String?) -> String { text.map(Teacher.quote) ?? "null" }
+
+/// Any value as JavaScript, through the same escaper.
+func parsed(_ value: some Encodable) -> String {
+  let text = (try? JSONEncoder().encode(value)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "null"
+  return "JSON.parse(\(Teacher.quote(text)))"
 }

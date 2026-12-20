@@ -21,7 +21,7 @@ struct SweepView: View {
   var body: some View {
     ScrollViewReader { scroll in
       Screen {
-        Text("\(sweep.count) of \(sweep.tiles.count) Observed Today").font(.headline).foregroundStyle(Color.ink)
+        Text(sweep.heading).font(.headline).foregroundStyle(Color.ink)
         Switcher(name: "Order", chosen: order, choices: Self.orders)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
           ForEach(sweep.tiles) { tile in
@@ -61,15 +61,9 @@ struct SweepView: View {
   }
 
   private var finishedCard: some View {
-    let skipped = sweep.tiles.filter { $0.skipped && !$0.done }.count
-    let everyone = sweep.count == sweep.tiles.count
-    return Card {
-      Text(
-        everyone
-          ? "Everyone has an observation today"
-          : "No one left. \(skipped) \(skipped == 1 ? "student" : "students") skipped for today."
-      )
-      .font(.title3.bold()).foregroundStyle(Color.ink).padding(.bottom, 12)
+    Card {
+      Text(sweep.ending)
+        .font(.title3.bold()).foregroundStyle(Color.ink).padding(.bottom, 12)
       BigButton("Done", systemImage: "checkmark", prominent: true) { dismiss() }
     }
   }
@@ -88,11 +82,11 @@ struct SweepView: View {
 
   private func save(_ draft: ObsDraft, _ tile: SweepTile) async {
     guard let cid = teacher.classID else { return }
+    // A save that did not go through leaves the panel as it is, words and all.
+    guard let saved = await teacher.saveObservation(draft), saved.complete else { return }
     if tile.skipped { await teacher.engine.setSkipped(tile.id, false, in: cid) }
-    let ids = await teacher.saveObservation(draft)
-    let first = tile.full.split(separator: " ").first.map(String.init) ?? tile.name
-    notice = UndoNotice(text: "Saved for \(first)") {
-      for id in ids where !id.isEmpty { await teacher.deleteObservation(id, of: tile.id) }
+    notice = UndoNotice(text: "Saved for \(tile.first)") {
+      for id in saved.ids { await teacher.deleteObservation(id, of: tile.id) }
       if finished { (current, finished) = (tile.id, false) }
     }
     await advance(from: tile.id)

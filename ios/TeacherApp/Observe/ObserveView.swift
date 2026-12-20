@@ -29,6 +29,7 @@ struct ObserveView: View {
   @Environment(Teacher.self) private var teacher
   @State private var feed = ObsFeed()
   @State private var students: [ObsStudent] = []
+  @State private var kinds: [Choice] = []
   @State private var filter = "all"
   @State private var shown = page
   @State private var sheet: Sheet?
@@ -72,7 +73,7 @@ struct ObserveView: View {
   /// All and the four kinds, then the one student being shown, if any.
   private var filters: [(String, String)] {
     let only = students.filter { filter == "student:\($0.id)" }.map { (filter, $0.name) }
-    return [("all", "All")] + ObsKind.all.map { ("sentiment:\($0.0)", $0.1) } + only
+    return [("all", "All")] + kinds.map { ("sentiment:\($0.id)", $0.title) } + only
   }
 
   private var asked: Binding<Bool> {
@@ -163,6 +164,7 @@ struct ObserveView: View {
     guard let cid = teacher.classID else { return }
     if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) { feed = found }
     if let found = await teacher.engine.students(cid) { students = found }
+    if let found = await teacher.engine.kinds() { kinds = found }
   }
 
   private func delete(_ card: ObsCard) {
@@ -181,13 +183,14 @@ struct ObserveView: View {
   }
 
   private func quickPost(_ student: ObsStudent, _ starter: Starter) async {
-    let ids = await teacher.saveObservation(
-      ObsDraft(
-        students: [student.id], text: starter.text, sentiment: starter.sentiment, context: starter.context,
-        tags: starter.dims, starter: starter.key.hasPrefix("suggested-") ? nil : starter.key))
+    let draft = ObsDraft(
+      students: [student.id], text: starter.text, sentiment: starter.sentiment, context: starter.context,
+      tags: starter.dims, starter: starter.key.hasPrefix("suggested-") ? nil : starter.key)
+    // A save that did not go through leaves the menu open, to try again.
+    guard let saved = await teacher.saveObservation(draft), saved.complete else { return }
     sheet = nil
     notice = UndoNotice(text: "Observation Added") {
-      for id in ids where !id.isEmpty { await teacher.deleteObservation(id, of: student.id) }
+      for id in saved.ids { await teacher.deleteObservation(id, of: student.id) }
     }
   }
 }

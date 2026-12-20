@@ -33,7 +33,9 @@ struct ObserveTests {
     #expect(read.students == [one.id, two.id])
     #expect(read.sentiment == "concern")
     #expect(read.text == "Led the lab")
-    let ids = await first.add(read, in: "sci8")
+    let saved = try #require(await first.add(read, in: "sci8"))
+    #expect(saved.complete)
+    let ids = saved.ids
     #expect(ids.count == 2)
     let made = try #require(await first.feed("sci8", filter: "all", limit: 500)?.cards.first { $0.id == ids[0] })
     let changes = ObsChanges(text: "Led the whole lab", sentiment: "strength", context: nil, dims: ["curiosity"])
@@ -52,6 +54,19 @@ struct ObserveTests {
     let sweep = try #require(await again.sweep("sci8"))
     #expect(sweep.tiles.first { $0.id == one.id }?.done == true)
     #expect(sweep.tiles.first { $0.id == two.id }?.skipped == true)
+  }
+
+  @Test func aSaveThatStopsPartwayIsNotCalledDone() async throws {
+    let engine = try await demo()
+    let students = try #require(await engine.students("sci8"))
+    // The second save fails, as a full phone or a broken record would make it.
+    _ = try await engine.call(
+      "(() => { const real = addQuickOb; let n = 0; globalThis.addQuickOb = (...a) => { if (n++) throw new Error('x'); return real(...a); }; })()"
+    )
+    let draft = ObsDraft(students: [students[0].id, students[1].id], text: "Led the lab")
+    let saved = try #require(await engine.add(draft, in: "sci8"))
+    #expect(!saved.complete)
+    #expect(saved.saved.map(\.sid) == [students[0].id])
   }
 
   @Test func aDeleteWaitingForUndoIsCarriedOutWhenTheAppIsLeft() async throws {

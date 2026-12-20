@@ -10,14 +10,18 @@ extension Engine {
       ObsFeed.self,
       """
       (() => {
-        const cid = \(literal(cid)), filter = \(literal(filter)), ctx = ObsCard.context(cid);
+        const cid = \(quote(cid)), filter = \(quote(filter)), ctx = ObsCard.context(cid);
+        const kindLabel = k => (OBS_SENTIMENTS[k] ? OBS_SENTIMENTS[k].label : null);
         const all = getAllQuickObs(cid).filter(o => filter === 'all'
           || (filter.startsWith('student:') ? o.studentId === filter.slice(8) : o.sentiment === filter.slice(10)));
         return { total: all.length, cards: all.slice(0, \(limit)).map(ob => {
           const p = ObsCard.parts(ob, ctx);
           return { id: ob.id, sid: ob.studentId, name: p.name, withText: p.withText, quoted: p.quoted,
             isPrivate: p.private, context: p.context, contextKey: ob.context || null, assessment: p.assessment,
-            text: ob.text, sentiment: ob.sentiment || null, created: ob.created || '', day: ObsCard.obDay(ob),
+            text: ob.text, sentiment: ob.sentiment || null, kindLabel: kindLabel(ob.sentiment),
+            quotedNote: p.quoted && ((p.quoted === 'Quoted' ? 'Quoted in a report' : p.quoted) + '. Changes here show in '
+              + (/Reports /.test(p.quoted) ? 'those reports.' : 'that report.')),
+            created: ob.created || '', day: ObsCard.obDay(ob),
             tags: (ob.dims || []).map(key => ({ key, label: resolveTag(key).label })),
             followUps: getObservationFollowUps(cid, ob.id).length };
         }) };
@@ -29,11 +33,28 @@ extension Engine {
     await read(
       [ObsStudent].self,
       """
-      (() => { const cid = \(literal(cid));
+      (() => { const cid = \(quote(cid));
         return sortStudents(getStudents(cid).slice(), 'alpha').map(s => ({ id: s.id,
-          first: s.preferred || s.firstName || displayName(s), name: displayName(s),
+          first: displayNameFirst(s), name: displayName(s),
           flagged: isStudentFlagged(cid, s.id) }));
       })()
+      """)
+  }
+
+  /// The four kinds, in the web's order (`OBS_SENTIMENTS`).
+  func kinds() async -> [Choice]? {
+    await read([Choice].self, "Object.entries(OBS_SENTIMENTS).map(([id, v]) => ({ id, title: v.label }))")
+  }
+
+  /// The students picked, as the phone page words them: two names, or a count.
+  func who(_ ids: [String], in cid: String) async -> String? {
+    await read(
+      String.self,
+      """
+      (() => { const by = Object.fromEntries(getStudents(\(quote(cid))).map(s => [s.id, s]));
+        const names = \(parsed(ids)).map(id => by[id]).filter(Boolean).map(s => {
+          const first = displayNameFirst(s); return s.lastName ? first + ' ' + s.lastName.charAt(0) + '.' : first; });
+        return names.length <= 2 ? names.join(', ') : names.length + ' students'; })()
       """)
   }
 
@@ -41,7 +62,7 @@ extension Engine {
     await read(
       ObsOptions.self,
       """
-      (() => { const cid = \(literal(cid));
+      (() => { const cid = \(quote(cid));
         const title = s => String(s).replace(/(^|\\s)(?!(?:and|of|to|the|a|in|for|on|with)\\b)([a-z])/g,
           (m, sp, ch) => sp + ch.toUpperCase());
         const group = (items, pick) => items.reduce((out, it) => {
@@ -67,9 +88,10 @@ extension Engine {
         const own = getObservationTemplatesByUse().filter(t => t && t.text);
         const items = (own.length ? own : OBS_STARTER_SUGGESTIONS).map((t, i) => ({
           key: own.length ? t.id : 'suggested-' + i, text: t.text, sentiment: t.sentiment || null,
+          kindLabel: OBS_SENTIMENTS[t.sentiment] ? OBS_SENTIMENTS[t.sentiment].label : null,
           context: t.context || null, dims: t.dims || [],
           tags: (t.dims || []).map(key => ({ key, label: resolveTag(key).label })) }));
-        return { suggested: !own.length, items: MSweep._helpers.sortStarters(items, \(literal(kind))) };
+        return { suggested: !own.length, items: MSweep._helpers.sortStarters(items, \(quote(kind))) };
       })()
       """)
   }
@@ -79,15 +101,19 @@ extension Engine {
       SweepState.self,
       """
       (() => {
-        const cid = \(literal(cid)), H = MSweep._helpers, day = getTodayStr(), obs = getAllQuickObs(cid);
+        const cid = \(quote(cid)), H = MSweep._helpers, day = getTodayStr(), obs = getAllQuickObs(cid);
         const students = sortStudents(getStudents(cid).slice(), 'alpha'), names = H.tileNames(students);
         const order = H.readOrder(), done = H.doneSet(obs, day), skipped = H.readSkipped(cid, day);
         const ids = H.orderIds(students, order, H.lastObserved(obs)), by = {};
         students.forEach(s => (by[s.id] = s));
-        return { order, count: ids.filter(id => done[id]).length,
-          tiles: ids.map(id => ({ id, name: names[id], full: displayName(by[id]), done: !!done[id],
-            skipped: !!skipped[id] })),
-          next: \(literal(after)) ? H.nextStudent(ids, done, skipped, \(literal(after))) : null };
+        const count = ids.filter(id => done[id]).length;
+        const left = ids.filter(id => !done[id] && skipped[id]).length;
+        return { order, count, heading: count + ' of ' + ids.length + ' Observed Today',
+          ending: count === ids.length ? 'Everyone has an observation today'
+            : 'No one left. ' + left + (left === 1 ? ' student' : ' students') + ' skipped for today.',
+          tiles: ids.map(id => ({ id, name: names[id], full: displayName(by[id]), first: displayNameFirst(by[id]),
+            done: !!done[id], skipped: !!skipped[id] })),
+          next: \(quote(after)) ? H.nextStudent(ids, done, skipped, \(quote(after))) : null };
       })()
       """)
   }
@@ -97,7 +123,7 @@ extension Engine {
     let parsed = await read(
       ObsDraft.self,
       """
-      (() => { const cid = \(literal(cid)), d = \(literal(draft));
+      (() => { const cid = \(quote(cid)), d = \(parsed(draft));
         const p = ObsCapture._helpers.parseShorthand(d.text,
           { students: ObsCapture._helpers.studentList(cid), tags: ObsCapture.tagMenuItems(cid) });
         return { ...d, text: p.text.trim(), sentiment: p.sentiment || d.sentiment || null,
@@ -111,69 +137,73 @@ extension Engine {
     await read(
       String.self,
       """
-      ObsCapture._helpers.starterText(\(literal(draft.text)),
-        { students: ObsCapture._helpers.studentList(\(literal(cid))), tags: ObsCapture.tagMenuItems(\(literal(cid))) },
-        \(literal(draft.students))).text
+      ObsCapture._helpers.starterText(\(quote(draft.text)),
+        { students: ObsCapture._helpers.studentList(\(quote(cid))), tags: ObsCapture.tagMenuItems(\(quote(cid))) },
+        \(parsed(draft.students))).text
       """)
   }
 
   // MARK: Saves
 
-  /// Saves one observation for each student, as the phone page's sheet does, and gives back the new ids.
-  func add(_ draft: ObsDraft, in cid: String) async -> [String] {
-    let ids = await read(
-      [String].self,
+  /// Saves one observation for each student, as the phone page's sheet does. `complete` is true only when each
+  /// student got an id; if a save stops partway, `saved` names the students who did get theirs. Nil: nothing ran.
+  func add(_ draft: ObsDraft, in cid: String) async -> ObsSaved? {
+    await read(
+      ObsSaved.self,
       """
-      (() => { const cid = \(literal(cid)), d = \(literal(draft));
-        let starter = d.starter || null;
-        if (d.saveStarter) {
-          const made = addObservationTemplate(null,
-            { text: d.text.trim(), sentiment: d.sentiment, context: d.context, dims: d.tags });
-          if (made) starter = made.id;
-        }
-        const ac = d.assessment ? { assessmentId: d.assessment.id, assessmentTitle: d.assessment.title } : null;
-        const link = d.competency ? { competencyId: d.competency, level: null } : null;
-        return d.students.map(sid => {
-          const before = new Set(getStudentQuickObs(cid, sid).map(o => o.id));
-          addQuickOb(cid, sid, d.text, d.tags.slice(), d.sentiment, d.context, ac && { ...ac }, link, starter);
-          const made = getStudentQuickObs(cid, sid).find(o => !before.has(o.id));
-          return made ? made.id : '';
-        });
+      (() => { const cid = \(quote(cid)), d = \(parsed(draft)), saved = [];
+        try {
+          let starter = d.starter || null;
+          if (d.saveStarter) {
+            const made = addObservationTemplate(null,
+              { text: d.text.trim(), sentiment: d.sentiment, context: d.context, dims: d.tags });
+            if (made) starter = made.id;
+          }
+          const ac = d.assessment ? { assessmentId: d.assessment.id, assessmentTitle: d.assessment.title } : null;
+          const link = d.competency ? { competencyId: d.competency, level: null } : null;
+          for (const sid of d.students) {
+            const before = new Set(getStudentQuickObs(cid, sid).map(o => o.id));
+            addQuickOb(cid, sid, d.text, d.tags.slice(), d.sentiment, d.context, ac && { ...ac }, link, starter);
+            const made = getStudentQuickObs(cid, sid).find(o => !before.has(o.id));
+            if (!made) break;
+            saved.push({ sid, id: made.id });
+          }
+        } catch (e) {}
+        return { saved, complete: saved.length === d.students.length };
       })()
       """)
-    return ids ?? []
   }
 
   func update(_ card: ObsCard, _ changes: ObsChanges, in cid: String) async {
     _ = try? await call(
       """
-      updateQuickOb(\(literal(cid)), \(literal(card.sid)), resolveObservationId(\(literal(cid)), \(literal(card.id))),
-        \(literal(changes)))
+      updateQuickOb(\(quote(cid)), \(quote(card.sid)), resolveObservationId(\(quote(cid)), \(quote(card.id))),
+        \(parsed(changes)))
       """)
   }
 
   func delete(_ id: String, of sid: String, in cid: String) async {
     _ = try? await call(
-      "deleteQuickOb(\(literal(cid)), \(literal(sid)), resolveObservationId(\(literal(cid)), \(literal(id))))")
+      "deleteQuickOb(\(quote(cid)), \(quote(sid)), resolveObservationId(\(quote(cid)), \(quote(id))))")
   }
 
   /// A student flagged so a concern stays in view (toggleFlag saves it as `update_enrollment`).
   func flag(_ sid: String, in cid: String) async {
     _ = try? await call(
-      "isStudentFlagged(\(literal(cid)), \(literal(sid))) || toggleFlag(\(literal(cid)), \(literal(sid)))")
+      "isStudentFlagged(\(quote(cid)), \(quote(sid))) || toggleFlag(\(quote(cid)), \(quote(sid)))")
   }
 
   func setSkipped(_ sid: String, _ on: Bool, in cid: String) async {
     _ = try? await call(
       """
-      (() => { const H = MSweep._helpers, cid = \(literal(cid)), day = getTodayStr(), skipped = H.readSkipped(cid, day);
-        if (\(on)) skipped[\(literal(sid))] = true; else delete skipped[\(literal(sid))];
+      (() => { const H = MSweep._helpers, cid = \(quote(cid)), day = getTodayStr(), skipped = H.readSkipped(cid, day);
+        if (\(on)) skipped[\(quote(sid))] = true; else delete skipped[\(quote(sid))];
         H.writeSkipped(cid, day, skipped); })()
       """)
   }
 
   func setOrder(_ order: String) async {
-    _ = try? await call("localStorage.setItem('gb-sweep-order', \(literal(order)))")
+    _ = try? await call("localStorage.setItem('gb-sweep-order', \(quote(order)))")
   }
 
   // MARK: Starters
@@ -181,11 +211,11 @@ extension Engine {
   func saveStarter(_ id: String?, text: String, kind: String?, context: String?) async {
     let row = ["text": text, "sentiment": kind, "context": context] as [String: String?]
     _ = try? await call(
-      id.map { "updateObservationTemplate(null, \(literal($0)), \(literal(row)))" }
-        ?? "addObservationTemplate(null, \(literal(row)))")
+      id.map { "updateObservationTemplate(null, \(quote($0)), \(parsed(row)))" }
+        ?? "addObservationTemplate(null, \(parsed(row)))")
   }
 
   func removeStarter(_ id: String) async {
-    _ = try? await call("removeObservationTemplate(null, \(literal(id)))")
+    _ = try? await call("removeObservationTemplate(null, \(quote(id)))")
   }
 }

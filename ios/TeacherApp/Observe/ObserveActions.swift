@@ -2,12 +2,12 @@ import Foundation
 
 /// A save from a screen: the data layer's call, then the screens read again (`changed`).
 extension Teacher {
-  @discardableResult
-  func saveObservation(_ draft: ObsDraft) async -> [String] {
-    guard let classID else { return [] }
-    let ids = await engine.add(draft, in: classID)
+  /// What the save did; a screen counts it as done only when `complete`, and otherwise keeps the words.
+  func saveObservation(_ draft: ObsDraft) async -> ObsSaved? {
+    guard let classID else { return nil }
+    let saved = await engine.add(draft, in: classID)
     changed()
-    return ids
+    return saved
   }
 
   func editObservation(_ card: ObsCard, _ changes: ObsChanges) async {

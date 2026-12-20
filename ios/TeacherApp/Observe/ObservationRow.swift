@@ -9,7 +9,7 @@ struct ObservationRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
-        TypeBlock(kind: card.sentiment)
+        TypeBlock(kind: card.sentiment, word: card.kindLabel)
         Pair {
           Text(card.name).font(.headline).foregroundStyle(Color.ink)
         } trailing: {

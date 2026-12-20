@@ -5,9 +5,10 @@ import SwiftUI
 /// concern's amber is a shade darker than the web's, so its white word reads.
 struct TypeBlock: View {
   let kind: String?
+  let word: String?
 
   var body: some View {
-    if let kind, let word = ObsKind.all.first(where: { $0.0 == kind })?.1 {
+    if let kind, let word {
       Text(word).font(.caption.bold()).foregroundStyle(kind == "note" ? Color.ink : .white)
         .frame(minWidth: 74).padding(.vertical, 2).padding(.horizontal, 4)
         .background(Self.fills[kind] ?? .clear, in: .rect(cornerRadius: 4))
@@ -52,9 +53,12 @@ struct Chips: View {
 /// The four kinds; a tap on the chosen one clears it, as the phone page's tabs do.
 struct TypeChoices: View {
   @Binding var kind: String?
+  @Environment(Teacher.self) private var teacher
+  @State private var kinds: [Choice] = []
 
   var body: some View {
-    Chips(name: "Type", choices: ObsKind.all, chosen: kind) { kind = kind == $0 ? nil : $0 }
+    Chips(name: "Type", choices: kinds.map { ($0.id, $0.title) }, chosen: kind) { kind = kind == $0 ? nil : $0 }
+      .task { kinds = await teacher.engine.kinds() ?? kinds }
   }
 }
 

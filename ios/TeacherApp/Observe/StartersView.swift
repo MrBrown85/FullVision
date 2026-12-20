@@ -7,7 +7,7 @@ struct StarterRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TypeBlock(kind: starter.sentiment)
+      TypeBlock(kind: starter.sentiment, word: starter.kindLabel)
       Text(starter.text).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
       Spacer(minLength: 0)
     }
