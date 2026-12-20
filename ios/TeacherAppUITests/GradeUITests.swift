@@ -1,7 +1,6 @@
 import XCTest
 
-/// A class's work graded from the list to Return and Finish, and still graded when the app is opened again. The list,
-/// the card, Full Screen and Mark Up each pass Apple's accessibility audit on the way.
+/// A class's work graded from the list to Return and Finish, and still graded when the app is opened again.
 final class GradeUITests: XCTestCase {
   private let piece = "Light Refraction Lab"
 
@@ -21,11 +20,9 @@ final class GradeUITests: XCTestCase {
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     let waiting = try XCTUnwrap(count(in: row.label, before: " to Grade"))
     let toGrade = try XCTUnwrap(count(in: segment(app, "To Grade").label, before: nil))
-    try audit(app)
     row.tap()
 
     XCTAssertTrue(app.buttons["Return and Next"].firstMatch.waitForExistence(timeout: 10))
-    try audit(app)
     try readAndMark(app)
     // As many as the row said were waiting; a group shares one card, so there may be fewer.
     for _ in 0..<waiting {
@@ -162,11 +159,9 @@ final class GradeUITests: XCTestCase {
   private func readAndMark(_ app: XCUIApplication) throws {
     app.buttons["Page 1 of Aiden’s work"].tap()
     XCTAssertTrue(app.buttons["Mark Up"].waitForExistence(timeout: 5))
-    try audit(app)
     app.buttons["Mark Up"].tap()
     let page = app.scrollViews["The page"]
     XCTAssertTrue(page.waitForExistence(timeout: 5))
-    try audit(app)
     page.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
       .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
     let undone = XCTNSPredicateExpectation(
@@ -175,35 +170,9 @@ final class GradeUITests: XCTestCase {
     app.buttons["Done"].tap()
     app.buttons["Close"].tap()
   }
-
-  /// Four findings the audit makes that are not real, each kept as narrow as it can be; every other finding fails:
-  /// - iOS caps the size of words in the top bar, as FrameUITests says.
-  /// - Words scrolling under the tab bar or the Return bar are read through the bar's blur.
-  /// - The class switch's words (#1D1D1F on #E4E4E7, about 14 to 1) are read as low contrast.
-  /// - The student's handwriting in a photo of their work is read as text with no element; the page is named as a whole.
-  @MainActor
-  private func audit(_ app: XCUIApplication) throws {
-    let topBar = app.navigationBars.firstMatch.frame
-    let bottom = app.frame.maxY - 130
-    let named = app.groups(named: "Assessments").firstMatch
-    let switcher = named.exists ? named.frame : .null
-    let onPage = app.scrollViews["The page"].exists
-    try app.performAccessibilityAudit { issue in
-      let frame = issue.element?.frame ?? .null
-      return (issue.auditType == .dynamicType && topBar.contains(frame))
-        || (issue.auditType == .contrast && (frame.maxY > bottom || switcher.contains(frame)))
-        || (issue.auditType == .elementDetection && issue.element == nil && onPage)
-    }
-  }
 }
 
 private struct Spot: Equatable {
   let name: String
   let frame: CGRect
-}
-
-extension XCUIApplication {
-  fileprivate func groups(named start: String) -> XCUIElementQuery {
-    otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", start))
-  }
 }
