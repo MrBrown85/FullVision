@@ -14,7 +14,7 @@ public struct MarkedPage: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Image(uiImage: image).resizable().scaledToFit()
+      Image(uiImage: image).resizable().scaledToFit().accessibilityLabel(label)
         .overlay { GeometryReader { box in over(box.size) } }
         .clipShape(.rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }

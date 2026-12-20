@@ -1,0 +1,126 @@
+import FullVisionKit
+import SwiftUI
+
+/// Points: −, the score typed, +, and the percent under it.
+struct PointsView: View {
+  let page: GradePage
+  let points: GradeCard.Points
+  let locked: Bool
+  @Environment(Teacher.self) private var teacher
+  @Environment(Grading.self) private var grading
+  @State private var text = ""
+  @FocusState private var typing: Bool
+
+  var body: some View {
+    Card {
+      ForEach(points.names, id: \.self) { Text($0).font(.headline).padding(.bottom, 4) }
+      HStack(spacing: 12) {
+        step("minus", -1, "Minus 1")
+        TextField("—", text: $text)
+          .keyboardType(.decimalPad)
+          .multilineTextAlignment(.center)
+          .font(.title2.weight(.semibold))
+          .focused($typing)
+          .modifier(Field())
+          .accessibilityLabel("Points for \(page.name), out of \(points.maxText)")
+        Text("/ \(points.maxText)").font(.title3).foregroundStyle(Color.ink2)
+        step("plus", 1, "Plus 1")
+      }
+      .padding(.top, 8)
+      HStack(spacing: 8) {
+        Text(points.percent).fontWeight(.semibold)
+        if points.bonus { Text("bonus") }
+        Text(points.factored)
+      }
+      .font(.subheadline)
+      .foregroundStyle(Color.ink2)
+      .frame(maxWidth: .infinity)
+      .padding(.top, 8)
+    }
+    .disabled(locked)
+    .onAppear {
+      text = points.text
+      if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) }
+    }
+    .onChange(of: grading.at) {
+      if grading.typesNext, grading.at == page.id { (typing, grading.typesNext) = (true, false) }
+    }
+    .onChange(of: points.text) { if !typing { text = points.text } }
+    .onChange(of: text) {
+      if typing, text != points.text { grading.type("\(page.id)/points", text) { [text] in await save(text) } }
+    }
+    .onChange(of: typing) { if !typing { Task { await commit() } } }
+    .toolbar {
+      if typing {
+        ToolbarItemGroup(placement: .keyboard) {
+          Spacer()
+          Button(grading.isLast ? "Done" : "Next Student") { Task { await next() } }.fontWeight(.semibold)
+        }
+      }
+    }
+  }
+
+  private func step(_ icon: String, _ by: Int, _ label: String) -> some View {
+    Button {
+      Task { await teacher.mark("stepPoints", page.aid, page.sid, by) }
+    } label: {
+      Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+  }
+
+  private func save(_ text: String) async -> Bool {
+    let answer = await teacher.mark("setPoints", page.aid, page.sid, text)
+    grading.say(answer)
+    return answer != nil
+  }
+
+  /// Saved, and the box shows the score that stands.
+  private func commit() async {
+    await grading.saveTyped()
+    await grading.read(page)
+    text = grading.cards[page.id]?.points?.text ?? text
+  }
+
+  private func next() async {
+    await commit()
+    guard !grading.isLast else {
+      typing = false
+      return
+    }
+    grading.typesNext = true
+    await grading.next()
+  }
+}
+
+/// Complete or Incomplete; the one chosen, tapped again, is taken off.
+struct CompletionView: View {
+  let page: GradePage
+  let mark: String
+  let locked: Bool
+  @Environment(Teacher.self) private var teacher
+
+  var body: some View {
+    Card {
+      HStack(spacing: 10) {
+        button("complete", "Complete", "checkmark", LevelLook(3))
+        button("incomplete", "Incomplete", "xmark", LevelLook(1))
+      }
+    }
+    .disabled(locked)
+  }
+
+  private func button(_ value: String, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
+    Button {
+      Task { await teacher.mark("setCompletion", page.aid, page.sid, value) }
+    } label: {
+      Label(title, systemImage: icon).font(.headline)
+        .foregroundStyle(mark == value ? .white : Color.ink)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(mark == value ? look.text : Color.page, in: .rect(cornerRadius: 10))
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(mark == value ? .isSelected : [])
+  }
+}
