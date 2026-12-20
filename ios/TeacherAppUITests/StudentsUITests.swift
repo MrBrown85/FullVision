@@ -43,6 +43,7 @@ final class StudentsUITests: XCTestCase {
   /// - a finding with no element to name, which is what sits behind a sheet or is hidden from VoiceOver on purpose.
   @MainActor
   private func audit(_ app: XCUIApplication) throws {
+    Thread.sleep(forTimeInterval: 1)  // A page still settling (CI's slower machine) reads as faint words.
     let top = app.navigationBars.firstMatch.frame.maxY
     let foot = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
     try app.performAccessibilityAudit { issue in
