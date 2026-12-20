@@ -182,8 +182,8 @@ test.describe('on a phone, 390 px', () => {
 
   test('a reaction: one tap, the student’s own choice, and nothing sent in Demo Mode', async ({ page }) => {
     const posts = await open(page);
-    const got = page.locator('.sp-bulletin-react[data-word="got_it"]');
-    await expect(page.locator('.sp-bulletin-react')).toHaveText(['Got It', 'Done', 'I Have a Question']);
+    const got = page.locator('.sp-bulletin-react[data-word="thumbs_up"]');
+    await expect(page.locator('.sp-bulletin-react')).toHaveText(['❤️', '👍', '👎', '😂', '‼️', '❓']);
     await got.click();
     await expect(got).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.sp-bulletin-react[data-word="question"]').click();

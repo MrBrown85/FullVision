@@ -136,8 +136,8 @@ enum BulletinScript {
       const b = getBulletins(cid).find(x => x.id === id), r = d.reactions || {};
       return { ok: !!d.ok, title: b ? MBulletinsModel.seenLine(b).main : '',
         notSeen: who(d.not_seen), seen: who(d.seen),
-        reactions: b && b.reactions_on ? [['Have a Question', r.question], ['Got It', r.got_it], ['Done', r.done]]
-          .map(([word, ids]) => ({ word, who: who(ids) })).filter(g => g.who.length) : [],
+        reactions: b && b.reactions_on ? BULLETIN_REACTIONS
+          .map(x => ({ word: x.emoji + ' ' + x.name, who: who(r[x.id]) })).filter(g => g.who.length) : [],
         paused: who(d.paused), noCard: who(d.no_card) };
     })()
     """

@@ -648,13 +648,13 @@ describe('Bulletins (B1g)', () => {
       ok: true,
       seen: ['s1', 's3'],
       not_seen: ['s2'],
-      reactions: { got_it: ['s3'], done: [], question: ['s1'] },
+      reactions: { thumbs_up: ['s3'], heart: [], question: ['s1'] },
     };
     const s = sheet(rows({ bulletinSeen: (cid, id) => (cid === CID && id === 'b1' ? who : null) }), 'Bulletins Seen');
     expect(s.columns.map(c => c.header)).toEqual(['Class', 'Posted', 'Bulletin', 'Student', 'Seen', 'Reaction']);
     expect(s.rows).toEqual([
-      ['Science 9', '2026-11-10', 'Words b1', 'Teddy Okafor', 'Yes', 'I Have a Question'],
-      ['Science 9', '2026-11-10', 'Words b1', 'Sam Zhou', 'Yes', 'Got It'],
+      ['Science 9', '2026-11-10', 'Words b1', 'Teddy Okafor', 'Yes', 'Question Mark'],
+      ['Science 9', '2026-11-10', 'Words b1', 'Sam Zhou', 'Yes', 'Thumbs Up'],
     ]);
     // A read that failed lists no student; the bulletin is still there.
     const failed = rows({ bulletinSeen: () => ({ ok: false, seen: ['s1'], reactions: {} }) });

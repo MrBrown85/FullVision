@@ -42,11 +42,14 @@ export const StudentBulletinsView = (function () {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  // The three words a student may react with, as the server takes them (the contract, bulletin_react).
+  // Messages' six reactions, as the server takes them (the contract, bulletin_react; 2026121902).
   var WORDS = [
-    { id: 'got_it', label: 'Got It' },
-    { id: 'done', label: 'Done' },
-    { id: 'question', label: 'I Have a Question' },
+    { id: 'heart', emoji: '\u2764\ufe0f', label: 'Heart' },
+    { id: 'thumbs_up', emoji: '\ud83d\udc4d', label: 'Thumbs Up' },
+    { id: 'thumbs_down', emoji: '\ud83d\udc4e', label: 'Thumbs Down' },
+    { id: 'haha', emoji: '\ud83d\ude02', label: 'Ha Ha' },
+    { id: 'emphasize', emoji: '\u203c\ufe0f', label: 'Exclamation Marks' },
+    { id: 'question', emoji: '\u2753', label: 'Question Mark' },
   ];
   // The only addresses a page is drawn from: this device's own copy, or Demo Mode's pictures.
   var PAGE_URL =
@@ -277,10 +280,12 @@ export const StudentBulletinsView = (function () {
           w.id +
           '" aria-pressed="' +
           (on ? 'true' : 'false') +
+          '" aria-label="' +
+          esc(w.label) +
           '"' +
           (preview ? ' disabled' : '') +
           '>' +
-          esc(w.label) +
+          w.emoji +
           '</button>'
         );
       }).join('') +

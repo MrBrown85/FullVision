@@ -91,15 +91,15 @@ import UIKit
   @Test func oneReactionIsChosenChangedAndTakenBack() async throws {
     let bulletins = try #require(await signIn().bulletins)
     let last = { bulletins.list!.last! }
-    bulletins.react(.gotIt, to: last())
-    #expect(bulletins.reaction(to: last()) == .gotIt)
-    bulletins.react(.done, to: last())
-    try await settle { last().reaction == "done" }
-    #expect(await server.words.last == "done" && bulletins.reaction(to: last()) == .done)
+    bulletins.react(.thumbsUp, to: last())
+    #expect(bulletins.reaction(to: last()) == .thumbsUp)
+    bulletins.react(.heart, to: last())
+    try await settle { last().reaction == "heart" }
+    #expect(await server.words.last == "heart" && bulletins.reaction(to: last()) == .heart)
     await server.refuse("bulletin-react", "network")
-    bulletins.react(.done, to: last())
+    bulletins.react(.heart, to: last())
     try await settle { await server.words.last == .some(nil) }
-    #expect(bulletins.reaction(to: last()) == nil && last().reaction == "done")
+    #expect(bulletins.reaction(to: last()) == nil && last().reaction == "heart")
     await server.refuse("bulletin-react", nil)
     await bulletins.read()
     try await settle { last().reaction == nil }
@@ -108,6 +108,8 @@ import UIKit
     bulletins.react(.question, to: last())
     try await settle { bulletins.reaction(to: last()) == nil }
     #expect(bulletins.reaction(to: last()) == nil)
+    // Got It or Done, kept before Messages' six, is a thumbs up.
+    #expect(Tapback(word: "got_it") == .thumbsUp && Tapback(word: "done") == .thumbsUp && Tapback(word: "x") == nil)
   }
 
   @Test func theReminderWhoseDayIsSoonestIsHeldUntilItIsHiddenAndSignOutForgetsThat() async throws {
@@ -134,7 +136,7 @@ import UIKit
     let session = await signIn()
     let bulletins = try #require(session.bulletins)
     await server.refuse("bulletin-react", "not_found")
-    bulletins.react(.done, to: bulletins.list!.last!)
+    bulletins.react(.heart, to: bulletins.list!.last!)
     try await settle { bulletins.reaction(to: bulletins.list!.last!) == nil }
     #expect(session.page != nil)
     await server.refuse("bulletins", "card_stopped")

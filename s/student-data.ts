@@ -850,9 +850,14 @@ export var StudentData = (function () {
       .map(function (b) {
         var until = dayOf(b.pinned_until);
         var mine = reactions[b.id] || {};
-        var word = ['got_it', 'done', 'question'].filter(function (w) {
-          return has(mine[w]);
-        })[0];
+        // Messages' six; a sample kept before 2026121902 has got_it and done, both a thumbs up.
+        var word = ['heart', 'thumbs_up', 'thumbs_down', 'haha', 'emphasize', 'question', 'got_it', 'done']
+          .filter(function (w) {
+            return has(mine[w]);
+          })
+          .map(function (w) {
+            return w === 'got_it' || w === 'done' ? 'thumbs_up' : w;
+          })[0];
         return {
           id: String(b.id),
           kind: b.kind === 'reminder' ? 'reminder' : 'announcement',

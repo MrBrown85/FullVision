@@ -44,9 +44,12 @@ export const ExportAll = (function () {
   // Bulletins (B1g): a bulletin's kind and a student's reaction as the screens name them.
   var BULLETIN_KIND_WORDS: Record<string, string> = { announcement: 'Announcement', reminder: 'Reminder' };
   var BULLETIN_REACTION_NAMES: Record<string, string> = {
-    got_it: 'Got It',
-    done: 'Done',
-    question: 'I Have a Question',
+    heart: 'Heart',
+    thumbs_up: 'Thumbs Up',
+    thumbs_down: 'Thumbs Down',
+    haha: 'Ha Ha',
+    emphasize: 'Exclamation Marks',
+    question: 'Question Mark',
   };
   // Quizzes (Q6): a marked question's result as the returned view words it (docs/DECISIONS.md, "Quizzes" 21).
   var QUIZ_RESULT_WORDS: Record<string, string> = {

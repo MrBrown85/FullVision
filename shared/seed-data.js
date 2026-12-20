@@ -4974,7 +4974,7 @@ export function seedDemoBulletins() {
     // Eight students have not opened it.
     seen: except(['st3', 'st6', 'st7', 'st12', 'st15', 'st18', 'st22', 'st24']),
     reactions: {
-      got_it: [
+      thumbs_up: [
         'st1',
         'st5',
         'st8',
@@ -4990,7 +4990,7 @@ export function seedDemoBulletins() {
         'st23',
         'st25',
       ].filter(has),
-      question: ['st2', 'st4'].filter(has),
+      heart: ['st2', 'st4'].filter(has),
     },
   });
   var board = Object.assign(base(3), {

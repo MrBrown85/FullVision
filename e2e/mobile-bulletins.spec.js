@@ -363,25 +363,23 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
   await feed.evaluate(el => el.scrollTo(0, el.scrollHeight));
   // No reaction buttons for the teacher, and no grey counts under a bubble (Colin, Dec 6 2026).
   await expect(page.locator('.m-bubbles .sp-bulletin-react')).toHaveCount(0);
-  await expect(page.locator('.m-bubble-under', { hasText: /Got It|Have a Question/ })).toHaveCount(0);
+  await expect(page.locator('.m-bubble-under', { hasText: /Heart|Thumbs Up/ })).toHaveCount(0);
   // Under a bubble: "8 Not Seen" as one button (read out in full), or "All Seen".
   const open = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();
   await expect(open).toHaveText(/^\d+ Not Seen$/);
   await expect(open).toHaveAttribute('aria-label', /^Seen by \d+ of \d+ · \d+ Not Seen$/);
   await expect(page.locator('.m-bulletin-seen.is-all').first()).toHaveText('All Seen');
-  // Who answered what is in the Seen sheet, the question first.
+  // Who gave each reaction is in the Seen sheet, in Messages' order.
   const asked = await page.evaluate(() => {
-    const b = getBulletins(getActiveCourse()).find(x => x.reactions_on && x.reactions && x.reactions.question > 0);
+    const b = getBulletins(getActiveCourse()).find(x => x.reactions_on && x.reactions && x.reactions.heart > 0);
     return b ? String(b.id) : '';
   });
   expect(asked).not.toBe('');
   await page.locator('.m-bulletin-seen[data-id="' + asked + '"]').click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
-  await expect(sheet.locator('.m-bulletin-sec', { hasText: 'Have a Question' })).toHaveCount(1);
+  await expect(sheet.locator('.m-bulletin-sec', { hasText: 'Heart' })).toHaveCount(1);
   const heads = await sheet.locator('.m-bulletin-sec').allInnerTexts();
-  expect(heads.findIndex(h => h.startsWith('Have a Question'))).toBeLessThan(
-    heads.findIndex(h => h.startsWith('Got It')),
-  );
+  expect(heads.findIndex(h => h.includes('Heart'))).toBeLessThan(heads.findIndex(h => h.includes('Thumbs Up')));
   await sheet.locator('[data-m-bulletin="close"]').click();
   // A page of a file opens full size, and Back closes it.
   await page.locator('.m-bubbles .sp-bulletin-file-slide').first().click();
@@ -747,7 +745,7 @@ async function signedIn(page) {
             files,
             seen: 0,
             can_see: 2,
-            reactions: { got_it: 0, done: 0, question: 0 },
+            reactions: { heart: 0, thumbs_up: 0, thumbs_down: 0, haha: 0, emphasize: 0, question: 0 },
           });
           t.rows[id] = row;
           t.byKey[params.p_idempotency_key] = { bucket: 'bulletin-files', bulletin: row };

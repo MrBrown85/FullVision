@@ -35,7 +35,25 @@ export var BULLETIN_LINK_MAX = 2000;
 export var BULLETIN_NAME_MAX = 200;
 export var BULLETIN_PAGES_MAX = 20;
 export var BULLETIN_REFRESH_MS = 15000;
-export var BULLETIN_REACTION_WORDS = { got_it: 'Got It', done: 'Done', question: 'Have a Question' };
+/** A student's reaction: one of the six Messages has, by the word the server keeps (2026121902). */
+export var BULLETIN_REACTIONS = [
+  { id: 'heart', emoji: '\u2764\ufe0f', name: 'Heart' },
+  { id: 'thumbs_up', emoji: '\ud83d\udc4d', name: 'Thumbs Up' },
+  { id: 'thumbs_down', emoji: '\ud83d\udc4e', name: 'Thumbs Down' },
+  { id: 'haha', emoji: '\ud83d\ude02', name: 'Ha Ha' },
+  { id: 'emphasize', emoji: '\u203c\ufe0f', name: 'Exclamation Marks' },
+  { id: 'question', emoji: '\u2753', name: 'Question Mark' },
+] as const;
+export type BulletinReactionWord = (typeof BULLETIN_REACTIONS)[number]['id'];
+/** A word kept before 2026121902, as the six read it: Got It and Done were both a thumbs up. */
+export function bulletinReactionWord(w: unknown): BulletinReactionWord | null {
+  var s = w === 'got_it' || w === 'done' ? 'thumbs_up' : String(w || '');
+  return BULLETIN_REACTIONS.some(function (r) {
+    return r.id === s;
+  })
+    ? (s as BulletinReactionWord)
+    : null;
+}
 export var BULLETIN_BUCKET = 'bulletin-files';
 
 export type BulletinFile = {
@@ -84,7 +102,7 @@ export type BulletinRow = {
   can_see?: number | string | null;
   reactions?: Partial<Record<keyof BulletinReactions, number | string>> | null;
 };
-export type BulletinReactions = { got_it: number; done: number; question: number };
+export type BulletinReactions = Record<BulletinReactionWord, number>;
 export type BulletinWriteResult = { ok: boolean; message?: string; gone?: boolean };
 export type Bulletin = {
   id: string;
@@ -325,18 +343,26 @@ export function bulletinSeenText(seen: number, canSee: number) {
   return 'Seen by ' + s + ' of ' + m + ' · ' + Math.max(0, m - s) + ' Not Seen';
 }
 
-/** "14 Got It · 2 Have a Question", '' when none or Reactions is off.*/
+/** "👍 14 · ❓ 2", '' when none or Reactions is off.*/
 export function bulletinReactionText(b: { reactions_on?: boolean; reactions?: Partial<BulletinReactions> }) {
   if (!b || !b.reactions_on) return '';
   var r = b.reactions || {};
-  return ['got_it', 'done', 'question']
-    .filter(function (w) {
-      return Number(r[w as 'got_it']) > 0;
-    })
-    .map(function (w) {
-      return Number(r[w as 'got_it']) + ' ' + BULLETIN_REACTION_WORDS[w as 'got_it'];
+  return BULLETIN_REACTIONS.filter(function (x) {
+    return Number(r[x.id]) > 0;
+  })
+    .map(function (x) {
+      return x.emoji + ' ' + Number(r[x.id]);
     })
     .join(' · ');
+}
+
+/** No one yet, for each of the six.*/
+export function bulletinNoReactions<T>(none: () => T): Record<BulletinReactionWord, T> {
+  var out = {} as Record<BulletinReactionWord, T>;
+  BULLETIN_REACTIONS.forEach(function (x) {
+    out[x.id] = none();
+  });
+  return out;
 }
 
 /** The time a bulletin sorts by.*/
@@ -358,8 +384,17 @@ export function bulletinsSorted(list: Bulletin[]) {
 /* ── What the server sent ───────────────────────────────────────────────── */
 
 export function _bltReactions(r: BulletinRow['reactions']): BulletinReactions {
-  var o = r && typeof r === 'object' ? r : {};
-  return { got_it: Number(o.got_it) || 0, done: Number(o.done) || 0, question: Number(o.question) || 0 };
+  var o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+  // A server not yet on 2026121902 sends got_it and done: both a thumbs up.
+  var old = !('thumbs_up' in o);
+  var out = bulletinNoReactions(function () {
+    return 0;
+  });
+  BULLETIN_REACTIONS.forEach(function (x) {
+    out[x.id] = Number(o[x.id]) || 0;
+  });
+  if (old) out.thumbs_up = (Number(o.got_it) || 0) + (Number(o.done) || 0);
+  return out;
 }
 
 export function _bltFile(f: BulletinFileRow | null | undefined): BulletinFile | null {
@@ -517,7 +552,9 @@ export function _bltWaitingBulletin(e: BulletinWaiting): Bulletin {
     }),
     seen: 0,
     can_see: 0,
-    reactions: { got_it: 0, done: 0, question: 0 },
+    reactions: bulletinNoReactions(function () {
+      return 0;
+    }),
   };
 }
 
@@ -718,7 +755,7 @@ export function getBulletinSeen(
   ok: boolean;
   not_seen: string[];
   seen: string[];
-  reactions: { got_it: string[]; done: string[]; question: string[] };
+  reactions: Record<BulletinReactionWord, string[]>;
   paused: string[];
   no_card: string[];
 }> {
@@ -726,11 +763,9 @@ export function getBulletinSeen(
     ok: false,
     not_seen: [] as string[],
     seen: [] as string[],
-    reactions: {
-      got_it: [] as string[],
-      done: [] as string[],
-      question: [] as string[],
-    },
+    reactions: bulletinNoReactions(function () {
+      return [] as string[];
+    }),
     paused: [] as string[],
     no_card: [] as string[],
   };
@@ -756,7 +791,15 @@ export function getBulletinSeen(
         return seenIds.indexOf(id) < 0;
       }),
       seen: seenIds,
-      reactions: { got_it: asked(r.got_it), done: asked(r.done), question: asked(r.question) },
+      reactions: (function () {
+        var out = bulletinNoReactions(function () {
+          return [] as string[];
+        });
+        BULLETIN_REACTIONS.forEach(function (x) {
+          out[x.id] = asked((r as Record<string, string[]>)[x.id]);
+        });
+        return out;
+      })(),
       paused: groups.paused,
       no_card: groups.no_card,
     });
@@ -779,7 +822,21 @@ export function getBulletinSeen(
         ok: true,
         not_seen: ids(data.not_seen),
         seen: ids(data.seen),
-        reactions: { got_it: ids(rx.got_it), done: ids(rx.done), question: ids(rx.question) },
+        reactions: (function () {
+          // A server not yet on 2026121902 sends got_it and done: both a thumbs up.
+          var old = !('thumbs_up' in rx);
+          var out = bulletinNoReactions(function () {
+            return [] as string[];
+          });
+          BULLETIN_REACTIONS.forEach(function (x) {
+            out[x.id] = ids((rx as Record<string, unknown>)[x.id]);
+          });
+          if (old)
+            out.thumbs_up = ids((rx as Record<string, unknown>).got_it).concat(
+              ids((rx as Record<string, unknown>).done),
+            );
+          return out;
+        })(),
         paused: ids(data.paused),
         no_card: ids(data.no_card),
       };
@@ -1441,7 +1498,9 @@ Object.assign(window, {
   BULLETIN_WORDS_MAX,
   BULLETIN_NAME_MAX,
   BULLETIN_PAGES_MAX,
-  BULLETIN_REACTION_WORDS,
+  BULLETIN_REACTIONS,
+  bulletinReactionWord,
+  bulletinNoReactions,
   BULLETIN_BUCKET,
   _bltMem,
   bulletinLinkProblem,

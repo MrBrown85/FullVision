@@ -288,7 +288,12 @@ begin
         execute 'insert into public.bulletin_file (course_id, bulletin_id, kind, title, page_count, position) values ($1, $2, ''pdf'', $3, 2, 1) returning id'
            into blf using c, bl, p_mark || ' Bulletin File';
         execute 'insert into public.bulletin_seen (bulletin_id, enrollment_id) values ($1, $2)' using bl, e1;
-        execute 'insert into public.bulletin_reaction (bulletin_id, enrollment_id, word) values ($1, $2, ''got_it'')' using bl, e1;
+        -- Messages' thumbs_up once 2026121902 is applied, got_it before it.
+        begin
+            execute 'insert into public.bulletin_reaction (bulletin_id, enrollment_id, word) values ($1, $2, ''thumbs_up'')' using bl, e1;
+        exception when check_violation then
+            execute 'insert into public.bulletin_reaction (bulletin_id, enrollment_id, word) values ($1, $2, ''got_it'')' using bl, e1;
+        end;
         if to_regclass('public.bulletin_reminder') is not null then
             execute 'insert into public.bulletin_reminder (bulletin_id, enrollment_id) values ($1, $2)' using bl, e2;
         end if;

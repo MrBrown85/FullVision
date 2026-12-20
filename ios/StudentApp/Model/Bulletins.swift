@@ -8,17 +8,6 @@ import StudentAPI
 /// moment, and nothing is said about it.
 @MainActor @Observable
 final class Bulletins {
-  enum Reaction: String, CaseIterable {
-    case gotIt = "got_it"
-    case done, question
-    var label: String {
-      switch self {
-      case .gotIt: "Got It"
-      case .done: "Done"
-      case .question: "I Have a Question"
-      }
-    }
-  }
   /// One bulletin in the feed, under what is drawn above it.
   struct Entry: Identifiable {
     let bulletin: Bulletin
@@ -28,7 +17,7 @@ final class Bulletins {
     let day: String?
     var id: String { bulletin.id }
   }
-  private struct Wish: Equatable { let word: Reaction? }
+  private struct Wish: Equatable { let word: Tapback? }
 
   /// Oldest first. nil until the server says.
   private(set) var list: [Bulletin]?
@@ -158,12 +147,13 @@ final class Bulletins {
 
   // MARK: Reactions
 
-  func reaction(to bulletin: Bulletin) -> Reaction? {
+  /// One of Messages' six; a got_it or done kept before 2026121902 is a thumbs up.
+  func reaction(to bulletin: Bulletin) -> Tapback? {
     if let wish = wishes[bulletin.id] { return wish.word }
-    return bulletin.reaction.flatMap(Reaction.init(rawValue:))
+    return Tapback(word: bulletin.reaction)
   }
   /// One tap chooses; a tap on the one chosen takes it back.
-  func react(_ word: Reaction, to bulletin: Bulletin) {
+  func react(_ word: Tapback, to bulletin: Bulletin) {
     wishes[bulletin.id] = Wish(word: reaction(to: bulletin) == word ? nil : word)
     Task { await send(bulletin.id) }
   }

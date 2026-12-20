@@ -11,7 +11,8 @@
    through SP.askClass, which adds the device's session:
      bulletins       { ok, bulletins: [...], new: [ { enrollment_id, count } ] }
      bulletin-seen   { bulletin_ids } -> { ok, seen }
-     bulletin-react  { bulletin_id, word: got_it | done | question | null } -> { ok, reaction }
+     bulletin-react  { bulletin_id, word: heart | thumbs_up | thumbs_down | haha | emphasize | question | null }
+                     -> { ok, reaction }
      bulletin-files  { bulletin_file_id } -> { ok, pages: [ { page, url } ] },
                      links signed for 60 seconds
    Only the keys named here are read from an answer: one the page does not
@@ -62,7 +63,9 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   var LINK_FRESH = 45000; // a file's links last 60 seconds; asked again after this
   var MAX_SEEN = 100;
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  var WORD_IDS = { got_it: 1, done: 1, question: 1 };
+  // Messages' six (2026121902). got_it and done, kept before it, read as a thumbs up.
+  var WORD_IDS = { heart: 1, thumbs_up: 1, thumbs_down: 1, haha: 1, emphasize: 1, question: 1 };
+  var OLD_WORDS: Record<string, string> = { got_it: 'thumbs_up', done: 'thumbs_up' };
   var UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
   var S: SBulletinsPageState = null as unknown as SBulletinsPageState; // the page's state (student.js)
@@ -212,7 +215,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         })
         .slice(0, 20),
       seen_at: timeOk(x.seen_at) ? x.seen_at : null,
-      reaction: has(WORD_IDS, x.reaction) ? x.reaction : null,
+      reaction: reactionOf(x.reaction),
     };
   }
 
@@ -540,6 +543,11 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── Reactions ─────────────────────────────────────────────── */
 
+  function reactionOf(w: unknown): string | null {
+    var s = OLD_WORDS[String(w)] || String(w || '');
+    return has(WORD_IDS, s) ? s : null;
+  }
+
   // The group's buttons put right in place, as the student chose.
   function showReaction(b: SBulletin) {
     if (typeof document === 'undefined') return;
@@ -578,7 +586,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         return x.id === id;
       })[0];
       if (res && res.ok === true) {
-        var landed = has(WORD_IDS, res.reaction) ? res.reaction : null;
+        var landed = reactionOf(res.reaction);
         if (b) b.server = landed;
         // Changed again while this one was on its way: the newest is sent.
         if (held.want[id] !== word) return sendReaction(id);

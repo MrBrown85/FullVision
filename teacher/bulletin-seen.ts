@@ -89,12 +89,6 @@ export const BulletinSeen = (function () {
       true,
     );
 
-  var REACTIONS: Array<['got_it' | 'done' | 'question', string]> = [
-    ['got_it', 'is-got'],
-    ['done', 'is-done'],
-    ['question', 'is-question'],
-  ];
-
   /**
    * The panel's inside, once who has seen it has been read.
    * @param b the bulletin
@@ -150,11 +144,11 @@ export const BulletinSeen = (function () {
 
     if (b.reactions_on) {
       var reacts = '';
-      REACTIONS.forEach(function (r) {
-        var ids = (data.reactions && data.reactions[r[0]]) || [];
-        if (ids.length) reacts += _group(r[1], BULLETIN_REACTION_WORDS[r[0]], ids.length, _chips(ids, nameOf));
+      BULLETIN_REACTIONS.forEach(function (r) {
+        var ids = (data.reactions && data.reactions[r.id]) || [];
+        if (ids.length) reacts += _group('is-react', r.emoji + ' ' + r.name, ids.length, _chips(ids, nameOf));
       });
-      if (reacts) h += '<h4 class="bsl-sub">Answers</h4><div class="bsl-groups">' + reacts + '</div>';
+      if (reacts) h += '<h4 class="bsl-sub">Reactions</h4><div class="bsl-groups">' + reacts + '</div>';
     }
 
     var notes = '';
