@@ -294,7 +294,7 @@ table public.bulletin_reaction (rls on)
   constraint bulletin_reaction_bulletin_id_fkey FOREIGN KEY (bulletin_id) REFERENCES public.bulletin(id) ON DELETE CASCADE
   constraint bulletin_reaction_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
   constraint bulletin_reaction_pkey PRIMARY KEY (bulletin_id, enrollment_id)
-  constraint bulletin_reaction_word_check CHECK ((word = ANY (ARRAY['got_it'::text, 'done'::text, 'question'::text])))
+  constraint bulletin_reaction_word_check CHECK ((word = ANY (ARRAY['heart'::text, 'thumbs_up'::text, 'thumbs_down'::text, 'haha'::text, 'emphasize'::text, 'question'::text])))
   CREATE INDEX bulletin_reaction_enrollment_idx ON public.bulletin_reaction USING btree (enrollment_id)
   CREATE UNIQUE INDEX bulletin_reaction_pkey ON public.bulletin_reaction USING btree (bulletin_id, enrollment_id)
   CREATE TRIGGER bulletin_reaction_same_class BEFORE INSERT OR UPDATE ON public.bulletin_reaction FOR EACH ROW EXECUTE FUNCTION fv_private.bulletin_student_same_class()

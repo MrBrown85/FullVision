@@ -192,7 +192,8 @@ function faults(page, vw, vh) {
         });
       for (const el of document.querySelectorAll('button, [role="button"], [role="menuitem"], a.sp-btn')) {
         if (!shown(el) || !el.closest('#app, .hv-layer, .sp-bulletin-ask') || el.matches(choice)) continue;
-        if (el.textContent.trim() && !iconOf(el)) out.push('no icon: ' + name(el) + ' ' + words(el));
+        // A button with no letters, such as an emoji reaction, is its own icon.
+        if (/[\p{L}\p{N}]/u.test(el.textContent) && !iconOf(el)) out.push('no icon: ' + name(el) + ' ' + words(el));
       }
       /* No grey words (Colin's rule: no grey text): each word in the page's ink, white on a dark screen, or a colour
          that means something (a link, a level, Late), never a grey between. */
