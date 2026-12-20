@@ -49,26 +49,23 @@ struct TopBar: ToolbarContent {
         HStack(spacing: 4) {
           Text(teacher.className).lineLimit(1).foregroundStyle(Color.ink)
           Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(Color.actionOnTint)
+          // Which class, and that it is the sample: one place, beside its name (the design council, Dec 19).
+          if teacher.isDemo {
+            Text("Demo").font(.footnote.bold()).foregroundStyle(Color.ink).fixedSize()
+              .padding(.horizontal, 8).padding(.vertical, 3)
+              .background(Color.said, in: .capsule)
+              .padding(.leading, 4)
+          }
         }
         .font(.headline)
         .padding(.horizontal, 8)
         .frame(minHeight: 44)
       }
-      .accessibilityLabel("Choose a Class, \(teacher.className)")
+      .accessibilityLabel("Choose a Class, \(teacher.className)" + (teacher.isDemo ? ", Demo" : ""))
       .accessibilityShowsLargeContentViewer()
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
-      // One item, so that a screen's own button fits beside them.
-      HStack(spacing: 0) {
-        if teacher.isDemo {
-          Text("Demo").font(.caption.bold()).foregroundStyle(Color.ink).fixedSize().padding(.horizontal, 8).padding(
-            .vertical, 2
-          )
-          .background(Color.said, in: .capsule)
-          .accessibilityShowsLargeContentViewer()
-        }
-        SyncDot()
-      }
+      SyncDot()
       Button("Settings", systemImage: "ellipsis") { settings = true }
         .sheet(isPresented: $settings) { SettingsView() }
     }
