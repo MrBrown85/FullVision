@@ -42,7 +42,7 @@ struct ObserveView: View {
     List {
       strip
       Section {
-        Chips(name: "Show", choices: Self.filters, chosen: filter) { filter = $0 }.padding(.horizontal, 4)
+        Chips(name: "Show", choices: filters, chosen: filter) { filter = $0 }.padding(.horizontal, 4)
       }
       .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
       feedRows
@@ -52,6 +52,7 @@ struct ObserveView: View {
       await load()
     }
     .onChange(of: filter) { shown = Self.page }
+    .onChange(of: teacher.classID) { filter = "all" }
     .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
     .sheet(item: $sheet) { sheetContent($0) }
     .confirmationDialog("Delete This Observation?", isPresented: asked, titleVisibility: .visible, presenting: asking) {
@@ -68,7 +69,11 @@ struct ObserveView: View {
     .undoBar($notice)
   }
 
-  private static let filters = [("all", "All")] + ObsKind.all.map { ("sentiment:\($0.0)", $0.1) }
+  /// All and the four kinds, then the one student being shown, if any.
+  private var filters: [(String, String)] {
+    let only = students.filter { filter == "student:\($0.id)" }.map { (filter, $0.name) }
+    return [("all", "All")] + ObsKind.all.map { ("sentiment:\($0.0)", $0.1) } + only
+  }
 
   private var asked: Binding<Bool> {
     Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
@@ -107,7 +112,7 @@ struct ObserveView: View {
       ).listRowBackground(Color.clear)
     }
     ForEach(Self.days(cards)) { day in
-      Section(ObsWhen.dayLabel(day.id)) {
+      Section {
         ForEach(day.cards) { card in
           Button {
             sheet = .edit(card)
@@ -116,7 +121,12 @@ struct ObserveView: View {
           }
           .buttonStyle(.plain)
           .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
+          .contextMenu {
+            Button("Show Only \(card.name)", systemImage: "person") { filter = "student:\(card.sid)" }
+          }
         }
+      } header: {
+        Text(ObsWhen.dayLabel(day.id)).foregroundStyle(Color.ink2)
       }
     }
     if feed.total > feed.cards.count {

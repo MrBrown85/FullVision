@@ -52,9 +52,9 @@ struct Face: View {
   var body: some View {
     VStack(spacing: 4) {
       ZStack {
-        Circle().fill(Color.said)
+        Circle().fill(symbol == nil ? Color.said : Color.action)
         if let symbol {
-          Image(systemName: symbol).foregroundStyle(Color.action).accessibilityHidden(true)
+          Image(systemName: symbol).foregroundStyle(.white).accessibilityHidden(true)
         } else {
           Text(Self.initials(label)).font(.subheadline.bold()).foregroundStyle(Color.ink)
         }

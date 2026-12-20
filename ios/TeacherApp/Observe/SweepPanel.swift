@@ -30,7 +30,7 @@ struct SweepPanel: View {
           SpeakButton { text = joined(text, $0) }
         } else {
           Button("Write Instead…") { (writing, text) = (true, chosen?.text ?? "") }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent).tint(Color(hex: 0xE5E5EA)).foregroundStyle(Color.ink)
         }
         if let chosen, !chosen.tags.isEmpty {
           Flow(spacing: 6) { ForEach(chosen.tags, id: \.key) { TagChip(label: $0.label) } }

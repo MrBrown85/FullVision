@@ -13,7 +13,7 @@ final class ObserveUITests: XCTestCase {
     tap(app.buttons["Try Demo Mode"], wait: 20)
     tap(app.tabBars.buttons["Observe"].firstMatch, wait: 30)
     XCTAssertTrue(app.buttons["Sweep"].waitForExistence(timeout: 10))
-    try audit()
+    try audit(1)
 
     try sweepOneStudent()
     try addWithAStarterAndATag()
@@ -35,11 +35,11 @@ final class ObserveUITests: XCTestCase {
   private func sweepOneStudent() throws {
     tap(app.buttons["Sweep"])
     XCTAssertTrue(app.buttons["Noor"].waitForExistence(timeout: 10))
-    try audit()
+    try audit(2)
     tap(app.buttons["Noor"])
     let starter = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Asked a great question'")).firstMatch
     tap(starter)
-    try audit()
+    try audit(3)
     tap(app.buttons["Save and Next"])
     XCTAssertTrue(app.buttons["Noor, observed today"].waitForExistence(timeout: 10))
     tap(app.navigationBars["Sweep"].buttons.firstMatch)
@@ -48,18 +48,18 @@ final class ObserveUITests: XCTestCase {
   @MainActor
   private func addWithAStarterAndATag() throws {
     tap(app.buttons["New Observation"])
-    try audit()
-    tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Student'")).firstMatch)
+    try audit(4)
+    tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Student' AND label != 'Students'")).firstMatch)
     tap(app.buttons["Cece Adeyemi"].firstMatch)
-    try audit()
+    try audit(5)
     tap(app.navigationBars["Students"].buttons.firstMatch)
     tap(app.buttons["Starters"])
     XCTAssertTrue(app.staticTexts["Suggestions"].waitForExistence(timeout: 5))
-    try audit()
+    try audit(6)
     tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Strong collaboration'")).firstMatch)
     tap(app.buttons["+ Add Tag"])
     tap(app.buttons["Curiosity & Exploration"])
-    try audit()
+    try audit(7)
     tap(app.navigationBars["Tags"].buttons.firstMatch)
     tap(app.buttons["Add"])
     XCTAssertTrue(card("Strong collaboration").waitForExistence(timeout: 10))
@@ -89,7 +89,7 @@ final class ObserveUITests: XCTestCase {
     box.typeText("Upset at the start of class")
     tap(app.buttons["Add"])
     XCTAssertTrue(app.buttons["Flag Hannah"].waitForExistence(timeout: 10))
-    try? audit()
+    try? audit(8)
     tap(app.buttons["Flag Hannah"])
   }
 
@@ -114,11 +114,24 @@ final class ObserveUITests: XCTestCase {
   }
 
   @MainActor
-  private func audit() throws {
-    let bars = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame : .zero
+  private func audit(_ screen: Int) throws {
+    Thread.sleep(forTimeInterval: 1)  // A sheet still sliding up reads as faint words.
+    try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/private/tmp/claude-504/s/261641382003/scratchpad/audit\(screen).png"))
+    let bars = (app.navigationBars.allElementsBoundByIndex + app.tabBars.allElementsBoundByIndex).map(\.frame)
     try app.performAccessibilityAudit { issue in
-      // iOS caps the size of words in the top bar, as in every app (FrameUITests).
-      issue.auditType == .dynamicType && bars.contains(issue.element?.frame ?? .null)
+      // Not held against the app: iOS caps the size of words in the top bar (FrameUITests); words passing under the
+      // see-through bars read as faint, with no element or one that meets a bar; and a button that is off may be faint.
+      let element = issue.element
+      let ignored =
+        switch issue.auditType {
+        case .dynamicType: bars.contains { $0.contains(element?.frame ?? .null) }
+        case .contrast: element.map { found in !found.isEnabled || bars.contains { $0.intersects(found.frame) } } ?? true
+        default: false
+        }
+      if !ignored {
+        XCTFail("AUDIT \(screen) \(issue.compactDescription) | \(element?.label ?? "-") | \(element?.frame ?? .zero)")
+      }
+      return true
     }
   }
 }

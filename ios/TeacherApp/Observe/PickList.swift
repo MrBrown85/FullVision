@@ -15,8 +15,10 @@ struct PickList: View {
   var body: some View {
     List {
       ForEach(found) { group in
-        Section(group.label) {
+        Section {
           ForEach(group.items) { item in row(item.title, detail: item.detail, id: item.id) }
+        } header: {
+          Text(group.label).foregroundStyle(Color.ink2)
         }
       }
       if !multiple && query.isEmpty {
@@ -87,7 +89,7 @@ struct TagRows: View {
   let options: ObsOptions
 
   var body: some View {
-    Section("Tags") {
+    Section {
       ForEach(tags, id: \.self) { key in
         HStack {
           TagChip(label: options.tagLabel(key))
@@ -100,6 +102,8 @@ struct TagRows: View {
       NavigationLink("+ Add Tag") {
         PickList(title: "Tags", groups: options.tags, chosen: $tags, multiple: true, searchable: false)
       }
+    } header: {
+      Text("Tags").foregroundStyle(Color.ink2)
     }
   }
 }

@@ -1,15 +1,16 @@
 import FullVisionKit
 import SwiftUI
 
-/// New Observation (teacher-mobile/tab-observe.ts, presentNewObsSheet), presented as a sheet. `student`: the one it is
-/// about, when a screen already knows. Words not added wait for the next one.
+/// New Observation (teacher-mobile/tab-observe.ts, presentNewObsSheet), presented as a sheet. `student` or `students`: who it
+/// is about, when a screen already knows. Words not added wait for the next one.
 struct NewObservationView: View {
   var student: String?
+  var students: [String] = []
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
   @State private var draft = ObsDraft()
   @State private var options = ObsOptions()
-  @State private var students: [ObsStudent] = []
+  @State private var roster: [ObsStudent] = []
   @State private var toFlag: [ObsStudent]?
   @State private var added = false
 
@@ -67,10 +68,10 @@ struct NewObservationView: View {
   }
 
   private var studentGroup: ChoiceGroup {
-    ChoiceGroup(label: "", items: students.map { Choice(id: $0.id, title: $0.name) })
+    ChoiceGroup(label: "", items: roster.map { Choice(id: $0.id, title: $0.name) })
   }
 
-  private var chosen: [ObsStudent] { students.filter { draft.students.contains($0.id) } }
+  private var chosen: [ObsStudent] { roster.filter { draft.students.contains($0.id) } }
 
   private var chosenNames: String {
     chosen.count > 2 ? "\(chosen.count) students" : chosen.map(\.name).joined(separator: ", ")
@@ -110,10 +111,10 @@ struct NewObservationView: View {
 
   private func load() async {
     guard let cid = teacher.classID else { return }
-    if draft.students.isEmpty, let student { draft.students = [student] }
+    if draft.students.isEmpty { draft.students = students + (student.map { [$0] } ?? []) }
     if draft.text.isEmpty { draft.text = await teacher.engine.read(String.self, "globalThis.obsUnsent || ''") ?? "" }
     options = await teacher.engine.options(cid) ?? options
-    students = await teacher.engine.students(cid) ?? students
+    roster = await teacher.engine.students(cid) ?? roster
   }
 
   /// Unsent words are kept in the engine, so signing out drops them with everything else.
@@ -129,7 +130,7 @@ struct NewObservationView: View {
     await teacher.saveObservation(read)
     added = true
     keep("")
-    let unflagged = students.filter { read.students.contains($0.id) && !$0.flagged }
+    let unflagged = roster.filter { read.students.contains($0.id) && !$0.flagged }
     if read.sentiment == "concern", !unflagged.isEmpty { toFlag = unflagged } else { dismiss() }
   }
 }

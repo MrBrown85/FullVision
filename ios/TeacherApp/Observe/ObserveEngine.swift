@@ -11,7 +11,8 @@ extension Engine {
       """
       (() => {
         const cid = \(literal(cid)), filter = \(literal(filter)), ctx = ObsCard.context(cid);
-        const all = getAllQuickObs(cid).filter(o => filter === 'all' || o.sentiment === filter.slice(10));
+        const all = getAllQuickObs(cid).filter(o => filter === 'all'
+          || (filter.startsWith('student:') ? o.studentId === filter.slice(8) : o.sentiment === filter.slice(10)));
         return { total: all.length, cards: all.slice(0, \(limit)).map(ob => {
           const p = ObsCard.parts(ob, ctx);
           return { id: ob.id, sid: ob.studentId, name: p.name, withText: p.withText, quoted: p.quoted,

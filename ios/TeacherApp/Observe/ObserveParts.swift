@@ -37,9 +37,9 @@ struct Chips: View {
         Button {
           press(key)
         } label: {
-          Text(word).frame(minHeight: 30)
+          Text(word).foregroundStyle(chosen == key ? .white : Color.ink).frame(minHeight: 30)
         }
-        .buttonStyle(.bordered).tint(chosen == key ? Color.action : Color.ink2)
+        .buttonStyle(.borderedProminent).tint(chosen == key ? Color.action : Color(hex: 0xE5E5EA))
         .font(.subheadline.weight(chosen == key ? .bold : .regular))
         .accessibilityAddTraits(chosen == key ? .isSelected : [])
       }
