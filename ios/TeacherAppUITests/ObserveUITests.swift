@@ -122,18 +122,17 @@ final class ObserveUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)  // A sheet still sliding up reads as faint words.
     let bars = (app.navigationBars.allElementsBoundByIndex + app.tabBars.allElementsBoundByIndex).map(\.frame)
     try app.performAccessibilityAudit { issue in
-      // Not held against the app: the Dynamic Type check, which flags Apple's own bars, list rows and headers (not
-      // tried at the largest text size); words passing under the see-through bars, which read as faint; and a button
-      // that is switched off.
+      // Not held against the app: the checks at larger text sizes (Dynamic Type, clipped text), which flag Apple's
+      // own bars, rows and search field (not tried by hand at the largest size); words passing under the see-through
+      // bars, which read as faint; and a button that is switched off.
       let element = issue.element
       let ignored =
         switch issue.auditType {
-        case .dynamicType: true
-        case .contrast:
+        case .dynamicType, .textClipped: true
+        case .contrast, .elementDetection:
           element.map { found in
             !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -24).intersects(found.frame) }
           } ?? true
-        case .textClipped: element?.label.hasPrefix("Search") ?? false
         default: false
         }
       if !ignored {

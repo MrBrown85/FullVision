@@ -9,6 +9,7 @@ struct StarterRow: View {
     HStack(spacing: 12) {
       TypeBlock(kind: starter.sentiment, word: starter.kindLabel)
       Text(starter.text).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
     }
     .contentShape(.rect)
