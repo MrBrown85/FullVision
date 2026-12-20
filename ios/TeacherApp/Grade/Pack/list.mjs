@@ -95,10 +95,11 @@ export function clearFilters(cid) {
 const listsWork = cid => GraderWork.workOnInClass(cid) || GraderQuiz.waitingInClass(cid);
 const quizWaiting = (cid, a) => (GraderQuiz.work(cid, a.id) ? GraderWork.workCounts(cid, a.id).tograde : 0);
 
-// What is graded, said only where no count of work already says what is left.
+// What is graded, said only where no other count on the row says what is left.
 function gradedWords(graded, all, countsWork, left) {
-  if (all && graded >= all && !left) return 'All Graded';
-  return countsWork || !graded ? '' : graded + ' of ' + all + ' Graded';
+  if (left || !graded) return '';
+  if (graded >= all) return 'All Graded';
+  return countsWork ? '' : graded + ' of ' + all + ' Graded';
 }
 
 function rowOf(cid, a, students) {
