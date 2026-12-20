@@ -238,7 +238,7 @@ const observation = (cid, ob, sid, ctx) => {
     assessment: p.assessment,
     competency: ob.competencyId ? (tag ? tag.label || tag.text || tag.code || '' : '') || 'Competency' : '',
     tags: (ob.dims || []).map(t => resolveTag(t).label),
-    quoted: p.quoted,
+    quoted: p.quoted || '',
     follow: followUps(cid, ob),
     open: isOpenConcern(ob),
   };
