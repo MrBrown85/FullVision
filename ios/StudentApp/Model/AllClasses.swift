@@ -8,6 +8,19 @@ struct AllClasses: Equatable {
     let item: Glance.Item
     let course: String
     var id: String { item.enrollment + "/" + item.id }
+
+    /// Under its heading: the class, then the date when the heading does not give it. "Science 8 · Due Thursday",
+    /// "Science 8 · Revise by Dec 30", "Humanities 8 · Due Dec 17".
+    func line(under heading: String, today: Date, calendar: Calendar = .current) -> String {
+      guard let due = item.due, !["Due Today", "Due Tomorrow"].contains(heading) else { return course }
+      let days =
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: today), to: calendar.startOfDay(for: due))
+        .day ?? 0
+      let date =
+        (0..<7).contains(days)
+        ? due.formatted(.dateTime.weekday(.wide)) : due.formatted(.dateTime.month(.abbreviated).day())
+      return course + " · " + (item.kind == .revise ? "Revise by " : "Due ") + date
+    }
   }
 
   struct Group: Identifiable, Equatable {
@@ -65,24 +78,12 @@ struct AllClasses: Equatable {
     if let day, let picked = dayOf(day) {
       rows = rows.filter { $0.item.kind != .missing && dayOf($0.item.due) == picked }
     }
+    // The headings Assignments uses, in its order, with a week as Assignments counts it (Monday to Sunday).
     let order = [
-      "Missing", "Not Handed In Yet", "To Revise", "Due Today", "Due Tomorrow", "This Week", "Later", "No Due Date",
+      "Revise", "Missing", "Not Handed In Yet", "Due Today", "Due Tomorrow", "This Week", "Next Week", "Later",
+      "No Due Date",
     ]
-    let titled = Dictionary(grouping: rows) { row -> String in
-      switch row.item.kind {
-      case .missing: return "Missing"
-      case .revise: return "To Revise"
-      case .due:
-        switch dayOf(row.item.due) {
-        case nil: return "No Due Date"
-        case .some(..<0): return "Not Handed In Yet"
-        case 0: return "Due Today"
-        case 1: return "Due Tomorrow"
-        case .some(2..<7): return "This Week"
-        default: return "Later"
-        }
-      }
-    }
+    let titled = Dictionary(grouping: rows) { Self.heading($0.item, today: today, calendar: calendar) }
     groups = order.compactMap { title in titled[title].map { Group(title: title, rows: $0) } }
     let whole = day == nil
     back =
@@ -102,6 +103,30 @@ struct AllClasses: Equatable {
     let due = kept.flatMap(\.items).filter { $0.kind != .missing }.compactMap { dayOf($0.due) }
     week = (0..<7).compactMap { offset in
       calendar.date(byAdding: .day, value: offset, to: start).map { ($0, due.filter { $0 == offset }.count) }
+    }
+  }
+
+  /// The Assignments heading a piece goes under.
+  private static func heading(_ item: Glance.Item, today: Date, calendar: Calendar) -> String {
+    switch item.kind {
+    case .missing: return "Missing"
+    case .revise: return "Revise"
+    case .due:
+      guard let due = item.due,
+        let days = calendar.dateComponents(
+          [.day], from: calendar.startOfDay(for: today), to: calendar.startOfDay(for: due)
+        )
+        .day
+      else { return "No Due Date" }
+      switch days {
+      case ..<0: return "Not Handed In Yet"
+      case 0: return "Due Today"
+      case 1: return "Due Tomorrow"
+      default:
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: today) else { return "Later" }
+        if due < week.end { return "This Week" }
+        return due < week.end.addingTimeInterval(7 * 86_400) ? "Next Week" : "Later"
+      }
     }
   }
 }

@@ -16,14 +16,10 @@ struct AllClassesView: View {
       Screen {
         if let list {
           week(list)
-          if list.isEmpty {
-            ContentUnavailableView(
-              day == nil ? "All Caught Up" : "Nothing Due This Day", systemImage: "checkmark.circle",
-              description: Text(day == nil ? "Nothing to do in any class." : "Pick another day, or tap it again."))
-          }
+          if list.isEmpty { ContentUnavailableView("Nothing Due", systemImage: "checkmark.circle") }
           ForEach(list.groups) { group in section(group.title, missing: group.title == "Missing") { rows(group) } }
           if !list.back.isEmpty {
-            section("Came Back") {
+            section("Returned Work") {
               ForEach(Array(list.back.enumerated()), id: \.element.id) { at, back in
                 if at > 0 { Divider().padding(.leading, 52) }
                 row(back.piece.title, back.course, "text.bubble") {
@@ -36,16 +32,18 @@ struct AllClassesView: View {
             section("New Bulletins") {
               ForEach(Array(list.news.enumerated()), id: \.element.id) { at, news in
                 if at > 0 { Divider().padding(.leading, 52) }
-                row(news.news.body, news.course, "bubble.left") { Glance.link(nil, news.enrollment, "bulletins") }
+                row(news.news.body.isEmpty ? "Photo" : news.news.body, news.course, "bubble.left") {
+                  Glance.link(nil, news.enrollment, "bulletins")
+                }
               }
             }
           }
           if !list.reflect.isEmpty {
-            section("Reflect") {
+            section("Reflections") {
               ForEach(Array(list.reflect.enumerated()), id: \.element.id) { at, open in
                 if at > 0 { Divider().padding(.leading, 52) }
-                let words = open.reflect.open == 1 ? "1 to answer" : "\(open.reflect.open) to answer"
-                row(open.reflect.next ?? "Reflect", open.course + " · " + words, "questionmark.bubble") {
+                let more = open.reflect.open > 1 ? " · \(open.reflect.open) Open" : ""
+                row(open.reflect.next ?? "Reflection", open.course + more, "questionmark.bubble") {
                   Glance.link(nil, open.enrollment, "reflect")
                 }
               }
@@ -57,7 +55,8 @@ struct AllClassesView: View {
         DemoNote()
       }
       .navigationTitle("All Classes")
-      .navigationSubtitle("\(page.reply.classes.count) classes")
+      // The classes it gathers, under the title as a class's block is under its name.
+      .navigationSubtitle(page.reply.classes.map(\.course.name).joined(separator: " · "))
       .toolbarTitleDisplayMode(.inlineLarge)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) { ClassesButton(page: page) }
@@ -100,7 +99,7 @@ struct AllClassesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(one.day.formatted(.dateTime.weekday(.wide).month().day()))
-        .accessibilityValue(one.count == 1 ? "1 due" : "\(one.count) due")
+        .accessibilityValue(one.count == 0 ? "Nothing due" : one.count == 1 ? "1 due" : "\(one.count) due")
         .accessibilityAddTraits(picked ? .isSelected : [])
       }
     }
@@ -119,9 +118,7 @@ struct AllClassesView: View {
   private func rows(_ group: AllClasses.Group) -> some View {
     ForEach(Array(group.rows.enumerated()), id: \.element.id) { at, one in
       if at > 0 { Divider().padding(.leading, 16) }
-      // The date's words, unless the heading says them already (Missing under Missing).
-      let when = Glance.when(one.item, on: Date())
-      row(one.item.title, when == group.title ? one.course : one.course + " · " + when, nil) {
+      row(one.item.title, one.line(under: group.title, today: Date()), nil) {
         Glance.link(one.item.id, one.item.enrollment, "piece")
       }
     }

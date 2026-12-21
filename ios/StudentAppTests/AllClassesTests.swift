@@ -31,7 +31,9 @@ import Testing
 
   @Test func everyClassInOneListMostUrgentFirst() {
     let all = AllClasses(glances(), classes: ["s", "h"], today: today)
-    #expect(all.groups.map(\.title) == ["Missing", "Due Today", "Due Tomorrow", "Later"])
+    #expect(all.groups.map(\.title) == ["Missing", "Due Today", "Due Tomorrow", "Next Week"])
+    #expect(all.groups[3].rows.first?.line(under: "Next Week", today: today) == "Socials 10 · Due Dec 31")
+    #expect(all.groups[1].rows.first?.line(under: "Due Today", today: today) == "Socials 10")
     #expect(all.groups.map { $0.rows.map(\.item.title) } == [["Quick Check"], ["Essay"], ["Proposal"], ["Map"]])
     #expect(all.groups[1].rows.first?.course == "Socials 10")
     // A card given back leaves the list; a bulletin already seen is not new.
