@@ -35,7 +35,7 @@ import type {
   QzReturnedQuestion,
 } from './quiz-model.ts';
 
-export type Status = { kind: string; at: number };
+export type Status = { kind: string; at: number; notSaved?: string[] };
 export type Ctx = {
   mode: string;
   course?: string;
@@ -88,6 +88,7 @@ export var StudentQuizView = (function () {
     var k = s ? s.kind : 'idle';
     if (k === 'offline') return 'Saved on this phone. It’ll send when you’re back online.';
     if (k === 'saving') return 'Saving…';
+    if (k === 'refused') return StudentQuizChanged.notSavedLine(s && s.notSaved, c.m);
     if (k === 'saved') {
       return 'Saved' + (s && s.at ? ' · ' + clock(s.at) : '') + (c.demo ? '' : ' · You can finish on another phone');
     }
@@ -588,9 +589,7 @@ export var StudentQuizView = (function () {
     if (!q || !v) return null;
     if (q.kind === 'true_false') return v === 'true' || v === 'false' ? { q: q, value: v === 'true' } : null;
     if (q.kind !== 'choice') return null;
-    var ok = (q.choices || []).some(function (c) {
-      return c.id === v;
-    });
+    var ok = (q.choices || []).some(c => c.id === v);
     return ok ? { q: q, value: M.choiceNext(q, answers[q.id], v) } : null;
   }
 

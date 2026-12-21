@@ -88,6 +88,9 @@ function world(opts = {}) {
       }
       if (db.sent) return { ok: false, error: 'sent' };
       if (body.route === 'quiz-save') {
+        if (opts.refuse && opts.refuse(body.question_id, body.answer)) {
+          return { ok: false, error: 'bad_answer', question_id: body.question_id };
+        }
         db.saves.push([body.question_id, body.answer]);
         if (body.answer == null) delete db.answers[body.question_id];
         else db.answers[body.question_id] = body.answer;
@@ -234,6 +237,43 @@ describe('answering', () => {
     await page.settle();
     expect(w.db.saves).toEqual([['q4', 'Chlorophyll']]);
     expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('1 of 3 answered');
+  });
+  it('an answer the server refuses is never shown as saved, and Send goes back to it until it is changed', async () => {
+    const short = { id: 'q4', number: 3, kind: 'short', prompt: 'The green pigment?', points: 1, multiple: false };
+    const w = world({ questions: Q.concat({ ...short, choices: null }), refuse: (id, a) => a === 'Chlorophyl' });
+    const page = await open(w);
+    const saved = () => page.root().querySelector('#sp-quiz-saved').textContent;
+    const typeAndWait = async (sel, text) => {
+      page.type(sel, text);
+      page.runTimers();
+      await page.settle();
+      page.advance(2000);
+      page.runTimers();
+      await page.settle();
+    };
+    await page.click('[data-act="quiz-pick"][data-value="a"]');
+    await typeAndWait('input[data-kind="short"]', 'Chlorophyl');
+    expect(w.db.saves).toEqual([['q9', ['a']]]);
+    expect(saved()).toBe('Question 3’s answer wasn’t saved. Change it.');
+    expect(saved()).not.toMatch(/^Saved/);
+    // Send does not send: it goes back to the question, and says why.
+    await page.click('[data-act="quiz-send-ask"]');
+    await page.click('[data-act="quiz-send"]');
+    await page.settle();
+    expect(routes(page)).not.toContain('quiz-send');
+    expect(page.root().querySelector('[data-act="quiz-send-ask"]')).not.toBe(null);
+    expect(page.root().querySelector('#sp-quiz-msg').textContent).toBe(
+      'Question 3’s answer wasn’t saved. Change it, then press Send again.',
+    );
+    expect(saved()).toBe('Question 3’s answer wasn’t saved. Change it.');
+    // Changed, it saves, and Send sends.
+    await typeAndWait('input[data-kind="short"]', 'Chlorophyll');
+    expect(w.db.saves[w.db.saves.length - 1]).toEqual(['q4', 'Chlorophyll']);
+    expect(saved()).toMatch(/^Saved/);
+    await page.click('[data-act="quiz-send-ask"]');
+    await page.click('[data-act="quiz-send"]');
+    await page.settle();
+    expect(routes(page)).toContain('quiz-send');
   });
   it('Fill in the Blanks: the Word Bank, a box in each blank, saved as each blank’s text as it is typed', async () => {
     const blanks = {
