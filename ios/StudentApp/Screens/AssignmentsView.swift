@@ -136,7 +136,8 @@ struct AssignmentCard: View {
       .sheet(isPresented: $calendar) {
         if let day = piece.calendarDay {
           AddToCalendar(
-            title: piece.title, course: page.name, due: day, link: Glance.link(piece.id, page.enrollment, "piece")
+            title: piece.title, due: day, notes: piece.calendarNotes(page.name),
+            alertAt: session.outside.choices.dayBefore ?? 16 * 60
           ) { calendar = false }
           .ignoresSafeArea()
         }
