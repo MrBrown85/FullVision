@@ -53,8 +53,10 @@ import Testing
     #expect(await server.reflectionsSent.map(\.plan) == ["I’ll practise labelling every part."])
     #expect(await server.reflectionsSent.first?.went_well == nil)
     #expect(model.step == .sent && model.kept?.plan == "I’ll practise labelling every part.")
-    // Where it goes depends on the day it was sent, so it is placed as if sent on Dec 19, when Data Patterns was next.
-    let sent = LastPlan(assessment_id: lab.id, plan: model.kept?.plan, sent_at: "2026-12-19T20:00:00Z")
+    // Where it goes depends on the day it was sent, and the sample's days move with today's: it is placed as if sent
+    // yesterday, when Data Patterns, due today, was next.
+    let yesterday = Day.today.adding(-1).iso
+    let sent = LastPlan(assessment_id: lab.id, plan: model.kept?.plan, sent_at: yesterday + "T20:00:00Z")
     let next = ClassPage.plan(sent, try #require(session.page).pieces)
     let titles = try #require(session.page).pieces.filter { $0.id == next?.piece }.map(\.title)
     #expect(titles == ["Data Patterns Quick Check"])

@@ -232,7 +232,11 @@ actor FakeServer: StudentServer {
     if let draft { return WritingReply(ok: true, draft: draft, sent: []) }
     return await demo.writing(piece, me)
   }
+  /// A save takes a moment to reach the server, as a real one does.
+  private var slowly = 0
+  func answerSlowly(_ ms: Int = 20) { slowly = ms }
   func save(_ body: WireWritingBody, over rev: Int, for piece: String, _ me: SignedIn) async throws(Refusal) -> Int {
+    if slowly > 0 { try? await Task.sleep(for: .milliseconds(slowly)) }
     if let draft, draft.rev != rev { throw Refusal(code: "changed", draft: draft) }
     try note("save")
     saves.append(WritingBody(body))

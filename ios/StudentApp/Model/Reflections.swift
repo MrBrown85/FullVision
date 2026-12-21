@@ -184,7 +184,7 @@ final class Answering: Identifiable {
   func answer(_ question: Question) -> Answer? { answers[question.id] }
   /// Kept once the student pauses.
   func set(_ answer: Answer?, for question: Question) {
-    answers[question.id] = answer
+    answers[question.id] = answer.map(question.fitted)
     if message != nil, firstMissing == nil { message = nil }
     keeping?.cancel()
     keeping = Task {

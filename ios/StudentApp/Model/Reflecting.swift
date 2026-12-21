@@ -51,7 +51,7 @@ final class Reflecting {
 
   func text(_ box: Box) -> String { words[box] ?? "" }
   func set(_ box: Box, _ text: String) {
-    words[box] = String(text.prefix(Self.limit))
+    words[box] = text.fitting(Self.limit)
     message = ""
   }
   /// A starter goes on the end of what is there, after a space.
@@ -158,5 +158,17 @@ extension Reflection {
     out.follow_up = got.follow_up ?? follow_up
     out.follow_up_answer = got.follow_up_answer ?? follow_up_answer
     return out
+  }
+}
+
+extension Session {
+  /// Reflect on Feedback as the student left it, by sign-in, class and piece: going back to read the feedback again
+  /// keeps what was typed. Another sign-in, even on the same phone, starts with nothing.
+  func reflecting(_ piece: String) -> Reflecting {
+    let key = [signedIn?.token ?? "", signedIn?.enrollment ?? "", piece].joined(separator: "/")
+    if let kept = typedReflections[key] { return kept }
+    let made = Reflecting(piece: piece, session: self)
+    typedReflections[key] = made
+    return made
   }
 }

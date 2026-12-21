@@ -209,13 +209,14 @@ private struct Gather: View {
   private var note: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Note for Your Teacher").font(.headline)
-      TextField("Note for Your Teacher", text: $handIn.note, prompt: Text(verbatim: ""), axis: .vertical)
-        .lineLimit(4...)
-        .focused($noting)
-        .padding(12)
-        .background(.white, in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
-      let left = HandIn.noteRoom - handIn.note.count
+      Fitting(most: HandIn.noteRoom, text: $handIn.note) {
+        TextField("Note for Your Teacher", text: $0, prompt: Text(verbatim: ""), axis: .vertical).focused($noting)
+      }
+      .lineLimit(4...)
+      .padding(12)
+      .background(.white, in: .rect(cornerRadius: 12))
+      .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
+      let left = HandIn.noteRoom - handIn.note.unicodeScalars.count
       if left <= 200 {
         Text(left == 0 ? "No room left in the note." : "\(left) characters left.").font(.footnote).foregroundStyle(
           Color.ink2)

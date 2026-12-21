@@ -16,6 +16,8 @@ final class Session {
   var section: Section = .assignments
   /// A piece Assignments should bring into view.
   var bringUp: String?
+  /// Goes up each time a link from outside the app is followed: Settings closes so the student sees where it went.
+  var followed = 0
   /// A piece My Learning should open the feedback of.
   var feedbackUp: String?
   private(set) var place: Place
@@ -86,6 +88,9 @@ final class Session {
     signedIn = kept
     place = kept == nil ? .start : .opening
   }
+
+  /// Reflect on Feedback as the student left it (Session.reflecting).
+  @ObservationIgnored var typedReflections: [String: Reflecting] = [:]
 
   var page: ClassPage? { if case .page(let page) = place { page } else { nil } }
   var firstName: String { page?.reply.student.first_name ?? "" }

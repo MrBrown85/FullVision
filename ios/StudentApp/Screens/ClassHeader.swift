@@ -18,6 +18,7 @@ struct ClassHeader: ViewModifier {
         }
       }
       .sheet(isPresented: $settings) { SettingsView(page: page) }
+      .onChange(of: session.followed) { settings = false }
       .refreshable { await session.lookAgain(force: true) }
   }
 }

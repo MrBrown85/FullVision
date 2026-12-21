@@ -21,7 +21,7 @@ struct ReflectFeedbackView: View {
     }
     .navigationTitle("Reflect on Feedback")
     .navigationBarTitleDisplayMode(.inline)
-    .onAppear { if model == nil { model = Reflecting(piece: piece.id, session: session) } }
+    .onAppear { if model == nil { model = session.reflecting(piece.id) } }
     .sensoryFeedback(.success, trigger: model?.step) { _, step in step == .sent }
   }
 }
@@ -239,12 +239,13 @@ private struct Box: View {
           }
         }
       }
-      TextEditor(text: Binding(get: { model.text(box) }, set: { model.set(box, $0) }))
-        .frame(minHeight: 96)
-        .scrollContentBackground(.hidden)
-        .modifier(Field())
-        .focused($focused)
-        .accessibilityLabel(label)
+      Fitting(most: Reflecting.limit, text: Binding(get: { model.text(box) }, set: { model.set(box, $0) })) {
+        TextEditor(text: $0).focused($focused)
+      }
+      .frame(minHeight: 96)
+      .scrollContentBackground(.hidden)
+      .modifier(Field())
+      .accessibilityLabel(label)
     }
     .padding(.top, 14)
     .onAppear { if focus { focused = true } }
