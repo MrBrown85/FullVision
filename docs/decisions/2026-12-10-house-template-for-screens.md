@@ -1,5 +1,7 @@
 # A House Template for Screens (2026-12-10)
 
+Superseded by `2026-12-21-rebuild-in-react-and-swift.md`. The current app keeps to it until it is deleted.
+
 Superseded by `2026-12-11-stack-for-one-owner-and-agents.md` ("no new dependency" only: lit-html becomes the template's engine; the way a screen is written does not change).
 
 Colin's choice: most of a framework without React (`docs/screens.md`).

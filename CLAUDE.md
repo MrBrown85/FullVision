@@ -9,7 +9,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - **Database:** Supabase `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). Every write is a `public` RPC. RLS is on every table through the `fv_owns_*` functions. The anon role can run no functions. Student data stays in Canada.
 - **Front end:** strict TypeScript (types Node can strip: no enums or namespaces), no framework, ES modules, built by Vite (`scripts/build.sh`). Netlify serves the `production` branch; `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and a CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
-- **Next:** screens on the house template with lit-html (`docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md`).
+- **Next:** new screens in React (web) and SwiftUI (Mac and iPad), on the same database, data layer and grade math (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). The code in `teacher/` stays as it is built now until the switch.
 
 ## Where things live
 
