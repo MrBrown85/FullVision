@@ -54,20 +54,38 @@ struct SegmenterTests {
     #expect(abs(try await Self.plays(all[0].data) - 10) < 0.3)
   }
 
-  /// A busy phone's writer falls behind the microphone. What it can't take yet is held, not dropped: here the sound
-  /// comes all at once, in many recordings, so every writer falls behind.
-  @Test func aWriterThatFallsBehindLosesNoSound() async throws {
+  /// A busy phone's writer falls behind the microphone. What it can't take yet is held, not dropped, and each piece
+  /// comes once: here the sound comes all at once, in many recordings, which crashed the writer or gave the last piece
+  /// twice while it did the encoding itself (AACEncoder).
+  @Test func aWriterThatFallsBehindGivesEveryPieceOnce() async throws {
     let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
     let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4800))
     buffer.frameLength = 4800
-    let takes = try (0..<20).map { _ in
-      let pieces = Pieces()
-      return (pieces: pieces, segmenter: try Segmenter(rate: 48_000) { pieces.add($0) })
+    for _ in 0..<5 {
+      let takes = try (0..<20).map { _ in
+        let pieces = Pieces()
+        return (pieces: pieces, segmenter: try Segmenter(rate: 48_000) { pieces.add($0) })
+      }
+      for take in takes { for _ in 0..<250 { take.segmenter.append(buffer) } }
+      for take in takes { await take.segmenter.finish() }
+      for take in takes {
+        #expect(take.pieces.all.map(\.seq) == [0, 1, 2], "\(take.segmenter.problem ?? "")")
+        #expect(abs(take.pieces.all.reduce(0) { $0 + $1.ms } - 25_000) < 300)
+      }
     }
-    for take in takes { for _ in 0..<250 { take.segmenter.append(buffer) } }
-    for take in takes { await take.segmenter.finish() }
-    for take in takes {
-      #expect(abs(take.pieces.all.reduce(0) { $0 + $1.ms } - 25_000) < 300, "\(take.segmenter.problem ?? "")")
-    }
+  }
+
+  /// A Bluetooth headset's microphone is slower than the phone's: 64 kbps is more than its sound can be kept at, and
+  /// the recording would not open.
+  @Test(arguments: [16_000.0, 24_000, 44_100]) func aSlowerMicrophoneRecordsToo(rate: Double) async throws {
+    let pieces = Pieces()
+    let segmenter = try Segmenter(rate: rate) { pieces.add($0) }
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
+    let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate / 10)))
+    buffer.frameLength = buffer.frameCapacity
+    for _ in 0..<120 { segmenter.append(buffer) }
+    await segmenter.finish()
+    #expect(pieces.all.map(\.seq) == [0, 1])
+    #expect(abs(try await Self.plays(pieces.all.reduce(Data()) { $0 + $1.data }) - 12) < 0.3)
   }
 }
