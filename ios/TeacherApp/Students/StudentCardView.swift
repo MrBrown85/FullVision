@@ -22,6 +22,7 @@ struct StudentCardView: View {
           if let level = student.level { levelLine(level) }
           Beside {
             Button {
+              UserDefaults.standard.set(student.id, forKey: "td-observe-for")
               UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
             } label: {
               Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)

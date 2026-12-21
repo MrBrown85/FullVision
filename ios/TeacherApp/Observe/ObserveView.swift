@@ -1,18 +1,14 @@
 import FullVisionKit
 import SwiftUI
 
-/// The Observe tab (teacher-mobile/tab-observe.ts): the student strip, the feed by day, and New Observation.
+/// The Observe tab (teacher-mobile/tab-observe.ts): the student strip, the feed by day, and the composer at its foot.
 struct ObserveView: View {
-  /// The sheet on screen: switching from one to another swaps it in place.
+  /// The sheet on screen: a face's starters.
   enum Sheet: Identifiable {
-    case new(String?)
-    case edit(ObsCard)
     case quick(ObsStudent)
 
     var id: String {
       switch self {
-      case .new(let sid): "new-\(sid ?? "")"
-      case .edit(let card): "edit-\(card.id)"
       case .quick(let student): "quick-\(student.id)"
       }
     }
@@ -38,39 +34,57 @@ struct ObserveView: View {
   @State private var notice: UndoNotice?
   @State private var asking: ObsCard?
   @State private var sweeping = false
+  @State private var composing = ObsComposing()
+  /// A student's + Observe on the Students tab, for the composer.
+  @AppStorage("td-observe-for") private var observeFor = ""
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
+    ScrollViewReader { scroller in
+      list.onChange(of: composing.editing?.id) { _, card in
+        if let card { withAnimation { scroller.scrollTo(card, anchor: .bottom) } }
+      }
+    }
+  }
+
+  private var list: some View {
     List {
       top
       feedRows
     }
     .listSectionSpacing(.compact)
+    .scrollDismissesKeyboard(.interactively)
     .contentMargins(.top, 0, for: .scrollContent)
     .navigationDestination(isPresented: $sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
       await load()
     }
     .onChange(of: filter) { shown = Self.page }
-    .onChange(of: teacher.classID) { filter = "all" }
+    .onChange(of: teacher.classID) {
+      filter = "all"
+      if composing.editing != nil { composing.stopEditing() }
+      composing.draft.students = []
+    }
+    .onChange(of: observeFor, initial: true) {
+      guard !observeFor.isEmpty else { return }
+      composing.write(for: observeFor)
+      observeFor = ""
+    }
     .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
     .sheet(item: $sheet) { sheetContent($0) }
-    .confirmationDialog("Delete This Observation?", isPresented: asked, titleVisibility: .visible, presenting: asking) {
-      card in
-      Button("Delete Observation", role: .destructive) { hold(card) }
-    } message: { _ in
-      Text("It has follow-ups, and they are deleted with it.")
+    // Every delete asks first, naming whose it is (Colin, Dec 20 2026); Undo still follows it.
+    .alert(
+      "Delete \(asking.map { $0.name + "’s" } ?? "This") Observation?", isPresented: asked, presenting: asking
+    ) { card in
+      Button("Cancel", role: .cancel) {}
+      Button("Delete", role: .destructive) { hold(card) }
+    } message: { card in
+      Text(
+        "Are you sure you want to delete this observation of \(card.name)?"
+          + (card.followUps > 0 ? " Its follow-ups are deleted with it." : ""))
     }
-    // From iOS 26.1 New Observation is the tab bar's accessory (FrameView, ScreenAccessory); before it, a glass
-    // circle by the bar's right end.
-    .safeAreaInset(edge: .bottom, alignment: .trailing) {
-      if #unavailable(iOS 26.1) {
-        Button("New Observation", systemImage: "square.and.pencil") { sheet = .new(nil) }
-          .labelStyle(.iconOnly).font(.title2.weight(.medium)).foregroundStyle(Color.action)
-          .frame(width: 56, height: 56)
-          .glassEffect(.regular.interactive(), in: .circle)
-          .padding(.trailing, 16).padding(.bottom, 4)
-      }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
     }
     .undoBar($notice)
   }
@@ -100,7 +114,8 @@ struct ObserveView: View {
             .accessibilityLabel("Sweep")
             ForEach(students) { student in
               Button {
-                sheet = .quick(student)
+                // While writing, a face adds that student; otherwise it offers the starters.
+                if composing.open { composing.write(for: student.id) } else { sheet = .quick(student) }
               } label: {
                 Face(name: student.first, initials: student.initials, color: Self.color(student.color))
               }
@@ -128,19 +143,20 @@ struct ObserveView: View {
     let cards = feed.cards.filter { !held.ids.contains($0.id) }
     if cards.isEmpty {
       ContentUnavailableView(
-        "No Observations", systemImage: "eye", description: Text("Tap New Observation to record one")
+        "No Observations", systemImage: "eye", description: Text("Write one in the box below.")
       ).listRowBackground(Color.clear)
     }
     ForEach(Self.days(cards)) { day in
       Section {
         ForEach(day.cards) { card in
           Button {
-            sheet = .edit(card)
+            composing.edit(card)
           } label: {
             ObservationRow(card: card)
           }
           .buttonStyle(.plain)
-          .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { delete(card) } }
+          // Red, as Mail's is: the app's blue tint would otherwise colour it.
+          .swipeActions { Button("Delete", systemImage: "trash.fill", role: .destructive) { delete(card) }.tint(.red) }
           .contextMenu {
             Button("Show Only \(card.name)", systemImage: "person") { filter = "student:\(card.sid)" }
           }
@@ -156,10 +172,13 @@ struct ObserveView: View {
 
   @ViewBuilder private func sheetContent(_ sheet: Sheet) -> some View {
     switch sheet {
-    case .new(let sid): NewObservationView(student: sid)
-    case .edit(let card): EditObservationView(card: card) { hold($0) }
     case .quick(let student):
-      QuickMenu(student: student, write: { self.sheet = .new(student.id) }, post: { await quickPost(student, $0) })
+      QuickMenu(
+        student: student,
+        write: {
+          self.sheet = nil
+          composing.write(for: student.id)
+        }, post: { await quickPost(student, $0) })
     }
   }
 
@@ -189,7 +208,7 @@ struct ObserveView: View {
   }
 
   private func delete(_ card: ObsCard) {
-    if card.followUps > 0 { asking = card } else { hold(card) }
+    asking = card
   }
 
   /// A delete hides the card and offers Undo before it reaches the data layer, in the class it was made in.

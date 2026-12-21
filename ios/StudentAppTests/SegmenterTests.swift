@@ -66,6 +66,8 @@ struct SegmenterTests {
     }
     for take in takes { for _ in 0..<250 { take.segmenter.append(buffer) } }
     for take in takes { await take.segmenter.finish() }
-    for take in takes { #expect(abs(take.pieces.all.reduce(0) { $0 + $1.ms } - 25_000) < 300) }
+    for take in takes {
+      #expect(abs(take.pieces.all.reduce(0) { $0 + $1.ms } - 25_000) < 300, "\(take.segmenter.problem ?? "")")
+    }
   }
 }
