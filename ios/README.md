@@ -18,7 +18,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 ## The Teachers' iPhone App
 
-`TeacherApp.xcodeproj`, iPhone only. It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
+`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
 
 - `TeacherApp/Engine/`: the data layer's host. `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token.
 - `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
