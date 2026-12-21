@@ -48,6 +48,9 @@ final class Outside {
     return Glance(enrollment: page.enrollment, course: page.name, items: items)
   }
 
+  /// What every class keeps for the widgets, which All Classes reads too.
+  func glances() -> [Glance] { Glance.all(in: folder) }
+
   /// The classes the widgets show.
   func kept() -> [String] { Glance.all(in: folder).map(\.enrollment) }
 

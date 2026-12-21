@@ -13,6 +13,7 @@ struct ClassHeader: ViewModifier {
       .navigationSubtitle(ClassPage.line(page.block, offline: session.offlineSince))
       .toolbarTitleDisplayMode(.inlineLarge)
       .toolbar {
+        if page.reply.classes.count > 1 { ToolbarItem(placement: .topBarTrailing) { ClassesButton(page: page) } }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Settings", systemImage: "gearshape") { settings = true }.tint(.ink)
         }

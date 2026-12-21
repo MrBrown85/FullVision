@@ -42,7 +42,8 @@ struct RootView: View {
       case .start: CardView()
       case .opening:
         ProgressView("Opening Your Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
-      case .page(let page): MainView(page: page)
+      case .page(let page):
+        if session.everyClass, page.reply.classes.count > 1 { AllClassesView(page: page) } else { MainView(page: page) }
       case .unreached: Unreached()
       }
     }

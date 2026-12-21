@@ -13,7 +13,23 @@ struct SettingsView: View {
       List {
         Section { Label("Signed in as \(session.firstName)", systemImage: "person.crop.circle") }
         if page.reply.classes.count > 1 {
-          Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
+          Section("Switch Class") {
+            Button {
+              dismiss()
+              session.showEveryClass()
+            } label: {
+              HStack {
+                Label("All Classes", systemImage: "square.stack").foregroundStyle(Color.ink)
+                Spacer()
+                if session.everyClass {
+                  Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.action)
+                }
+              }
+              .contentShape(.rect)
+            }
+            .accessibilityAddTraits(session.everyClass ? .isSelected : [])
+            ForEach(page.reply.classes, id: \.enrollment_id, content: row)
+          }
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
         ReminderSetting(classes: page.reply.classes)
@@ -82,7 +98,7 @@ struct SettingsView: View {
   }
 
   private func row(_ opened: OpenedClass) -> some View {
-    let on = opened.enrollment_id == page.enrollment
+    let on = !session.everyClass && opened.enrollment_id == page.enrollment
     return Button {
       dismiss()
       Task { await session.switchClass(to: opened.enrollment_id) }

@@ -29,7 +29,7 @@ extension Session {
     }
   }
 
-  private func refresh(_ other: SignedIn) async {
+  func refresh(_ other: SignedIn) async {
     let server = server
     async let isIn = whatIsIn(server, other)
     guard let reply = try? await server.page(other), reply.results != nil else { return }

@@ -41,6 +41,7 @@ extension Session {
   func follow(_ url: URL) async {
     guard url.scheme == "fullvision", signedIn != nil else { return }
     followed += 1
+    everyClass = false
     let enrollment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "class" }?
       .value
     if let enrollment, page?.enrollment != enrollment,
