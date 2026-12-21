@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": ["app/main.tsx", "features/*/tests/**/*.test.{ts,tsx}"],
+  "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
+  "ignoreDependencies": [
+    "@playwright/test",
+    "@types/react",
+    "acorn",
+    "acorn-walk",
+    "ajv",
+    "eslint",
+    "eslint-scope",
+    "globals",
+    "knip",
+    "linkedom",
+    "onnxruntime-web",
+    "oxlint",
+    "oxlint-tsgolint",
+    "prettier",
+    "react",
+    "stylelint",
+    "typescript",
+    "vite",
+    "vitest",
+    "web-push"
+  ],
+  "ignoreIssues": {
+    "scripts/**": ["unlisted", "unresolved", "binaries"],
+    "supabase/**": ["unlisted", "unresolved", "binaries"],
+    "tests/**": ["unlisted", "unresolved", "binaries"],
+    "e2e*/**": ["unlisted", "unresolved", "binaries"],
+    "netlify/**": ["unlisted", "unresolved", "binaries"],
+    "netlify.toml": ["unlisted", "unresolved", "binaries"],
+    "*.{js,mjs}": ["unlisted", "unresolved", "binaries"],
+    ".github/**": ["unlisted", "unresolved", "binaries"]
+  }
+}

@@ -4,7 +4,7 @@
  * cases pin which files start it and what it says.
  */
 import { describe, expect, it } from 'vitest';
-import { afterEdit, beforeCommit, trimmed, watched } from '../scripts/hooks/typecheck.mjs';
+import { afterEdit, beforeCommit, trimmed, watched, watchedNew } from '../scripts/hooks/typecheck.mjs';
 
 const ROOT = '/repo';
 const edit = file => ({ tool_name: 'Edit', tool_input: { file_path: file } });
@@ -73,4 +73,25 @@ it('keeps a long list of errors to 40 lines', () => {
   const out = trimmed(text).split('\n');
   expect(out).toHaveLength(41);
   expect(out[40]).toBe('… and 60 more lines.');
+});
+
+describe("the rebuild's code", () => {
+  const runNew = () => 'ui/a.ts:1:1: broken';
+  const run = () => '';
+  it('is watched by its own rules', () => {
+    for (const f of [
+      'app/main.tsx',
+      'data-api/ids.ts',
+      'features/gradebook/web/Grid.tsx',
+      'ui/a.css',
+      '.oxlintrc.json',
+    ])
+      expect([watchedNew(f), watched(f)], f).toEqual([true, false]);
+    expect(watchedNew('teacher/ui.ts')).toBe(false);
+  });
+  it('hands a broken rule back after an edit, and stops the commit', () => {
+    expect(afterEdit(edit('/repo/ui/a.ts'), { root: ROOT, run, runNew })).toContain('ui/a.ts:1:1: broken');
+    expect(beforeCommit(['ui/a.ts'], { root: ROOT, run, runNew })).toMatch(/^Commit stopped/);
+    expect(beforeCommit(['ui/a.ts'], { root: ROOT, run, runNew: () => '' })).toBe('');
+  });
 });

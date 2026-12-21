@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "declaration-no-important": [
+      true,
+      { "message": "No !important. Raise the rule's own place in the file, or give the part its own class." }
+    ],
+    "color-no-hex": [true, { "message": "Use a colour token, var(--…) from shared/tokens.css." }],
+    "color-named": ["never", { "message": "Use a colour token, var(--…) from shared/tokens.css." }],
+    "function-disallowed-list": [
+      ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"],
+      { "message": "Use a colour token, var(--…) from shared/tokens.css." }
+    ],
+    "no-invalid-double-slash-comments": true,
+    "property-no-unknown": [true, { "ignoreProperties": ["composes"] }]
+  }
+}
