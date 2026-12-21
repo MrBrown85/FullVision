@@ -71,20 +71,17 @@ private struct Gather: View {
       }
     }
     .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) {
-      BigButton(
-        piece.work?.late_now == true ? "Hand It In Late" : "Hand It In", systemImage: "tray.and.arrow.up",
-        prominent: true
-      ) {
-        noting = false
-        Task { await handIn.go() }
+    .safeAreaBar(edge: .bottom) {
+      Foot {
+        BigButton(
+          piece.work?.late_now == true ? "Hand It In Late" : "Hand It In", systemImage: "tray.and.arrow.up",
+          prominent: true
+        ) {
+          noting = false
+          Task { await handIn.go() }
+        }
+        .disabled(!handIn.hasSomething || handIn.isReading)
       }
-      .disabled(!handIn.hasSomething || handIn.isReading)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 10)
-      .frame(maxWidth: 720)
-      .frame(maxWidth: .infinity)
-      .background(.bar)
     }
     .navigationDestination(isPresented: $writing) {
       if let draft = handIn.writing { WritingView(draft: draft, word: waitingWord).onAppear { waitingWord = nil } }
@@ -171,7 +168,7 @@ private struct Gather: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 12)
       } label: {
-        Text("See the Assignment").multilineTextAlignment(.leading)
+        Text("See the Assignment").fontWeight(.semibold).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
       }
     }
   }

@@ -35,7 +35,9 @@ struct QuizView: View {
         }
       }
       .background(Color.page)
+      // The bar names the quiz and when it is due, on every screen of it.
       .navigationTitle(quiz.title)
+      .navigationSubtitle(quiz.line)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.tint(.ink) }
@@ -44,19 +46,6 @@ struct QuizView: View {
     .presentationSizing(.page)
     // Answering is not let go of by a swipe: Close keeps the answers, but it should be meant.
     .interactiveDismissDisabled(quiz.mode == .take || quiz.mode == .check)
-  }
-}
-
-/// The quiz's name and when it is due, over a card's first words.
-private struct QuizHead: View {
-  let quiz: TakingQuiz
-  var title: String?
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(title ?? quiz.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-      if title == nil, !quiz.line.isEmpty { Text(quiz.line).font(.subheadline).foregroundStyle(Color.ink2) }
-    }
   }
 }
 
@@ -70,7 +59,6 @@ private struct ResumeView: View {
     let n = quiz.count
     let changed = quiz.changed.count
     Screen {
-      QuizHead(quiz: quiz)
       Card {
         CardTitle("Pick Up Where You Left Off")
         Text(
@@ -82,7 +70,7 @@ private struct ResumeView: View {
         }
       }
     }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       Foot {
         BigButton("Carry On at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
           quiz.carryOn()
@@ -106,17 +94,25 @@ struct ChangedChip: View {
   }
 }
 
-/// The bar at the bottom of a quiz's screen.
+/// What a screen keeps at its bottom, in a safeAreaBar: the page fades out above it, so nothing shows through its words.
 struct Foot<Content: View>: View {
   @ViewBuilder var content: Content
 
   var body: some View {
     VStack(spacing: 10) { content }
       .padding(.horizontal, 16)
-      .padding(.vertical, 10)
+      .padding(.top, 20)
+      .padding(.bottom, 10)
       .frame(maxWidth: 720)
       .frame(maxWidth: .infinity)
-      .background(.bar)
+      .background {
+        VStack(spacing: 0) {
+          LinearGradient(colors: [Color.page.opacity(0), Color.page], startPoint: .top, endPoint: .bottom)
+            .frame(height: 20)
+          Color.page
+        }
+        .ignoresSafeArea(edges: .bottom)
+      }
   }
 }
 
@@ -131,10 +127,6 @@ private struct TakeView: View {
   var body: some View {
     ScrollViewReader { scroller in
       Form {
-        Section {
-        } header: {
-          QuizHead(quiz: quiz).textCase(nil).foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading)
-        }
         ForEach(quiz.questions) { question in
           if let passage = question.passage,
             quiz.questions.first(where: { $0.passage?.id == passage.id })?.id == question.id
@@ -145,6 +137,7 @@ private struct TakeView: View {
         }
       }
       .listSectionSpacing(16)
+      .contentMargins(.top, 8, for: .scrollContent)
       .scrollContentBackground(.hidden)
       .background(Color.page)
       .scrollDismissesKeyboard(.interactively)
@@ -161,7 +154,7 @@ private struct TakeView: View {
         Button("Done") { typing = false }.fontWeight(.semibold)
       }
     }
-    .safeAreaInset(edge: .bottom) { if !typing { bar } }
+    .safeAreaBar(edge: .bottom) { if !typing { bar } }
   }
 
   private var bar: some View {
@@ -240,14 +233,19 @@ private struct SendCheckView: View {
     let n = quiz.count
     let left = n.unanswered.count
     Screen {
-      QuizHead(quiz: quiz, title: left > 0 ? "Send Your Answers?" : "Ready to Send")
+      Text(left > 0 ? "Send Your Answers?" : "Ready to Send").font(.title.bold()).accessibilityAddTraits(.isHeader)
       Card {
         if left > 0 {
-          Text(left == 1 ? "You haven’t answered 1 question." : "You haven’t answered \(left) questions.").fontWeight(
-            .semibold)
-          Flow {
+          Text(left == 1 ? "1 Question Not Answered" : "\(left) Questions Not Answered").fontWeight(.semibold)
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
             ForEach(n.unanswered, id: \.self) { at in
-              Button("Question \(at)") { quiz.goBack(to: at) }.buttonStyle(.bordered).font(.subheadline)
+              Button {
+                quiz.goBack(to: at)
+              } label: {
+                Text("\(at)").fontWeight(.semibold).monospacedDigit().frame(maxWidth: .infinity, minHeight: 32)
+              }
+              .buttonStyle(.bordered)
+              .accessibilityLabel("Question \(at)")
             }
           }
           .padding(.top, 10)
@@ -261,7 +259,7 @@ private struct SendCheckView: View {
         Text(quiz.triesNote).foregroundStyle(Color.ink2).padding(.top, 12)
       }
     }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       Foot {
         if let message = quiz.message {
           Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
@@ -295,7 +293,6 @@ private struct SentQuizView: View {
     let at =
       Day.moment(quiz.sentAt).map { $0.formatted(.dateTime.month(.abbreviated).day().hour().minute()) + ". " } ?? ""
     Screen {
-      QuizHead(quiz: quiz)
       Card {
         Label("Sent", systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(LevelLook(3).text)
           .symbolEffect(.bounce, value: shown).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
@@ -318,7 +315,7 @@ private struct SentQuizView: View {
     }
     .sensoryFeedback(.success, trigger: shown)
     .onAppear { shown = true }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       if quiz.canTryAgain {
         Foot {
           BigButton(
@@ -339,7 +336,6 @@ private struct ClosedQuizView: View {
   var body: some View {
     let n = quiz.count
     Screen {
-      QuizHead(quiz: quiz)
       Card {
         Label(quiz.closedOn.map { "This Quiz Closed on \($0)" } ?? "This Quiz Is Closed", systemImage: "lock.fill")
           .font(.title3.bold()).accessibilityAddTraits(.isHeader).padding(.bottom, 8)

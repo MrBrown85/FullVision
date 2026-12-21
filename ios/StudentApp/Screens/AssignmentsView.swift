@@ -263,7 +263,7 @@ struct AssignmentCard: View {
     }
     .accessibilityElement(children: .combine)
     if piece.takesWork, (piece.work?.sent?.pages ?? 0) == 0 {
-      BigButton("Add a Page", systemImage: "plus", prominent: true) { session.handIns?.open(piece, .new) }
+      BigButton("Add a Page", systemImage: "plus") { session.handIns?.open(piece, .new) }
     }
   }
 

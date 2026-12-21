@@ -14,10 +14,6 @@ struct QuizBackView: View {
   var body: some View {
     ScrollViewReader { scroller in
       Screen {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(quiz.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-          if !quiz.line.isEmpty { Text(quiz.line).font(.subheadline).foregroundStyle(Color.ink2) }
-        }
         if let top {
           if !top.result.feedbackOnly { ResultCard(piece: top) }
           if !top.result.comment.isEmpty { Said(text: top.result.comment) }

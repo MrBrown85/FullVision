@@ -81,10 +81,11 @@ struct FeedbackView: View {
         .buttonStyle(.plain)
       }
       if let page = session.page, page.canReflect(piece) {
-        BigButton(
-          Reflecting.buttonTitle(page.piece(piece.id)?.reflection), systemImage: "bubble.left.and.text.bubble.right",
-          prominent: true
-        ) { reflecting = true }
+        // Filled while there is something to do: a reflection to write, or the teacher's answer to read.
+        let title = Reflecting.buttonTitle(page.piece(piece.id)?.reflection)
+        BigButton(title, systemImage: "bubble.left.and.text.bubble.right", prominent: title != "Your Reflection") {
+          reflecting = true
+        }
       }
       if session.quizzes?.back[piece.id] != nil {
         BigButton("See Your Quiz", systemImage: "list.bullet.clipboard", prominent: true) {

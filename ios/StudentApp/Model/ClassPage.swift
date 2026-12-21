@@ -208,7 +208,7 @@ struct Piece: Identifiable {
   /// The line under its title: "Returned Dec 8 · Late".
   func standing(countsAsZero: Bool) -> String {
     if stand == .handedIn {
-      return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "waiting for feedback"].joinedByDots
+      return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "Waiting for Feedback"].joinedByDots
     }
     switch result.kind {
     case .missing:

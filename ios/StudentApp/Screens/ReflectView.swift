@@ -65,10 +65,10 @@ struct ReflectView: View {
           .foregroundStyle(LevelLook(2).text).padding(.bottom, 8)
       }
       Text(row.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "about \(row.minutes!) minutes" : ""].filter {
+      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "About \(row.minutes!) minutes" : ""].filter {
         !$0.isEmpty
       }
-      if !about.isEmpty { Text(about.joined(separator: " · ")).foregroundStyle(Color.ink2).padding(.top, 2) }
+      if !about.isEmpty { Text(about.joined(separator: "\n")).foregroundStyle(Color.ink2).padding(.top, 2) }
       let kept = reflections.started.contains(row.id)
       BigButton(kept ? "Continue" : "Start", systemImage: "square.and.pencil", prominent: true) {
         Task { await reflections.start(row, course: page.name) }

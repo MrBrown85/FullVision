@@ -113,12 +113,12 @@ private struct PartView: View {
         Button("Done") { typing = false }.fontWeight(.semibold)
       }
     }
-    .safeAreaInset(edge: .bottom) { if !typing { bar } }
+    .safeAreaBar(edge: .bottom) { if !typing { bar } }
   }
 
   private var bar: some View {
     let count = answering.count
-    return VStack(spacing: 10) {
+    return Foot {
       if let message = answering.message {
         Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -141,11 +141,6 @@ private struct PartView: View {
         }
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .frame(maxWidth: 720)
-    .frame(maxWidth: .infinity)
-    .background(.bar)
   }
 
   @ViewBuilder private var intro: some View {

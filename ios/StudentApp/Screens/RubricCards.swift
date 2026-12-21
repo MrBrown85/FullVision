@@ -19,15 +19,16 @@ struct WholeRubricView: View {
           let levels = (row.whole ?? []).reversed().filter {
             single ? $0.level == 3 : !$0.descriptor.isEmpty || !$0.checks.isEmpty
           }
-          Card(padding: 12) {
-            Text(row.name).font(.headline).accessibilityAddTraits(.isHeader).padding([.horizontal, .bottom], 8)
+          Card(padding: 8) {
+            Text(row.name).font(.headline).accessibilityAddTraits(.isHeader).padding(8)
             ForEach(levels, id: \.level) { level in
               VStack(alignment: .leading, spacing: 4) {
                 Text(single ? "The Goal" : level.name).font(.subheadline.bold())
                   .foregroundStyle(LevelLook(level.level).text)
                 LevelWords(level: RubricLevel(level))
               }
-              .padding(12)
+              .padding(.horizontal, 8)
+              .padding(.vertical, 12)
               .frame(maxWidth: .infinity, alignment: .leading)
               .accessibilityElement(children: .combine)
             }

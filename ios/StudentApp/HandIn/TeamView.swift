@@ -148,6 +148,7 @@ struct TeamScreen: View {
       prominent: true
     ) { open = nil }
     Button("Leave the Group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { leaving = true }
+      .foregroundStyle(Color.missing)
       .frame(maxWidth: .infinity)
       .padding(.top, 4)
       .confirmationDialog("Leave the Group?", isPresented: $leaving, titleVisibility: .visible) {

@@ -14,14 +14,14 @@ public struct CriterionCard: View {
   public var body: some View {
     let levels = Array(row.whole.reversed())
     let mine = levels.firstIndex { $0.you }
-    Card(padding: 12) {
+    Card(padding: 8) {
       Pair {
         Text(row.name).accessibilityAddTraits(.isHeader)
       } trailing: {
         Text(row.text.isEmpty ? "Not Graded" : row.text).foregroundStyle(LevelLook(row.level).text)
       }
       .font(.headline)
-      .padding(.horizontal, 8)
+      .padding([.horizontal, .top], 8)
       .padding(.bottom, whose == nil ? 8 : 2)
       if whose != nil { WhoseLine(whose: whose, words: words.whose).padding([.horizontal, .bottom], 8) }
       if let was = row.was {
@@ -73,7 +73,8 @@ private struct OwnLevel: View {
       }
       LevelWords(level: level)
     }
-    .padding(12)
+    .padding(.horizontal, 8)
+    .padding(.vertical, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(look.tint, in: .rect(cornerRadius: 12))
     .overlay { RoundedRectangle(cornerRadius: 12).stroke(look.line, lineWidth: 2) }
@@ -105,7 +106,8 @@ private struct OtherLevel: View {
         }
         if open { LevelWords(level: level) }
       }
-      .padding(12)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 12)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)

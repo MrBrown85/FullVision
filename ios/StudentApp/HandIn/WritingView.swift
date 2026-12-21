@@ -39,6 +39,7 @@ struct WritingView: View {
         Menu("More", systemImage: "ellipsis") {
           Button("Open a Word File", systemImage: "doc.badge.arrow.up") { choosingWord = true }
         }
+        .tint(.ink)
       }
     }
     .fileImporter(isPresented: $choosingWord, allowedContentTypes: [.wordDocument]) { chosen in
@@ -78,7 +79,7 @@ struct WritingView: View {
   private var status: String {
     switch draft.status {
     case .opening, .unopened: ""
-    case .saved: draft.isUnsaved ? "Saving…" : "Saved"
+    case .saved: draft.isUnsaved ? "Saving…" : draft.hasWords ? "Saved" : ""
     case .saving: "Saving…"
     case .unsaved: "Not Saved"
     }
