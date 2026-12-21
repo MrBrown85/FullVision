@@ -139,7 +139,7 @@ describe('Your Recording for a group', () => {
   it('the foot has Record Part and Send, and no Play All; Play All is the total', () => {
     const foot = html().split('<div class="sp-rec-foot')[1];
     expect(foot).toContain('Record Part');
-    expect(foot).toContain('>Send</button>');
+    expect(foot).toContain('>Hand In</button>');
     expect(foot).not.toContain('Play All');
     expect(foot).toContain('data-gbelow');
   });

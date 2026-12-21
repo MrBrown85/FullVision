@@ -271,9 +271,7 @@ export const RecGroup = (function () {
    **/
   function sheetAction(R: RecScreen, p: RecPart) {
     void p;
-    return (
-      '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Speakers</button>'
-    );
+    return '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Speakers</button>';
   }
 
   function filter(R: RecScreen, el: Element) {
