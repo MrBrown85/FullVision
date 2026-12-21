@@ -55,7 +55,7 @@ export const RecGroupWho = (function () {
       '<div class="sp-rec-sheet-wrap"><div class="sp-rec-backdrop" data-act="rec-group-who-done"></div>' +
       '<div class="sp-rec-sheet sp-rec-who" role="dialog" aria-modal="true" aria-labelledby="sp-rec-who-title">' +
       '<span class="sp-rec-grab" aria-hidden="true"></span><div class="sp-rec-who-head"><div class="sp-rec-who-words">' +
-      '<h2 class="sp-rec-sheet-name" id="sp-rec-who-title" tabindex="-1">Who’s Speaking?</h2>' +
+      '<h2 class="sp-rec-sheet-name" id="sp-rec-who-title" tabindex="-1">Speakers</h2>' +
       '<span class="sp-rec-row-line">' +
       esc('Part ' + (i + 1) + ' · ' + name + ' · ' + M().fmt(M().partMs(p))) +
       '</span></div>' +
@@ -63,7 +63,7 @@ export const RecGroupWho = (function () {
       '</div>' +
       (R.msg ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' : '') +
       '<p class="sp-rec-who-help">' +
-      esc(who + ' this part. Tick everyone who talks in it.') +
+      esc(who + ' this part. Select everyone who speaks in it.') +
       '</p><ul class="sp-rec-who-list">' +
       order
         .filter((id: string) => G.fullName(rec, id) !== 'Someone')
@@ -100,7 +100,7 @@ export const RecGroupWho = (function () {
       .then(() => window.RecData.updatePart(R.aid, p.id, { speakers: ids }))
       .then(null, function () {
         p.speakers = before;
-        R.msg = 'That did not save. Try again.';
+        R.msg = 'The change was not saved. Try again.';
         window.RecStudent.paint();
       });
   }

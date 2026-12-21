@@ -150,7 +150,7 @@ describe('every way a student leaves clears their unsent quiz answers', () => {
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     const sheet = page.root().querySelector('.sp-logout');
-    expect(sheet.textContent).toContain('hasn’t reached your teacher yet');
+    expect(sheet.textContent).toContain('has not reached your teacher');
     expect(sheet.textContent).toContain('Sign Out Anyway');
     page.advance(500);
     // Wait keeps the answer.
@@ -200,7 +200,7 @@ describe('every way a student leaves clears their unsent quiz answers', () => {
     await page.click('.sp-set [data-act="class-open"][data-enrollment="' + OMAR + '"]');
     const sheet = page.root().querySelector('.sp-logout');
     expect(sheet.textContent).toContain('Switch Class?');
-    expect(sheet.textContent).toContain('hasn’t reached your teacher yet');
+    expect(sheet.textContent).toContain('has not reached your teacher');
     expectKept(page);
     await page.click('[data-act="class-hold-cancel"]');
     expectKept(page);
@@ -237,22 +237,22 @@ describe('an answer waiting is not lost silently', () => {
     const page = await signIn(w);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    expect(page.root().querySelector('.sp-logout').textContent).toContain('You’ll need your card');
+    expect(page.root().querySelector('.sp-logout').textContent).toContain('Your card is required');
   });
 });
 
 describe('Try Again and a closed quiz', () => {
   it('Closed alone only when this tab has opened it and found nothing of theirs', async () => {
     const page = await signIn(world({ closed: true, noTry: true }));
-    expect(page.root().querySelector('[data-act="quiz-open"]').textContent).toBe('See Your Quiz');
+    expect(page.root().querySelector('[data-act="quiz-open"]').textContent).toBe('View Quiz');
     await page.click('[data-act="quiz-open"]');
     await page.settle();
-    expect(page.root().textContent).toContain('You didn’t start it before it closed');
+    expect(page.root().textContent).toContain('The quiz was not started before it closed');
     await page.click('[data-act="quiz-back"]');
     expect(page.root().querySelector('[data-act="quiz-open"]').textContent).toBe('Closed');
   });
   for (const [error, words] of [
-    ['quiz_closed', 'closed, so you can’t start another try'],
+    ['quiz_closed', 'is closed, so another try cannot be started'],
     ['no_tries_left', 'no tries left'],
   ]) {
     it('after ' + error + ' no Try Again is offered, and the student is told', async () => {
@@ -265,10 +265,10 @@ describe('Try Again and a closed quiz', () => {
       expect(page.root().querySelector('[data-act="quiz-again"]')).toBe(null);
     });
   }
-  it('a closed quiz with a sent try reads See Your Quiz, with its closed date inside', async () => {
+  it('a closed quiz with a sent try reads View Quiz, with its closed date inside', async () => {
     const page = await signIn(world({ sent: true, closed: true }));
     const button = page.root().querySelector('[data-act="quiz-open"]');
-    expect(button.textContent).toBe('See Your Quiz');
+    expect(button.textContent).toBe('View Quiz');
     await page.click('[data-act="quiz-open"]');
     await page.settle();
     expect(page.root().textContent).toContain('This quiz closed on Nov 21');
@@ -358,13 +358,13 @@ describe('the Sign Out sheet follows the waiting count', () => {
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     page.advance(500);
-    expect(page.root().querySelector('.sp-logout').textContent).toContain('hasn’t reached your teacher yet');
+    expect(page.root().querySelector('.sp-logout').textContent).toContain('has not reached your teacher');
     w.db.saveFails = false;
     page.advance(60 * 1000);
     page.runTimers();
     await page.settle();
     const sheet = page.root().querySelector('.sp-logout');
-    expect(sheet.textContent).toContain('You’ll need your card');
+    expect(sheet.textContent).toContain('Your card is required');
     expect(sheet.textContent).not.toContain('lose it');
     expect(sheet.textContent).not.toContain('Sign Out Anyway');
   });

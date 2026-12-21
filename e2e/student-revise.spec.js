@@ -24,7 +24,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card-revise');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   // To Do: Cell Microscope Lab (Needs Revision), Immune System Quick Check (missing), Disease Research Poster (past due).
@@ -40,7 +40,7 @@ for (const [where, device] of [
   test.describe(where, () => {
     test.use(device);
 
-    test('Needs Revision first in To Do; Hand In My Revision; Sent on My Learning; Unsend puts it back', async ({
+    test('Needs Revision first in To Do; Hand In Revision; Sent on My Learning; Withdraw puts it back', async ({
       page,
     }) => {
       const { posts, errors } = await demo(page);
@@ -59,12 +59,12 @@ for (const [where, device] of [
       await named(page);
       await shot(page, tag + '-s11f2-needs-revision');
 
-      await lab.getByRole('button', { name: 'Hand In My Revision' }).click();
+      await lab.getByRole('button', { name: 'Hand In Revision' }).click();
       await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Hand In' })).toBeEnabled();
       await page.getByLabel('Note for Your Teacher').fill('I wrote 400x beside each drawing.');
-      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await page.getByRole('button', { name: 'Hand In' }).click();
       await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await page.getByRole('button', { name: 'Back to Assignments' }).click();
       // The revision sent leaves To Do and is the first row of My Learning's Your Work.
@@ -73,20 +73,20 @@ for (const [where, device] of [
       const row = page.locator('.sp-ml-work .sp-ml-row').first();
       await expect(row).toContainText('Cell Microscope Lab');
       await expect(row.locator('.sp-row-sub')).toHaveText(
-        /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+        /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · Waiting for Feedback$/,
       );
       await expect(row.locator('.sp-level')).toHaveText('Handed In');
       await row.click();
       const sent = page.locator('.sp-deck .sp-piece', { hasText: 'Cell Microscope Lab' });
-      await expect(sent.getByText('Your teacher hasn’t started grading it. You can still change it.')).toBeVisible();
+      await expect(sent.getByText('Grading has not started. You can still change this work.')).toBeVisible();
       await shot(page, tag + '-s11f2-revision-sent');
-      await sent.getByRole('button', { name: 'Unsend' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Unsend' }).click();
+      await sent.getByRole('button', { name: 'Withdraw' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click();
       // Unsent: the page goes to its card, Needs Revision again, first in To Do, its title focused.
       await expect(page.getByRole('button', { name: 'To Do 4' })).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('.sp-deck .sp-piece').first().locator('.sp-flag-revise')).toHaveText(/^Revise by /);
       await expect(lab.locator('.sp-piece-title')).toBeFocused();
-      await expect(lab.getByRole('button', { name: 'Hand In My Revision' })).toBeVisible();
+      await expect(lab.getByRole('button', { name: 'Hand In Revision' })).toBeVisible();
       // And it is off My Learning.
       await page.getByRole('button', { name: /^My Learning/ }).click();
       await expect(page.locator('.sp-ml-row', { hasText: 'Cell Microscope Lab' })).toHaveCount(0);
@@ -95,13 +95,13 @@ for (const [where, device] of [
     });
 
     // Before and After opens from the returned revision's Your Feedback, reached from its My Learning row.
-    test('Before and After on the revision returned: Proficient − · 67% and Proficient · 75%', async ({ page }) => {
+    test('Compare Versions on the revision returned: Proficient − · 67% and Proficient · 75%', async ({ page }) => {
       const { posts, errors } = await demo(page);
       const tag = where === 'on a phone' ? 'phone' : 'chromebook';
       await page.getByRole('button', { name: /^My Learning/ }).click();
       await page.locator('.sp-ml-row', { hasText: 'How Vaccines Work' }).click();
-      await page.getByRole('button', { name: 'Before and After' }).click();
-      await expect(page.getByRole('heading', { name: 'Before and After' })).toBeVisible();
+      await page.getByRole('button', { name: 'Compare Versions' }).click();
+      await expect(page.getByRole('heading', { name: 'Compare Versions' })).toBeVisible();
       const result = page.locator('.sp-ba-result');
       // The proficiency and the %, no figure out of 4 (DECISIONS, "Student-facing levels are proficiencies").
       await expect(result).toContainText('Proficient − · 67%');
@@ -113,7 +113,7 @@ for (const [where, device] of [
       await fits(page);
       await named(page);
       await shot(page, tag + '-s11f2-before-and-after');
-      await page.locator('.sp-ba').getByRole('button', { name: 'See Your Feedback' }).click();
+      await page.locator('.sp-ba').getByRole('button', { name: 'View Feedback' }).click();
       await expect(page.locator('.sp-ba')).toHaveCount(0);
       await expect(page.locator('.sp-fb-big')).toHaveText('Proficient · 75%');
       expect(posts).toEqual([]);

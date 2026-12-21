@@ -83,7 +83,7 @@ import type { StudentWriting } from './student.ts';
       if (!current(w)) return;
       if (!got) {
         w.status = 'unsaved';
-        w.message = 'Your writing didn’t open. Check your connection, then try again.';
+        w.message = 'The writing did not load. Check the internet connection, then try again.';
       } else {
         w.doc = got.doc;
         w.rev = got.rev;

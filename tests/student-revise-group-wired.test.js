@@ -256,7 +256,7 @@ describe('a revision asked for (S11-W1)', () => {
     expect(page.root().querySelector(card + ' [data-act="revise-open"]')).toBeTruthy();
   });
 
-  it('Hand In My Revision: revise-start with its own request id and no plan, the uploads, revise-finish; then Unsend', async () => {
+  it('Hand In Revision: revise-start with its own request id and no plan, the uploads, revise-finish; then Withdraw', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.lab, CECE, 1);
     dev.fn.state.feedback = feedbackWith([{ id: WORK.lab, marks: null, revision: revision(), reflection: null }]);
@@ -305,7 +305,7 @@ describe('a revision asked for (S11-W1)', () => {
     expect(page.root().querySelector(piece(WORK.lab)).classList.contains('sp-piece-handed')).toBe(true);
     await page.click('.sp-tabs-bottom [data-tab="learning"]');
     expect(page.root().querySelector(row(WORK.lab)).getAttribute('data-act')).toBe('open-piece');
-    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Handed In \S+ \d+, .+ · waiting for feedback$/);
+    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Handed In \S+ \d+, .+ · Waiting for Feedback$/);
     await page.click(row(WORK.lab));
     expect(page.root().querySelector('.sp-ml-card-open ' + piece(WORK.lab))).toBeTruthy();
     expect(
@@ -337,7 +337,7 @@ describe('a revision asked for (S11-W1)', () => {
     const page = await signIn(dev);
     await sendOne(page, 'revise-open', WORK.lab);
     expect(text(page, '.sp-send-msg')).toBe(
-      'Your teacher changed what to fix. Read it again, then send your revision.',
+      'Your teacher changed what to fix. Read it again, then hand in your revision.',
     );
     // The pages were dropped by the server: `feedback` is asked again for what to fix now.
     expect(routes(page).filter(r => r === 'feedback')).toHaveLength(2);
@@ -349,7 +349,7 @@ describe('a revision asked for (S11-W1)', () => {
     expect(second.request_id).not.toBe(first.request_id);
   });
 
-  it('a returned revision opens Before and After with both versions’ pages', async () => {
+  it('a returned revision opens Compare Versions with both versions’ pages', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.lab, CECE, 1);
     handIn(dev.fn.world, WORK.lab, CECE, 2);
@@ -394,7 +394,7 @@ describe('a revision asked for (S11-W1)', () => {
     page.root().querySelector('.sp-page').appendChild(press);
     press.click();
     await page.settle();
-    expect(text(page, '.sp-ba-title')).toBe('Before and After');
+    expect(text(page, '.sp-ba-title')).toBe('Compare Versions');
     const photos = [...page.root().querySelectorAll('.sp-ba-photo')].map(img => img.getAttribute('src'));
     expect(photos).toHaveLength(2);
     photos.forEach(src => expect(src).toMatch(/^blob:/));
@@ -414,7 +414,7 @@ describe('group work (S12-W1)', () => {
     ],
   });
 
-  it('`group-work` names the student; the group card shows the counts and Add a Page, which sends and asks again', async () => {
+  it('`group-work` names the student; the group card shows the counts and Add Page, which sends and asks again', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.fair, OMAR, 1);
     dev.fn.state.groupWork = group(WORK.fair);
@@ -425,8 +425,8 @@ describe('group work (S12-W1)', () => {
     expect(page.root().querySelector(piece(WORK.fair))).toBeNull();
     await openRow(page, WORK.fair);
     const card = '.sp-ml-card-open ' + piece(WORK.fair);
-    expect(text(page, card + ' .sp-group-line')).toBe('3 in your group. Someone in your group sent it.');
-    expect(page.root().querySelector(card + ' [data-act="send-open"]').textContent).toBe('Add a Page');
+    expect(text(page, card + ' .sp-group-line')).toBe('3 in your group. A group member handed it in.');
+    expect(page.root().querySelector(card + ' [data-act="send-open"]').textContent).toBe('Add Page');
 
     dev.fn.state.groupWork = group(WORK.fair, { pages: 2, you_sent: true });
     await sendOne(page, 'send-open', WORK.fair);
@@ -438,7 +438,7 @@ describe('group work (S12-W1)', () => {
     expect(pieceIn(page, WORK.fair).group).toMatchObject({ pages: 2, youSent: true });
   });
 
-  it('See Your Work on a group piece shows the group’s pages through `group-links`', async () => {
+  it('View Work on a group piece shows the group’s pages through `group-links`', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.energy, OMAR, 1);
     dev.fn.state.groupWork = group(WORK.energy);

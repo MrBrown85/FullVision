@@ -74,36 +74,36 @@ export const RecFileKind = (function () {
 
   var WORDS: Record<string, { title: string; text: string; steps?: string[] }> = {
     project: {
-      title: 'Export Your Song First',
+      title: 'Export the Song First',
       text: 'A GarageBand project is not a sound yet. Turn it into one:',
       steps: [
         'In GarageBand, open your song, then tap Share and Song. On a Mac, choose Share and Export Song to Disk.',
         'Choose MP3 or AAC, and save it to Files. On a Mac, save it to your Desktop.',
-        'Come back here and choose that file.',
+        'Return here and choose the exported file.',
       ],
     },
-    empty: { title: 'That File Is Empty', text: 'Choose a file that has sound in it.' },
+    empty: { title: 'File Empty', text: 'Choose a file that contains sound.' },
     video: {
-      title: 'We Could Not Read the Sound in That Video',
+      title: 'Video Sound Not Read',
       text: 'Export just the sound as an MP3 or M4A, then choose that file.',
     },
     unreadable: {
-      title: 'This Device Could Not Open That File',
+      title: 'File Not Opened',
       text: 'Export it as an MP3 or M4A, then choose it again.',
     },
     // Slice A12: a part is at most 3 hours (the server's MAX_PART_MS).
     long: {
-      title: 'That Recording Is Too Long',
-      text: 'One part can be up to 3 hours. Send it in shorter parts.',
+      title: 'Recording Too Long',
+      text: 'One part can be up to 3 hours. Add it in shorter parts.',
     },
     // Slice A12: on a phone or tablet a compressed file is never decoded whole, so over 100 MB it cannot be sent.
     phone: {
-      title: 'Send This One From a Computer',
-      text: 'This one is too long to send from a phone. Send it from a computer, or send a shorter part.',
+      title: 'Upload From a Computer',
+      text: 'This file is too long to upload from a phone. Upload it from a computer, or choose a shorter part.',
     },
     other: {
-      title: 'That Is Not an Audio File',
-      text: 'Choose a file that holds sound: MP3, M4A, WAV, OGG, WEBM, AAC or FLAC.',
+      title: 'Not an Audio File',
+      text: 'Choose an MP3, M4A, WAV, OGG, WEBM, AAC or FLAC file.',
     },
   };
 
@@ -113,11 +113,11 @@ export const RecFileKind = (function () {
   function words(kind: string, size: number): { title: string; text: string; steps?: string[] } {
     if (kind === 'big')
       return {
-        title: 'That File Is Too Big',
+        title: 'File Too Large',
         text:
           'It is ' +
           sizeText(size || MAX) +
-          ', and 100 MB is the most we can take. Export it again as an MP3 or M4A, or send it in shorter parts, then choose it again.',
+          ', and the limit is 100 MB. Export it again as an MP3 or M4A, or in shorter parts, then choose it again.',
       };
     if (kind === 'ipad')
       return { title: WORDS.phone.title, text: WORDS.phone.text.replace('from a phone', 'from an iPad') };

@@ -81,7 +81,7 @@ describe('the four tabs', () => {
     expect(page.root().querySelector('.sp-tab[aria-current="page"]').getAttribute('data-tab')).toBe('questionnaires');
     expect(page.root().querySelector('.sp-segments')).toBeNull();
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('Reflect');
-    expect(page.root().querySelector('.sp-empty').textContent).toBe('Reflections from your teacher will show here.');
+    expect(page.root().querySelector('.sp-empty').textContent).toBe('Reflections from your teacher appear here.');
     // My Learning lists the work even with Show My Learning off, and shows no grade above it.
     await page.click('[data-tab="learning"]');
     expect(page.root().querySelector('.sp-tab[aria-current="page"]').getAttribute('data-tab')).toBe('learning');
@@ -179,33 +179,31 @@ describe('To Do and Coming Up', () => {
     expect(segments(page)).toEqual(['To Do 2', 'Coming Up 0']);
     await page.click('[data-segment="upcoming"]');
     expect(page.root().querySelector('.sp-deck')).toBeNull();
-    expect(page.root().querySelector('.sp-empty').textContent).toBe('Nothing coming up yet.');
+    expect(page.root().querySelector('.sp-empty').textContent).toBe('Nothing Coming Up');
   });
 
-  it('nothing outstanding: All caught up, and See What’s Coming Up opens Coming Up', async () => {
+  it('nothing outstanding: Nothing Due, and View Coming Up opens Coming Up', async () => {
     const { page } = await real({
       page: Object.assign(sampleCard(TODAY).page, {
         assessments: sampleCard(TODAY).page.assessments.filter(a => a.returned_at || a.id === WORK.fair),
       }),
     });
     expect(pressed(page)).toBe('To Do 0');
-    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
-    expect(page.root().querySelector('.sp-caught-up [data-segment="upcoming"]').textContent).toBe(
-      'See What’s Coming Up',
-    );
+    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
+    expect(page.root().querySelector('.sp-caught-up [data-segment="upcoming"]').textContent).toBe('View Coming Up');
     await page.click('.sp-caught-up [data-segment="upcoming"]');
     expect(pressed(page)).toBe('Coming Up 1');
     expect(titles(page)).toEqual(['Science Fair Proposal']);
   });
 
-  it('nothing outstanding and nothing coming: All caught up, with no button', async () => {
+  it('nothing outstanding and nothing coming: Nothing Due, with no button', async () => {
     const { page } = await real({
       page: Object.assign(sampleCard(TODAY).page, {
         assessments: sampleCard(TODAY).page.assessments.filter(a => a.returned_at),
       }),
     });
     expect(pressed(page)).toBe('To Do 0');
-    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
+    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
     expect(page.root().querySelector('.sp-caught-up button')).toBeNull();
   });
 
@@ -261,10 +259,10 @@ describe('the page draws from student-view.js, and never throws into a draw', ()
     const page = await demo();
     const s = page.T.state();
     const html = page.T.render(Object.assign({}, s, { reply: null }));
-    expect(html).toContain('Opening your page…');
+    expect(html).toContain('Loading Page…');
     expect(html).not.toContain('sp-piece');
     page.run('window.__keep = StudentView; delete window.StudentView');
-    expect(page.T.render(s)).toContain('Opening your page…');
+    expect(page.T.render(s)).toContain('Loading Page…');
     page.run('window.StudentView = window.__keep');
   });
 
@@ -283,7 +281,7 @@ describe('the page draws from student-view.js, and never throws into a draw', ()
     const page = await demo();
     page.run('window.__keep = StudentView.fromPage; StudentView.fromPage = function () { throw new Error("x"); }');
     expect(() => page.T.render(page.T.state())).not.toThrow();
-    expect(page.T.render(page.T.state())).toContain('Opening your page…');
+    expect(page.T.render(page.T.state())).toContain('Loading Page…');
     page.run('StudentView.fromPage = window.__keep');
   });
 });
@@ -320,7 +318,7 @@ describe('the frame', () => {
     const sheet = page.root().querySelector('.sp-logout');
     expect(sheet.getAttribute('role')).toBe('alertdialog');
     expect(sheet.querySelector('#sp-logout-title').textContent).toBe('Sign Out?');
-    expect(sheet.querySelector('.sp-lead').textContent).toBe('You’ll need your card to open your page again.');
+    expect(sheet.querySelector('.sp-lead').textContent).toBe('Your card is required to sign in again.');
     // One under the other, Cancel last: where Settings' Sign Out was, so a double tap cancels.
     expect([...sheet.querySelectorAll('button')].map(b => [b.textContent, b.getAttribute('data-act')])).toEqual([
       ['Sign Out', 'card-done'],

@@ -31,7 +31,7 @@ export const StudentQuizPicture = (function () {
   const asking: Record<string, Promise<void> | undefined> = {};
   /** pid → when it last could not be shown: asked again on a drawing 30 s later.*/
   const failed: Record<string, number> = {};
-  const NONE = "The picture can't be shown.";
+  const NONE = 'Picture Not Loaded';
   let source: ((pid: string, aid: string, cid: string) => Promise<{ url: string; description: string } | null>) | null =
     null;
   let opener: HTMLElement | null = null;

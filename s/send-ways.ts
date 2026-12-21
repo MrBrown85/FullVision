@@ -51,11 +51,11 @@ export const SendWays = (function () {
   /** The line icon before a way in's words (the board's paths), by its label; '' for a label with none.
    */
   function iconFor(label: string) {
-    const n = /^(Use the Camera|Retake)/.test(label)
+    const n = /^(Use Camera|Retake)/.test(label)
       ? 'camera'
-      : /^(Choose a File|Choose Another File|Choose a PDF|Hand In a PDF)/.test(label)
+      : /^(Choose File|Choose Another File|Choose a PDF|Hand In PDF)/.test(label)
         ? 'file'
-        : label === 'Write It Here'
+        : label === 'Write in FullVision'
           ? 'pencil'
           : '';
     return n ? SVG + ICONS[n] + '</svg>' : '';
@@ -182,7 +182,7 @@ export const SendWays = (function () {
   function linkHtml(p: SvPiece, cls: string) {
     var R = window.RecStudent;
     if (!kinds(p) || !takes(p, 'link') || recording(p)) return '';
-    if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Paste a Link', cls) : '';
+    if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Add Link', cls) : '';
     if (!R.on()) return '';
     return (
       '<button type="button" class="sp-btn ' +
@@ -191,7 +191,7 @@ export const SendWays = (function () {
       esc(p.id) +
       '">' +
       LINK_ICON +
-      'Paste a Link</button>'
+      'Add Link</button>'
     );
   }
 
@@ -209,7 +209,7 @@ export const SendWays = (function () {
     if (!files) return 'Photos, or Word, PowerPoint or Excel files.';
     return writing
       ? 'Photos, PDFs, or Word, PowerPoint or Excel files.'
-      : 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word or Google? Save it as a PDF first.';
+      : 'Hand in photos, a PDF, or a PowerPoint or Excel file. Save a Word or Google file as a PDF first.';
   }
 
   /**
@@ -235,8 +235,8 @@ export const SendWays = (function () {
     // Text Editor alone: Write It Here first, and filled.
     var writeFirst = !!write && !takes(p, 'photos') && !takes(p, 'files');
     if (writeFirst) write = write.replace('sp-btn-tint', cls());
-    var cam = takes(p, 'photos') ? pick('Use the Camera', cls(), 'image/*', { capture: true }) : '';
-    var choose = file ? pick('Choose a File', cls(), file, { multiple: true }) : '';
+    var cam = takes(p, 'photos') ? pick('Use Camera', cls(), 'image/*', { capture: true }) : '';
+    var choose = file ? pick('Choose File', cls(), file, { multiple: true }) : '';
     var link = linkHtml(p, cls());
     var words = hint(p);
     return (

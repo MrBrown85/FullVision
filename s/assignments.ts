@@ -145,7 +145,7 @@
     let page =
       typeof StudentPageView !== 'undefined'
         ? StudentPageView.html(view!, ui)
-        : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Opening your page…</p>';
+        : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Loading Page…</p>';
     return (
       page +
       // Unsend Your Work? and Replace Your Photos? over the card (s/send.js).

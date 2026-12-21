@@ -27,7 +27,7 @@ export const RecWide = (function () {
   var TABLET = '(min-width: 640px)';
   var DESKTOP = '(min-width: 1024px)';
   var VM_KEY = 'fv-rec-voice-memos-closed';
-  var STATUS = { none: 'Saved · Not Sent Yet', draft: 'Saved · Not Sent Yet', revise: 'Returned for Revision' };
+  var STATUS = { none: 'Saved · Not Handed In', draft: 'Saved · Not Handed In', revise: 'Returned for Revision' };
 
   function matches(q: string) {
     return typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
@@ -79,11 +79,11 @@ export const RecWide = (function () {
     return (
       '<section class="sp-rec-vm" aria-labelledby="sp-rec-vm-h"><div class="sp-rec-vm-head"><span class="sp-rec-vm-tile">' +
       I.icon('wave', 20, 2.2) +
-      '</span><h2 id="sp-rec-vm-h" class="sp-rec-vm-title">Recorded It in Voice Memos?</h2>' +
+      '</span><h2 id="sp-rec-vm-h" class="sp-rec-vm-title">Voice Memos</h2>' +
       '<button type="button" class="sp-rec-vm-x" data-act="rec-wide-vm-close" aria-label="Close">' +
       I.icon('close', 14, 2.4) +
       '</button></div><ol class="sp-rec-vm-steps"><li>In Voice Memos, tap the recording, then tap ⋯.</li>' +
-      '<li>Tap Save to Files, then Save.</li><li>Come back and tap Choose From Files.</li></ol></section>'
+      '<li>Tap Save to Files, then Save.</li><li>Return here and choose Choose From Files.</li></ol></section>'
     );
   }
 
@@ -114,11 +114,11 @@ export const RecWide = (function () {
     var I = window.RecIcons;
     var n = window.RecRecord.numberOf(R);
     return (
-      '<h2 class="sp-rec-w-h">Add a Part</h2>' +
+      '<h2 class="sp-rec-w-h">Add Part</h2>' +
       '<div class="sp-rec-drop" data-drop><span class="sp-rec-drop-ic">' +
       I.icon('note', 32, 1.8) +
-      '</span><span class="sp-rec-drop-words">Drop an Audio File Here</span>' +
-      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-drop-btn', R.aid, 'file', 16, 'Choose an Audio File') +
+      '</span><span class="sp-rec-drop-words">Drop Audio File Here</span>' +
+      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-drop-btn', R.aid, 'file', 16, 'Choose Audio File') +
       '</div>' +
       window.RecWideMic.html(
         '<button type="button" class="sp-btn sp-btn-primary sp-rec-w-record" data-act="rec-record">' +

@@ -16,7 +16,7 @@ export const RecReviseView = (function () {
 
   /** The notice under the title.*/
   function notice(H: RecReviseState) {
-    var by = H.sendBy ? 'Send it again by ' + X().dayWords(H.sendBy) : '';
+    var by = H.sendBy ? 'Hand it in again by ' + X().dayWords(H.sendBy) : '';
     var fix = H.rec.revise && H.rec.revise.fix;
     return (
       '<div class="sp-rcr-notice">' +
@@ -66,7 +66,7 @@ export const RecReviseView = (function () {
     var attrs = ' data-part="' + esc(p.id) + '"';
     return (
       '<div class="sp-rc-two">' +
-      U.btn('tint', 'rcr-again', 'mic', 'Record It Again', attrs) +
+      U.btn('tint', 'rcr-again', 'mic', 'Record Again', attrs) +
       (window.RecEdit ? U.btn('line', 'rcr-edit', 'edit', 'Edit', attrs) : '') +
       '</div>'
     );
@@ -116,7 +116,7 @@ export const RecReviseView = (function () {
       H.rec.parts.map((p: RecPart, i: number) => part(H, p, i)).join('') +
       '</ol><div class="sp-rec-foot-plain">' +
       (H.msg ? '<p class="sp-msg" role="alert">' + esc(H.msg) + '</p>' : '') +
-      U.btn('primary', 'rcr-send', 'send', 'Send Again') +
+      U.btn('primary', 'rcr-send', 'send', 'Hand In Again') +
       '</div></main>'
     );
   }

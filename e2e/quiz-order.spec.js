@@ -126,7 +126,7 @@ test.describe('the student’s Ordering', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('[data-act="quiz-back"]').click();
         await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-        await page.getByRole('button', { name: /^Carry On at Question \d+$/ }).click();
+        await page.getByRole('button', { name: /^Continue at Question \d+$/ }).click();
         await expect.poll(() => words(page.locator('.sp-quiz-q', { hasText: PROMPT }))).toEqual(STEPS);
         expect(errors).toEqual([]);
       });

@@ -27,7 +27,7 @@ export async function openDemo(page, ctx, hash) {
   await page.goto((ctx.base || '') + '/s/#' + hash);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-view').first().waitFor();
   if (!ctx.onBulletins && (await page.locator('.sp-tab-on[data-tab="bulletins"]').locator('visible=true').count()))
     await tab(page, 'assignments');
@@ -79,7 +79,7 @@ async function sendWork(p, c) {
   if (c.desk) await p.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await p
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Hand In My Work' })
+    .getByRole('button', { name: 'Hand In Work' })
     .click();
 }
 
@@ -209,11 +209,11 @@ export const SCREENS = [
     go: async (p, c) => {
       await sendWork(p, c);
       await p.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await p.getByRole('button', { name: 'Hand It In' }).click();
+      await p.getByRole('button', { name: 'Hand In' }).click();
       await p.getByRole('button', { name: 'Back to Assignments' }).click();
       await tab(p, 'learning');
       await p.locator('.sp-ml-work .sp-ml-row').first().click();
-      await p.getByRole('button', { name: 'Unsend' }).click();
+      await p.getByRole('button', { name: 'Withdraw' }).click();
     },
   },
   {
@@ -281,7 +281,7 @@ export const SCREENS = [
       await p.locator('#sp-code').fill('ABCD-EFGH');
       await p.getByRole('button', { name: 'Continue' }).click();
       await p.getByLabel('Student Number').fill('1234567');
-      await p.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await p.getByRole('button', { name: 'Yes' }).click();
       await p.locator('.sp-gear').click();
     },
   },

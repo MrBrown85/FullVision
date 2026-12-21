@@ -53,7 +53,7 @@ struct QuizBackView: View {
         }
         if back.fixesSent {
           Text(
-            back.shows == "answers" ? "Corrections submitted. The right answers are below." : "Corrections submitted.")
+            back.shows == "answers" ? "Corrections submitted. The answers are below." : "Corrections submitted.")
         } else if back.toFix > 0 {
           Text(
             "Correct the \(back.toFix == 1 ? "incorrect answer" : "\(back.toFix) incorrect answers") and explain what went wrong."

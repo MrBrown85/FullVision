@@ -118,10 +118,10 @@ async function signIn(w, store = ON) {
 }
 const start = page => page.root().querySelector('[data-act="quiz-open"]');
 
-describe('Start the Quiz', () => {
+describe('Start Quiz', () => {
   it('is on the piece the page marks, with the switch on', async () => {
     const page = await signIn(world());
-    expect(start(page).textContent).toBe('Start the Quiz');
+    expect(start(page).textContent).toBe('Start Quiz');
     expect(routes(page)).not.toContain('quiz');
   });
   it('is asked for once, beside page, and not again', async () => {
@@ -140,7 +140,7 @@ describe('Start the Quiz', () => {
     await page.click('[data-act="quiz-open"]');
     await page.settle();
     await page.click('[data-act="quiz-back"]');
-    expect(start(page).textContent).toBe('Carry On with the Quiz');
+    expect(start(page).textContent).toBe('Continue Quiz');
   });
   it('is nowhere when the server marks no piece (until the server has it, the page offers nothing)', async () => {
     const page = await signIn(world({ unmarked: true }));
@@ -156,22 +156,22 @@ describe('Start the Quiz', () => {
     const page = await signIn(world({ openMissing: true }));
     await page.click('[data-act="quiz-open"]');
     await page.settle();
-    expect(page.root().textContent).toContain('This quiz can’t open right now. Ask your teacher.');
+    expect(page.root().textContent).toContain('This quiz cannot be opened now. Ask your teacher.');
     expect(page.root().querySelector('[data-act="quiz-retry"]')).toBe(null);
   });
 });
 
 describe('a quiz that closed before it was sent', () => {
-  it('says See Your Quiz on the card (something of theirs to see), and opens to the student’s own answers, read only, never blank', async () => {
+  it('says View Quiz on the card (something of theirs to see), and opens to the student’s own answers, read only, never blank', async () => {
     const w = world({ closed: true });
     w.db.answers = { q9: ['a'], q2: 3.5 };
     const page = await signIn(w);
-    expect(start(page).textContent).toBe('See Your Quiz');
+    expect(start(page).textContent).toBe('View Quiz');
     await page.click('[data-act="quiz-open"]');
     await page.settle();
     const text = page.root().textContent;
     expect(text).toContain('This Quiz Is Closed');
-    expect(text).toContain('You answered 2 of 2 before it closed');
+    expect(text).toContain('You answered 2 of 2 before the quiz closed');
     expect(page.root().querySelectorAll('.sp-quiz-answers li').length).toBe(2);
     expect(text).toContain('Grass');
     expect(text).toContain('3.5');
@@ -182,7 +182,7 @@ describe('a quiz that closed before it was sent', () => {
     const page = await signIn(world({ closed: true }));
     await page.click('[data-act="quiz-open"]');
     await page.settle();
-    expect(page.root().textContent).toContain('You didn’t answer any questions before it closed.');
+    expect(page.root().textContent).toContain('No questions were answered before the quiz closed.');
     expect(page.root().querySelectorAll('.sp-quiz-answers li').length).toBe(2);
   });
 });
@@ -254,7 +254,7 @@ describe('answering', () => {
     await page.click('[data-act="quiz-pick"][data-value="a"]');
     await typeAndWait('input[data-kind="short"]', 'Chlorophyl');
     expect(w.db.saves).toEqual([['q9', ['a']]]);
-    expect(saved()).toBe('Question 3’s answer wasn’t saved. Change it.');
+    expect(saved()).toBe('Question 3’s answer was not saved. Change it.');
     expect(saved()).not.toMatch(/^Saved/);
     // Send does not send: it goes back to the question, and says why.
     await page.click('[data-act="quiz-send-ask"]');
@@ -263,9 +263,9 @@ describe('answering', () => {
     expect(routes(page)).not.toContain('quiz-send');
     expect(page.root().querySelector('[data-act="quiz-send-ask"]')).not.toBe(null);
     expect(page.root().querySelector('#sp-quiz-msg').textContent).toBe(
-      'Question 3’s answer wasn’t saved. Change it, then press Send again.',
+      'Question 3’s answer was not saved. Change it, then choose Submit Answers again.',
     );
-    expect(saved()).toBe('Question 3’s answer wasn’t saved. Change it.');
+    expect(saved()).toBe('Question 3’s answer was not saved. Change it.');
     // Changed, it saves, and Send sends.
     await typeAndWait('input[data-kind="short"]', 'Chlorophyll');
     expect(w.db.saves[w.db.saves.length - 1]).toEqual(['q4', 'Chlorophyll']);
@@ -325,7 +325,7 @@ describe('answering', () => {
     const w = world();
     const page = await open(w);
     await page.click('[data-act="quiz-send-ask"]');
-    expect(page.root().textContent).toContain('You haven’t answered 2 questions.');
+    expect(page.root().textContent).toContain('2 Questions Not Answered');
     expect(routes(page)).not.toContain('quiz-send');
     await page.click('[data-act="quiz-send"]');
     await page.settle();

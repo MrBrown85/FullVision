@@ -18,7 +18,7 @@ export const RecLink = (function () {
   'use strict';
   var S: StudentPageState | null = null;
   var WORDS = {
-    locked: 'This recording has already been sent. Unsend it to send a link.',
+    locked: 'This recording is already handed in. Withdraw it to hand in a link.',
     bad_link: window.RecLinkCheck.SAY.bad,
     kind_off: window.RecWords.WORDS.kind_off,
   };
@@ -55,18 +55,18 @@ export const RecLink = (function () {
       esc(ctx.aid) +
       '">' +
       window.RecUi.icon('link', 30, 2) +
-      'Paste a Link</button>'
+      'Add Link</button>'
     );
   }
 
   /** Paste a Link Instead, a quiet button on Your Recording's wide layouts (artboards 51, 52). */
   function openBtn() {
-    return window.RecUi.btn('line', 'rec-link-open', 'link', 'Paste a Link Instead');
+    return window.RecUi.btn('line', 'rec-link-open', 'link', 'Add Link');
   }
 
   function field(R: RecScreen) {
     return (
-      '<form class="sp-rec-card sp-rec-link-card" data-form="rec-link" novalidate><label for="sp-rec-link" class="sp-rec-label">Link to Your Recording</label>' +
+      '<form class="sp-rec-card sp-rec-link-card" data-form="rec-link" novalidate><label for="sp-rec-link" class="sp-rec-label">Recording Link</label>' +
       '<input id="sp-rec-link" class="sp-rec-link-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
       esc(R.linkText || '') +
       '"' +
@@ -83,16 +83,16 @@ export const RecLink = (function () {
     var I = window.RecIcons;
     if (R.step === 'linkdone') return done(R);
     return (
-      U.nav({ back: 'rec-link-back', title: 'Paste a Link', sub: R.title }) +
+      U.nav({ back: 'rec-link-back', title: 'Add Link', sub: R.title }) +
       '<div class="sp-rec-body">' +
       field(R) +
       '<div class="sp-rec-warn sp-rec-link-warn">' +
       I.icon('lock', 22, 2) +
-      '<div><strong>Can Your Teacher Open It?</strong><span>OneDrive, Google Drive and private YouTube links often open only for you. In Share, choose Anyone With the Link.</span></div></div>' +
+      '<div><strong>Check Link Access</strong><span>OneDrive, Google Drive and private YouTube links often open only for their owner. In Share, choose Anyone With the Link.</span></div></div>' +
       '<div class="sp-rec-or" role="presentation"><i></i><span>or</span><i></i></div>' +
-      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-instead', R.aid, 'note', 22, 'Upload the File Instead') +
+      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-instead', R.aid, 'note', 22, 'Upload File') +
       '</div><div class="sp-rec-foot-plain">' +
-      U.btn('primary', 'rec-link-send', 'send', 'Send Link') +
+      U.btn('primary', 'rec-link-send', 'send', 'Hand In Link') +
       '</div>'
     );
   }
@@ -109,12 +109,12 @@ export const RecLink = (function () {
     return (
       '<section class="sp-send-center"><span class="sp-send-big sp-send-big-done" aria-hidden="true">' +
       U.icon('check', 40, 2.4) +
-      '</span><h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Sent to Your Teacher</h1><p class="sp-send-piece">' +
+      '</span><h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Handed In</h1><p class="sp-send-piece">' +
       esc(R.title) +
       '</p>' +
       (host ? '<p class="sp-send-when">' + esc('Link · ' + host) + '</p>' : '') +
-      (R.rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '') +
-      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="rec-done">Back to My Work</button></section>'
+      (R.rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '') +
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="rec-done">Back to Work</button></section>'
     );
   }
 
@@ -153,7 +153,7 @@ export const RecLink = (function () {
       function (err: Error) {
         R.linkErr =
           (WORDS as Record<string, string>)[err && err.message] ||
-          'That did not send. Check your connection and try again.';
+          'The link was not handed in. Check the internet connection and try again.';
         window.RecStudent.paint('#sp-rec-link');
       },
     );

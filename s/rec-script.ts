@@ -67,7 +67,7 @@ export const RecScript = (function () {
     var sc = live.script;
     var speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
     return (
-      '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Your Script</span><div class="sp-rec-sizes">' +
+      '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Script</span><div class="sp-rec-sizes">' +
       '<button type="button" class="sp-rec-size" data-act="rec-script-smaller" aria-label="Smaller text"' +
       (sc.size <= 0 ? ' disabled' : '') +
       '>A−</button>' +

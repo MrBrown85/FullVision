@@ -447,7 +447,7 @@ export interface StudentSendState {
       var prepare = pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
       if (typeof prepare !== 'function') {
         send.busy = false;
-        send.message = 'Photos can’t be added on this page.';
+        send.message = 'Photos cannot be added on this page.';
         StudentPage.paint();
         return;
       }
@@ -475,7 +475,7 @@ export interface StudentSendState {
             return;
           }
           if (made.length + res.pages.length > room) {
-            why = 'You can send ' + send.room + ' pages at most.';
+            why = 'The limit is ' + send.room + ' pages.';
             return;
           }
           // Not drawn if the student left, or another send started, while the file was shrunk.
@@ -496,7 +496,7 @@ export interface StudentSendState {
     });
     return StudentPage.whileCurrent(
       chain.then(null, function () {
-        why = why || 'That file couldn’t be used. Try another photo.';
+        why = why || 'This file cannot be used. Choose another photo.';
       }),
     ).then(function () {
       if (!current(send)) return;
@@ -655,7 +655,7 @@ export interface StudentSendState {
     var r = revs && revs[send.id];
     if (!r || r.returned || (r.revision && r.revision.grading)) {
       send.step = 'check';
-      send.message = 'Your teacher has started grading this. Ask your teacher instead.';
+      send.message = 'Grading has started. Ask your teacher.';
       StudentPage.paint('#sp-send-title');
       return;
     }
@@ -1361,21 +1361,21 @@ export interface StudentSendState {
      session is over is app.js's. Anything else (no answer, a server error)
      leaves the pages waiting on the device: Not Sent Yet. */
   var FOR_GOOD: Record<string, string> = {
-    send_off: 'Your teacher has turned off sending work in this class.',
-    not_taking_work: 'Your teacher isn’t taking work for this one.',
-    already_sent: 'Your work for this one is already in.',
-    nothing_sent: 'There’s nothing sent to replace. Go back and send it.',
-    cannot_change: 'Your teacher added this work, so it can’t be changed here. Ask your teacher.',
-    grading_started: 'Your teacher has started grading this. Ask your teacher instead.',
-    class_full: 'Your class can’t take any more photos right now. Ask your teacher.',
+    send_off: 'Handing in work is turned off for this class.',
+    not_taking_work: 'This assignment is not accepting work.',
+    already_sent: 'Your work for this assignment is already handed in.',
+    nothing_sent: 'There is no work to replace. Go back and hand in your work.',
+    cannot_change: 'Your teacher added this work, so it cannot be changed here. Ask your teacher.',
+    grading_started: 'Grading has started. Ask your teacher.',
+    class_full: 'The class has no space for more photos. Ask your teacher.',
     // A revision (S11-W1): the request was taken back, or it is done.
-    no_revision: 'Your teacher isn’t asking for a revision of this one now. Ask your teacher if you’re not sure.',
+    no_revision: 'A revision of this assignment is not requested now. Ask your teacher if you are unsure.',
   };
   // revise-finish: the teacher took the request back and asked again while the pages went up (the contract's words).
-  var REQUEST_CHANGED = 'Your teacher changed what to fix. Read it again, then send your revision.';
+  var REQUEST_CHANGED = 'Your teacher changed what to fix. Read it again, then hand in your revision.';
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  var NOT_FOUND = 'This one can’t take your work right now. Ask your teacher.';
-  var NOT_UNDERSTOOD = 'Something went wrong sending this. Try again later, or ask your teacher.';
+  var NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
+  var NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
   function refused(send: StudentSendJob, res: StudentRouteReply) {
     var e = (res && res.ok === false && typeof res.error === 'string' && res.error) || 'network';
     if (e === 'other_student') {
@@ -1396,7 +1396,7 @@ export interface StudentSendState {
       return stop(
         send,
         'check',
-        (res.closed_on ? 'This one closed ' + fmtDay(res.closed_on) + '.' : 'This one is closed.') +
+        (res.closed_on ? 'This assignment closed ' + fmtDay(res.closed_on) + '.' : 'This assignment is closed.') +
           ' Hand it in on paper.',
       );
     }
@@ -1425,7 +1425,7 @@ export interface StudentSendState {
               room +
               ' ' +
               plural(room, 'page fits', 'pages fit') +
-              ' with the pages your teacher added. Remove some, then send again.'
+              ' with the pages your teacher added. Remove some, then hand in again.'
           : 'No more pages fit with the pages your teacher added. Ask your teacher.',
       );
     }
@@ -1434,14 +1434,14 @@ export interface StudentSendState {
       return stop(
         send,
         'check',
-        'You’ve sent a lot this hour. Try again in ' + mins + ' ' + plural(mins, 'minute', 'minutes') + '.',
+        'Hourly limit reached. Try again in ' + mins + ' ' + plural(mins, 'minute', 'minutes') + '.',
       );
     }
     if (e === 'card_locked') return stop(send, 'check', StudentPage.MESSAGES.card_locked);
     if (e === 'bad_file') {
       // The server will not take this send as it is: the next press starts a new one.
       send.request = '';
-      return stop(send, 'check', 'One of your pages couldn’t be sent. Check your pages, then send again.');
+      return stop(send, 'check', 'One of the pages could not be sent. Check the pages, then hand in again.');
     }
     if (e === 'not_found') {
       // The piece is hidden now, or the student is no longer in the class: sending again won't help.
@@ -1502,19 +1502,19 @@ export interface StudentSendState {
       pageState.S.sendAsk = {
         kind: 'said',
         id: id,
-        title: 'Not Unsent',
+        title: 'Work Not Withdrawn',
         text:
           e === 'grading_started'
-            ? 'Your teacher has started grading this. Ask your teacher instead.'
+            ? 'Grading has started. Ask your teacher.'
             : e === 'work_closed'
-              ? 'This one is closed now, so it stays sent. Ask your teacher.'
+              ? 'This assignment is closed, so the work stays handed in. Ask your teacher.'
               : has(FOR_GOOD, e)
                 ? FOR_GOOD[e]
                 : e === 'card_locked'
                   ? StudentPage.MESSAGES.card_locked
                   : e === 'network' || e === 'server'
-                    ? 'Couldn’t reach FullVision. Check your internet and try again.'
-                    : 'This one can’t be unsent right now. Ask your teacher.',
+                    ? 'FullVision could not be reached. Check the internet connection and try again.'
+                    : 'This work cannot be withdrawn now. Ask your teacher.',
       };
       StudentPage.paint('#sp-send-ask-title');
       if (e !== 'network' && e !== 'server') loadWork();
@@ -1619,7 +1619,7 @@ export interface StudentSendState {
     var yes;
     var no;
     if (q.kind === 'unsend') {
-      title = 'Unsend Your Work?';
+      title = 'Withdraw Work?';
       body =
         sent.teacherPages > 0
           ? photos +
@@ -1627,26 +1627,26 @@ export interface StudentSendState {
             (sent.teacherPages === 1
               ? 'The page ' + teacher + ' added stays.'
               : 'The ' + sent.teacherPages + ' pages ' + teacher + ' added stay.') +
-            ' Deleted photos can’t come back.'
+            ' Deleted photos cannot be restored.'
           : photos +
             ' deleted and ' +
             p.title +
-            ' goes back to your Assignments. Deleted photos can’t come back. After grading starts, ask ' +
+            ' returns to Assignments. Deleted photos cannot be restored. After grading starts, ask ' +
             teacher +
             ' instead.';
-      yes = 'Unsend';
-      no = 'Keep It Handed In';
+      yes = 'Withdraw';
+      no = 'Cancel';
     } else {
-      title = 'Replace Your Photos?';
+      title = 'Replace Photos?';
       body =
         photos +
-        ' deleted when the new ones are sent. Deleted photos can’t come back.' +
-        (p.send.lateNow ? ' It’s past the due date, so your new photos are marked Late.' : '');
+        ' deleted when the new photos are handed in. Deleted photos cannot be restored.' +
+        (p.send.lateNow ? ' The due date has passed, so the new photos are marked Late.' : '');
       yes = 'Replace Photos';
       no = 'Cancel';
     }
     // A real Unsend on its way: the same question, its buttons held until the answer.
-    if (q.busy) yes = 'Unsending…';
+    if (q.busy) yes = 'Withdrawing…';
     return sheetHtml(title, body, yes, no, q.kind === 'unsend', q.busy);
   }
 
@@ -1780,7 +1780,7 @@ export interface StudentSendState {
             '"><img class="sp-send-mini-img" src="' +
             esc(pg.thumbUrl || pg.url) +
             '" alt="' +
-            esc('Page ' + n + (failed ? ', didn’t send' : sent ? ', sent' : marks ? '' : ', waiting')) +
+            esc('Page ' + n + (failed ? ', not sent' : sent ? ', sent' : marks ? '' : ', waiting')) +
             '">' +
             (failed
               ? '<span class="sp-send-mark sp-send-mark-bad" aria-hidden="true">!</span>'
@@ -1877,7 +1877,7 @@ export interface StudentSendState {
       (send.message ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.message) + '</p>' : '') +
       SWD.extrasHtml(send, accept, wordHost) +
       (full
-        ? '<p class="sp-send-hint">You can send ' + send.room + ' pages at most.</p>'
+        ? '<p class="sp-send-hint">The limit is ' + send.room + ' pages.</p>'
         : n
           ? ''
           : Ways.startHtml(send, p, pickHtml)) +
@@ -1938,17 +1938,17 @@ export interface StudentSendState {
       plural(waiting.length, ' is', ' are') +
       ' still on this phone. Finish by ' +
       clockTime(send.startedAt + HOLD_MS) +
-      ', or you’ll need to send ' +
+      ', or hand in ' +
       (all === 2 ? 'both pages' : all === 1 ? 'it' : 'all ' + all + ' pages') +
       ' again. ' +
       who +
-      ' sees your work once every page is sent.';
+      ' sees the work after every page is sent.';
     return (
       backOnly() +
       '<section class="sp-send-center">' +
       bigIcon('bad', WARN) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc('Page ' + n + ' Wasn’t Handed In') +
+      esc('Page ' + n + ' Not Handed In') +
       '</h1><p class="sp-send-line" role="alert">' +
       esc(line) +
       '</p>' +
@@ -1962,7 +1962,7 @@ export interface StudentSendState {
       '">' +
       esc('Remove Page ' + n) +
       '</button></div><p class="sp-send-hint">' +
-      'If it keeps failing, show your teacher this screen.' +
+      'If this happens again, show your teacher this screen.' +
       '</p></section>'
     );
   }
@@ -1973,7 +1973,7 @@ export interface StudentSendState {
       head('Not Handed In', p.title) +
       pagesHtml(send, false) +
       '<p class="sp-send-line" role="alert">This send took too long and was stopped. Your photos are still on this phone. Send them again.</p>' +
-      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Hand It In Again</button>'
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Hand In Again</button>'
     );
   }
 
@@ -1990,7 +1990,7 @@ export interface StudentSendState {
       ) +
       '</p>' +
       miniPagesHtml(send, false) +
-      '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">Try Again Now</button>' +
+      '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">Try Again</button>' +
       '<button type="button" class="sp-btn sp-send-grey" data-act="send-done">Back to Assignments</button></div></section>'
     );
   }
@@ -2023,7 +2023,7 @@ export interface StudentSendState {
     var send = state.send;
     var p = send && state.page && state.page.student.id === send.student ? pieceOf(send.id) : null;
     if (!p || !p.send) {
-      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
+      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     }
     var body =
       send!.step === 'sent'

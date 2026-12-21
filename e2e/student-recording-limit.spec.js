@@ -100,7 +100,7 @@ async function start(page, { preset = 'rec', slow = false, stand = true, wide = 
   if (wide) await page.addStyleTag({ content: WIDE });
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
@@ -178,7 +178,7 @@ test.describe('Record Here with a Maximum Length', () => {
     // At 8:00 the timer turns orange and keeps going; nothing stops.
     await at(page, 8 * MIN);
     await expect(timer(page)).toHaveText('8:00');
-    await expect(line(page)).toHaveText('You reached 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('You reached 8 min. You can continue.');
     await expect(timer(page)).toHaveClass(/is-over/);
     const over = await timerColour(page);
     expect(over.color).not.toBe(before.color);
@@ -188,12 +188,12 @@ test.describe('Record Here with a Maximum Length', () => {
 
     await at(page, 10 * MIN + 30_000);
     await expect(timer(page)).toHaveText('10:30');
-    await expect(line(page)).toHaveText('2 min past 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('2 min past 8 min. You can continue.');
     await expect(page.locator('[data-rstatus]')).toHaveText('Recording');
     await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
     expect(await page.evaluate(() => window.__recStopped || 0)).toBe(0);
     // Each warning was said once, not every second.
-    expect(await said(page)).toEqual(['20 seconds left', 'You reached 8 min. You can keep going.']);
+    expect(await said(page)).toEqual(['20 seconds left', 'You reached 8 min. You can continue.']);
 
     // Paused, the time and the words hold; Keep Recording carries on.
     await page.getByRole('button', { name: 'Pause' }).click();
@@ -201,7 +201,7 @@ test.describe('Record Here with a Maximum Length', () => {
     await expect(timer(page)).toHaveText('10:30');
     await page.getByRole('button', { name: 'Keep Recording' }).click();
     await page.clock.fastForward(MIN);
-    await expect(line(page)).toHaveText('3 min past 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('3 min past 8 min. You can continue.');
 
     // Stop is the student's: Listen Back has the whole take.
     await page.getByRole('button', { name: 'Stop and save this part' }).click();
@@ -213,20 +213,20 @@ test.describe('Record Here with a Maximum Length', () => {
   test('In All: earlier parts count, so the line says what is left', async ({ page }) => {
     // The draft preset has two parts, 2:40 and 2:12: 4:52 of the 8 minutes.
     const errors = await start(page, { preset: 'rec-draft' });
-    await recordFrom(page, 'Keep Going: Record Part 3');
+    await recordFrom(page, 'Continue: Record Part 3');
     await expect(line(page)).toHaveText('3 min 8 sec left');
     await at(page, 2 * MIN + 48_000);
     await expect(line(page)).toHaveText('20 seconds left');
     await at(page, 3 * MIN + 8_000);
     await expect(timer(page)).toHaveText('3:08');
-    await expect(line(page)).toHaveText('You reached 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('You reached 8 min. You can continue.');
     await expect(timer(page)).toHaveClass(/is-over/);
     expect(errors).toEqual([]);
   });
 
   test('with the script showing, the line sits under the switch and the nav timer turns orange', async ({ page }) => {
     const errors = await start(page);
-    await page.getByRole('button', { name: 'Write It Here' }).click();
+    await page.getByRole('button', { name: 'Write in FullVision' }).click();
     await page.locator('[contenteditable="true"], textarea').first().click();
     for (let i = 0; i < 6; i++) {
       await page.keyboard.type('Line ' + i + ' of what I want to say about the conscription crisis.');
@@ -235,7 +235,7 @@ test.describe('Record Here with a Maximum Length', () => {
     await page.clock.runFor(3_000);
     await page.getByRole('button', { name: 'Back' }).first().click();
     await recordFrom(page, 'Record Here');
-    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('switch', { name: 'Show Script' })).toHaveAttribute('aria-checked', 'true');
     const limit = page.locator('.has-script [data-rlimit]');
     await expect(limit).toHaveText('Up to 8 min');
     expect((await timerColour(page, page.locator('.sp-rec-nav [data-rtime]'))).color).not.toBe('rgb(180, 83, 9)');
@@ -247,18 +247,18 @@ test.describe('Record Here with a Maximum Length', () => {
     const navOver = await timerColour(page, navTimer);
     expect(navOver.color).toBe('rgb(180, 83, 9)'); // --amber
     expect(navOver.ratio).toBeGreaterThanOrEqual(4.5);
-    await expect(limit).toHaveText('You reached 8 min. You can keep going.');
-    const sw = await page.getByRole('switch', { name: 'Show My Script' }).boundingBox();
+    await expect(limit).toHaveText('You reached 8 min. You can continue.');
+    const sw = await page.getByRole('switch', { name: 'Show Script' }).boundingBox();
     const box = await limit.boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(sw.y + sw.height - 1);
     await fits(page);
     await contrast(page);
     // Turning the script off draws the screen again: the line and the colour come back as they were, not said again.
-    await page.getByRole('switch', { name: 'Show My Script' }).click();
-    await expect(line(page)).toHaveText('You reached 8 min. You can keep going.');
+    await page.getByRole('switch', { name: 'Show Script' }).click();
+    await expect(line(page)).toHaveText('You reached 8 min. You can continue.');
     await page.clock.fastForward(1_000);
     await expect(timer(page)).toHaveClass(/is-over/);
-    expect(await said(page)).toEqual(['You reached 8 min. You can keep going.']);
+    expect(await said(page)).toEqual(['You reached 8 min. You can continue.']);
     expect(errors).toEqual([]);
   });
 
@@ -270,8 +270,8 @@ test.describe('Record Here with a Maximum Length', () => {
       await fits(page);
       for (const [ms, words] of [
         [7 * MIN + 45_000, '15 seconds left'],
-        [10 * MIN + 15_000, '2 min past 8 min. You can keep going.'],
-        [70 * MIN, '62 min past 8 min. You can keep going.'],
+        [10 * MIN + 15_000, '2 min past 8 min. You can continue.'],
+        [70 * MIN, '62 min past 8 min. You can continue.'],
       ]) {
         await at(page, ms);
         await expect(line(page)).toHaveText(words);
@@ -297,10 +297,10 @@ test.describe('with the CPU slowed 6×', () => {
     const errors = await start(page, { slow: true });
     await recordFrom(page, 'Record Here');
     await at(page, 9 * MIN + 1_000);
-    await expect(line(page)).toHaveText('1 min past 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('1 min past 8 min. You can continue.');
     await expect(timer(page)).toHaveClass(/is-over/);
     await expect(page.locator('[data-rstatus]')).toHaveText('Recording');
-    expect(await said(page)).toEqual(['You reached 8 min. You can keep going.']);
+    expect(await said(page)).toEqual(['You reached 8 min. You can continue.']);
     expect(errors).toEqual([]);
   });
 
@@ -322,7 +322,7 @@ test.describe('the real recorder (Chromium)', () => {
     test.skip(!ok, 'this browser cannot record with a fake microphone');
     await recordFrom(page, 'Record Here');
     await page.clock.fastForward(8 * MIN + 2_000);
-    await expect(line(page)).toHaveText('You reached 8 min. You can keep going.');
+    await expect(line(page)).toHaveText('You reached 8 min. You can continue.');
     await expect(timer(page)).toHaveClass(/is-over/);
     await expect(page.locator('[data-rstatus]')).toHaveText('Recording');
     await page.getByRole('button', { name: 'Stop and save this part' }).click();

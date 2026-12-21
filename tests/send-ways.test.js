@@ -31,7 +31,7 @@ function load(piece, opts = {}) {
       on: p => opts.editor !== false && window.SendWays.takes(p, 'writing'),
       has: () => false,
       startHtml: (send, p) =>
-        window.SendWriting.on(p) ? '<button class="sp-btn sp-btn-tint sp-wr-start">Write It Here</button>' : '',
+        window.SendWriting.on(p) ? '<button class="sp-btn sp-btn-tint sp-wr-start">Write in FullVision</button>' : '',
     },
     SendWord: {
       accept: p => (window.SendWriting.on(p) ? WORD : ''),
@@ -71,21 +71,21 @@ const labels = html =>
   ]);
 
 describe('the ways in', () => {
-  it('each tick adds its way in; the first is the filled one; Choose a File takes what the ticks allow', () => {
+  it('each tick adds its way in; the first is the filled one; Choose File takes what the ticks allow', () => {
     const cases = [
-      [only({ photos: true }), ['Use the Camera', 'Choose a File'], 'image/*', 'Take a photo of each page.'],
-      [only({ files: true }), ['Choose a File'], 'application/pdf', ''],
-      [only({ writing: true }), ['Write It Here', 'Choose a File'], '.docx', ''],
-      [only({ link: true }), ['Paste a Link'], null, ''],
+      [only({ photos: true }), ['Use Camera', 'Choose File'], 'image/*', 'Take a photo of each page.'],
+      [only({ files: true }), ['Choose File'], 'application/pdf', ''],
+      [only({ writing: true }), ['Write in FullVision', 'Choose File'], '.docx', ''],
+      [only({ link: true }), ['Add Link'], null, ''],
       [
         only({ photos: true, files: true }),
-        ['Use the Camera', 'Choose a File'],
+        ['Use Camera', 'Choose File'],
         'image/*,application/pdf',
-        'Send photos, a PDF, or a PowerPoint or Excel file.',
+        'Hand in photos, a PDF, or a PowerPoint or Excel file.',
       ],
       [
         only({ photos: true, writing: true, link: true }),
-        ['Use the Camera', 'Choose a File', 'Write It Here', 'Paste a Link'],
+        ['Use Camera', 'Choose File', 'Write in FullVision', 'Add Link'],
         'image/*' + WORD,
         'Photos, or Word, PowerPoint or Excel files.',
       ],
@@ -95,14 +95,14 @@ describe('the ways in', () => {
       const html = load(p, { rec: true }).W.startHtml({ pages: [] }, p, pick);
       expect(labels(html).map(l => l[0])).toEqual(want);
       expect(labels(html)[0][1]).toBe('sp-btn-primary');
-      const chooser = /Choose a File<input accept="([^"]*)"/.exec(html);
+      const chooser = /Choose File<input accept="([^"]*)"/.exec(html);
       expect(chooser ? chooser[1] : null).toBe(accept);
       if (hint) expect(html).toContain(hint);
       else expect(html).not.toContain('sp-send-hint');
     }
   });
 
-  it('once a page is added, every way in is tinted: Hand It In is the only filled button', () => {
+  it('once a page is added, every way in is tinted: Hand In is the only filled button', () => {
     const p = piece(only({ photos: true, files: true, writing: true }));
     const html = load(p).W.startHtml({ pages: [{ key: 'pg' }] }, p, pick);
     expect(labels(html).map(l => l[1])).toEqual(['sp-btn-tint', 'sp-btn-tint', 'sp-btn-tint']);
@@ -110,7 +110,7 @@ describe('the ways in', () => {
   });
 
   it('the Word-PDF line shows only with Photos and Files on and Text Editor off', () => {
-    const line = 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word';
+    const line = 'Hand in photos, a PDF, or a PowerPoint or Excel file. Save a Word';
     for (const [k, shown] of [
       [only({ photos: true, files: true }), true],
       [only({ photos: true }), false],
@@ -133,10 +133,10 @@ describe('the ways in', () => {
     expect(load(piece(undefined), { rec: true, list: false }).W.recording(piece(undefined))).toBe(false);
   });
 
-  it('Preview as Student: Record Here and Paste a Link are shown, greyed and not pressable', () => {
+  it('Preview as Student: Record Here and Add Link are shown, greyed and not pressable', () => {
     const p = piece(only({ recording: true, link: true }));
     const html = load(p, { preview: true }).W.startHtml({ pages: [] }, p, pick);
-    expect(labels(html).map(l => l[0])).toEqual(['Record Here', 'Paste a Link']);
+    expect(labels(html).map(l => l[0])).toEqual(['Record Here', 'Add Link']);
     expect(html.match(/disabled/g)).toHaveLength(2);
     expect(html).not.toContain('data-act');
   });
@@ -201,9 +201,9 @@ describe('when the ticks change while the page is open', () => {
     };
     expect(H.hold(send, p).map(pg => pg.from)).toEqual(['pdf']);
     send.held.push({ from: 'word', url: 'blob:3' });
-    expect(H.heldHtml(send)).toContain('>1 photo and 1 picture from your Word file will not be sent.<');
+    expect(H.heldHtml(send)).toContain('>1 photo and 1 picture from your Word file will not be handed in.<');
     send.held.pop();
-    expect(H.heldHtml(send)).toContain('>1 photo will not be sent.<');
+    expect(H.heldHtml(send)).toContain('>1 photo will not be handed in.<');
     p.send.kinds = ALL;
     expect(H.hold(send, p).map(pg => pg.from)).toEqual(['pdf', 'jpeg']);
     expect(H.heldHtml(send)).toBe('');
@@ -215,14 +215,14 @@ describe('when the ticks change while the page is open', () => {
     const send = { id: 'a1', request: 'r1', pages: [{ from: 'jpeg' }, { from: 'pdf' }] };
     S.send = send;
     expect(H.refusal(send, 'not_found')).toBe('');
-    expect(H.refusal(send, 'kind_off')).toBe('Your teacher changed how to send this assignment.');
+    expect(H.refusal(send, 'kind_off')).toBe('Your teacher changed how this assignment is handed in.');
     expect(send.request).toBe('');
     p.send.kinds = only({ files: true });
     await Promise.resolve();
     await Promise.resolve();
     expect(asked).toEqual(['rec-list', 'work']);
     expect(send.message).toBe(
-      'Your teacher is not taking photos or writing for this assignment. You can still send your other work.',
+      'This assignment does not accept photos or writing. You can still hand in your other work.',
     );
     expect(send.pages.map(pg => pg.from)).toEqual(['pdf']);
   });
@@ -235,7 +235,9 @@ describe('when the ticks change while the page is open', () => {
     H.refusal(send, 'kind_off');
     await Promise.resolve();
     await Promise.resolve();
-    expect(send.message).toBe('Your teacher changed how to send this assignment. Ask your teacher what to send.');
+    expect(send.message).toBe(
+      'Your teacher changed how this assignment is handed in. Ask your teacher what to hand in.',
+    );
     expect(H.blocked(send, p)).toBe(true);
     p.send.kinds = only({ photos: true });
     expect(H.blocked(send, p)).toBe(false);
@@ -248,13 +250,11 @@ describe('when the ticks change while the page is open', () => {
     const send = { id: 'a1', message: '' };
     expect(load(p).H.keep(send, [photo, pdf])).toEqual([pdf]);
     expect(send.message).toBe(
-      '1 photo was not added. Your teacher is not taking photos for this assignment. Choose another way to send it below.',
+      '1 photo was not added. This assignment does not accept photos. Choose another way below.',
     );
     const q = piece(only({ photos: true }));
     expect(load(q).H.keep(send, [pdf, pdf])).toEqual([]);
-    expect(send.message).toBe(
-      '2 PDFs were not added. Your teacher is not taking PDFs for this assignment. Choose another way to send it below.',
-    );
+    expect(send.message).toBe('2 PDFs were not added. This assignment does not accept PDFs. Choose another way below.');
     // A PDF chosen inside the Word flow goes with Text Editor.
     const w = piece(only({ photos: true, writing: true }));
     expect(load(w).H.keep({ id: 'a1' }, [{ ...pdf, fvFrom: 'word' }])).toEqual([{ ...pdf, fvFrom: 'word' }]);
@@ -264,10 +264,10 @@ describe('when the ticks change while the page is open', () => {
 });
 
 describe('the Word flow', () => {
-  it('Hand In a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
+  it('Hand In PDF and Choose PDF are the Word file’s: their pages say word', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
-      SendWriting: { labelHtml: () => 'Hand It In' },
+      SendWriting: { labelHtml: () => 'Hand In' },
       SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '', icon: () => '' },
     };
     runInNewContext(appSource('s/send-word-view.ts'), { window, esc, Date, isNaN, String });
@@ -275,9 +275,9 @@ describe('the Word flow', () => {
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };
     const check = V.checkHtml({ word, pages: [] }, { late: false, head: t => '<h1>' + t + '</h1>' }, pickIn);
-    expect(check).toContain('Hand In a PDF<input data-from="word" accept="x">');
+    expect(check).toContain('Hand In PDF<input data-from="word" accept="x">');
     expect(check).toContain('Your teacher also gets Essay.docx.');
     const cant = V.extrasHtml({ wordCant: { name: 'f.docx', reason: 'no_words' }, pages: [] }, '', pickIn);
-    expect(cant).toContain('Choose a PDF Instead<input data-from="word"');
+    expect(cant).toContain('Choose PDF<input data-from="word"');
   });
 });

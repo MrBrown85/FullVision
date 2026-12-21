@@ -182,11 +182,19 @@ export const RecCard = (function () {
     if (act === 'rc-play') return play(aid, key);
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
     if (act === 'rc-unsend')
-      return change(aid, () => window.RecData.unsend(aid), 'It did not unsend. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.unsend(aid),
+        'The recording was not withdrawn. Check the internet connection and try again.',
+      );
     if (act === 'rc-send' && store.recs[aid] && window.RecordingModel.uploading(store.recs[aid].parts))
       return say(aid, window.RecWords.say({ code: 'uploading' }));
     if (act === 'rc-send')
-      return change(aid, () => window.RecData.send(aid, {}), 'It did not send. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.send(aid, {}),
+        'The recording was not handed in. Check the internet connection and try again.',
+      );
     if (act === 'rc-revise' && window.RecRevise) return window.RecRevise.open(aid);
   }
 

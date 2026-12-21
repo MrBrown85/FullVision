@@ -22,7 +22,7 @@ async function openStudyGuide(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   const card = page.locator('.sp-piece[data-piece="demo-quick"]');
   await card.locator('.sp-car-slide').first().click();
@@ -216,7 +216,7 @@ test('a page that does not come is said in the row, and the sheet stays open', a
   // The sheet stays, the row's name is the sentence, nothing else changes.
   await expect(sheet.getByRole('button')).toHaveCount(3);
   await expect(sheet.getByRole('button').first()).toHaveText(
-    'The handout didn’t load. Check your internet and try again.',
+    'The handout did not load. Check the internet connection and try again.',
   );
   await expect(sheet.getByRole('button').nth(1)).toHaveText('Print');
 });

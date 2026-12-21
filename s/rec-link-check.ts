@@ -7,12 +7,12 @@ export const RecLinkCheck = (function () {
   'use strict';
   var LONGEST = 2000;
   var SAY = {
-    empty: 'Paste the link to your recording first.',
-    bad: 'That does not look like a link. Copy the whole link, including the https:// at the start, and paste it here.',
-    space: 'That link has a space in it. Copy the whole link again.',
-    http: 'This link starts with http://. We only take links that start with https://. Check it, or upload the file instead.',
-    scheme: 'We only take links that start with https://. Check the link, or upload the file instead.',
-    long: 'That link is too long. Share the file again to get a shorter link, or upload the file instead.',
+    empty: 'Paste the link to the recording first.',
+    bad: 'This is not a valid link. Copy the whole link, including https://, and paste it here.',
+    space: 'This link contains a space. Copy the whole link again.',
+    http: 'This link starts with http://. Only links that start with https:// are accepted. Check the link, or upload the file instead.',
+    scheme: 'Only links that start with https:// are accepted. Check the link, or upload the file instead.',
+    long: 'This link is too long. Share the file again to get a shorter link, or upload the file instead.',
   };
 
   function check(text: string): { ok: true; url: string } | { ok: false; why: string; say: string } {

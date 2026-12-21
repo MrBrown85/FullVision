@@ -281,7 +281,7 @@ async function student(browser) {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   const tab = id =>
     page
       .locator('.sp-tab[data-tab="' + id + '"]')

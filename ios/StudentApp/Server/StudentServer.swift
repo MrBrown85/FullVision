@@ -251,7 +251,7 @@ struct Refusal: Error, Equatable {
   }
   private var waitWords: String {
     let minutes = max(1, ((wait ?? 60) + 59) / 60)
-    return "The hourly limit has been reached. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
+    return "Hourly limit reached. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
   }
   var triesWords: String {
     switch triesLeft {

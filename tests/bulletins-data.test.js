@@ -445,7 +445,7 @@ describe('signed in, against stand-in answers', () => {
     expect(events).toEqual([]);
   });
 
-  it('a post waits as Not Sent Yet with no connection, then lands exactly once and the waiting entry goes', async () => {
+  it('a post waits as Not Handed In with no connection, then lands exactly once and the waiting entry goes', async () => {
     fake.on('list_bulletins', () => listAnswer([]));
     fake.on('post_bulletin', params => ({
       data: {

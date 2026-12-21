@@ -495,7 +495,7 @@ describe('the student’s page', () => {
     expect(again.querySelector('#fx-q2-hint').textContent).toBe('= 2.25');
     // Sent, the fix reads in words as the answer does.
     b.questions[0].fix = { answer: '9/4 cups', why: '' };
-    expect(StudentQuizFix.item(b.questions[0])).toContain('Your fix: 9/4 cups');
+    expect(StudentQuizFix.item(b.questions[0])).toContain('Correction: 9/4 cups');
   });
 
   it('demoSend: once, only for what can be fixed; then the view has the fixes and the key', () => {
@@ -528,23 +528,23 @@ describe('the student’s page', () => {
     const html = StudentQuizView.html({ mode: 'returned', title: 'Plant Check', back: b });
     const doc = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>').document;
     expect(doc.querySelector('.sp-quiz-fix-lead').textContent).toBe(
-      'Fix the 2 you got wrong and say what went wrong. A right fix earns half the points back.',
+      'Correct the 2 incorrect answers and explain what went wrong. A correct answer earns back half the points.',
     );
     expect(doc.querySelectorAll('.sp-quiz-fix').length).toBe(2);
     expect(doc.querySelector('[data-fix-box="q1"] [role="radiogroup"]').getAttribute('aria-labelledby')).toBe('fx-q1');
     expect(doc.querySelectorAll('[data-fix-box="q1"] [data-act="quiz-fix-pick"]').length).toBe(2);
     expect(doc.querySelector('[data-fix-box="q2"] input[data-fix-q="q2"]').getAttribute('inputmode')).toBe('decimal');
     expect(doc.querySelector('label[for="fx-q1-why"]').textContent).toBe('What Went Wrong');
-    expect(doc.querySelector('#sp-quiz-fix-count').textContent).toBe('0 of 2 fixed');
+    expect(doc.querySelector('#sp-quiz-fix-count').textContent).toBe('0 of 2 corrected');
     const send = doc.querySelector('[data-act="quiz-fix-send"]');
-    expect(send.textContent).toBe('Send Fixes');
+    expect(send.textContent).toBe('Submit Corrections');
     expect(send.hasAttribute('disabled')).toBe(true);
     expect(send.querySelector('svg')).not.toBeNull();
     expect(html).not.toMatch(/KEYMARK|Right Answer/);
     // A fix being written counts and lets Send Fixes go.
     b.questions[0].fixDraft = { answer: ['q1a'], why: '' };
     const two = parseHTML('<body>' + StudentQuizFix.foot(b, {}) + '</body>').document;
-    expect(two.querySelector('#sp-quiz-fix-count').textContent).toBe('1 of 2 fixed');
+    expect(two.querySelector('#sp-quiz-fix-count').textContent).toBe('1 of 2 corrected');
     expect(two.querySelector('[data-act="quiz-fix-send"]').hasAttribute('disabled')).toBe(false);
     // Preview as a Student: never sent from there.
     const p = parseHTML('<body>' + StudentQuizFix.foot(b, { preview: true }) + '</body>').document;
@@ -556,12 +556,12 @@ describe('the student’s page', () => {
     const b = StudentQuizModel.resultFrom(StudentQuizFixDemo.demo(RETURNED, { corrections: 'all' }, { fixes: fixes }));
     const html = StudentQuizView.html({ mode: 'returned', title: 'Plant Check', back: b });
     const doc = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>').document;
-    expect(doc.querySelector('.sp-quiz-fix-lead').textContent).toBe('Fixes sent. The right answers are below.');
+    expect(doc.querySelector('.sp-quiz-fix-lead').textContent).toBe('Corrections submitted. The answers are below.');
     expect(doc.querySelector('.sp-quiz-fix-sent').textContent).toBe(
-      'Fixes sent. Your teacher checks them before they count.',
+      'Corrections submitted. Your teacher checks them before they count.',
     );
     expect(doc.querySelectorAll('.sp-quiz-fix').length).toBe(0);
-    expect(doc.querySelector('.sp-quiz-fixed').textContent).toBe('Your fix: AlphaWhat went wrong: Misread it.');
+    expect(doc.querySelector('.sp-quiz-fixed').textContent).toBe('Correction: AlphaWhat went wrong: Misread it.');
     expect(doc.querySelector('[data-act="quiz-fix-send"]')).toBeNull();
     expect(html).toContain('Right Answer: Alpha');
   });

@@ -29,7 +29,7 @@ export const SendNote = (function () {
   function left(note: string, max: number) {
     var n = max - String(note || '').length;
     if (n > WARN) return '';
-    return n <= 0 ? 'No room left in the note.' : n + (n === 1 ? ' character' : ' characters') + ' left.';
+    return n <= 0 ? 'The note is full.' : n + (n === 1 ? ' character' : ' characters') + ' left.';
   }
 
   function html(note: string, max: number) {
@@ -114,7 +114,7 @@ export const SendNote = (function () {
       '<button type="button" class="sp-btn sp-btn-tint sp-send-about-btn" data-act="send-about" aria-expanded="' +
       open +
       '" aria-controls="sp-send-about">' +
-      (open ? 'Hide the Assignment' : 'See the Assignment') +
+      (open ? 'Hide Assignment' : 'View Assignment') +
       '</button>' +
       (open
         ? '<section class="sp-view sp-send-about" id="sp-send-about" aria-label="The Assignment">' + body + '</section>'

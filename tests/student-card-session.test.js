@@ -27,7 +27,7 @@ import { CECE, OMAR, WORK, fakeStudentSubmit, id, sampleCard, samplePage } from 
 const TODAY = new Date().toLocaleDateString('en-CA');
 const KEY = 'fv-s-session';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
-const UNREACHED = "Couldn't reach FullVision. Check your internet and try again.";
+const UNREACHED = 'FullVision could not be reached. Check the internet connection and try again.';
 const MIN = 60 * 1000;
 
 const text = page => page.root().textContent;
@@ -124,8 +124,12 @@ async function readFor(page, ms) {
 
 describe('any recognised card signs the last student out', () => {
   const WONT_OPEN = [
-    ['is locked', { locked: true }, 'This card is locked after too many wrong tries. Ask your teacher to unlock it.'],
-    ['is past its last day', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    [
+      'is locked',
+      { locked: true },
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    ],
+    ['is past its last day', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     [
       'is for a class with the page off',
       { closed: true },
@@ -175,7 +179,7 @@ describe('any recognised card signs the last student out', () => {
     await signIn(dev);
     const kept = dev.store[KEY];
     const other = await dev.open('#XYZ-234');
-    expect(text(other)).toContain("That code didn't work.");
+    expect(text(other)).toContain('This code was not recognized.');
     expect(routes(other)).toEqual(['card']);
     expect(dev.store[KEY]).toBe(kept);
     expect(Object.keys(dev.fn.state.sessions)).toEqual([sha256(JSON.parse(kept).t)]);
@@ -187,7 +191,7 @@ describe('any recognised card signs the last student out', () => {
     const kept = dev.store[KEY];
     dev.fn.state.addressLocked = true;
     const other = await dev.open('#ABCD-EFGH');
-    expect(alertText(other)).toBe('Too many tries. Wait 15 minutes and try again.');
+    expect(alertText(other)).toBe('Too many attempts. Wait 15 minutes and try again.');
     expect(dev.store[KEY]).toBe(kept);
   });
 });
@@ -277,7 +281,7 @@ describe('before the page knows whether a code is a card or a slip, it speaks as
     const dev = school();
     dev.fn.state.addressLocked = true;
     const page = await dev.open('#P3R8-WDK4');
-    expect(alertText(page)).toBe('Too many tries. Wait 15 minutes and try again.');
+    expect(alertText(page)).toBe('Too many attempts. Wait 15 minutes and try again.');
     expect(page.root().querySelector('.sp-head-title').textContent).toBe('FullVision');
     expect(text(page)).not.toMatch(/slip|Student Questions/i);
   });
@@ -318,7 +322,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(tab.root().querySelector('.sp-big').textContent).toBe('Is this you, Omar?');
   });
 
-  it('Try Again is on its way, then Type a Different Code: the list does not appear under the code box', async () => {
+  it('Try Again is on its way, then Use Different Code: the list does not appear under the code box', async () => {
     const dev = school();
     await signIn(dev);
     let down = true;
@@ -342,7 +346,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(tab.root().querySelector(LIST)).toBeNull();
   });
 
-  it('the check is on its way, then No, That’s Not Me: the page does not open behind Give This Card Back', async () => {
+  it('the check is on its way, then No: the page does not open behind Give This Card Back', async () => {
     const dev = school();
     let release;
     const gate = new Promise(r => (release = r));
@@ -364,7 +368,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(dev.store).toEqual({});
   });
 
-  it('the check has passed and the page is on its way, then No, That’s Not Me: that student is signed out, as Done does', async () => {
+  it('the check has passed and the page is on its way, then No: that student is signed out, as Done does', async () => {
     const dev = school();
     let release;
     const gate = new Promise(r => (release = r));
@@ -467,7 +471,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     await until(() => big(tab) === 'Is this you, Omar?', 'Omar’s card');
     expect(tab.root().querySelector('.sp-big').textContent).toBe('Is this you, Omar?');
     const yes = tab.root().querySelector('[data-act="card-yes"]');
-    expect(yes.textContent).toBe('Yes, That’s Me');
+    expect(yes.textContent).toBe('Yes');
     expect(yes.hasAttribute('disabled')).toBe(false);
     release();
     await tab.settle();
@@ -1134,9 +1138,9 @@ describe('a DIBELS benchmark on a student’s page', () => {
   it('a class with nothing but a benchmark reads as a class with nothing yet', async () => {
     const dev = school({ card: { page: Object.assign(samplePage(TODAY), { assessments: [dibels()] }) } });
     const page = await signIn(dev);
-    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Nothing Here Yet');
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('No Work Yet');
     await page.click('.sp-tabs-bottom [data-tab="assignments"]');
-    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
+    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
     expect(page.root().querySelector('.sp-caught-up button')).toBeNull();
     expect(text(page)).not.toContain('Benchmark');
     await scrollThroughAll(page);

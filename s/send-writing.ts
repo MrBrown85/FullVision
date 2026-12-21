@@ -62,8 +62,8 @@ export const SendWriting = (function () {
     if (!on(p) || has(send) || send.busy) return '';
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
-      window.SendWays.iconFor('Write It Here') +
-      'Write It Here</button>'
+      window.SendWays.iconFor('Write in FullVision') +
+      'Write in FullVision</button>'
     );
   }
 
@@ -90,12 +90,12 @@ export const SendWriting = (function () {
     var title = lines[0] || '';
     var rest = lines.slice(1, 4).join(' ');
     return (
-      '<section class="sp-wr-card" aria-label="Your Writing">' +
+      '<section class="sp-wr-card" aria-label="Writing">' +
       '<div class="sp-wr-card-words"><p class="sp-wr-card-title">' +
       esc(title.length > 80 ? title.slice(0, 79) + '…' : title) +
       '</p>' +
       (rest ? '<p class="sp-wr-card-lines">' + esc(rest.slice(0, 240)) + '</p>' : '') +
-      (d.waiting ? '<p class="sp-wr-card-saving" role="status">Saving your writing…</p>' : '') +
+      (d.waiting ? '<p class="sp-wr-card-saving" role="status">Saving Writing…</p>' : '') +
       '</div>' +
       (send.busy
         ? ''
@@ -119,7 +119,7 @@ export const SendWriting = (function () {
     if (!d || !(d.chars > 0)) return '';
     return (
       '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
-      esc('Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.') +
+      esc('Your writing is saved but will not be handed in. This assignment does not accept writing.') +
       '</p>'
     );
   }
@@ -128,7 +128,7 @@ export const SendWriting = (function () {
       ... something more accurate"). It no longer counts what goes (the pages and writing are listed above it), so
       a piece with nothing added yet never reads "Send 0 Photos". */
   function label(late: boolean) {
-    return late ? 'Hand It In Late' : 'Hand It In';
+    return late ? 'Hand In Late' : 'Hand In';
   }
 
   const UPLOAD = '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>';
@@ -166,8 +166,8 @@ export const SendWriting = (function () {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
     if (writing()) W!.prefetch(send);
     return e === 'no_writing'
-      ? 'There’s nothing in your writing yet. Write something, then send it.'
-      : 'Your writing was changed on another device. Check it, then send again.';
+      ? 'The writing is empty. Add text, then hand it in.'
+      : 'Your writing was changed on another device. Check it, then hand in again.';
   }
 
   /** Demo Mode: the writing that goes with the work sent, taken from the drafts.*/

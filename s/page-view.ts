@@ -68,8 +68,8 @@ export const StudentPageView = (function () {
   var SEP = ' · ';
   var DAY: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   var DUE_DAY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
-  var NO_RESULTS = 'Your results didn’t load. Check your internet and try again.';
-  var WAITING = 'Opening your page…';
+  var NO_RESULTS = 'The results did not load. Check the internet connection and try again.';
+  var WAITING = 'Loading Page…';
 
   // A date as the student page shows it: a day (YYYY-MM-DD) at noon, so no time zone moves it.
   function fmtDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) {
@@ -255,9 +255,9 @@ export const StudentPageView = (function () {
     return (
       '<div class="sp-caught-up"><span class="sp-out-mark">' +
       TICK +
-      '</span><p class="sp-caught-up-words">All caught up</p>' +
+      '</span><p class="sp-caught-up-words">Nothing Due</p>' +
       (next
-        ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-pill" data-act="segment" data-segment="upcoming">See What’s Coming Up</button>'
+        ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-pill" data-act="segment" data-segment="upcoming">View Coming Up</button>'
         : '') +
       '</div>'
     );
@@ -281,7 +281,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  var NOTHING_UPCOMING = '<p class="sp-lead sp-empty">Nothing coming up yet.</p>';
+  var NOTHING_UPCOMING = '<p class="sp-lead sp-empty">Nothing Coming Up</p>';
 
   /* ── One piece as a card (the artboard's "To Do Card" and "Returned
      Work") ─────────────────────────────────────────────────── */
@@ -360,7 +360,7 @@ export const StudentPageView = (function () {
     if (!p.dueDate) return null;
     var n = daysFrom(p.dueDate, todayOf(view));
     if (n == null) return null;
-    if (n < 0 && p.quiz && /^(Try Again|See Your Quiz)$/.test(p.quizWord || ''))
+    if (n < 0 && p.quiz && /^(Retake Quiz|View Quiz)$/.test(p.quizWord || ''))
       return { kind: 'waiting', word: 'Not Assessed Yet', icon: 'waiting' };
     if (n < 0) return { kind: 'waiting', word: 'Not Handed In Yet', icon: 'notin' };
     if (n === 0) return { kind: 'due', word: 'Due Today', icon: 'clock' };
@@ -468,7 +468,7 @@ export const StudentPageView = (function () {
     return (
       '<button type="button" class="sp-link-btn sp-rubric-link" data-act="whole" data-piece="' +
       esc(p.id) +
-      '">See the Rubric' +
+      '">View Rubric' +
       GO_ARROW +
       '</button>'
     );
@@ -486,19 +486,19 @@ export const StudentPageView = (function () {
      Assignment", "Sent, Being Graded" and "Unsend or Replace") ───── */
 
   /* On a card still to do that takes work: Hand In My Work while the piece is
-     open; "Closed Nov 13" and "Hand this one in on paper" once its last
+     open; "Closed Nov 13" and "Hand In on Paper" once its last
      day has passed. Nothing when the class takes no work. */
   function sendBlockHtml(p: SvPiece) {
     var send = p.send;
     if (!send || !send.takes) return '';
     // Closed: the pill under the title says when; a locked row says what to do.
-    if (!send.open) return lockRowHtml('Hand this one in on paper', 'sp-send-closed-line');
+    if (!send.open) return lockRowHtml('Hand In on Paper', 'sp-send-closed-line');
     return (
       '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-btn-icon" data-act="send-open" data-piece="' +
       esc(p.id) +
       '">' +
       pillIcon('upload', 20) +
-      'Hand In My Work</button>'
+      'Hand In Work</button>'
     );
   }
 
@@ -511,7 +511,7 @@ export const StudentPageView = (function () {
       '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="quiz-open" data-piece="' +
       esc(p.id) +
       '">' +
-      esc(p.quizWord || 'Start the Quiz') +
+      esc(p.quizWord || 'Start Quiz') +
       '</button>'
     );
   }
@@ -523,7 +523,7 @@ export const StudentPageView = (function () {
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="quiz-open" data-piece="' +
       esc(p.id) +
-      '">See Your Quiz</button>'
+      '">View Quiz</button>'
     );
   }
 
@@ -559,7 +559,7 @@ export const StudentPageView = (function () {
     if (!g.sent) {
       return (
         '<p class="sp-group-line">' +
-        esc(size + '. One of you sends it for the whole group.') +
+        esc(size + '. One member hands it in for the whole group.') +
         '</p>' +
         sendBlockHtml(p)
       );
@@ -567,14 +567,14 @@ export const StudentPageView = (function () {
     var open = p.send && p.send.takes && p.send.open && !(p.send.sent && p.send.sent.pages);
     return (
       '<div class="sp-group"><p class="sp-group-sent">' +
-      esc([g.sentAt ? 'Sent ' + fmtDate(g.sentAt, DAY) : 'Sent', photosWord(g.pages)].filter(Boolean).join(SEP)) +
+      esc([('Handed In ' + fmtDate(g.sentAt || '', DAY)).trim(), photosWord(g.pages)].filter(Boolean).join(SEP)) +
       '</p><p class="sp-group-line">' +
-      esc(size + '. ' + (g.youSent ? 'You sent pages for your group.' : 'Someone in your group sent it.')) +
+      esc(size + '. ' + (g.youSent ? 'You handed in pages for the group.' : 'A group member handed it in.')) +
       '</p></div>' +
       (open
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="send-open" data-piece="' +
           esc(p.id) +
-          '">Add a Page</button>'
+          '">Add Page</button>'
         : '')
     );
   }
@@ -591,9 +591,9 @@ export const StudentPageView = (function () {
       : sent.grading
         ? who + ' is grading this'
         : sent.canChange
-          ? who + ' hasn’t started grading it. You can still change it.'
+          ? 'Grading has not started. You can still change this work.'
           : join
-            ? 'Your photos go before the ' +
+            ? 'Your photos will appear before the ' +
               (sent.pages === 1 ? 'page' : sent.pages + ' pages') +
               ' your teacher added.'
             : '';
@@ -609,14 +609,14 @@ export const StudentPageView = (function () {
           esc(p.id) +
           '">' +
           pillIcon('upload', 20) +
-          'Hand In My Work</button>'
+          'Hand In Work</button>'
         : '') +
       (sent.canChange && !sent.grading
         ? '<div class="sp-send-change"><button type="button" class="sp-btn sp-btn-tint" data-act="send-replace" data-piece="' +
           esc(p.id) +
           '">Replace Photos</button><button type="button" class="sp-btn sp-btn-quiet" data-act="send-unsend" data-piece="' +
           esc(p.id) +
-          '">Unsend</button></div>'
+          '">Withdraw</button></div>'
         : '')
     );
   }
@@ -646,7 +646,7 @@ export const StudentPageView = (function () {
     const inner =
       (said ? '<div class="sp-revise-said">' + said + '</div>' : '') +
       (r.firstThumbs.length
-        ? '<p class="sp-revise-first">Your First Version</p>' + thumbsHtml(r.firstThumbs, 'First version, page')
+        ? '<p class="sp-revise-first">First Version</p>' + thumbsHtml(r.firstThumbs, 'First version, page')
         : '') +
       (where === 'card' ? '' : reviseButtonHtml(p));
     return (
@@ -660,7 +660,7 @@ export const StudentPageView = (function () {
       esc(p.id) +
       '">' +
       pillIcon('upload', 20) +
-      'Hand In My Revision</button>'
+      'Hand In Revision</button>'
     );
   }
 
@@ -688,7 +688,7 @@ export const StudentPageView = (function () {
       '<figcaption><span class="sp-ba-label">' +
       esc(label) +
       '</span>' +
-      (sentAt ? '<span class="sp-ba-sent">' + esc('Sent ' + fmtDate(sentAt, DAY)) + '</span>' : '') +
+      (sentAt ? '<span class="sp-ba-sent">' + esc('Handed In ' + fmtDate(sentAt, DAY)) + '</span>' : '') +
       '</figcaption></figure>'
     );
   }
@@ -739,7 +739,7 @@ export const StudentPageView = (function () {
       '<section class="sp-feedback sp-ba" aria-labelledby="sp-fb-title">' +
       feedbackHead(backWord(p, view), 'feedback-close', p.title, sub, p.unseen ? p.id : '', 'sp-fb-title') +
       '<div class="sp-ba-body"><div class="sp-ba-card">' +
-      '<h2 class="sp-ba-title">Before and After</h2>' +
+      '<h2 class="sp-ba-title">Compare Versions</h2>' +
       '<div class="sp-ba-versions">' +
       versionHtml(r.firstThumbs, 'First Version', r.firstSentAt) +
       versionHtml(r.thumbs, 'Your Revision', r.sentAt) +
@@ -765,7 +765,7 @@ export const StudentPageView = (function () {
       (reflect ? 'sp-btn-tint' : 'sp-btn-primary') +
       ' sp-btn-big" data-act="feedback" data-piece="' +
       esc(p.id) +
-      '">See Your Feedback</button>' +
+      '">View Feedback</button>' +
       reflect +
       '</div></section>'
     );
@@ -987,10 +987,10 @@ export const StudentPageView = (function () {
           var words =
             mine === 'working'
               ? mine && (out as { what?: string }).what === 'pdf'
-                ? 'Getting the PDF…'
-                : 'Getting Pages…'
+                ? 'Loading PDF…'
+                : 'Loading Pages…'
               : mine === 'failed'
-                ? 'The handout didn’t load. Check your internet and try again.'
+                ? 'The handout did not load. Check the internet connection and try again.'
                 : row.name;
           return (
             '<li><button type="button" class="sp-class sp-out-row" data-act="' +
@@ -1025,14 +1025,14 @@ export const StudentPageView = (function () {
     var body;
     if (got && got.state === 'failed') {
       body =
-        '<p class="sp-lead sp-msg" role="alert">The handout didn’t load. Check your internet and try again.</p>' +
+        '<p class="sp-lead sp-msg" role="alert">The handout did not load. Check the internet connection and try again.</p>' +
         '<button type="button" class="sp-btn sp-btn-tint sp-work-retry" data-act="handout-retry" data-resource="' +
         esc(r.id) +
         '">Try Again</button>';
     } else if (!got || got.state !== 'ready') {
-      body = '<p class="sp-lead sp-msg-calm" role="status">Getting the handout…</p>';
+      body = '<p class="sp-lead sp-msg-calm" role="status">Loading Handout…</p>';
     } else if (!n) {
-      body = '<p class="sp-lead sp-msg-calm">This handout can’t be shown here.</p>';
+      body = '<p class="sp-lead sp-msg-calm">This handout cannot be shown here.</p>';
     } else {
       var dots = '';
       for (var k = 0; k < n; k++) dots += '<span class="sp-work-dot' + (k === i ? ' sp-work-dot-on' : '') + '"></span>';
@@ -1043,7 +1043,7 @@ export const StudentPageView = (function () {
             '" alt="' +
             esc(r.title + ', page ' + (i + 1)) +
             '"></figure>'
-          : '<figure class="sp-work-page sp-handout-page sp-handout-wait"><p class="sp-lead sp-msg-calm" role="status">Getting this page…</p></figure>') +
+          : '<figure class="sp-work-page sp-handout-page sp-handout-wait"><p class="sp-lead sp-msg-calm" role="status">Loading Page…</p></figure>') +
         (n > 1
           ? '<div class="sp-work-bar"><button type="button" class="sp-head-icon" data-act="handout-page" data-page="' +
             (i - 1) +
@@ -1162,7 +1162,7 @@ export const StudentPageView = (function () {
       esc(p.id) +
       '">' +
       pillIcon('eye', 18) +
-      'See or Change It</button>'
+      'View or Change Work</button>'
     );
   }
 
@@ -1185,7 +1185,7 @@ export const StudentPageView = (function () {
       (hasCompare(p)
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="compare" data-piece="' +
           esc(p.id) +
-          '">Before and After</button>'
+          '">Compare Versions</button>'
         : '') +
       seeQuizHtml(p) +
       (p.kind === 'sent' || p.kind === 'back' ? feedbackButtonHtml(p) : '')
@@ -1218,7 +1218,7 @@ export const StudentPageView = (function () {
       (other ? 'sp-btn-tint' : 'sp-btn-primary') +
       ' sp-btn-big" data-act="feedback" data-piece="' +
       esc(p.id) +
-      '">See Your Feedback</button>'
+      '">View Feedback</button>'
     );
   }
 
@@ -1511,7 +1511,7 @@ export const StudentPageView = (function () {
       (hasCompare(p)
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="compare" data-piece="' +
           esc(p.id) +
-          '">Before and After</button>'
+          '">Compare Versions</button>'
         : '') +
       (crits ? '<h2 class="sp-fb-section">Your Rubric</h2><ul class="sp-fb-crits">' + crits + '</ul>' : '') +
       FbRubric.html(view, ui, p, StudentPageWork.inlineHtml) +
@@ -1537,7 +1537,7 @@ export const StudentPageView = (function () {
       '">';
     if (!r) return open + 'Reflect on Feedback</button>';
     var answered = !!(r.answer || r.followUpAnswer);
-    return open + esc(answered ? 'Your Teacher Answered' : 'Your Reflection') + '</button>';
+    return open + esc(answered ? 'View Teacher Response' : 'View Reflection') + '</button>';
   }
 
   /* Your Plan From Last Time (S10-F2), on the next piece to do: the
@@ -1565,10 +1565,10 @@ export const StudentPageView = (function () {
      given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view: SvView, p: SvPiece) {
     var cards = StudentRubric.cards(p);
-    var back = hasFeedback(p) ? 'Your Feedback' : 'Assignments';
+    var back = hasFeedback(p) ? 'Feedback' : 'Assignments';
     return (
       '<section class="sp-feedback sp-whole" aria-labelledby="sp-fb-title">' +
-      feedbackHead(back, 'whole-close', 'The Whole Rubric', p.title, '', 'sp-fb-title') +
+      feedbackHead(back, 'whole-close', 'Rubric', p.title, '', 'sp-fb-title') +
       cards +
       '</section>'
     );
@@ -1634,7 +1634,7 @@ export const StudentPageView = (function () {
     // Bulletins (docs/plans/bulletins-plan.md B1d): drawn by s/bulletins-view.js, only when the view has them.
     bulletins: { title: 'Bulletins', line: '' },
     learning: { title: 'My Learning', line: '' },
-    questionnaires: { title: 'Reflect', line: 'Reflections from your teacher will show here.' },
+    questionnaires: { title: 'Reflect', line: 'Reflections from your teacher appear here.' },
   };
 
   /* ── My Learning (Colin, 2026-11-14: "the student's report card, the
@@ -1825,11 +1825,11 @@ export const StudentPageView = (function () {
     if (p.kind === 'sent') {
       var sent = (p.send && p.send.sent) || ({} as Partial<NonNullable<SvSend['sent']>>);
       var at = sent.at || (p.group && p.group.sentAt) || '';
-      sub = [sentAt(at), 'waiting for feedback'].join(SEP);
+      sub = [sentAt(at), 'Waiting for Feedback'].join(SEP);
       chip = '<span class="sp-level sp-lv-0">Handed In</span>';
       act = 'open-piece';
     } else if (p.kind === 'missing') {
-      sub = [p.dueDate ? 'Due ' + fmtDate(p.dueDate, DAY) : '', zero ? 'counts as 0 until it’s in' : '']
+      sub = [p.dueDate ? 'Due ' + fmtDate(p.dueDate, DAY) : '', zero ? 'Counts as 0 Until Handed In' : '']
         .filter(Boolean)
         .join(SEP);
       chip = '<span class="sp-level sp-lv-missing">Missing</span>';
@@ -1900,9 +1900,9 @@ export const StudentPageView = (function () {
   // Nothing handed in or back yet.
   function nothingYetHtml() {
     return (
-      '<div class="sp-ml-empty"><h1 class="sp-page-title" tabindex="-1">Nothing Here Yet</h1>' +
-      '<p class="sp-lead">Your work and your feedback show here once you hand something in or your teacher returns it.</p>' +
-      '<button type="button" class="sp-btn sp-btn-tint sp-btn-pill" data-act="tab" data-tab="assignments">See Your Assignments</button></div>'
+      '<div class="sp-ml-empty"><h1 class="sp-page-title" tabindex="-1">No Work Yet</h1>' +
+      '<p class="sp-lead">Work and feedback appear here after work is handed in or returned.</p>' +
+      '<button type="button" class="sp-btn sp-btn-tint sp-btn-pill" data-act="tab" data-tab="assignments">View Assignments</button></div>'
     );
   }
 
@@ -2164,7 +2164,7 @@ export const StudentPageView = (function () {
       classList +
       '<button type="button" class="sp-set-row" data-act="card-add">' +
       PLUS +
-      '<span>Add Another Card</span></button>' +
+      '<span>Add Card</span></button>' +
       '<h3 class="sp-set-label" id="sp-set-size-label">Text Size</h3>' +
       '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label">' +
       TEXT_SIZES.map(function (t) {
@@ -2210,8 +2210,8 @@ export const StudentPageView = (function () {
       '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Sign Out?</h2>' +
       '<p class="sp-lead" id="sp-logout-line">' +
       (left
-        ? 'An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or sign out and lose it.'
-        : 'You’ll need your card to open your page again.') +
+        ? 'An answer on your quiz has not reached your teacher. Wait a moment, or sign out and lose the answer.'
+        : 'Your card is required to sign in again.') +
       '</p>' +
       /* One under the other, Cancel last: at the foot of the sheet, where
          Settings' Sign Out was under the finger, so a double tap cancels
@@ -2235,7 +2235,7 @@ export const StudentPageView = (function () {
       '<div class="sp-sheet sp-logout" role="alertdialog" aria-modal="true" aria-labelledby="sp-logout-title" aria-describedby="sp-logout-line">' +
       '<span class="sp-sheet-grip sp-set-grip" aria-hidden="true"></span>' +
       '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Switch Class?</h2>' +
-      '<p class="sp-lead" id="sp-logout-line">An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or switch and lose it.</p>' +
+      '<p class="sp-lead" id="sp-logout-line">An answer on your quiz has not reached your teacher. Wait a moment, or switch classes and lose the answer.</p>' +
       '<div class="sp-logout-buttons">' +
       '<button type="button" class="sp-btn sp-btn-danger" data-act="class-open" data-enrollment="' +
       esc(ui.classHold) +

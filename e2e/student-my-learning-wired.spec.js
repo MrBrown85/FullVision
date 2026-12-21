@@ -77,7 +77,7 @@ async function open(page, on) {
   });
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('[data-act="tab"][data-tab="learning"]:visible').first().click();
   return errors;
 }

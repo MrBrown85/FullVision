@@ -82,7 +82,7 @@ async function open(page, preset, { hold = [], model = true, supported = true } 
   await page.goto('/s/#demo-card-rec-' + preset);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
@@ -94,7 +94,7 @@ async function open(page, preset, { hold = [], model = true, supported = true } 
   return { errors, outside };
 }
 
-const check = page => page.getByRole('button', { name: 'Check With a Transcript' });
+const check = page => page.getByRole('button', { name: 'Create Transcript' });
 const lines = page => page.locator('.sp-trs-line');
 const lit = page => page.locator('.sp-trs-line.is-lit');
 
@@ -177,7 +177,7 @@ test.describe('what the student sees of the device, and the way out', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(check(page)).toBeVisible();
-    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
   });
 
   test('Back leaves the making screen and the run keeps going: a chip shows it, then Transcript Ready', async ({
@@ -192,7 +192,7 @@ test.describe('what the student sees of the device, and the way out', () => {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     const chip = page.locator('[data-trh-chip]');
-    await expect(chip).toContainText('Writing Out Your Transcript…');
+    await expect(chip).toContainText('Creating Transcript…');
     await expect(chip.locator('[data-trh-pct]')).toHaveText(/^\d+%$/);
     await expect(check(page)).toHaveCount(0);
     await release(page, 'seg');
@@ -239,10 +239,10 @@ test.describe('what the student sees of the device, and the way out', () => {
     await open(page, 'draft', { model: false });
     await check(page).click();
     await expect(page.getByRole('alert')).toHaveText("Transcripts aren't available yet.");
-    await expect(page.getByRole('button', { name: 'Back to Your Recording' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to Recording' })).toBeVisible();
     await noClip(page);
     await named(page);
-    await page.getByRole('button', { name: 'Back to Your Recording' }).click();
+    await page.getByRole('button', { name: 'Back to Recording' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(check(page)).toBeVisible();
   });
@@ -251,15 +251,15 @@ test.describe('what the student sees of the device, and the way out', () => {
     await open(page, 'draft', { hold: ['fail'] });
     await check(page).click();
     await expect(page.getByRole('alert')).toHaveText("We can't make a transcript on this device.");
-    await page.getByRole('button', { name: 'Back to Your Recording' }).click();
+    await page.getByRole('button', { name: 'Back to Recording' }).click();
     await expect(check(page)).toBeVisible();
   });
 
   test('a device that cannot do it shows no button at all', async ({ page }) => {
     await open(page, 'draft', { supported: false });
-    await expect(page.getByRole('button', { name: /^Keep Going/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continue Recording/ })).toBeVisible();
     await expect(page.locator('.sp-trh-btn')).toHaveCount(0);
-    await expect(page.getByText('Check With a Transcript')).toHaveCount(0);
+    await expect(page.getByText('Create Transcript')).toHaveCount(0);
   });
 
   test('every hook is guarded: without the transcript file Your Recording is as it was', async ({ page }) => {
@@ -267,11 +267,11 @@ test.describe('what the student sees of the device, and the way out', () => {
       Object.defineProperty(window, 'RecTranscript', { set() {}, get: () => undefined, configurable: true });
     });
     const { errors } = await open(page, 'draft');
-    await expect(page.getByRole('button', { name: /^Keep Going/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continue Recording/ })).toBeVisible();
     await expect(page.locator('.sp-trh-btn')).toHaveCount(0);
-    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
-    await page.getByRole('button', { name: 'Send Recording' }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
+    await page.getByRole('button', { name: 'Hand In Recording' }).click();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -280,14 +280,14 @@ test.describe('what the student sees of the device, and the way out', () => {
     await page.goto('/s/#demo-card-rec');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
     await expect(page.locator('.sp-trh-btn')).toHaveCount(0);
     expect(await page.evaluate(() => window.RecTranscript.on())).toBe(false);
   });
 });
 
-test.describe('Send With My Recording', () => {
+test.describe('Include With Recording', () => {
   test('RecData.send gets the transcript only when the student chose to send it, and sending clears it', async ({
     page,
   }) => {
@@ -303,12 +303,12 @@ test.describe('Send With My Recording', () => {
     });
     await check(page).click();
     await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
-    const sw = page.getByRole('switch', { name: 'Send With My Recording' });
+    const sw = page.getByRole('switch', { name: 'Include With Recording' });
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await page.getByRole('button', { name: 'Done Checking' }).click();
 
     // Not chosen: the usual chip, and the send carries nothing.
-    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
     await expect(page.getByRole('button', { name: 'Your Transcript' })).toBeVisible();
     await page.getByRole('button', { name: 'Your Transcript' }).click();
     await sw.click();
@@ -316,8 +316,8 @@ test.describe('Send With My Recording', () => {
     await page.getByRole('button', { name: 'Back' }).click();
     // Chosen: the chip says it goes along.
     await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Transcript Goes With It');
-    await page.getByRole('button', { name: 'Send Recording' }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await page.getByRole('button', { name: 'Hand In Recording' }).click();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     const sent = await page.evaluate(() => window.__sends);
     expect(sent).toHaveLength(1);
     expect(sent[0].transcript.by).toBe('students');
@@ -326,11 +326,11 @@ test.describe('Send With My Recording', () => {
     expect(Object.keys(sent[0].transcript.lines[0]).sort()).toEqual(['at', 'part', 'text']);
 
     // Sent: nothing is kept for the next time.
-    await page.getByRole('button', { name: 'Unsend' }).click();
+    await page.getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(check(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Send Recording' }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await page.getByRole('button', { name: 'Hand In Recording' }).click();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     expect((await page.evaluate(() => window.__sends))[1]).toEqual({});
   });
 
@@ -338,13 +338,13 @@ test.describe('Send With My Recording', () => {
     await open(page, 'draft');
     await check(page).click();
     await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
-    await page.getByRole('switch', { name: 'Send With My Recording' }).click();
+    await page.getByRole('switch', { name: 'Include With Recording' }).click();
     await page.getByRole('button', { name: 'Done Checking' }).click();
     await page.getByRole('button', { name: 'Open Part 2' }).click();
-    await page.getByRole('button', { name: 'Delete This Part' }).click();
-    await page.getByRole('button', { name: 'Delete This Part' }).click();
+    await page.getByRole('button', { name: 'Delete Part' }).click();
+    await page.getByRole('button', { name: 'Delete Part' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
-    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
     await expect(check(page)).toBeVisible();
   });
 

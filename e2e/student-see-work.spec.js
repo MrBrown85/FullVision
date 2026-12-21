@@ -25,7 +25,7 @@ async function signInDemo(page, hash) {
   await page.goto('/s/' + hash);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
   await expect(page.locator('.sp-ml-work')).toBeVisible();
   return { errors, posts };
@@ -66,7 +66,7 @@ for (const [where, device] of [
       // The scanned quiz: Your Feedback, See Your Work "2 pages", its pages one at a time, no Show Marks.
       await mlRow(page, 'demo-quiz').click();
       await expect(page.getByRole('heading', { level: 1, name: 'Cell Structure Quiz' })).toBeFocused();
-      const see = page.getByRole('button', { name: /See Your Work/ });
+      const see = page.getByRole('button', { name: /View Work/ });
       await expect(see).toContainText('2 pages');
       await see.click();
       await expect(page.locator('.sp-work .sp-fb-sub')).toHaveText('Page 1 of 2');
@@ -86,7 +86,7 @@ for (const [where, device] of [
       await myLearning(page);
       await mlRow(page, 'demo-lab').click();
       await expect(page.getByRole('button', { name: 'Your Work' })).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /View Work/ })).toHaveCount(0);
       await expect(page.getByRole('switch', { name: 'Show Marks' })).toHaveAttribute('aria-checked', 'true');
       await expect(page.locator('.sp-work-over .sp-work-pin')).toHaveCount(3);
       await expect
@@ -98,7 +98,7 @@ for (const [where, device] of [
       await myLearning(page);
       await mlRow(page, 'demo-kmt').click();
       await expect(page.getByRole('heading', { level: 1, name: 'KMT & States of Matter Lab' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /View Work/ })).toHaveCount(0);
 
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
@@ -191,10 +191,10 @@ test.describe('a real card', () => {
 
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
     await mlRow(page, WORK.quiz).click();
-    const see = page.getByRole('button', { name: /See Your Work/ });
+    const see = page.getByRole('button', { name: /View Work/ });
     await expect(see).toContainText('2 pages');
     await see.click();
     const img = page.getByRole('img', { name: 'Your page 1', exact: true });

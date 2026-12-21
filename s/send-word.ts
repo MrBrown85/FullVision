@@ -171,7 +171,7 @@ export const SendWord = (function () {
       word!.saved = !!kept;
       // Back was pressed while it went in: go back now.
       if (word!.backAfter) return (back(send), !!kept);
-      if (!kept) word!.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
+      if (!kept) word!.message = 'Your writing could not be saved. Check the internet connection, then try again.';
       StudentPage.paint(kept ? undefined : '.sp-wd-msg');
       return !!kept;
     });

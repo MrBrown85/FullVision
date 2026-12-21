@@ -57,12 +57,12 @@ export const RecListen = (function () {
       U.nav({ title: 'Part ' + n, sub: R.title, center: true }) +
       '<div class="sp-rec-body sp-rec-listen"><h2 class="sp-rec-h1">Listen Back</h2>' +
       (take.pending
-        ? '<p class="sp-rec-wait" role="status">Saving your recording…</p>'
+        ? '<p class="sp-rec-wait" role="status">Saving Recording…</p>'
         : bubble(take, 'take', 'Part ' + n) + U.hook('RecTrim', 'html', R)) +
       '</div>' +
       '<div class="sp-rec-foot-plain">' +
-      U.btn('primary', 'rec-keep', 'check', 'Keep This Part', take.pending ? ' disabled' : '') +
-      U.btn('line', 'rec-again', 'mic', 'Record It Again', take.pending ? ' disabled' : '') +
+      U.btn('primary', 'rec-keep', 'check', 'Keep Part', take.pending ? ' disabled' : '') +
+      U.btn('line', 'rec-again', 'mic', 'Record Again', take.pending ? ' disabled' : '') +
       '</div>'
     );
   }
@@ -95,8 +95,8 @@ export const RecListen = (function () {
       '</span></div></div>' +
       '<div class="sp-rec-foot-plain">' +
       U.btn('primary', 'rec-stopped-keep', 'mic', 'Keep Recording') +
-      U.btn('tint', 'rec-stopped-save', 'check', 'Save It as It Is') +
-      U.btn('danger', 'rec-stopped-over', 'redo', 'Start This Part Over') +
+      U.btn('tint', 'rec-stopped-save', 'check', 'Save Recording') +
+      U.btn('danger', 'rec-stopped-over', 'redo', 'Restart Part') +
       '</div>'
     );
   }
@@ -114,32 +114,27 @@ export const RecListen = (function () {
   /** Your Microphone Is Blocked, and its two quieter cousins.*/
   function mic(R: RecScreen) {
     var why = R.micErr || 'blocked';
-    var title =
-      why === 'none'
-        ? 'We Can’t Find a Microphone'
-        : why === 'busy'
-          ? 'Your Microphone Is Busy'
-          : 'Your Microphone Is Blocked';
+    var title = why === 'none' ? 'Microphone Not Found' : why === 'busy' ? 'Microphone In Use' : 'Microphone Blocked';
     var cards =
       why === 'blocked'
         ? stepsCard('On a Computer', [
             'Click the lock beside the web address.',
             'Turn on Microphone.',
-            'Tap Try Again below.',
+            'Choose Try Again below.',
           ]) +
           stepsCard('On an iPhone or iPad', [
             'Open Settings, then Safari.',
             'Tap Microphone, then Allow.',
-            'Come back and tap Try Again.',
+            'Return here and choose Try Again.',
           ])
         : stepsCard(
             why === 'none' ? 'Check This' : 'Try This',
             why === 'none'
-              ? ['Plug in or turn on a microphone.', 'Tap Try Again below.']
-              : ['Close any other app using the microphone.', 'Tap Try Again below.'],
+              ? ['Plug in or turn on a microphone.', 'Choose Try Again below.']
+              : ['Close any other app using the microphone.', 'Choose Try Again below.'],
           );
     return (
-      U.nav({ back: 'rec-mic-back', title: 'Send Your Work', sub: R.title }) +
+      U.nav({ back: 'rec-mic-back', title: 'Hand In Work', sub: R.title }) +
       '<div class="sp-rec-body"><div class="sp-rec-center"><span class="sp-rec-badge sp-rec-badge-red">' +
       U.icon('micOff', 34, 2) +
       '</span><h2 class="sp-rec-h1" style="font-size:22px">' +

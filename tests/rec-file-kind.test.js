@@ -46,7 +46,7 @@ describe('words', () => {
   it('gives the way out for a file that is too big and the steps for a project', () => {
     expect(K().words('big', 143 * MB).text).toMatch(/143 MB.*100 MB.*MP3 or M4A/);
     expect(K().words('project').steps).toHaveLength(3);
-    expect(K().words('other').title).toBe('That Is Not an Audio File');
+    expect(K().words('other').title).toBe('Not an Audio File');
   });
   it('gives the stored type of a chosen file', () => {
     expect(K().mimeOf({ name: 'a.m4a', type: '' })).toBe('audio/mp4');

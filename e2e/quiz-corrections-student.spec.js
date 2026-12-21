@@ -85,13 +85,13 @@ for (const width of [320, 390]) {
         const view = page.locator('.sp-quiz[data-quiz-mode="returned"]');
         await expect(view).toBeVisible();
         await expect(page.locator('.sp-quiz-fix-lead')).toHaveText(
-          'Fix the 2 you got wrong and say what went wrong. A right fix earns half the points back.',
+          'Correct the 2 incorrect answers and explain what went wrong. A correct answer earns back half the points.',
         );
         await expect(page.locator('.sp-quiz-fix')).toHaveCount(2);
         expect(await view.innerText()).not.toMatch(/Right Answer|Also accepted/);
         const count = page.locator('#sp-quiz-fix-count');
         const send = page.locator('[data-act="quiz-fix-send"]');
-        await expect(count).toHaveText('0 of 2 fixed');
+        await expect(count).toHaveText('0 of 2 corrected');
         await expect(send).toBeDisabled();
         await expect(send.locator('svg')).toHaveCount(1);
         expect(await fit(page)).toEqual([]);
@@ -101,7 +101,7 @@ for (const width of [320, 390]) {
         for (const id of ['dq2-a', 'dq2-b', 'dq2-d'])
           await two.locator('[data-act="quiz-fix-pick"][data-value="' + id + '"]').click();
         await expect(two.locator('[aria-checked="true"]')).toHaveCount(3);
-        await expect(count).toHaveText('1 of 2 fixed');
+        await expect(count).toHaveText('1 of 2 corrected');
         await expect(send).toBeEnabled();
         const three = page.locator('[data-fix-box="dq3"]');
         // By the keyboard: one Tab stop on the set, and the arrow key chooses False and takes the focus with it.
@@ -125,12 +125,12 @@ for (const width of [320, 390]) {
         await shot('fixing');
         await send.click();
         await expect(page.locator('#sp-quiz-fix-sent')).toHaveText(
-          'Fixes sent. Your teacher checks them before they count.',
+          'Corrections submitted. Your teacher checks them before they count.',
         );
-        await expect(page.locator('.sp-quiz-fix-lead')).toHaveText('Fixes sent. The right answers are below.');
+        await expect(page.locator('.sp-quiz-fix-lead')).toHaveText('Corrections submitted. The answers are below.');
         await expect(page.locator('.sp-quiz-fix')).toHaveCount(0);
         const text = await view.innerText();
-        expect(text).toContain('Your fix: False');
+        expect(text).toContain('Correction: False');
         expect(text).toContain('What went wrong: A pattern is not proof.');
         expect(text).toContain('Right Answer: False');
         expect(await fit(page)).toEqual([]);
@@ -236,6 +236,6 @@ test('390 px, a Number With a Unit fixed with a fraction and its unit', async ({
   await expect(count).toHaveText(new RegExp('^' + (before + 1) + ' of '));
   await page.locator('[data-act="quiz-fix-send"]').click();
   await expect(page.locator('#sp-quiz-fix-sent')).toBeVisible();
-  expect(await page.locator('.sp-quiz[data-quiz-mode="returned"]').innerText()).toContain('Your fix: 9/4 cm');
+  expect(await page.locator('.sp-quiz[data-quiz-mode="returned"]').innerText()).toContain('Correction: 9/4 cm');
   expect(errors).toEqual([]);
 });

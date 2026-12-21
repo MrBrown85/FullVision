@@ -43,17 +43,17 @@ export const RecFile = (function () {
 
   /** Choose an Audio File, on Send Your Work (artboard 27).*/
   function choiceHtml(ctx: { aid: string }) {
-    return pick('sp-rec-choice sp-rec-choice-tint', ctx.aid, 'note', 30, 'Choose an Audio File');
+    return pick('sp-rec-choice sp-rec-choice-tint', ctx.aid, 'note', 30, 'Choose Audio File');
   }
 
   /** Add an Audio File, under Record Another Part (artboard 29).*/
   function homeHtml(ctx: { aid: string }) {
-    return pick('sp-btn sp-btn-line sp-rec-btn sp-rec-addfile', ctx.aid, 'note', 20, 'Add an Audio File');
+    return pick('sp-btn sp-btn-line sp-rec-btn sp-rec-addfile', ctx.aid, 'note', 20, 'Add Audio File');
   }
 
   /** Choose an Audio File Instead, under Your Microphone Is Blocked (artboard 6).*/
   function insteadHtml(ctx: { aid: string }) {
-    return pick('sp-btn sp-btn-tint sp-rec-btn', ctx.aid, 'note', 18, 'Choose an Audio File Instead');
+    return pick('sp-btn sp-btn-tint sp-rec-btn', ctx.aid, 'note', 18, 'Choose Audio File');
   }
 
   /** What a piece that takes a recording adds to its file chooser, so audio can be picked there too.*/
@@ -97,7 +97,7 @@ export const RecFile = (function () {
     var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);
     if (!window.RecHome.open(R.rec)) {
-      R.msg = 'This recording has already been sent. Unsend it to add a part.';
+      R.msg = 'This recording is already handed in. Withdraw it to add a part.';
       return window.RecStudent.paint();
     }
     R.fileNote = null;

@@ -45,8 +45,8 @@ const fit = (page, id) =>
     const chip = c.querySelector('.sp-quiz-chg');
     if (chip && chip.scrollWidth > chip.clientWidth + 1) out.push('the chip is cut');
     const keep = c.querySelector('.sp-quiz-keep');
-    if (keep && keep.getBoundingClientRect().height < 44) out.push('Keep My Answer is under 44 px');
-    if (keep && keep.scrollWidth > keep.clientWidth + 1) out.push('Keep My Answer is cut');
+    if (keep && keep.getBoundingClientRect().height < 44) out.push('Keep Answer is under 44 px');
+    if (keep && keep.scrollWidth > keep.clientWidth + 1) out.push('Keep Answer is cut');
     if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways');
     return out;
   }, id);
@@ -87,7 +87,7 @@ for (const width of [320, 390]) {
         ).toBe('dq1');
         await two.scrollIntoViewIfNeeded();
         expect(await fit(page, 'dq2')).toEqual([]);
-        await expect(two.locator('[data-act="quiz-keep"]')).toHaveText('Keep My Answer');
+        await expect(two.locator('[data-act="quiz-keep"]')).toHaveText('Keep Answer');
         // Still so when the quiz is opened again: Pick Up Where You Left Off says so, and Carry On goes there.
         await page.locator('[data-act="quiz-back"]').click();
         await start(page).click();
@@ -184,9 +184,7 @@ for (const rate of [1, 5]) {
   });
 }
 
-test('Keep My Answer clears the notice and keeps the answer, here and when the quiz is opened again', async ({
-  page,
-}) => {
+test('Keep Answer clears the notice and keeps the answer, here and when the quiz is opened again', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openDemo(page, {}, 'demo-card');
   await start(page).click();

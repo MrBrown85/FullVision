@@ -72,7 +72,7 @@ export const StudentPageWork = (function () {
     return (
       '<button type="button" class="sp-fb-card sp-fb-work" data-act="work" data-piece="' +
       esc(p.id) +
-      '"><span class="sp-fb-work-words"><span class="sp-fb-work-title">See Your Work</span><span class="sp-fb-work-line">' +
+      '"><span class="sp-fb-work-words"><span class="sp-fb-work-title">View Work</span><span class="sp-fb-work-line">' +
       esc(p.marks ? marksLine(p.marks) : pagesLine(p.pages)) +
       '</span></span>' +
       NEXT_ARROW +
@@ -235,16 +235,16 @@ export const StudentPageWork = (function () {
     var wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
     if (got && got.state === 'failed') {
       return (
-        '<p class="sp-lead sp-msg" role="alert">Your work didn’t load. Check your internet and try again.</p>' +
+        '<p class="sp-lead sp-msg" role="alert">The work did not load. Check the internet connection and try again.</p>' +
         '<button type="button" class="sp-btn sp-btn-tint sp-work-retry" data-act="work-retry" data-piece="' +
         esc(p.id) +
         '">Try Again</button>'
       );
     }
-    if (!got || got.state !== 'ready') return '<p class="sp-lead sp-msg-calm" role="status">Getting your work…</p>';
+    if (!got || got.state !== 'ready') return '<p class="sp-lead sp-msg-calm" role="status">Loading Work…</p>';
     if (!pages.length) {
       // Pages that came but can't be shown still say so; writing alone needs no such line.
-      var none = '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
+      var none = '<p class="sp-lead sp-msg-calm">These pages cannot be shown here.</p>';
       return wr + (!wr || (Array.isArray(got.pages) && got.pages.length) ? none : '');
     }
     return wr + workPageHtml(view, ui, pages, p, inline);

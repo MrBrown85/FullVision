@@ -48,7 +48,7 @@ export const RecTranscriptView = (function () {
       (have ? 'rec-tr-open' : 'rec-tr-start') +
       '">' +
       U.icon('script', 20, 2) +
-      (have ? 'Your Transcript' : 'Check With a Transcript') +
+      (have ? 'Your Transcript' : 'Create Transcript') +
       '</button>'
     );
   }
@@ -64,7 +64,7 @@ export const RecTranscriptView = (function () {
         '<button type="button" class="sp-trh-chip sp-trh-chip-run" data-act="rec-tr-open" data-trh-chip aria-label="Writing Out Your Transcript, ' +
         pct +
         ' percent. Open">' +
-        '<span class="sp-trh-chip-row"><span class="sp-trh-spin" aria-hidden="true"></span><span>Writing Out Your Transcript…</span>' +
+        '<span class="sp-trh-chip-row"><span class="sp-trh-spin" aria-hidden="true"></span><span>Creating Transcript…</span>' +
         '<span class="sp-trh-pct" data-trh-pct>' +
         pct +
         '%</span></span><span class="sp-trh-bar" aria-hidden="true"><i data-trh-bar style="width:' +
@@ -84,7 +84,7 @@ export const RecTranscriptView = (function () {
     }
     return (
       '<p class="sp-trh-chip sp-trh-chip-fail" role="status">' +
-      esc((v && v.err) || 'Your transcript could not be written.') +
+      esc((v && v.err) || 'The transcript could not be created.') +
       '</p>'
     );
   }
@@ -195,7 +195,7 @@ export const RecTranscriptView = (function () {
       esc(sentence) +
       '</p></div>' +
       (again ? U.btn('primary', 'rec-tr-start', 'redo', 'Try Again') : '') +
-      U.btn('line', 'rec-tr-back', 'back', 'Back to Your Recording') +
+      U.btn('line', 'rec-tr-back', 'back', 'Back to Recording') +
       '</div>'
     );
   }
@@ -225,7 +225,7 @@ export const RecTranscriptView = (function () {
     let c = M.colour(rec.members, s.part.by, rec.me);
     let lines = s.lines.length
       ? s.lines.map(l => lineButton(l, count.n++)).join('')
-      : '<p class="sp-trs-none">No words were found in this part.</p>';
+      : '<p class="sp-trs-none">No words detected in this part.</p>';
     return (
       '<section class="sp-rec-card sp-trs-card"><div class="sp-trs-head"><span class="sp-trs-chip" style="color:' +
       c.text +
@@ -270,7 +270,7 @@ export const RecTranscriptView = (function () {
         .join('') +
       '</div><div class="sp-rec-foot"><div class="sp-trs-send"><label for="sp-trs-sw">' +
       U.icon('send', 20, 2) +
-      'Send With My Recording</label><button type="button" id="sp-trs-sw" class="sp-trs-sw" role="switch" aria-checked="' +
+      'Include With Recording</label><button type="button" id="sp-trs-sw" class="sp-trs-sw" role="switch" aria-checked="' +
       (tr.send ? 'true' : 'false') +
       '" data-act="rec-tr-send"><i></i></button></div>' +
       U.btn('primary', 'rec-tr-back', 'check', 'Done Checking') +

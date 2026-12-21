@@ -159,7 +159,7 @@ export interface StudentAppState {
       '">' +
       '<div class="sp-brand">FullVision</div>' +
       (add
-        ? '<h1 class="sp-big" tabindex="-1">Add Another Card</h1>' +
+        ? '<h1 class="sp-big" tabindex="-1">Add Card</h1>' +
           '<p class="sp-lead">Type the code on the card for your other class.</p>'
         : '<h1 class="sp-big"><span class="sp-narrow">Scan the code on your card</span>' +
           '<span class="sp-wide">Type the code on your card</span></h1>' +
@@ -187,9 +187,9 @@ export interface StudentAppState {
       '</form>' +
       (canScan()
         ? '<div class="sp-or-line sp-wide-block" aria-hidden="true">or</div>' +
-          '<button type="button" class="sp-btn sp-btn-tint sp-wide-block" data-act="card-camera">Scan the Code With the Camera</button>'
+          '<button type="button" class="sp-btn sp-btn-tint sp-wide-block" data-act="card-camera">Scan Card</button>'
         : '') +
-      (add ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>' : '') +
+      (add ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>' : '') +
       '</main>'
     );
   }
@@ -219,12 +219,12 @@ export interface StudentAppState {
       '<h1 class="sp-big" tabindex="-1">Scan the code on your card</h1>' +
       '<p class="sp-lead">Hold your card up to the camera.</p>' +
       '<div class="sp-scan-frame"><video class="sp-scan-video" autoplay muted playsinline aria-hidden="true"></video></div>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="card-type">Type the Code Instead</button>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="card-type">Type Code</button>' +
       '</main>'
     );
   }
 
-  var CAMERA_FAILED = 'The camera didn’t open. Type the code on your card instead.';
+  var CAMERA_FAILED = 'The camera did not open. Type the code on your card.';
   var SCAN_EVERY_MS = 250;
   // The camera that is on: { stream, timer }. Null when it is off.
   pageState.scanning = null;
@@ -339,7 +339,7 @@ export interface StudentAppState {
     if (state.data!.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
-      'This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, ' +
+      'This is Demo Mode. Choose Yes to continue, or try Cece’s birthday, ' +
       fmtDate(demoBirthday(), { month: 'long', day: 'numeric', year: 'numeric' }) +
       ', or her student number, ' +
       DEMO.number +
@@ -379,13 +379,13 @@ export interface StudentAppState {
       '<button type="button" class="sp-btn sp-btn-primary" data-act="card-yes"' +
       (state.sending ? ' disabled' : '') +
       '>' +
-      (state.sending ? 'Checking…' : 'Yes, That’s Me') +
+      (state.sending ? 'Checking…' : 'Yes') +
       '</button>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="card-notme">No, That’s Not Me</button>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="card-notme">No</button>' +
       '</div>' +
       demoNote(state, demoHint(state)) +
       (pageState.adding
-        ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
+        ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>'
         : '<div class="sp-narrow-block">' +
           codeBox(state, 'No camera? Type the code on your card', false, 'card') +
           '</div>') +
@@ -398,9 +398,9 @@ export interface StudentAppState {
      press away; from the start screen, back to the start. */
   function wayOut() {
     return pageState.adding
-      ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-add">Type a Different Code</button>' +
-          '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
-      : '<button type="button" class="sp-btn sp-btn-line" data-act="card-restart">Type a Different Code</button>';
+      ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-add">Use Different Code</button>' +
+          '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>'
+      : '<button type="button" class="sp-btn sp-btn-line" data-act="card-restart">Use Different Code</button>';
   }
 
   function renderCardNotMe(state: StudentPageState) {
@@ -408,7 +408,7 @@ export interface StudentAppState {
       header((state.data && className(state.data.course)) || TITLE, state.data ? TITLE : 'FullVision') +
       '<main class="sp-main sp-main-center sp-main-middle">' +
       '<section class="sp-card sp-hello"><h1 class="sp-big">Give This Card Back</h1>' +
-      '<p class="sp-lead">This card is for someone else. Give it back to your teacher and ask for your own.</p></section>' +
+      '<p class="sp-lead">This card is for someone else. Return it to your teacher and ask for your own card.</p></section>' +
       wayOut() +
       '</main>'
     );
@@ -444,10 +444,10 @@ export interface StudentAppState {
       '<span class="sp-out-mark">' +
       CHECK_MARK +
       '</span>' +
-      '<h1 class="sp-big" tabindex="-1">You’re signed out</h1>' +
-      '<p class="sp-lead"><span class="sp-narrow">This phone no longer has your card.</span>' +
-      '<span class="sp-wide">This computer no longer has your card.</span></p>' +
-      '<button type="button" class="sp-btn sp-btn-primary" data-act="card-restart">Scan a Card</button>' +
+      '<h1 class="sp-big" tabindex="-1">Signed Out</h1>' +
+      '<p class="sp-lead"><span class="sp-narrow">This phone no longer holds your card.</span>' +
+      '<span class="sp-wide">This computer no longer holds your card.</span></p>' +
+      '<button type="button" class="sp-btn sp-btn-primary" data-act="card-restart">Scan Card</button>' +
       '</main>'
     );
   }
@@ -1907,8 +1907,8 @@ export interface StudentAppState {
      words where they fit (MESSAGES); a card has no slip or link, so the
      rest say it plainly. `answer` keeps the answers on screen, and says so. */
   var FORM_WORDS: Record<string, string> = {
-    already_sent: 'You already sent your answers to these questions.',
-    not_found: 'These questions aren\u2019t open for you any more. Ask your teacher.',
+    already_sent: 'Your answers to these questions are already submitted.',
+    not_found: 'These questions are no longer open. Ask your teacher.',
     bad_request: 'Something went wrong. Try again later, or ask your teacher.',
   };
   var FORM_SLIP_WORDS = { closed: 1, not_open_yet: 1, invalid: 1, empty: 1 };
@@ -1918,7 +1918,7 @@ export interface StudentAppState {
     if (e === 'card_locked') return MESSAGES.card_locked;
     if (e === 'too_many') {
       var mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
-      return 'You\u2019ve sent a lot this hour. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
+      return 'Hourly limit reached. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
     }
     if (has(FORM_WORDS, e)) return FORM_WORDS[e];
     return route === 'answer' ? MESSAGES.network : MESSAGES.card_network;
@@ -1939,7 +1939,7 @@ export interface StudentAppState {
       '<section class="sp-card sp-hello"><p class="sp-lead" role="alert">' +
       esc(state.message) +
       '</p></section>' +
-      '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Your Page</button>' +
+      '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Page</button>' +
       '</main>'
     );
   }

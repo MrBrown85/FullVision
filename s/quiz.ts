@@ -81,7 +81,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   var V = w.StudentQuizView;
   if (!SP || !SP.addScreens || !M || !V) return;
 
-  var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
+  var NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
   var DEMO_TRIES = 2;
   var DEMO_AID = 'demo-quiz-check';
   // Demo Mode's progress: a gb- key, so Sign Out, Reset Demo Data and leaving Demo Mode all clear it.
@@ -223,7 +223,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       tag_ids: ['demo-pa'],
       unit: 'Unit 1: Cells',
       category: 'Quizzes',
-      about: 'Answer each question. Your answers save as you go, and you can send them when you are done.',
+      about: 'Answer each question. Answers save automatically. Submit them when you are done.',
     };
     // Once the demo teacher has confirmed and returned it (demoReturn): a returned grade, as the sample class's others are.
     var st = demoLoad();
@@ -636,10 +636,10 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date
          inside; "Closed" alone is for a quiz this tab has opened and found nothing of theirs in. */
       if (!it.can_answer && (it.closed || it.has_open_try))
-        p.quizWord = known[p.id] === 'none' ? 'Closed' : 'See Your Quiz';
-      else if (it.has_open_try) p.quizWord = 'Carry On with the Quiz';
-      else if (!it.can_answer) p.quizWord = 'See Your Quiz';
-      else if (known[p.id] === 'sent') p.quizWord = more ? 'Try Again' : 'See Your Quiz';
+        p.quizWord = known[p.id] === 'none' ? 'Closed' : 'View Quiz';
+      else if (it.has_open_try) p.quizWord = 'Continue Quiz';
+      else if (!it.can_answer) p.quizWord = 'View Quiz';
+      else if (known[p.id] === 'sent') p.quizWord = more ? 'Retake Quiz' : 'View Quiz';
     });
   };
 
@@ -735,7 +735,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       : '';
   }
   function renderQuiz(state: AssignmentsUiState) {
-    if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Opening your quiz…</p></div>';
+    if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Loading Quiz…</p></div>';
     return V.html(Object.assign(ctx(Q), { demo: !!state.demo }));
   }
   function paint(focus?: string) {
@@ -770,9 +770,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   function stopped(q: QzOpen, code: string) {
     q.note =
       code === 'sent'
-        ? 'This quiz was sent on another phone.'
+        ? 'This quiz was submitted on another device.'
         : code === 'quiz_closed'
-          ? 'This quiz closed while you were answering. Your answers are saved.'
+          ? 'This quiz closed before you submitted. Your answers are saved.'
           : code === 'no_tries_left'
             ? 'You have no tries left.'
             : 'This quiz changed. Your answers are saved.';
@@ -853,13 +853,13 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     }
     var words =
       e === 'quiz_closed'
-        ? 'This quiz closed, so you can’t start another try.'
+        ? 'This quiz is closed, so another try cannot be started.'
         : e === 'no_tries_left'
           ? 'You have no tries left on this quiz.'
           : e === 'too_many'
-            ? 'FullVision is busy right now. Wait a minute and try again.'
+            ? 'FullVision is busy. Wait one minute and try again.'
             : e === 'not_found' || e === 'bad_request'
-              ? 'This quiz can’t open right now. Ask your teacher.'
+              ? 'This quiz cannot be opened now. Ask your teacher.'
               : NETWORK;
     q.message = words;
     // Try Again is not offered again after a refusal that will not change: it would only be refused again.
@@ -948,7 +948,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       if (!ok) {
         q.busy = false;
         q.message =
-          'Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Send again.';
+          'Your answers are saved on this phone but have not reached FullVision. Check the internet connection, then choose Submit Answers again.';
         paint('#sp-quiz-msg');
         return;
       }
@@ -980,8 +980,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         if (M.SESSION_OVER[e]) return refuse(q, res);
         q.message =
           e === 'too_many'
-            ? 'FullVision is busy right now. Wait a minute, then press Send again.'
-            : 'Couldn’t reach FullVision. Your answers are saved. Check your internet, then press Send again.';
+            ? 'FullVision is busy. Wait one minute, then choose Submit Answers again.'
+            : 'FullVision could not be reached. Your answers are saved. Check the internet connection, then choose Submit Answers again.';
         paint('#sp-quiz-msg');
       });
     });

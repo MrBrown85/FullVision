@@ -165,7 +165,7 @@ test.describe('a handout with its original', () => {
     const hold = test.info().project.name.startsWith('webkit') ? 5000 : 1500;
     const { sheet } = await open(page, { original: WITH, hold });
     await sheet.getByRole('button', { name: 'Open as PDF' }).click();
-    await expect(sheet.getByRole('button').first()).toHaveText('Getting the PDF…');
+    await expect(sheet.getByRole('button').first()).toHaveText('Loading PDF…');
     await expect(page.getByRole('dialog', { name: 'Save or Print' })).toHaveCount(0, { timeout: 8000 });
     await expect.poll(() => page.evaluate(() => window.__tabs.length)).toBe(1);
   });

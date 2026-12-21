@@ -109,7 +109,7 @@ test.describe('the student’s Number With a Unit', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('[data-act="quiz-back"]').click();
         await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-        await page.getByRole('button', { name: /^Carry On at Question \d+$/ }).click();
+        await page.getByRole('button', { name: /^Continue at Question \d+$/ }).click();
         const again = page.locator('.sp-quiz-q', { hasText: PROMPT });
         await expect(again.locator('input')).toHaveValue('9/4 cm');
         await expect(again.locator('.sp-quiz-read')).toHaveText('= 2.25');

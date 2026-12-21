@@ -136,9 +136,9 @@ describe('Your Recording for a group', () => {
     expect(h).toContain('Speaking: Ali, Noor, Mateo');
     expect((h.match(/class="sp-rec-row sp-rec-grow/g) || []).length).toBe(4);
   });
-  it('the foot has Record a Part and Send, and no Play All; Play All is the total', () => {
+  it('the foot has Record Part and Send, and no Play All; Play All is the total', () => {
     const foot = html().split('<div class="sp-rec-foot')[1];
-    expect(foot).toContain('Record a Part');
+    expect(foot).toContain('Record Part');
     expect(foot).toContain('>Send</button>');
     expect(foot).not.toContain('Play All');
     expect(foot).toContain('data-gbelow');
@@ -152,7 +152,7 @@ describe('Your Recording for a group', () => {
   it('a part’s sheet gets Who’s Speaking, and the sheet itself ticks the speakers with the recorder fixed', () => {
     expect(ctx.RecSheet.html(R(rec(parts), { sheet: '4' }))).toContain('Who’s Speaking</button>');
     const h = ctx.RecSheet.html(R(rec(parts), { sheet: '4', sheetAsk: 'who' }));
-    expect(h).toContain('Ali recorded this part. Tick everyone who talks in it.');
+    expect(h).toContain('Ali recorded this part. Select everyone who speaks in it.');
     expect(h.match(/type="checkbox"/g).length).toBe(7);
     expect(h.match(/ checked/g).length).toBe(3);
     expect(h).toContain('Recorded It');
@@ -164,7 +164,7 @@ describe('Your Recording for a group', () => {
     const sent = html(rec(parts, { status: 'sent', sentAt: '2026-12-03T22:10:00.000Z' }));
     expect(sent).toContain('sp-rec-grow');
     expect(sent).not.toContain('data-handle');
-    expect(sent).not.toContain('Record a Part');
+    expect(sent).not.toContain('Record Part');
   });
   it('nothing recorded yet is the same Record Here', () => {
     expect(html(rec([]))).toContain('Record Here');

@@ -80,8 +80,8 @@ describe('shared/kept-file.ts: the grader', () => {
   });
 });
 
-describe('s/send-kept.ts: the student’s card and Hand In Just the File', () => {
-  const STEPS = 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.';
+describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
+  const STEPS = 'Press and hold the words, tap Select All, then Copy. Return here and choose Paste Here.';
   const painted = [];
   const load = flag => {
     const ctx = context(flag, {
@@ -114,14 +114,14 @@ describe('s/send-kept.ts: the student’s card and Hand In Just the File', () =>
     expect(s.step).toBeUndefined();
   });
 
-  it('flag on: the artboard’s words for a Pages file and an older Word file, and Hand In Just the File', () => {
+  it('flag on: the artboard’s words for a Pages file and an older Word file, and Hand In File Only', () => {
     const K = load(true);
     const pages = K.card(send(), 'pages', STEPS);
     expect(pages.how).toBe(
-      'Your teacher gets this file, but it can’t become writing here, so your teacher can’t comment on it. For comments, open it in Pages. ' +
+      'Your teacher receives this file, but it cannot be converted to writing here, so your teacher cannot comment on it. For comments, open it in Pages. ' +
         STEPS,
     );
-    expect(text(pages.second)).toBe('Hand In Just the File');
+    expect(text(pages.second)).toBe('Hand In File Only');
     expect(pages.second).toContain('data-act="word-keep-send"');
     expect(K.card(send(), 'old_doc', STEPS).how).toContain('For comments, open it in Word.');
   });
@@ -137,7 +137,7 @@ describe('s/send-kept.ts: the student’s card and Hand In Just the File', () =>
     expect(K.card(send(), 'macros', STEPS)).toBeNull();
   });
 
-  it('Demo Mode: Hand In Just the File hands it in on this device, as a kept file with no pages', async () => {
+  it('Demo Mode: Hand In File Only hands it in on this device, as a kept file with no pages', async () => {
     const K = load(true);
     const S = { demoSent: {} };
     const s = send();
@@ -171,10 +171,10 @@ describe('s/send-kept.ts: the student’s card and Hand In Just the File', () =>
     expect(s.wordCant).toMatchObject({ name: 'Volcanoes.pptx', reason: 'pptx' });
     const card = P.card(s, 'pptx', '');
     expect(card).toMatchObject({ alone: true, what: 'A PowerPoint File' });
-    expect(card.how).toBe('Your teacher gets this file as it is, to open in PowerPoint.');
-    expect(text(card.second)).toBe('Hand In This File');
+    expect(card.how).toBe('Your teacher receives this file unchanged, to open in PowerPoint.');
+    expect(text(card.second)).toBe('Hand In File');
     expect(P.card(send({ revision: true, wordCant: { reason: 'xlsx', file: { size: 9 } } }), 'xlsx', '').how).toBe(
-      'A revision can’t be an Excel file. Save it as a PDF and choose that instead.',
+      'A revision cannot be an Excel file. Save it as a PDF and choose that instead.',
     );
     expect(P.card(send({ pages: [{}], wordCant: { reason: 'pptx', file: { size: 9 } } }), 'pptx', '').second).toBe('');
     const two = send({ wordCant: null });
@@ -195,9 +195,9 @@ describe('s/send-kept.ts: the student’s card and Hand In Just the File', () =>
     await new Promise(r => setTimeout(r, 0));
     expect(s.step).toBeUndefined();
     expect(s.busy).toBe(false);
-    expect(s.keptMessage).toBe('It didn’t send. Check your connection, then try again.');
+    expect(s.keptMessage).toBe('The file was not handed in. Check the internet connection, then try again.');
     expect(text(K.card(s, 'pages', STEPS).second)).toBe(
-      'Hand In Just the File It didn’t send. Check your connection, then try again.',
+      'Hand In File Only The file was not handed in. Check the internet connection, then try again.',
     );
   });
 });

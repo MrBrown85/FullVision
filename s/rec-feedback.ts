@@ -68,7 +68,7 @@ export const RecFeedback = (function () {
       esc(p.id) +
       '">' +
       HEADPHONES +
-      '<span class="sp-rcf-words"><span class="sp-rcf-h">Listen to Your Work</span><span class="sp-rcf-s">' +
+      '<span class="sp-rcf-words"><span class="sp-rcf-h">Listen to Recording</span><span class="sp-rcf-s">' +
       esc(bits.join(' · ')) +
       '</span></span>' +
       U.icon('chevron', 16, 2.2) +

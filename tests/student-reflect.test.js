@@ -73,7 +73,7 @@ describe('S10-F1: reflecting, on returned work only', () => {
     expect(words(q(page, '[data-act="reflect-open"]'))).toBe('Reflect on Feedback');
     await page.click('[data-act="feedback-close"]');
     await openFeedback(page, 'Energy Transfer Investigation');
-    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('Your Teacher Answered');
+    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('View Teacher Response');
   });
 
   it('a note the teacher kept for herself is never sent: the quiz shows only what Cece asked', async () => {
@@ -83,9 +83,9 @@ describe('S10-F1: reflecting, on returned work only', () => {
     expect(quiz).toMatchObject({ question: 'Why was number 4 wrong?', answer: null, answered_at: null });
     expect(JSON.stringify(fb)).not.toMatch(/Go over question 4/);
     await openFeedback(page, 'Cell Structure Quiz');
-    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('Your Reflection');
+    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('View Reflection');
     await page.click('[data-act="reflect-open"]');
-    expect(words(q(page, '#sp-reflect-title'))).toBe('Question Sent');
+    expect(words(q(page, '#sp-reflect-title'))).toBe('Question Submitted');
     expect(page.root().innerHTML).not.toMatch(/Go over question 4/);
   });
 
@@ -120,10 +120,10 @@ describe('S10-F1: reflecting, on returned work only', () => {
     page.type('#sp-reflect-went', 'I got better at focusing.');
     expect(words(q(page, '.sp-reflect-private'))).toBe('Only your teacher sees this.');
     await page.click('[data-act="reflect-send"]');
-    expect(words(q(page, '#sp-reflect-title'))).toBe('Reflection Sent');
+    expect(words(q(page, '#sp-reflect-title'))).toBe('Reflection Submitted');
     expect(words(q(page, '.sp-reflect-plan .sp-plan-words'))).toBe('Next time I’ll label every part first.');
     expect(page.root().textContent).toMatch(/Your teacher will read it\./);
-    expect(page.root().textContent).toMatch(/It’ll show on your next Science 8 assignment\./);
+    expect(page.root().textContent).toMatch(/This plan will appear on your next Science 8 assignment\./);
     const sent = page.T.feedbackOf(page.T.state());
     expect(sent.assessments.find(a => a.id === 'demo-lab').reflection).toMatchObject({
       makes_sense: 'yes',
@@ -133,24 +133,24 @@ describe('S10-F1: reflecting, on returned work only', () => {
     expect(sent.last_plan).toMatchObject({ assessment_id: 'demo-lab', plan: 'Next time I’ll label every part first.' });
     await page.click('[data-act="reflect-back"]');
     expect(page.T.state().screen).toBe('assignments');
-    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('Your Reflection');
+    expect(words(q(page, '[data-act="reflect-open"]'))).toBe('View Reflection');
     expect(page.calls).toEqual([]);
   });
 
-  it('Not Sure: a question, Ask Your Teacher, Question Sent', async () => {
+  it('Not Sure: a question, Submit Question, Question Sent', async () => {
     const page = await demo();
     await openReflect(page);
     await page.click('[data-act="reflect-sense"][data-value="not_sure"]');
-    expect(page.root().textContent).toMatch(/That’s okay\. Ask your teacher about the part that doesn’t make sense\./);
+    expect(page.root().textContent).toMatch(/Ask your teacher about the part that is unclear\./);
     expect(qa(page, '[data-field="question"]').map(words)).toEqual([
       'What does … mean?',
       'Can you show me an example of…',
       'I don’t know how to…',
     ]);
     page.type('#sp-reflect-question', 'What counts as a label?');
-    expect(words(q(page, '[data-act="reflect-send"]'))).toBe('Ask Your Teacher');
+    expect(words(q(page, '[data-act="reflect-send"]'))).toBe('Submit Question');
     await page.click('[data-act="reflect-send"]');
-    expect(words(q(page, '#sp-reflect-title'))).toBe('Question Sent');
+    expect(words(q(page, '#sp-reflect-title'))).toBe('Question Submitted');
     expect(page.root().textContent).toMatch(/Your teacher will answer it here\./);
   });
 
@@ -203,11 +203,11 @@ describe('S10-F1: reflecting, on returned work only', () => {
   });
 });
 
-describe('S10-F1: Your Teacher Answered', () => {
+describe('S10-F1: View Teacher Response', () => {
   it('the question and the answer; Yes: "Your teacher will see that it makes sense now."', async () => {
     const page = await demo();
     await openReflect(page, 'Energy Transfer Investigation');
-    expect(words(q(page, '#sp-reflect-title'))).toBe('Your Teacher Answered');
+    expect(words(q(page, '#sp-reflect-title'))).toBe('Teacher Response');
     const bubbles = qa(page, '.sp-bubble');
     expect(words(bubbles[0].querySelector('.sp-bubble-who'))).toMatch(/^You Asked, \S+ \d+$/);
     expect(words(bubbles[0].querySelector('.sp-bubble-words'))).toBe(
@@ -293,7 +293,7 @@ describe('answers that arrive late, or wrong', () => {
     h.settle({ ok: true, reflection: {} });
     await page.settle();
     expect(page.T.state().screen).toBe(screen);
-    expect(page.root().innerHTML).not.toMatch(/Reflection Sent/);
+    expect(page.root().innerHTML).not.toMatch(/Reflection Submitted/);
   });
 
   it('a reply of the wrong kind says it could not reach FullVision, and Send works again', async () => {
@@ -303,11 +303,13 @@ describe('answers that arrive late, or wrong', () => {
     await page.click('[data-act="reflect-sense"][data-value="yes"]');
     page.type('#sp-reflect-plan', 'A plan.');
     await page.click('[data-act="reflect-send"]');
-    expect(words(q(page, '#sp-reflect-msg'))).toBe('Couldn’t reach FullVision. Check your internet and try again.');
+    expect(words(q(page, '#sp-reflect-msg'))).toBe(
+      'FullVision could not be reached. Check the internet connection and try again.',
+    );
     expect(q(page, '[data-act="reflect-send"]').hasAttribute('disabled')).toBe(false);
     page.T.setFeedbackAnswer(null);
     await page.click('[data-act="reflect-send"]');
-    expect(words(q(page, '#sp-reflect-title'))).toBe('Reflection Sent');
+    expect(words(q(page, '#sp-reflect-title'))).toBe('Reflection Submitted');
   });
 
   it('answered meanwhile: the answer shows', async () => {

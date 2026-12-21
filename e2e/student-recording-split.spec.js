@@ -47,7 +47,7 @@ async function start(page, cpu) {
   await page.goto('/s/#demo-card-rec');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
@@ -105,7 +105,7 @@ async function record(page, from, s, hold) {
   );
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible(SLOW);
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled(SLOW);
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled(SLOW);
   await press(page, '[data-act="rec-keep"]', hold);
   await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible(SLOW);
 }
@@ -148,7 +148,7 @@ for (const v of [
     const wave = await page.locator('[data-ed="wave"]').boundingBox();
     await page.mouse.click(wave.x + wave.width * 0.5, wave.y + wave.height / 2);
     await page.getByRole('button', { name: 'More edits' }).click();
-    await page.getByRole('menuitem', { name: 'Split Here' }).click();
+    await page.getByRole('menuitem', { name: 'Split' }).click();
     await expect(page.locator('[data-ed="note"]')).toContainText('Splits Into Two Parts at', SLOW);
     await press(page, '[data-act="rec-ed-done"]', hold);
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2, SLOW);
@@ -156,7 +156,7 @@ for (const v of [
     expect(a).toBe(first);
 
     // A new part (a commercial), recorded at the end, then moved up between the halves.
-    await record(page, 'Keep Going: Record Part 3', 2, hold);
+    await record(page, 'Continue: Record Part 3', 2, hold);
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(3, SLOW);
     const ad = (await ids(page))[2];
     await page.getByRole('button', { name: 'Open Part 3' }).click();
@@ -186,7 +186,7 @@ for (const v of [
 
     // Delete the first half: the second still plays its stretch of the file.
     await page.getByRole('button', { name: 'Open Part 1' }).click();
-    await page.getByRole('button', { name: 'Delete This Part' }).click();
+    await page.getByRole('button', { name: 'Delete Part' }).click();
     await press(page, '[data-act="rec-delete-yes"]', hold);
     await expect.poll(() => ids(page), SLOW).toEqual([ad, b]);
     await press(page, '[data-play="part:' + b + '"]', hold);

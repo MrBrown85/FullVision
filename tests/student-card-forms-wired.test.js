@@ -162,7 +162,7 @@ describe('Reflect', () => {
     expect(off.root().innerHTML).toBe(before.root().innerHTML);
     expect(viewOf(off).questionnaires).toEqual([]);
     await off.click('[data-act="tab"][data-tab="questionnaires"]');
-    expect(words(off.root())).toContain('Reflections from your teacher will show here.');
+    expect(words(off.root())).toContain('Reflections from your teacher appear here.');
   });
 });
 
@@ -188,7 +188,7 @@ describe('a questionnaire', () => {
     expect(sent.session).toMatch(/\S/);
     expect(sent.token).toBeUndefined();
     expect(bodies(page, 'submit')).toEqual([]);
-    expect(words(page.root().querySelector('.sp-big'))).toBe('Sent to Your Teacher');
+    expect(words(page.root().querySelector('.sp-big'))).toBe('Submitted');
     // Back on the page, it reads Sent, from the server's list asked again.
     await page.click('[data-act="page-back"]');
     expect(bodies(page, 'forms').length).toBeGreaterThanOrEqual(2);
@@ -200,7 +200,7 @@ describe('a questionnaire', () => {
     const page = await signIn(school({ answer: { ok: false, error: 'already_sent' } }));
     await openQuestions(page);
     await answerAndSend(page);
-    expect(words(page.root().querySelector('.sp-big'))).toBe('Sent to Your Teacher');
+    expect(words(page.root().querySelector('.sp-big'))).toBe('Submitted');
     expect(viewOf(page).questionnaires[0].state).toBe('sent');
   });
 
@@ -475,7 +475,7 @@ describe('a teacher-built reflection from a real card', () => {
       k: ['A', 'C', 'B'],
       d: '2026-12-01',
     });
-    expect(words(page.root().querySelector('.sp-big'))).toBe('Sent to Your Teacher');
+    expect(words(page.root().querySelector('.sp-big'))).toBe('Submitted');
     expect(page.tab).toEqual({});
   });
 });

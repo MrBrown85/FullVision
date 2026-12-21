@@ -47,7 +47,7 @@ describe('the Add to Home Screen card', () => {
   });
   it('says its one line only after sign-in', () => {
     expect(html(false)).not.toContain('sign in once');
-    expect(html(true)).toContain('You’ll sign in once in the app.');
+    expect(html(true)).toContain('Sign in once in the app.');
   });
   it('is not loaded by the teacher’s Preview as Student', () => {
     expect(readFileSync('teacher/app.html', 'utf8')).not.toContain('home-screen-card');

@@ -49,7 +49,7 @@ function omarCard() {
   });
 }
 
-describe('a send left on Not Sent Yet ends with the session, not only with Sign Out', () => {
+describe('a send left on Not Handed In ends with the session, not only with Sign Out', () => {
   for (const how of ['server-end', 'other-tab-done']) {
     it(how + ': Cece’s photos are not handed in under Omar’s session when the device comes back online', async () => {
       let ahead = 0; // the server's clock moves with the page's

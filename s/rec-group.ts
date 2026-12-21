@@ -99,7 +99,7 @@ export const RecGroup = (function () {
       U.play(12) +
       '</span><span class="sp-rec-play-off">' +
       U.icon('pause', 12, 2.8) +
-      '</span><span data-pwords="new" data-idle="Play New">Play New</span></button></div>'
+      '</span><span data-pwords="new" data-idle="Play New Parts">Play New Parts</span></button></div>'
     );
   }
 
@@ -197,7 +197,7 @@ export const RecGroup = (function () {
     );
     var ups = (R.uploads || []).map(h.upload);
     if (!rows.length && !ups.length) {
-      return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part yet.</p>' : '';
+      return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part.</p>' : '';
     }
     return '<ol class="sp-rec-list sp-rec-glist">' + rows.join('') + ups.join('') + '</ol>';
   }
@@ -214,9 +214,9 @@ export const RecGroup = (function () {
       )
       .replace(
         /<button[^>]*data-key="all"[\s\S]*?<\/button>/,
-        U.btn('tint', 'rec-record', 'mic', 'Record a Part', ' style="min-height:50px"'),
+        U.btn('tint', 'rec-record', 'mic', 'Record Part', ' style="min-height:50px"'),
       )
-      .replace('Send Recording</button>', 'Send</button>');
+      .replace('Hand In Recording</button>', 'Send</button>');
   }
 
   /**

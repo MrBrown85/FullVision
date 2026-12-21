@@ -138,7 +138,7 @@ async function cardText(page, browser) {
   await serve(card, fn);
   await card.goto('/s/#P3R8-WDK4');
   await card.getByLabel('Student Number').fill('0123456');
-  await card.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await card.getByRole('button', { name: 'Yes' }).click();
   await card.locator('.sp-page').waitFor();
   const tab = card.locator('[data-tab="learning"]:visible').first();
   if (await tab.count()) await tab.click();

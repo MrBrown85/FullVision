@@ -68,9 +68,9 @@ for (const size of SIZES) {
       await expect(page.getByText('This page is just for you.')).toBeVisible();
       await fits();
       await page.getByLabel('Student Number').fill('999');
-      await press('Yes, That’s Me');
+      await press('Yes');
       await expect(page.getByRole('alert')).toHaveText(
-        "That doesn't match. Check your birthday or student number. 4 tries left.",
+        'The information does not match. Check your birthday or student number. 4 tries left.',
       );
       // Then the birthday the demo names.
       await page.getByLabel('Student Number').fill('');
@@ -80,7 +80,7 @@ for (const size of SIZES) {
       // Is This You? fetched both ahead while the student typed (speed, B1), and ran neither.
       await expect.poll(() => asked.slice().sort()).toEqual(['calc', 'constants']);
       expect(await page.evaluate(() => typeof assessmentCellValue)).toBe('undefined');
-      await press('Yes, That’s Me');
+      await press('Yes');
 
       // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
       await expect(page.getByRole('heading', { name: 'Bulletins' })).toBeAttached();
@@ -139,17 +139,17 @@ test.describe('student card: the card’s password and the lock', () => {
     });
     await page.goto('/s/#demo-card-password');
     await page.getByRole('button', { name: 'Continue' }).tap();
-    await expect(page.getByText('To make sure it’s you, type the password printed on your card.')).toBeVisible();
+    await expect(page.getByText('To confirm your identity, type the password printed on your card.')).toBeVisible();
     for (let left = 4; left >= 1; left--) {
       await page.getByLabel('Password').fill('0000');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+      await page.getByRole('button', { name: 'Yes' }).tap();
       await expect(page.getByRole('alert')).toContainText(left === 1 ? '1 try left.' : left + ' tries left.');
     }
     await expect(page.getByRole('alert')).toContainText('One more wrong try locks this card');
     await page.getByLabel('Password').fill('0000');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toHaveText(
-      'This card is locked after too many wrong tries. Ask your teacher to unlock it.',
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
     );
     await expect(page.getByLabel('Password')).toHaveCount(0);
     expect(posts).toEqual([]);
@@ -177,7 +177,7 @@ test.describe('student card: the card’s password and the lock', () => {
     await page.getByLabel('Type the code on your card').fill('P3R-8WD');
     await page.getByRole('button', { name: 'Open' }).tap();
     await expect(page.getByRole('alert')).toContainText(
-      "That code didn't work. Check the letters and numbers on your card.",
+      'This code was not recognized. Check the letters and numbers on your card.',
     );
     expect(posts).toEqual([{ route: 'card', code: 'P3R8WD' }]);
   });
@@ -201,13 +201,15 @@ test.describe('student card: the card’s password and the lock', () => {
     await page.goto('/s/#demo-card');
     await page.getByRole('button', { name: 'Continue' }).tap();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     // The sample class has bulletins, so the page opens on them (B1g).
     await expect(page.getByRole('heading', { name: 'Bulletins' })).toBeAttached();
     await openLearning(page);
     const row = title => page.locator('.sp-ml-work .sp-ml-row', { hasText: title });
     // My Learning, where the results would be, says they didn't load.
-    await expect(page.getByRole('status')).toHaveText('Your results didn’t load. Check your internet and try again.');
+    await expect(page.getByRole('status')).toHaveText(
+      'The results did not load. Check the internet connection and try again.',
+    );
     await expect(page.locator('.sp-ml-work .sp-ml-row')).toHaveCount(7);
     // Only Missing has a chip: no result shows.
     await expect(page.locator('.sp-ml-work .sp-level')).toHaveText(['Missing']);

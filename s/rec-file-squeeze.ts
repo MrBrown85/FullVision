@@ -186,8 +186,8 @@ export const RecFileSqueeze = (function () {
             'quiet',
             'rec-squeeze-stop',
             'send',
-            'Send the Original',
-            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Send the Original of Part ' + u.n) + '"',
+            'Upload Original',
+            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Upload Original of Part ' + u.n) + '"',
           )
         : '') +
       '</div></li>'

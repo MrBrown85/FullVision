@@ -58,7 +58,7 @@ export const TeamView = (function () {
       '<section class="sp-tm-block" aria-labelledby="sp-tm-block-t"><div class="sp-tm-block-head"><span class="sp-tm-block-icon" aria-hidden="true">' +
       icon(PEOPLE, 20) +
       '</span><div class="sp-tm-words"><h2 class="sp-tm-h" id="sp-tm-block-t">Work Together</h2>' +
-      (st.needsOk && !inGroup ? '<p class="sp-tm-line">Your teacher says OK first.</p>' : '') +
+      (st.needsOk && !inGroup ? '<p class="sp-tm-line">Your teacher must approve the group.</p>' : '') +
       '</div></div>' +
       (st.state === 'no' ? '<p class="sp-tm-line sp-tm-refused" role="status">' + esc(M.REFUSED) + '</p>' : '') +
       (inGroup ? openHtml(st, aid) : startJoinHtml(aid)) +
@@ -102,11 +102,11 @@ export const TeamView = (function () {
       at +
       '>' +
       icon(PLUS, 16, 2.4) +
-      'Start a Group</button><button type="button" class="sp-tm-line-btn" data-act="team-join-open"' +
+      'Create Group</button><button type="button" class="sp-tm-line-btn" data-act="team-join-open"' +
       at +
       '>' +
       icon(LOCK, 16) +
-      'Join With a Code</button></div>'
+      'Join Group</button></div>'
     );
   }
 
@@ -155,12 +155,12 @@ export const TeamView = (function () {
     return (
       '<section class="sp-tm-card sp-tm-code' +
       (small ? ' sp-tm-code-small' : '') +
-      '"><h2 class="sp-tm-h">Your Group&rsquo;s Code</h2>' +
+      '"><h2 class="sp-tm-h">Group Code</h2>' +
       boxesHtml(st.code || '', false) +
       '<p class="sp-tm-center">' +
       (small
-        ? 'Tell your group this code. They tap Join With a Code.'
-        : 'Tell your group this code. They tap Join With a Code on this assignment.') +
+        ? 'Share this code with your group. They choose Join Group and enter it.'
+        : 'Share this code with your group. They choose Join Group on this assignment and enter it.') +
       '</p></section>'
     );
   }
@@ -219,7 +219,7 @@ export const TeamView = (function () {
           '</button>') +
       '<button type="button" class="sp-btn sp-btn-line sp-tm-leave" data-act="team-leave">' +
       icon(LEAVE, 18) +
-      'Leave the Group</button></div>'
+      'Leave Group</button></div>'
     );
   }
 
@@ -228,10 +228,10 @@ export const TeamView = (function () {
     return (
       '<p class="sp-tm-status" role="status">' +
       icon(CLOCK, 16, 2.2) +
-      'Waiting for Your Teacher&rsquo;s OK</p>' +
+      'Waiting for Teacher Approval</p>' +
       codeCardHtml(st, true) +
       peopleHtml(st) +
-      '<section class="sp-tm-card sp-tm-now"><h2 class="sp-tm-h">You Can Start Now</h2><p>Anything you add is shared with your group. If your teacher says no, each of you keeps a copy as your own work.</p></section>'
+      '<section class="sp-tm-card sp-tm-now"><h2 class="sp-tm-h">You Can Start Now</h2><p>Work added here is shared with the group. If your teacher does not approve the group, each member keeps a copy.</p></section>'
     );
   }
 
@@ -241,9 +241,9 @@ export const TeamView = (function () {
     if (lay === 'refused') {
       return (
         headHtml(T.title) +
-        '<section class="sp-tm-card sp-tm-now"><h2 class="sp-tm-h">Your Teacher Said No</h2><p role="status">' +
+        '<section class="sp-tm-card sp-tm-now"><h2 class="sp-tm-h">Group Not Approved</h2><p role="status">' +
         esc(M.REFUSED) +
-        '</p></section><div class="sp-send-foot sp-tm-foot"><button type="button" class="sp-btn sp-btn-primary sp-tm-primary" data-act="team-back">Back to Send Your Work</button></div>'
+        '</p></section><div class="sp-send-foot sp-tm-foot"><button type="button" class="sp-btn sp-btn-primary sp-tm-primary" data-act="team-back">Back to Hand In</button></div>'
       );
     }
     return (
@@ -259,7 +259,7 @@ export const TeamView = (function () {
     var full = M.complete(T.code);
     return (
       headHtml(T.title) +
-      '<section class="sp-tm-card sp-tm-code"><label class="sp-tm-h" for="sp-tm-code">Type Your Group&rsquo;s Code</label><form class="sp-tm-typing" data-form="team-join" novalidate>' +
+      '<section class="sp-tm-card sp-tm-code"><label class="sp-tm-h" for="sp-tm-code">Group Code</label><form class="sp-tm-typing" data-form="team-join" novalidate>' +
       boxesHtml(T.code, true) +
       '<input id="sp-tm-code" class="sp-tm-input" type="text" value="' +
       esc(T.code) +
@@ -268,15 +268,15 @@ export const TeamView = (function () {
       (T.parts
         ? '<section class="sp-tm-card"><h2 class="sp-tm-h">' +
           esc(M.partsTitle(T.parts)) +
-          '</h2><p>It goes with you into the group. Your groupmates hear it as soon as you join.</p></section>'
+          '</h2><p>Your recording joins the group with you. Group members can hear it as soon as you join.</p></section>'
         : '') +
       '<button type="button" class="sp-tm-text-btn" data-act="team-start">' +
       icon(PLUS, 18, 2.4) +
-      'Start a Group Instead</button><div class="sp-send-foot sp-tm-foot"><button type="button" class="sp-btn sp-btn-primary sp-tm-primary" data-act="team-join" id="sp-tm-join"' +
+      'Create Group</button><div class="sp-send-foot sp-tm-foot"><button type="button" class="sp-btn sp-btn-primary sp-tm-primary" data-act="team-join" id="sp-tm-join"' +
       (full && !T.busy ? '' : ' disabled') +
       '>' +
       icon(PEOPLE, 18) +
-      'Join the Group</button></div>'
+      'Join Group</button></div>'
     );
   }
 

@@ -14,7 +14,7 @@ export const RecActions = (function () {
    * A refusal in plain words (s/rec-words.js).
    **/
   function said(R: RecScreen, err: { code?: string; message?: string; retryAfter?: number }) {
-    R.msg = window.RecWords.say(err, 'That did not work. Try again.');
+    R.msg = window.RecWords.say(err, 'The change was not saved. Try again.');
     window.RecStudent.paint();
   }
 

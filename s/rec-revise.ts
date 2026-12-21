@@ -76,7 +76,7 @@ export const RecRevise = (function () {
       return StudentPage.paint('#sp-rcr-title');
     }
     window.RecData.send(H.aid, {}).then(leave, function (err: Error) {
-      H.msg = window.RecWords.say(err, 'It did not send. Check your connection and try again.');
+      H.msg = window.RecWords.say(err, 'The recording was not handed in. Check the internet connection and try again.');
       StudentPage.paint('#sp-rcr-title');
     });
   }

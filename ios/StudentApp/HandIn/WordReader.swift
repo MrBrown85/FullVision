@@ -104,7 +104,7 @@ final class DocumentReader: NSObject, XMLParserDelegate {
       equations == 0 ? nil : equations == 1 ? "1 equation" : "\(equations) equations",
     ].compactMap { $0 }
     guard !parts.isEmpty else { return nil }
-    return parts.joined(separator: " and ") + " were not included."
+    return parts.joined(separator: " and ") + " not included."
   }
 
   func parser(

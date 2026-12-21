@@ -60,17 +60,17 @@ export const SendKept = (function () {
   var MAX_BYTES = 20 * 1024 * 1024;
   var SEND_ICON = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>';
   var SAYS: Record<string, string> = {
-    already_sent: 'This is already in. Your teacher has it.',
-    work_closed: 'This one is closed. Hand it in on paper.',
-    grading_started: 'Your teacher has started grading this. Ask your teacher instead.',
-    class_full: 'Your class has no room for more files. Tell your teacher.',
-    one_at_a_time: 'Another file of yours is still sending. Try again when it is in.',
-    student_full: 'You have no room for more files. Tell your teacher.',
-    too_many: 'That was a lot of tries. Wait a few minutes, then try again.',
-    not_kept: 'That file couldn’t be kept. Choose another file.',
-    expired: 'That took too long. Try again.',
+    already_sent: 'This work is already handed in.',
+    work_closed: 'This assignment is closed. Hand it in on paper.',
+    grading_started: 'Grading has started. Ask your teacher.',
+    class_full: 'The class has no space for more files. Tell your teacher.',
+    one_at_a_time: 'Another file is still uploading. Try again when it finishes.',
+    student_full: 'There is no space for more files. Tell your teacher.',
+    too_many: 'Too many attempts. Wait a few minutes, then try again.',
+    not_kept: 'This file could not be saved. Choose another file.',
+    expired: 'The upload took too long. Try again.',
   };
-  var NOT_SENT = 'It didn’t send. Check your connection, then try again.';
+  var NOT_SENT = 'The file was not handed in. Check the internet connection, then try again.';
   var SESSION_OVER = ['signed_out', 'card_stopped', 'card_expired', 'card_locked', 'closed'];
 
   function on() {
@@ -132,15 +132,14 @@ export const SendKept = (function () {
   /** The words for a file handed in as it is, when it can't be here: too big, a revision, or with pages.*/
   function aloneCant(send: StudentSendJob, k: KeptKind & { what: string }) {
     const c = send.wordCant;
-    if (c && c.file && c.file.size > MAX_BYTES)
-      return 'It is bigger than 20 MB. Save it as a PDF and choose that instead.';
+    if (c && c.file && c.file.size > MAX_BYTES) return 'It is larger than 20 MB. Save it as a PDF and choose the PDF.';
     if (send.revision) {
       const a = k.what.replace(/ File$/, ' file');
       return (
-        'A revision can’t be ' + a.charAt(0).toLowerCase() + a.slice(1) + '. Save it as a PDF and choose that instead.'
+        'A revision cannot be ' + a.charAt(0).toLowerCase() + a.slice(1) + '. Save it as a PDF and choose that instead.'
       );
     }
-    return 'Hand it in on its own. Take out the pages above first, or save it as a PDF and choose that.';
+    return 'Hand it in on its own. Remove the pages above first, or save it as a PDF and choose the PDF.';
   }
 
   /** The card's words after its name, and its second button, for a Pages or .doc file; null for any other.
@@ -152,8 +151,8 @@ export const SendKept = (function () {
       return {
         alone: true,
         what: alone.what,
-        how: can ? 'Your teacher gets this file as it is, to open in ' + alone.app + '.' : aloneCant(send, alone),
-        second: can ? sendButton(send, 'Hand In This File', 'sp-btn-primary') : '',
+        how: can ? 'Your teacher receives this file unchanged, to open in ' + alone.app + '.' : aloneCant(send, alone),
+        second: can ? sendButton(send, 'Hand In File', 'sp-btn-primary') : '',
       };
     }
     if (!takes(send, reason)) return null;
@@ -162,12 +161,12 @@ export const SendKept = (function () {
       alone: false,
       what: '',
       how:
-        'Your teacher gets this file, but it can’t become writing here, so your teacher can’t comment on it. ' +
+        'Your teacher receives this file, but it cannot be converted to writing here, so your teacher cannot comment on it. ' +
         'For comments, open it in ' +
         k.app +
         '. ' +
         steps,
-      second: sendButton(send, 'Hand In Just the File', 'sp-btn-tint'),
+      second: sendButton(send, 'Hand In File Only', 'sp-btn-tint'),
     };
   }
 

@@ -121,7 +121,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     await desk.server.refuse("finish", "too_many")
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
-    #expect(handIn.step == .check && handIn.message == "The hourly limit has been reached. Try again in 1 minute.")
+    #expect(handIn.step == .check && handIn.message == "Hourly limit reached. Try again in 1 minute.")
     handIn.remove(handIn.pages[0])
     await handIn.go()
     await handIn.add([picture(50, 50)])
