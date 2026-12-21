@@ -1,7 +1,7 @@
 import StudentAPI
 import SwiftUI
 
-/// Settings › Reminders (Colin, Dec 21): when the reminder comes, the morning it is due, a notice when work comes back
+/// Settings › Notifications (Colin, Dec 21): when the reminder comes, the morning it is due, a notice when work comes back
 /// or a bulletin is posted, and which classes remind at all. Every change sets the reminders again at once.
 struct ReminderChoices: View {
   let classes: [OpenedClass]
@@ -11,20 +11,16 @@ struct ReminderChoices: View {
     let outside = session.outside
     List {
       Section {
-        time("The Day Before", \.dayBefore, otherwise: 16 * 60)
-        time("The Morning It’s Due", \.morningOf, otherwise: 7 * 60 + 30)
+        time("Day Before", \.dayBefore, otherwise: 16 * 60)
+        time("Morning Of", \.morningOf, otherwise: 7 * 60 + 30)
       } header: {
-        Text("Before Work Is Due")
+        Text("Due Date Reminders")
       }
       Section {
-        Toggle("Work Comes Back", isOn: choice(\.cameBack))
-        Toggle("A Bulletin Is Posted", isOn: choice(\.bulletins))
+        Toggle("Returned Work", isOn: choice(\.cameBack))
+        Toggle("New Bulletins", isOn: choice(\.bulletins))
       } header: {
-        Text("Tell Me When")
-      } footer: {
-        Text(
-          "FullVision looks a few times a day, when your iPhone lets it, so a notice can come a while after. It shows the title only, never your result."
-        )
+        Text("Alerts")
       }
       if classes.count > 1 {
         Section("Classes") {
@@ -42,7 +38,7 @@ struct ReminderChoices: View {
         }
       }
     }
-    .navigationTitle("Reminders")
+    .navigationTitle("Notifications")
     .navigationBarTitleDisplayMode(.inline)
   }
 

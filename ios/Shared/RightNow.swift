@@ -9,7 +9,7 @@ struct RightNow: Hashable, Identifiable {
   let kind: Kind
   /// What it is about: a piece's title, or the bulletin's words.
   let title: String
-  /// "Missing", "Due Today", "Came Back", "New Bulletin", "Closes Friday".
+  /// "Missing", "Due Today", "Returned", "New Bulletin", "Closes Friday".
   let label: String
   let link: URL
   var id: String { "\(kind.rawValue)\(link.absoluteString)\(title)" }
@@ -41,7 +41,7 @@ struct RightNow: Hashable, Identifiable {
       for back in glance.back ?? [] {
         all.append(
           RightNow(
-            kind: .back, title: back.title, label: "Came Back" + course,
+            kind: .back, title: back.title, label: "Returned" + course,
             link: Glance.link(back.id, back.enrollment, "feedback")))
       }
       if let news = glance.news, news.new {

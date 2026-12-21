@@ -34,23 +34,19 @@ struct SettingsView: View {
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
         ReminderSetting(classes: page.reply.classes)
         Section {
-          Label("Right Now, To Do, This Week and more", systemImage: "square.grid.2x2")
+          Label("Right Now, To Do, This Week, Bulletin, Returned Work, Reflect", systemImage: "square.grid.2x2")
         } header: {
           Text("Widgets")
         } footer: {
-          Text(
-            "Hold your Home Screen, tap Edit, then Add Widget, and choose FullVision. Right Now shows the one thing that matters most. Drop one widget on another to stack them and swipe between them."
-          )
+          Text("Home Screen › Touch and Hold › Edit › Add Widget › FullVision")
         }
         // iOS locks any app itself, and also hides what the app's notices say, so FullVision keeps no lock of its own.
         Section {
           Label("Require Face ID", systemImage: "faceid")
         } header: {
-          Text("Lock FullVision")
+          Text("Face ID")
         } footer: {
-          Text(
-            "Touch and hold FullVision on your Home Screen, then tap Require Face ID. Your iPhone then asks for your face each time FullVision opens, and hides what its notices say."
-          )
+          Text("Home Screen › Touch and Hold FullVision › Require Face ID")
         }
         if let demo = session.demo {
           Section("Demo Mode") {
@@ -130,7 +126,7 @@ struct SignOutButton: View {
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
-        Text(loses + "You’ll need your card to open your page again.")
+        Text(loses + "Signing in again needs your card.")
       }
   }
   /// What the device holds that the server does not have.

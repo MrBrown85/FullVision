@@ -60,7 +60,7 @@ import UserNotifications
     // The first time a class is shown: nothing, so no pile of old ones.
     #expect(Reminding().notices(now, since: nil).isEmpty)
     let told = Reminding().notices(now, since: before)
-    #expect(told.map(\.content.title) == ["Work Came Back", "New Bulletin · Science 8"])
+    #expect(told.map(\.content.title) == ["Returned Work", "New Bulletin · Science 8"])
     #expect(told.first?.content.body == "Cell Lab · Science 8")
     #expect(told.map { $0.content.userInfo["place"] as? String } == ["feedback", "bulletins"])
     #expect(Reminding().notices(now, since: now).isEmpty)

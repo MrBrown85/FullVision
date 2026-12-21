@@ -79,7 +79,7 @@ struct Reminding: Codable, Equatable, Sendable {
       for piece in back where !known.contains(piece.id) {
         out.append(
           notice(
-            "back.\(piece.id)", "Work Came Back", piece.title + " · " + glance.course, glance.enrollment,
+            "back.\(piece.id)", "Returned Work", piece.title + " · " + glance.course, glance.enrollment,
             ["piece": piece.id, "place": "feedback"]))
       }
     }

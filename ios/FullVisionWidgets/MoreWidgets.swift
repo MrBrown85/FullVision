@@ -74,8 +74,8 @@ struct BulletinView: View {
 struct BackWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "Back", intent: ClassChoice.self, provider: Days(ranks: false)) { BackView(entry: $0) }
-      .configurationDisplayName("Came Back")
-      .description("Work your teacher has given back.")
+      .configurationDisplayName("Returned Work")
+      .description("Returned work not yet opened.")
       .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -87,7 +87,7 @@ struct BackView: View {
   var body: some View {
     let back = (entry.glances ?? []).flatMap { $0.back ?? [] }
     VStack(alignment: .leading, spacing: 4) {
-      Label("Came Back", systemImage: "tray.and.arrow.down.fill").font(.caption.weight(.semibold))
+      Label("Returned Work", systemImage: "tray.and.arrow.down.fill").font(.caption.weight(.semibold))
         .foregroundStyle(Ink.blue)
       if back.isEmpty {
         Spacer(minLength: 0)
