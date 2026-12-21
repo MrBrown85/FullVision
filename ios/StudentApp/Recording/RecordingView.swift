@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// Your Recording (s/rec.ts, s/rec-group.ts, s/rec-revise.ts): the parts in order, each played, renamed, trimmed, split,
-/// moved or thrown away, with Record Another Part, Send Recording and Paste a Link Instead. Returned for revision it
-/// shows what to fix and the teacher's comments on each part, with Record It Again and Send Again. Once sent, what went
+/// moved or thrown away, with Record Another Part, Hand In Recording and Add Link. Returned for revision it
+/// shows what to fix and the teacher's comments on each part, with Record Again and Send Again. Once sent, what went
 /// and Unsend while the teacher has not started.
 struct RecordingView: View {
   let recording: Recording
@@ -44,7 +44,7 @@ struct RecordingView: View {
         content
       }
     }
-    .navigationTitle(recording.isRevising ? "Returned for Revision" : "Your Recording")
+    .navigationTitle(recording.isRevising ? "Returned for Revision" : "Recording")
     .navigationBarTitleDisplayMode(.inline)
     .task {
       await recording.read()
@@ -86,11 +86,11 @@ struct RecordingView: View {
     } message: {
       Text("Up to 30 characters.")
     }
-    .alert("Unsend Your Recording?", isPresented: $askingToUnsend) {
-      Button("Unsend", role: .destructive) { Task { await recording.unsend() } }
-      Button("Keep It Sent", role: .cancel) {}
+    .alert("Withdraw Recording?", isPresented: $askingToUnsend) {
+      Button("Withdraw", role: .destructive) { Task { await recording.unsend() } }
+      Button("Cancel", role: .cancel) {}
     } message: {
-      Text("It comes back here so you can change it. Send it again when it’s ready.")
+      Text("The recording returns here so you can change it. Hand it in again when it is ready.")
     }
   }
 
@@ -105,15 +105,15 @@ struct RecordingView: View {
     buttons
   }
 
-  /// "Saved · Not Sent Yet", "Sent to Your Teacher · Dec 4, 12:11 PM", "With Jordan".
+  /// "Saved · Not Handed In", "Sent to Your Teacher · Dec 4, 12:11 PM", "With Jordan".
   private var standing: String {
     let when = Day.moment(recording.rec?.sent_at).map(Day.withTime) ?? ""
     let state =
       switch recording.status {
-      case "sent": ["Sent to Your Teacher", when].filter { !$0.isEmpty }.joined(separator: " · ")
+      case "sent": ["Handed In", when].filter { !$0.isEmpty }.joined(separator: " · ")
       case "returned": "Returned"
       case "revise": "Returned for Revision"
-      case "draft": "Saved · Not Sent Yet"
+      case "draft": "Saved · Not Handed In"
       default: recording.isOpen ? "Nothing Recorded Yet" : "This one is closed"
       }
     return [state, together].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -132,7 +132,7 @@ struct RecordingView: View {
   /// What the teacher wants fixed, and by when.
   @ViewBuilder private var revise: some View {
     let fix = recording.rec?.revise?.what_to_fix ?? ""
-    let by = Day(recording.rec?.revise?.revise_by).map { "Send it again by " + $0.withWeekday + "." } ?? ""
+    let by = Day(recording.rec?.revise?.revise_by).map { "Hand it in again by " + $0.withWeekday + "." } ?? ""
     if !fix.isEmpty { Said(text: fix) }
     if !by.isEmpty { Text(by).fontWeight(.semibold) }
   }
@@ -146,7 +146,8 @@ struct RecordingView: View {
       }
       Spacer()
       if let first = recording.newParts.first {
-        Button("Play New", systemImage: "play.fill") { Task { await recording.play(first) } }.buttonStyle(.bordered)
+        Button("Play New Parts", systemImage: "play.fill") { Task { await recording.play(first) } }.buttonStyle(
+          .bordered)
       }
     }
     .padding(16)
@@ -246,22 +247,23 @@ struct RecordingView: View {
         }
         if !recording.parts.isEmpty {
           BigButton(
-            recording.isRevising ? "Send Again" : "Send Recording", systemImage: "paperplane.fill", prominent: true,
+            recording.isRevising ? "Hand In Again" : "Hand In Recording", systemImage: "paperplane.fill",
+            prominent: true,
             busy: recording.busy
           ) { Task { await recording.send(transcript: recording.transcript?.sending) } }
           BigButton(
-            recording.transcript == nil ? "Check With a Transcript" : "Your Transcript", systemImage: "text.quote"
+            recording.transcript == nil ? "Create Transcript" : "View Transcript", systemImage: "text.quote"
           ) {
             transcribing = true
           }
         }
         if recording.takesLink, !recording.isRevising {
-          BigButton(recording.takesRecording ? "Paste a Link Instead" : "Paste a Link", systemImage: "link") {
+          BigButton(recording.takesRecording ? "Add Link" : "Add Link", systemImage: "link") {
             pasting = true
           }
         }
       } else if recording.status == "sent", recording.rec?.can_unsend == true {
-        BigButton("Unsend", systemImage: "arrow.uturn.backward", busy: recording.busy) { askingToUnsend = true }
+        BigButton("Withdraw", systemImage: "arrow.uturn.backward", busy: recording.busy) { askingToUnsend = true }
       } else if !recording.isOpen, !recording.isSent {
         Locked(words: "This one is closed")
       }

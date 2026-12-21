@@ -46,7 +46,7 @@ final class Reflecting {
   /// What the button under the feedback says.
   static func buttonTitle(_ kept: Reflection?) -> String {
     guard let kept else { return "Reflect on Feedback" }
-    return kept.answer != nil || kept.follow_up_answer != nil ? "Your Teacher Answered" : "Your Reflection"
+    return kept.answer != nil || kept.follow_up_answer != nil ? "View Teacher Response" : "View Reflection"
   }
 
   func text(_ box: Box) -> String { words[box] ?? "" }

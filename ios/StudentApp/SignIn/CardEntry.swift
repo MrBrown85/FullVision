@@ -3,7 +3,7 @@ import FullVisionKit
 import Observation
 import StudentAPI
 
-/// One card being opened: its code, then the check that it is the student's. Used to sign in, and by Add Another Card.
+/// One card being opened: its code, then the check that it is the student's. Used to sign in, and by Add Card.
 @MainActor @Observable
 final class CardEntry {
   enum Step: Hashable { case check, giveBack }

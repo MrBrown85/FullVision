@@ -1,7 +1,7 @@
 import Foundation
 import StudentAPI
 
-/// Quizzes for a real card: the list, a try, its answers saved and sent, what came back, Send Fixes, and a question's
+/// Quizzes for a real card: the list, a try, its answers saved and sent, what came back, Submit Corrections, and a question's
 /// picture (supabase/functions/student-submit/quiz-routes.ts).
 extension LiveServer {
   func quizList(_ me: SignedIn) async throws(Refusal) -> QuizListReply {

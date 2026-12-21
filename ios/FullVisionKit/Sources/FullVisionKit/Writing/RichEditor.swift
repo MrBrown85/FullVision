@@ -26,7 +26,7 @@ public struct RichEditor: UIViewRepresentable {
     view.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 32, right: 12)
     view.alwaysBounceVertical = true
     view.keyboardDismissMode = .interactive
-    view.accessibilityLabel = "Your Writing"
+    view.accessibilityLabel = "Writing"
     view.isEditable = !readOnly
     if !readOnly { view.inputAccessoryView = context.coordinator.bar(for: view) }
     context.coordinator.view = view

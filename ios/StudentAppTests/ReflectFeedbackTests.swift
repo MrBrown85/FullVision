@@ -32,8 +32,8 @@ import Testing
     #expect(!page.canReflect(try piece(session, "Science Fair Proposal")))
     #expect(Reflecting.buttonTitle(try piece(session, "Cell Microscope Lab").reflection) == "Reflect on Feedback")
     #expect(
-      Reflecting.buttonTitle(try piece(session, "Energy Transfer Investigation").reflection) == "Your Teacher Answered")
-    #expect(Reflecting.buttonTitle(try piece(session, "KMT & States of Matter Lab").reflection) == "Your Reflection")
+      Reflecting.buttonTitle(try piece(session, "Energy Transfer Investigation").reflection) == "View Teacher Response")
+    #expect(Reflecting.buttonTitle(try piece(session, "KMT & States of Matter Lab").reflection) == "View Reflection")
   }
 
   @Test func aPlanIsSentAndGoesOnTheNextPieceToDo() async throws {

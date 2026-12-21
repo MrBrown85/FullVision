@@ -3,7 +3,7 @@ import StudentAPI
 import UIKit
 
 /// Demo Mode's answers, made on the device as the web page makes them (s/app.ts): any code opens the sample card, and
-/// Add Another Card opens the second sample class. Nothing is sent.
+/// Add Card opens the second sample class. Nothing is sent.
 actor DemoServer: StudentServer {
   static let code = "P3R8WDK4"
   static let number = "1234567"

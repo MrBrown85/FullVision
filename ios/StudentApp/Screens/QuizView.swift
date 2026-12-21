@@ -72,7 +72,7 @@ private struct ResumeView: View {
     }
     .safeAreaBar(edge: .bottom) {
       Foot {
-        BigButton("Carry On at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
+        BigButton("Continue at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
           quiz.carryOn()
         }
       }
@@ -193,9 +193,11 @@ private struct TakeView: View {
     Button {
       quiz.askToSend()
     } label: {
-      Label(n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(1)
-        .fixedSize()
-        .frame(maxWidth: .infinity, minHeight: 28)
+      Label(n.all == 1 ? "Submit Answer" : "Submit Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(
+        1
+      )
+      .fixedSize()
+      .frame(maxWidth: .infinity, minHeight: 28)
     }
     .buttonStyle(.borderedProminent).controlSize(.large)
   }
@@ -224,7 +226,7 @@ private struct PassageSection: View {
   }
 }
 
-// MARK: Send Your Answers?
+// MARK: Submit Answers?
 
 private struct SendCheckView: View {
   let quiz: TakingQuiz
@@ -233,7 +235,7 @@ private struct SendCheckView: View {
     let n = quiz.count
     let left = n.unanswered.count
     Screen {
-      Text(left > 0 ? "Send Your Answers?" : "Ready to Send").font(.title.bold()).accessibilityAddTraits(.isHeader)
+      Text(left > 0 ? "Submit Answers?" : "Ready to Submit").font(.title.bold()).accessibilityAddTraits(.isHeader)
       Card {
         if left > 0 {
           Text(left == 1 ? "1 Question Not Answered" : "\(left) Questions Not Answered").fontWeight(.semibold)
@@ -265,17 +267,17 @@ private struct SendCheckView: View {
           Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
         }
         if left > 0 {
-          BigButton("Go Back and Answer", systemImage: "arrow.uturn.backward", prominent: true) {
+          BigButton("Return to Quiz", systemImage: "arrow.uturn.backward", prominent: true) {
             quiz.goBack(to: n.unanswered.first)
           }
-          BigButton("Send Anyway", systemImage: "paperplane", busy: quiz.busy) { Task { await quiz.send() } }
+          BigButton("Submit Anyway", systemImage: "paperplane", busy: quiz.busy) { Task { await quiz.send() } }
         } else {
           BigButton(
-            n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy
+            n.all == 1 ? "Submit Answer" : "Submit Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy
           ) {
             Task { await quiz.send() }
           }
-          BigButton("Go Back", systemImage: "arrow.uturn.backward") { quiz.goBack() }
+          BigButton("Return to Quiz", systemImage: "arrow.uturn.backward") { quiz.goBack() }
         }
       }
     }
@@ -294,7 +296,7 @@ private struct SentQuizView: View {
       Day.moment(quiz.sentAt).map { $0.formatted(.dateTime.month(.abbreviated).day().hour().minute()) + ". " } ?? ""
     Screen {
       Card {
-        Label("Sent", systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(LevelLook(3).text)
+        Label("Submitted", systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(LevelLook(3).text)
           .symbolEffect(.bounce, value: shown).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
         VStack(alignment: .leading, spacing: 8) {
           Text(
@@ -319,7 +321,7 @@ private struct SentQuizView: View {
       if quiz.canTryAgain {
         Foot {
           BigButton(
-            quiz.triesLeft.map { "Try Again (\($0) Left)" } ?? "Try Again", systemImage: "arrow.clockwise",
+            quiz.triesLeft.map { "Retake Quiz (\($0) Left)" } ?? "Retake Quiz", systemImage: "arrow.clockwise",
             prominent: true, busy: quiz.busy
           ) {
             Task { await quiz.tryAgainQuiz() }

@@ -25,7 +25,7 @@ struct RecordingStopped: View {
         Text("Recording Stopped at " + Recording.clock(saved.ms))
           .font(.title2.bold()).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
         Text("Saved up to " + Recording.clock(saved.ms) + ".").foregroundStyle(Color.ink2)
-        Button(playing ? "Stop" : "Listen to What Was Saved", systemImage: playing ? "stop.fill" : "play.fill") {
+        Button(playing ? "Stop" : "Play Saved Recording", systemImage: playing ? "stop.fill" : "play.fill") {
           listen()
         }
         .buttonStyle(.bordered)
@@ -33,12 +33,12 @@ struct RecordingStopped: View {
           Text(recording.message).font(.subheadline).foregroundStyle(Color.missing).multilineTextAlignment(.center)
         }
         Spacer()
-        BigButton("Keep Recording", systemImage: "mic.fill", prominent: true, busy: busy) {
+        BigButton("Continue Recording", systemImage: "mic.fill", prominent: true, busy: busy) {
           keep { recordNext() }
         }
-        BigButton("Save It as It Is", systemImage: "checkmark") { keep {} }
+        BigButton("Save Recording", systemImage: "checkmark") { keep {} }
           .disabled(busy)
-        Button("Start This Part Over", systemImage: "arrow.counterclockwise", role: .destructive) {
+        Button("Restart Part", systemImage: "arrow.counterclockwise", role: .destructive) {
           stopListening()
           recording.dropLeft()
           dismiss()

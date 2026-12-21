@@ -2,8 +2,8 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Check With a Transcript (s/rec-transcript-view.ts): the words written out on this phone, by part, to check before
-/// sending; Send With My Recording sends them too. Nothing leaves the phone otherwise.
+/// Create Transcript (s/rec-transcript-view.ts): the words written out on this phone, by part, to check before
+/// sending; Include With Recording sends them too. Nothing leaves the phone otherwise.
 struct TranscriptSheet: View {
   let recording: Recording
   @State private var transcriber = Transcriber()
@@ -17,7 +17,7 @@ struct TranscriptSheet: View {
         if let draft = recording.transcript {
           Section {
             Toggle(
-              "Send With My Recording",
+              "Include With Recording",
               isOn: .init(get: { draft.send }, set: { recording.transcript?.send = $0 }))
           } footer: {
             Text("Check the words first. Your teacher sees them beside your recording.")
@@ -34,12 +34,12 @@ struct TranscriptSheet: View {
               }
             }
           }
-          Section { Button("Write It Out Again", systemImage: "arrow.clockwise") { recording.transcript = nil } }
+          Section { Button("Recreate Transcript", systemImage: "arrow.clockwise") { recording.transcript = nil } }
         } else {
           start
         }
       }
-      .navigationTitle("Your Transcript")
+      .navigationTitle("Transcript")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .onAppear { lang = Transcriber.language(forClass: session.page?.name ?? "") }
@@ -62,7 +62,7 @@ struct TranscriptSheet: View {
           Text("Writing Out Part \(part) of \(count)…")
         }
       default:
-        Button("Write It Out", systemImage: "text.quote") { Task { await transcriber.run(recording, lang: lang) } }
+        Button("Create Transcript", systemImage: "text.quote") { Task { await transcriber.run(recording, lang: lang) } }
           .fontWeight(.semibold)
       }
       if case .failed(let why) = transcriber.state { Message(text: why) }

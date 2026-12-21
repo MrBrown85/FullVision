@@ -27,7 +27,7 @@ struct HandedInView: View {
         Text(
           back
             ? piece.feedbackLine
-            : [first ? "Your First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · ")
+            : [first ? "First Version" : "Handed In", piece.sentAt].filter { !$0.isEmpty }.joined(separator: " · ")
         )
         .font(.subheadline).foregroundStyle(Color.ink2)
         if piece.isLate, !first { Text("Late").font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(1).text) }
@@ -59,20 +59,20 @@ struct HandedInView: View {
     .navigationTitle("Your Work")
     .navigationBarTitleDisplayMode(.inline)
     .task(id: Asked(sent: sent?.submission_id, tries: tries)) { await fetch() }
-    .alert("Replace Your Work?", isPresented: $replacing) {
+    .alert("Replace Work?", isPresented: $replacing) {
       Button("Replace") { session.handIns?.open(piece, piece.revision?.state == "sent" ? .revision : .replace) }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text(replaceWords)
     }
-    .alert("Unsend Your Work?", isPresented: $askingToUnsend) {
-      Button("Unsend", role: .destructive, action: unsend)
-      Button("Keep It Handed In", role: .cancel) {}
+    .alert("Withdraw Work?", isPresented: $askingToUnsend) {
+      Button("Withdraw", role: .destructive, action: unsend)
+      Button("Cancel", role: .cancel) {}
     } message: {
       Text(unsendWords)
     }
     .alert(
-      "Not Unsent",
+      "Work Not Withdrawn",
       isPresented: Binding {
         refused != nil
       } set: {
@@ -123,11 +123,11 @@ struct HandedInView: View {
         let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         row {
           BigButton("Replace", systemImage: "arrow.2.squarepath") { replacing = true }
-          BigButton("Unsend", systemImage: "arrow.uturn.backward", busy: unsending) { askingToUnsend = true }
+          BigButton("Withdraw", systemImage: "arrow.uturn.backward", busy: unsending) { askingToUnsend = true }
         }
       } else if sent.can_send == true, piece.takesWork {
         Text("Your photos go before the \(sent.pages == 1 ? "page" : "\(sent.pages) pages") your teacher added.")
-        BigButton("Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true) {
+        BigButton("Hand In Work", systemImage: "tray.and.arrow.up", prominent: true) {
           session.handIns?.open(piece, .new)
         }
       }

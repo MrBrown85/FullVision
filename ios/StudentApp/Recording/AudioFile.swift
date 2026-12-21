@@ -108,13 +108,13 @@ struct ChooseSoundFile: View {
   var body: some View {
     Menu {
       Button("Choose From Files", systemImage: "folder") { choosingFile = true }
-      Button("Choose a Video", systemImage: "video") { choosingVideo = true }
+      Button("Choose Video", systemImage: "video") { choosingVideo = true }
     } label: {
       Group {
         if reading {
           ProgressView().accessibilityLabel("Reading the file")
         } else {
-          Label("Choose a File", systemImage: "waveform.badge.plus")
+          Label("Choose File", systemImage: "waveform.badge.plus")
         }
       }
       .fontWeight(.semibold)

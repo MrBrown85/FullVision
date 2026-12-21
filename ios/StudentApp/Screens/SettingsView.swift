@@ -31,7 +31,7 @@ struct SettingsView: View {
             ForEach(page.reply.classes, id: \.enrollment_id, content: row)
           }
         }
-        Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
+        Section { Button("Add Card", systemImage: "plus") { adding = true } }
         ReminderSetting(classes: page.reply.classes)
         Section {
           Label("Right Now, To Do, This Week, Bulletin, Returned Work, Reflect", systemImage: "square.grid.2x2")

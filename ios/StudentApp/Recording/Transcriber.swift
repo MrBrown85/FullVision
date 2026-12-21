@@ -8,11 +8,11 @@ struct TranscriptDraft: Equatable {
   let lang: String
   let lines: [RecTranscriptLine]
   var send = false
-  /// What Send Recording takes: the lines, only when the student chose to send them.
+  /// What Hand In Recording takes: the lines, only when the student chose to send them.
   var sending: RecTranscriptSent? { send && !lines.isEmpty ? RecTranscriptSent(lang: lang, lines: lines) : nil }
 }
 
-/// Check With a Transcript: each part written out by Apple's SpeechAnalyzer on this phone only (as the web page does
+/// Create Transcript: each part written out by Apple's SpeechAnalyzer on this phone only (as the web page does
 /// it on the device, s/rec-transcript-run.ts). A part's file from the server is fetched to the phone first.
 @MainActor @Observable
 final class Transcriber {

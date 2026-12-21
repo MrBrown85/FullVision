@@ -100,7 +100,7 @@ struct ReflectView: View {
 
   private func when(_ row: ReflectionRow) -> String {
     row.state == "sent"
-      ? Day(row.sent_at).map { "Sent " + $0.withWeekday } ?? "Sent"
+      ? Day(row.sent_at).map { "Submitted " + $0.withWeekday } ?? "Submitted"
       : Day(row.opens_on).map { "Opens " + $0.withWeekday } ?? "Coming up"
   }
 }

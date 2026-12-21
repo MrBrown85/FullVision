@@ -2,7 +2,7 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Before and After (s/page-view.ts, compareHtml): a revision that came back, beside its first version. Each row's level
+/// Compare Versions (s/page-view.ts, compareHtml): a revision that came back, beside its first version. Each row's level
 /// then and now, or No change; Your Result then and now; what the teacher asked and what the student did. The levels are
 /// the server's: nothing here works a grade out.
 struct BeforeAfterView: View {
@@ -51,7 +51,7 @@ struct BeforeAfterView: View {
         }
       }
     }
-    .navigationTitle("Before and After")
+    .navigationTitle("Compare Versions")
     .navigationBarTitleDisplayMode(.inline)
     .task {
       guard let handIns = session.handIns else { return }

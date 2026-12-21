@@ -5,11 +5,11 @@ import UIKit
 
 /// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. It opens on Get Ready
 /// (docs/decisions/2026-12-04-record-get-ready.md): the microphone is open and says whether it hears the student, and
-/// Start Recording counts 3, 2, 1 before anything is kept. Done keeps the part and it starts uploading; Throw It Away
+/// Start Recording counts 3, 2, 1 before anything is kept. Done keeps the part and it starts uploading; Delete
 /// drops it. The sheet can't be swiped away while a part is being made.
 struct RecorderSheet: View {
   let recording: Recording
-  /// Record It Again: the part the new take replaces.
+  /// Record Again: the part the new take replaces.
   let replacing: RecPart?
   @State private var recorder = Recorder()
   @State private var askingToThrow = false
@@ -71,17 +71,17 @@ struct RecorderSheet: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
           if showingScript, script != nil, recorder.state == .idle {
-            Button("Edit My Script", systemImage: "square.and.pencil") { writingScript = recording.scriptDraft() }
+            Button("Edit Script", systemImage: "square.and.pencil") { writingScript = recording.scriptDraft() }
           }
-          Toggle("Show My Script", systemImage: "text.alignleft", isOn: $showingScript.animation())
+          Toggle("Show Script", systemImage: "text.alignleft", isOn: $showingScript.animation())
         }
       }
-      .confirmationDialog("Throw Away This Part?", isPresented: $askingToThrow, titleVisibility: .visible) {
-        Button("Throw It Away", role: .destructive) {
+      .confirmationDialog("Delete Part?", isPresented: $askingToThrow, titleVisibility: .visible) {
+        Button("Delete", role: .destructive) {
           recorder.discard()
           dismiss()
         }
-        Button("Keep Recording", role: .cancel) {}
+        Button("Cancel", role: .cancel) {}
       }
     }
     .interactiveDismissDisabled(recorder.state != .idle)
@@ -134,7 +134,7 @@ struct RecorderSheet: View {
       .disabled(countdown != nil)
     case .recording, .paused:
       HStack(spacing: 12) {
-        Button("Throw It Away", systemImage: "trash", role: .destructive) { askingToThrow = true }
+        Button("Delete", systemImage: "trash", role: .destructive) { askingToThrow = true }
           .labelStyle(.iconOnly).buttonStyle(.bordered).controlSize(.large).tint(Color.missing)
         BigButton(
           recorder.state == .paused ? "Resume" : "Pause",
@@ -172,11 +172,11 @@ private struct ReadyLine: View {
       if counting != nil {
         Text("Get Ready…").foregroundStyle(Color.ink2)
       } else if recorder.heard {
-        Label("We Can Hear You", systemImage: "checkmark.circle.fill").foregroundStyle(Color.handedIn)
+        Label("Microphone Working", systemImage: "checkmark.circle.fill").foregroundStyle(Color.handedIn)
       } else if recorder.quiet {
-        Label("We Can’t Hear You", systemImage: "mic.slash.fill").foregroundStyle(Color.orange)
+        Label("No Sound Detected", systemImage: "mic.slash.fill").foregroundStyle(Color.orange)
       } else if recorder.ready {
-        Text("Say Something to Test Your Microphone").foregroundStyle(Color.ink2)
+        Text("Speak to Test the Microphone").foregroundStyle(Color.ink2)
       }
     }
     .font(.headline)
@@ -203,7 +203,7 @@ private struct Meter: View {
   }
 }
 
-/// Paste a Link (s/rec-link.ts): https only, with the web page's warning that a shared file may open only for its owner.
+/// Add Link (s/rec-link.ts): https only, with the web page's warning that a shared file may open only for its owner.
 struct LinkSheet: View {
   let recording: Recording
   @State private var text = ""
@@ -236,12 +236,12 @@ struct LinkSheet: View {
           }
         }
       }
-      .navigationTitle("Paste a Link")
+      .navigationTitle("Add Link")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Send Link") {
+          Button("Hand In Link") {
             sending = true
             Task {
               if await recording.sendLink(text) { dismiss() }

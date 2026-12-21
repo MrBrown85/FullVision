@@ -50,7 +50,7 @@ enum DemoClass {
       switch self {
       case .none: "Not Started"
       case .partner: "With a Partner"
-      case .sent: "Sent"
+      case .sent: "Handed In"
       case .returned: "Returned"
       case .revise: "Returned for Revision"
       case .group: "Group of Eight"

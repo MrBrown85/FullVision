@@ -103,7 +103,7 @@ final class HandIn: Identifiable {
     pages.removeAll { $0.id == page.id }
     if case .pageFailed = step { step = .check }
   }
-  /// Use the Whole Photo: a page squared up by mistake goes back to the photo as it was, in the same place.
+  /// Use Original Photo: a page squared up by mistake goes back to the photo as it was, in the same place.
   func useWhole(_ page: WorkPage) {
     guard let at = pages.firstIndex(where: { $0.id == page.id }), let whole = page.whole.first else { return }
     pages[at] = whole
@@ -115,7 +115,7 @@ final class HandIn: Identifiable {
 
   // MARK: Handing in
 
-  /// Hand It In, or the same again.
+  /// Hand In, or the same again.
   func go() async {
     guard step != .sending, hasSomething, !isReading, !isStopped else { return }
     message = nil

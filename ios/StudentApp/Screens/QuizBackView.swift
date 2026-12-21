@@ -30,7 +30,7 @@ struct QuizBackView: View {
           Text("Your teacher shows your result and comment for this quiz.")
         } else {
           if let missed = back.firstMissed {
-            Button("Look Again at Question \(missed)", systemImage: "arrow.down") {
+            Button("Review Question \(missed)", systemImage: "arrow.down") {
               withAnimation { scroller.scrollTo(back.questions[missed - 1].id, anchor: .top) }
             }
             .fontWeight(.semibold)
@@ -51,7 +51,8 @@ struct QuizBackView: View {
               + " once everyone has written it.", systemImage: "clock")
         }
         if back.fixesSent {
-          Text(back.shows == "answers" ? "Fixes sent. The right answers are below." : "Fixes sent.")
+          Text(
+            back.shows == "answers" ? "Corrections submitted. The right answers are below." : "Corrections submitted.")
         } else if back.toFix > 0 {
           Text(
             "Fix the \(back.toFix == 1 ? "one" : String(back.toFix)) you got wrong and say what went wrong."

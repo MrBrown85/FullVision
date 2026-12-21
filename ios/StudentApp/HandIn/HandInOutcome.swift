@@ -1,7 +1,7 @@
 import FullVisionKit
 import SwiftUI
 
-/// Where a hand-in stands once Hand It In is pressed.
+/// Where a hand-in stands once Hand In is pressed.
 struct HandInOutcome: View {
   enum Look: Equatable { case sending, waiting, pageFailed(Int), expired, done(Date) }
 
@@ -125,7 +125,7 @@ struct HandInOutcome: View {
       switch look {
       case .sending: EmptyView()
       case .waiting:
-        BigButton("Try Again Now", systemImage: "arrow.clockwise", prominent: true) { Task { await handIn.go() } }
+        BigButton("Try Again", systemImage: "arrow.clockwise", prominent: true) { Task { await handIn.go() } }
         BigButton("Back to Assignments", systemImage: "list.bullet", action: back)
       case .pageFailed(let at):
         BigButton("Hand In Page \(at + 1) Again", systemImage: "arrow.clockwise", prominent: true) {
@@ -136,7 +136,7 @@ struct HandInOutcome: View {
         }
         Text("If it keeps failing, show your teacher this screen.").font(.footnote).foregroundStyle(Color.ink2)
       case .expired:
-        BigButton("Hand It In Again", systemImage: "tray.and.arrow.up", prominent: true) { Task { await handIn.go() } }
+        BigButton("Hand In Again", systemImage: "tray.and.arrow.up", prominent: true) { Task { await handIn.go() } }
       case .done: BigButton("Back to Assignments", systemImage: "list.bullet", prominent: true, action: back)
       }
     }

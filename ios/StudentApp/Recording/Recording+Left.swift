@@ -2,7 +2,7 @@ import Foundation
 
 /// Recording Stopped (s/rec-listen.ts, artboard 7): a take that did not finish, because the app closed, the phone died
 /// or it was recorded on another phone or computer, found again on the phone or on the server. Keep Recording keeps
-/// it as a part and records the next; Save It as It Is keeps it; Start This Part Over deletes it.
+/// it as a part and records the next; Save Recording keeps it; Restart Part deletes it.
 extension Recording {
   /// Looks for a take of this piece left unfinished, other than the ones uploading now.
   func findLeft() async {
@@ -33,7 +33,7 @@ extension Recording {
     }
   }
 
-  /// Start This Part Over: what was saved goes, here and on the server.
+  /// Restart Part: what was saved goes, here and on the server.
   func dropLeft() {
     guard let saved = left else { return }
     session.takes.done(saved.take)

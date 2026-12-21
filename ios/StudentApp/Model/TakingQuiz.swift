@@ -180,7 +180,7 @@ final class TakingQuiz: Identifiable {
     saver.queue(q.id, value, version: versions[q.id], quick: quick)
     home.remember(self, sent: false)
   }
-  /// Keep My Answer: the answer saved again to the question as it is now, which takes the notice away.
+  /// Keep Answer: the answer saved again to the question as it is now, which takes the notice away.
   func keepAnswer(_ q: QuizItemQuestion) {
     changed.remove(q.id)
     saver.queue(q.id, answers[q.id], version: versions[q.id], quick: true)
@@ -234,12 +234,12 @@ final class TakingQuiz: Identifiable {
     defer { busy = false }
     guard await saver.flush() else {
       message =
-        "Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Send again."
+        "Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Submit Answers again."
       return
     }
     if let first = notSaved.first {
       goBack(to: first)
-      message = "Question \(first)’s answer wasn’t saved. Change it, then press Send again."
+      message = "Question \(first)’s answer wasn’t saved. Change it, then press Submit Answers again."
       return
     }
     do throws(Refusal) {
@@ -257,8 +257,8 @@ final class TakingQuiz: Identifiable {
       if home.end(error) { return }
       message =
         error.code == "too_many"
-        ? "FullVision is busy right now. Wait a minute, then press Send again."
-        : "Couldn’t reach FullVision. Your answers are saved. Check your internet, then press Send again."
+        ? "FullVision is busy right now. Wait a minute, then press Submit Answers again."
+        : "Couldn’t reach FullVision. Your answers are saved. Check your internet, then press Submit Answers again."
     }
   }
 

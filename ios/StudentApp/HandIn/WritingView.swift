@@ -2,11 +2,11 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Write It Here: a word processor (RichEditor), saved as the student types.
+/// Write in FullVision: a word processor (RichEditor), saved as the student types.
 struct WritingView: View {
   @Bindable var draft: Writing
   @State private var choosingWord = false
-  /// A Word file waiting for Replace It, when there is writing already.
+  /// A Word file waiting for Replace, when there is writing already.
   @State var word: WordFile.Read?
   @State private var refused: String?
 
@@ -30,14 +30,14 @@ struct WritingView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.page)
-    .navigationTitle("Your Writing")
+    .navigationTitle("Writing")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .primaryAction) { Text(status).font(.subheadline).foregroundStyle(Color.ink2).fixedSize() }
         .sharedBackgroundVisibility(.hidden)
       ToolbarItem(placement: .primaryAction) {
         Menu("More", systemImage: "ellipsis") {
-          Button("Open a Word File", systemImage: "doc.badge.arrow.up") { choosingWord = true }
+          Button("Open Word File", systemImage: "doc.badge.arrow.up") { choosingWord = true }
         }
         .tint(.ink)
       }
@@ -52,11 +52,11 @@ struct WritingView: View {
       }
     }
     .confirmationDialog(
-      "Replace Your Writing?", isPresented: .init(get: { word != nil }, set: { if !$0 { word = nil } }),
+      "Replace Writing?", isPresented: .init(get: { word != nil }, set: { if !$0 { word = nil } }),
       titleVisibility: .visible
     ) {
-      Button("Replace It", role: .destructive) { if let word { draft.bringIn(word) } }
-      Button("Keep What I Have", role: .cancel) {}
+      Button("Replace", role: .destructive) { if let word { draft.bringIn(word) } }
+      Button("Cancel", role: .cancel) {}
     } message: {
       Text("The Word file’s writing takes the place of what is here.")
     }
@@ -68,8 +68,8 @@ struct WritingView: View {
       Text(refused ?? "")
     }
     .alert("Changed on Another Device", isPresented: .constant(draft.other != nil)) {
-      Button("Keep This One") { Task { await draft.keepThisOne() } }
-      Button("Use the Other One") { draft.useTheOther() }
+      Button("Keep This Version") { Task { await draft.keepThisOne() } }
+      Button("Use Other Version") { draft.useTheOther() }
     } message: {
       Text("Keep what is on this screen, or use what you wrote on the other device?")
     }

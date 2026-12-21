@@ -27,13 +27,13 @@ final class Recordings {
     return made
   }
 
-  /// What the card's button says: Record Your Work, Keep Going with what is saved, or Your Recording once sent.
+  /// What the card's button says: Record Work, Keep Going with what is saved, or Your Recording once sent.
   func button(_ piece: String) -> (words: String, icon: String) {
     switch summary(piece)?.status ?? "none" {
-    case "draft": ("Keep Going", "waveform")
-    case "revise": ("Revise Your Recording", "arrow.clockwise")
-    case "sent", "returned": ("Your Recording", "waveform")
-    default: ("Record Your Work", "mic")
+    case "draft": ("Continue Recording", "waveform")
+    case "revise": ("Revise Recording", "arrow.clockwise")
+    case "sent", "returned": ("View Recording", "waveform")
+    default: ("Record Work", "mic")
     }
   }
 }

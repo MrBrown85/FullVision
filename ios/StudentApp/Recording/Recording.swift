@@ -13,7 +13,7 @@ final class Recording {
     let id: String
     let take: Take
     var failed = false
-    /// Record It Again: the part this take takes the place of.
+    /// Record Again: the part this take takes the place of.
     var replacing: String?
   }
 
@@ -103,7 +103,7 @@ final class Recording {
         try await server.putAudio(take.file, mime: Take.mime, at: url)
         _ = try await server.recPartFinish(started.part_id, me)
       }
-      // Record It Again: the new take goes where the old part was, and the old one goes.
+      // Record Again: the new take goes where the old part was, and the old one goes.
       if let old = upload.replacing {
         _ = try await server.recPartMove(started.part_id, before: old, me)
         try await server.recPartDelete(old, me)
@@ -190,7 +190,7 @@ final class Recording {
     await change(part, RecPatch(keep: keep))
   }
 
-  /// Send Recording, or Send Again after a revision; with the transcript when the student chose to send it.
+  /// Hand In Recording, or Send Again after a revision; with the transcript when the student chose to send it.
   func send(transcript: RecTranscriptSent? = nil) async {
     let request = UUID().uuidString.lowercased()
     player.stop()

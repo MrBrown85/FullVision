@@ -41,7 +41,7 @@ protocol StudentServer: Sendable {
     -> QuizSaveReply
   func quizSend(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizSendReply
   func quizResult(_ id: String, _ signedIn: SignedIn) async throws(Refusal) -> QuizResultReply
-  /// Send Fixes, once, under Corrections.
+  /// Submit Corrections, once, under Corrections.
   func quizFix(_ id: String, _ fixes: [QuizFixing], _ signedIn: SignedIn) async throws(Refusal)
   /// A question's picture: a link to it, and its description.
   func quizPicture(_ id: String, quiz: String, _ signedIn: SignedIn) async throws(Refusal) -> (URL, String)

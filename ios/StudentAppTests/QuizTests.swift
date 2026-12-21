@@ -115,7 +115,8 @@ import Testing
     #expect(fixes == [QuizFixing(question_id: "q1", answer: .bool(false), why: "I misread it.")])
 
     await server.refuseFixes(Refusal(code: "bad_answer", question: "q1"))
-    #expect(await quizzes.sendFixes(quiz, fixes) == "Check your fix for Question 1, then press Send Fixes again.")
+    #expect(
+      await quizzes.sendFixes(quiz, fixes) == "Check your fix for Question 1, then press Submit Corrections again.")
     #expect(quiz.back?.fixesSent == false)
     await server.refuseFixes(nil)
     #expect(await quizzes.sendFixes(quiz, fixes) == nil)

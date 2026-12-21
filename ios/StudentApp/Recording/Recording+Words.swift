@@ -37,7 +37,7 @@ extension Recording {
 
   static func words(_ refusal: Refusal) -> String {
     switch refusal.code {
-    case "already_sent", "locked": "This recording has already been sent. Unsend it to change it."
+    case "already_sent", "locked": "This recording is already handed in. Withdraw it to change it."
     case "grading_started", "cannot_change": "Your teacher has started grading this, so it cannot be changed now."
     case "work_closed": "This assignment is closed, so it cannot be changed or sent now."
     case "uploading": "A part is still uploading. Wait for it to finish, then try again."
@@ -49,7 +49,7 @@ extension Recording {
     case "class_full": "Your class has no room for more recordings. Tell your teacher."
     case "too_many", "too_many_uploading": "Too many tries. Wait a minute, then try again."
     case "revision_open": "Your teacher asked for a revision. Open Returned for Revision to send it again."
-    case "not_found", "gone", "missing": "That part is no longer there. Open Your Recording again."
+    case "not_found", "gone", "missing": "That part is no longer there. Close this recording and open it again."
     case "kind_off", "send_off": "Your teacher changed how to send this assignment."
     default: "That did not work. Check your connection and try again."
     }

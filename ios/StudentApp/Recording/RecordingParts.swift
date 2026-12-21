@@ -56,12 +56,12 @@ struct PartRow: View {
         .background(Color.said, in: .rect(cornerRadius: 12))
       }
       if !comments.isEmpty, recording.canChange, recording.mine(part) {
-        BigButton("Record It Again", systemImage: "mic.fill") { act(.again) }
+        BigButton("Record Again", systemImage: "mic.fill") { act(.again) }
       }
     }
     .padding(.vertical, 10)
-    .confirmationDialog("Throw Away \(recording.name(part))?", isPresented: $askingToThrow, titleVisibility: .visible) {
-      Button("Throw It Away", role: .destructive) { Task { await recording.remove(part) } }
+    .confirmationDialog("Delete \(recording.name(part))?", isPresented: $askingToThrow, titleVisibility: .visible) {
+      Button("Delete", role: .destructive) { Task { await recording.remove(part) } }
     } message: {
       Text("It can’t be brought back.")
     }
@@ -90,8 +90,8 @@ struct PartRow: View {
         Button("Move Up", systemImage: "arrow.up") { act(.up) }.disabled(at == 0)
         Button("Move Down", systemImage: "arrow.down") { act(.down) }.disabled(at == recording.parts.count - 1)
       }
-      if recording.isGroup { Button("Who’s Speaking?", systemImage: "person.2") { act(.who) } }
-      if mine { Button("Throw It Away", systemImage: "trash", role: .destructive) { askingToThrow = true } }
+      if recording.isGroup { Button("Set Speakers", systemImage: "person.2") { act(.who) } }
+      if mine { Button("Delete", systemImage: "trash", role: .destructive) { askingToThrow = true } }
     } label: {
       Image(systemName: "ellipsis.circle").font(.title2).frame(minWidth: 44, minHeight: 44)
     }
@@ -118,7 +118,7 @@ struct UploadRow: View {
       Spacer()
       if upload.failed {
         Button("Try Again") { Task { await recording.tryAgain(upload) } }.buttonStyle(.bordered)
-        Button("Throw It Away", systemImage: "trash", role: .destructive) { recording.throwAway(upload) }
+        Button("Delete", systemImage: "trash", role: .destructive) { recording.throwAway(upload) }
           .labelStyle(.iconOnly).buttonStyle(.bordered)
       }
     }
@@ -211,7 +211,7 @@ struct PartEditor: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button(mode == .split ? "Split Here" : mode == .cut ? "Cut" : "Save", action: save)
+          Button(mode == .split ? "Split" : mode == .cut ? "Cut" : "Save", action: save)
             .disabled(mode == .cut && cutTo - cutFrom < 100)
         }
       }
@@ -293,7 +293,7 @@ struct WhoSheet: View {
         .disabled(recorder)
         .accessibilityAddTraits(ticked.contains(member.id) ? .isSelected : [])
       }
-      .navigationTitle("Who’s Speaking?")
+      .navigationTitle("Speakers")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }

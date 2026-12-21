@@ -2,7 +2,7 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// The Whole Rubric, from See the Rubric on work not back yet: every criterion with what each level asks, highest
+/// Rubric, from View Rubric on work not back yet: every criterion with what each level asks, highest
 /// first. A Single-Point Rubric has only its goal (s/rubric-whole.ts).
 struct WholeRubricView: View {
   let piece: Piece
@@ -36,7 +36,7 @@ struct WholeRubricView: View {
         }
       }
     }
-    .navigationTitle("The Whole Rubric")
+    .navigationTitle("Rubric")
     .navigationBarTitleDisplayMode(.inline)
   }
 }

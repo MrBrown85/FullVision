@@ -56,7 +56,7 @@ struct QuizQuestionSection: View {
   private var changedNote: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Your teacher changed this question. Check your answer.")
-      Button("Keep My Answer", systemImage: "checkmark") { quiz.keepAnswer(question) }.buttonStyle(.bordered)
+      Button("Keep Answer", systemImage: "checkmark") { quiz.keepAnswer(question) }.buttonStyle(.bordered)
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -5,7 +5,7 @@ import UIKit
 
 @testable import StudentApp
 
-/// Write It Here's word processor keeps the web page's writing as it is: what goes into the editor comes back the same.
+/// Write in FullVision's word processor keeps the web page's writing as it is: what goes into the editor comes back the same.
 @MainActor @Suite struct RichTextTests {
   @Test func everyKindOfFormattingComesBackUnchanged() {
     let body = WritingBody(

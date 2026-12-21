@@ -50,7 +50,7 @@ private struct SentView: View {
       VStack(spacing: 16) {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(LevelLook(3).line)
           .symbolEffect(.bounce, value: shown).accessibilityHidden(true)
-        Text("Sent to Your Teacher").font(.title.bold()).accessibilityAddTraits(.isHeader)
+        Text("Reflection Submitted").font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text("Thanks" + (session.firstName.isEmpty ? "" : ", " + session.firstName) + ".")
         if answering.goesHome { Text("Talk with your family about what you wrote. It will be part of your report.") }
         if session.demo != nil {
@@ -67,7 +67,7 @@ private struct SentView: View {
     .sensoryFeedback(.success, trigger: shown)
     .onAppear {
       shown = true
-      AccessibilityNotification.Announcement("Sent to Your Teacher").post()
+      AccessibilityNotification.Announcement("Reflection Submitted").post()
     }
   }
 }
@@ -136,7 +136,7 @@ private struct PartView: View {
           answering.path.append(at + 1)
         }
       } else {
-        BigButton("Send to My Teacher", systemImage: "paperplane", prominent: true, busy: answering.isSending) {
+        BigButton("Submit Reflection", systemImage: "paperplane", prominent: true, busy: answering.isSending) {
           Task { await answering.send() }
         }
       }

@@ -101,7 +101,7 @@ struct BackView: View {
             Text(piece.title).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
           }
         }
-        Text("See Your Feedback").font(.caption.weight(.semibold)).foregroundStyle(Ink.blue)
+        Text("View Feedback").font(.caption.weight(.semibold)).foregroundStyle(Ink.blue)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

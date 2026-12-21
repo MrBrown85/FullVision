@@ -46,8 +46,8 @@ struct CheckView: View {
         }
         if let message = entry.message { Message(text: message) }
       }
-      BigButton("Yes, That’s Me", systemImage: "checkmark", prominent: true, busy: entry.busy, action: confirm)
-      BigButton("No, That’s Not Me", systemImage: "xmark") { entry.giveBack() }.disabled(entry.busy)
+      BigButton("Yes", systemImage: "checkmark", prominent: true, busy: entry.busy, action: confirm)
+      BigButton("No", systemImage: "xmark") { entry.giveBack() }.disabled(entry.busy)
       if session.demo != nil { Text(demoNote).frame(maxWidth: .infinity).multilineTextAlignment(.center) }
     }
     .scrollDismissesKeyboard(.interactively)

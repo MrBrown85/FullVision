@@ -154,7 +154,7 @@ final class Recorder {
     return Take(file: file, ms: ms, peaks: Self.peaks(levels), bytes: bytes, kept: id)
   }
 
-  /// Throw It Away: the part is gone, here and on the server.
+  /// Delete: the part is gone, here and on the server.
   func discard() {
     guard let segmenter else { return }
     segmenter.cancel()

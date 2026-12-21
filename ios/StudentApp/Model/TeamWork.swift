@@ -116,7 +116,7 @@ final class TeamWork {
     case "too_many_tries": "Too many tries. Wait a while, then try again."
     case "already_in_group": "You are already in a group on this assignment."
     case "not_allowed": "Your teacher hasn’t turned on groups for this assignment."
-    case "already_sent": "You already sent this. Unsend it first to work together."
+    case "already_sent": "This work is already handed in. Withdraw it first to work together."
     case "not_in_group": "You are not in that group any more."
     case "graded": "Your teacher has started grading this group’s work, so the group can’t change now."
     case "network": "Couldn’t reach FullVision. Check your internet and try again."

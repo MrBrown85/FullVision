@@ -3,7 +3,7 @@ import Testing
 
 @testable import StudentApp
 
-/// See the Rubric: work not back yet shows its rubric's words with no level (shared/student-view.ts), in Demo Mode's
+/// View Rubric: work not back yet shows its rubric's words with no level (shared/student-view.ts), in Demo Mode's
 /// Science Fair Proposal.
 @MainActor @Suite struct RubricTests {
   @Test func workNotBackShowsItsRubricWithNoLevel() throws {
