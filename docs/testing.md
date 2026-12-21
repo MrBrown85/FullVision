@@ -19,6 +19,7 @@ npm test                    # the whole unit suite
 npm run typecheck           # full tsc
 npm run typecheck:ratchet   # can pass while full tsc fails
 npm run check:edge          # edge functions: deno check and deno lint
+npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
