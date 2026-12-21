@@ -366,7 +366,7 @@ export const StudentBulletinsView = (function () {
         ? ''
         : '<button type="button" class="sp-bulletin-pinbar-tick" data-act="bulletin-pin-done" data-bulletin="' +
           esc(b.id) +
-          '" aria-label="Hide This Reminder">' +
+          '" aria-label="Hide Reminder">' +
           TICK +
           '</button>') +
       '</div>'
@@ -414,7 +414,7 @@ export const StudentBulletinsView = (function () {
           '" alt="' +
           esc(title + ', page ' + (i + 1)) +
           '"></figure>'
-        : '<figure class="sp-bulletin-viewer-page sp-bulletin-viewer-wait"><p class="sp-lead sp-msg-calm" role="status">Getting this page…</p></figure>') +
+        : '<figure class="sp-bulletin-viewer-page sp-bulletin-viewer-wait"><p class="sp-lead sp-msg-calm" role="status">Loading Page…</p></figure>') +
       (n > 1
         ? '<div class="sp-bulletin-viewer-bar">' +
           turn(i - 1, 'Previous Page', '') +
@@ -444,7 +444,7 @@ export const StudentBulletinsView = (function () {
     if (!list.length) {
       return (
         '<div class="sp-bulletin-tab"><h1 class="sp-page-title" tabindex="-1">Bulletins</h1>' +
-        '<p class="sp-lead sp-empty">Bulletins from your teacher will show here.</p></div>'
+        '<p class="sp-lead sp-empty">Bulletins from your teacher appear here.</p></div>'
       );
     }
     var now = nowOf(model);

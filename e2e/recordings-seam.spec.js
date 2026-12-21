@@ -52,7 +52,7 @@ for (const flag of ['off', 'on']) {
       await page.goto('/s/#demo-card-send');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByLabel('Student Number').fill('1234567');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
       const aid = await page.evaluate(() => window.RecData.demo('sent'));
       const rec = await page.evaluate(id => window.RecData.load(id), aid);

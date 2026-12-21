@@ -389,7 +389,7 @@ describe('no What the Levels Mean', () => {
   );
 });
 
-describe('The Whole Rubric', () => {
+describe('Rubric', () => {
   it('Your Feedback no longer sends the student to it: Your Rubric is the whole rubric, theirs outlined', async () => {
     const page = await demo();
     await openFeedback(page, 'Cell Microscope Lab');
@@ -400,7 +400,7 @@ describe('The Whole Rubric', () => {
 });
 
 describe('work not back yet', () => {
-  it('its Coming Up card has See the Rubric and no What You’re Graded On; the rubric shows with no level, and goes back to the card', async () => {
+  it('its Coming Up card has View Rubric and no What You’re Graded On; the rubric shows with no level, and goes back to the card', async () => {
     const { page } = await real(boardsPage());
     await page.click('[data-segment="upcoming"]');
     const card = qa(page, '.sp-deck .sp-piece').find(
@@ -409,9 +409,9 @@ describe('work not back yet', () => {
     expect(card).toBeTruthy();
     expect(card.querySelector('.sp-graded-on-title')).toBeNull();
     expect(words(card)).not.toContain('What You’re Graded On');
-    expect(words(card.querySelector('.sp-rubric-link'))).toBe('See the Rubric');
+    expect(words(card.querySelector('.sp-rubric-link'))).toBe('View Rubric');
     await page.click('.sp-piece[data-piece="' + A_TODO + '"] .sp-rubric-link');
-    expect(words(q(page, '.sp-fb-title'))).toBe('The Whole Rubric');
+    expect(words(q(page, '.sp-fb-title'))).toBe('Rubric');
     expect(qa(page, '.sp-fb-you')).toHaveLength(0);
     expect(qa(page, '.sp-fb-whole-level')).toHaveLength(8);
     expect(words(q(page, '.sp-whole'))).toContain(LEVEL_WORDS[0]);
@@ -451,8 +451,8 @@ describe('opened means opened', () => {
 
 describe('Preview as Student draws the same feedback', () => {
   it.each([
-    ['Your Feedback', { feedback: WORK.lab, pick: WORK.lab }],
-    ['The Whole Rubric', { feedback: WORK.lab, whole: true, pick: WORK.lab }],
+    ['Feedback', { feedback: WORK.lab, pick: WORK.lab }],
+    ['Rubric', { feedback: WORK.lab, whole: true, pick: WORK.lab }],
     ['a points piece', { feedback: WORK.quiz, pick: WORK.quiz }],
   ])('%s: the same HTML, character for character', async (name, ui) => {
     const { page } = await real(boardsPage('both'));

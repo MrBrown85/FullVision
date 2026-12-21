@@ -1,7 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecTake } from './rec-flow.ts';
-/* rec-file.js — Choose an Audio File (docs/plans/audio-submissions-plan.md,
+/* rec-file.js — Choose Audio File (docs/plans/audio-submissions-plan.md,
    slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
    s/rec-file-read.js, the upload and its row on Your Recording the same as a
@@ -12,7 +12,7 @@ import type { RecTake } from './rec-flow.ts';
    The three places s/rec*.js asks (types/rec-student.d.ts): `choiceHtml` on
    Send Your Work, `homeHtml` on Your Recording, `insteadHtml` on the
    microphone screen; and `noticeHtml` where a refusal is said, `accept` and
-   `fromSend` for the Choose a File button of a piece that takes a recording.
+   `fromSend` for the Choose File button of a piece that takes a recording.
    A file arrives by a chooser's change, by a drop (s/rec-wide.js) or from
    Send Your Work; all three end in `take`. */
 import { esc } from '../shared/html.ts';
@@ -41,19 +41,19 @@ export const RecFile = (function () {
     );
   }
 
-  /** Choose an Audio File, on Send Your Work (artboard 27).*/
+  /** Choose Audio File, on Send Your Work (artboard 27).*/
   function choiceHtml(ctx: { aid: string }) {
-    return pick('sp-rec-choice sp-rec-choice-tint', ctx.aid, 'note', 30, 'Choose an Audio File');
+    return pick('sp-rec-choice sp-rec-choice-tint', ctx.aid, 'note', 30, 'Choose Audio File');
   }
 
-  /** Add an Audio File, under Record Another Part (artboard 29).*/
+  /** Add Audio File, under Record Another Part (artboard 29).*/
   function homeHtml(ctx: { aid: string }) {
-    return pick('sp-btn sp-btn-line sp-rec-btn sp-rec-addfile', ctx.aid, 'note', 20, 'Add an Audio File');
+    return pick('sp-btn sp-btn-line sp-rec-btn sp-rec-addfile', ctx.aid, 'note', 20, 'Add Audio File');
   }
 
-  /** Choose an Audio File Instead, under Your Microphone Is Blocked (artboard 6).*/
+  /** Choose Audio File, under Microphone Blocked (artboard 6).*/
   function insteadHtml(ctx: { aid: string }) {
-    return pick('sp-btn sp-btn-tint sp-rec-btn', ctx.aid, 'note', 18, 'Choose an Audio File Instead');
+    return pick('sp-btn sp-btn-tint sp-rec-btn', ctx.aid, 'note', 18, 'Choose Audio File');
   }
 
   /** What a piece that takes a recording adds to its file chooser, so audio can be picked there too.*/
@@ -97,7 +97,7 @@ export const RecFile = (function () {
     var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);
     if (!window.RecHome.open(R.rec)) {
-      R.msg = 'This recording has already been sent. Unsend it to add a part.';
+      R.msg = 'This recording is already handed in. Withdraw it to add a part.';
       return window.RecStudent.paint();
     }
     R.fileNote = null;
@@ -157,7 +157,7 @@ export const RecFile = (function () {
   }
 
   /**
-   * The Choose a File button of Send Your Work: audio goes to the recording, and true says it was taken.
+   * The Choose File button of Send Your Work: audio goes to the recording, and true says it was taken.
    **/
   function fromSend(send: StudentSendJob, files: File[]) {
     var audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');

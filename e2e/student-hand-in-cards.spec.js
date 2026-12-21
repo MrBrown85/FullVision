@@ -21,7 +21,7 @@ async function demo(page, wide) {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
   await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
@@ -53,9 +53,9 @@ async function handIn(page) {
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   const side = page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' });
   if (await side.isVisible()) await side.click();
-  await card(page, 'Science Fair Proposal').getByRole('button', { name: 'Hand In My Work' }).click();
+  await card(page, 'Science Fair Proposal').getByRole('button', { name: 'Hand In Work' }).click();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await page.getByRole('button', { name: 'Hand In' }).click();
   await page.getByRole('button', { name: /^Back to/ }).click();
 }
 
@@ -65,7 +65,7 @@ for (const wide of [false, true]) {
   test.describe('on a phone' + font, () => {
     test.use(PHONE);
 
-    test('To Do and Coming Up; Not Handed In Yet in grey; Hand In My Work with the upload icon; the Description under the handout', async ({
+    test('To Do and Coming Up; Not Handed In Yet in grey; Hand In Work with the upload icon; the Description under the handout', async ({
       page,
     }) => {
       const errors = await demo(page, wide);
@@ -77,7 +77,7 @@ for (const wide of [false, true]) {
       await expect(band).toHaveCSS('background-color', 'rgb(99, 99, 102)');
       await expect(band).toHaveCSS('color', 'rgb(255, 255, 255)');
       expect(await band.locator('.sp-pill-icon circle').getAttribute('stroke-dasharray')).toBe('3.2 3.2');
-      const btn = poster.getByRole('button', { name: 'Hand In My Work' });
+      const btn = poster.getByRole('button', { name: 'Hand In Work' });
       await expect(btn).toBeVisible();
       expect(await btn.locator('svg path').getAttribute('d')).toBe(UPLOAD);
       // The phone is drawn as before: the handout, then the Description, then the button, in that order down the card.
@@ -92,7 +92,7 @@ for (const wide of [false, true]) {
       expect(errors).toEqual([]);
     });
 
-    test('handed in: the card folds into its Handed In card, not counted; See or Change It opens it; Unsend puts it back', async ({
+    test('handed in: the card folds into its Handed In card, not counted; View or Change Work opens it; Withdraw puts it back', async ({
       page,
     }) => {
       const errors = await demo(page, wide);
@@ -112,16 +112,16 @@ for (const wide of [false, true]) {
       // en-CA's time: "p.m." in Chromium, "PM" in WebKit (the same toLocaleTimeString as My Learning's Sent row).
       await expect(fair.locator('.sp-band-when')).toHaveText(/^\w{3} \d{1,2}, \d{1,2}:\d\d ([ap]\.m\.|[AP]M)$/);
       await expect(fair.locator('.sp-piece-unit')).toHaveText('Unit 2: Body Systems');
-      await expect(fair.locator('button')).toHaveText(['See or Change It']);
+      await expect(fair.locator('button')).toHaveText(['View or Change Work']);
       await expect(fair.locator('.sp-car, .sp-piece-about, .sp-send-thumbs')).toHaveCount(0);
       await fits(page);
       await contrast(page);
-      await fair.getByRole('button', { name: 'See or Change It' }).click();
+      await fair.getByRole('button', { name: 'View or Change Work' }).click();
       await expect(page.locator('.sp-ml-card-open .sp-fb-back')).toHaveText('Assignments');
-      await page.getByRole('button', { name: 'Unsend' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Unsend' }).click();
+      await page.getByRole('button', { name: 'Withdraw' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click();
       await expect(page.getByRole('button', { name: 'Coming Up 1' })).toHaveAttribute('aria-pressed', 'true');
-      await expect(card(page, 'Science Fair Proposal').getByRole('button', { name: 'Hand In My Work' })).toBeVisible();
+      await expect(card(page, 'Science Fair Proposal').getByRole('button', { name: 'Hand In Work' })).toBeVisible();
       expect(errors).toEqual([]);
     });
   });
@@ -134,8 +134,8 @@ for (const wide of [false, true]) {
     }) => {
       const errors = await demo(page, wide);
       for (const [title, action] of [
-        ['Immune System Quick Check', 'Hand this one in on paper'],
-        ['Disease Research Poster', 'Hand In My Work'],
+        ['Immune System Quick Check', 'Hand In on Paper'],
+        ['Disease Research Poster', 'Hand In Work'],
       ]) {
         await page.locator('.sp-side-row', { hasText: title }).click();
         const c = card(page, title);
@@ -156,7 +156,7 @@ for (const wide of [false, true]) {
       // The Description beside the button, on one row.
       const poster = card(page, 'Disease Research Poster');
       const about = await box(poster.locator('.sp-piece-bar .sp-piece-about'));
-      const go = await box(poster.getByRole('button', { name: 'Hand In My Work' }));
+      const go = await box(poster.getByRole('button', { name: 'Hand In Work' }));
       expect(about.right).toBeLessThanOrEqual(go.left);
       expect(about.top).toBeLessThan(go.bottom);
       expect(about.bottom).toBeGreaterThan(go.top);
@@ -170,15 +170,15 @@ for (const wide of [false, true]) {
       expect(errors).toEqual([]);
     });
 
-    test('handed in: the Handed In card on the right, its row in the list, See or Change It', async ({ page }) => {
+    test('handed in: the Handed In card on the right, its row in the list, View or Change Work', async ({ page }) => {
       const errors = await demo(page, wide);
       await handIn(page);
       const fair = card(page, 'Science Fair Proposal');
       await expect(fair).toHaveClass(/sp-piece-handed/);
       await expect(page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' })).toContainText(/Handed In/);
-      await fair.getByRole('button', { name: 'See or Change It' }).click();
+      await fair.getByRole('button', { name: 'View or Change Work' }).click();
       await expect(page.getByRole('button', { name: 'Replace Photos' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Unsend' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Withdraw' })).toBeVisible();
       await fits(page);
       expect(errors).toEqual([]);
     });
@@ -189,7 +189,7 @@ test.describe('on a Chromebook at a bigger Text Size', () => {
   test.use(CHROMEBOOK);
 
   for (const size of ['large', 'larger'])
-    test('at ' + size + ' the bar with Hand In My Work still ends inside the window', async ({ page }) => {
+    test('at ' + size + ' the bar with Hand In Work still ends inside the window', async ({ page }) => {
       const errors = await demo(page, false);
       await page.locator('.sp-gear').locator('visible=true').first().click();
       await page.locator('.sp-set-size[data-size="' + size + '"]').click();
@@ -197,7 +197,7 @@ test.describe('on a Chromebook at a bigger Text Size', () => {
       await expect(page.locator('.sp-view.sp-text-' + size)).toBeVisible();
       await page.locator('.sp-side-row', { hasText: 'Disease Research Poster' }).click();
       const poster = card(page, 'Disease Research Poster');
-      const go = poster.locator('.sp-piece-bar').getByRole('button', { name: 'Hand In My Work' });
+      const go = poster.locator('.sp-piece-bar').getByRole('button', { name: 'Hand In Work' });
       await expect(go).toBeVisible();
       const b = await box(go);
       expect(b.bottom).toBeLessThanOrEqual(657);
@@ -240,7 +240,7 @@ test.describe('with the computer slowed six times', () => {
   });
 });
 
-test.describe('Your Feedback', () => {
+test.describe('Feedback', () => {
   test.use(PHONE);
 
   test('has no What the Levels Mean', async ({ page }) => {

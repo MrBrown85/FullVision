@@ -354,13 +354,13 @@ describe('the My Learning screens (s/page-view.ts)', () => {
       seed(system, { show: true });
       expect(rows(drawn(viewOf()))[0].slice(0, 3)).toEqual([
         'A Knight’s Tale',
-        'Due Oct 30 · counts as 0 until it’s in',
+        'Due Oct 30 · Counts as 0 Until Handed In',
         'Missing',
       ]);
     });
   });
 
-  it('work sent first, waiting for feedback; Excused with nothing to open; Late and Updated on what came back; New until opened', () => {
+  it('work sent first, Waiting for Feedback; Excused with nothing to open; Late and Updated on what came back; New until opened', () => {
     seed('letter', { show: true });
     const view = viewOf();
     view.work.push(
@@ -379,8 +379,8 @@ describe('the My Learning screens (s/page-view.ts)', () => {
     });
     const box = drawn(view);
     expect(rows(box)).toEqual([
-      ['Sent Today', 'Handed In Nov 9 · waiting for feedback', 'Handed In', 'open-piece'],
-      ['A Knight’s Tale', 'Due Oct 30 · counts as 0 until it’s in', 'Missing', 'open-piece'],
+      ['Sent Today', 'Handed In Nov 9 · Waiting for Feedback', 'Handed In', 'open-piece'],
+      ['A Knight’s Tale', 'Due Oct 30 · Counts as 0 Until Handed In', 'Missing', 'open-piece'],
       ['The King', 'Returned Oct 21 · Late', a2.result.text, 'feedback'],
       ['Magna Carta', 'Updated Nov 2 · was C+', a1.result.text, 'feedback'],
       ['Field Trip Form', null, 'Excused', null],
@@ -414,7 +414,7 @@ describe('the My Learning screens (s/page-view.ts)', () => {
     });
     const time = new Date('2026-11-09T19:41:00Z').toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
     expect(time).toMatch(/^\d{1,2}:41 [ap]\.m\.$/);
-    expect(rows(drawn(view))[0][1]).toBe('Handed In Nov 9, ' + time + ' · waiting for feedback');
+    expect(rows(drawn(view))[0][1]).toBe('Handed In Nov 9, ' + time + ' · Waiting for Feedback');
   });
 
   it.each(['proficiency', 'letter', 'both'])('a %s class: the grade card, in the view’s own words', system => {
@@ -509,13 +509,13 @@ describe('the My Learning screens (s/page-view.ts)', () => {
     expect(rows(box).map(r => r[0])).toEqual(['A Knight’s Tale']);
   });
 
-  it('nothing handed in, missing or back: Nothing Here Yet, and the way to Assignments', () => {
+  it('nothing handed in, missing or back: No Work Yet, and the way to Assignments', () => {
     seed('proficiency', { show: true });
     const view = Object.assign({}, viewOf(), { work: [] });
     view.learning = Object.assign({}, view.learning, { empty: true });
     const box = drawn(view);
-    expect(words(box.querySelector('.sp-page-title'))).toBe('Nothing Here Yet');
+    expect(words(box.querySelector('.sp-page-title'))).toBe('No Work Yet');
     const go = box.querySelector('.sp-ml-empty [data-act="tab"]');
-    expect([words(go), go.getAttribute('data-tab')]).toEqual(['See Your Assignments', 'assignments']);
+    expect([words(go), go.getAttribute('data-tab')]).toEqual(['View Assignments', 'assignments']);
   });
 });

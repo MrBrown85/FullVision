@@ -114,7 +114,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     expect(page.calls.map(c => c.body)).toEqual([{ route: 'card', code: 'P3R8WDK4' }]);
     expect(page.root().querySelector('.sp-big').textContent).toBe('Is this you, Cece?');
     expect(page.root().querySelector('.sp-head-title').textContent).toBe('Science 8 · Block B');
-    expect(text(page)).toContain('To make sure it’s you, enter your birthday or your student number.');
+    expect(text(page)).toContain('To confirm your identity, enter your birthday or your student number.');
     expect(text(page)).not.toContain('Demo Mode');
 
     page.type('#sp-ident', '0123456');
@@ -239,7 +239,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
   it('a card with nothing on file asks for the card’s password and sends it', async () => {
     const dev = school({ card: { birthday: null, number: null, password: '4821' } });
     const page = await dev.open('#P3R8-WDK4');
-    expect(text(page)).toContain('To make sure it’s you, type the password printed on your card.');
+    expect(text(page)).toContain('To confirm your identity, type the password printed on your card.');
     expect(page.root().querySelector('label[for="sp-ident"]').textContent).toBe('Password');
     page.type('#sp-ident', '4821');
     await page.click('[data-act="card-yes"]');
@@ -274,7 +274,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     expect(page.root().querySelector('.sp-big').textContent).toBe('Is this you, Cece?');
   });
 
-  it('No, That’s Not Me gives the card back and opens nothing', async () => {
+  it('No gives the card back and opens nothing', async () => {
     const dev = school();
     const page = await dev.open('#P3R8-WDK4');
     await page.click('[data-act="card-notme"]');
@@ -292,8 +292,12 @@ describe('a card that won’t open says why', () => {
   const WHY = [
     ['card_stopped', { stopped: true }, 'This card has been replaced. Ask your teacher for your new card.'],
     ['closed', { closed: true }, 'The student page is turned off for this class. Ask your teacher.'],
-    ['card_locked', { locked: true }, 'This card is locked after too many wrong tries. Ask your teacher to unlock it.'],
-    ['card_expired', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    [
+      'card_locked',
+      { locked: true },
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    ],
+    ['card_expired', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     [
       'reprint',
       { birthday: null, number: null, password: null },
@@ -340,7 +344,7 @@ describe('a card that won’t open says why', () => {
     expect(routes(page)).toEqual(['card']);
     expect(dev.fn.logs.map(l => l.outcome)).toEqual(['card_stopped']);
     expect(alertText(page)).toBe('This card has been replaced. Ask your teacher for your new card.');
-    expect(alertText(page)).not.toContain("That code didn't work.");
+    expect(alertText(page)).not.toContain('This code was not recognized.');
     expect(page.root().querySelector('#sp-ident')).toBeNull();
   });
 
@@ -350,7 +354,7 @@ describe('a card that won’t open says why', () => {
     dev.fn.state.addressLocked = true;
     page.type('#sp-ident', '0123456');
     await page.click('[data-act="card-yes"]');
-    expect(alertText(page)).toBe('Too many tries. Wait 15 minutes and try again.');
+    expect(alertText(page)).toBe('Too many attempts. Wait 15 minutes and try again.');
     expect(page.root().querySelector('#sp-ident')).toBeNull();
   });
 
@@ -363,21 +367,25 @@ describe('a card that won’t open says why', () => {
       await page.click('[data-act="card-yes"]');
       said.push(alertText(page));
     }
-    const wrong = "That doesn't match. Check your birthday or student number.";
+    const wrong = 'The information does not match. Check your birthday or student number.';
     expect(said).toEqual([
       wrong + ' 4 tries left.',
       wrong + ' 3 tries left.',
       wrong + ' 2 tries left.',
-      wrong + ' 1 try left. One more wrong try locks this card, and your teacher will need to unlock it.',
+      wrong + ' 1 try left. Another incorrect attempt locks this card, and your teacher must unlock it.',
     ]);
     page.type('#sp-ident', '999');
     await page.click('[data-act="card-yes"]');
-    expect(alertText(page)).toBe('This card is locked after too many wrong tries. Ask your teacher to unlock it.');
+    expect(alertText(page)).toBe(
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    );
     expect(page.root().querySelector('#sp-ident')).toBeNull();
     expect(dev.store).toEqual({});
     // Nothing is remembered on the device about the lock: the server says it each time.
     const again = await dev.open('#P3R8-WDK4');
-    expect(alertText(again)).toBe('This card is locked after too many wrong tries. Ask your teacher to unlock it.');
+    expect(alertText(again)).toBe(
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    );
   });
 
   it('a wrong card password says so in the card’s words', async () => {
@@ -385,7 +393,7 @@ describe('a card that won’t open says why', () => {
     const page = await dev.open('#P3R8-WDK4');
     page.type('#sp-ident', '0000');
     await page.click('[data-act="card-yes"]');
-    expect(alertText(page)).toBe("That password doesn't match. Check the password on your card. 4 tries left.");
+    expect(alertText(page)).toBe('This password does not match. Check the password on your card. 4 tries left.');
   });
 
   it('the check can’t be reached: it says so, stays on Is This You?, and a second try works', async () => {
@@ -399,7 +407,7 @@ describe('a card that won’t open says why', () => {
     });
     page.type('#sp-ident', '0123456');
     await page.click('[data-act="card-yes"]');
-    expect(alertText(page)).toBe("Couldn't reach FullVision. Check your internet and try again.");
+    expect(alertText(page)).toBe('FullVision could not be reached. Check the internet connection and try again.');
     expect(alertText(page)).not.toContain('answers');
     expect(page.root().querySelector('#sp-ident').getAttribute('value')).toBe('0123456');
     expect(page.root().querySelector('[data-act="card-yes"]').hasAttribute('disabled')).toBe(false);
@@ -421,21 +429,21 @@ describe('a card that won’t open says why', () => {
     page.type('#sp-code', 'ABC-234');
     await page.submit('form[data-form="card"]');
     expect(routes(page)).toEqual(['card']);
-    expect(alertText(page)).toBe("That code didn't work. Check the letters and numbers on your card.");
+    expect(alertText(page)).toBe('This code was not recognized. Check the letters and numbers on your card.');
     expect(page.root().querySelector('#sp-code').getAttribute('value')).toBe('ABC-234');
     // Not six letters and numbers: said at once, and nothing is asked.
     page.calls.length = 0;
     page.type('#sp-code', 'HELLO');
     await page.submit('form[data-form="card"]');
     expect(page.calls).toEqual([]);
-    expect(alertText(page)).toBe("That code didn't work. Check the letters and numbers on your card.");
+    expect(alertText(page)).toBe('This code was not recognized. Check the letters and numbers on your card.');
     // With no internet.
     page.server = () => {
       throw new Error('offline');
     };
     page.type('#sp-code', 'P3R8-WDK4');
     await page.submit('form[data-form="card"]');
-    expect(alertText(page)).toBe("Couldn't reach FullVision. Check your internet and try again.");
+    expect(alertText(page)).toBe('FullVision could not be reached. Check the internet connection and try again.');
     expect(page.root().querySelector('form[data-form="card"]')).toBeTruthy();
   });
 });
@@ -443,9 +451,9 @@ describe('a card that won’t open says why', () => {
 describe('the page won’t open: each refusal has its line', () => {
   const REFUSED = [
     ['card_stopped', { stopped: true }, 'This card has been replaced. Ask your teacher for your new card.'],
-    ['card_expired', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    ['card_expired', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     ['closed', { closed: true }, 'The student page is turned off for this class. Ask your teacher.'],
-    ['not_found', { withdrawn: true }, "Your page for this class can't be opened any more. Ask your teacher."],
+    ['not_found', { withdrawn: true }, 'Your page for this class is no longer available. Ask your teacher.'],
   ];
 
   it.each(REFUSED)('page answers %s when the device opens the page again', async (error, card, line) => {
@@ -492,7 +500,7 @@ describe('the page won’t open: each refusal has its line', () => {
         return dev.fn.handle(body);
       },
     });
-    expect(alertText(page)).toBe("Couldn't reach FullVision. Check your internet and try again.");
+    expect(alertText(page)).toBe('FullVision could not be reached. Check the internet connection and try again.');
     expect(page.root().querySelector('[data-act="page-retry"]').textContent).toBe('Try Again');
     expect(dev.store[KEY]).toBe(kept);
     offline = false;
@@ -506,7 +514,7 @@ describe('the page won’t open: each refusal has its line', () => {
     await signIn(dev);
     dev.fn.state.down = true;
     const page = await dev.open('');
-    expect(alertText(page)).toBe("Couldn't reach FullVision. Check your internet and try again.");
+    expect(alertText(page)).toBe('FullVision could not be reached. Check the internet connection and try again.');
     expect(page.root().querySelector('[data-act="page-retry"]')).toBeTruthy();
     expect(dev.store[KEY]).toBeTruthy();
   });
@@ -608,8 +616,8 @@ describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a
     expect(dev.store).toEqual({});
     expect(page.tab).toEqual({});
     // After Done, with nothing of the student on it (the artboard's "After Done").
-    expect(page.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
-    expect(text(page)).toContain('This phone no longer has your card.');
+    expect(page.root().querySelector('.sp-big').textContent).toBe('Signed Out');
+    expect(text(page)).toContain('This phone no longer holds your card.');
     expect(page.root().querySelector('.sp-msg')).toBeNull();
     const html = page.root().innerHTML;
     for (const left of ['Cece', 'Science 8', 'Assignments', 'P3R', 'Extending', 'Quiz', '0123456']) {
@@ -836,7 +844,7 @@ describe('a shared device: a card from the start screen starts fresh', () => {
     expect(omarToken).not.toBe(cece);
     expect(Object.keys(dev.fn.state.sessions)).toEqual([sha256(omarToken)]);
     expect(JSON.parse(dev.store[KEY]).e).toBe(OMAR);
-    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
+    expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
     expect(text(page)).not.toContain('Cece');
     // Cece's token opens nothing.
     expect(await dev.fn.handle({ route: 'page', session: cece, enrollment_id: CECE })).toEqual({
@@ -1340,7 +1348,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
-    expect(demo.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
+    expect(demo.root().querySelector('.sp-big').textContent).toBe('Signed Out');
     await demo.click('[data-act="card-restart"]');
     expect(demo.root().querySelector('form[data-form="card"]')).toBeTruthy();
     expect(demo.root().querySelector('#sp-code').getAttribute('value')).toBe('P3R8-WDK4');

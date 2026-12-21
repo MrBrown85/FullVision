@@ -64,7 +64,7 @@ for (const width of [320, 390]) {
       await expect(view).toBeVisible();
       const held = page.locator('.sp-quiz-held');
       await expect(held).toHaveText(
-        'You’ll see which were right, and the right answers, once everyone has written it.',
+        'You will see which were right, and the right answers, after everyone has written the quiz.',
       );
       const rows = page.locator('.sp-quiz-ra');
       await expect(rows).toHaveCount(6);

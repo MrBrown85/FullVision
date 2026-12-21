@@ -134,7 +134,7 @@ describe('TeamData in Demo Mode', () => {
     expect(kept.members.map(m => m.id)).toEqual(['demo-jordan', 'demo-liam']);
   });
 
-  it('sent: a student who has sent work cannot start or join until they Unsend', async () => {
+  it('sent: a student who has sent work cannot start or join until they Withdraw', async () => {
     const T = page();
     T.demo('sent');
     const got = await T.get(AID);

@@ -20,7 +20,7 @@ async function start(page, { slow = false, reduce = false, size = '' } = {}) {
   await page.goto('/s/#demo-card-rec-group');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   if (size) {
     await page.locator('.sp-view').first().waitFor();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();

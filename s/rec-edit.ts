@@ -134,17 +134,17 @@ export const RecEdit = (function () {
     var sp = Mth().span(E.keep);
     if (start ? E.at > sp[1] - Mth().MIN : E.at < sp[0] + Mth().MIN)
       return start
-        ? 'Start Here has to come before the end. Move the playhead earlier.'
-        : 'End Here has to come after the start. Move the playhead later.';
+        ? 'The start must come before the end. Move the playhead earlier.'
+        : 'The end must come after the start. Move the playhead later.';
     E.keep = start ? Mth().setStart(E.keep, E.part.ms, E.at) : Mth().setEnd(E.keep, E.part.ms, E.at);
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
   }
 
   function cutSelection(E: RecEditState) {
     if (!E.sel || E.sel[1] - E.sel[0] < 100)
-      return 'Drag across the waveform to select what to cut, then press Cut Selection.';
+      return 'Drag across the waveform to select what to cut, then choose Cut Selection.';
     var next = Mth().cutOut(E.keep, E.part.ms, E.sel[0], E.sel[1]);
-    if (!next) return 'That would cut almost the whole part. Select less.';
+    if (!next) return 'This selection is almost the whole part. Select less.';
     E.keep = next;
     E.sel = null;
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
@@ -152,7 +152,7 @@ export const RecEdit = (function () {
 
   function splitHere(E: RecEditState) {
     if (!Mth().splittable(E.keep, E.at))
-      return 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.';
+      return 'Move the playhead into the middle of the part, with some sound on each side, then choose Split.';
     E.split = E.at;
   }
 
@@ -215,7 +215,10 @@ export const RecEdit = (function () {
       },
       function (err: Error) {
         E.busy = false;
-        E.msg = window.RecWords.say(err, 'That did not save. Check your connection and press Done again.');
+        E.msg = window.RecWords.say(
+          err,
+          'The change was not saved. Check the internet connection and choose Done again.',
+        );
         sync();
       },
     );

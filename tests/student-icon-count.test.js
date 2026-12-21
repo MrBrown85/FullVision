@@ -102,7 +102,7 @@ describe('the App Icon Count switch in Settings', () => {
     expect(sw.getAttribute('role')).toBe('switch');
     expect(sw.getAttribute('aria-checked')).toBe('false');
     expect(page.root().querySelector('#sp-set-badge-hint').textContent).toBe(
-      'Shows how much is new for you on your home-screen icon each time you open FullVision.',
+      'Shows the number of new items on the home-screen icon.',
     );
     // Nothing asks on its own.
     expect(dev.state.asked).toBe(0);

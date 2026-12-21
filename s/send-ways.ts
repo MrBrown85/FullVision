@@ -8,20 +8,20 @@
    decided exactly as before: Photos and Text Editor on, Files from students_send, Recording and Link from the
    recording list.
 
-   - Photos: Use the Camera, and images in Choose a File (a page `from: 'photo'`).
-   - Files: PDFs in Choose a File (`from: 'pdf'`).
-   - Text Editor: Write It Here, and everything Word: a .docx as writing with its pictures as pages, the Word file
-     kept for the teacher, a .doc or Pages file sent as it is, and that flow's Send a PDF and Choose a PDF Instead
+   - Photos: Use Camera, and images in Choose File (a page `from: 'photo'`).
+   - Files: PDFs in Choose File (`from: 'pdf'`).
+   - Text Editor: Write in FullVision, and everything Word: a .docx as writing with its pictures as pages, the Word file
+     kept for the teacher, a .doc or Pages file sent as it is, and that flow's Send a PDF and Choose PDF
      (every page of it `from: 'word'`; s/send-word*.js, s/send-kept.js). With Text Editor off, no Word file at all.
    - Recording: Record Here's block (s/rec.js), drawn from the tick without waiting for the recording list, with
-     Choose an Audio File and, with Link, its own Paste a Link. Choose a File that would take only audio is left
+     Choose Audio File and, with Link, its own Add Link. Choose File that would take only audio is left
      out beside it.
-   - Link without Recording: Paste a Link here.
-   - The order is the board's: Record Here first (its block, above), then Use the Camera, Choose a File, Write It
-     Here, Paste a Link; with Record Here on, Choose a File comes before Use the Camera (s/rec.css). The first is
-     the filled one; with Text Editor alone, Write It Here is first and filled.
+   - Link without Recording: Add Link here.
+   - The order is the board's: Record Here first (its block, above), then Use Camera, Choose File, Write It
+     Here, Add Link; with Record Here on, Choose File comes before Use Camera (s/rec.css). The first is
+     the filled one; with Text Editor alone, Write in FullVision is first and filled.
    - The line under them is today's for the ticks it was written for, and none for any other.
-   - Preview as Student (teacher/preview-send.js) has no recording screens: Record Here and Paste a Link show
+   - Preview as Student (teacher/preview-send.js) has no recording screens: Record Here and Add Link show
      there as the student would see them, but greyed and not pressable (nothing is sent from a preview).
 
    What the page does when the ticks change while it is open (kind_off, pages the piece no longer takes) is
@@ -51,11 +51,11 @@ export const SendWays = (function () {
   /** The line icon before a way in's words (the board's paths), by its label; '' for a label with none.
    */
   function iconFor(label: string) {
-    const n = /^(Use the Camera|Retake)/.test(label)
+    const n = /^(Use Camera|Retake)/.test(label)
       ? 'camera'
-      : /^(Choose a File|Choose Another File|Choose a PDF|Hand In a PDF)/.test(label)
+      : /^(Choose File|Choose Another File|Choose PDF|Hand In PDF)/.test(label)
         ? 'file'
-        : label === 'Write It Here'
+        : label === 'Write in FullVision'
           ? 'pencil'
           : '';
     return n ? SVG + ICONS[n] + '</svg>' : '';
@@ -131,14 +131,14 @@ export const SendWays = (function () {
   }
 
   /** The `from` of pages made from a chosen file: PhotoShrink's kind, or 'word' when the file was chosen inside the
-      Word flow (Send a PDF, Choose a PDF Instead: s/send-word-view.js marks those choosers, and the change below
+      Word flow (Send a PDF, Choose PDF: s/send-word-view.js marks those choosers, and the change below
       marks each file as it is chosen, so the mark goes with the file however long it takes to read).
      */
   function pageFrom(file: File | null | undefined, kind: string) {
     return file && file.fvFrom === 'word' ? 'word' : kind;
   }
 
-  /** Whether Use the Camera (and a Retake) is offered on this send.*/
+  /** Whether Use Camera (and a Retake) is offered on this send.*/
   function camera(send: StudentSendJob | null) {
     return !send || sendTakes(send, 'photos');
   }
@@ -151,7 +151,7 @@ export const SendWays = (function () {
     return kinds(p) ? takes(p, 'recording') : R.takes(p.id);
   }
 
-  /** What Choose a File and Add Page or File take; '' for nothing.*/
+  /** What Choose File and Add Page or File take; '' for nothing.*/
   function accept(p: SvPiece) {
     var w = window;
     var own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
@@ -177,12 +177,12 @@ export const SendWays = (function () {
   }
 
   /**
-   * Paste a Link, here, for a piece that takes a link and has no Record Here block.
+   * Add Link, here, for a piece that takes a link and has no Record Here block.
    **/
   function linkHtml(p: SvPiece, cls: string) {
     var R = window.RecStudent;
     if (!kinds(p) || !takes(p, 'link') || recording(p)) return '';
-    if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Paste a Link', cls) : '';
+    if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Add Link', cls) : '';
     if (!R.on()) return '';
     return (
       '<button type="button" class="sp-btn ' +
@@ -191,7 +191,7 @@ export const SendWays = (function () {
       esc(p.id) +
       '">' +
       LINK_ICON +
-      'Paste a Link</button>'
+      'Add Link</button>'
     );
   }
 
@@ -202,14 +202,14 @@ export const SendWays = (function () {
     var files = takes(p, 'files');
     var SW = window.SendWriting;
     var writing = !!(SW && SW.on(p));
-    // Photos alone: what this page can take of the five (Write It Here only where the editor is loaded).
+    // Photos alone: what this page can take of the five (Write in FullVision only where the editor is loaded).
     var alone = !k || !(files || writing || k.recording || k.link);
     if (!photos) return '';
     if (!files && !writing) return alone ? 'Take a photo of each page.' : '';
     if (!files) return 'Photos, or Word, PowerPoint or Excel files.';
     return writing
       ? 'Photos, PDFs, or Word, PowerPoint or Excel files.'
-      : 'Send photos, a PDF, or a PowerPoint or Excel file. Made it in Word or Google? Save it as a PDF first.';
+      : 'Hand in photos, a PDF, or a PowerPoint or Excel file. Save a Word or Google file as a PDF first.';
   }
 
   /**
@@ -220,9 +220,9 @@ export const SendWays = (function () {
     var w = window;
     var file = accept(p);
     var rec = recording(p);
-    if (rec && file === 'audio/*') file = ''; // Choose an Audio File is in Record Here's block, above
+    if (rec && file === 'audio/*') file = ''; // Choose Audio File is in Record Here's block, above
     var recHere = previewRecHtml(p);
-    // Once a page or writing is added, Hand It In is the only filled button: every way in is tinted (Colin, Dec 4
+    // Once a page or writing is added, Hand In is the only filled button: every way in is tinted (Colin, Dec 4
     // 2026). Before, the first way in is filled; with Record Here above, s/rec.css tints them all.
     const added = !!(send && (send.pages.length || w.SendWriting.has(send)));
     var first = !recHere && !added;
@@ -232,11 +232,11 @@ export const SendWays = (function () {
       return c;
     };
     var write = w.SendWriting.startHtml(send, p);
-    // Text Editor alone: Write It Here first, and filled.
+    // Text Editor alone: Write in FullVision first, and filled.
     var writeFirst = !!write && !takes(p, 'photos') && !takes(p, 'files');
     if (writeFirst) write = write.replace('sp-btn-tint', cls());
-    var cam = takes(p, 'photos') ? pick('Use the Camera', cls(), 'image/*', { capture: true }) : '';
-    var choose = file ? pick('Choose a File', cls(), file, { multiple: true }) : '';
+    var cam = takes(p, 'photos') ? pick('Use Camera', cls(), 'image/*', { capture: true }) : '';
+    var choose = file ? pick('Choose File', cls(), file, { multiple: true }) : '';
     var link = linkHtml(p, cls());
     var words = hint(p);
     return (

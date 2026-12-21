@@ -232,10 +232,10 @@ function openFeedback() {
 const seeQuiz = () => screen().querySelector('[data-act="quiz-open"]');
 
 describe('Preview as Student, a returned quiz', () => {
-  it('offers See Your Quiz on Your Feedback and shows the returned view from the teacher’s own data, in the student’s order', () => {
+  it('offers View Quiz on Your Feedback and shows the returned view from the teacher’s own data, in the student’s order', () => {
     teacher({ quiz: { add_total: true } });
     openFeedback();
-    expect(words(seeQuiz())).toBe('See Your Quiz');
+    expect(words(seeQuiz())).toBe('View Quiz');
     click(seeQuiz());
     const text = words(screen().querySelector('.sp-quiz'));
     expect(screen().querySelector('.sp-quiz[data-quiz-mode="returned"]')).toBeTruthy();
@@ -244,7 +244,7 @@ describe('Preview as Student, a returned quiz', () => {
     expect(text).toContain(
       'Question 2 · Not Right Which is a producer? You chose: Hawk Right Answer: Grass Grass makes its own food.',
     );
-    expect(text).toContain('Question 3 · Not Right Half of 7? You didn’t answer this question. Right Answer: 3.5');
+    expect(text).toContain('Question 3 · Not Right Half of 7? This question was not answered. Right Answer: 3.5');
     expect(text).toContain('Your Total 1 of 4');
     // The grade is the page's own.
     expect(screen().querySelector('.sp-quiz-top .sp-fb-big')).toBeTruthy();
@@ -296,7 +296,7 @@ describe('Preview as Student, a returned quiz', () => {
     PreviewStudent.close();
     teacher({ quiz: { tries: 0, after_due: 'stop' } });
     openFeedback();
-    expect(words(seeQuiz())).toBe('See Your Quiz');
+    expect(words(seeQuiz())).toBe('View Quiz');
   });
 
   it('is not there for a class with no quiz', () => {
@@ -576,7 +576,7 @@ describe('the teacher’s comments, as quiz_result sends them', () => {
       PreviewStudent.close();
       return t;
     };
-    expect(run('answers')).toContain('Question 3 · Doesn’t Count Half of 7?');
+    expect(run('answers')).toContain('Question 3 · Not Counted Half of 7?');
     expect(run('answers')).toContain('Right Answer: Grass Also accepted: Hawk');
     expect(run('right')).not.toContain('Also accepted');
   });

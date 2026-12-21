@@ -15,7 +15,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
@@ -112,7 +112,7 @@ for (const size of [
       await page.locator('.sp-set [data-act="logout-ask"]').click();
       const sheet = page.getByRole('alertdialog', { name: 'Sign Out?' });
       await expect(sheet).toBeVisible();
-      await expect(sheet).toContainText('You’ll need your card to open your page again.');
+      await expect(sheet).toContainText('Your card is required to sign in again.');
       await expect(page.locator('#sp-logout-title')).toBeFocused();
       await contrast(page);
       await shot(page, size.tag + '-s4f1-log-out');
@@ -142,7 +142,7 @@ for (const size of [
       await page.goto('/s/#demo-card');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByLabel('Student Number').fill('1234567');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       const nav = page.getByRole('navigation', { name: 'Your Page' }).locator('visible=true');
       await expect(nav.locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
       await expect(nav.locator('[data-tab="bulletins"]')).toHaveAttribute('aria-current', 'page');

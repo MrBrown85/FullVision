@@ -1,7 +1,7 @@
 // @ts-check
-/* The Whole Rubric's cards: every criterion with each of its levels, the
+/* Rubric's cards: every criterion with each of its levels, the
    level given outlined ("You" for a screen reader); a Single-Point Rubric has only its goal. Drawn
-   on The Whole Rubric (s/page-view.js) and under See the Assignment on
+   on Rubric (s/page-view.js) and under View Assignment on
    Check and Send (s/send-note.js), so a student sending work can read the
    criteria without leaving it (Philosophy 12, Nov 26 2026). Moved here
    unchanged from s/page-view.js. */
@@ -24,7 +24,7 @@ export const StudentRubric = (function () {
     return '<span class="sp-fb-words">' + esc(text) + '</span>';
   }
 
-  // An Advanced Rubric's boxes at one level on The Whole Rubric, the ones ticked marked.
+  // An Advanced Rubric's boxes at one level on Rubric, the ones ticked marked.
   function wholeChecksHtml(checks: { ticked: boolean; label: string }[]) {
     return checks
       .map(function (k) {

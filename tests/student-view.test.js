@@ -638,7 +638,7 @@ describe('a quiz question dropped for everyone: the student reads the teacher’
   });
 });
 
-describe('what Your Feedback and The Whole Rubric draw (S4-F3), the same through both doors', () => {
+describe('what Your Feedback and Rubric draw (S4-F3), the same through both doors', () => {
   beforeEach(() => seed('proficiency'));
 
   it('each criterion: the level given by name, what it means here, what the next level asks, every level marked', () => {
@@ -1303,7 +1303,7 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     expect(by['a-lab']).toMatchObject({ category_name: null, category_percent: null });
   });
 
-  it('work not back yet: See the Rubric, and none of What You’re Graded On, its I Can lines or Core Competencies', () => {
+  it('work not back yet: View Rubric, and none of What You’re Graded On, its I Can lines or Core Competencies', () => {
     Object.assign(
       _cache.assessments[CID].find(a => a.id === 'a-draft'),
       { coreCompetencyIds: ['PAR', 'COM'], rubricId: 'r1' },
@@ -1317,13 +1317,13 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     expect(draft.textContent).not.toContain('I can ask');
     expect(draft.textContent).not.toContain('Personal Awareness');
     const link = draft.querySelector('.sp-rubric-link');
-    expect(words(link)).toBe('See the Rubric');
+    expect(words(link)).toBe('View Rubric');
     expect([link.getAttribute('data-act'), link.getAttribute('data-piece')]).toEqual(['whole', 'a-draft']);
     // It opens The Whole Rubric, every criterion with no level marked, and goes back to Assignments.
     const next = StudentPageView.press(UIS[0], view, 'whole', button({ 'data-piece': 'a-draft' }));
     expect(next.ui).toMatchObject({ tab: 'assignments', segment: 'outstanding', feedback: 'a-draft', whole: true });
     const whole = drawn(view, next.ui);
-    expect(words(whole.querySelector('.sp-fb-title'))).toBe('The Whole Rubric');
+    expect(words(whole.querySelector('.sp-fb-title'))).toBe('Rubric');
     expect(words(whole.querySelector('.sp-fb-back'))).toBe('Assignments');
     expect([...whole.querySelectorAll('.sp-fb-whole .sp-fb-crit-name')].map(words)).toEqual([
       'Method',

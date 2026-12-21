@@ -39,9 +39,9 @@ describe('a HEIC photo with no reader, on the student page', () => {
     await choose(page, [{ name: 'IMG_1.heic', kind: 'heic', refuse: 'no_decoder' }]);
     expect(text(page, '.sp-send-msg')).toBe('Take the photo here, or save it as a JPEG first.');
     await choose(page, [{ name: 'IMG_2.jpg', kind: 'jpeg', refuse: 'unreadable' }]);
-    expect(text(page, '.sp-send-msg')).toBe('That file couldn’t be used. Try another photo.');
+    expect(text(page, '.sp-send-msg')).toBe('This file cannot be used. Choose another photo.');
     // A HEIC that was damaged (not "no reader") is not this case.
     await choose(page, [{ name: 'IMG_3.heic', kind: 'heic', refuse: 'unreadable' }]);
-    expect(text(page, '.sp-send-msg')).toBe('That file couldn’t be used. Try another photo.');
+    expect(text(page, '.sp-send-msg')).toBe('This file cannot be used. Choose another photo.');
   });
 });

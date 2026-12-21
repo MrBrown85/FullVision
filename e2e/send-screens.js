@@ -95,11 +95,11 @@ export async function openFair(page, piece, opts = {}) {
   }
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Hand In My Work' })
+    .getByRole('button', { name: 'Hand In Work' })
     .click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   return { fn, posts, errors };
@@ -130,7 +130,7 @@ export async function screens(browser, use, piece) {
 
   page = await fresh();
   await page.locator('.sp-send-start input.sp-send-input:not([capture])').setInputFiles(LETTER);
-  await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check Writing' })).toBeVisible();
   await expect(page.locator('.sp-wd-status')).toContainText('Saved');
   out.word = await html(page, '.sp-wd-said, .sp-wd-pics, .sp-wd-foot');
   await page.context().close();

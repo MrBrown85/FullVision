@@ -1,7 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-script.js — "Show My Script" while recording (artboards 28 and 11): the
-   student's own Write It Here writing for this piece, read from the writing
+/* rec-script.js — "Show Script" while recording (artboards 28 and 11): the
+   student's own Write in FullVision writing for this piece, read from the writing
    already on the device (s/writing-drafts.js), drawn as lines in a card with
    the line being read in a band. A− and A+ change its size; Scroll by Itself
    moves it at Slow, Medium or Fast while the recording runs, and the student's
@@ -67,7 +67,7 @@ export const RecScript = (function () {
     var sc = live.script;
     var speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
     return (
-      '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Your Script</span><div class="sp-rec-sizes">' +
+      '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Script</span><div class="sp-rec-sizes">' +
       '<button type="button" class="sp-rec-size" data-act="rec-script-smaller" aria-label="Smaller text"' +
       (sc.size <= 0 ? ' disabled' : '') +
       '>A−</button>' +

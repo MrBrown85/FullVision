@@ -196,7 +196,7 @@ describe('the opening rule', () => {
     expect(tabs(page)).toEqual(['bulletins', 'assignments', 'learning', 'questionnaires']);
     expect(current(page)).toBe('assignments');
     await page.click('.sp-tabs-bottom [data-tab="bulletins"]');
-    expect(page.root().querySelector('.sp-empty').textContent).toBe('Bulletins from your teacher will show here.');
+    expect(page.root().querySelector('.sp-empty').textContent).toBe('Bulletins from your teacher appear here.');
   });
 
   /* Decided (review of PR 1589): an answer that comes after the class is drawn never changes the

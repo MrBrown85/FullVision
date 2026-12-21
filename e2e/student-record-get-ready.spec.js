@@ -48,7 +48,7 @@ async function open(page, { quiet = false } = {}) {
   await page.goto('/s/#demo-card-rec');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
@@ -69,7 +69,7 @@ test('Record Here opens Get Ready: the microphone is open, nothing is recording'
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
   await expect(page.locator('#sp-rec-title')).toHaveText('Part 1');
   await expect(page.locator('.sp-rec-nav-sub')).toHaveText('The Conscription Crisis');
-  await expect(page.getByText('We Can Hear You')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Microphone Working')).toBeVisible({ timeout: 10000 });
   expect(await page.evaluate(() => window.__micOpens)).toBe(1);
   await expect(stop(page)).toHaveCount(0);
   await expect(page.locator('[data-rtime]')).toHaveCount(0);
@@ -79,17 +79,17 @@ test('Record Here opens Get Ready: the microphone is open, nothing is recording'
   expect(errors).toEqual([]);
 });
 
-test('the rings move with the sound, and a quiet microphone says We Can’t Hear You', async ({ page }) => {
+test('the rings move with the sound, and a quiet microphone says No Sound Detected', async ({ page }) => {
   await open(page, { quiet: true });
-  await expect(page.getByText('We Can’t Hear You').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('We Can Hear You')).toHaveCount(0);
+  await expect(page.getByText('No Sound Detected').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Microphone Working')).toHaveCount(0);
 });
 
 test('Start Recording counts 3, 2, 1 in the button, then the timer starts; Pause and Stop are apart', async ({
   page,
 }) => {
   await open(page);
-  await expect(page.getByText('We Can Hear You')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Microphone Working')).toBeVisible({ timeout: 10000 });
   await start(page).click();
   await expect(page.getByText('Get Ready…')).toBeVisible();
   await expect(page.locator('#sp-rdy-n')).toHaveText('3');
@@ -169,7 +169,7 @@ test.describe('in a wide font', () => {
 test('Reduce Motion: the rings do not pulse and the count fades in without growing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  await expect(page.getByText('We Can Hear You')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Microphone Working')).toBeVisible({ timeout: 10000 });
   // The ring keeps no scale (it follows the sound), and its transform has no time to run.
   expect(await page.locator('.sp-rdy-ring-2').evaluate(el => getComputedStyle(el).transform)).toBe('none');
   expect(await page.locator('.sp-rdy-ring-2').evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');

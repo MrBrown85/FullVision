@@ -15,7 +15,7 @@ async function open(page, flag) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await expect(page.locator('.sp-tab[data-tab]').locator('visible=true').first()).toBeVisible();
   return errors;
 }

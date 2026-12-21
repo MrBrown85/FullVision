@@ -35,7 +35,7 @@ import Testing
               ]),
             .init(t: "p", c: [.init(x: "See "), .init(x: "my notes", a: "https://fullvision.ca/notes")]),
           ]))
-    #expect(read.left == "1 picture and 1 equation were not included.")
+    #expect(read.left == "1 picture and 1 equation not included.")
   }
 
   @Test func whatIsNotAWordFileSaysWhy() {

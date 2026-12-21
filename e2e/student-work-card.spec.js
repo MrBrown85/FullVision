@@ -242,11 +242,11 @@ test('the ticks: the last one on stays on, and "<First> Sees" follows them and l
   const aid = await openForm(page);
   await press(page, 'students_send', 'yes');
   const buttons = peek(page).locator('.af-peek-btn');
-  await expect(buttons).toHaveText(['Use the Camera', 'Choose a File', 'Write It Here']);
+  await expect(buttons).toHaveText(['Use Camera', 'Choose File', 'Write in FullVision']);
 
   await tick(page, 'photos').click();
   await tick(page, 'writing').click();
-  await expect(buttons).toHaveText(['Choose a File']);
+  await expect(buttons).toHaveText(['Choose File']);
   await expect(tick(page, 'files')).toHaveAttribute('aria-disabled', 'true');
   await tick(page, 'files').click({ force: true });
   await expect(tick(page, 'files')).toHaveAttribute('aria-checked', 'true');
@@ -254,11 +254,11 @@ test('the ticks: the last one on stays on, and "<First> Sees" follows them and l
   await tick(page, 'link').click();
   await tick(page, 'files').click();
   await expect(card(page).locator('.af-sw-kind[aria-checked="true"]')).toHaveText(['Link']);
-  await expect(buttons).toHaveText(['Paste a Link']);
+  await expect(buttons).toHaveText(['Add Link']);
 
   await tick(page, 'recording').click();
   await tick(page, 'photos').click();
-  await expect(buttons).toHaveText(['Record Here', 'Choose a File', 'Use the Camera', 'Paste a Link']);
+  await expect(buttons).toHaveText(['Record Here', 'Choose File', 'Use Camera', 'Add Link']);
   await tick(page, 'photos').hover();
   await expect(peek(page).locator('[data-peek="photos"]')).toHaveClass(/is-hot/);
   await tick(page, 'link').focus();

@@ -209,7 +209,7 @@ describe('Unit 2 Exit Reflection in Demo Mode', () => {
     await page.click('[data-act="send"]');
     await page.settle();
     expect(page.T.state().screen).toBe('sent');
-    expect(words(q(page, '.sp-big'))).toBe('Sent to Your Teacher');
+    expect(words(q(page, '.sp-big'))).toBe('Submitted');
     expect(words(page.root())).toContain('This was Demo Mode. Nothing was sent.');
     await page.click('[data-act="page-back"]');
     expect(q(page, '.sp-tab[aria-current="page"]').getAttribute('data-tab')).toBe('questionnaires');

@@ -97,7 +97,7 @@ describe('the view reads the lists the server’s page will send', () => {
     expect(q(page, '[data-tab="reports"]')).toBeNull();
     await page.click('[data-tab="questionnaires"]');
     expect(words(q(page, '.sp-page-title'))).toBe('Reflect');
-    expect(words(q(page, '.sp-empty'))).toBe('Reflections from your teacher will show here.');
+    expect(words(q(page, '.sp-empty'))).toBe('Reflections from your teacher appear here.');
     // A sample's id, pressed on a real card's page: nothing opens and nothing is asked.
     const asked = page.calls.length;
     for (const [act, id] of [
@@ -146,7 +146,7 @@ describe('Reflect in Demo Mode', () => {
         words(r.querySelector('.sp-row-sub')),
       ]),
     ).toEqual([
-      ['About Me', expect.stringMatching(/^Sent \S+ \d+$/)],
+      ['About Me', expect.stringMatching(/^Submitted \S+ \d+$/)],
       ['March Reflection', expect.stringMatching(/^Opens \S+ \d+$/)],
     ]);
     // The Chromebook's list: the first is picked; another picked shows its card, with no Start.
@@ -162,7 +162,7 @@ describe('Reflect in Demo Mode', () => {
     expect(page.calls).toEqual([]);
   });
 
-  it('Start opens the questions with the student known; Back on the first part, and Back to Your Page after Sent, return to the tab', async () => {
+  it('Start opens the questions with the student known; Back on the first part, and Back to Page after Sent, return to the tab', async () => {
     const page = await demo();
     await page.click('[data-tab="questionnaires"]');
     await page.click('.sp-forms-phone [data-act="q-start"]');
@@ -184,7 +184,7 @@ describe('Reflect in Demo Mode', () => {
     await page.click('[data-act="send"]');
     await page.settle();
     expect(page.T.state().screen).toBe('sent');
-    expect(words(q(page, '[data-act="page-back"]'))).toBe('Back to Your Page');
+    expect(words(q(page, '[data-act="page-back"]'))).toBe('Back to Page');
     await page.click('[data-act="page-back"]');
     expect(q(page, '.sp-tab[aria-current="page"]').getAttribute('data-tab')).toBe('questionnaires');
     expect(page.calls).toEqual([]);

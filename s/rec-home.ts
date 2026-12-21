@@ -16,9 +16,9 @@ export const RecHome = (function () {
   const M = U.M;
 
   var STATUS = {
-    none: 'Saved · Not Sent Yet',
-    draft: 'Saved · Not Sent Yet',
-    sent: 'Sent to Your Teacher',
+    none: 'Saved · Not Handed In',
+    draft: 'Saved · Not Handed In',
+    sent: 'Handed In',
     returned: 'Returned',
     revise: 'Returned for Revision',
   };
@@ -224,19 +224,13 @@ export const RecHome = (function () {
       '<span class="sp-rec-row-words"><span class="sp-rec-row-name">' +
       esc('Part ' + u.n) +
       '</span><span class="sp-rec-row-line">' +
-      esc(failed ? 'Did Not Upload' : u.what || 'Uploading') +
+      esc(failed ? 'Not Uploaded' : u.what || 'Uploading') +
       '</span></span>' +
       (failed ? '' : '<span class="sp-rec-pct" data-pct="' + esc(u.id) + '">' + pct + '%</span>') +
       '</div>' +
       (failed
         ? '<div class="sp-rec-rename-btns">' +
-          U.btn(
-            'line',
-            'rec-up-drop',
-            'trash',
-            'Throw It Away',
-            ' data-up="' + esc(u.id) + '" style="min-height:44px"',
-          ) +
+          U.btn('line', 'rec-up-drop', 'trash', 'Delete', ' data-up="' + esc(u.id) + '" style="min-height:44px"') +
           U.btn(
             'primary',
             'rec-up-retry',
@@ -287,11 +281,11 @@ export const RecHome = (function () {
     var send = up
       ? '<button type="button" class="sp-btn sp-btn-primary sp-rec-btn" disabled>' +
         U.icon('send') +
-        esc('Send When Part ' + up.n + ' Is Up') +
+        esc('Uploading Part ' + up.n + '…') +
         '</button>'
       : closed || !rec.parts.length
         ? ''
-        : U.btn(keepGoing ? 'tint' : 'primary', 'rec-send', 'send', late ? 'Send What I Have' : 'Send Recording');
+        : U.btn(keepGoing ? 'tint' : 'primary', 'rec-send', 'send', late ? 'Hand In Saved Parts' : 'Hand In Recording');
     return '<div class="sp-rec-foot">' + play + send + '</div>';
   }
 
@@ -324,7 +318,7 @@ export const RecHome = (function () {
       : empty
         ? U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"')
         : keepGoing
-          ? U.btn('primary', 'rec-record', 'mic', 'Keep Going: Record Part ' + n, ' style="min-height:56px"')
+          ? U.btn('primary', 'rec-record', 'mic', 'Continue: Record Part ' + n, ' style="min-height:56px"')
           : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
       coverHtml(R) +
@@ -338,10 +332,10 @@ export const RecHome = (function () {
     );
   }
 
-  /** The finished state: the parts as they were sent, and Unsend while it is allowed.*/
+  /** The finished state: the parts as they were sent, and Withdraw while it is allowed.*/
   function sentHtml(R: RecScreen) {
     var rec = R.rec;
-    var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '';
+    var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '';
     return (
       coverHtml(R) +
       lengthCard(rec) +

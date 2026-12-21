@@ -1,5 +1,5 @@
 // @ts-check
-/* rec-feedback-view.js — Listen to Your Work (artboard 33), drawn: the parts named by person over the
+/* rec-feedback-view.js — Listen to Recording (artboard 33), drawn: the parts named by person over the
    waveform, the player's controls, and the teacher's comments as a list with their time and criterion.
    Pure drawing (docs/plans/audio-submissions-plan.md, slice A4): `H` is s/rec-feedback-play.js's state
    { aid, title, rec, criteria, comments, marks, ... }. Everything from the data goes through esc. The
@@ -118,7 +118,7 @@ export const RecHearView = (function () {
     return (
       '<main class="sp-main sp-rec sp-rcl"><button type="button" class="sp-rcl-back" data-act="rcl-back">' +
       U.icon('back', 20, 2.2) +
-      'Your Feedback</button><h1 class="sp-rcl-h" id="sp-rcl-title" tabindex="-1">Listen to Your Work</h1>' +
+      'Feedback</button><h1 class="sp-rcl-h" id="sp-rcl-title" tabindex="-1">Listen to Recording</h1>' +
       '<section class="sp-rcl-player" aria-label="Your recording">' +
       strip(H.rec) +
       '<div class="sp-rcl-wave" data-rcl-wave>' +
@@ -132,7 +132,7 @@ export const RecHearView = (function () {
       (reflect
         ? '<button type="button" class="sp-btn sp-btn-tint sp-rcl-reflect" data-act="rcl-reflect">' +
           CHAT +
-          'Reflect on This Feedback</button>'
+          'Reflect on Feedback</button>'
         : '') +
       '</main>'
     );

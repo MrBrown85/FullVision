@@ -22,10 +22,10 @@ export const AssignFormPeek = (function () {
   // Each button: its icon, its words, and the tick that lights it.
   var BTN: Record<string, string[]> = {
     mic: ['mic', 'Record Here', 'recording'],
-    cam: ['camera', 'Use the Camera', 'photos'],
-    file: ['file', 'Choose a File', 'files'],
-    write: ['write', 'Write It Here', 'writing'],
-    link: ['link', 'Paste a Link', 'link'],
+    cam: ['camera', 'Use Camera', 'photos'],
+    file: ['file', 'Choose File', 'files'],
+    write: ['write', 'Write in FullVision', 'writing'],
+    link: ['link', 'Add Link', 'link'],
   };
 
   function icon(name: string) {

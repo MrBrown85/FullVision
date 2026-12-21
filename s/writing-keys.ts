@@ -24,7 +24,7 @@ export const WritingKeys = (function () {
       // Near the limit: the exact count. Past 60,000, typing stops.
       if (M.charCount(E.read(el)) + 1 > M.LIMITS.chars) {
         e.preventDefault();
-        h.say('That’s as long as your writing can be: 60,000 characters.');
+        h.say('The limit is 60,000 characters.');
       }
     });
     el.addEventListener('paste', function (e) {
@@ -35,7 +35,7 @@ export const WritingKeys = (function () {
       var room = M.LIMITS.chars - M.charCount(E.read(el));
       if (M.charCount(doc) > room) {
         return h.say(
-          'That’s too long to paste here. There is room for ' +
+          'This text is too long to paste here. There is room for ' +
             Math.max(0, room).toLocaleString('en-CA') +
             ' more characters.',
         );

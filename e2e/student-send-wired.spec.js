@@ -57,14 +57,14 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
 
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   const fair = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
   // Due in four days: on Coming Up.
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
-  await fair.getByRole('button', { name: 'Hand In My Work' }).click();
+  await fair.getByRole('button', { name: 'Hand In Work' }).click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await page.getByRole('button', { name: 'Hand In' }).click();
   await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await fits(page);
   // The page and its thumbnail, each typed as a JPEG, read and checked by the route, handed in.
@@ -78,21 +78,21 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
   const row = page.locator('.sp-ml-work .sp-ml-row').first();
   await expect(row).toContainText('Science Fair Proposal');
   await expect(row.locator('.sp-row-sub')).toHaveText(
-    /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+    /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · Waiting for Feedback$/,
   );
   await row.click();
-  await expect(page.getByText('Your teacher hasn’t started grading it. You can still change it.')).toBeVisible();
+  await expect(page.getByText('Grading has not started. You can still change this work.')).toBeVisible();
   const thumb = fair.getByRole('img', { name: 'Your page 1' });
   await expect(thumb).toBeVisible();
   await expect.poll(() => thumb.evaluate(el => el.src.startsWith('blob:') && el.naturalWidth > 0)).toBe(true);
   await fits(page);
 
-  await fair.getByRole('button', { name: 'Unsend' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Unsend' }).click();
+  await fair.getByRole('button', { name: 'Withdraw' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click();
   // Unsent: the page goes to its card on Assignments, in Coming Up, its title focused; it is off My Learning.
   await expect(page.getByRole('button', { name: 'Coming Up 1' })).toHaveAttribute('aria-pressed', 'true');
   await expect(fair.locator('.sp-piece-title')).toBeFocused();
-  await expect(fair.getByRole('button', { name: 'Hand In My Work' })).toBeVisible();
+  await expect(fair.getByRole('button', { name: 'Hand In Work' })).toBeVisible();
   expect(fn.world.subs.size).toBe(0);
   await page.getByRole('button', { name: /^My Learning/ }).click();
   await expect(page.locator('.sp-ml-row', { hasText: 'Science Fair Proposal' })).toHaveCount(0);

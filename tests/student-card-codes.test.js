@@ -122,7 +122,7 @@ describe('an eight-character card opens the student’s page', () => {
     slip.type('#sp-code', c);
     await slip.submit('form[data-form="code"]');
     expect(slip.calls).toEqual([]);
-    expect(alertText(slip)).toContain("That code didn't work.");
+    expect(alertText(slip)).toContain('This code was not recognized.');
 
     // The card's screen, after a card has been put back.
     const card = await dev.open('#K7M4-QX2P');
@@ -132,7 +132,7 @@ describe('an eight-character card opens the student’s page', () => {
     card.type('#sp-code', c);
     await card.submit('form[data-form="card"]');
     expect(card.calls).toEqual([]);
-    expect(alertText(card)).toBe("That code didn't work. Check the letters and numbers on your card.");
+    expect(alertText(card)).toBe('This code was not recognized. Check the letters and numbers on your card.');
   });
 });
 

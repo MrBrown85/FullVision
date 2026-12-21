@@ -14,7 +14,7 @@ export const RecActions = (function () {
    * A refusal in plain words (s/rec-words.js).
    **/
   function said(R: RecScreen, err: { code?: string; message?: string; retryAfter?: number }) {
-    R.msg = window.RecWords.say(err, 'That did not work. Try again.');
+    R.msg = window.RecWords.say(err, 'The change was not saved. Try again.');
     window.RecStudent.paint();
   }
 
@@ -105,7 +105,7 @@ export const RecActions = (function () {
   }
 
   /**
-   * Record It Again on a saved part: the new take takes its place.
+   * Record Again on a saved part: the new take takes its place.
    **/
   function redo(S: StudentPageState, R: RecScreen) {
     R.replacing = R.sheet;
@@ -138,7 +138,7 @@ export const RecActions = (function () {
     );
   }
 
-  /** Unsend: the recording is the student's again.*/
+  /** Withdraw: the recording is the student's again.*/
   function unsend(R: RecScreen) {
     return window.RecData.unsend(R.aid).then(
       function () {

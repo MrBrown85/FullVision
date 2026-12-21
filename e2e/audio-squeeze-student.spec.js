@@ -46,7 +46,7 @@ test('a chosen WAV is made smaller, then goes up as Opus: the row keeps its name
   await expect(row.locator('[data-doing]')).toHaveText('Uploading');
   await expect(row).toContainText('my-talk.wav · 2.5 MB');
   await expect(page.getByRole('progressbar', { name: 'Part 1 uploading' })).toHaveAttribute('aria-valuenow', '40');
-  await expect(page.getByRole('button', { name: 'Send When Part 1 Is Up' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Uploading Part 1' })).toBeDisabled();
   const [up] = await added(page);
   expect(up.mime).toBe('audio/webm');
   expect(up.size).toBeLessThan(file.length / 15); // 2.6 MB of mono WAV: about 130 KB
@@ -57,7 +57,7 @@ test('a chosen WAV is made smaller, then goes up as Opus: the row keeps its name
   expect(errors).toEqual([]);
 });
 
-test('while it is made smaller: Making It Smaller, the percent, Send the Original, which sends it as it is (artboard 9)', async ({
+test('while it is made smaller: Making It Smaller, the percent, Upload Original, which sends it as it is (artboard 9)', async ({
   page,
 }) => {
   await start(page, { hold: true, before: workerAs(standIn(2, 'wait')) });
@@ -68,7 +68,7 @@ test('while it is made smaller: Making It Smaller, the percent, Send the Origina
   await expect(row.locator('[data-doing]')).toHaveText('Making It Smaller');
   await expect(row).toContainText('garageband-final.wav · 431 KB');
   await expect(row.locator('[data-pct]')).toHaveText('40%');
-  const original = page.getByRole('button', { name: 'Send the Original of Part 1' });
+  const original = page.getByRole('button', { name: 'Upload Original of Part 1' });
   await expect(original).toBeVisible();
   await expect(original.locator('svg')).toHaveCount(1);
   await fits(page);
@@ -161,7 +161,7 @@ test('a WAV over 100 MB is no longer refused: it is squeezed and goes up', async
   await choose(page, path);
   await expect(page.locator('.sp-rec-uploading [data-doing]')).toHaveText('Uploading', { timeout: 20000 });
   await expect(page.locator('.sp-rec-uploading')).toContainText('lecture.wav · 120 MB');
-  await expect(page.getByText('That File Is Too Big')).toHaveCount(0);
+  await expect(page.getByText('File Too Large')).toHaveCount(0);
   const [up] = await added(page);
   expect(up.mime).toBe('audio/webm');
   expect(up.size).toBeLessThan(5 * 1024 * 1024);
@@ -229,8 +229,8 @@ test('a take goes up exactly as recorded, MP4 with AAC where the browser records
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Keep This Part' }).click();
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Keep Part' }).click();
   await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
   const [up] = await added(page);
   expect(up.mime.split(';')[0]).toBe(recorded.mime.split(';')[0].replace('video/', 'audio/'));

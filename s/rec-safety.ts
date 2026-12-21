@@ -12,7 +12,7 @@ import type { RecLive } from './rec-flow.ts';
      student sees or hears.
    - The page hidden or closing (visibilitychange, pagehide): what is batched goes now, and TakeSync.closing sends it
      with keepalive.
-   - Keep, Record It Again, Start This Part Over and Cancel tell TakeSync (kept, dropped).
+   - Keep, Record Again, Restart Part and Cancel tell TakeSync (kept, dropped).
    - Recovery (restore): with no take kept on the device by AudioRecorder, a take's unsent pieces on the device
      (TakeSync.device) and the server's unbroken run are joined: the device's own run wins where it starts from piece 0
      and the server has another take or none; the server fills what the device lacks for the same take; a server
@@ -128,7 +128,7 @@ export const RecSafety = (function () {
   }
 
   /**
-   * A take of the device given up (Record It Again, Start This Part Over) or kept as a part.
+   * A take of the device given up (Record Again, Restart Part) or kept as a part.
    **/
   function release(key: string, kept: boolean) {
     var t = T();

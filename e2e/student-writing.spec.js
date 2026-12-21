@@ -22,7 +22,7 @@ async function demo(page, flag = true) {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: 'Coming Up 1' })).toBeVisible();
   return { posts, errors };
@@ -33,13 +33,13 @@ async function checkAndSend(page, wide) {
   if (wide) await page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Hand In My Work' })
+    .getByRole('button', { name: 'Hand In Work' })
     .click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
 }
 
 async function editor(page) {
-  await page.getByRole('button', { name: 'Write It Here' }).click();
+  await page.getByRole('button', { name: 'Write in FullVision' }).click();
   const sheet = page.getByRole('textbox', { name: 'Your writing' });
   await expect(sheet).toBeVisible();
   await expect(page.locator('.sp-wr-status')).toHaveText('Saved');
@@ -59,13 +59,13 @@ for (const [where, device] of [
     const wide = where === 'on a Chromebook';
     const tag = wide ? 'chromebook' : 'phone';
 
-    test('Write It Here: typed, formatted, Saved, the card on Check and Send, sent, and back after Unsend', async ({
+    test('Write in FullVision: typed, formatted, Saved, the card on Check and Send, sent, and back after Withdraw', async ({
       page,
     }) => {
       const { posts, errors } = await demo(page);
       await checkAndSend(page, wide);
       await expect(page.getByText('Photos, PDFs, or Word, PowerPoint or Excel files.')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Hand In' })).toBeDisabled();
       const sheet = await editor(page);
       await expect(page.getByRole('heading', { name: 'Science Fair Proposal' })).toBeVisible();
       for (const name of [
@@ -129,11 +129,11 @@ for (const [where, device] of [
           .filter(e => getComputedStyle(e).backgroundColor === 'rgb(0, 102, 204)')
           .map(e => e.textContent.trim()),
       );
-      expect(filled).toEqual(['Hand It In']);
-      const card = page.getByRole('region', { name: 'Your Writing' });
+      expect(filled).toEqual(['Hand In']);
+      const card = page.getByRole('region', { name: 'Writing' });
       await expect(card.locator('.sp-wr-card-title')).toHaveText('Plants and Light');
       await expect(card.locator('.sp-wr-card-lines')).toHaveText('I will grow beans in three kinds of light.');
-      await expect(page.getByRole('button', { name: 'Write It Here' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Write in FullVision' })).toHaveCount(0);
       await fits(page);
       await shot(page, tag + '-w4-check-and-send');
       // Edit opens the same writing.
@@ -141,17 +141,17 @@ for (const [where, device] of [
       await expect(sheet).toContainText('three kinds of light.');
       await page.getByRole('button', { name: 'Back' }).click();
 
-      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await page.getByRole('button', { name: 'Hand In' }).click();
       await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await page.getByRole('button', { name: 'Back to Assignments' }).click();
       await page.getByRole('button', { name: /^My Learning/ }).click();
       await page.locator('.sp-ml-work .sp-ml-row', { hasText: 'Science Fair Proposal' }).click();
-      await page.getByRole('button', { name: 'Unsend' }).click();
-      await page.getByRole('button', { name: 'Unsend', exact: true }).last().click();
+      await page.getByRole('button', { name: 'Withdraw' }).click();
+      await page.getByRole('button', { name: 'Withdraw', exact: true }).last().click();
       // Unsend puts the writing back as the draft.
       await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
       await checkAndSend(page, wide);
-      await expect(page.getByRole('region', { name: 'Your Writing' }).locator('.sp-wr-card-title')).toHaveText(
+      await expect(page.getByRole('region', { name: 'Writing' }).locator('.sp-wr-card-title')).toHaveText(
         'Plants and Light',
       );
       expect(posts).toEqual([]);
@@ -229,8 +229,8 @@ test.describe('the editor', () => {
     await paste('x'.repeat(56000));
     await expect(page.locator('.sp-wr-count')).toHaveText('56,000 of 60,000');
     await paste('y'.repeat(5000));
-    await expect(page.getByRole('alert').filter({ hasText: 'That’s too long to paste here.' })).toHaveText(
-      'That’s too long to paste here. There is room for 4,000 more characters.',
+    await expect(page.getByRole('alert').filter({ hasText: 'This text is too long to paste here.' })).toHaveText(
+      'This text is too long to paste here. There is room for 4,000 more characters.',
     );
     expect(await sheet.evaluate(el => el.textContent.length)).toBe(56000);
   });

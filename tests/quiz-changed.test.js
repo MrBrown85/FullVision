@@ -216,7 +216,7 @@ describe('a question changed after it was answered', () => {
     expect(chip(page, 'q9').textContent).toBe('Changed');
   });
 
-  it('Keep My Answer: the notice goes at once, and the same answer is saved again to the version shown', async () => {
+  it('Keep Answer: the notice goes at once, and the same answer is saved again to the version shown', async () => {
     const w = world();
     w.db.answers = { q9: ['a'] };
     w.db.seen = { q9: 1 };
@@ -224,7 +224,7 @@ describe('a question changed after it was answered', () => {
     const page = await open(w);
     const keep = card(page, 'q9').querySelector('[data-act="quiz-keep"]');
     expect(keep.tagName).toBe('BUTTON');
-    expect(keep.textContent).toBe('Keep My Answer');
+    expect(keep.textContent).toBe('Keep Answer');
     expect(keep.querySelector('svg')).not.toBe(null);
     await page.click('[data-qbox="q9"] [data-act="quiz-keep"]');
     expect(chip(page, 'q9')).toBe(null);
@@ -245,17 +245,17 @@ describe('a question changed after it was answered', () => {
     let page = await open(w, ON, false);
     expect(page.root().querySelector('#sp-quiz-resume')).not.toBe(null);
     expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg').textContent).toBe('1 Question Changed');
-    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 3');
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Continue at Question 3');
     w.teacherChanges('q9', 'Which is a producer in a pond?');
     page = await open(w, ON, false);
     expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg').textContent).toBe('2 Questions Changed');
-    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 1');
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Continue at Question 1');
     // None changed: as before, the next one not answered.
     const plain = world();
     plain.db.answers = { q9: ['a'] };
     page = await open(plain, ON, false);
     expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg')).toBe(null);
-    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 2');
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Continue at Question 2');
   });
 
   it('with quizBlocks off nothing of it shows', async () => {

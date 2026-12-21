@@ -179,7 +179,7 @@ describe('a class that takes work, with Reflect on Feedback on', () => {
       reflection: { makes_sense: 'yes', plan: 'Next time I’ll label every part first.' },
     });
     expect(sent.session).toMatch(/\S/);
-    expect(words(page.root().querySelector('#sp-reflect-title'))).toBe('Reflection Sent');
+    expect(words(page.root().querySelector('#sp-reflect-title'))).toBe('Reflection Submitted');
     const fb = page.T.feedbackOf(page.T.state());
     expect(fb.assessments.find(a => a.id === WORK.energy).reflection).toMatchObject({ makes_sense: 'yes' });
     expect(fb.last_plan).toMatchObject({ assessment_id: WORK.energy, plan: 'Next time I’ll label every part first.' });

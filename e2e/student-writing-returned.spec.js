@@ -21,7 +21,7 @@ async function open(page, flag = true) {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
   await page.locator('.sp-ml-work .sp-ml-row[data-piece="demo-lab"]').click();
   // Notes on its page: Your Feedback opens on Your Work, the writing and the photo inside it.

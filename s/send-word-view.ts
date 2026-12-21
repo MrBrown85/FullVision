@@ -5,9 +5,9 @@
 
    - hintHtml (63): the line under the ways in.
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
-   - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
-     sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
-   - checkHtml (64): Check Your Writing, Saved in its header; only what needs doing shows (an equation, a picture
+   - extrasHtml: a file that can't become writing (65), with Paste Here first and Choose Another File; the
+     sheet that gets work out of Google Docs, Word or Pages (66); and Replace Writing? (67).
+   - checkHtml (64): Check Writing, Saved in its header; only what needs doing shows (an equation, a picture
      or highlighting left out, in an amber row above, with Send a PDF); everything else folds into one line, always
      "All 612 words came across. What Changed".
    - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
@@ -37,7 +37,7 @@ export const SendWordView = (function () {
   var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 
   const icon = window.SendWordFrom.icon;
-  /** A PDF chosen inside the Word flow (Send a PDF, Choose a PDF Instead): it stands in for the Word file, so its
+  /** A PDF chosen inside the Word flow (Send a PDF, Choose PDF): it stands in for the Word file, so its
       pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
       @param html a file chooser button */
   function wordPdf(html: string) {
@@ -59,26 +59,26 @@ export const SendWordView = (function () {
         '<section class="sp-wd-file" role="status"><span class="sp-wd-badge" aria-hidden="true">W</span>' +
         '<span class="sp-wd-file-words"><span class="sp-wd-file-name">Opening ' +
         esc(send.reading) +
-        '</span><span class="sp-wd-file-what">On this phone. It isn’t sent yet.</span></span></section>'
+        '</span><span class="sp-wd-file-what">Saved on this phone. Not handed in.</span></span></section>'
       );
     }
-    return send.busy ? '<p class="sp-send-msg" role="status">Getting your photos ready…</p>' : '';
+    return send.busy ? '<p class="sp-send-msg" role="status">Preparing Photos…</p>' : '';
   }
 
   /* Each kind of file that can't become writing (65): its icon, what it is, and where to open it to copy. */
   var CANT = {
     pages: [DOC, 'A Pages File', 'Open it in Pages.'],
     old_doc: [DOC, 'An Older Word File', 'Open it in Word.'],
-    locked: [LOCK, 'This File Is Locked', 'Your school or a password locked it. Open it, then'],
+    locked: [LOCK, 'This File Is Locked', 'A school setting or a password locked it. Open it, then'],
     macros: [DOC, 'A Word File With Macros', 'Open it in Word.'],
     too_long: [
       DOC,
       'Longer Than 60,000 Characters',
-      'That is about 10,000 words. Copy just the part your teacher asked for, or send the whole thing as a PDF.',
+      'That is about 10,000 words. Copy only the part your teacher asked for, or hand in the whole file as a PDF.',
     ],
-    no_words: [DOC, 'No Words in This File', 'Send it as a PDF instead.'],
+    no_words: [DOC, 'No Words in This File', 'Hand it in as a PDF.'],
     too_big: [DOC, 'Bigger Than 20 MB', 'Open it.'],
-    no_reader: [DOC, 'Couldn’t Open It', 'Check your internet and try again, or open it.'],
+    no_reader: [DOC, 'File Not Opened', 'Check the internet connection and try again, or open it.'],
   };
   var NOT_WORD = [DOC, 'Not a Word Document', 'Open it.'];
 
@@ -93,8 +93,8 @@ export const SendWordView = (function () {
       : ' select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C).';
   }
 
-  /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
-      long, Choose a PDF Instead).*/
+  /** A file that can't become writing (65): Paste Here first, then Choose Another File (or, for one too
+      long, Choose PDF).*/
   function cantHtml(send: StudentSendJob, accept: string, pick: Function) {
     const c = send.wordCant;
     if (!c) return '';
@@ -103,7 +103,7 @@ export const SendWordView = (function () {
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     const another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
-    // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste It Here.
+    // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste Here.
     if (kept && kept.alone) {
       return (
         '<section class="sp-wd-cant" role="status" tabindex="-1"><div class="sp-wd-file">' +
@@ -123,7 +123,7 @@ export const SendWordView = (function () {
     }
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
-        ? wordPdf(pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {}))
+        ? wordPdf(pick('Choose PDF', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {}))
         : another;
     return (
       '<section class="sp-wd-cant" role="alert" tabindex="-1"><div class="sp-wd-file">' +
@@ -137,7 +137,7 @@ export const SendWordView = (function () {
       esc(kept ? kept.how : says[2] + copy) +
       '</p><button type="button" class="sp-btn sp-btn-primary sp-wd-paste" data-act="word-paste">' +
       icon(COPY) +
-      '<span>Paste It Here</span></button>' +
+      '<span>Paste Here</span></button>' +
       (kept ? kept.second : second) +
       '</section>'
     );
@@ -145,7 +145,7 @@ export const SendWordView = (function () {
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /** Replace Your Writing? (67).*/
+  /** Replace Writing? (67).*/
   function askHtml(ask: NonNullable<StudentSendJob['wordAsk']>) {
     var day = '';
     if (ask.savedAt) {
@@ -156,7 +156,7 @@ export const SendWordView = (function () {
     return (
       '<div class="sp-wd-sheet-back" aria-hidden="true"></div>' +
       '<section class="sp-wd-ask" role="alertdialog" aria-modal="true" aria-labelledby="sp-wd-ask-title" aria-describedby="sp-wd-ask-words">' +
-      '<h2 class="sp-wd-ask-title" id="sp-wd-ask-title" tabindex="-1">Replace Your Writing?</h2>' +
+      '<h2 class="sp-wd-ask-title" id="sp-wd-ask-title" tabindex="-1">Replace Writing?</h2>' +
       '<p class="sp-wd-ask-words" id="sp-wd-ask-words">You already have writing here' +
       (day ? ', with changes you made on ' + esc(day) : '') +
       '. ' +
@@ -164,10 +164,10 @@ export const SendWordView = (function () {
       ' would take its place.</p>' +
       '<button type="button" class="sp-btn sp-btn-primary sp-wd-ask-btn" data-act="word-replace">' +
       icon(SWAP) +
-      '<span>Replace It</span></button>' +
+      '<span>Replace</span></button>' +
       '<button type="button" class="sp-btn sp-btn-tint sp-wd-ask-btn" data-act="word-keep">' +
       icon(X) +
-      '<span>Keep What I Have</span></button></section>'
+      '<span>Cancel</span></button></section>'
     );
   }
 
@@ -199,7 +199,7 @@ export const SendWordView = (function () {
    **/
   function missed(word: StudentSendWord, pick: Function) {
     var lines = [
-      word.equations ? count(word.equations, 'equation', 'equations') + ' didn’t come across.' : '',
+      word.equations ? count(word.equations, 'equation', 'equations') + ' not included.' : '',
       word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
       word.highlight ? 'Your highlighting was left out.' : '',
     ].filter(Boolean);
@@ -210,16 +210,16 @@ export const SendWordView = (function () {
       '<span class="sp-wd-warn-words">' +
       lines.map(esc).join(' ') +
       '</span>' +
-      wordPdf(pick('Hand In a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
+      wordPdf(pick('Hand In PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
       '</div>'
     );
   }
 
-  /** Saved · Not Sent Yet, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't.*/
+  /** Saved · Not Handed In, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't.*/
   function status(word: StudentSendWord) {
     if (word.saving) return '<p class="sp-wd-status" role="status">Saving…</p>';
     if (!word.saved) return '<p class="sp-wd-status sp-wd-status-off" role="status">Not Saved</p>';
-    return '<p class="sp-wd-status sp-wd-status-ok" role="status">' + icon(TICK, 14) + 'Saved · Not Sent Yet</p>';
+    return '<p class="sp-wd-status sp-wd-status-ok" role="status">' + icon(TICK, 14) + 'Saved · Not Handed In</p>';
   }
 
   /** The pictures that go along, as small photos under the writing, so the send button's count is no surprise.*/
@@ -245,7 +245,7 @@ export const SendWordView = (function () {
   }
 
   /**
-   * Check Your Writing (64).
+   * Check Writing (64).
    **/
   function checkHtml(send: StudentSendJob, at: { late: boolean; head: Function }, pick: Function) {
     var word = send.word;
@@ -253,7 +253,7 @@ export const SendWordView = (function () {
     // Always "All": the words did come across; what didn't has its own line above (64).
     var all = 'All ' + count(word!.words, 'word', 'words') + ' came across.';
     return (
-      at.head('Check Your Writing', 'From ' + word!.name, status(word!)) +
+      at.head('Check Writing', 'From ' + word!.name, status(word!)) +
       '<div class="sp-wd-said">' +
       missed(word!, pick) +
       '<details class="sp-wd-more"><summary>' +
@@ -299,16 +299,16 @@ export const SendWordView = (function () {
       return 'This PDF has a password. Save a copy without one, then choose it here.';
     }
     if (res.kind === 'pdf' && res.reason === R.NO_DECODER) {
-      return 'That PDF couldn’t be opened. Check your internet and try again.';
+      return 'This PDF could not be opened. Check the internet connection and try again.';
     }
     // A PDF over its own limit (20 pages, ruling 18), when more than that would still fit in the send.
     if (res.reason === R.TOO_MANY_PAGES && res.kind === 'pdf' && res.limit === at.pdf) {
-      return 'A PDF can have ' + at.pdf + ' pages at most.';
+      return 'The limit for a PDF is ' + at.pdf + ' pages.';
     }
     if (res.kind === 'heic' && res.reason === R.NO_DECODER) return 'Take the photo here, or save it as a JPEG first.';
-    if (res.reason === R.TOO_MANY_PAGES) return 'You can send ' + at.max + ' pages at most.';
-    if (res.reason === R.PDF_TOO_LARGE) return 'That PDF is too big to send. It can be 20 MB at most.';
-    return 'That file couldn’t be used. Try another photo.';
+    if (res.reason === R.TOO_MANY_PAGES) return 'The limit is ' + at.max + ' pages.';
+    if (res.reason === R.PDF_TOO_LARGE) return 'This PDF is too large. The limit is 20 MB.';
+    return 'This file cannot be used. Choose another photo.';
   }
 
   return {

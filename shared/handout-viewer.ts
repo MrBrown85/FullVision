@@ -445,7 +445,7 @@ export const HandoutViewer = (function () {
         })
         .then(function (blob) {
           if (closed) return;
-          if (!blob) return say('The handout didn’t load. Check your internet and try again.', true);
+          if (!blob) return say('The handout did not load. Check the internet connection and try again.', true);
           return bytesOf(blob).then(function (bytes) {
             if (closed) return;
             if (kind === 'txt') return showText(decode(bytes));
@@ -468,7 +468,7 @@ export const HandoutViewer = (function () {
                   sealed({ fv: 'handout-show', mode: 'book', chapters: book.chapters });
                 },
                 function () {
-                  say('The book reader didn’t load. Check your internet and try again.', true);
+                  say('The book reader did not load. Check the internet connection and try again.', true);
                 },
               );
             }
@@ -476,7 +476,7 @@ export const HandoutViewer = (function () {
           });
         })
         .then(null, function () {
-          if (!closed) say('The handout didn’t load. Check your internet and try again.', true);
+          if (!closed) say('The handout did not load. Check the internet connection and try again.', true);
         });
     }
 

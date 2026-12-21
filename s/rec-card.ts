@@ -7,7 +7,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    `RecCard.news()` for the Assignments badge. The data is RecData (s/rec-data.js): `list` says which pieces
    take a recording, `load` gives each one's parts. They are read once and again after the student comes back
    from the recording screens or changes something here. No notifications: this shows only in the page.
-   Presses: rc-open (Keep Going, Open Your Recording), rc-play, rc-unsend, rc-send (Send What I Have),
+   Presses: rc-open (Keep Going, View Recording), rc-play, rc-unsend, rc-send (Hand In Saved Parts),
    rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
 export const RecCard = (function () {
   'use strict';
@@ -182,11 +182,19 @@ export const RecCard = (function () {
     if (act === 'rc-play') return play(aid, key);
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
     if (act === 'rc-unsend')
-      return change(aid, () => window.RecData.unsend(aid), 'It did not unsend. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.unsend(aid),
+        'The recording was not withdrawn. Check the internet connection and try again.',
+      );
     if (act === 'rc-send' && store.recs[aid] && window.RecordingModel.uploading(store.recs[aid].parts))
       return say(aid, window.RecWords.say({ code: 'uploading' }));
     if (act === 'rc-send')
-      return change(aid, () => window.RecData.send(aid, {}), 'It did not send. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.send(aid, {}),
+        'The recording was not handed in. Check the internet connection and try again.',
+      );
     if (act === 'rc-revise' && window.RecRevise) return window.RecRevise.open(aid);
   }
 

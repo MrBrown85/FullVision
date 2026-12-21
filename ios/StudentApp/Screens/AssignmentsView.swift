@@ -294,7 +294,7 @@ struct AssignmentCard: View {
         session.handIns?.open(piece, way)
       }
     } else if piece.isClosed {
-      Locked(words: "Hand this one in on paper")
+      Locked(words: "Hand In on Paper")
     }
   }
 }

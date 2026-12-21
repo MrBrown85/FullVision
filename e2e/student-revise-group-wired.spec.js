@@ -122,7 +122,7 @@ test('a real card sends a revision through the revise routes and sees its group 
 
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
 
   // Needs Revision, first in To Do, with the first version shown from this device's own copy of its page.
   const lab = page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' });
@@ -135,10 +135,10 @@ test('a real card sends a revision through the revise routes and sees its group 
   await expect.poll(() => first.evaluate(el => el.src.startsWith('blob:') && el.naturalWidth > 0)).toBe(true);
   await fits(page);
 
-  await lab.getByRole('button', { name: 'Hand In My Revision' }).click();
+  await lab.getByRole('button', { name: 'Hand In Revision' }).click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await page.getByRole('button', { name: 'Hand In' }).click();
   await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   const revision = [...fn.world.subs.values()].find(s => s.version === 2);
   expect(revision).toMatchObject({ state: 'sent', assessment: WORK.lab, enrollment: CECE });
@@ -159,7 +159,7 @@ test('a real card sends a revision through the revise routes and sees its group 
     await expect(handed.getByRole('button', { name: /^Hand In/ })).toHaveCount(0);
   }
   await page.getByRole('button', { name: /^My Learning/ }).click();
-  const waiting = /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/;
+  const waiting = /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · Waiting for Feedback$/;
   // The revision is Sent again, a row of Your Work.
   const labRow = page.locator('.sp-ml-row', { hasText: 'Cell Microscope Lab' });
   await expect(labRow.locator('.sp-row-sub')).toHaveText(waiting);
@@ -173,8 +173,8 @@ test('a real card sends a revision through the revise routes and sees its group 
   // The group's work, opened from its row: counts only, and Add a Page.
   await fairRow.click();
   const fair = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
-  await expect(fair.locator('.sp-group-line')).toHaveText('3 in your group. Someone in your group sent it.');
-  await expect(fair.getByRole('button', { name: 'Add a Page' })).toBeVisible();
+  await expect(fair.locator('.sp-group-line')).toHaveText('3 in your group. A group member handed it in.');
+  await expect(fair.getByRole('button', { name: 'Add Page' })).toBeVisible();
   await fits(page);
 
   const sent = posts.map(p => p.body.route).filter(r => r !== 'seen');

@@ -13,7 +13,7 @@ for (const [where, device] of [
   test.describe(where, () => {
     test.use(device);
 
-    test('a group-mate sent it: Sent, Group, the counts, Add a Page', async ({ page }) => {
+    test('a group-mate sent it: Sent, Group, the counts, Add Page', async ({ page }) => {
       const posts = [];
       page.on('request', req => {
         if (/functions\/v1\//.test(req.url())) posts.push(req.url());
@@ -23,7 +23,7 @@ for (const [where, device] of [
       await page.goto('/s/#demo-card-group');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByLabel('Student Number').fill('1234567');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
       await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
       // Sent by a group-mate: not on Assignments, the first row of My Learning's Your Work.
@@ -32,7 +32,7 @@ for (const [where, device] of [
       const row = page.locator('.sp-ml-work .sp-ml-row').first();
       await expect(row).toContainText('Cell Model Project');
       await expect(row.locator('.sp-row-sub')).toHaveText(
-        /^Handed In \w{3} \d{1,2}(, \d{1,2}:\d\d [ap]\.m\.)? · waiting for feedback$/,
+        /^Handed In \w{3} \d{1,2}(, \d{1,2}:\d\d [ap]\.m\.)? · Waiting for Feedback$/,
       );
       await row.click();
       // Its card, on My Learning: on a phone with the way back; on a Chromebook beside My Learning's list.
@@ -44,11 +44,11 @@ for (const [where, device] of [
         );
       const card = page.locator('.sp-piece', { hasText: 'Cell Model Project' });
       await expect(card.getByText('Group', { exact: true })).toBeVisible();
-      await expect(card.getByText('3 in your group. Someone in your group sent it.')).toBeVisible();
+      await expect(card.getByText('3 in your group. A group member handed it in.')).toBeVisible();
       await fits(page);
       await named(page);
       await contrast(page);
-      await card.getByRole('button', { name: 'Add a Page' }).click();
+      await card.getByRole('button', { name: 'Add Page' }).click();
       await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);

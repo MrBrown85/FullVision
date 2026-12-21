@@ -288,7 +288,7 @@ import { esc } from '../shared/html.ts';
       '>' +
       (state.sending ? 'Checking\u2026' : 'Yes, Start') +
       '</button>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="notme">No, That\u2019s Not Me</button>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="notme">No</button>' +
       codeBox(state, 'No camera? Type the code on your slip') +
       '</main>'
     );
@@ -612,7 +612,7 @@ import { esc } from '../shared/html.ts';
             '<h2 class="sp-h2">' +
             esc('My ' + course + ' Goal') +
             '</h2><p class="sp-note">' +
-            esc('You haven’t written a ' + course + ' goal yet, so there is nothing to check on here.') +
+            esc('No ' + course + ' goal has been written yet.') +
             '</p></section>'
           );
         }
@@ -695,7 +695,7 @@ import { esc } from '../shared/html.ts';
         ? '<button type="button" class="sp-btn sp-btn-primary" data-act="send"' +
           (state.sending ? ' disabled' : '') +
           '>' +
-          (state.sending ? 'Sending\u2026' : 'Send to My Teacher') +
+          (state.sending ? 'Sending\u2026' : 'Submit Reflection') +
           '</button>'
         : '<button type="button" class="sp-btn sp-btn-primary" data-act="next">' + esc(nextLabel) + '</button>') +
       '</div></footer>'
@@ -713,7 +713,7 @@ import { esc } from '../shared/html.ts';
       '<main class="sp-main sp-main-center sp-main-middle">' +
       '<section class="sp-card sp-hello"><div class="sp-avatar sp-avatar-done" aria-hidden="true">' +
       '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></div>' +
-      '<h1 class="sp-big">Sent to Your Teacher</h1>' +
+      '<h1 class="sp-big">Submitted</h1>' +
       '<p class="sp-lead">' +
       esc('Thanks' + (first ? ', ' + first : '') + '. You can close this page now.') +
       '</p>' +
@@ -726,7 +726,7 @@ import { esc } from '../shared/html.ts';
           ? '<p class="sp-note">This was Demo Mode. Nothing was sent.</p>'
           : '') +
       (state.back
-        ? '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Your Page</button>'
+        ? '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Page</button>'
         : '') +
       '</section></main>'
     );

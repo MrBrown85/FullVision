@@ -14,7 +14,7 @@
    one route (supabase/functions/student-submit/card-routes.ts):
      card      a code in; whose card, which class and which check out
      verify    the code again with what the student typed; a session out
-     add-card  the same check from Add Another Card: the class joins the
+     add-card  the same check from Add Card: the class joins the
                session this device has (Switching Classes)
      page      the student's page for one class of the session
      seen      the returned pieces the student has opened
@@ -26,8 +26,8 @@
    screen and every step after `ask` is the same code for both.
 
    S3-F3 adds the rest of the sign-in boards: After Done, Switching Classes
-   (Your Classes and Add Another Card), and on a Chromebook Is This You? as
-   one card and Scan the Code With the Camera. The locks (five wrong in a
+   (Your Classes and Add Card), and on a Chromebook Is This You? as
+   one card and Scan Card. The locks (five wrong in a
    row, fifteen in seven days, too many wrong codes from one address) are
    the server's; this page says what the server answers.
 
@@ -146,7 +146,7 @@ export interface StudentAppState {
     return state.demo && text ? '<p class="sp-fine sp-demo-note">' + esc(text) + '</p>' : '';
   }
 
-  /* The card's first screen, and Add Another Card (Switching Classes),
+  /* The card's first screen, and Add Card (Switching Classes),
      which is the same screen for a student who is signed in. Adding, the
      phone's own camera is not offered: a code it scans opens the page from
      the start, which signs the student out first (Colin, Nov 9). So the
@@ -159,7 +159,7 @@ export interface StudentAppState {
       '">' +
       '<div class="sp-brand">FullVision</div>' +
       (add
-        ? '<h1 class="sp-big" tabindex="-1">Add Another Card</h1>' +
+        ? '<h1 class="sp-big" tabindex="-1">Add Card</h1>' +
           '<p class="sp-lead">Type the code on the card for your other class.</p>'
         : '<h1 class="sp-big"><span class="sp-narrow">Scan the code on your card</span>' +
           '<span class="sp-wide">Type the code on your card</span></h1>' +
@@ -187,14 +187,14 @@ export interface StudentAppState {
       '</form>' +
       (canScan()
         ? '<div class="sp-or-line sp-wide-block" aria-hidden="true">or</div>' +
-          '<button type="button" class="sp-btn sp-btn-tint sp-wide-block" data-act="card-camera">Scan the Code With the Camera</button>'
+          '<button type="button" class="sp-btn sp-btn-tint sp-wide-block" data-act="card-camera">Scan Card</button>'
         : '') +
-      (add ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>' : '') +
+      (add ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>' : '') +
       '</main>'
     );
   }
 
-  /* ── Scan the Code With the Camera (a Chromebook) ──────────── */
+  /* ── Scan Card (a Chromebook) ──────────── */
 
   /* A phone scans a card with its own camera app, which opens this page at
      the card's address. A Chromebook has a camera but no such app, so on a
@@ -219,12 +219,12 @@ export interface StudentAppState {
       '<h1 class="sp-big" tabindex="-1">Scan the code on your card</h1>' +
       '<p class="sp-lead">Hold your card up to the camera.</p>' +
       '<div class="sp-scan-frame"><video class="sp-scan-video" autoplay muted playsinline aria-hidden="true"></video></div>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="card-type">Type the Code Instead</button>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="card-type">Type Code</button>' +
       '</main>'
     );
   }
 
-  var CAMERA_FAILED = 'The camera didn’t open. Type the code on your card instead.';
+  var CAMERA_FAILED = 'The camera did not open. Type the code on your card.';
   var SCAN_EVERY_MS = 250;
   // The camera that is on: { stream, timer }. Null when it is off.
   pageState.scanning = null;
@@ -261,7 +261,7 @@ export interface StudentAppState {
 
   /* The camera starts. Every answer from it (the camera opening, a frame
      read) checks that this is still the camera on screen before it does
-     anything: Type the Code Instead, a hidden tab or a new screen turns it
+     anything: Type Code, a hidden tab or a new screen turns it
      off, and whatever arrives after that is dropped. */
   function startCamera() {
     stopCamera();
@@ -339,7 +339,7 @@ export interface StudentAppState {
     if (state.data!.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
-      'This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, ' +
+      'This is Demo Mode. Choose Yes to continue, or try Cece’s birthday, ' +
       fmtDate(demoBirthday(), { month: 'long', day: 'numeric', year: 'numeric' }) +
       ', or her student number, ' +
       DEMO.number +
@@ -379,13 +379,13 @@ export interface StudentAppState {
       '<button type="button" class="sp-btn sp-btn-primary" data-act="card-yes"' +
       (state.sending ? ' disabled' : '') +
       '>' +
-      (state.sending ? 'Checking…' : 'Yes, That’s Me') +
+      (state.sending ? 'Checking…' : 'Yes') +
       '</button>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="card-notme">No, That’s Not Me</button>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="card-notme">No</button>' +
       '</div>' +
       demoNote(state, demoHint(state)) +
       (pageState.adding
-        ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
+        ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>'
         : '<div class="sp-narrow-block">' +
           codeBox(state, 'No camera? Type the code on your card', false, 'card') +
           '</div>') +
@@ -394,13 +394,13 @@ export interface StudentAppState {
   }
 
   /* A screen's way out. Adding a card, the student is still signed in, so
-     a different code goes back to Add Another Card and the page is one
+     a different code goes back to Add Card and the page is one
      press away; from the start screen, back to the start. */
   function wayOut() {
     return pageState.adding
-      ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-add">Type a Different Code</button>' +
-          '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
-      : '<button type="button" class="sp-btn sp-btn-line" data-act="card-restart">Type a Different Code</button>';
+      ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-add">Use Different Code</button>' +
+          '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Page</button>'
+      : '<button type="button" class="sp-btn sp-btn-line" data-act="card-restart">Use Different Code</button>';
   }
 
   function renderCardNotMe(state: StudentPageState) {
@@ -408,7 +408,7 @@ export interface StudentAppState {
       header((state.data && className(state.data.course)) || TITLE, state.data ? TITLE : 'FullVision') +
       '<main class="sp-main sp-main-center sp-main-middle">' +
       '<section class="sp-card sp-hello"><h1 class="sp-big">Give This Card Back</h1>' +
-      '<p class="sp-lead">This card is for someone else. Give it back to your teacher and ask for your own.</p></section>' +
+      '<p class="sp-lead">This card is for someone else. Return it to your teacher and ask for your own card.</p></section>' +
       wayOut() +
       '</main>'
     );
@@ -444,10 +444,10 @@ export interface StudentAppState {
       '<span class="sp-out-mark">' +
       CHECK_MARK +
       '</span>' +
-      '<h1 class="sp-big" tabindex="-1">You’re signed out</h1>' +
-      '<p class="sp-lead"><span class="sp-narrow">This phone no longer has your card.</span>' +
-      '<span class="sp-wide">This computer no longer has your card.</span></p>' +
-      '<button type="button" class="sp-btn sp-btn-primary" data-act="card-restart">Scan a Card</button>' +
+      '<h1 class="sp-big" tabindex="-1">Signed Out</h1>' +
+      '<p class="sp-lead"><span class="sp-narrow">This phone no longer holds your card.</span>' +
+      '<span class="sp-wide">This computer no longer holds your card.</span></p>' +
+      '<button type="button" class="sp-btn sp-btn-primary" data-act="card-restart">Scan Card</button>' +
       '</main>'
     );
   }
@@ -458,7 +458,7 @@ export interface StudentAppState {
      (Settings), which stay in reach as the page scrolls, then the tab's
      own body. assignments.js draws the first tab.
 
-     Switch Class and Add Another Card (the artboard's "Switching Classes")
+     Switch Class and Add Card (the artboard's "Switching Classes")
      are in Settings, the gear in the page's header (s/page-view.js): the
      classes this device's session has opened, the one showing ticked. The
      server sends the list with the page; it holds each class's name and
@@ -801,7 +801,7 @@ export interface StudentAppState {
     }).length;
   }
 
-  /* The second sample class, for Add Another Card (Switching Classes): one
+  /* The second sample class, for Add Card (Switching Classes): one
      piece returned, one a draft, one not graded yet. */
   var DEMO_SECOND = 'demo-cece-hum';
   function demoSecondClass(): StudentDemoClass {
@@ -1025,7 +1025,7 @@ export interface StudentAppState {
 
   /* Nothing typed goes in: Demo Mode skips the check. Five wrong tries
      lock the card, as the server does. From the start
-     screen a right answer starts a new session; Add Another Card (`add`)
+     screen a right answer starts a new session; Add Card (`add`)
      joins the one sent and gives back no new token. */
   function demoVerify(body: StudentRouteBody, add: boolean) {
     var right =
@@ -1148,7 +1148,7 @@ export interface StudentAppState {
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
   pageState.ending = '';
-  /* Add Another Card is under way (Switching Classes): the student is
+  /* Add Card is under way (Switching Classes): the student is
      signed in and is typing another card's code. Null otherwise. While it
      is set, a card that is recognised signs nobody out, and its check
      joins this session (`add-card`) instead of starting a new one. */
@@ -1578,7 +1578,7 @@ export interface StudentAppState {
 
   /* ── Switching Classes ─────────────────────────────────────── */
 
-  /* Add Another Card: a card's code typed by a student who is signed in.
+  /* Add Card: a card's code typed by a student who is signed in.
      It is asked as a card only: a slip's code here is a code that didn't
      work, since a slip opens no class. A card that is recognised signs
      nobody out (Colin, Nov 9: a card joins a session only through Add
@@ -1612,7 +1612,7 @@ export interface StudentAppState {
     });
   }
 
-  /* Add Another Card opens over the page; Back to Your Page closes it.
+  /* Add Card opens over the page; Back to Page closes it.
      The page's data is kept while a card is added, so going back draws it
      again without asking. */
   function startAdding() {
@@ -1907,8 +1907,8 @@ export interface StudentAppState {
      words where they fit (MESSAGES); a card has no slip or link, so the
      rest say it plainly. `answer` keeps the answers on screen, and says so. */
   var FORM_WORDS: Record<string, string> = {
-    already_sent: 'You already sent your answers to these questions.',
-    not_found: 'These questions aren\u2019t open for you any more. Ask your teacher.',
+    already_sent: 'Your answers to these questions are already submitted.',
+    not_found: 'These questions are no longer open. Ask your teacher.',
     bad_request: 'Something went wrong. Try again later, or ask your teacher.',
   };
   var FORM_SLIP_WORDS = { closed: 1, not_open_yet: 1, invalid: 1, empty: 1 };
@@ -1918,7 +1918,7 @@ export interface StudentAppState {
     if (e === 'card_locked') return MESSAGES.card_locked;
     if (e === 'too_many') {
       var mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
-      return 'You\u2019ve sent a lot this hour. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
+      return 'Hourly limit reached. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
     }
     if (has(FORM_WORDS, e)) return FORM_WORDS[e];
     return route === 'answer' ? MESSAGES.network : MESSAGES.card_network;
@@ -1939,7 +1939,7 @@ export interface StudentAppState {
       '<section class="sp-card sp-hello"><p class="sp-lead" role="alert">' +
       esc(state.message) +
       '</p></section>' +
-      '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Your Page</button>' +
+      '<button type="button" class="sp-btn sp-btn-primary" data-act="page-back">Back to Page</button>' +
       '</main>'
     );
   }
@@ -1998,7 +1998,7 @@ export interface StudentAppState {
     });
   }
 
-  // Back to Your Page from a questionnaire sent: the tab it was opened from.
+  // Back to Page from a questionnaire sent: the tab it was opened from.
   function pageBack() {
     if (!pageState.S.back || !pageState.S.page) return;
     StudentPage.newTurn();
@@ -2318,7 +2318,7 @@ export interface StudentAppState {
     return openPage();
   }
 
-  /* Add Another Card passed its check: the class joined this device's
+  /* Add Card passed its check: the class joined this device's
      session, and the page opens on it. The server gives back no token for
      a joined session; if the session had ended meanwhile it started a new
      one, and gives back that one's token. */
@@ -2376,7 +2376,7 @@ export interface StudentAppState {
     // samples keep it off too.
     // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
-    // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
+    // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
     // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
@@ -2494,7 +2494,7 @@ export interface StudentAppState {
       openClass(el.getAttribute('data-enrollment') || '');
     } else if (act === 'card-add') {
       if (pageState.adding) {
-        // Type a Different Code, while adding: back to Add Another Card.
+        // Use Different Code, while adding: back to Add Card.
         StudentPage.newTurn();
         pageState.S.data = null;
         pageState.S.message = '';

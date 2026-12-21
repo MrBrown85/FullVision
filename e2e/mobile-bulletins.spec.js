@@ -336,7 +336,7 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
   expect(times).toEqual([...times].sort((a, b) => a - b));
   // The active reminder's bar, held under the top bar, as students have it, with their tick (bulletins-pin-done.js).
   await expect(page.locator('.m-bubbles .sp-bulletin-pinbar')).toBeVisible();
-  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveAttribute('aria-label', 'Hide This Reminder');
+  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveAttribute('aria-label', 'Hide Reminder');
   // Opened at the newest, with Post a Photo and Write a Bulletin under it.
   const feed = page.locator('#m-screen-bulletins .m-screen-content');
   await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);

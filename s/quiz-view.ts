@@ -6,7 +6,7 @@
 
    One scrolling page, numbered in the student's own order, with a count of
    what is left, each answer a control from s/question-kinds.js; a quiet line
-   says whether the answers are saved; Send asks first (Ready to Send, or the
+   says whether the answers are saved; Send asks first (Ready to Submit, or the
    questions not answered, whose primary button is up in the page and never
    where the Send that opened it was); then Sent, and Try Again when the quiz
    allows another. The key is not here: a model has no right answer, so
@@ -86,13 +86,13 @@ export var StudentQuizView = (function () {
   function savedLine(s: Status | undefined, c: Ctx) {
     if (c.preview) return 'This is a preview. Nothing is saved or sent.';
     var k = s ? s.kind : 'idle';
-    if (k === 'offline') return 'Saved on this phone. It’ll send when you’re back online.';
+    if (k === 'offline') return 'Saved on this phone. It will be sent when the phone is online.';
     if (k === 'saving') return 'Saving…';
     if (k === 'refused') return StudentQuizChanged.notSavedLine(s && s.notSaved, c.m);
     if (k === 'saved') {
       return 'Saved' + (s && s.at ? ' · ' + clock(s.at) : '') + (c.demo ? '' : ' · You can finish on another phone');
     }
-    return 'Your answers save as you go.';
+    return 'Answers save automatically.';
   }
 
   function headHtml(c: Ctx) {
@@ -171,7 +171,7 @@ export var StudentQuizView = (function () {
       '<button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-send-ask"' +
       (c.busy ? ' disabled' : '') +
       '>' +
-      (one ? 'Send Answer' : 'Send Answers') +
+      (one ? 'Submit Answer' : 'Submit Answers') +
       '</button></div>'
     );
   }
@@ -186,12 +186,12 @@ export var StudentQuizView = (function () {
 
   /** What a try may do after Send, in a sentence.*/
   function triesNote(m: QzModel) {
-    if (m.tries === 1) return 'You get one try. After you send, your teacher can reopen it if you need to finish.';
-    if (m.tries === 0) return 'You can try this quiz again after you send.';
+    if (m.tries === 1) return 'This quiz allows one try. After you submit, only your teacher can reopen it.';
+    if (m.tries === 0) return 'You can retake this quiz after you submit.';
     var left = m.triesLeft == null ? 0 : m.triesLeft;
     return left > 0
-      ? 'This quiz allows ' + m.tries + ' tries. After you send, you have ' + plural(left, 'try', 'tries') + ' left.'
-      : 'This is your last try. After you send, your teacher can reopen it if you need to finish.';
+      ? 'This quiz allows ' + m.tries + ' tries. After you submit, you have ' + plural(left, 'try', 'tries') + ' left.'
+      : 'This is your last try. After you submit, only your teacher can reopen it.';
   }
 
   function checkHtml(c: Ctx) {
@@ -199,24 +199,24 @@ export var StudentQuizView = (function () {
     var n = M.counts(m, c.answers || {});
     var left = n.left;
     var primary = left
-      ? '<button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-back-to-questions">Go Back and Answer</button>' +
+      ? '<button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-back-to-questions">Return to Quiz</button>' +
         '<button type="button" class="sp-quiz-btn sp-quiz-quiet" data-act="quiz-send"' +
         (c.busy ? ' disabled' : '') +
-        '>Send Anyway</button>'
+        '>Submit Anyway</button>'
       : '<button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-send"' +
         (c.busy ? ' disabled' : '') +
         '>' +
-        (n.total === 1 ? 'Send Answer' : 'Send Answers') +
-        '</button><button type="button" class="sp-quiz-btn sp-quiz-quiet" data-act="quiz-back-to-questions">Go Back</button>';
+        (n.total === 1 ? 'Submit Answer' : 'Submit Answers') +
+        '</button><button type="button" class="sp-quiz-btn sp-quiz-quiet" data-act="quiz-back-to-questions">Return to Quiz</button>';
     return (
-      headHtml(Object.assign({}, c, { title: left ? 'Send Your Answers?' : 'Ready to Send', due: '' })) +
+      headHtml(Object.assign({}, c, { title: left ? 'Submit Answers?' : 'Ready to Submit', due: '' })) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card">' +
       '<p class="sp-quiz-lead">' +
       esc(
         left
-          ? 'You haven’t answered ' + plural(left, 'question', 'questions') + '.'
+          ? plural(left, 'Question', 'Questions') + ' Not Answered'
           : n.total === 1
-            ? 'Your question is answered.'
+            ? 'The question is answered.'
             : 'Every question is answered.',
       ) +
       '</p><div class="sp-quiz-actions">' +
@@ -277,14 +277,14 @@ export var StudentQuizView = (function () {
     var at = when(m.sentAt);
     return (
       headHtml(c) +
-      '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-sent" tabindex="-1">Sent</h2>' +
+      '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-sent" tabindex="-1">Submitted</h2>' +
       '<p class="sp-quiz-line">' +
       esc(
         (at ? at + '. ' : '') +
           (n.left
             ? 'You answered ' + n.done + ' of ' + n.total + ' questions.'
             : n.total === 1
-              ? 'Your question was answered.'
+              ? 'The question was answered.'
               : 'All ' + n.total + ' questions answered.') +
           ' Your teacher returns it with your result.',
       ) +
@@ -297,7 +297,7 @@ export var StudentQuizView = (function () {
       (m.canTryAgain
         ? '<p class="sp-quiz-line">' +
           esc(
-            (m.tries === 0 ? 'This quiz lets you try again.' : 'This quiz allows ' + m.tries + ' tries.') +
+            (m.tries === 0 ? 'You can retake this quiz.' : 'This quiz allows ' + m.tries + ' tries.') +
               ' A new try starts with no answers.',
           ) +
           '</p>'
@@ -312,7 +312,7 @@ export var StudentQuizView = (function () {
         ? '<div class="sp-quiz-foot"><button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-again"' +
           (c.busy ? ' disabled' : '') +
           '>' +
-          (c.busy ? 'Starting…' : m.triesLeft == null ? 'Try Again' : 'Try Again (' + m.triesLeft + ' Left)') +
+          (c.busy ? 'Starting…' : m.triesLeft == null ? 'Retake Quiz' : 'Retake Quiz (' + m.triesLeft + ' Left)') +
           '</button></div>'
         : '')
     );
@@ -333,10 +333,10 @@ export var StudentQuizView = (function () {
               n.done +
               ' of ' +
               n.total +
-              ' before it closed, and they are saved. Ask your teacher to reopen it so you can finish and send.'
+              ' before the quiz closed. Those answers are saved. Ask your teacher to reopen the quiz if you need to finish.'
           : m.tryNumber > 0
-            ? 'You didn’t answer any questions before it closed. Ask your teacher to reopen it.'
-            : 'You didn’t start it before it closed. Ask your teacher to reopen it.',
+            ? 'No questions were answered before the quiz closed. Ask your teacher to reopen it.'
+            : 'The quiz was not started before it closed. Ask your teacher to reopen it.',
       ) +
       '</p></section>' +
       (m.tryNumber > 0 ? mineHtml(m, c.answers || {}) : '') +
@@ -355,12 +355,12 @@ export var StudentQuizView = (function () {
         n.done +
           ' of ' +
           n.total +
-          ' answered. Your answers are kept with your class, so any phone you sign in on with your card has them.',
+          ' answered. Your answers are available on any device where you sign in with your card.',
       ) +
       '</p>' +
       go.chip +
       '</section></div>' +
-      '<div class="sp-quiz-foot"><button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-carry-on">Carry On at Question ' +
+      '<div class="sp-quiz-foot"><button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-carry-on">Continue at Question ' +
       go.to +
       '</button></div>'
     );
@@ -379,7 +379,7 @@ export var StudentQuizView = (function () {
     partly: { word: 'Partly Right', mark: '½', cls: 'p' },
     wrong: { word: 'Not Right', mark: '✗', cls: 'n' },
     waiting: { word: 'Not Assessed Yet', mark: '…', cls: 't' },
-    out: { word: 'Doesn’t Count', mark: '–', cls: 'o' },
+    out: { word: 'Not Counted', mark: '–', cls: 'o' },
   };
 
   /** The first question that is not right, or 0.*/
@@ -398,7 +398,7 @@ export var StudentQuizView = (function () {
     var mineWords = q.kind === 'choice' || q.kind === 'true_false' ? 'You chose: ' : 'Your answer: ';
     lines += said
       ? '<p class="sp-quiz-ra-yours">' + esc(mineWords + said) + '</p>'
-      : '<p class="sp-quiz-ra-yours">' + esc('You didn’t answer this question.') + '</p>';
+      : '<p class="sp-quiz-ra-yours">' + esc('This question was not answered.') + '</p>';
     lines += window.StudentQuizFix ? window.StudentQuizFix.item(q) : ''; // Corrections: Fix It, or the fix sent
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
@@ -490,15 +490,15 @@ export var StudentQuizView = (function () {
   function html(c: Ctx) {
     var inner;
     if (c.mode === 'returned' && c.back) inner = returnedHtml(c);
-    else if (c.mode === 'loading') inner = plainHtml(c, c.title, 'Opening your quiz…', false);
+    else if (c.mode === 'loading') inner = plainHtml(c, c.title, 'Loading Quiz…', false);
     else if (c.mode === 'failed') {
       inner = plainHtml(
         c,
         c.title,
-        c.message || 'Couldn’t reach FullVision. Check your internet and try again.',
+        c.message || 'FullVision could not be reached. Check the internet connection and try again.',
         !c.noRetry,
       );
-    } else if (!c.m) inner = plainHtml(c, c.title, 'This quiz can’t open right now. Ask your teacher.', false);
+    } else if (!c.m) inner = plainHtml(c, c.title, 'This quiz cannot be opened now. Ask your teacher.', false);
     else if (c.mode === 'check') inner = checkHtml(c);
     else if (c.mode === 'resume') inner = resumeHtml(c);
     else if (c.mode === 'sent') inner = sentHtml(c);

@@ -2,7 +2,7 @@
 import type { RecScreen } from './rec.ts';
 /* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
    11): the big timer, the live bars, Pause in the middle, Stop at the top right, Cancel, and
-   "Show My Script" when the student has Write It Here writing for this piece;
+   "Show Script" when the student has Write in FullVision writing for this piece;
    "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
    Length beside the timer, a warning only (s/rec-limit.js). The microphone is
    shared/audio-recorder.js, which keeps what it hears on the device every few
@@ -61,16 +61,16 @@ export const RecRecord = (function () {
       (live.quiet ? '' : ' hidden') +
       '>' +
       U.icon('speakerOff', 22, 2) +
-      '<div><strong>We Can’t Hear You</strong><span>Check your microphone isn’t muted or covered, then keep talking.</span></div></div>'
+      '<div><strong>No Sound Detected</strong><span>Check that the microphone is not muted or covered, then continue speaking.</span></div></div>'
     );
   }
 
   function ask() {
     return (
-      '<div class="sp-rec-warn sp-rec-ask-bar" id="sp-rec-ask" hidden><div><strong>Throw Away This Recording?</strong></div>' +
+      '<div class="sp-rec-warn sp-rec-ask-bar" id="sp-rec-ask" hidden><div><strong>Delete Recording?</strong></div>' +
       '<div class="sp-rec-rename-btns">' +
       U.btn('line', 'rec-cancel-no', 'mic', 'Keep Recording', ' style="min-height:44px"') +
-      U.btn('danger', 'rec-cancel-yes', 'trash', 'Throw It Away', ' style="min-height:44px"') +
+      U.btn('danger', 'rec-cancel-yes', 'trash', 'Delete', ' style="min-height:44px"') +
       '</div></div>'
     );
   }
@@ -82,7 +82,7 @@ export const RecRecord = (function () {
       '" data-act="rec-script-toggle">' +
       '<span class="sp-rec-switch-label">' +
       U.icon('script', 20, 2) +
-      'Show My Script</span><span class="sp-rec-switch' +
+      'Show Script</span><span class="sp-rec-switch' +
       (on ? ' on' : '') +
       '" aria-hidden="true"></span></button>'
     );
@@ -164,7 +164,7 @@ export const RecRecord = (function () {
     if (!live || live.state === 'starting') {
       return (
         U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) +
-        '<p class="sp-rec-wait" role="status">Opening your microphone…</p>'
+        '<p class="sp-rec-wait" role="status">Opening Microphone…</p>'
       );
     }
     if (live.state === 'ready') return window.RecReady.html(R, live);

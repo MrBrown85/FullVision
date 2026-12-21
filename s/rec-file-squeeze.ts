@@ -16,7 +16,7 @@
    goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.js).
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
-   its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
+   its bar what is happening: Making It Smaller, with a percentage and Upload Original, then Uploading. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
@@ -186,15 +186,15 @@ export const RecFileSqueeze = (function () {
             'quiet',
             'rec-squeeze-stop',
             'send',
-            'Send the Original',
-            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Send the Original of Part ' + u.n) + '"',
+            'Upload Original',
+            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Upload Original of Part ' + u.n) + '"',
           )
         : '') +
       '</div></li>'
     );
   }
 
-  /** Send the Original: making it smaller stops, and the file goes up as it is.*/
+  /** Upload Original: making it smaller stops, and the file goes up as it is.*/
   function sqStop(id: string) {
     var R = S && S.rec;
     var up = R && (R.uploads || []).filter((u: RecUpload) => u.id === id)[0];
