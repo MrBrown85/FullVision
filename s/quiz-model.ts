@@ -397,10 +397,10 @@ export var StudentQuizModel = (function () {
     var lastAt = 0;
     var offline = false;
     var shown: SaveStatus = { kind: 'idle', at: 0 };
-    var refused: Record<string, true> = {}; // the server refused their answer, and the student hasn't changed it
+    const refused: Record<string, true> = {}; // the server refused their answer, and the student hasn't changed it
 
     function status(): SaveStatus {
-      var notSaved = Object.keys(refused);
+      const notSaved = Object.keys(refused);
       var kind: SaveStatus['kind'] = Object.keys(pending).length
         ? offline
           ? 'offline'
