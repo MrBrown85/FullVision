@@ -72,7 +72,7 @@ enum DemoClass {
   }
   /// What Science 8 takes, and what its teacher wants revised.
   struct Sample: Decodable {
-    let work: WorkReply
+    var work: WorkReply
     let feedback: FeedbackReply
   }
 
@@ -82,17 +82,41 @@ enum DemoClass {
     let file = try read(today)
     let pages = revising ? (file.revisePages.both, file.revisePages.proficiency) : (file.both, file.proficiency)
     var all = grading == .both ? pages.0 : pages.1
+    if revising {
+      // The web's Work to Revise sample has How Vaccines Work in The Conscription Crisis's place. The app always shows
+      // it (Colin, Dec 19), so the recording piece is put back where it was, or Demo Mode would have nothing to record.
+      let plain = grading == .both ? file.both : file.proficiency
+      for (at, page) in plain.enumerated() where at < all.count {
+        let have = Set(all[at].assessments.map(\.id))
+        for (place, piece) in page.assessments.enumerated() where !have.contains(piece.id) && piece.id == recordingPiece
+        {
+          all[at].assessments.insert(piece, at: min(place, all[at].assessments.count))
+          all[at].results?.pieces.additionalProperties[piece.id] = page.results?.pieces.additionalProperties[piece.id]
+        }
+      }
+    }
     if let page = file.recording[recording.rawValue]?.page {
       all[0] = grading == .both ? page.both : page.proficiency
     }
     return all
   }
+  /// The Conscription Crisis, the sample's piece done by recording.
+  static let recordingPiece = "7e570000-0000-4000-8000-000000000025"
+
   static func recording(_ sample: RecSample, today: Day = .today) throws -> RecPreset? {
     try read(today).recording[sample.rawValue]
   }
   static func sample(revising: Bool, today: Day = .today) throws -> Sample {
     let file = try read(today)
-    return revising ? file.revise : file.handIn
+    guard revising else { return file.handIn }
+    // As in `replies`: The Conscription Crisis takes its recording in the revising sample too.
+    var sample = file.revise
+    if !sample.work.assessments.contains(where: { $0.id == recordingPiece }),
+      let piece = file.handIn.work.assessments.first(where: { $0.id == recordingPiece })
+    {
+      sample.work.assessments.append(piece)
+    }
+    return sample
   }
 
   static func bulletins(today: Day = .today) throws -> BulletinsReply { try read(today).bulletins }

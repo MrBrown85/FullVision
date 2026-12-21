@@ -20,6 +20,8 @@ final class QuizSaver {
   private(set) var stopped = true
   private var offline = false
   private var lastAt: Date?
+  /// Questions whose answer the server refused (a Short Answer too long for it): not saved until the student changes it.
+  private(set) var refused: Set<String> = []
 
   init(id: String, home: Quizzes) { (self.id, self.home) = (id, home) }
 
@@ -50,6 +52,7 @@ final class QuizSaver {
   /// An answer changed: kept on the device now, and sent once the student pauses (a press waits less than typing).
   func queue(_ qid: String, _ value: JSON?, version: Int?, quick: Bool) {
     guard !stopped else { return }
+    refused.remove(qid)
     waiting[qid] = Waiting(value: value, version: version)
     persist()
     if !flying.contains(qid) { soon(qid, quick ? 0.15 : 0.7) }
@@ -78,6 +81,7 @@ final class QuizSaver {
   /// How saving stands: waiting, offline, or saved, and when.
   func state(answered: Bool) -> TakingQuiz.Saving {
     if !waiting.isEmpty { return offline ? .offline : .saving }
+    if !refused.isEmpty { return .refused }
     return lastAt.map { .saved($0) } ?? (answered ? .saved(nil) : .idle)
   }
 
@@ -114,8 +118,11 @@ final class QuizSaver {
         stop()
         await quiz?.stoppedBy(error.code)
       case "bad_answer", "not_found":
-        // This one answer can never be saved as it is: let go of it.
-        if waiting[qid] == sending { waiting[qid] = nil }
+        // This one answer can never be saved as it is: let go of it, and the student is told it isn't saved.
+        if waiting[qid] == sending {
+          waiting[qid] = nil
+          if error.code == "bad_answer" { refused.insert(qid) }
+        }
         persist()
         tell()
         if error.code == "not_found" { await quiz?.stoppedBy(error.code) }

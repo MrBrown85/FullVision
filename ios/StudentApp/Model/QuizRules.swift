@@ -267,7 +267,7 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
   }
   /// What the box holds as an answer: a plain number, or with a body the words as typed. nil clears it.
   func typedValue(_ typed: String) -> JSON? {
-    if hasBody { return read(typed) == nil ? nil : .string(typed.answerTrimmed) }
+    if hasBody { return read(typed) == nil ? nil : .string(QuizNumber.western(typed).answerTrimmed) }
     return QuizNumber.plain(typed).map(JSON.number)
   }
 }
@@ -282,18 +282,19 @@ struct TypedNumber {
 enum QuizNumber {
   /// A plain number (s/quiz-model.ts, parseNumber): a decimal comma when it is the only one.
   static func plain(_ typed: String) -> Double? {
-    var t = typed.trimmed
-    if t.wholeMatch(of: /[-+]?\d+,\d+/) != nil { t = t.replacing(",", with: ".") }
-    guard t.wholeMatch(of: /[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/) != nil, let n = Double(t), n.isFinite,
+    var t = western(typed).trimmed
+    if t.wholeMatch(of: /[-+]?[0-9]+,[0-9]+/) != nil { t = t.replacing(",", with: ".") }
+    guard t.wholeMatch(of: /[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?/) != nil, let n = Double(t), n.isFinite,
       abs(n) <= 1e12
     else { return nil }
     return n
   }
 
   static func read(_ typed: String, unitOK: Bool, fractions: Bool) -> TypedNumber? {
-    let t = typed.answerTrimmed
+    let t = western(typed).answerTrimmed
     guard t.count <= 100,
-      let m = t.wholeMatch(of: /([-+]?)\s*(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d*)?|[.,]\d+))(.*)/)
+      let m = t.wholeMatch(
+        of: /([-+]?)\s*(?:([0-9]+)\s+([0-9]+)\/([0-9]+)|([0-9]+)\/([0-9]+)|([0-9]+(?:[.,][0-9]*)?|[.,][0-9]+))(.*)/)
     else { return nil }
     let unit = String(m.output.8).trimmed
     let fraction = m.output.2 != nil || m.output.5 != nil
@@ -304,11 +305,10 @@ enum QuizNumber {
     }
     let size: Double
     if fraction {
-      let (whole, top, under) =
-        m.output.2 != nil
-        ? (Double(m.output.2!)!, Double(m.output.3!)!, Double(m.output.4!)!)
-        : (0, Double(m.output.5!)!, Double(m.output.6!)!)
-      guard under != 0 else { return nil }
+      let parts = m.output.2 != nil ? [m.output.2, m.output.3, m.output.4] : ["0", m.output.5, m.output.6]
+      let read = parts.compactMap { $0.flatMap { Double($0) } }
+      guard read.count == 3, read[2] != 0 else { return nil }
+      let (whole, top, under) = (read[0], read[1], read[2])
       size = whole + top / under
     } else {
       guard let n = Double(String(m.output.7!).replacing(",", with: ".")) else { return nil }
@@ -316,6 +316,23 @@ enum QuizNumber {
     }
     let value = m.output.1 == "-" ? -size : size
     return value.isFinite && abs(value) <= 1e12 ? TypedNumber(value: value + 0, unit: unit, fraction: fraction) : nil
+  }
+
+  /// Digits of other alphabets (Punjabi ੩, Hindi ३, Arabic ٣, full-width ３) as 0 to 9, so a student's own keyboard
+  /// is read; superscripts and fractions like ½ stay as they are.
+  static func western(_ typed: String) -> String {
+    guard typed.unicodeScalars.contains(where: { !$0.isASCII }) else { return typed }
+    var out = String.UnicodeScalarView()
+    for scalar in typed.unicodeScalars {
+      if !scalar.isASCII, scalar.properties.numericType == .decimal, let n = scalar.properties.numericValue,
+        let digit = Unicode.Scalar(48 + Int(n))
+      {
+        out.append(digit)
+      } else {
+        out.append(scalar)
+      }
+    }
+    return String(out)
   }
 
   /// A number with no zeros after the point, to at most `places` places.

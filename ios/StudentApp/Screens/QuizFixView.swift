@@ -16,7 +16,7 @@ final class FixDrafts {
     back.questions.filter(\.canFix).compactMap { one in
       guard let answer = answers[one.id], one.question.isAnswered(answer) else { return nil }
       let words = (why[one.id] ?? "").trimmed
-      return QuizFixing(question_id: one.id, answer: answer, why: words.isEmpty ? nil : String(words.prefix(500)))
+      return QuizFixing(question_id: one.id, answer: answer, why: words.isEmpty ? nil : words.fitting(500))
     }
   }
 }
@@ -40,15 +40,16 @@ struct FixIt: View {
         Text("Fix It").font(.subheadline.weight(.bold))
         control
         Text("What Went Wrong").font(.subheadline.weight(.bold)).padding(.top, 4)
-        TextField(
-          "What Went Wrong",
+        Fitting(
+          most: 500,
           text: Binding {
             drafts.why[one.id] ?? ""
           } set: {
-            drafts.why[one.id] = String($0.prefix(500))
-          },
-          axis: .vertical
-        )
+            drafts.why[one.id] = $0
+          }
+        ) {
+          TextField("What Went Wrong", text: $0, axis: .vertical)
+        }
         .lineLimit(2...6)
         .modifier(Field())
       }
@@ -99,14 +100,14 @@ struct FixIt: View {
         Text(back).font(.subheadline).foregroundStyle(back.hasPrefix("=") ? Color.ink2 : Color.missing)
       }
     default:
-      TextField(
-        "Your Fix",
+      Fitting(
+        most: 200,
         text: Binding {
           value?.string ?? ""
         } set: {
-          set($0.answerTrimmed.isEmpty ? nil : .string(String($0.prefix(200))))
+          set($0.answerTrimmed.isEmpty ? nil : .string($0))
         }
-      )
+      ) { TextField("Your Fix", text: $0) }
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
       .modifier(Field())

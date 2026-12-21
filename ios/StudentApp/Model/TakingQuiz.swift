@@ -14,7 +14,7 @@ struct Answered {
 @MainActor @Observable
 final class TakingQuiz: Identifiable {
   enum Mode: Equatable { case loading, failed(again: Bool), resume, take, check, sent, closed, returned }
-  enum Saving: Equatable { case idle, saving, saved(Date?), offline }
+  enum Saving: Equatable { case idle, saving, saved(Date?), offline, refused }
   /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device.
   struct Waiting: Codable, Equatable {
     var value: JSON?
@@ -237,6 +237,11 @@ final class TakingQuiz: Identifiable {
         "Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Send again."
       return
     }
+    if let first = notSaved.first {
+      goBack(to: first)
+      message = "Question \(first)’s answer wasn’t saved. Change it, then press Send again."
+      return
+    }
     do throws(Refusal) {
       let reply = try await home.server.quizSend(id, home.me)
       stop()
@@ -264,6 +269,9 @@ final class TakingQuiz: Identifiable {
 
   // MARK: The line under the questions
 
+  /// The numbers of the questions whose answer the server refused.
+  var notSaved: [Int] { questions.indices.filter { saver.refused.contains(questions[$0].id) }.map { $0 + 1 } }
+
   func savedLine(demo: Bool) -> String {
     switch saving {
     case .offline: "Saved on this phone. It’ll send when you’re back online."
@@ -272,6 +280,10 @@ final class TakingQuiz: Identifiable {
       "Saved" + (at.map { " · " + $0.formatted(date: .omitted, time: .shortened) } ?? "")
         + (demo ? "" : " · You can finish on another phone")
     case .idle: "Your answers save as you go."
+    case .refused:
+      notSaved.count == 1
+        ? "Question \(notSaved[0])’s answer wasn’t saved. Change it."
+        : "Questions " + notSaved.map(String.init).joined(separator: ", ") + " weren’t saved. Change them."
     }
   }
 }

@@ -109,13 +109,17 @@ final class Writing {
 
   /// Saves what is unsaved, and waits for it. One save goes at a time: what was typed meanwhile goes after it.
   func save() async {
-    if let going { await going.value }
+    // Several can be waiting (slow Wi-Fi, a student typing on): each waits its turn, or two would go with the same rev
+    // and the student's own draft would come back as another device's.
+    while let going { await going.value }
     guard isUnsaved, other == nil, count <= Self.most, status != .opening || revising else { return }
     later?.cancel()
-    let saving = Task { await send(body) }
-    going = saving
-    await saving.value
-    going = nil
+    // The save clears itself before it ends, so a waiter never finds a finished one still there.
+    going = Task {
+      await send(body)
+      going = nil
+    }
+    await going?.value
   }
 
   private func send(_ body: WritingBody) async {

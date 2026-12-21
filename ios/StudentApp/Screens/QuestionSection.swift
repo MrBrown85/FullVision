@@ -59,10 +59,10 @@ struct QuestionSection: View {
 
   // MARK: Words
 
-  func box(_ name: String, _ text: Binding<String>, oneLine: Bool = false) -> some View {
-    TextField("", text: text, axis: oneLine ? .horizontal : .vertical)
+  /// `most`: what the server takes (Question.fitted).
+  func box(_ name: String, _ text: Binding<String>, most: Int, oneLine: Bool = false) -> some View {
+    Fitting(most: most, text: text) { TextField("", text: $0, axis: oneLine ? .horizontal : .vertical).focused(typing) }
       .lineLimit(oneLine ? 1...1 : 3...12)
-      .focused(typing)
       .modifier(Field())
       .accessibilityLabel(name)
   }
@@ -76,7 +76,7 @@ struct QuestionSection: View {
   }
 
   @ViewBuilder var textBox: some View {
-    box(prompt, text, oneLine: question.options?.long == false)
+    box(prompt, text, most: 2000, oneLine: question.options?.long == false)
     if let starters = question.options?.starters, !starters.isEmpty {
       Flow {
         ForEach(starters, id: \.self) { starter in
@@ -104,7 +104,7 @@ struct QuestionSection: View {
             var all = said
             all[at] = new
             answering.set(.boxes(all), for: question)
-          }, oneLine: true)
+          }, most: 300, oneLine: true)
       }
     }
   }
@@ -193,7 +193,7 @@ struct QuestionSection: View {
           other
         } set: {
           answering.set(.choice(picked.choices, other: $0), for: question)
-        }, oneLine: true)
+        }, most: 60, oneLine: true)
     }
   }
 }

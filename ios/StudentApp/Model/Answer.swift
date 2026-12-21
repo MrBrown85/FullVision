@@ -68,6 +68,17 @@ extension Question {
     }
   }
 
+  /// What is typed, stopped where `clean` would cut it, so the box never holds words that are not sent.
+  func fitted(_ answer: Answer) -> Answer {
+    switch answer {
+    case .text(let text): .text(text.fitting(2000))
+    case .boxes(let said): .boxes(said.map { $0.fitting(300) })
+    case .choice(let picked, let other): .choice(picked, other: other?.fitting(60))
+    case .scale(let levels, let why): .scale(levels, why: why.mapValues { $0.fitting(1000) })
+    default: answer
+    }
+  }
+
   /// Answered in full, for the count and a required question: a likert needs every statement.
   func isDone(_ answer: Answer?) -> Bool {
     guard let answer = clean(answer) else { return false }
@@ -138,6 +149,18 @@ struct Core {
 
 extension String {
   var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+  /// At most `most` characters as the server counts them: Postgres counts code points, where Swift counts what is
+  /// seen, so an emoji family or a Punjabi word is many. A letter or emoji is never cut in two.
+  func fitting(_ most: Int) -> String {
+    guard unicodeScalars.count > most else { return self }
+    var out = "", used = 0
+    for letter in self {
+      used += letter.unicodeScalars.count
+      if used > most { break }
+      out.append(letter)
+    }
+    return out
+  }
   /// Trimmed, and no longer than the server takes; nil for nothing.
   fileprivate func cut(_ most: Int) -> String? {
     // Postgres counts code points, where Swift counts what is seen.

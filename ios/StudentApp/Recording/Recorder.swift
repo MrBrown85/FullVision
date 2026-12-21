@@ -81,7 +81,10 @@ final class Recorder {
       let format = engine.inputNode.outputFormat(forBus: 0)
       guard format.sampleRate > 0 else { throw CocoaError(.fileReadUnknown) }
       let gate = Gate()
-      engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in gate.heard(buffer) }
+      // Apple's audio thread calls this: marked Sendable, it is not tied to the main thread, whose check would stop the app.
+      engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { @Sendable buffer, _ in
+        gate.heard(buffer)
+      }
       try engine.start()
       (self.engine, self.gate, ready, openedAt) = (engine, gate, true, Date())
       tick()
@@ -94,6 +97,8 @@ final class Recorder {
 
   /// Records a part of `piece` from the open microphone, each piece kept through `takes` as it is made.
   func start(_ piece: String, takes: KeptTakes?) async {
+    // Cancel during 3, 2, 1 closed the microphone: nothing starts after it.
+    guard !Task.isCancelled else { return }
     if engine == nil { await open() }
     guard let engine, state == .idle, ready else { return }
     do {

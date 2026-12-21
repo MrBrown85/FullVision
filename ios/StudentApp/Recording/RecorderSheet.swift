@@ -17,6 +17,8 @@ struct RecorderSheet: View {
   @AppStorage("showingScript") private var showingScript = false
   @State private var writingScript: Writing?
   @State private var countdown: Int?
+  /// The 3, 2, 1: Cancel stops it, so the microphone never starts behind a closed sheet.
+  @State private var counting: Task<Void, Never>?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
 
@@ -95,7 +97,10 @@ struct RecorderSheet: View {
     }
     .task { script = await recording.script() }
     .task { await recorder.open() }
-    .onDisappear { recorder.state != .idle ? keep() : recorder.close() }
+    .onDisappear {
+      counting?.cancel()
+      if recorder.state != .idle { keep() } else { recorder.close() }
+    }
   }
 
   private var said: String {
@@ -115,11 +120,11 @@ struct RecorderSheet: View {
         let before = Double(recording.totalMs - (replacing.map(Recording.keptMs) ?? 0)) / 1000
         let aim = Double(recording.rec?.target_ms ?? 0) / 1000
         recorder.about = (RecordingAttributes(title: recording.title, aim: aim), before)
-        Task {
+        counting = Task {
           // 3, 2, 1 first, every time, so the start is never sudden; nothing before it is kept.
           for number in [3, 2, 1] {
             countdown = number
-            try? await Task.sleep(for: .seconds(1))
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return countdown = nil }
           }
           countdown = nil
           await recorder.start(recording.piece, takes: recording.session.takes)

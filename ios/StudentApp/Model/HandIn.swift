@@ -29,7 +29,7 @@ final class HandIn: Identifiable {
   private(set) var finishBy: Date?
   /// A PowerPoint, Excel, Keynote or Numbers file, handed in on its own as it is (AloneFile.swift).
   private(set) var alone: AloneFile?
-  var note = "" { didSet { if note.count > Self.noteRoom { note = String(note.prefix(Self.noteRoom)) } } }
+  var note = "" { didSet { if note.unicodeScalars.count > Self.noteRoom { note = note.fitting(Self.noteRoom) } } }
   /// Did You Do It?, on Your Plan From Last Time (s/send-note.ts, planAsk): yes, partly, no, or not answered.
   var followed: String?
 

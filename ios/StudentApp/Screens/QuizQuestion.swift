@@ -87,17 +87,16 @@ struct QuizQuestionSection: View {
 
   @ViewBuilder private var words: some View {
     let oneLine = question.kind == .short || !question.long
-    TextField(
-      "Your Answer",
+    // As long as the server takes: a Short Answer 200, a long one 5,000.
+    Fitting(
+      most: question.kind == .short ? 200 : 5000,
       text: Binding {
         value?.string ?? ""
       } set: {
-        set($0.answerTrimmed.isEmpty ? nil : .string(String($0.prefix(5000))), quick: false)
-      },
-      axis: oneLine ? .horizontal : .vertical
-    )
+        set($0.answerTrimmed.isEmpty ? nil : .string($0), quick: false)
+      }
+    ) { TextField("Your Answer", text: $0, axis: oneLine ? .horizontal : .vertical).focused(typing) }
     .lineLimit(oneLine ? 1...1 : 4...14)
-    .focused(typing)
     .modifier(Field())
     .accessibilityLabel(question.prompt)
     if question.byLevel {
@@ -244,7 +243,7 @@ private struct BlanksBox: View {
               said[id]?.string ?? ""
             } set: { new in
               var all = quiz.answer(question)?.pairs ?? [:]
-              all[id] = .string(String(new.prefix(200)))
+              all[id] = .string(new.fitting(200))
               quiz.set(question.kept(.object(all)) == nil ? nil : .object(all), for: question, quick: false)
             }
           )

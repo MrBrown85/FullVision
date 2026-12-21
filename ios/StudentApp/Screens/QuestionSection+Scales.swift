@@ -99,7 +99,7 @@ extension QuestionSection {
             var why = why
             why[id] = new
             answering.set(.scale(levels, why: why), for: question)
-          })
+          }, most: 1000)
       }
       .padding(.vertical, 4)
     }
