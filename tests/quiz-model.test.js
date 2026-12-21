@@ -232,6 +232,37 @@ describe('saving as the student goes', () => {
     await c.run(200);
     expect(stops).toEqual(['sent']);
   });
+  it('an answer the server refuses is never shown as saved, until the student changes it', async () => {
+    const c = clock();
+    const shown = [];
+    const s = M.createSaver({
+      send: async (id, a) => (a === 'too long' ? { ok: false, error: 'bad_answer', question_id: id } : { ok: true }),
+      onStatus: st => shown.push(st),
+      set: c.set,
+      clear: c.clear,
+      now: c.now,
+    });
+    s.queue('q1', 'fine', true);
+    await c.run(200);
+    expect(s.status().kind).toBe('saved');
+    s.queue('q2', 'too long', true);
+    await c.run(200);
+    expect(s.waiting()).toBe(0);
+    expect(s.refused()).toEqual(['q2']);
+    expect(s.status()).toMatchObject({ kind: 'refused', notSaved: ['q2'] });
+    expect(shown[shown.length - 1].kind).toBe('refused');
+    expect(await s.flush()).toBe(true); // nothing waits, but Send asks refused() too (s/quiz.ts)
+    s.queue('q2', 'short', true);
+    expect(s.refused()).toEqual([]);
+    await c.run(200);
+    expect(s.status().kind).toBe('saved');
+    expect(s.status().notSaved).toEqual([]);
+  });
+  it('a text answer is cut at the server’s count, in code points, never in the middle of an emoji', () => {
+    const long = 'a'.repeat(4999) + '😀😀';
+    expect(Array.from(M.textValue(long))).toHaveLength(5000);
+    expect(M.textValue(long).endsWith('😀')).toBe(true);
+  });
   it('a session that is over is the page’s to end', async () => {
     const c = clock();
     const over = [];

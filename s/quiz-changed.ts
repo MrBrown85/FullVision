@@ -358,10 +358,32 @@ export const StudentQuizChanged = (function () {
     const n = card.querySelector('.sp-quiz-chg-box');
     if (n) n.remove();
   }
+  /* An answer the server refused (bad_answer: most often a question the teacher changed under it) never reached the
+     teacher: never shown as saved, it is named until changed and Send goes back to it (iPhone: TakingQuiz.notSaved). */
+  function notSaved(ids: string[] | undefined, m: QzModel | null | undefined): number[] {
+    return ((m && m.questions) || []).map((x, i) => ((ids || []).indexOf(x.id) >= 0 ? i + 1 : 0)).filter(Boolean);
+  }
+  function notSavedLine(ids: string[] | undefined, m: QzModel | null | undefined) {
+    const n = notSaved(ids, m);
+    if (n.length === 1) return 'Question ' + n[0] + '’s answer wasn’t saved. Change it.';
+    return n.length ? 'Questions ' + n.join(', ') + ' weren’t saved. Change them.' : 'Your answers save as you go.';
+  }
+  /** Send, with an answer the server refused: back to the first such question, saying why. True when it went back. */
+  function backToNotSaved(q: QzOpen, go: (pos: number) => void) {
+    const pos = notSaved(q.saver ? q.saver.refused() : [], q.m)[0];
+    if (!pos) return false;
+    q.busy = false;
+    q.mode = 'take';
+    q.message = 'Question ' + pos + '’s answer wasn’t saved. Change it, then press Send again.';
+    go(pos);
+    return true;
+  }
 
   return {
     whole: whole,
     use: use,
+    notSavedLine: notSavedLine,
+    backToNotSaved: backToNotSaved,
     adopt: adopt,
     is: is,
     head: head,

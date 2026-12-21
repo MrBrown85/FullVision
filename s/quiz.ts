@@ -393,9 +393,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
     var st = demoLoad();
-    var sent = st.attempts.filter(function (a) {
-      return !!a.sentAt;
-    });
+    var sent = st.attempts.filter(a => !!a.sentAt);
     if (!sent.length) return false;
     var counted = sent[sent.length - 1];
     counted.answers = JSON.parse(JSON.stringify(DEMO_TRY.answers));
@@ -954,6 +952,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         paint('#sp-quiz-msg');
         return;
       }
+      if (StudentQuizChanged.backToNotSaved(q, pos => (paint(), scrollToQuestion(pos)))) return;
       return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: StudentRouteReply) {
         if (!live(q)) {
           if (res && res.ok === true) known[q.aid] = 'sent';
