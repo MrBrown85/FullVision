@@ -75,7 +75,7 @@ struct AssignmentsView: View {
     } else {
       VStack(spacing: 12) {
         Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(LevelLook(3).line)
-        Text("All caught up").font(.title3.bold())
+        Text("Nothing Due").font(.title3.bold())
         if !page.comingUp.isEmpty {
           Button("See What’s Coming Up", systemImage: "calendar") { comingUp = true }.buttonStyle(.bordered)
         }
@@ -123,8 +123,28 @@ struct AssignmentCard: View {
   let piece: Piece
   let page: ClassPage
   @Environment(Session.self) private var session
+  @State private var calendar = false
 
   var body: some View {
+    card
+      // Touch and hold a card: Add to Calendar, while the day it is due is still ahead.
+      .contextMenu {
+        if let day = piece.calendarDay, day >= page.today.date {
+          Button("Add to Calendar", systemImage: "calendar.badge.plus") { calendar = true }
+        }
+      }
+      .sheet(isPresented: $calendar) {
+        if let day = piece.calendarDay {
+          AddToCalendar(
+            title: piece.title, due: day, notes: piece.calendarNotes(page.name),
+            alertAt: session.outside.choices.dayBefore ?? 16 * 60
+          ) { calendar = false }
+          .ignoresSafeArea()
+        }
+      }
+  }
+
+  private var card: some View {
     Card(padding: 0) {
       let quiz = session.quizzes?.offer(piece)
       let writes = Day(session.quizzes?.items?[piece.id]?.writes_on)

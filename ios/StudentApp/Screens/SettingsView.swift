@@ -13,18 +13,40 @@ struct SettingsView: View {
       List {
         Section { Label("Signed in as \(session.firstName)", systemImage: "person.crop.circle") }
         if page.reply.classes.count > 1 {
-          Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
+          Section("Switch Class") {
+            Button {
+              dismiss()
+              session.showEveryClass()
+            } label: {
+              HStack {
+                Label("All Classes", systemImage: "square.stack").foregroundStyle(Color.ink)
+                Spacer()
+                if session.everyClass {
+                  Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.action)
+                }
+              }
+              .contentShape(.rect)
+            }
+            .accessibilityAddTraits(session.everyClass ? .isSelected : [])
+            ForEach(page.reply.classes, id: \.enrollment_id, content: row)
+          }
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
-        ReminderSetting()
+        ReminderSetting(classes: page.reply.classes)
         Section {
-          Label("Right Now, To Do, This Week and more", systemImage: "square.grid.2x2")
+          Label("Right Now, To Do, This Week, Bulletin, Returned Work, Reflect", systemImage: "square.grid.2x2")
         } header: {
           Text("Widgets")
         } footer: {
-          Text(
-            "Hold your Home Screen, tap Edit, then Add Widget, and choose FullVision. Right Now shows the one thing that matters most. Drop one widget on another to stack them and swipe between them."
-          )
+          Text("Home Screen › Touch and Hold › Edit › Add Widget › FullVision")
+        }
+        // iOS locks any app itself, and also hides what the app's notices say, so FullVision keeps no lock of its own.
+        Section {
+          Label("Require Face ID", systemImage: "faceid")
+        } header: {
+          Text("Face ID")
+        } footer: {
+          Text("Home Screen › Touch and Hold FullVision › Require Face ID")
         }
         if let demo = session.demo {
           Section("Demo Mode") {
@@ -72,7 +94,7 @@ struct SettingsView: View {
   }
 
   private func row(_ opened: OpenedClass) -> some View {
-    let on = opened.enrollment_id == page.enrollment
+    let on = !session.everyClass && opened.enrollment_id == page.enrollment
     return Button {
       dismiss()
       Task { await session.switchClass(to: opened.enrollment_id) }
@@ -104,7 +126,7 @@ struct SignOutButton: View {
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
-        Text(loses + "You’ll need your card to open your page again.")
+        Text(loses + "Signing in again needs your card.")
       }
   }
   /// What the device holds that the server does not have.

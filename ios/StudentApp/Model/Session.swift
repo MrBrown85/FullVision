@@ -14,6 +14,8 @@ final class Session {
   enum Place { case start, opening, page(ClassPage), unreached }
 
   var section: Section = .assignments
+  /// All Classes is showing instead of one class's tabs (Session+AllClasses.swift).
+  var everyClass = false
   /// A piece Assignments should bring into view.
   var bringUp: String?
   /// Goes up each time a link from outside the app is followed: Settings closes so the student sees where it went.
@@ -156,8 +158,7 @@ final class Session {
     signedIn = nil
     handouts = nil
     opened = []
-    bringUp = nil
-    reading = false
+    (bringUp, reading, everyClass) = (nil, false, false)
     section = .assignments
     message = words
     place = .start
@@ -166,6 +167,7 @@ final class Session {
   // MARK: The page
 
   func switchClass(to enrollment: String) async {
+    everyClass = false
     guard let token, enrollment != signedIn?.enrollment else { return }
     await open(SignedIn(token: token, enrollment: enrollment))
   }

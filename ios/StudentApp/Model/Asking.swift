@@ -46,7 +46,7 @@ enum Saying {
     let now = Glance.toDo(items, on: day)
     let later = items.filter { item in !now.contains(item) }
     let next = later.first.map { " Next up: \($0.title), \(small(Glance.when($0, on: day)))." } ?? ""
-    guard !now.isEmpty else { return "You’re all caught up." + next }
+    guard !now.isEmpty else { return "Nothing is due." + next }
     let list = now.prefix(4).map { "\($0.title), \(small(Glance.when($0, on: day)))" }.joined(separator: "; ")
     let more = now.count > 4 ? "; and \(now.count - 4) more" : ""
     return "You have \(now.count) to do: \(list)\(more)." + next

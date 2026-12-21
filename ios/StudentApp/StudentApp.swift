@@ -42,7 +42,8 @@ struct RootView: View {
       case .start: CardView()
       case .opening:
         ProgressView("Opening Your Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
-      case .page(let page): MainView(page: page)
+      case .page(let page):
+        if session.everyClass, page.reply.classes.count > 1 { AllClassesView(page: page) } else { MainView(page: page) }
       case .unreached: Unreached()
       }
     }
@@ -161,7 +162,7 @@ private struct QuestionsSheet: ViewModifier {
   }
 }
 
-/// A reminder shows while FullVision is open too, and tapping one opens its piece.
+/// A reminder shows while FullVision is open too, and tapping one opens its place.
 final class ReminderTaps: NSObject, UNUserNotificationCenterDelegate, Sendable {
   private let session: Session
 
@@ -174,6 +175,7 @@ final class ReminderTaps: NSObject, UNUserNotificationCenterDelegate, Sendable {
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
     let info = response.notification.request.content.userInfo
     guard let piece = info["piece"] as? String, let enrollment = info["class"] as? String else { return }
-    await session.follow(Glance.link(piece, enrollment, "piece"))
+    // A reminder opens its piece; a notice, the feedback that came back or Bulletins.
+    await session.follow(Glance.link(piece, enrollment, info["place"] as? String ?? "piece"))
   }
 }

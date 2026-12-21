@@ -25,7 +25,7 @@ struct LearningView: View {
         DemoNote()
       }
       .modifier(ClassHeader(page: page))
-      // The Came Back widget: that piece's feedback.
+      // The Returned Work widget: that piece's feedback.
       .onChange(of: session.feedbackUp, initial: true) { _, id in
         guard let id, page.piece(id) != nil else { return }
         path = [.piece(id)]

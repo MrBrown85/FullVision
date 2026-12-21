@@ -1,4 +1,5 @@
 import FullVisionKit
+import StudentAPI
 import SwiftUI
 import UserNotifications
 
@@ -16,16 +17,16 @@ struct ReminderOffer: View {
           HStack(alignment: .top, spacing: 12) {
             Image(systemName: "bell.badge").font(.title2).foregroundStyle(Color.action).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-              Text("Get a Reminder Before Work Is Due").font(.headline)
+              Text("Notifications").font(.headline)
               Text(
-                "FullVision can remind you the afternoon before something is due, and show how much is to do on its icon."
+                "Reminders before work is due, alerts for returned work and new bulletins, and a to-do count on the app icon."
               )
               .font(.subheadline).foregroundStyle(Color.ink2)
             }
           }
           HStack(spacing: 12) {
             Button("Not Now") { notNow = true }.buttonStyle(.bordered)
-            Button("Turn On Reminders") {
+            Button("Turn On") {
               Task {
                 _ = await outside.ask()
                 await session.showOutside()
@@ -44,6 +45,7 @@ struct ReminderOffer: View {
 
 /// Settings' row: whether reminders are on, and the way to turn them on.
 struct ReminderSetting: View {
+  let classes: [OpenedClass]
   @Environment(Session.self) private var session
   @Environment(\.openURL) private var openURL
 
@@ -52,23 +54,23 @@ struct ReminderSetting: View {
     Section {
       switch outside.allowed {
       case .authorized, .provisional, .ephemeral:
-        Label("Reminders Are On", systemImage: "bell.fill")
+        NavigationLink {
+          ReminderChoices(classes: classes)
+        } label: {
+          Label("Notifications", systemImage: "bell.fill")
+        }
       case .denied:
-        Button("Turn On Reminders in Settings", systemImage: "bell.slash") {
+        Button("Turn On Notifications in iPhone Settings", systemImage: "bell.slash") {
           if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
         }
       default:
-        Button("Turn On Reminders", systemImage: "bell") {
+        Button("Turn On Notifications", systemImage: "bell") {
           Task {
             _ = await outside.ask()
             await session.showOutside()
           }
         }
       }
-    } header: {
-      Text("Reminders")
-    } footer: {
-      Text("The afternoon before work is due, and the number to do on FullVision's icon.")
     }
     .task { await outside.refreshAllowed() }
   }

@@ -2,14 +2,14 @@ import Foundation
 
 /// Right Now (Colin, Dec 19, on the council's advice): the one thing that matters most, with no swiping and nothing on a
 /// hidden page. In order: Missing, Not Handed In Yet, a revision, due today, work that came back, a new bulletin, due
-/// tomorrow, a reflection open, the next piece due, and All Caught Up.
+/// tomorrow, a reflection open, the next piece due, and Nothing Due.
 struct RightNow: Hashable, Identifiable {
   enum Kind: Int, Hashable { case missing, late, revise, today, back, news, tomorrow, reflect, next, done }
 
   let kind: Kind
   /// What it is about: a piece's title, or the bulletin's words.
   let title: String
-  /// "Missing", "Due Today", "Came Back", "New Bulletin", "Closes Friday".
+  /// "Missing", "Due Today", "Returned", "New Bulletin", "Closes Friday".
   let label: String
   let link: URL
   var id: String { "\(kind.rawValue)\(link.absoluteString)\(title)" }
@@ -41,7 +41,7 @@ struct RightNow: Hashable, Identifiable {
       for back in glance.back ?? [] {
         all.append(
           RightNow(
-            kind: .back, title: back.title, label: "Came Back" + course,
+            kind: .back, title: back.title, label: "Returned" + course,
             link: Glance.link(back.id, back.enrollment, "feedback")))
       }
       if let news = glance.news, news.new {
@@ -67,7 +67,7 @@ struct RightNow: Hashable, Identifiable {
     return sorted.isEmpty
       ? [
         RightNow(
-          kind: .done, title: "All Caught Up", label: "Nothing to do", link: Glance.link(nil, nil, "assignments"))
+          kind: .done, title: "Nothing Due", label: "To Do", link: Glance.link(nil, nil, "assignments"))
       ]
       : sorted
   }

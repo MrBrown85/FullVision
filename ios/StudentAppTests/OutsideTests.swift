@@ -27,12 +27,54 @@ import UserNotifications
         .init(id: "c", title: "Lab", kind: .revise, due: Day("2026-12-22")!.date, enrollment: "e"),
         .init(id: "d", title: "Old", kind: .due, due: Day("2026-12-10")!.date, enrollment: "e"),
       ])
-    let asked = Outside.reminders(glance, now: today.date)
+    let asked = Reminding().reminders(glance, now: today.date)
     #expect(asked.map(\.identifier) == ["due.e.c", "due.e.a"])
     #expect(asked.map(\.content.title) == ["Revision Due Tomorrow", "Due Tomorrow"])
     #expect(asked.last?.content.body == "Proposal · Science 8")
     let when = try #require((asked.last?.trigger as? UNCalendarNotificationTrigger)?.dateComponents)
     #expect((when.day, when.hour, when.minute) == (22, 16, 0))
+  }
+
+  @Test func theStudentChoosesWhenAndWhichClasses() throws {
+    let glance = Glance(
+      enrollment: "e", course: "Science 8",
+      items: [.init(id: "a", title: "Proposal", kind: .due, due: Day("2026-12-23")!.date, enrollment: "e")])
+    let choices = Reminding(dayBefore: 19 * 60 + 15, morningOf: 7 * 60 + 30)
+    let asked = choices.reminders(glance, now: today.date)
+    #expect(asked.map(\.identifier) == ["due.e.a", "today.e.a"])
+    #expect(asked.map(\.content.title) == ["Due Tomorrow", "Due Today"])
+    let times = asked.compactMap { ($0.trigger as? UNCalendarNotificationTrigger)?.dateComponents }
+    #expect(times.map { [$0.day, $0.hour, $0.minute] } == [[22, 19, 15], [23, 7, 30]])
+    #expect(Reminding(dayBefore: nil).reminders(glance, now: today.date).isEmpty)
+    #expect(Reminding(quiet: ["e"]).reminders(glance, now: today.date).isEmpty)
+  }
+
+  @Test func aNoticeOnlyForWhatIsNewSinceLastTime() {
+    let back = Glance.Back(id: "p", title: "Cell Lab", enrollment: "e")
+    let news = Glance.News(id: "n", body: "Bring goggles.", at: nil, new: true, photo: false)
+    var before = Glance(enrollment: "e", course: "Science 8", items: [])
+    before.back = []
+    var now = before
+    now.back = [back]
+    now.news = news
+    // The first time a class is shown: nothing, so no pile of old ones.
+    #expect(Reminding().notices(now, since: nil).isEmpty)
+    let told = Reminding().notices(now, since: before)
+    #expect(told.map(\.content.title) == ["Returned Work", "New Bulletin · Science 8"])
+    #expect(told.first?.content.body == "Cell Lab · Science 8")
+    #expect(told.map { $0.content.userInfo["place"] as? String } == ["feedback", "bulletins"])
+    #expect(Reminding().notices(now, since: now).isEmpty)
+    #expect(Reminding(cameBack: false, bulletins: false).notices(now, since: before).isEmpty)
+    #expect(Reminding(quiet: ["e"]).notices(now, since: before).isEmpty)
+  }
+
+  @Test func choicesAreKeptAndSignOutResetsThem() {
+    let store = UserDefaults(suiteName: "Choices-" + UUID().uuidString)!
+    let outside = Outside(store: store)
+    outside.choose(Reminding(morningOf: 8 * 60))
+    #expect(Outside(store: store).choices.morningOf == 8 * 60)
+    outside.forget()
+    #expect(Outside(store: store).choices == Reminding())
   }
 
   @Test func eachClassIsKeptAndSignOutTakesThemAll() {
