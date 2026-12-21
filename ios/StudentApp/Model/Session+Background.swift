@@ -16,7 +16,7 @@ extension Session {
   }
 
   /// iOS woke the app: the open class is read as when the student looks back, and every other class the widgets show
-  /// is read on its own, kept for offline too. A refusal here signs no one out; the app says so when it is opened.
+  /// is read on its own (its work, what came back and its newest bulletin), kept for offline too. A refusal here signs no one out; the app says so when it is opened.
   func refreshInBackground() async {
     defer { planRefresh() }
     guard demo == nil, let me = signedIn else { return }
@@ -36,6 +36,18 @@ extension Session {
     let got = await isIn
     let page = ClassPage(reply: reply, today: .today, isIn: got)
     lastPages.keep(reply, page.isIn)
-    await outside.show(Outside.glance(page) { _ in false })
+    var glance = Outside.glance(page) { _ in false }
+    // Work that came back and the newest bulletin, so a notice can say so (Reminding.notices).
+    glance.back = page.listed.filter(isNew).map { Glance.Back(id: $0.id, title: $0.title, enrollment: page.enrollment) }
+    if let news = try? await server.bulletins(other),
+      let newest = news.bulletins.filter({ ["announcement", "reminder"].contains($0.kind) }).max(by: {
+        $0.posted_at < $1.posted_at
+      })
+    {
+      glance.news = Glance.News(
+        id: newest.id, body: newest.body, at: Day.moment(newest.posted_at), new: newest.seen_at == nil,
+        photo: newest.files.count == 1 && newest.files.first?.kind == "photo")
+    }
+    await outside.show(glance)
   }
 }

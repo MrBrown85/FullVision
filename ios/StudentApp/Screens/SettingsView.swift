@@ -16,7 +16,7 @@ struct SettingsView: View {
           Section("Switch Class") { ForEach(page.reply.classes, id: \.enrollment_id, content: row) }
         }
         Section { Button("Add Another Card", systemImage: "plus") { adding = true } }
-        ReminderSetting()
+        ReminderSetting(classes: page.reply.classes)
         Section {
           Label("Right Now, To Do, This Week and more", systemImage: "square.grid.2x2")
         } header: {
@@ -24,6 +24,16 @@ struct SettingsView: View {
         } footer: {
           Text(
             "Hold your Home Screen, tap Edit, then Add Widget, and choose FullVision. Right Now shows the one thing that matters most. Drop one widget on another to stack them and swipe between them."
+          )
+        }
+        // iOS locks any app itself, and also hides what the app's notices say, so FullVision keeps no lock of its own.
+        Section {
+          Label("Require Face ID", systemImage: "faceid")
+        } header: {
+          Text("Lock FullVision")
+        } footer: {
+          Text(
+            "Touch and hold FullVision on your Home Screen, then tap Require Face ID. Your iPhone then asks for your face each time FullVision opens, and hides what its notices say."
           )
         }
         if let demo = session.demo {

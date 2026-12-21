@@ -1,19 +1,21 @@
 import Foundation
 import Observation
+import UIKit
 import UserNotifications
 import WidgetKit
 
-/// FullVision outside the app, with no server (Colin, Dec 19): a reminder the afternoon before work is due, the To Do
-/// count on the app's icon, and the widgets. Each class's work still to hand in is written to the App Group as a
+/// FullVision outside the app, with no server (Colin, Dec 19): reminders before work is due and notices when work comes
+/// back or a bulletin is posted, as the student chooses (Reminding), the To Do count on the app's icon, and the widgets. Each class's work still to hand in is written to the App Group as a
 /// Glance whenever its page is read; all of it goes at Sign Out.
 @MainActor @Observable
 final class Outside {
   /// Tests run inside the app on the simulator.
   nonisolated static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-  /// The afternoon before, after school.
-  static let remindAt = 16
   @ObservationIgnored private let center: UNUserNotificationCenter
   @ObservationIgnored private let folder: URL?
+  @ObservationIgnored private let store: UserDefaults
+  /// The student's choices; changing them sets every class's reminders again.
+  private(set) var choices: Reminding
   private(set) var allowed: UNAuthorizationStatus = .notDetermined
   /// Whether iOS has said yet: the offer to turn reminders on waits for it, so it never flashes.
   private(set) var known = false
@@ -22,10 +24,12 @@ final class Outside {
   /// reminders, number and widgets alone.
   @ObservationIgnored private let real: Bool
 
-  init(center: UNUserNotificationCenter = .current(), folder: URL? = nil) {
+  init(center: UNUserNotificationCenter = .current(), folder: URL? = nil, store: UserDefaults? = nil) {
     let testing = Self.testing
     self.center = center
     self.folder = folder ?? (testing ? URL.temporaryDirectory.appending(path: "Glance-" + UUID().uuidString) : nil)
+    self.store = store ?? (testing ? UserDefaults(suiteName: "Outside-" + UUID().uuidString) ?? .standard : .standard)
+    choices = Reminding.read(self.store)
     real = !testing
   }
 
@@ -44,28 +48,6 @@ final class Outside {
     return Glance(enrollment: page.enrollment, course: page.name, items: items)
   }
 
-  /// A reminder at 4 PM the day before each due date still ahead, twenty a class at most (iOS keeps 64).
-  static func reminders(_ glance: Glance, now: Date, calendar: Calendar = .current) -> [UNNotificationRequest] {
-    let ahead = glance.items.filter { $0.kind != .missing }.compactMap { item -> (Glance.Item, Date)? in
-      guard let due = item.due, let before = calendar.date(byAdding: .day, value: -1, to: due),
-        let at = calendar.date(bySettingHour: remindAt, minute: 0, second: 0, of: before), at > now
-      else { return nil }
-      return (item, at)
-    }
-    return ahead.sorted { $0.1 < $1.1 }.prefix(20).map { item, at in
-      let content = UNMutableNotificationContent()
-      content.title = item.kind == .revise ? "Revision Due Tomorrow" : "Due Tomorrow"
-      content.body = item.title + " · " + glance.course
-      content.sound = .default
-      content.threadIdentifier = glance.enrollment
-      content.userInfo = ["piece": item.id, "class": glance.enrollment]
-      let when = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: at)
-      return UNNotificationRequest(
-        identifier: "due.\(glance.enrollment).\(item.id)", content: content,
-        trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false))
-    }
-  }
-
   /// The classes the widgets show.
   func kept() -> [String] { Glance.all(in: folder).map(\.enrollment) }
 
@@ -78,7 +60,8 @@ final class Outside {
   /// include (bulletins, returned work, Reflect) stays as it was; `photo` is the newest bulletin's, when it has one.
   func show(_ glance: Glance, photo: Data? = nil) async {
     var glance = glance
-    if let old = Glance.all(in: folder).first(where: { $0.enrollment == glance.enrollment }) {
+    let old = Glance.all(in: folder).first { $0.enrollment == glance.enrollment }
+    if let old {
       glance.news = glance.news ?? old.news
       glance.back = glance.back ?? old.back
       glance.reflect = glance.reflect ?? old.reflect
@@ -95,11 +78,30 @@ final class Outside {
     WidgetCenter.shared.reloadAllTimelines()
     await refreshAllowed()
     guard allowed == .authorized else { return }
-    let old = await center.pendingNotificationRequests().map(\.identifier)
-      .filter { $0.hasPrefix("due.\(glance.enrollment).") }
-    center.removePendingNotificationRequests(withIdentifiers: old)
-    for request in Self.reminders(glance, now: Date()) { try? await center.add(request) }
+    await schedule(glance)
+    // A notice only when FullVision is not open (Background Refresh): open, the student sees it already.
+    if UIApplication.shared.applicationState == .background {
+      for request in choices.notices(glance, since: old) { try? await center.add(request) }
+    }
     try? await center.setBadgeCount(count())
+  }
+
+  private func schedule(_ glance: Glance) async {
+    let mine = ["due.", "today."].map { $0 + glance.enrollment + "." }
+    let old = await center.pendingNotificationRequests().map(\.identifier)
+      .filter { id in mine.contains { id.hasPrefix($0) } }
+    center.removePendingNotificationRequests(withIdentifiers: old)
+    for request in choices.reminders(glance, now: Date()) { try? await center.add(request) }
+  }
+
+  /// The student changed a choice: every class's reminders follow.
+  func choose(_ new: Reminding) {
+    guard new != choices else { return }
+    choices = new
+    new.write(store)
+    guard real, allowed == .authorized else { return }
+    let glances = Glance.all(in: folder)
+    Task { for glance in glances { await schedule(glance) } }
   }
 
   /// Asks iOS once, from the student's own tap.
@@ -117,6 +119,8 @@ final class Outside {
   /// Sign Out: nothing of the student is left outside the app.
   func forget() {
     Glance.forget(in: folder)
+    choices = Reminding()
+    store.removeObject(forKey: Reminding.key)
     guard real else { return }
     Spotlight.forget()
     center.removeAllPendingNotificationRequests()

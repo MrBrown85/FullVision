@@ -1,4 +1,5 @@
 import FullVisionKit
+import StudentAPI
 import SwiftUI
 import UserNotifications
 
@@ -18,7 +19,7 @@ struct ReminderOffer: View {
             VStack(alignment: .leading, spacing: 4) {
               Text("Get a Reminder Before Work Is Due").font(.headline)
               Text(
-                "FullVision can remind you the afternoon before something is due, and show how much is to do on its icon."
+                "FullVision can remind you the afternoon before something is due, tell you when work comes back, and show how much is to do on its icon."
               )
               .font(.subheadline).foregroundStyle(Color.ink2)
             }
@@ -44,6 +45,7 @@ struct ReminderOffer: View {
 
 /// Settings' row: whether reminders are on, and the way to turn them on.
 struct ReminderSetting: View {
+  let classes: [OpenedClass]
   @Environment(Session.self) private var session
   @Environment(\.openURL) private var openURL
 
@@ -52,7 +54,11 @@ struct ReminderSetting: View {
     Section {
       switch outside.allowed {
       case .authorized, .provisional, .ephemeral:
-        Label("Reminders Are On", systemImage: "bell.fill")
+        NavigationLink {
+          ReminderChoices(classes: classes)
+        } label: {
+          Label("Reminders", systemImage: "bell.fill")
+        }
       case .denied:
         Button("Turn On Reminders in Settings", systemImage: "bell.slash") {
           if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
@@ -68,7 +74,7 @@ struct ReminderSetting: View {
     } header: {
       Text("Reminders")
     } footer: {
-      Text("The afternoon before work is due, and the number to do on FullVision's icon.")
+      Text("Before work is due, when work comes back, new bulletins, and the number to do on FullVision’s icon.")
     }
     .task { await outside.refreshAllowed() }
   }
