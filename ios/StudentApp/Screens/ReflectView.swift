@@ -15,7 +15,7 @@ struct ReflectView: View {
         if let reflections = session.reflections, let list = reflections.list {
           if list.isEmpty { none } else { lists(reflections) }
         } else if session.reflections?.failed == true {
-          DidNotLoad(title: "Your Reflections Didn’t Load") { await session.reflections?.read() }
+          DidNotLoad(title: "Reflections Not Loaded") { await session.reflections?.read() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
           ProgressView("Getting your reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -37,7 +37,7 @@ struct RecordingView: View {
         Text(standing).font(.subheadline).foregroundStyle(Color.ink2)
       }
       if recording.rec == nil, !recording.message.isEmpty {
-        DidNotLoad(title: "Your Recording Didn’t Load") { await recording.read() }
+        DidNotLoad(title: "Recording Not Loaded") { await recording.read() }
       } else if recording.rec == nil {
         ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
       } else {

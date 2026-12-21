@@ -24,7 +24,7 @@ public struct PagesReader: View {
           PDFReader(pdf: pdf, at: at).ignoresSafeArea(edges: .bottom)
         } else if failed {
           ContentUnavailableView {
-            Label("This Didn’t Load", systemImage: "wifi.exclamationmark")
+            Label("File Not Loaded", systemImage: "wifi.exclamationmark")
           } description: {
             Text("Check your internet and try again.")
           } actions: {

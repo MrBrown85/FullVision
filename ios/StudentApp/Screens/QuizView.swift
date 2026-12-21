@@ -15,7 +15,7 @@ struct QuizView: View {
         case .loading: ProgressView("Opening your quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let again):
           ContentUnavailableView {
-            Label("This Quiz Didn’t Open", systemImage: "exclamationmark.bubble")
+            Label("Quiz Not Loaded", systemImage: "exclamationmark.bubble")
           } description: {
             Text(quiz.message ?? "")
           } actions: {

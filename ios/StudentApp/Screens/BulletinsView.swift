@@ -15,7 +15,7 @@ struct BulletinsView: View {
         if let bulletins = session.bulletins, let list = bulletins.list {
           if list.isEmpty { none } else { Feed(page: page, bulletins: bulletins) }
         } else if session.bulletins?.failed == true {
-          DidNotLoad(title: "Your Bulletins Didn’t Load") { await session.bulletins?.read() }
+          DidNotLoad(title: "Bulletins Not Loaded") { await session.bulletins?.read() }
         } else {
           ProgressView("Getting your bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity)
         }

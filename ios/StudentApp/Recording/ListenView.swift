@@ -17,7 +17,7 @@ struct ListenView: View {
         Text(line).font(.subheadline).foregroundStyle(Color.ink2)
       }
       if failed {
-        DidNotLoad(title: "Your Recording Didn’t Load") { await load() }
+        DidNotLoad(title: "Recording Not Loaded") { await load() }
       } else if let feedback {
         controls(feedback)
         if !feedback.criteria.isEmpty { criteria(feedback) }

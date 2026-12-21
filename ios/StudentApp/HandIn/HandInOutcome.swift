@@ -32,7 +32,7 @@ struct HandInOutcome: View {
                 .frame(height: 110)
                 .overlay(alignment: .bottomTrailing) { mark(at, page) }
                 .accessibilityLabel(
-                  "Page \(at + 1)" + (page.isUp || isDone ? ", sent" : look == .pageFailed(at) ? ", didn’t send" : ""))
+                  "Page \(at + 1)" + (page.isUp || isDone ? ", sent" : look == .pageFailed(at) ? ", not sent" : ""))
             }
           }
           .padding(6)
@@ -59,7 +59,7 @@ struct HandInOutcome: View {
     switch look {
     case .sending: "Handing In…"
     case .waiting: "Not Handed In Yet"
-    case .pageFailed(let at): "Page \(at + 1) Wasn’t Handed In"
+    case .pageFailed(let at): "Page \(at + 1) Not Handed In"
     case .expired: "Not Handed In"
     case .done: "Handed In"
     }

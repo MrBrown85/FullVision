@@ -99,7 +99,7 @@ struct PartRow: View {
   }
 }
 
-/// A part still on the phone: uploading, or Did Not Upload with Try Again.
+/// A part still on the phone: uploading, or Not Uploaded with Try Again.
 struct UploadRow: View {
   let recording: Recording
   let upload: Recording.Upload
@@ -112,7 +112,7 @@ struct UploadRow: View {
         ProgressView().frame(width: 36)
       }
       VStack(alignment: .leading, spacing: 2) {
-        Text(upload.failed ? "Did Not Upload" : "Uploading").fontWeight(.semibold)
+        Text(upload.failed ? "Not Uploaded" : "Uploading").fontWeight(.semibold)
         Text(Recording.clock(upload.take.ms)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.ink2)
       }
       Spacer()

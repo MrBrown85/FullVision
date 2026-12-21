@@ -16,7 +16,7 @@ extension Recording {
     guard let saved = left else { return false }
     message = ""
     guard let joined = session.takes.whole(saved.take) else {
-      message = "This phone could not find what was saved. Start This Part Over, or try again."
+      message = "This phone could not find what was saved. Choose Restart Part, or try again."
       return false
     }
     defer { try? FileManager.default.removeItem(at: joined) }
@@ -28,7 +28,7 @@ extension Recording {
       return true
     } catch {
       message =
-        "This recording was started on a computer whose sound an iPhone cannot open. Open it on that computer to keep it, or Start This Part Over."
+        "This recording was started on a computer whose sound an iPhone cannot open. Open it on that computer to keep it, or choose Restart Part."
       return false
     }
   }

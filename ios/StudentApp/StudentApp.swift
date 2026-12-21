@@ -74,7 +74,7 @@ private struct Unreached: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Your Page Did Not Open", systemImage: "wifi.exclamationmark")
+      Label("Page Not Loaded", systemImage: "wifi.exclamationmark")
     } description: {
       Text(Refusal().words)
     } actions: {

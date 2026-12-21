@@ -30,7 +30,7 @@ public struct HandoutDocumentView: View {
           }
         } else if failed {
           ContentUnavailableView {
-            Label("This Didn’t Load", systemImage: "wifi.exclamationmark")
+            Label("File Not Loaded", systemImage: "wifi.exclamationmark")
           } description: {
             Text("Check your internet and try again.")
           } actions: {

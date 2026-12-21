@@ -121,7 +121,7 @@ private struct MarkedAnswer: View {
     case "partly": Mark("Partly Right", "circle.lefthalf.filled", LevelLook(2).line)
     case "wrong": Mark("Not Right", "xmark.circle.fill", Color.missing)
     case "waiting": Mark("Not Assessed Yet", "ellipsis.circle", Color.ink2)
-    case "out": Mark("Doesn’t Count", "minus.circle", Color.ink2)
+    case "out": Mark("Not Counted", "minus.circle", Color.ink2)
     case "level" where one.level > 0: Mark(QuizLevel.name(one.level), "circle.fill", LevelLook(one.level).line)
     default: nil
     }

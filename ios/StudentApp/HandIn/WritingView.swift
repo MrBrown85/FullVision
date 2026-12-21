@@ -15,7 +15,7 @@ struct WritingView: View {
       if draft.status == .opening {
         ProgressView("Opening your writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if draft.status == .unopened {
-        DidNotLoad(title: "Your Writing Didn’t Open") { await draft.open() }
+        DidNotLoad(title: "Writing Not Loaded") { await draft.open() }
       } else {
         VStack(alignment: .leading, spacing: 0) {
           if let message = draft.message { Message(text: message).padding(.horizontal, 16).padding(.bottom, 12) }
@@ -61,7 +61,7 @@ struct WritingView: View {
       Text("The Word file’s writing takes the place of what is here.")
     }
     .alert(
-      "That File Didn’t Open", isPresented: .init(get: { refused != nil }, set: { if !$0 { refused = nil } })
+      "File Not Opened", isPresented: .init(get: { refused != nil }, set: { if !$0 { refused = nil } })
     ) {
       Button("OK", role: .cancel) {}
     } message: {

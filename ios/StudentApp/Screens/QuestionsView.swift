@@ -14,7 +14,7 @@ struct QuestionsView: View {
         case .opening: ProgressView("Opening your questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .refused(let words):
           ContentUnavailableView {
-            Label("This Didn’t Open", systemImage: "exclamationmark.bubble")
+            Label("Reflection Not Loaded", systemImage: "exclamationmark.bubble")
           } description: {
             Text(words)
           } actions: {

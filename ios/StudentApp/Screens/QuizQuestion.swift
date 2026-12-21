@@ -347,7 +347,7 @@ struct QuizPicture: View {
         }
         .sheet(isPresented: $full) { FullPicture(image: image, words: got.words) }
       } else if got != nil {
-        Label("The picture can’t be shown.", systemImage: "photo").foregroundStyle(Color.ink2)
+        Label("Picture Not Loaded", systemImage: "photo").foregroundStyle(Color.ink2)
       } else {
         ProgressView().frame(maxWidth: .infinity, minHeight: 120)
       }

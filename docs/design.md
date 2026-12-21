@@ -44,7 +44,7 @@ Parts of a page talk to each other: point to preview, click to filter, a named l
 ## Words
 
 - Teachers "assess", not "mark". A curricular competency is a "competency", not a "skill".
-- **Buttons in the students' iPhone app are formal and alike** (Colin, Dec 21 2026): a verb and a noun, in Title Case. No "my", "your", "it", "a" or "the", no contractions, no questions. One verb for one act: View (never See or Look), Hand In (an assignment or a recording), Submit (quiz answers, reflections, questions), Withdraw, Replace, Delete, Choose, Create, Continue, Retake (a quiz), Try Again (after an error only), Cancel.
+- **Buttons in the students' iPhone app are formal and alike** (Colin, Dec 21 2026): a verb and a noun, in Title Case. No "my", "your", "it", "a" or "the", no contractions, no questions. One verb for one act: View (never See or Look), Hand In (an assignment or a recording), Submit (quiz answers, reflections, questions), Withdraw, Replace, Delete, Choose, Create, Continue, Retake (a quiz), Try Again (after an error only), Cancel. An error title is the thing and what did not happen: "Quiz Not Loaded", "Page 2 Not Handed In".
 - Headings say what the part is; sentences say what the app does. No slogans, chatty copy or lines naming the reader's job.
 - Grades are year to date; nothing resets at a report. Say "so far this year" and "since the last report", never "this term".
 
