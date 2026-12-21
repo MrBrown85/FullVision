@@ -89,7 +89,7 @@ export const TeamModel = (function () {
     return s === 'asking' ? 'waiting' : s === 'ok' ? 'code' : s === 'no' ? 'refused' : 'join';
   }
 
-  /** The big button under the people: the artboard's, on a piece that takes a recording; Add Our Work otherwise.*/
+  /** The big button under the people: the artboard's, on a piece that takes a recording; Add Work otherwise.*/
   function primaryLabel(takesRecording: boolean) {
     return takesRecording ? 'Start Group Recording' : 'Add Work';
   }

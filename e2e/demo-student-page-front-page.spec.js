@@ -7,9 +7,9 @@ import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test('Start Demo Mode on the front page shows the Student Page tab with Send Work on', async ({ page }) => {
+test('Try Demo Mode on the front page shows the Student Page tab with Send Work on', async ({ page }) => {
   await page.goto('/index.html');
-  await page.getByRole('link', { name: 'Start Demo Mode' }).first().click();
+  await page.getByRole('link', { name: 'Try Demo Mode' }).first().click();
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);
   await page.goto('/dashboard?manage=student-page');

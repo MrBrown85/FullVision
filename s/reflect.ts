@@ -3,7 +3,7 @@
    "Reflect on Feedback", "Reflect, Not Sure", "Reflection Sent", "Your
    Teacher Answered" and "Reflect on Feedback on a Chromebook").
 
-   Opened from Your Feedback (or See Your Work) on a returned piece, while
+   Opened from Your Feedback (or View Work) on a returned piece, while
    the class has Reflect on Feedback on (off until the teacher turns it
    on): Does the Feedback Make Sense? Yes leads to What Will You Do Next
    Time? and What Went Well?; Not Sure to a question for the teacher. Once
@@ -447,7 +447,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     );
   }
 
-  // Your Teacher Answered (the board): the question and the answer, then Does It Make Sense Now?
+  // View Teacher Response (the board): the question and the answer, then Does It Make Sense Now?
   function answerHtml(r: RflState, p: SvPiece): string {
     var mine = (p.reflection || {}) as SvReflection;
     var who = 'Your Teacher';

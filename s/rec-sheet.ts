@@ -2,9 +2,9 @@
 import type { RecScreen } from './rec.ts';
 /* rec-sheet.js — a part opened (artboard 30): its play button, its sound as
    bars, and what can be done to it: Rename, Edit (Trim and Cut) once the
-   editing slice is in, Record It Again, Move Up, Move Down, Delete This Part.
+   editing slice is in, Record Again, Move Up, Move Down, Delete Part.
    Anyone in the group can rename or move a part; only the person who
-   recorded it gets Record It Again and Delete (Colin's rulings). Delete asks
+   recorded it gets Record Again and Delete (Colin's rulings). Delete asks
    once, in the sheet. Pure drawing. */
 import { esc } from '../shared/html.ts';
 

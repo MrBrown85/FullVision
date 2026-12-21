@@ -1,7 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 /* rec-listen.js — the screens after a take: Listen Back (artboard 12, a voice
-   note with 1× and 1.5×, Keep This Part, Record It Again), and what is shown
+   note with 1× and 1.5×, Keep Part, Record Again), and what is shown
    when the recording did not finish: Recording Stopped (artboard 7) and Your
    Microphone Is Blocked (artboard 6). Pure drawing. */
 import { esc } from '../shared/html.ts';
@@ -111,7 +111,7 @@ export const RecListen = (function () {
     );
   }
 
-  /** Your Microphone Is Blocked, and its two quieter cousins.*/
+  /** Microphone Blocked, and its two quieter cousins.*/
   function mic(R: RecScreen) {
     var why = R.micErr || 'blocked';
     var title = why === 'none' ? 'Microphone Not Found' : why === 'busy' ? 'Microphone In Use' : 'Microphone Blocked';

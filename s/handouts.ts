@@ -5,7 +5,7 @@
    On a card still to do, the handout's pages show in the card to swipe
    through (s/page-carousel.js); on a Needs Revision card, For This
    Assignment (s/page-view.js) lists the handout. Either way a tap opens it
-   in the page, one page at a time, as See Your Work does (s/feedback.js):
+   in the page, one page at a time, as View Work does (s/feedback.js):
    app.js has already opened it (StudentPageView.press); this file fetches
    its pages, for the open handout and for the carousels.
 

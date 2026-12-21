@@ -4,16 +4,16 @@
    Behind the build flag studentWriting; with it off, send.js draws and
    sends exactly as before.
 
-   - A third way in, Write It Here, under Use the Camera and Choose a File,
+   - A third way in, Write in FullVision, under Use Camera and Choose File,
      where Text Editor is ticked (s/send-ways.js draws the ways in and the
      line under them): a Word file chosen becomes writing (s/send-word.js).
    - Once there is writing, its card shows its first line as a title and
      the lines after it, with Edit; photos show below as now.
-   - The hand-in button says Hand It In (Hand It In Late), with an upload icon. It waits while the writing's last save is
+   - The hand-in button says Hand In (Hand In Late), with an upload icon. It waits while the writing's last save is
      still going in, so the send takes the writing as saved.
    - A send with writing is the writing-send route (send-start's answer,
      with the draft's revision); writing alone is handed in by that call.
-     Demo Mode keeps the writing with the work sent, and Unsend puts it
+     Demo Mode keeps the writing with the work sent, and Withdraw puts it
      back as the draft unless there is a newer one.
 
    send.js calls these at its own steps (this file loads before it); it
@@ -56,7 +56,7 @@ export const SendWriting = (function () {
   }
 
   /**
-   * Write It Here, while there is no writing yet.
+   * Write in FullVision, while there is no writing yet.
    **/
   function startHtml(send: StudentSendJob, p: SvPiece) {
     if (!on(p) || has(send) || send.busy) return '';
@@ -124,7 +124,7 @@ export const SendWriting = (function () {
     );
   }
 
-  /** The hand-in button's words: Hand It In, or Hand It In Late (Colin, Dec 4 2026: "the 'send my work' button
+  /** The hand-in button's words: Hand In, or Hand In Late (Colin, Dec 4 2026: "the 'send my work' button
       ... something more accurate"). It no longer counts what goes (the pages and writing are listed above it), so
       a piece with nothing added yet never reads "Send 0 Photos". */
   function label(late: boolean) {
@@ -179,7 +179,7 @@ export const SendWriting = (function () {
   }
 
   /**
-   * Demo Mode's Unsend: the writing sent back as the draft, unless there is a newer draft.
+   * Demo Mode's Withdraw: the writing sent back as the draft, unless there is a newer draft.
    **/
   function demoUnsent(S: StudentPageState, student: string, id: string, rec: StudentDemoSent | undefined) {
     if (!rec || !rec.writing) return;
@@ -196,7 +196,7 @@ export const SendWriting = (function () {
     if (word) word.handedIn(send);
   }
 
-  /** Write It Here or Edit, pressed: the editor, for the send Check and Send drew last.*/
+  /** Write in FullVision or Edit, pressed: the editor, for the send Check and Send drew last.*/
   function open(send: StudentSendJob) {
     if (shown && shown.send === send && !send.busy) W!.open(send, shown.piece);
   }

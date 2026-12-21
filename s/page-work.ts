@@ -1,5 +1,5 @@
 // @ts-check
-/* page-work.js — See Your Work, with Show Marks: a returned piece's pages and the marks given on them. Moved from s/page-view.js
+/* page-work.js — View Work, with Show Marks: a returned piece's pages and the marks given on them. Moved from s/page-view.js
    on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
    over what this file uses through configure(). It loads before page-view.js. */
 import { esc } from '../shared/html.ts';
@@ -33,10 +33,10 @@ export const StudentPageWork = (function () {
     if ('reflectButtonHtml' in h) reflectButtonHtml = h.reflectButtonHtml!;
   }
 
-  /* ── See Your Work, with Show Marks (S9-F3) ────────────────────
+  /* ── View Work, with Show Marks (S9-F3) ────────────────────
      The artboard's "Student: Returned Photo With Marks" and the See Your
      Work row on Your Feedback ("2 pages · 3 notes on your work"). Since
-     Nov 18 (DECISIONS, "See Your Work from My Learning (2026-11-18)") every
+     Nov 18 (DECISIONS, "View Work from My Learning (2026-11-18)") every
      piece with pages handed in has it, sent by the student or added by the
      teacher (the view's piece.pages), marks or not: Your Feedback offers
      it, a row on My Learning with pages and no feedback opens it, and so
@@ -62,7 +62,7 @@ export const StudentPageWork = (function () {
     return n === 1 ? '1 page' : n + ' pages';
   }
 
-  // Can See Your Work open on piece `p`: pages handed in, or marks given on them.
+  // Can View Work open on piece `p`: pages handed in, or marks given on them.
   function canSeeWork(p: SvPiece) {
     return !!(p && (p.marks || p.pages > 0));
   }
@@ -84,7 +84,7 @@ export const StudentPageWork = (function () {
     return !!(ui.work && p && ui.work === p.id && canSeeWork(p));
   }
 
-  /* See Your Work open with nothing under it but the list: opened from a
+  /* View Work open with nothing under it but the list: opened from a
      row on My Learning (a piece with pages and no feedback) or from the
      card of work sent. With Your Feedback under it, feedbackBody draws it. */
   function workPiece(view: SvView, ui: SvUi) {
@@ -222,7 +222,7 @@ export const StudentPageWork = (function () {
     strip.scrollLeft = Math.max(0, on!.offsetLeft - strip.offsetLeft - (strip.clientWidth - on!.offsetWidth) / 2);
   }
 
-  /* Your Work inside Your Feedback: the writing sent with it and the pages, as See Your Work draws them. */
+  /* Your Work inside Your Feedback: the writing sent with it and the pages, as View Work draws them. */
   function inlineHtml(view: SvView, ui: SvUi, p: SvPiece) {
     return '<div class="sp-work sp-work-inline">' + bodyHtml(view, ui, p, true) + '</div>';
   }
@@ -250,7 +250,7 @@ export const StudentPageWork = (function () {
     return wr + workPageHtml(view, ui, pages, p, inline);
   }
 
-  /* See Your Work: the way back (to Your Feedback, the card of work sent, or My Learning, whichever it was opened
+  /* View Work: the way back (to Your Feedback, the card of work sent, or My Learning, whichever it was opened
      from), the piece's title, which page this is, and the pages. */
   function seeWorkPaneHtml(view: SvView, ui: SvUi, p: SvPiece) {
     let pages = readyPages(ui, p) || [];

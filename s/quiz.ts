@@ -47,7 +47,7 @@
    in localStorage or sessionStorage on a real sign-in, and it is let go with
    the answers (letGo, which every sign-out and class switch calls) and with a
    new page state. A missing route, a 404, a 500 or `returned: false` leaves the
-   page as it was, with nothing said. A piece with a result gets See Your Quiz on
+   page as it was, with nothing said. A piece with a result gets View Quiz on
    its card and on Your Feedback, which opens the returned view: the page's own
    Your Result and comment on top (s/page-view.js quizTopHtml, calc.js's words),
    then each question in the student's own numbering as the quiz's `shows` allows.
@@ -540,8 +540,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
      switch on, never on a timer; its answer is waited for a second at most,
      and a later one draws the cards when it comes. A route the server lacks,
      a 404, a 500 or no answer means no quiz buttons and nothing said. A card
-     says what the list says: Start the Quiz, Carry On with the Quiz (a try is
-     open), Try Again (a try was sent here and tries are left), See Your Quiz,
+     says what the list says: Start Quiz, Continue Quiz (a try is
+     open), Try Again (a try was sent here and tries are left), View Quiz,
      or Closed. What this tab does to a quiz after that updates its entry
      (touch); the server is not asked again. */
   var WAIT_MS = 1000;
@@ -623,7 +623,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
-        // A returned quiz: See Your Quiz, only once `quiz-result` has said it is back.
+        // A returned quiz: View Quiz, only once `quiz-result` has said it is back.
         if (back[p.id]) p.quizReturned = true;
         else askBack(p, it, student, state);
         return;
@@ -633,7 +633,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       if (w.StudentQuizLater && w.StudentQuizLater.mark(p, it)) return; // Opens Dec 9: not open to this student yet
       var more = it.tries_left == null || it.tries_left > 0;
       // Closed before it was sent (a try is open and cannot be answered), or closed with none started.
-      /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date
+      /* Closed with something of the student's to see (a try sent or left open) reads View Quiz, its closed date
          inside; "Closed" alone is for a quiz this tab has opened and found nothing of theirs in. */
       if (!it.can_answer && (it.closed || it.has_open_try))
         p.quizWord = known[p.id] === 'none' ? 'Closed' : 'View Quiz';
@@ -673,7 +673,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       var got = M.resultFrom(res);
       if (!got) return;
       back[p.id] = got;
-      // The cards are drawn again where the student is, now with See Your Quiz.
+      // The cards are drawn again where the student is, now with View Quiz.
       SP.whenFree(function () {
         if (S && S.screen === 'assignments' && (S.demo || (S.page && S.page.student.id === student))) paint();
       });

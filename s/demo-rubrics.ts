@@ -1,5 +1,5 @@
 /* Demo Mode's sample rubrics for Science 8 (s/app.ts, demoScience), in the server's shape: the lab report, back
-   on the Cell Microscope Lab, and the Science Fair Proposal's, still to do, which See the Rubric shows before the
+   on the Cell Microscope Lab, and the Science Fair Proposal's, still to do, which View Rubric shows before the
    work goes in. */
 
 // One criterion of a sample rubric, in the server's shape, with what each of its four levels asks.
@@ -18,7 +18,7 @@ function labRubric() {
     id: 'demo-rubric-lab',
     name: 'Lab Report',
     style: 'simple',
-    // What each level asks, as the teacher wrote it: Your Feedback and The Whole Rubric show it.
+    // What each level asks, as the teacher wrote it: Your Feedback and Rubric show it.
     criteria: [
       demoCriterion(
         'demo-crit-method',
@@ -49,7 +49,7 @@ function labRubric() {
 // The Science Fair Proposal's, still to do.
 function proposalRubric() {
   return {
-    // On the Science Fair Proposal, still to do: See the Rubric shows it before the work goes in.
+    // On the Science Fair Proposal, still to do: View Rubric shows it before the work goes in.
     id: 'demo-rubric-proposal',
     name: 'Science Fair Proposal',
     style: 'simple',

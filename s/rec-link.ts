@@ -1,6 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-link.js — Paste a Link (docs/plans/audio-submissions-plan.md, slice A3;
+/* rec-link.js — Add Link (docs/plans/audio-submissions-plan.md, slice A3;
    artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
    warning that a OneDrive, Google Drive or private YouTube link often opens
    only for the person who made it ("Can Your Teacher Open It?"), "or Upload the
@@ -9,8 +9,8 @@ import type { RecScreen } from './rec.ts';
 
    `choiceHtml` is the third choice on Send Your Work (types/rec-student.d.ts).
    The screen is a step of the recording screen, `R.step === 'link'`, drawn by
-   s/rec.js asking `html`; a sent link then shows the same Sent to Your Teacher
-   screen a recording does, with Unsend. */
+   s/rec.js asking `html`; a sent link then shows the same Handed In
+   screen a recording does, with Withdraw. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
@@ -45,7 +45,7 @@ export const RecLink = (function () {
     return false;
   }
 
-  /** Paste a Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
+  /** Add Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
       read carries them (s/send-ways.js): the Link tick says, and the list is not waited on.
      */
   function choiceHtml(ctx: { aid: string; kinds?: { link?: boolean } }) {
@@ -59,7 +59,7 @@ export const RecLink = (function () {
     );
   }
 
-  /** Paste a Link Instead, a quiet button on Your Recording's wide layouts (artboards 51, 52). */
+  /** Add Link, a quiet button on Your Recording's wide layouts (artboards 51, 52). */
   function openBtn() {
     return window.RecUi.btn('line', 'rec-link-open', 'link', 'Add Link');
   }
@@ -129,7 +129,7 @@ export const RecLink = (function () {
     window.RecStudent.paint('#sp-rec-link');
   }
 
-  /** Back: to where Paste a Link was opened from.*/
+  /** Back: to where Add Link was opened from.*/
   function back(R: RecScreen) {
     if (R.linkFrom === 'send' && R.from === 'send' && !R.rec.parts.length) return window.RecStudent.exit();
     R.step = 'home';

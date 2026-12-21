@@ -310,7 +310,7 @@ test.describe('a real card', () => {
     fn.world.assessments[WORK.fair].takes = only({ files: true, writing: true });
     await page.getByRole('button', { name: 'Hand In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'This assignment does not accept photos . You can still hand in your other work.',
+      'This assignment does not accept photos. You can still hand in your other work.',
     );
     expect(posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from))).toEqual([
       ['photo', 'pdf'],
@@ -422,7 +422,7 @@ test.describe('a real card', () => {
         // Every page held, and nothing else can go from here: the line says what to do, and Send cannot be pressed.
         await expect(page.getByText('1 photo will not be handed in.', { exact: true })).toBeVisible();
         await expect(page.getByRole('alert')).toHaveText(
-          'This assignment does not accept photos or writing for this assignment. Choose another way below.',
+          'This assignment does not accept photos or writing. Choose another way below.',
         );
         await expect(page.getByRole('button', { name: 'Hand In' })).toBeDisabled();
         await fits(page);

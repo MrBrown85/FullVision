@@ -354,7 +354,7 @@ test.describe('Listen to Recording plays', () => {
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.locator('[data-rcl-time]')).not.toHaveText(/^0:00 \//);
     await page.getByRole('button', { name: 'Pause' }).click();
-    await page.getByRole('button', { name: 'Feedback' }).click();
+    await page.getByRole('button', { name: 'Feedback', exact: true }).click();
     await expect(page.getByRole('button', { name: /Listen to Recording/ })).toBeVisible();
   });
 

@@ -3,7 +3,7 @@ import type { RecScreen } from './rec.ts';
 /* rec-revise.js — Returned for Revision on the student's page (artboard 22; docs/plans/audio-submissions-plan.md,
    slice A4), behind the build flag `recordings`. Opened from the card on Assignments (RecCard, rc-revise).
 
-   Each part shows its comments. Record It Again opens the recording screens (s/rec.js, slice A2) on that part, and
+   Each part shows its comments. Record Again opens the recording screens (s/rec.js, slice A2) on that part, and
    the take takes its place; leaving them comes back here. Edit opens Edit a Part (RecEdit, slice A3) once that
    exists. Send Again sends the recording as it stands and goes back to Assignments, where the card says
    Sent. A partner's part is theirs to redo. */
@@ -82,7 +82,7 @@ export const RecRevise = (function () {
   }
 
   /**
-   * Record It Again on a part, in the recording screens.
+   * Record Again on a part, in the recording screens.
    **/
   function again(H: RecReviseState, id: string) {
     window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
@@ -120,7 +120,7 @@ export const RecRevise = (function () {
     if (act === 'rcr-play') return play(el.getAttribute('data-key') || '');
   }
 
-  // Leaving the recording screens that Record It Again opened comes back here, not to Assignments.
+  // Leaving the recording screens that Record Again opened comes back here, not to Assignments.
   var RS = window.RecStudent;
   var baseExit = RS && RS.exit;
   if (baseExit) {

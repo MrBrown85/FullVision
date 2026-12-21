@@ -105,7 +105,7 @@ export const RecActions = (function () {
   }
 
   /**
-   * Record It Again on a saved part: the new take takes its place.
+   * Record Again on a saved part: the new take takes its place.
    **/
   function redo(S: StudentPageState, R: RecScreen) {
     R.replacing = R.sheet;
@@ -138,7 +138,7 @@ export const RecActions = (function () {
     );
   }
 
-  /** Unsend: the recording is the student's again.*/
+  /** Withdraw: the recording is the student's again.*/
   function unsend(R: RecScreen) {
     return window.RecData.unsend(R.aid).then(
       function () {

@@ -148,7 +148,7 @@
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Loading Page…</p>';
     return (
       page +
-      // Unsend Your Work? and Replace Your Photos? over the card (s/send.js).
+      // Withdraw Work? and Replace Photos? over the card (s/send.js).
       (typeof (StudentPage as StudentPageFull).sendDialog === 'function'
         ? (StudentPage as StudentPageFull).sendDialog(state)
         : '')
@@ -191,7 +191,7 @@
      Reduce Motion the card fades up in its new size instead. page-view.css has the transition. */
   var drawnAs: Record<string, { h: number; handed: boolean }> = {};
   function fold(root: Element) {
-    // The list's cards only: a card opened over the list (See or Change It) is not the list.
+    // The list's cards only: a card opened over the list (View or Change Work) is not the list.
     let cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
     if (!cards.length) return;
     let still =

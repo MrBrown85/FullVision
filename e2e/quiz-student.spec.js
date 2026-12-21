@@ -77,9 +77,9 @@ test('take the quiz, leave part way, come back to the same order and answers, se
   await expect(page.getByRole('heading', { level: 1, name: 'Ready to Submit' })).toBeVisible();
   await page.getByRole('button', { name: 'Submit Answers' }).click();
   await expect(page.locator('#sp-quiz-sent')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Try Again (1 Left)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retake Quiz (1 Left)' })).toBeVisible();
   await expect(page.locator('.sp-quiz-answers li')).toHaveCount(6);
-  await page.getByRole('button', { name: 'Try Again (1 Left)' }).click();
+  await page.getByRole('button', { name: 'Retake Quiz (1 Left)' }).click();
   await expect(page.locator('#sp-quiz-count')).toHaveText('0 of 6 answered');
   expect(posts).toEqual([]);
   expect(errors).toEqual([]);

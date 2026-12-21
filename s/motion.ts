@@ -11,7 +11,7 @@
                    way the tab lies in the bar (left or right);
      - a segment:  To Do and Coming Up, the list under the switch slides the
                    same way (280 ms; the lit segment glides, shared/seg-glide.js);
-     - a screen opened from a card (Check and Hand In, Write It Here, a quiz,
+     - a screen opened from a card (Check and Hand In, Write in FullVision, a quiz,
                    a recording, Your Feedback and the rest): it slides in from
                    the right over the page (220 ms); Back slides it out again;
      - a sheet:    it rises from the bottom and its scrim fades in (220 ms).

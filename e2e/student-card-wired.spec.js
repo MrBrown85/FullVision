@@ -240,7 +240,7 @@ test.describe('a real card: the keyboard alone', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('alert')).toContainText('4 tries left.');
     await expect(page.getByLabel('Student Number')).toBeFocused();
-    await expect(page.getByLabel('Student Number')).toHaveAccessibleDescription(/That doesn't match\./);
+    await expect(page.getByLabel('Student Number')).toHaveAccessibleDescription(/The information does not match\./);
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('0123456');
     await page.keyboard.press('Enter');

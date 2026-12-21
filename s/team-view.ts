@@ -201,7 +201,7 @@ export const TeamView = (function () {
   }
 
   /**
-   * The foot: the primary button and Leave the Group.
+   * The foot: the primary button and Leave Group.
    **/
   function footHtml(aid: string, rec: boolean) {
     return (
@@ -254,7 +254,7 @@ export const TeamView = (function () {
     );
   }
 
-  /** Join With a Code (60).*/
+  /** Join Group (60).*/
   function joinHtml(T: { title: string; code: string; msg: string; parts: number; busy: boolean }) {
     var full = M.complete(T.code);
     return (

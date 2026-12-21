@@ -5,9 +5,9 @@
 
    - hintHtml (63): the line under the ways in.
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
-   - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
-     sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
-   - checkHtml (64): Check Your Writing, Saved in its header; only what needs doing shows (an equation, a picture
+   - extrasHtml: a file that can't become writing (65), with Paste Here first and Choose Another File; the
+     sheet that gets work out of Google Docs, Word or Pages (66); and Replace Writing? (67).
+   - checkHtml (64): Check Writing, Saved in its header; only what needs doing shows (an equation, a picture
      or highlighting left out, in an amber row above, with Send a PDF); everything else folds into one line, always
      "All 612 words came across. What Changed".
    - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
@@ -37,7 +37,7 @@ export const SendWordView = (function () {
   var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 
   const icon = window.SendWordFrom.icon;
-  /** A PDF chosen inside the Word flow (Send a PDF, Choose a PDF Instead): it stands in for the Word file, so its
+  /** A PDF chosen inside the Word flow (Send a PDF, Choose PDF): it stands in for the Word file, so its
       pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
       @param html a file chooser button */
   function wordPdf(html: string) {
@@ -93,8 +93,8 @@ export const SendWordView = (function () {
       : ' select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C).';
   }
 
-  /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
-      long, Choose a PDF Instead).*/
+  /** A file that can't become writing (65): Paste Here first, then Choose Another File (or, for one too
+      long, Choose PDF).*/
   function cantHtml(send: StudentSendJob, accept: string, pick: Function) {
     const c = send.wordCant;
     if (!c) return '';
@@ -103,7 +103,7 @@ export const SendWordView = (function () {
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     const another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
-    // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste It Here.
+    // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste Here.
     if (kept && kept.alone) {
       return (
         '<section class="sp-wd-cant" role="status" tabindex="-1"><div class="sp-wd-file">' +
@@ -145,7 +145,7 @@ export const SendWordView = (function () {
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /** Replace Your Writing? (67).*/
+  /** Replace Writing? (67).*/
   function askHtml(ask: NonNullable<StudentSendJob['wordAsk']>) {
     var day = '';
     if (ask.savedAt) {
@@ -215,7 +215,7 @@ export const SendWordView = (function () {
     );
   }
 
-  /** Saved · Not Sent Yet, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't.*/
+  /** Saved · Not Handed In, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't.*/
   function status(word: StudentSendWord) {
     if (word.saving) return '<p class="sp-wd-status" role="status">Saving…</p>';
     if (!word.saved) return '<p class="sp-wd-status sp-wd-status-off" role="status">Not Saved</p>';
@@ -245,7 +245,7 @@ export const SendWordView = (function () {
   }
 
   /**
-   * Check Your Writing (64).
+   * Check Writing (64).
    **/
   function checkHtml(send: StudentSendJob, at: { late: boolean; head: Function }, pick: Function) {
     var word = send.word;

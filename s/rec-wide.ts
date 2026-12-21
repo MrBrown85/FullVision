@@ -7,13 +7,13 @@ import type { RecScreen } from './rec.ts';
    - A tablet (640 to 1023 px, an iPad at 744, 820 or 1024 held upright): one
      wider column. The length, the parts with a small waveform each, two large
      buttons (Record Part 3, Choose From Files), "Recorded It in Voice
-     Memos?" with its three steps, Paste a Link Instead, and Play All and
+     Memos?" with its three steps, Add Link, and Play All and
      Send Recording pinned at the bottom.
    - A computer (1024 px and up): two panes. Left, the parts, Play All and
-     Send Recording. Right, "Add a Part": a place to drop an audio file (a
-     file dropped anywhere on the page goes there), Choose an Audio File, the
+     Send Recording. Right, "Add Part": a place to drop an audio file (a
+     file dropped anywhere on the page goes there), Choose Audio File, the
      microphone to use with a level meter, Record Part 3 with Space as its key,
-     and Paste a Link Instead.
+     and Add Link.
 
    Everything drawn here is the phone's own pieces (RecHome.list, foot,
    lengthCard) laid out again by s/rec-wide.css, so a press means the same
@@ -73,7 +73,7 @@ export const RecWide = (function () {
     return R.vmClosed;
   }
 
-  /** "Recorded It in Voice Memos?" and its three steps (artboard 52). */
+  /** "Voice Memos" and its three steps (artboard 52). */
   function voiceMemos() {
     var I = window.RecIcons;
     return (
@@ -87,7 +87,7 @@ export const RecWide = (function () {
     );
   }
 
-  /** Paste a Link Instead, when the piece allows a link.*/
+  /** Add Link, when the piece allows a link.*/
   function linkBtn(R: RecScreen) {
     return window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
   }

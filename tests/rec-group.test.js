@@ -150,7 +150,7 @@ describe('Your Recording for a group', () => {
     expect(h).not.toContain('data-handle');
   });
   it('a part’s sheet gets Who’s Speaking, and the sheet itself ticks the speakers with the recorder fixed', () => {
-    expect(ctx.RecSheet.html(R(rec(parts), { sheet: '4' }))).toContain('Who’s Speaking</button>');
+    expect(ctx.RecSheet.html(R(rec(parts), { sheet: '4' }))).toContain('Speakers</button>');
     const h = ctx.RecSheet.html(R(rec(parts), { sheet: '4', sheetAsk: 'who' }));
     expect(h).toContain('Ali recorded this part. Select everyone who speaks in it.');
     expect(h.match(/type="checkbox"/g).length).toBe(7);

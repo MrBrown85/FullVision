@@ -190,7 +190,7 @@ export const SendWaysHeld = (function () {
     });
   }
 
-  /** Hand It In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
+  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
     var SW = window.SendWriting;

@@ -111,7 +111,7 @@ for (const width of [320, 390]) {
         await expect(three.getByRole('radio', { name: 'False' })).toBeFocused();
         await expect(three.getByRole('radio', { name: 'False' })).toHaveAttribute('tabindex', '0');
         await three.getByLabel('What Went Wrong').fill('A pattern is not proof.');
-        await expect(count).toHaveText('2 of 2 fixed');
+        await expect(count).toHaveText('2 of 2 corrected');
         expect(await fit(page)).toEqual([]);
         // FIX_SHOTS=<folder>: pictures to set beside the board's PhoneFix.
         const shot = name =>

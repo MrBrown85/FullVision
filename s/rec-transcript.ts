@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-transcript.js — Check With a Transcript on the student's Your Recording
+/* rec-transcript.js — Create Transcript on the student's Your Recording
    (docs/plans/audio-submissions-plan.md, slice A10; artboards 35, 36, 37).
 
-   The student presses Check With a Transcript; the words are written out on
+   The student presses Create Transcript; the words are written out on
    this device (shared/transcribe.js through s/rec-transcript-run.js) and shown
    by part. Nothing leaves the device unless the student presses Send With My
    Recording, and nothing is stored on disk. A run keeps going when the student
@@ -11,7 +11,7 @@ import type { RecScreen } from './rec.ts';
    screen of the recording flow, the Assignments tab, even leaving the
    recording altogether do not cancel it; only Cancel does. The run and its
    result are kept by piece for this visit (`kept`), so Your Recording shows
-   "Writing Out Your Transcript…" with its progress, then "Transcript Ready"
+   "Creating Transcript…" with its progress, then "Transcript Ready"
    (tap to open) and never pulls the student back to the transcript screen. The
    result is gone when the student signs out or sends.
 
@@ -166,7 +166,7 @@ export const RecTranscript = (function () {
     tick();
   }
 
-  /** Back to Your Recording.*/
+  /** Back to Recording.*/
   function backToRecording(R: RecScreen) {
     stopTick();
     S!.screen = 'rec';

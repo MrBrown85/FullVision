@@ -11,7 +11,7 @@ import type { RecLive } from './rec-flow.ts';
    Start Recording counts 3, 2, 1 inside the button, one second each, and only
    then does RecFlow.go start the MediaRecorder on the open stream.
 
-   "We Can Hear You" turns on once sound is heard; the recorder's own quiet
+   "Microphone Working" turns on once sound is heard; the recorder's own quiet
    detection (shared/audio-recorder.js, about 8 s) turns it to "We Can’t Hear
    You" with the same amber words the recording screen uses.
 

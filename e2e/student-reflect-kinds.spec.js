@@ -92,7 +92,7 @@ test.describe('a teacher-built reflection on a phone', () => {
     await shot(page, 'phone-reflect-unit2-answered');
 
     await page.getByRole('button', { name: 'Submit Reflection' }).click();
-    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Submitted' })).toBeVisible();
     await expect(page.getByText('This was Demo Mode. Nothing was sent.')).toBeVisible();
     await page.getByRole('button', { name: 'Back to Page' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Reflect', exact: true })).toBeVisible();

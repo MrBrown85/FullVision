@@ -2,7 +2,7 @@
 import type { RecScreen } from './rec.ts';
 /* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
    11): the big timer, the live bars, Pause in the middle, Stop at the top right, Cancel, and
-   "Show My Script" when the student has Write It Here writing for this piece;
+   "Show Script" when the student has Write in FullVision writing for this piece;
    "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
    Length beside the timer, a warning only (s/rec-limit.js). The microphone is
    shared/audio-recorder.js, which keeps what it hears on the device every few

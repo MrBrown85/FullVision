@@ -374,7 +374,7 @@ test.describe('Choose Audio File', () => {
       .setInputFiles({ name: 'garageband-final.wav', mimeType: 'audio/wav', buffer: wav(0, 2, 0) });
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
     await expect(page.locator('.sp-rec-uploading')).toContainText(/garageband-final\.wav · \d+ KB/);
-    await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Uploading Part 3' })).toBeDisabled();
     await fits(page);
     await named(page);
     await shot(page, '9');
@@ -403,7 +403,7 @@ test.describe('Choose Audio File', () => {
     await page.locator('input[data-rec-file]').first().setInputFiles(big);
     const note = page.getByRole('alert').filter({ hasText: 'File Too Large' });
     await expect(note).toContainText('101 MB');
-    await expect(note).toContainText('100 MB is the most we can take');
+    await expect(note).toContainText('the limit is 100 MB');
     await expect(note.getByText('Choose Another File')).toBeVisible();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
     await fits(page);
@@ -469,7 +469,7 @@ test.describe('Add Link', () => {
     await expect(page.getByRole('heading', { name: 'Add Link' })).toBeVisible();
     await expect(page.getByText('Check Link Access')).toBeVisible();
     await expect(
-      page.getByText('OneDrive, Google Drive and private YouTube links often open only for you.'),
+      page.getByText('OneDrive, Google Drive and private YouTube links often open only for their owner.'),
     ).toBeVisible();
     await expect(page.getByText('Upload File')).toBeVisible();
     const field = page.getByLabel('Recording Link');
@@ -477,7 +477,7 @@ test.describe('Add Link', () => {
     await expect(page.getByRole('alert')).toContainText('Paste the link to the recording first.');
     await field.fill('http://onedrive.live.com/recording');
     await page.getByRole('button', { name: 'Hand In Link' }).click();
-    await expect(page.getByRole('alert')).toContainText('We only take links that start with https://');
+    await expect(page.getByRole('alert')).toContainText('Only links that start with https://');
     await field.fill('javascript:alert(1)');
     await page.getByRole('button', { name: 'Hand In Link' }).click();
     await expect(page.getByRole('alert')).toContainText('https://');

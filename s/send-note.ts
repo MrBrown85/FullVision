@@ -11,13 +11,13 @@
    at the end of a long note keeps the last line above the pinned Send
    button, which the browser's own scroll to the caret does not allow for.
 
-   See the Assignment opens in place, over the photos: the teacher's
+   View Assignment opens in place, over the photos: the teacher's
    instructions, the handouts and links, and the rubric's criteria with
    each level, so a student checks the work against them without leaving
    (Philosophy 12, Nov 26 2026: Back used to lose the photos and the note).
 
    The draft. Back keeps the photos and the note of a send not yet started,
-   one for each piece, in this tab's memory only: Hand In My Work on that piece
+   one for each piece, in this tab's memory only: Hand In Work on that piece
    opens them again. A sign-out (Log Out, another card, another class) lets
    them go with the rest of the student's sends (s/send.js, share). */
 import { esc } from '../shared/html.ts';
@@ -177,7 +177,7 @@ export const SendNote = (function () {
       return true;
     }
     if (act !== 'send-handout') return false;
-    // A handout under See the Assignment: the draft kept, then the handout opened as from its card,
+    // A handout under View Assignment: the draft kept, then the handout opened as from its card,
     // before any redraw, so the page's own press (s/app.js, s/handouts.js) opens it. Its Back comes here again (above).
     keep(S.send);
     S.handoutFrom = {

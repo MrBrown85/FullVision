@@ -84,7 +84,7 @@ for (const slow of [false, true]) {
       // Record a Part and Send stay at the bottom of the screen.
       const foot = page.locator('.sp-rec-foot');
       await expect(foot.getByRole('button', { name: 'Record Part' })).toBeVisible();
-      await expect(foot.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+      await expect(foot.getByRole('button', { name: 'Hand In', exact: true })).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 300));
       await expect
         .poll(async () => {
@@ -127,8 +127,8 @@ for (const slow of [false, true]) {
       const errors = await start(page, 'rec-group', { slow });
       await open(page);
       await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-      await page.getByRole('button', { name: /Who.s Speaking/ }).click();
-      await expect(page.getByRole('heading', { name: /Who.s Speaking/ })).toBeFocused();
+      await page.getByRole('button', { name: /^Speakers/ }).click();
+      await expect(page.getByRole('heading', { name: /^Speakers/ })).toBeFocused();
       await expect(page.getByText('Ali recorded this part. Select everyone who speaks in it.')).toBeVisible();
       await expect(page.getByText('Part 4 · Interview, Part 1 · 3:12')).toBeVisible();
       const boxes = page.getByRole('checkbox');
@@ -164,7 +164,7 @@ for (const slow of [false, true]) {
       expect(saved).toEqual(['dm-ali', 'st5', 'st10', 'st3']);
       // Opened again, the ticks are as they were left.
       await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-      await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+      await page.getByRole('button', { name: /^Speakers/ }).click();
       await expect(page.getByRole('checkbox', { name: 'Sam Blackwood speaks in this part' })).toBeChecked();
       await expect(page.getByRole('checkbox', { name: 'Noor Amin speaks in this part' })).not.toBeChecked();
       await page.keyboard.press('Escape');
@@ -198,10 +198,10 @@ test('anyone can rename and move a part, only the recorder gets Record Again and
 test('a sent group keeps its list and faces, and can be unsent', async ({ page }) => {
   await start(page, 'rec-group');
   await open(page);
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByRole('button', { name: 'Hand In', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await page.getByRole('button', { name: 'Withdraw' }).click();
-  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hand In', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(11);
 });
 
@@ -249,7 +249,7 @@ test.describe('thirty parts and twelve people', () => {
         // Who's Speaking with twelve people: every row reachable, Done in view.
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.getByRole('button', { name: 'Open Reactions Across the Prairies' }).click();
-        await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+        await page.getByRole('button', { name: /^Speakers/ }).click();
         await expect(page.getByRole('checkbox')).toHaveCount(12);
         await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport();
         await fit(page, 'who is speaking');
@@ -279,7 +279,7 @@ test.describe('thirty parts and twelve people', () => {
     await open(page);
     await contrast(page);
     await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-    await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+    await page.getByRole('button', { name: /^Speakers/ }).click();
     await contrast(page);
   });
 });

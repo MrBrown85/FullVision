@@ -1,8 +1,8 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-transcript-view.js — the screens of Check With a Transcript on the
+/* rec-transcript-view.js — the screens of Create Transcript on the
    student page (docs/plans/audio-submissions-plan.md, slice A10; artboards
-   35 Check With a Transcript, 36 Making It, 37 Your Transcript). Pure
+   35 Create Transcript, 36 Making It, 37 Your Transcript). Pure
    drawing: state in, markup out; the only things changed in place are the
    progress rows of the making screen (update) and the lit line (lit).
    Everything typed, spoken or sent from the server goes through esc. */

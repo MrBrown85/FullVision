@@ -332,7 +332,7 @@ export const RecHome = (function () {
     );
   }
 
-  /** The finished state: the parts as they were sent, and Unsend while it is allowed.*/
+  /** The finished state: the parts as they were sent, and Withdraw while it is allowed.*/
   function sentHtml(R: RecScreen) {
     var rec = R.rec;
     var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '';

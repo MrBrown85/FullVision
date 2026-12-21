@@ -15,7 +15,7 @@
    few seconds while it goes on; it is never kept on the device, and every
    sign-out empties the editor. A draft changed on another device is taken
    here if this device has nothing unsaved; with unsaved words on both, one
-   question: Keep This One or Use the Other One. Demo Mode keeps drafts in
+   question: Keep This Version or Use Other Version. Demo Mode keeps drafts in
    the page's state, which every sign-out replaces. Nothing is sent anywhere.
 
    The page's root is drawn whole on every paint (StudentPage.paint), so the
@@ -358,7 +358,7 @@ import type { StudentWriting } from './student.ts';
     if (act === 'writing-back') return back();
     if (act === 'writing-tool') return tool(el.getAttribute('data-tool') || '');
     if (act === 'writing-keep' && w.other) {
-      // Keep This One: saved again over the other device's, against its revision.
+      // Keep This Version: saved again over the other device's, against its revision.
       w.rev = w.other.rev;
       w.other = null;
       StudentPage.paint();

@@ -105,7 +105,7 @@ for (const size of SIZES) {
       await expect(row('Cell Structure Quiz').locator('.sp-level')).toHaveText('8 / 10');
       await expect(row('Lab Safety Contract').locator('.sp-level')).toHaveText('Complete');
       await expect(row('Immune System Quick Check').locator('.sp-level')).toHaveText('Missing');
-      await expect(row('Immune System Quick Check').locator('.sp-row-sub')).toHaveText(/^Due \S+ \d+ · counts as 0/);
+      await expect(row('Immune System Quick Check').locator('.sp-row-sub')).toHaveText(/^Due \S+ \d+ · Counts as 0/);
       // Work not handed in or back is not on My Learning.
       await expect(row('Disease Research Poster')).toHaveCount(0);
       await expect(row('Science Fair Proposal')).toHaveCount(0);
@@ -145,7 +145,7 @@ test.describe('student card: the card’s password and the lock', () => {
       await page.getByRole('button', { name: 'Yes' }).tap();
       await expect(page.getByRole('alert')).toContainText(left === 1 ? '1 try left.' : left + ' tries left.');
     }
-    await expect(page.getByRole('alert')).toContainText('One more wrong try locks this card');
+    await expect(page.getByRole('alert')).toContainText('Another incorrect attempt locks this card');
     await page.getByLabel('Password').fill('0000');
     await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toHaveText(

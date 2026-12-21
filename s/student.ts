@@ -67,7 +67,7 @@ export interface StudentWriting {
   comments?: import('./writing-drafts.ts').DraftQuote[];
 }
 
-/** The writing See Your Work shows for a returned piece (s/writing-returned.ts). */
+/** The writing View Work shows for a returned piece (s/writing-returned.ts). */
 export interface StudentWorkWriting {
   id: string;
   state: string;
@@ -144,7 +144,7 @@ export interface StudentPageState {
   demoContext?: SqData['context'];
   /** Check and Send's draft and where the student was, while a handout opened from it is open (s/send-note.ts). */
   handoutFrom?: { send: StudentSendJob; resource: string; y: number } | null;
-  /** The recording screens' state (s/rec.ts), Listen to Your Work (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
+  /** The recording screens' state (s/rec.ts), Listen to Recording (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
   rec?: import('./rec.ts').RecScreen | null;
   rch?: import('./rec-feedback-play.ts').RecHearState | null;
   rcr?: import('./rec-revise.ts').RecReviseState | null;
@@ -215,7 +215,7 @@ export var StudentPage = (function () {
       sending: false,
       demo: false,
       // Sending work (s/send.js): Demo Mode's Send Work switch, the send under way, what the sample has
-      // in (by piece), and the question over a card (Unsend Your Work?, Replace Your Photos?).
+      // in (by piece), and the question over a card (Withdraw Work?, Replace Photos?).
       demoSend: false,
       send: null,
       demoSent: {},

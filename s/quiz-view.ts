@@ -6,7 +6,7 @@
 
    One scrolling page, numbered in the student's own order, with a count of
    what is left, each answer a control from s/question-kinds.js; a quiet line
-   says whether the answers are saved; Send asks first (Ready to Send, or the
+   says whether the answers are saved; Send asks first (Ready to Submit, or the
    questions not answered, whose primary button is up in the page and never
    where the Send that opened it was); then Sent, and Try Again when the quiz
    allows another. The key is not here: a model has no right answer, so

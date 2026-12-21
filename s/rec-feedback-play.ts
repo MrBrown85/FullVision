@@ -1,5 +1,5 @@
 // @ts-check
-/* rec-feedback-play.js — Listen to Your Work (artboard 33): the screen, its player and its presses
+/* rec-feedback-play.js — Listen to Recording (artboard 33): the screen, its player and its presses
    (docs/plans/audio-submissions-plan.md, slice A4). Behind the build flag `recordings`.
 
    Opened from Your Feedback (s/rec-feedback.js): the whole recording plays as one timeline
@@ -8,7 +8,7 @@
    playhead, the time, the lit comment, is changed in place, never by drawing the screen again. A teacher's
    level-click mark is not shown here as a comment (RecCardModel.split); it is that criterion's ▶ moment.
    Back goes to Your Feedback, which is still open under it. */
-/** Listen to Your Work: a returned piece's recording with the teacher's comments (S.rch). */
+/** Listen to Recording: a returned piece's recording with the teacher's comments (S.rch). */
 export interface RecHearState {
   aid: string;
   rec: Recording;
@@ -159,7 +159,7 @@ export const RecHear = (function () {
   }
 
   /**
-   * Opens Listen to Your Work on a returned piece, and plays from `at` when given.
+   * Opens Listen to Recording on a returned piece, and plays from `at` when given.
    **/
   function open(aid: string, at: number | null) {
     var rec = window.RecCard.store.recs[aid];

@@ -6,16 +6,16 @@
 
    - card(send, reason): the card's words and its second button for a Pages or .doc file: "Your teacher gets this
      file, but it can't become writing here, so your teacher can't comment on it. For comments, open it in Pages."
-     and the copy steps, with Paste It Here first and Send Just the File second. Only for a new send or a Replace
+     and the copy steps, with Paste Here first and Send Just the File second. Only for a new send or a Replace
      with no photos chosen yet (a revision, or photos already in, keeps Choose Another File).
    - press('word-keep-send', send, host): the file handed in as it is, with no pages and no writing. Demo Mode
      keeps it on the device (nothing is sent); a real card through the edge function: file-start, the file to its
      one-time link, file-finish (supabase/functions/student-submit/kept-routes.ts), which checks the bytes before
-     it is handed in. Then Sent to Your Teacher, as any send.
+     it is handed in. Then Handed In, as any send.
    - chosen(send, files, p): a PowerPoint, Excel, Keynote or Numbers file chosen on Check and Send (2026121901;
      Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need
-     to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In This File and
-     Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose a File adds for them.
+     to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In File and
+     Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose File adds for them.
    s/send-word.js and s/send-word-view.js call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
 
@@ -94,7 +94,7 @@ export const SendKept = (function () {
     return !!(on() && W && (W.takes(p, 'files') || W.takes(p, 'writing')));
   }
 
-  /** What Choose a File adds for these files on piece `p`: ',.pptx,…' or ''.*/
+  /** What Choose File adds for these files on piece `p`: ',.pptx,…' or ''.*/
   function accept(p: SvPiece) {
     return takesAlone(p) ? ',' + ALONE_ACCEPT : '';
   }
@@ -202,7 +202,7 @@ export const SendKept = (function () {
     return [d.getFullYear(), ('0' + (d.getMonth() + 1)).slice(-2), ('0' + d.getDate()).slice(-2)].join('-');
   }
 
-  /** Handed in: Sent to Your Teacher.*/
+  /** Handed in: Handed In.*/
   function done(send: StudentSendJob) {
     send.busy = false;
     send.wordCant = null;

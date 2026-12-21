@@ -26,8 +26,8 @@
          Coming Up), pick:
          the id of the card picked on a Chromebook,
          feedback: the id of the piece Your Feedback is open on, whole:
-         true for its The Whole Rubric (also for work not back yet, from
-         See the Rubric), compare: true for its Before and After (a
+         true for its Rubric (also for work not back yet, from
+         View Rubric), compare: true for its Compare Versions (a
          returned revision, S11-F2), card: the id of a piece handed in,
          opened from My Learning or from its Handed In card, logout: Sign Out? is asking, settings: Settings (the
          gear) is open, textSize: 'large' or 'larger' ('' is Normal),
@@ -294,7 +294,7 @@ export const StudentPageView = (function () {
 
   var PILL_ICON: Record<string, string> = {
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    // Hand In (a tray with an arrow up; Colin, 2026-12-04: the camera was not accurate) and See or Change It.
+    // Hand In (a tray with an arrow up; Colin, 2026-12-04: the camera was not accurate) and View or Change Work.
     upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     again: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
@@ -353,7 +353,7 @@ export const StudentPageView = (function () {
      Tomorrow" and "Due Today" in amber, and once the day has passed "Not
      Handed In Yet" in grey (2026-12-04; it was "Not Assessed Yet"): nobody
      has marked it Missing, so nothing turns red from the date. A quiz the
-     student has sent (its button reads Try Again or See Your Quiz, s/quiz.js)
+     student has sent (its button reads Try Again or View Quiz, s/quiz.js)
      was handed in, so it keeps "Not Assessed Yet". Missing is the teacher's
      word, never the date's. */
   function timeStatus(p: SvPiece, view: SvView) {
@@ -459,7 +459,7 @@ export const StudentPageView = (function () {
     return 'sp-piece-' + String(id).replace(/[^A-Za-z0-9_-]/g, '');
   }
 
-  /* See the Rubric, on work not back yet that has one: the one thing
+  /* View Rubric, on work not back yet that has one: the one thing
      about how it is graded a student looks for before starting. What
      You're Graded On, its I Can lines and its Core Competencies came off
      the card (Colin, 2026-11-14: "far too wordy"). */
@@ -483,9 +483,9 @@ export const StudentPageView = (function () {
   }
 
   /* ── Sending (S5-F2, S5-F3; the artboard's "To Do Card", "Closed
-     Assignment", "Sent, Being Graded" and "Unsend or Replace") ───── */
+     Assignment", "Sent, Being Graded" and "Withdraw or Replace") ───── */
 
-  /* On a card still to do that takes work: Hand In My Work while the piece is
+  /* On a card still to do that takes work: Hand In Work while the piece is
      open; "Closed Nov 13" and "Hand In on Paper" once its last
      day has passed. Nothing when the class takes no work. */
   function sendBlockHtml(p: SvPiece) {
@@ -548,11 +548,11 @@ export const StudentPageView = (function () {
 
   /* A piece sent as One per Group (S12-F1, the board "Student: Group
      Work"): when the group's work went in and how many photos, how many
-     are in the group, whether the student sent any of it, and Add a Page
+     are in the group, whether the student sent any of it, and Add Page
      while the piece still takes work and the student has sent none of
      their own (their own send, added to the group's). Counts only: the
      server sends no group-mate's name, so the board's name chips are not
-     drawn. Before anyone has sent it, the usual Hand In My Work. */
+     drawn. Before anyone has sent it, the usual Hand In Work. */
   function groupBlockHtml(p: SvPiece) {
     var g = p.group as NonNullable<SvPiece['group']>;
     var size = g.members + ' in your group';
@@ -580,7 +580,7 @@ export const StudentPageView = (function () {
   }
 
   /* On a card sent and not back yet: the pages, and either who is grading
-     it, or that it can still be changed with Replace Photos and Unsend. */
+     it, or that it can still be changed with Replace Photos and Withdraw. */
   function sentBlockHtml(p: SvPiece) {
     var sent = (p.send && p.send.sent) || ({} as Partial<NonNullable<SvSend['sent']>>);
     var who = 'Your teacher';
@@ -622,12 +622,12 @@ export const StudentPageView = (function () {
   }
 
   /* ── Revisions (S11-F2; the artboard's "Student: Needs Revision",
-     "Before and After a Revision" and "Before and After on a Chromebook")
+     "Compare Versions a Revision" and "Compare Versions on a Chromebook")
      ── The page never names the teacher (Colin's ruling 112): the board's
      "Mr. Brown" is "Your Teacher". */
 
   /* What to Fix, the criteria to revise and the first version's pages,
-     with Hand In My Revision while the piece takes work: in the block on
+     with Hand In Revision while the piece takes work: in the block on
      Your Feedback, in the card's bar on the card (cardHtml). */
   function reviseBlockHtml(p: SvPiece, where: string) {
     var r = p.revision;
@@ -665,7 +665,7 @@ export const StudentPageView = (function () {
   }
 
   /**
-   * One side's words on Before and After; none when the teacher wrote none.
+   * One side's words on Compare Versions; none when the teacher wrote none.
    **/
   function saidHtml(title: string, words: string, cls: string) {
     if (!String(words || '').trim()) return '';
@@ -673,12 +673,12 @@ export const StudentPageView = (function () {
     return head + '<p class="sp-ba-words">' + esc(words) + '</p></div>';
   }
 
-  // A returned revision's card opens Before and After.
+  // A returned revision's card opens Compare Versions.
   function hasCompare(p: SvPiece) {
     return !!(p && p.kind === 'back' && p.revision && p.revision.state === 'returned' && p.revision.before);
   }
 
-  // One version's first page and when it was sent, on Before and After.
+  // One version's first page and when it was sent, on Compare Versions.
   function versionHtml(thumbs: string[], label: string, sentAt: string) {
     return (
       '<figure class="sp-ba-version">' +
@@ -693,7 +693,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* One line of Before and After: a level then and now, or "No change".
+  /* One line of Compare Versions: a level then and now, or "No change".
      Your Result (`result`) shows the old one as plain grey words and the
      new one bold in its level's colour (the board's "2.7 · 67% → 3.0 · 75%"). */
   function baRowHtml(
@@ -723,14 +723,14 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* Before and After: the two versions, each row's level then and now,
+  /* Compare Versions: the two versions, each row's level then and now,
      Your Result then and now, what the teacher asked and what the student
-     did, then See Your Feedback and Reflect on Feedback. */
+     did, then View Feedback and Reflect on Feedback. */
   function compareHtml(view: SvView, p: SvPiece) {
     var r = p.revision as SvRevision;
     var b = r.before as NonNullable<SvRevision['before']>;
     var sub = 'Revision returned ' + fmtDate(p.returnedAt, DAY);
-    /* The Before and After boards: one card with both versions, each row's
+    /* The Compare Versions boards: one card with both versions, each row's
        level then and now and Your Result; what was asked and what the
        student did in one card under it. On a Chromebook the versions sit
        on the left and the rest beside them (page-view.css). */
@@ -760,7 +760,7 @@ export const StudentPageView = (function () {
       saidHtml('Your Teacher Asked', r.whatToFix, '') +
       saidHtml('You Did', r.note, ' sp-ba-did') +
       '</div></div>' +
-      // With Reflect on Feedback the board makes it the primary button and See Your Feedback the quieter one.
+      // With Reflect on Feedback the board makes it the primary button and View Feedback the quieter one.
       '<div class="sp-ba-actions"><button type="button" class="sp-btn ' +
       (reflect ? 'sp-btn-tint' : 'sp-btn-primary') +
       ' sp-btn-big" data-act="feedback" data-piece="' +
@@ -782,7 +782,7 @@ export const StudentPageView = (function () {
   /* ── For This Assignment (Handouts and Links; the board "What the
      Student Sees (Phone)") ──────────────────────────────────────
      Under the Description: the teacher's handout, which opens its pages
-     here one at a time as See Your Work does, and each link, which opens
+     here one at a time as View Work does, and each link, which opens
      in a new tab. A link is only ever an http(s) address (the view checks
      it, shared/student-view.js resourcesOf). */
   var RES_DOC =
@@ -1014,7 +1014,7 @@ export const StudentPageView = (function () {
   }
 
   /* A handout open in the page: the way back to the card, its name, which
-     page this is, the page, and a way between the pages, as See Your Work
+     page this is, the page, and a way between the pages, as View Work
      shows the student's own. */
   function handoutPaneHtml(ui: SvUi, open: SvHandoutOpen) {
     var r = open.resource;
@@ -1116,7 +1116,7 @@ export const StudentPageView = (function () {
 
   /* One card: its unit and when it is due, the title, where it stands,
      the teacher's instructions (the Description), the handouts and links,
-     the student's plan from last time, See the Rubric, and Hand In My Work.
+     the student's plan from last time, View Rubric, and Hand In Work.
      The same card shows work handed in, opened from its Handed In card or
      from My Learning. On work to do and work to revise, the Description and
      the card's action go last, in a bar (cardBarHtml); on a Chromebook that
@@ -1154,8 +1154,8 @@ export const StudentPageView = (function () {
   }
 
   /* Work handed in, in its place on Assignments until it comes back (Colin, 2026-12-04: "it should also note
-     wether or not a student has already sent work"): the Handed In band, the unit and title, and See or Change It,
-     which opens the card with what was sent (Unsend and Replace while they can be used). */
+     wether or not a student has already sent work"): the Handed In band, the unit and title, and View or Change Work,
+     which opens the card with what was sent (Withdraw and Replace while they can be used). */
   function handedCardHtml(p: SvPiece) {
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-btn-big sp-btn-icon sp-handed-open" data-act="open-piece" data-piece="' +
@@ -1192,8 +1192,8 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* The foot of a card to do or to revise: the Description beside the card's action (Hand In My Work, Hand this
-     one in on paper, Start the Quiz, Hand In My Revision) and See Your Feedback. A recording's own block stays in
+  /* The foot of a card to do or to revise: the Description beside the card's action (Hand In Work, Hand this
+     one in on paper, Start Quiz, Hand In Revision) and View Feedback. A recording's own block stays in
      the card's body (s/rec-card.js). */
   function cardBarHtml(p: SvPiece) {
     var todo = p.kind === 'due' || p.kind === 'missing';
@@ -1209,7 +1209,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  // See Your Feedback on a card: a tint beside Hand In My Work or Hand In My Revision, the card's one primary button.
+  // View Feedback on a card: a tint beside Hand In Work or Hand In Revision, the card's one primary button.
   function feedbackButtonHtml(p: SvPiece) {
     if (!hasFeedback(p)) return '';
     var other = (p.kind === 'revise' || p.kind === 'due' || p.kind === 'missing') && p.send && p.send.takes;
@@ -1253,9 +1253,9 @@ export const StudentPageView = (function () {
     return learningAct(p) || 'open-piece';
   }
 
-  /* What a piece's row on My Learning opens (DECISIONS, "See Your Work from My Learning (2026-11-18)"): work sent and
-     waiting, or Missing, its card; a piece with feedback, Your Feedback (which offers See Your Work when there are
-     pages); a piece with pages and no feedback, See Your Work; anything else, nothing. */
+  /* What a piece's row on My Learning opens (DECISIONS, "View Work from My Learning (2026-11-18)"): work sent and
+     waiting, or Missing, its card; a piece with feedback, Your Feedback (which offers View Work when there are
+     pages); a piece with pages and no feedback, View Work; anything else, nothing. */
   function learningAct(p: SvPiece) {
     if (p.kind === 'sent' || p.kind === 'missing') return 'open-piece';
     if (hasFeedback(p)) return 'feedback';
@@ -1303,7 +1303,7 @@ export const StudentPageView = (function () {
     '<svg class="sp-fb-to-mark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const lvClass = window.StudentRubric.lvClass;
 
-  // The piece Your Feedback or The Whole Rubric is open on, or null when it cannot be shown.
+  // The piece Your Feedback or Rubric is open on, or null when it cannot be shown.
   function feedbackPiece(view: SvView, ui: SvUi) {
     if (!view || !ui.feedback) return null;
     var p = pieceIn(view.work, ui.feedback);
@@ -1429,7 +1429,7 @@ export const StudentPageView = (function () {
     return !p.returnedAt && !p.updated ? '' : p.kind === 'excused' ? on + SEP + 'Excused' : on;
   }
 
-  /* The top of Your Feedback and The Whole Rubric: the way back (on a
+  /* The top of Your Feedback and Rubric: the way back (on a
      phone; a Chromebook keeps its list on the left), the title and the line
      under it. A piece not opened since it came back carries its id as
      data-unseen on the title, which stays small enough to be wholly on
@@ -1520,10 +1520,10 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* Reflect on Feedback (S10-F1), under Your Feedback and See Your Work:
+  /* Reflect on Feedback (S10-F1), under Your Feedback and View Work:
      only on returned work, and only while the class's switch is on. Once
      the student has reflected, the same place opens what they sent, and
-     the teacher's answer when it has come ("Your Teacher Answered"). The
+     the teacher's answer when it has come ("View Teacher Response"). The
      screens themselves are the student page's (s/reflect.js); in Preview
      as Student the button is shown and opens nothing. */
   function reflectButtonHtml(view: SvView, p: SvPiece, primary?: boolean) {
@@ -1561,7 +1561,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* The Whole Rubric: every criterion with each of its levels, the level
+  /* Rubric: every criterion with each of its levels, the level
      given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view: SvView, p: SvPiece) {
     var cards = StudentRubric.cards(p);
@@ -1574,7 +1574,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* Your Feedback, The Whole Rubric, Before and After or See Your Work, in
+  /* Your Feedback, Rubric, Compare Versions or View Work, in
      place of the list it was opened from. On a Chromebook that list stays
      on the left; on a phone the screen is the piece alone. */
   function feedbackBody(ui: SvUi, view: SvView, p: SvPiece) {
@@ -1595,7 +1595,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  // See Your Work opened from My Learning, in place of the list; on a Chromebook the list stays on the left.
+  // View Work opened from My Learning, in place of the list; on a Chromebook the list stays on the left.
   function workBody(ui: SvUi, view: SvView, p: SvPiece) {
     var home = homeOf(p, view, ui);
     return (
@@ -1907,7 +1907,7 @@ export const StudentPageView = (function () {
   }
 
   /* The card of a piece handed in and waiting, opened from its Handed In
-     card (See or Change It) or from My Learning: Unsend and Replace are on
+     card (View or Change Work) or from My Learning: Withdraw and Replace are on
      it while they can be used. */
   function sentCardBody(ui: SvUi, view: SvView, p: SvPiece) {
     var home = homeOf(p, view, ui);
@@ -2097,7 +2097,7 @@ export const StudentPageView = (function () {
      options for students."): a sheet from the bottom on a phone, a small
      menu under the gear on a Chromebook (page-view.css). Whose page this
      is, by the first name the page was sent; Switch Class, with more than
-     one class on this device; Add Another Card; Text Size; and Sign Out,
+     one class on this device; Add Card; Text Size; and Sign Out,
      last and set apart, which asks first as it did in the header.
      `ui.classes` is the classes this device's session has opened
      ({ enrollmentId, name, block, toDo }, s/assignments.js), and
@@ -2346,7 +2346,7 @@ export const StudentPageView = (function () {
   /* A press on one of the page's own buttons, answered with what the
      student now looks at: { ui, focus } (focus: where the keyboard goes
      after the page is drawn again), or null when the press is not one of
-     these (Sign Out, Switch Class, Add Another Card, Try Again: the
+     these (Sign Out, Switch Class, Add Card, Try Again: the
      student page's own).
      Nothing here reaches the network or the session, so the student page
      and the preview answer the same presses the same way. `el` is the
@@ -2379,16 +2379,16 @@ export const StudentPageView = (function () {
       return { ui: next, focus: '#sp-logout-title', stay: true };
     }
     if (act === 'logout-cancel') return { ui: next, focus: '.sp-gear', stay: true };
-    // Any other press leaves Your Feedback and The Whole Rubric.
+    // Any other press leaves Your Feedback and Rubric.
     if (!has(FEEDBACK_ACTS, act)) {
       next.feedback = '';
       next.whole = false;
     }
     // A sent piece's card on My Learning goes with any press but the ones inside it.
     if (!has(FEEDBACK_ACTS, act) && !/^handout/.test(act) && act !== 'open-piece') next.card = '';
-    // Before and After goes with any press but its own (S11-F2).
+    // Compare Versions goes with any press but its own (S11-F2).
     if (act !== 'compare') next.compare = false;
-    // See Your Work goes with any press but its own.
+    // View Work goes with any press but its own.
     if (!/^work/.test(act)) {
       next.work = '';
       next.workPage = 0;
@@ -2484,7 +2484,7 @@ export const StudentPageView = (function () {
       next.work = '';
       next.workPage = 0;
       next.marksOff = false;
-      // Back to Your Feedback or the card of work sent, at See Your Work; else to the piece's row.
+      // Back to Your Feedback or the card of work sent, at View Work; else to the piece's row.
       var under = next.feedback || next.card;
       return {
         ui: next,
@@ -2543,7 +2543,7 @@ export const StudentPageView = (function () {
     if (act === 'feedback-close' || act === 'whole-close') {
       var open = view && feedbackPiece(view, next);
       next.whole = false;
-      // From The Whole Rubric back to Your Feedback, when the piece has some; otherwise to where it was opened.
+      // From Rubric back to Your Feedback, when the piece has some; otherwise to where it was opened.
       if (act === 'whole-close' && open && hasFeedback(open)) return { ui: next, focus: '#sp-fb-title' };
       next.feedback = '';
       // A sent piece's card stays open under its feedback.
@@ -2562,7 +2562,7 @@ export const StudentPageView = (function () {
       var id = attr('data-piece');
       var p = view && pieceIn(view.work, id);
       if (!p || p.id !== id) return null;
-      // Work handed in opens its card (See or Change It, or its row on My Learning), on the tab it was opened from.
+      // Work handed in opens its card (View or Change Work, or its row on My Learning), on the tab it was opened from.
       if (p.kind === 'sent' && act === 'open-piece') {
         if (next.tab !== 'learning') goHome(next, p, view);
         next.card = p.id;

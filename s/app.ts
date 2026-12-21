@@ -14,7 +14,7 @@
    one route (supabase/functions/student-submit/card-routes.ts):
      card      a code in; whose card, which class and which check out
      verify    the code again with what the student typed; a session out
-     add-card  the same check from Add Another Card: the class joins the
+     add-card  the same check from Add Card: the class joins the
                session this device has (Switching Classes)
      page      the student's page for one class of the session
      seen      the returned pieces the student has opened
@@ -26,8 +26,8 @@
    screen and every step after `ask` is the same code for both.
 
    S3-F3 adds the rest of the sign-in boards: After Done, Switching Classes
-   (Your Classes and Add Another Card), and on a Chromebook Is This You? as
-   one card and Scan the Code With the Camera. The locks (five wrong in a
+   (Your Classes and Add Card), and on a Chromebook Is This You? as
+   one card and Scan Card. The locks (five wrong in a
    row, fifteen in seven days, too many wrong codes from one address) are
    the server's; this page says what the server answers.
 
@@ -146,7 +146,7 @@ export interface StudentAppState {
     return state.demo && text ? '<p class="sp-fine sp-demo-note">' + esc(text) + '</p>' : '';
   }
 
-  /* The card's first screen, and Add Another Card (Switching Classes),
+  /* The card's first screen, and Add Card (Switching Classes),
      which is the same screen for a student who is signed in. Adding, the
      phone's own camera is not offered: a code it scans opens the page from
      the start, which signs the student out first (Colin, Nov 9). So the
@@ -194,7 +194,7 @@ export interface StudentAppState {
     );
   }
 
-  /* ── Scan the Code With the Camera (a Chromebook) ──────────── */
+  /* ── Scan Card (a Chromebook) ──────────── */
 
   /* A phone scans a card with its own camera app, which opens this page at
      the card's address. A Chromebook has a camera but no such app, so on a
@@ -261,7 +261,7 @@ export interface StudentAppState {
 
   /* The camera starts. Every answer from it (the camera opening, a frame
      read) checks that this is still the camera on screen before it does
-     anything: Type the Code Instead, a hidden tab or a new screen turns it
+     anything: Type Code, a hidden tab or a new screen turns it
      off, and whatever arrives after that is dropped. */
   function startCamera() {
     stopCamera();
@@ -394,7 +394,7 @@ export interface StudentAppState {
   }
 
   /* A screen's way out. Adding a card, the student is still signed in, so
-     a different code goes back to Add Another Card and the page is one
+     a different code goes back to Add Card and the page is one
      press away; from the start screen, back to the start. */
   function wayOut() {
     return pageState.adding
@@ -458,7 +458,7 @@ export interface StudentAppState {
      (Settings), which stay in reach as the page scrolls, then the tab's
      own body. assignments.js draws the first tab.
 
-     Switch Class and Add Another Card (the artboard's "Switching Classes")
+     Switch Class and Add Card (the artboard's "Switching Classes")
      are in Settings, the gear in the page's header (s/page-view.js): the
      classes this device's session has opened, the one showing ticked. The
      server sends the list with the page; it holds each class's name and
@@ -801,7 +801,7 @@ export interface StudentAppState {
     }).length;
   }
 
-  /* The second sample class, for Add Another Card (Switching Classes): one
+  /* The second sample class, for Add Card (Switching Classes): one
      piece returned, one a draft, one not graded yet. */
   var DEMO_SECOND = 'demo-cece-hum';
   function demoSecondClass(): StudentDemoClass {
@@ -1025,7 +1025,7 @@ export interface StudentAppState {
 
   /* Nothing typed goes in: Demo Mode skips the check. Five wrong tries
      lock the card, as the server does. From the start
-     screen a right answer starts a new session; Add Another Card (`add`)
+     screen a right answer starts a new session; Add Card (`add`)
      joins the one sent and gives back no new token. */
   function demoVerify(body: StudentRouteBody, add: boolean) {
     var right =
@@ -1148,7 +1148,7 @@ export interface StudentAppState {
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
   pageState.ending = '';
-  /* Add Another Card is under way (Switching Classes): the student is
+  /* Add Card is under way (Switching Classes): the student is
      signed in and is typing another card's code. Null otherwise. While it
      is set, a card that is recognised signs nobody out, and its check
      joins this session (`add-card`) instead of starting a new one. */
@@ -1578,7 +1578,7 @@ export interface StudentAppState {
 
   /* ── Switching Classes ─────────────────────────────────────── */
 
-  /* Add Another Card: a card's code typed by a student who is signed in.
+  /* Add Card: a card's code typed by a student who is signed in.
      It is asked as a card only: a slip's code here is a code that didn't
      work, since a slip opens no class. A card that is recognised signs
      nobody out (Colin, Nov 9: a card joins a session only through Add
@@ -1612,7 +1612,7 @@ export interface StudentAppState {
     });
   }
 
-  /* Add Another Card opens over the page; Back to Your Page closes it.
+  /* Add Card opens over the page; Back to Page closes it.
      The page's data is kept while a card is added, so going back draws it
      again without asking. */
   function startAdding() {
@@ -1998,7 +1998,7 @@ export interface StudentAppState {
     });
   }
 
-  // Back to Your Page from a questionnaire sent: the tab it was opened from.
+  // Back to Page from a questionnaire sent: the tab it was opened from.
   function pageBack() {
     if (!pageState.S.back || !pageState.S.page) return;
     StudentPage.newTurn();
@@ -2318,7 +2318,7 @@ export interface StudentAppState {
     return openPage();
   }
 
-  /* Add Another Card passed its check: the class joined this device's
+  /* Add Card passed its check: the class joined this device's
      session, and the page opens on it. The server gives back no token for
      a joined session; if the session had ended meanwhile it started a new
      one, and gives back that one's token. */
@@ -2376,7 +2376,7 @@ export interface StudentAppState {
     // samples keep it off too.
     // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
-    // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
+    // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
     // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
@@ -2494,7 +2494,7 @@ export interface StudentAppState {
       openClass(el.getAttribute('data-enrollment') || '');
     } else if (act === 'card-add') {
       if (pageState.adding) {
-        // Type a Different Code, while adding: back to Add Another Card.
+        // Use Different Code, while adding: back to Add Card.
         StudentPage.newTurn();
         pageState.S.data = null;
         pageState.S.message = '';

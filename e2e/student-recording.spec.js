@@ -297,7 +297,7 @@ test.describe('things go wrong', () => {
     await page.getByRole('button', { name: 'Stop and save this part' }).click({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Keep Part' }).click();
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
-    await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Uploading Part 3' })).toBeDisabled();
     await fits(page);
   });
 
@@ -406,7 +406,7 @@ test.describe('Show Script', () => {
     await expect(page.getByRole('switch', { name: 'Show Script' })).toHaveAttribute('aria-checked', 'true', {
       timeout: 10000,
     });
-    await expect(page.getByText('Script')).toBeVisible();
+    await expect(page.getByText('Script', { exact: true })).toBeVisible();
     await expect(page.locator('.sp-rec-line.is-now')).toHaveCount(1);
     const size = () => page.locator('#sp-rec-script').evaluate(el => getComputedStyle(el).fontSize);
     const was = await size();
@@ -420,7 +420,7 @@ test.describe('Show Script', () => {
       .toBeGreaterThan(20);
     await fits(page);
     await page.getByRole('switch', { name: 'Show Script' }).click();
-    await expect(page.getByText('Script')).toHaveCount(0);
+    await expect(page.getByText('Script', { exact: true })).toHaveCount(0);
   });
 });
 

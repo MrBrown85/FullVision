@@ -91,7 +91,7 @@ for (const [where, device] of [
       const { posts, errors } = await demo(page);
       await openFeedback(page, 'Energy Transfer Investigation');
       await page.getByRole('button', { name: 'View Teacher Response' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'View Teacher Response' })).toBeFocused();
+      await expect(page.getByRole('heading', { level: 1, name: 'Teacher Response' })).toBeFocused();
       await expect(
         page.getByText('A pattern is what keeps happening across your whole table.', { exact: false }),
       ).toBeVisible();

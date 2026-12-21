@@ -257,7 +257,7 @@ test.describe('what the student sees of the device, and the way out', () => {
 
   test('a device that cannot do it shows no button at all', async ({ page }) => {
     await open(page, 'draft', { supported: false });
-    await expect(page.getByRole('button', { name: /^Continue Recording/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continue: Record Part/ })).toBeVisible();
     await expect(page.locator('.sp-trh-btn')).toHaveCount(0);
     await expect(page.getByText('Create Transcript')).toHaveCount(0);
   });
@@ -267,7 +267,7 @@ test.describe('what the student sees of the device, and the way out', () => {
       Object.defineProperty(window, 'RecTranscript', { set() {}, get: () => undefined, configurable: true });
     });
     const { errors } = await open(page, 'draft');
-    await expect(page.getByRole('button', { name: /^Continue Recording/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Continue: Record Part/ })).toBeVisible();
     await expect(page.locator('.sp-trh-btn')).toHaveCount(0);
     await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
     await page.getByRole('button', { name: 'Hand In Recording' }).click();

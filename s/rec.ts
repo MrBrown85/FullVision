@@ -5,7 +5,7 @@
 
    A piece whose settings say it takes a recording gets, on Send Your Work, Record
    Here first (s/send.js asks chooseHtml). A press on it opens the `rec` screen:
-   Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Unsend
+   Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Withdraw
    and the screens for things going wrong. When a recording is already started
    the piece opens on Your Recording (s/send.js asks `open`).
 
@@ -128,7 +128,7 @@ export const RecStudent = (function () {
   }
 
   /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27), drawn from the
-      tick at once; Paste a Link with it when Link is ticked. When the list cannot be read, one line says so and it
+      tick at once; Add Link with it when Link is ticked. When the list cannot be read, one line says so and it
       is asked again.*/
   function chooseHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !p || !p.send) return '';
@@ -267,7 +267,7 @@ export const RecStudent = (function () {
     warm();
   }
 
-  /** The finished screen: sent, with Unsend while it can still be taken back.*/
+  /** The finished screen: sent, with Withdraw while it can still be taken back.*/
   function doneHtml(R: RecScreen) {
     var U = window.RecUi;
     var M = window.RecordingModel;
