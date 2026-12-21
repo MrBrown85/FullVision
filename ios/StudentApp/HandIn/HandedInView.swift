@@ -47,13 +47,13 @@ struct HandedInView: View {
         }
       } else if failed {
         VStack(spacing: 12) {
-          Text("Your pages didn’t load. Check your internet and try again.").multilineTextAlignment(.center)
+          Text("The pages did not load. Check the internet connection and try again.").multilineTextAlignment(.center)
           Button("Try Again", systemImage: "arrow.clockwise") { tries += 1 }.buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
       } else if sent?.on_paper != true {
-        ProgressView("Getting your work…").frame(maxWidth: .infinity).padding(.vertical, 32)
+        ProgressView("Loading Work…").frame(maxWidth: .infinity).padding(.vertical, 32)
       }
     }
     .navigationTitle("Your Work")
@@ -93,18 +93,18 @@ struct HandedInView: View {
   private var photos: String { count == 1 ? "Your photo" : "Your \(count) photos" }
   private var replaceWords: String {
     (count > 0
-      ? photos + " will be deleted when the new ones are sent. Deleted photos can’t come back."
-      : "What is in stays until the new one is sent.")
-      + (piece.work?.late_now == true ? " It’s past the due date, so your new work is marked Late." : "")
+      ? photos + " will be deleted when the new photos are handed in. Deleted photos cannot be restored."
+      : "The current work stays in place until the new work is handed in.")
+      + (piece.work?.late_now == true ? " The due date has passed, so the new work is marked Late." : "")
   }
   private var unsendWords: String {
     if piece.revision != nil {
-      return (count > 0 ? photos + " will be deleted. Deleted photos can’t come back. " : "")
+      return (count > 0 ? photos + " will be deleted. Deleted photos cannot be restored. " : "")
         + "Your first version and its grade stay."
     }
     return (count > 0 ? photos + " will be deleted and " + piece.title : piece.title)
-      + " goes back to your Assignments."
-      + (count > 0 ? " Deleted photos can’t come back." : "") + " After grading starts, ask your teacher instead."
+      + " returns to Assignments."
+      + (count > 0 ? " Deleted photos cannot be restored." : "") + " After grading starts, ask your teacher instead."
   }
 
   @ViewBuilder private var standing: some View {
@@ -114,19 +114,20 @@ struct HandedInView: View {
       } else if sent.grading {
         Locked(words: "Your teacher is grading this")
       } else if session.handIns?.all[piece.id]?.isUnderWay == true {
-        Text("Your new work isn’t in yet. Your teacher still has this one.")
+        Text("The new work is not handed in yet. Your teacher still has this work.")
         BigButton("Finish Handing In", systemImage: "tray.and.arrow.up", prominent: true) {
           session.handIns?.open(piece, .replace)
         }
       } else if sent.can_change {
-        Text("Your teacher hasn’t started grading it. You can still change it.")
+        Text("Grading has not started. You can still change this work.")
         let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         row {
           BigButton("Replace", systemImage: "arrow.2.squarepath") { replacing = true }
           BigButton("Withdraw", systemImage: "arrow.uturn.backward", busy: unsending) { askingToUnsend = true }
         }
       } else if sent.can_send == true, piece.takesWork {
-        Text("Your photos go before the \(sent.pages == 1 ? "page" : "\(sent.pages) pages") your teacher added.")
+        Text(
+          "Your photos will appear before the \(sent.pages == 1 ? "page" : "\(sent.pages) pages") your teacher added.")
         BigButton("Hand In Work", systemImage: "tray.and.arrow.up", prominent: true) {
           session.handIns?.open(piece, .new)
         }

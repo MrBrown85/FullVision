@@ -88,6 +88,6 @@ import Testing
     model.sense = .notSure
     model.set(.question, "What does focusing mean?")
     await model.send()
-    #expect(model.message == "Reflect on Feedback is turned off for this class now." && model.step == .form)
+    #expect(model.message == "Reflect on Feedback is turned off for this class." && model.step == .form)
   }
 }

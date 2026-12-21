@@ -69,12 +69,12 @@ final class TakingQuiz: Identifiable {
   }
   /// What a try may do after Send, in a sentence.
   var triesNote: String {
-    if tries == 1 { return "You get one try. After you send, your teacher can reopen it if you need to finish." }
-    if tries == 0 { return "You can try this quiz again after you send." }
+    if tries == 1 { return "This quiz allows one try. After you submit, only your teacher can reopen it." }
+    if tries == 0 { return "You can retake this quiz after you submit." }
     let left = triesLeft ?? 0
     return left > 0
-      ? "This quiz allows \(tries) tries. After you send, you have \(left) \(left == 1 ? "try" : "tries") left."
-      : "This is your last try. After you send, your teacher can reopen it if you need to finish."
+      ? "This quiz allows \(tries) tries. After you submit, you have \(left) \(left == 1 ? "try" : "tries") left."
+      : "This is your last try. After you submit, only your teacher can reopen it."
   }
   var closedOn: String? { Day(closesOn).map(\.short) }
   /// Waiting to be saved, so Sign Out says so.
@@ -129,11 +129,11 @@ final class TakingQuiz: Identifiable {
     let final = ["not_found", "bad_request", "quiz_closed", "no_tries_left"].contains(error.code)
     message =
       switch error.code {
-      case "quiz_closed": "This quiz closed, so you can’t start another try."
+      case "quiz_closed": "This quiz is closed, so another try cannot be started."
       case "no_tries_left": "You have no tries left on this quiz."
-      case "too_many": "FullVision is busy right now. Wait a minute and try again."
-      case "not_found", "bad_request": "This quiz can’t open right now. Ask your teacher."
-      default: "Couldn’t reach FullVision. Check your internet and try again."
+      case "too_many": "FullVision is busy. Wait one minute and try again."
+      case "not_found", "bad_request": "This quiz cannot be opened now. Ask your teacher."
+      default: "FullVision could not be reached. Check the internet connection and try again."
       }
     if questions.isEmpty { mode = .failed(again: !final) } else if final { canTryAgain = false }
   }
@@ -142,8 +142,8 @@ final class TakingQuiz: Identifiable {
   func stoppedBy(_ code: String) async {
     note =
       switch code {
-      case "sent": "This quiz was sent on another phone."
-      case "quiz_closed": "This quiz closed while you were answering. Your answers are saved."
+      case "sent": "This quiz was submitted on another device."
+      case "quiz_closed": "This quiz closed before you submitted. Your answers are saved."
       case "no_tries_left": "You have no tries left."
       default: "This quiz changed. Your answers are saved."
       }
@@ -234,12 +234,12 @@ final class TakingQuiz: Identifiable {
     defer { busy = false }
     guard await saver.flush() else {
       message =
-        "Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Submit Answers again."
+        "Your answers are saved on this phone but have not reached FullVision. Check the internet connection, then choose Submit Answers again."
       return
     }
     if let first = notSaved.first {
       goBack(to: first)
-      message = "Question \(first)’s answer wasn’t saved. Change it, then press Submit Answers again."
+      message = "Question \(first)’s answer was not saved. Change it, then choose Submit Answers again."
       return
     }
     do throws(Refusal) {
@@ -257,8 +257,8 @@ final class TakingQuiz: Identifiable {
       if home.end(error) { return }
       message =
         error.code == "too_many"
-        ? "FullVision is busy right now. Wait a minute, then press Submit Answers again."
-        : "Couldn’t reach FullVision. Your answers are saved. Check your internet, then press Submit Answers again."
+        ? "FullVision is busy. Wait one minute, then choose Submit Answers again."
+        : "FullVision could not be reached. Your answers are saved. Check the internet connection, then choose Submit Answers again."
     }
   }
 
@@ -274,16 +274,16 @@ final class TakingQuiz: Identifiable {
 
   func savedLine(demo: Bool) -> String {
     switch saving {
-    case .offline: "Saved on this phone. It’ll send when you’re back online."
+    case .offline: "Saved on this phone. It will be sent when the phone is online."
     case .saving: "Saving…"
     case .saved(let at):
       "Saved" + (at.map { " · " + $0.formatted(date: .omitted, time: .shortened) } ?? "")
         + (demo ? "" : " · You can finish on another phone")
-    case .idle: "Your answers save as you go."
+    case .idle: "Answers save automatically."
     case .refused:
       notSaved.count == 1
-        ? "Question \(notSaved[0])’s answer wasn’t saved. Change it."
-        : "Questions " + notSaved.map(String.init).joined(separator: ", ") + " weren’t saved. Change them."
+        ? "Question \(notSaved[0])’s answer was not saved. Change it."
+        : "Questions " + notSaved.map(String.init).joined(separator: ", ") + " were not saved. Change them."
     }
   }
 }

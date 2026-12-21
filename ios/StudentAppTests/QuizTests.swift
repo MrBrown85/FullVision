@@ -116,7 +116,8 @@ import Testing
 
     await server.refuseFixes(Refusal(code: "bad_answer", question: "q1"))
     #expect(
-      await quizzes.sendFixes(quiz, fixes) == "Check your fix for Question 1, then press Submit Corrections again.")
+      await quizzes.sendFixes(quiz, fixes)
+        == "Check your correction for Question 1, then choose Submit Corrections again.")
     #expect(quiz.back?.fixesSent == false)
     await server.refuseFixes(nil)
     #expect(await quizzes.sendFixes(quiz, fixes) == nil)
@@ -155,7 +156,7 @@ import Testing
     quiz.set(.bool(true), for: truth, quick: true)
     try await until { quiz.saving == .offline }
     #expect(!waiting.isEmpty && quiz.saving == .offline && quizzes.isWaiting)
-    #expect(quiz.savedLine(demo: false) == "Saved on this phone. It’ll send when you’re back online.")
+    #expect(quiz.savedLine(demo: false) == "Saved on this phone. It will be sent when the phone is online.")
     await server.refuse("quiz-save", nil)
     quiz.tryAgain()
     try await until { waiting.isEmpty && !quizzes.isWaiting }
@@ -177,6 +178,6 @@ import Testing
     let truth = try #require(quiz.questions.first { $0.kind == .trueFalse })
     quiz.set(.bool(true), for: truth, quick: true)
     try await until { quiz.mode == .sent }
-    #expect(quiz.mode == .sent && quiz.message == "This quiz was sent on another phone." && waiting.isEmpty)
+    #expect(quiz.mode == .sent && quiz.message == "This quiz was submitted on another device." && waiting.isEmpty)
   }
 }

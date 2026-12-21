@@ -219,7 +219,7 @@ final class Answering: Identifiable {
     }
     let asked = parts.flatMap(questions)
     let sending = Dictionary(uniqueKeysWithValues: asked.compactMap { q in q.clean(answers[q.id]).map { (q.id, $0) } })
-    guard !sending.isEmpty else { return message = "Answer at least one question before you send." }
+    guard !sending.isEmpty else { return message = "Answer at least one question before you submit." }
     keep()
     (isSending, message) = (true, nil)
     defer { isSending = false }

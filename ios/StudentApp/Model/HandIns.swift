@@ -77,7 +77,7 @@ final class HandIns {
       if error.code != "network", error.code != "server" { await changed() }
       return switch error.code {
       case "work_closed": "This assignment is closed, so the work stays handed in. Ask your teacher."
-      case "not_found", "bad_request": "This work can’t be withdrawn right now. Ask your teacher."
+      case "not_found", "bad_request": "This work cannot be withdrawn now. Ask your teacher."
       default: error.handInWords
       }
     }

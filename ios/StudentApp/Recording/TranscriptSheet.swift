@@ -20,12 +20,12 @@ struct TranscriptSheet: View {
               "Include With Recording",
               isOn: .init(get: { draft.send }, set: { recording.transcript?.send = $0 }))
           } footer: {
-            Text("Check the words first. Your teacher sees them beside your recording.")
+            Text("Check the transcript first. Your teacher sees it beside the recording.")
           }
           ForEach(recording.parts, id: \.id) { part in
             let lines = draft.lines.filter { $0.part == part.id }
             Section(recording.name(part)) {
-              if lines.isEmpty { Text("No words heard.").foregroundStyle(Color.ink2) }
+              if lines.isEmpty { Text("No words detected.").foregroundStyle(Color.ink2) }
               ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                   Text(Recording.clock(line.at)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.ink2)
@@ -52,14 +52,14 @@ struct TranscriptSheet: View {
         ForEach(Transcriber.languages, id: \.0) { Text($0.1).tag($0.0) }
       }
     } footer: {
-      Text("Your recording is written out on this phone. It isn’t sent anywhere unless you choose to send it.")
+      Text("The transcript is created on this phone. It is not sent unless you include it.")
     }
     Section {
       switch transcriber.state {
       case .writing(let part, let count):
         HStack(spacing: 12) {
           ProgressView()
-          Text("Writing Out Part \(part) of \(count)…")
+          Text("Transcribing Part \(part) of \(count)…")
         }
       default:
         Button("Create Transcript", systemImage: "text.quote") { Task { await transcriber.run(recording, lang: lang) } }

@@ -114,7 +114,7 @@ struct RecordingView: View {
       case "returned": "Returned"
       case "revise": "Returned for Revision"
       case "draft": "Saved · Not Handed In"
-      default: recording.isOpen ? "Nothing Recorded Yet" : "This one is closed"
+      default: recording.isOpen ? "Nothing Recorded Yet" : "This assignment is closed"
       }
     return [state, together].filter { !$0.isEmpty }.joined(separator: " · ")
   }
@@ -218,7 +218,7 @@ struct RecordingView: View {
     let minutes = Int((Double(target) / 60_000).rounded())
     let length = target > 0 ? "Aim for about \(minutes) \(minutes == 1 ? "minute" : "minutes"). " : ""
     return Text(
-      length + (recording.takesRecording ? "Record it in parts if you like: each part is saved as you go." : ""))
+      length + (recording.takesRecording ? "You can record in parts. Each part is saved automatically." : ""))
   }
 
   private func sentLink(_ link: RecSentLink) -> some View {
@@ -265,7 +265,7 @@ struct RecordingView: View {
       } else if recording.status == "sent", recording.rec?.can_unsend == true {
         BigButton("Withdraw", systemImage: "arrow.uturn.backward", busy: recording.busy) { askingToUnsend = true }
       } else if !recording.isOpen, !recording.isSent {
-        Locked(words: "This one is closed")
+        Locked(words: "This assignment is closed")
       }
       if !recording.message.isEmpty { Message(text: recording.message) }
     }

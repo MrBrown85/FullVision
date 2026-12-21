@@ -84,7 +84,7 @@ import Testing
     let recording = try #require(session.recordings?.recording(piece))
     await recording.read()
     #expect(await !recording.sendLink("youtu.be/abc"))
-    #expect(recording.message.hasPrefix("That does not look like a link."))
+    #expect(recording.message.hasPrefix("This is not a valid link."))
     #expect(await recording.sendLink("https://youtu.be/abc"))
     #expect(recording.rec?.link?.url == "https://youtu.be/abc" && recording.isSent)
   }

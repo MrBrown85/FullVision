@@ -12,7 +12,7 @@ struct QuizView: View {
     NavigationStack {
       Group {
         switch quiz.mode {
-        case .loading: ProgressView("Opening your quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loading: ProgressView("Loading Quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let again):
           ContentUnavailableView {
             Label("Quiz Not Loaded", systemImage: "exclamationmark.bubble")
@@ -64,7 +64,7 @@ private struct ResumeView: View {
         Text(
           "\(n.done) of \(n.all) answered."
             + (session.demo == nil
-              ? " Your answers are kept with your class, so any phone you sign in on with your card has them." : ""))
+              ? " Your answers are available on any device where you sign in with your card." : ""))
         if changed > 0 {
           ChangedChip(words: changed == 1 ? "1 Question Changed" : "\(changed) Questions Changed").padding(.top, 10)
         }
@@ -253,7 +253,7 @@ private struct SendCheckView: View {
           .padding(.top, 10)
         } else {
           Label(
-            n.all == 1 ? "Your question is answered." : "Every question is answered.",
+            n.all == 1 ? "The question is answered." : "Every question is answered.",
             systemImage: "checkmark.circle.fill"
           )
           .fontWeight(.semibold)
@@ -302,12 +302,12 @@ private struct SentQuizView: View {
           Text(
             at
               + (n.unanswered.isEmpty
-                ? (n.all == 1 ? "Your question was answered." : "All \(n.all) questions answered.")
+                ? (n.all == 1 ? "The question was answered." : "All \(n.all) questions answered.")
                 : "You answered \(n.done) of \(n.all) questions.") + " Your teacher returns it with your result.")
           if quiz.closed { Text(quiz.closedOn.map { "This quiz closed on \($0)." } ?? "This quiz is closed.") }
           if quiz.canTryAgain {
             Text(
-              (quiz.tries == 0 ? "This quiz lets you try again." : "This quiz allows \(quiz.tries) tries.")
+              (quiz.tries == 0 ? "You can retake this quiz." : "This quiz allows \(quiz.tries) tries.")
                 + " A new try starts with no answers.")
           }
           if let message = quiz.message { Message(text: message) }
@@ -343,10 +343,10 @@ private struct ClosedQuizView: View {
           .font(.title3.bold()).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
         Text(
           n.done > 0
-            ? "You answered \(n.done) of \(n.all) before it closed, and they are saved. Ask your teacher to reopen it so you can finish and send."
+            ? "You answered \(n.done) of \(n.all) before the quiz closed. Those answers are saved. Ask your teacher to reopen the quiz if you need to finish."
             : quiz.tryNumber > 0
-              ? "You didn’t answer any questions before it closed. Ask your teacher to reopen it."
-              : "You didn’t start it before it closed. Ask your teacher to reopen it.")
+              ? "No questions were answered before the quiz closed. Ask your teacher to reopen it."
+              : "The quiz was not started before it closed. Ask your teacher to reopen it.")
         if let message = quiz.message { Message(text: message) }
       }
       if quiz.tryNumber > 0 { YourAnswers(quiz: quiz) }

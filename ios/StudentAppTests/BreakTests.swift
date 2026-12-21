@@ -40,7 +40,7 @@ import Testing
     quiz.set(.string("refused"), for: q, quick: true)
     try await until { quiz.saving == .refused }
     #expect(quiz.notSaved == [at + 1])
-    #expect(quiz.savedLine(demo: false).contains("wasn’t saved"))
+    #expect(quiz.savedLine(demo: false).contains("was not saved"))
     await server.refuse("quiz-save", nil)
     await quiz.send()
     #expect(quiz.mode == .take)

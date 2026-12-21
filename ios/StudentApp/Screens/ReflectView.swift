@@ -18,7 +18,7 @@ struct ReflectView: View {
           DidNotLoad(title: "Reflections Not Loaded") { await session.reflections?.read() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-          ProgressView("Getting your reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)
+          ProgressView("Loading Reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
       .background(Color.page)
@@ -33,7 +33,7 @@ struct ReflectView: View {
       ClassName(page: page)
       ContentUnavailableView(
         "No Reflections Yet", systemImage: "questionmark.bubble",
-        description: Text("Reflections from your teacher will show here.")
+        description: Text("Reflections from your teacher appear here.")
       )
       .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
     }

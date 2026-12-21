@@ -10,7 +10,7 @@ struct ShareView: View {
     NavigationStack {
       Group {
         switch sharing.step {
-        case .reading: ProgressView("Getting Your Files…")
+        case .reading: ProgressView("Loading Files…")
         case .nothing:
           ContentUnavailableView(
             "Nothing FullVision Can Take", systemImage: "doc.questionmark",
@@ -35,7 +35,7 @@ struct ShareView: View {
     ContentUnavailableView(
       "Nothing to Hand In", systemImage: "tray",
       description: Text(
-        "Open FullVision and sign in with your card. Work that takes photos or PDFs shows here."))
+        "Open FullVision and sign in with your card. Work that accepts photos or PDFs appears here."))
   }
 
   private var list: some View {

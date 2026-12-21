@@ -71,7 +71,7 @@ struct AssignmentsView: View {
 
   @ViewBuilder private var nothing: some View {
     if comingUp {
-      Text("Nothing coming up yet.").frame(maxWidth: .infinity).padding(.vertical, 48)
+      Text("Nothing Coming Up").frame(maxWidth: .infinity).padding(.vertical, 48)
     } else {
       VStack(spacing: 12) {
         Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(LevelLook(3).line)
@@ -193,7 +193,7 @@ struct AssignmentCard: View {
             quizButton(quiz)
           } else {
             if let group = piece.group {
-              Text("\(group.members) in your group. One of you sends it for the whole group.")
+              Text("\(group.members) in your group. One member hands it in for the whole group.")
             }
             handIn
             if piece.takesSound { recordingLink }
@@ -259,7 +259,7 @@ struct AssignmentCard: View {
       .fontWeight(.semibold)
       Text(
         "\(group.members) in your group. "
-          + (group.you_sent == true ? "You sent pages for your group." : "Someone in your group sent it."))
+          + (group.you_sent == true ? "You handed in pages for the group." : "A group member handed it in."))
     }
     .accessibilityElement(children: .combine)
     if piece.takesWork, (piece.work?.sent?.pages ?? 0) == 0 {

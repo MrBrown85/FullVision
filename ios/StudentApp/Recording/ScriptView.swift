@@ -140,7 +140,7 @@ struct NoScript: View {
   var body: some View {
     VStack(spacing: 16) {
       Image(systemName: "text.alignleft").font(.largeTitle).foregroundStyle(Color.ink2)
-      Text("Write what you’ll say, and it scrolls up here by itself while you record.")
+      Text("The script scrolls here automatically during recording.")
         .multilineTextAlignment(.center)
         .foregroundStyle(Color.ink2)
       BigButton("Write Script", systemImage: "square.and.pencil", prominent: true, action: write)

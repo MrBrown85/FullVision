@@ -118,11 +118,11 @@ final class Reflecting {
 
   static func words(_ refusal: Refusal) -> String {
     switch refusal.code {
-    case "reflect_off": "Reflect on Feedback is turned off for this class now."
-    case "not_returned", "not_found": "This piece can’t take a reflection now."
-    case "already_asked": "You’ve already asked about this. Your teacher will answer it here."
-    case "too_many": "That’s a lot of sending. Wait a few minutes, then try again."
-    default: "Couldn’t reach FullVision. Check your internet and try again."
+    case "reflect_off": "Reflect on Feedback is turned off for this class."
+    case "not_returned", "not_found": "This assignment does not accept a reflection now."
+    case "already_asked": "You have already submitted a question. Your teacher will answer it here."
+    case "too_many": "Too many attempts. Wait a few minutes, then try again."
+    default: "FullVision could not be reached. Check the internet connection and try again."
     }
   }
 }

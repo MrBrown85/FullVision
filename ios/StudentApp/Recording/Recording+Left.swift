@@ -16,7 +16,7 @@ extension Recording {
     guard let saved = left else { return false }
     message = ""
     guard let joined = session.takes.whole(saved.take) else {
-      message = "This phone could not find what was saved. Choose Restart Part, or try again."
+      message = "The saved recording could not be found on this phone. Choose Restart Part, or try again."
       return false
     }
     defer { try? FileManager.default.removeItem(at: joined) }

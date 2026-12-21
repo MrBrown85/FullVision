@@ -86,14 +86,14 @@ struct CheckView: View {
       byAdding: .year, value: -4, to: Day.today.date)!
 
   private var lead: String {
-    if entry.byPassword { return "To make sure it’s you, type the password printed on your card." }
-    return "To make sure it’s you, enter your birthday or your student number"
+    if entry.byPassword { return "To confirm your identity, type the password printed on your card." }
+    return "To confirm your identity, enter your birthday or your student number"
       + (entry.alsoPassword ? ", or the password on your card." : ".")
   }
   private var demoNote: String {
     if entry.byPassword { return "This is Demo Mode. The password on the sample card is \(DemoServer.password)." }
     let day = DemoServer.birthday.long
     return
-      "This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, \(day), or her student number, \(DemoServer.number)."
+      "This is Demo Mode. Choose Yes to continue, or try Cece’s birthday, \(day), or her student number, \(DemoServer.number)."
   }
 }

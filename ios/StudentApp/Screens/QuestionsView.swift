@@ -11,7 +11,7 @@ struct QuestionsView: View {
     NavigationStack(path: $answering.path) {
       Group {
         switch answering.step {
-        case .opening: ProgressView("Opening your questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .opening: ProgressView("Loading Questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .refused(let words):
           ContentUnavailableView {
             Label("Reflection Not Loaded", systemImage: "exclamationmark.bubble")
@@ -181,7 +181,7 @@ private struct PartView: View {
         VStack(alignment: .leading, spacing: 8) {
           Text("My \(answering.course) Goal").font(.title3.bold()).accessibilityAddTraits(.isHeader)
           if group.hasNothing {
-            Text("You haven’t written a \(answering.course) goal yet, so there is nothing to check on here.")
+            Text("No \(answering.course) goal has been written yet.")
           } else {
             Text(Day(goal?.at).map { "You wrote in \($0.month)" } ?? "You wrote").font(.footnote.weight(.semibold))
               .foregroundStyle(Color.ink2)

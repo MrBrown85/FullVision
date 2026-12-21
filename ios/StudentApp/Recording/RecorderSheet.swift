@@ -55,7 +55,7 @@ struct RecorderSheet: View {
         if recorder.denied {
           denied
         } else if recorder.failed {
-          Message(text: "The microphone didn’t start. Try again.")
+          Message(text: "The microphone did not start. Try again.")
         }
         controls
       }
@@ -147,7 +147,7 @@ struct RecorderSheet: View {
 
   private var denied: some View {
     VStack(spacing: 12) {
-      Text("FullVision can’t use the microphone. Turn it on in Settings, then come back.")
+      Text("FullVision does not have access to the microphone. Turn on access in Settings.")
         .multilineTextAlignment(.center)
       Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
         .buttonStyle(.bordered)
@@ -226,9 +226,9 @@ struct LinkSheet: View {
         Section {
           Label {
             VStack(alignment: .leading, spacing: 4) {
-              Text("Can Your Teacher Open It?").fontWeight(.semibold)
+              Text("Check Link Access").fontWeight(.semibold)
               Text(
-                "OneDrive, Google Drive and private YouTube links often open only for you. In Share, choose Anyone With the Link."
+                "OneDrive, Google Drive and private YouTube links often open only for their owner. In Share, choose Anyone With the Link."
               )
             }
           } icon: {

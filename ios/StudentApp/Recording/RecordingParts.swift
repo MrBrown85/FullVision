@@ -63,7 +63,7 @@ struct PartRow: View {
     .confirmationDialog("Delete \(recording.name(part))?", isPresented: $askingToThrow, titleVisibility: .visible) {
       Button("Delete", role: .destructive) { Task { await recording.remove(part) } }
     } message: {
-      Text("It can’t be brought back.")
+      Text("This cannot be undone.")
     }
   }
 

@@ -46,7 +46,7 @@ private struct ReflectForm: View {
       StepTitle(number: 1, text: "Does the Feedback Make Sense?", done: model.sense == .yes)
       Choices(chosen: $model.sense, no: "Not Sure")
       if model.sense == .notSure {
-        Text("That’s okay. Ask your teacher about the part that doesn’t make sense.").padding(.top, 14)
+        Text("Ask your teacher about the part that is unclear.").padding(.top, 14)
         Box(model: model, box: .question, label: "Your Question for Your Teacher")
       }
     }
@@ -92,7 +92,7 @@ private struct ReflectionSentView: View {
       CardTitle(plan ? "Your Plan" : "You Asked")
       Text((plan ? kept?.plan : kept?.question) ?? "")
       if plan {
-        Text("It’ll show on your next \(course.isEmpty ? "class" : course) assignment.")
+        Text("This plan will appear on your next \(course.isEmpty ? "class" : course) assignment.")
           .font(.subheadline).foregroundStyle(Color.ink2).padding(.top, 10)
       }
     }

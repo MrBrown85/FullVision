@@ -7,7 +7,7 @@ struct RightNowWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "RightNow", intent: ClassChoice.self, provider: Days()) { RightNowView(entry: $0) }
       .configurationDisplayName("Right Now")
-      .description("The one thing that matters most right now.")
+      .description("The most urgent item in every class.")
       .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
   }
 }

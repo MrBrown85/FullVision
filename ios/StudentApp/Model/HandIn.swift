@@ -87,17 +87,17 @@ final class HandIn: Identifiable {
       }.value
       switch read {
       case .success(let more):
-        if pages.count + more.count > room { message = "You can send \(room) pages at most." }
+        if pages.count + more.count > room { message = "The limit is \(room) pages." }
         pages += more.prefix(room - min(room, pages.count))
-      case .failure(.tooLarge): message = "That PDF is too big to send. It can be 20 MB at most."
-      case .failure(.tooManyPages): message = "A PDF can have 20 pages at most."
-      case .failure(.unsupported): message = "That file couldn’t be used. Try another photo."
+      case .failure(.tooLarge): message = "This PDF is too large. The limit is 20 MB."
+      case .failure(.tooManyPages): message = "The limit for a PDF is 20 pages."
+      case .failure(.unsupported): message = "This file cannot be used. Choose another photo."
       }
     }
     isReading = false
   }
   /// Some of what was chosen never arrived from Photos or Files.
-  func couldNotRead() { message = "That file couldn’t be used. Try another photo." }
+  func couldNotRead() { message = "This file cannot be used. Choose another photo." }
 
   func remove(_ page: WorkPage) {
     pages.removeAll { $0.id == page.id }

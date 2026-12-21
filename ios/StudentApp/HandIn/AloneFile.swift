@@ -36,12 +36,12 @@ struct AloneFile: Equatable {
 
   /// Why it can't be handed in here, or nil.
   func cant(way: Way, with others: Bool) -> String? {
-    if data.count > Self.most { return "That file is bigger than 20 MB. Save it as a PDF and choose that instead." }
+    if data.count > Self.most { return "This file is larger than 20 MB. Save it as a PDF and choose the PDF." }
     if way == .revision {
       return
-        "A revision can’t be \(kind.app == "Excel" ? "an" : "a") \(kind.app) file. Save it as a PDF and choose that."
+        "A revision cannot be \(kind.app == "Excel" ? "an" : "a") \(kind.app) file. Save it as a PDF and choose the PDF."
     }
-    if others { return "Hand in your \(kind.app) file on its own. Take out your pages and writing first." }
+    if others { return "Hand in your \(kind.app) file on its own. Remove the pages and writing first." }
     return nil
   }
 
@@ -81,7 +81,7 @@ struct AloneFileCard: View {
         Button("Remove", systemImage: "xmark.circle.fill", action: remove)
           .labelStyle(.iconOnly).font(.title3).foregroundStyle(Color.ink2)
       }
-      Text("Your teacher gets this file as it is, to open in \(file.kind.app).")
+      Text("Your teacher receives this file unchanged, to open in \(file.kind.app).")
         .font(.subheadline).foregroundStyle(Color.ink2)
     }
     .padding(16)

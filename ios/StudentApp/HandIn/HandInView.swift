@@ -59,9 +59,9 @@ private struct Gather: View {
         WritingCard(draft: draft, sends: takes.writing) { writing = true }
       }
       if let message = handIn.message { Message(text: message) }
-      if handIn.isReading { ProgressView("Getting your pages…").frame(maxWidth: .infinity) }
+      if handIn.isReading { ProgressView("Loading Pages…").frame(maxWidth: .infinity) }
       if handIn.isFull {
-        Text("You can send \(handIn.room) pages at most.")
+        Text("The limit is \(handIn.room) pages.")
       } else if handIn.alone == nil {
         waysIn(takes)
       }
@@ -215,7 +215,7 @@ private struct Gather: View {
       .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
       let left = HandIn.noteRoom - handIn.note.unicodeScalars.count
       if left <= 200 {
-        Text(left == 0 ? "No room left in the note." : "\(left) characters left.").font(.footnote).foregroundStyle(
+        Text(left == 0 ? "The note is full." : "\(left) characters left.").font(.footnote).foregroundStyle(
           Color.ink2)
       }
     }
@@ -304,7 +304,7 @@ private struct WritingCard: View {
       }
       Text(draft.body.words).lineLimit(4).padding(.top, 6)
       if !sends {
-        Text("Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.")
+        Text("Your writing is saved but will not be handed in. This assignment does not accept writing.")
           .font(.subheadline).foregroundStyle(Color.ink2).padding(.top, 8)
       }
     }

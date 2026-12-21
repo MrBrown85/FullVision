@@ -108,7 +108,7 @@ private struct GiveBackView: View {
     Screen {
       Card {
         Text("Give This Card Back").font(.title.bold()).accessibilityAddTraits(.isHeader)
-        Text("This card is for someone else. Give it back to your teacher and ask for your own.").padding(.top, 8)
+        Text("This card is for someone else. Return it to your teacher and ask for your own card.").padding(.top, 8)
       }
       .padding(.top, 8)
       BigButton("Use Different Card", systemImage: "qrcode") { entry.startOver() }

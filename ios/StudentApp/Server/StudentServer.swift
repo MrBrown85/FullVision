@@ -182,67 +182,68 @@ struct Refusal: Error, Equatable {
   /// The student page's own words (s/student.ts, MESSAGES).
   var words: String {
     switch code {
-    case "not_found": "That code didn’t work. Check the letters and numbers on your card."
+    case "not_found": "This code was not recognized. Check the letters and numbers on your card."
     case "closed": "The student page is turned off for this class. Ask your teacher."
-    case "card_locked": "This card is locked after too many wrong tries. Ask your teacher to unlock it."
-    case "card_expired": "This card’s last day has passed. Ask your teacher for a new card."
+    case "card_locked": "This card is locked after too many incorrect attempts. Ask your teacher to unlock it."
+    case "card_expired": "This card has expired. Ask your teacher for a new card."
     case "reprint": "This card needs to be printed again. Ask your teacher for a new card."
     case "card_stopped": "This card has been replaced. Ask your teacher for your new card."
-    case "locked": "Too many tries. Wait 15 minutes and try again."
+    case "locked": "Too many attempts. Wait 15 minutes and try again."
     case "signed_out": "You are signed out. Scan or type your card to open your page again."
-    default: "Couldn’t reach FullVision. Check your internet and try again."
+    default: "FullVision could not be reached. Check the internet connection and try again."
     }
   }
   /// The same for a page that was open: there, not_found is a class that is gone and not a mistyped code.
   var pageWords: String {
-    code == "not_found" ? "Your page for this class can’t be opened any more. Ask your teacher." : words
+    code == "not_found" ? "Your page for this class is no longer available. Ask your teacher." : words
   }
   /// The same for handing in, where not_found is one piece, and not the class (s/send.ts).
   var handInWords: String {
     switch code {
-    case "not_found": "This one can’t take your work right now. Ask your teacher."
-    case "bad_request", "bad_writing": "Something went wrong sending this. Try again later, or ask your teacher."
-    case "send_off": "Your teacher has turned off sending work in this class."
-    case "not_taking_work": "Your teacher isn’t taking work for this one."
-    case "kind_off": "Your teacher changed how to send this assignment. Choose another way to send it below."
-    case "already_sent": "Your work for this one is already in."
-    case "nothing_sent": "There’s nothing sent to replace. Go back and send it."
-    case "cannot_change": "Your teacher added this work, so it can’t be changed here. Ask your teacher."
-    case "grading_started": "Your teacher has started grading this. Ask your teacher instead."
-    case "class_full": "Your class can’t take any more photos right now. Ask your teacher."
+    case "not_found": "This assignment cannot accept work now. Ask your teacher."
+    case "bad_request", "bad_writing": "The work was not handed in. Try again later, or ask your teacher."
+    case "send_off": "Handing in work is turned off for this class."
+    case "not_taking_work": "This assignment is not accepting work."
+    case "kind_off": "Your teacher changed how this assignment is handed in. Choose another way below."
+    case "already_sent": "Your work for this assignment is already handed in."
+    case "nothing_sent": "There is no work to replace. Go back and hand in your work."
+    case "cannot_change": "Your teacher added this work, so it cannot be changed here. Ask your teacher."
+    case "grading_started": "Grading has started. Ask your teacher."
+    case "class_full": "The class has no space for more photos. Ask your teacher."
     case "no_revision":
-      "Your teacher isn’t asking for a revision of this one now. Ask your teacher if you’re not sure."
-    case "request_changed": "Your teacher changed what to fix. Read it again, then send your revision."
+      "A revision of this assignment is not requested now. Ask your teacher if you are unsure."
+    case "request_changed": "Your teacher changed what to fix. Read it again, then hand in your revision."
     case "work_closed":
-      (Day(closedOn).map { "This one closed \($0.short)." } ?? "This one is closed.") + " Hand it in on paper."
+      (Day(closedOn).map { "This assignment closed \($0.short)." } ?? "This assignment is closed.")
+        + " Hand it in on paper."
     case "too_many_pages":
       switch room ?? 0 {
       case ...0: "No more pages fit with the pages your teacher added. Ask your teacher."
-      case 1: "Only 1 page fits with the pages your teacher added. Remove some, then send again."
-      case let room: "Only \(room) pages fit with the pages your teacher added. Remove some, then send again."
+      case 1: "Only 1 page fits with the pages your teacher added. Remove some, then hand in again."
+      case let room: "Only \(room) pages fit with the pages your teacher added. Remove some, then hand in again."
       }
     case "too_many": waitWords
-    case "bad_file": "One of your pages couldn’t be sent. Check your pages, then send again."
-    case "draft_changed": "Your writing was changed on another device. Check it, then send again."
-    case "no_writing": "There’s nothing in your writing yet. Write something, then send it."
+    case "bad_file": "One of the pages could not be sent. Check the pages, then hand in again."
+    case "draft_changed": "Your writing was changed on another device. Check it, then hand in again."
+    case "no_writing": "The writing is empty. Add text, then hand it in."
     // A file handed in as it is (s/send-kept.ts).
-    case "not_kept": "That file couldn’t be handed in. Choose another file, or save it as a PDF and choose that."
-    case "one_at_a_time": "Another file of yours is still sending. Try again when it is in."
-    case "student_full": "You have no room for more files. Tell your teacher."
+    case "not_kept": "This file could not be handed in. Choose another file, or save it as a PDF and choose the PDF."
+    case "one_at_a_time": "Another file is still uploading. Try again when it finishes."
+    case "student_full": "There is no space for more files. Tell your teacher."
     default: words
     }
   }
   /// The same for Reflect, where a refusal is about one reflection, and not the class (s/app.ts, formMessage).
   func reflectWords(sending: Bool) -> String {
     switch code {
-    case "already_sent": "You already sent your answers to these questions."
-    case "not_found": "These questions aren’t open for you any more. Ask your teacher."
-    case "bad_request": "Something went wrong. Try again later, or ask your teacher."
+    case "already_sent": "Your answers to these questions are already submitted."
+    case "not_found": "These questions are no longer open. Ask your teacher."
+    case "bad_request": "The answers were not submitted. Try again later, or ask your teacher."
     case "closed": "These questions are closed now. Ask your teacher if you still need to answer."
     case "not_open_yet":
       Day(opensOn).map { "These questions open on \($0.withWeekday)." } ?? "These questions are not open yet."
-    case "invalid": "Part of your answer couldn’t be saved. Check your answers and try again."
-    case "empty": "Answer at least one question before you send."
+    case "invalid": "Part of your answer could not be saved. Check your answers and try again."
+    case "empty": "Answer at least one question before you submit."
     case "too_many": waitWords
     case "card_locked": words
     default: words + (sending ? " Your answers are still here." : "")
@@ -250,12 +251,12 @@ struct Refusal: Error, Equatable {
   }
   private var waitWords: String {
     let minutes = max(1, ((wait ?? 60) + 59) / 60)
-    return "You’ve sent a lot this hour. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
+    return "The hourly limit has been reached. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
   }
   var triesWords: String {
     switch triesLeft {
     case nil: ""
-    case 1: " 1 try left. One more wrong try locks this card, and your teacher will need to unlock it."
+    case 1: " 1 try left. Another incorrect attempt locks this card, and your teacher must unlock it."
     case let left?: " \(left) tries left."
     }
   }

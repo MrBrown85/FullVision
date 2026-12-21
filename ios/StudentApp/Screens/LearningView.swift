@@ -143,7 +143,7 @@ private struct WorkCard: View {
   var body: some View {
     Card {
       CardTitle("Your Work")
-      if pieces.isEmpty { Text("Nothing here yet.").padding(.vertical, 8) }
+      if pieces.isEmpty { Text("No Work Yet").padding(.vertical, 8) }
       ForEach(pieces) { piece in
         Divider()
         let row = WorkRow(piece: piece, countsAsZero: page.missingCountsAsZero, isNew: session.isNew(piece))

@@ -12,7 +12,7 @@ struct TeamBlock: View {
     Card {
       Label("Work Together", systemImage: "person.2.fill").font(.title3.bold()).accessibilityAddTraits(.isHeader)
       if team.asksFirst, !team.isIn {
-        Text("Your teacher says OK first.").foregroundStyle(Color.ink2).padding(.top, 4)
+        Text("Your teacher must approve the group.").foregroundStyle(Color.ink2).padding(.top, 4)
       }
       if team.team?.state == .no {
         Text(TeamWork.refused).padding(.top, 8)
@@ -108,13 +108,13 @@ struct TeamScreen: View {
     }
     if team.team?.state == .asking {
       Card {
-        Label("Waiting for Your Teacher’s OK", systemImage: "clock").fontWeight(.semibold)
+        Label("Waiting for Teacher Approval", systemImage: "clock").fontWeight(.semibold)
           .accessibilityAddTraits(.updatesFrequently)
       }
       Card {
         CardTitle("You Can Start Now")
         Text(
-          "Anything you add is shared with your group. If your teacher says no, each of you keeps a copy as your own work."
+          "Work added here is shared with the group. If your teacher does not approve the group, each member keeps a copy."
         )
       }
     }
@@ -176,7 +176,7 @@ struct TeamScreen: View {
     if parts > 0 {
       Card {
         CardTitle("You Already Have " + (parts == 1 ? "1 Part" : "\(parts) Parts"))
-        Text("It goes with you into the group. Your groupmates hear it as soon as you join.")
+        Text("Your recording joins the group with you. Group members can hear it as soon as you join.")
       }
     }
     BigButton("Join Group", systemImage: "person.badge.plus", prominent: true, busy: team.busy) {

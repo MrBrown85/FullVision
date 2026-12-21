@@ -32,12 +32,12 @@ public struct HandoutDocumentView: View {
           ContentUnavailableView {
             Label("File Not Loaded", systemImage: "wifi.exclamationmark")
           } description: {
-            Text("Check your internet and try again.")
+            Text("Check the internet connection and try again.")
           } actions: {
             Button("Try Again", systemImage: "arrow.clockwise") { tries += 1 }.buttonStyle(.borderedProminent)
           }
         } else {
-          ProgressView("Getting the handout…")
+          ProgressView("Loading Handout…")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

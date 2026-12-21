@@ -212,7 +212,7 @@ struct Piece: Identifiable {
     }
     switch result.kind {
     case .missing:
-      return [due.map { "Due " + $0.short }, countsAsZero ? "counts as 0 until it’s in" : nil].joinedByDots
+      return [due.map { "Due " + $0.short }, countsAsZero ? "Counts as 0 Until Handed In" : nil].joinedByDots
     case .excused where result.result.text.isEmpty:
       return ""
     default:

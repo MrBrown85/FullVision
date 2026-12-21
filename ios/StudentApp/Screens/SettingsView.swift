@@ -126,15 +126,15 @@ struct SignOutButton: View {
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
-        Text(loses + "Signing in again needs your card.")
+        Text(loses + "Your card is required to sign in again.")
       }
   }
   /// What the device holds that the server does not have.
   private var atRisk: String {
     let all = [
-      session.outbox.isEmpty ? "" : "work you haven’t finished handing in",
-      session.drafts.isEmpty ? "" : "answers you haven’t sent",
-      session.quizWaiting.isEmpty ? "" : "quiz answers that haven’t reached your teacher",
+      session.outbox.isEmpty ? "" : "work not yet handed in",
+      session.drafts.isEmpty ? "" : "answers not yet submitted",
+      session.quizWaiting.isEmpty ? "" : "quiz answers your teacher has not received",
     ].filter { !$0.isEmpty }
     guard let last = all.last else { return "" }
     let list = all.count == 1 ? last : all.dropLast().joined(separator: ", ") + " and " + last

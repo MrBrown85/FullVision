@@ -13,7 +13,7 @@ struct WritingView: View {
   var body: some View {
     Group {
       if draft.status == .opening {
-        ProgressView("Opening your writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView("Loading Writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if draft.status == .unopened {
         DidNotLoad(title: "Writing Not Loaded") { await draft.open() }
       } else {
@@ -58,7 +58,7 @@ struct WritingView: View {
       Button("Replace", role: .destructive) { if let word { draft.bringIn(word) } }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("The Word file’s writing takes the place of what is here.")
+      Text("The text in the Word file replaces the current writing.")
     }
     .alert(
       "File Not Opened", isPresented: .init(get: { refused != nil }, set: { if !$0 { refused = nil } })
@@ -71,7 +71,7 @@ struct WritingView: View {
       Button("Keep This Version") { Task { await draft.keepThisOne() } }
       Button("Use Other Version") { draft.useTheOther() }
     } message: {
-      Text("Keep what is on this screen, or use what you wrote on the other device?")
+      Text("Keep the version on this screen, or use the version from the other device.")
     }
     .onDisappear { Task { await draft.save() } }
   }

@@ -121,7 +121,7 @@ struct QuizQuestionSection: View {
       next.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
       set(.array(next.map(JSON.string)))
     }
-    Text("Press the arrows, or touch and hold one and drag it.").font(.subheadline).foregroundStyle(Color.ink2)
+    Text("Use the arrows, or touch and hold an item and drag it.").font(.subheadline).foregroundStyle(Color.ink2)
     ForEach(Array(shown.enumerated()), id: \.element) { at, id in
       let words = question.choices.first { $0.id == id }?.text ?? ""
       HStack(spacing: 12) {

@@ -31,7 +31,7 @@ final class Transcriber {
   /// model is fetched once from Apple if the phone doesn't have it.
   func run(_ recording: Recording, lang: String) async {
     guard let locale = await SpeechToText.supported(Locale(identifier: Self.locales[lang] ?? "en-CA")) else {
-      return state = .failed("This phone can’t write out this language.")
+      return state = .failed("This phone cannot create a transcript in this language.")
     }
     let links = await recording.links()
     var lines: [RecTranscriptLine] = []
@@ -44,7 +44,7 @@ final class Transcriber {
           lines += Self.lines(
             try await SpeechToText.words(file, locale), part: part.id, from: from, to: to, start: start)
         } catch {
-          return state = .failed("Your recording couldn’t be written out. Try again in a moment.")
+          return state = .failed("The transcript could not be created. Try again in a moment.")
         }
       }
       start += to - from
