@@ -46,7 +46,7 @@ struct ToDoView: View {
       } else if entry.signedOut {
         OpenTheApp()
       } else {
-        Text("All Caught Up").font(.subheadline)
+        Text("Nothing Due").font(.subheadline)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,7 +60,7 @@ struct ToDoView: View {
         Count(number: entry.toDo.count, alarm: alarm)
       }
       VStack(alignment: .leading, spacing: 8) {
-        if entry.items.isEmpty { entry.signedOut ? AnyView(OpenTheApp()) : AnyView(Text("All Caught Up")) }
+        if entry.items.isEmpty { entry.signedOut ? AnyView(OpenTheApp()) : AnyView(Text("Nothing Due")) }
         ForEach(entry.items.prefix(extra ? 2 : 3)) { item in
           Link(destination: Glance.link(item.id, item.enrollment, "piece")) { row(item) }
         }
@@ -113,7 +113,7 @@ struct ToDoView: View {
         Text(next.title).lineLimit(1).privacySensitive()
         Text(Glance.when(next, on: entry.date)).font(.caption)
       } else {
-        Text(entry.signedOut ? "Open FullVision" : "All Caught Up")
+        Text(entry.signedOut ? "Open FullVision" : "Nothing Due")
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -75,7 +75,7 @@ struct AssignmentsView: View {
     } else {
       VStack(spacing: 12) {
         Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(LevelLook(3).line)
-        Text("All caught up").font(.title3.bold())
+        Text("Nothing Due").font(.title3.bold())
         if !page.comingUp.isEmpty {
           Button("See What’s Coming Up", systemImage: "calendar") { comingUp = true }.buttonStyle(.bordered)
         }

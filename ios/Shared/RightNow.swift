@@ -2,7 +2,7 @@ import Foundation
 
 /// Right Now (Colin, Dec 19, on the council's advice): the one thing that matters most, with no swiping and nothing on a
 /// hidden page. In order: Missing, Not Handed In Yet, a revision, due today, work that came back, a new bulletin, due
-/// tomorrow, a reflection open, the next piece due, and All Caught Up.
+/// tomorrow, a reflection open, the next piece due, and Nothing Due.
 struct RightNow: Hashable, Identifiable {
   enum Kind: Int, Hashable { case missing, late, revise, today, back, news, tomorrow, reflect, next, done }
 
@@ -67,7 +67,7 @@ struct RightNow: Hashable, Identifiable {
     return sorted.isEmpty
       ? [
         RightNow(
-          kind: .done, title: "All Caught Up", label: "Nothing to do", link: Glance.link(nil, nil, "assignments"))
+          kind: .done, title: "Nothing Due", label: "To Do", link: Glance.link(nil, nil, "assignments"))
       ]
       : sorted
   }
