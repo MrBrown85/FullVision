@@ -56,7 +56,7 @@ struct QuizQuestionSection: View {
   private var changedNote: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Your teacher changed this question. Check your answer.")
-      Button("Keep My Answer", systemImage: "checkmark") { quiz.keepAnswer(question) }.buttonStyle(.bordered)
+      Button("Keep Answer", systemImage: "checkmark") { quiz.keepAnswer(question) }.buttonStyle(.bordered)
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,7 +121,7 @@ struct QuizQuestionSection: View {
       next.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
       set(.array(next.map(JSON.string)))
     }
-    Text("Press the arrows, or touch and hold one and drag it.").font(.subheadline).foregroundStyle(Color.ink2)
+    Text("Use the arrows, or touch and hold an item and drag it.").font(.subheadline).foregroundStyle(Color.ink2)
     ForEach(Array(shown.enumerated()), id: \.element) { at, id in
       let words = question.choices.first { $0.id == id }?.text ?? ""
       HStack(spacing: 12) {
@@ -347,7 +347,7 @@ struct QuizPicture: View {
         }
         .sheet(isPresented: $full) { FullPicture(image: image, words: got.words) }
       } else if got != nil {
-        Label("The picture can’t be shown.", systemImage: "photo").foregroundStyle(Color.ink2)
+        Label("Picture Not Loaded", systemImage: "photo").foregroundStyle(Color.ink2)
       } else {
         ProgressView().frame(maxWidth: .infinity, minHeight: 120)
       }

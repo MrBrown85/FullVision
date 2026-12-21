@@ -2,7 +2,7 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Work Together on Check and Hand In (s/team-view.ts, blockHtml): Start a Group and Join With a Code, or the way back
+/// Work Together on Check and Hand In (s/team-view.ts, blockHtml): Create Group and Join Group, or the way back
 /// into the group the student is in.
 struct TeamBlock: View {
   let team: TeamWork
@@ -12,7 +12,7 @@ struct TeamBlock: View {
     Card {
       Label("Work Together", systemImage: "person.2.fill").font(.title3.bold()).accessibilityAddTraits(.isHeader)
       if team.asksFirst, !team.isIn {
-        Text("Your teacher says OK first.").foregroundStyle(Color.ink2).padding(.top, 4)
+        Text("Your teacher must approve the group.").foregroundStyle(Color.ink2).padding(.top, 4)
       }
       if team.team?.state == .no {
         Text(TeamWork.refused).padding(.top, 8)
@@ -36,10 +36,7 @@ struct TeamBlock: View {
           .buttonStyle(.plain)
           .accessibilityHint("Opens your group")
         } else {
-          ViewThatFits {
-            HStack(spacing: 10) { buttons }
-            VStack(spacing: 10) { buttons }
-          }
+          VStack(spacing: 10) { buttons }
         }
       }
       .padding(.top, 12)
@@ -48,13 +45,13 @@ struct TeamBlock: View {
   }
 
   @ViewBuilder private var buttons: some View {
-    BigButton("Start a Group", systemImage: "plus", busy: team.busy) {
+    BigButton("Create Group", systemImage: "plus", busy: team.busy) {
       Task {
         await team.start()
         if team.isIn { open = .group }
       }
     }
-    BigButton("Join With a Code", systemImage: "person.badge.plus") {
+    BigButton("Join Group", systemImage: "person.badge.plus") {
       team.clearMessage()
       open = .join
     }
@@ -68,7 +65,7 @@ struct TeamScreen: View {
   let team: TeamWork
   let title: String
   @Binding var open: Start?
-  /// On a piece that takes a recording: Start Recording Together, and the parts already made go into the group.
+  /// On a piece that takes a recording: Start Group Recording, and the parts already made go into the group.
   var recording = false
   var parts = 0
   @State private var typed = ""
@@ -99,25 +96,25 @@ struct TeamScreen: View {
 
   @ViewBuilder private var group: some View {
     Card {
-      CardTitle("Your Group’s Code")
+      CardTitle("Group Code")
       Text(team.team?.code.map { $0.map(String.init).joined(separator: " ") } ?? "")
         .font(.system(size: 44, weight: .bold, design: .monospaced))
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .accessibilityLabel("Code " + (team.team?.code.map { $0.map(String.init).joined(separator: " ") } ?? ""))
         .textSelection(.enabled)
-      Text("Tell your group this code. They tap Join With a Code on this assignment.")
+      Text("Share this code with your group. They choose Join Group on this assignment and enter it.")
         .foregroundStyle(Color.ink2)
     }
     if team.team?.state == .asking {
       Card {
-        Label("Waiting for Your Teacher’s OK", systemImage: "clock").fontWeight(.semibold)
+        Label("Waiting for Teacher Approval", systemImage: "clock").fontWeight(.semibold)
           .accessibilityAddTraits(.updatesFrequently)
       }
       Card {
         CardTitle("You Can Start Now")
         Text(
-          "Anything you add is shared with your group. If your teacher says no, each of you keeps a copy as your own work."
+          "Work added here is shared with the group. If your teacher does not approve the group, each member keeps a copy."
         )
       }
     }
@@ -143,15 +140,16 @@ struct TeamScreen: View {
     }
     if let message = team.message { Message(text: message) }
     BigButton(
-      recording ? "Start Recording Together" : "Add Our Work",
+      recording ? "Start Group Recording" : "Add Work",
       systemImage: recording ? "mic.fill" : "tray.and.arrow.up",
       prominent: true
     ) { open = nil }
-    Button("Leave the Group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { leaving = true }
+    Button("Leave Group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { leaving = true }
+      .foregroundStyle(Color.missing)
       .frame(maxWidth: .infinity)
       .padding(.top, 4)
-      .confirmationDialog("Leave the Group?", isPresented: $leaving, titleVisibility: .visible) {
-        Button("Leave the Group", role: .destructive) { Task { await team.leave() } }
+      .confirmationDialog("Leave Group?", isPresented: $leaving, titleVisibility: .visible) {
+        Button("Leave Group", role: .destructive) { Task { await team.leave() } }
       }
   }
 
@@ -159,7 +157,7 @@ struct TeamScreen: View {
 
   @ViewBuilder private var join: some View {
     Card {
-      CardTitle("Type Your Group’s Code")
+      CardTitle("Group Code")
       TextField("Code", text: $typed)
         .font(.system(size: 34, weight: .bold, design: .monospaced))
         .multilineTextAlignment(.center)
@@ -178,14 +176,14 @@ struct TeamScreen: View {
     if parts > 0 {
       Card {
         CardTitle("You Already Have " + (parts == 1 ? "1 Part" : "\(parts) Parts"))
-        Text("It goes with you into the group. Your groupmates hear it as soon as you join.")
+        Text("Your recording joins the group with you. Group members can hear it as soon as you join.")
       }
     }
-    BigButton("Join the Group", systemImage: "person.badge.plus", prominent: true, busy: team.busy) {
+    BigButton("Join Group", systemImage: "person.badge.plus", prominent: true, busy: team.busy) {
       Task { await joinNow() }
     }
     .disabled(TeamWork.clean(typed).count < TeamWork.codeLength)
-    Button("Start a Group Instead") {
+    Button("Create Group") {
       Task {
         await team.start()
         if team.isIn { open = .group }

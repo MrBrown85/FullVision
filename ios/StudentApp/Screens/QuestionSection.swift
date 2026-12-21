@@ -43,7 +43,7 @@ struct QuestionSection: View {
         question.isSection ? .title3.bold() : .headline)
       if !question.subtitle.isEmpty { Text(question.subtitle).font(.subheadline).foregroundStyle(Color.ink2) }
       if question.kind == "ranking" {
-        Text("Touch and hold one, then drag it up or down.").font(.subheadline).foregroundStyle(Color.ink2)
+        Text("Touch and hold an item, then drag it up or down.").font(.subheadline).foregroundStyle(Color.ink2)
       }
     }
     .accessibilityElement(children: .ignore)

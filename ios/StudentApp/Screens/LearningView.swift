@@ -143,7 +143,7 @@ private struct WorkCard: View {
   var body: some View {
     Card {
       CardTitle("Your Work")
-      if pieces.isEmpty { Text("Nothing here yet.").padding(.vertical, 8) }
+      if pieces.isEmpty { Text("No Work Yet").padding(.vertical, 8) }
       ForEach(pieces) { piece in
         Divider()
         let row = WorkRow(piece: piece, countsAsZero: page.missingCountsAsZero, isNew: session.isNew(piece))
@@ -195,12 +195,7 @@ private struct WorkRow: View {
 
   @ViewBuilder private var result: some View {
     if piece.isMissing {
-      Label("Missing", systemImage: "exclamationmark.circle.fill")
-        .font(.subheadline.bold())
-        .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(Color.missing, in: .rect(cornerRadius: 8))
+      Text("Missing").fontWeight(.semibold).foregroundStyle(Color.missing)
     } else if piece.stand == .handedIn {
       Text("Handed In").fontWeight(.semibold).foregroundStyle(Color.handedIn)
     } else if !piece.result.result.text.isEmpty {

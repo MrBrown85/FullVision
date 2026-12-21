@@ -12,10 +12,10 @@ struct QuizView: View {
     NavigationStack {
       Group {
         switch quiz.mode {
-        case .loading: ProgressView("Opening your quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loading: ProgressView("Loading Quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let again):
           ContentUnavailableView {
-            Label("This Quiz Didn’t Open", systemImage: "exclamationmark.bubble")
+            Label("Quiz Not Loaded", systemImage: "exclamationmark.bubble")
           } description: {
             Text(quiz.message ?? "")
           } actions: {
@@ -35,7 +35,9 @@ struct QuizView: View {
         }
       }
       .background(Color.page)
+      // The bar names the quiz and when it is due, on every screen of it.
       .navigationTitle(quiz.title)
+      .navigationSubtitle(quiz.line)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.tint(.ink) }
@@ -44,19 +46,6 @@ struct QuizView: View {
     .presentationSizing(.page)
     // Answering is not let go of by a swipe: Close keeps the answers, but it should be meant.
     .interactiveDismissDisabled(quiz.mode == .take || quiz.mode == .check)
-  }
-}
-
-/// The quiz's name and when it is due, over a card's first words.
-private struct QuizHead: View {
-  let quiz: TakingQuiz
-  var title: String?
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(title ?? quiz.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-      if title == nil, !quiz.line.isEmpty { Text(quiz.line).font(.subheadline).foregroundStyle(Color.ink2) }
-    }
   }
 }
 
@@ -70,21 +59,20 @@ private struct ResumeView: View {
     let n = quiz.count
     let changed = quiz.changed.count
     Screen {
-      QuizHead(quiz: quiz)
       Card {
         CardTitle("Pick Up Where You Left Off")
         Text(
           "\(n.done) of \(n.all) answered."
             + (session.demo == nil
-              ? " Your answers are kept with your class, so any phone you sign in on with your card has them." : ""))
+              ? " Your answers are available on any device where you sign in with your card." : ""))
         if changed > 0 {
           ChangedChip(words: changed == 1 ? "1 Question Changed" : "\(changed) Questions Changed").padding(.top, 10)
         }
       }
     }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       Foot {
-        BigButton("Carry On at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
+        BigButton("Continue at Question \(quiz.carryOnAt)", systemImage: "arrow.right", prominent: true) {
           quiz.carryOn()
         }
       }
@@ -106,17 +94,25 @@ struct ChangedChip: View {
   }
 }
 
-/// The bar at the bottom of a quiz's screen.
+/// What a screen keeps at its bottom, in a safeAreaBar: the page fades out above it, so nothing shows through its words.
 struct Foot<Content: View>: View {
   @ViewBuilder var content: Content
 
   var body: some View {
     VStack(spacing: 10) { content }
       .padding(.horizontal, 16)
-      .padding(.vertical, 10)
+      .padding(.top, 20)
+      .padding(.bottom, 10)
       .frame(maxWidth: 720)
       .frame(maxWidth: .infinity)
-      .background(.bar)
+      .background {
+        VStack(spacing: 0) {
+          LinearGradient(colors: [Color.page.opacity(0), Color.page], startPoint: .top, endPoint: .bottom)
+            .frame(height: 20)
+          Color.page
+        }
+        .ignoresSafeArea(edges: .bottom)
+      }
   }
 }
 
@@ -131,10 +127,6 @@ private struct TakeView: View {
   var body: some View {
     ScrollViewReader { scroller in
       Form {
-        Section {
-        } header: {
-          QuizHead(quiz: quiz).textCase(nil).foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading)
-        }
         ForEach(quiz.questions) { question in
           if let passage = question.passage,
             quiz.questions.first(where: { $0.passage?.id == passage.id })?.id == question.id
@@ -145,6 +137,7 @@ private struct TakeView: View {
         }
       }
       .listSectionSpacing(16)
+      .contentMargins(.top, 8, for: .scrollContent)
       .scrollContentBackground(.hidden)
       .background(Color.page)
       .scrollDismissesKeyboard(.interactively)
@@ -161,7 +154,7 @@ private struct TakeView: View {
         Button("Done") { typing = false }.fontWeight(.semibold)
       }
     }
-    .safeAreaInset(edge: .bottom) { if !typing { bar } }
+    .safeAreaBar(edge: .bottom) { if !typing { bar } }
   }
 
   private var bar: some View {
@@ -200,9 +193,11 @@ private struct TakeView: View {
     Button {
       quiz.askToSend()
     } label: {
-      Label(n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(1)
-        .fixedSize()
-        .frame(maxWidth: .infinity, minHeight: 28)
+      Label(n.all == 1 ? "Submit Answer" : "Submit Answers", systemImage: "paperplane").fontWeight(.semibold).lineLimit(
+        1
+      )
+      .fixedSize()
+      .frame(maxWidth: .infinity, minHeight: 28)
     }
     .buttonStyle(.borderedProminent).controlSize(.large)
   }
@@ -231,7 +226,7 @@ private struct PassageSection: View {
   }
 }
 
-// MARK: Send Your Answers?
+// MARK: Submit Answers?
 
 private struct SendCheckView: View {
   let quiz: TakingQuiz
@@ -240,20 +235,25 @@ private struct SendCheckView: View {
     let n = quiz.count
     let left = n.unanswered.count
     Screen {
-      QuizHead(quiz: quiz, title: left > 0 ? "Send Your Answers?" : "Ready to Send")
+      Text(left > 0 ? "Submit Answers?" : "Ready to Submit").font(.title.bold()).accessibilityAddTraits(.isHeader)
       Card {
         if left > 0 {
-          Text(left == 1 ? "You haven’t answered 1 question." : "You haven’t answered \(left) questions.").fontWeight(
-            .semibold)
-          Flow {
+          Text(left == 1 ? "1 Question Not Answered" : "\(left) Questions Not Answered").fontWeight(.semibold)
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
             ForEach(n.unanswered, id: \.self) { at in
-              Button("Question \(at)") { quiz.goBack(to: at) }.buttonStyle(.bordered).font(.subheadline)
+              Button {
+                quiz.goBack(to: at)
+              } label: {
+                Text("\(at)").fontWeight(.semibold).monospacedDigit().frame(maxWidth: .infinity, minHeight: 32)
+              }
+              .buttonStyle(.bordered)
+              .accessibilityLabel("Question \(at)")
             }
           }
           .padding(.top, 10)
         } else {
           Label(
-            n.all == 1 ? "Your question is answered." : "Every question is answered.",
+            n.all == 1 ? "The question is answered." : "Every question is answered.",
             systemImage: "checkmark.circle.fill"
           )
           .fontWeight(.semibold)
@@ -261,23 +261,23 @@ private struct SendCheckView: View {
         Text(quiz.triesNote).foregroundStyle(Color.ink2).padding(.top, 12)
       }
     }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       Foot {
         if let message = quiz.message {
           Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
         }
         if left > 0 {
-          BigButton("Go Back and Answer", systemImage: "arrow.uturn.backward", prominent: true) {
+          BigButton("Return to Quiz", systemImage: "arrow.uturn.backward", prominent: true) {
             quiz.goBack(to: n.unanswered.first)
           }
-          BigButton("Send Anyway", systemImage: "paperplane", busy: quiz.busy) { Task { await quiz.send() } }
+          BigButton("Submit Anyway", systemImage: "paperplane", busy: quiz.busy) { Task { await quiz.send() } }
         } else {
           BigButton(
-            n.all == 1 ? "Send Answer" : "Send Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy
+            n.all == 1 ? "Submit Answer" : "Submit Answers", systemImage: "paperplane", prominent: true, busy: quiz.busy
           ) {
             Task { await quiz.send() }
           }
-          BigButton("Go Back", systemImage: "arrow.uturn.backward") { quiz.goBack() }
+          BigButton("Return to Quiz", systemImage: "arrow.uturn.backward") { quiz.goBack() }
         }
       }
     }
@@ -295,20 +295,19 @@ private struct SentQuizView: View {
     let at =
       Day.moment(quiz.sentAt).map { $0.formatted(.dateTime.month(.abbreviated).day().hour().minute()) + ". " } ?? ""
     Screen {
-      QuizHead(quiz: quiz)
       Card {
-        Label("Sent", systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(LevelLook(3).text)
+        Label("Submitted", systemImage: "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(LevelLook(3).text)
           .symbolEffect(.bounce, value: shown).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
         VStack(alignment: .leading, spacing: 8) {
           Text(
             at
               + (n.unanswered.isEmpty
-                ? (n.all == 1 ? "Your question was answered." : "All \(n.all) questions answered.")
+                ? (n.all == 1 ? "The question was answered." : "All \(n.all) questions answered.")
                 : "You answered \(n.done) of \(n.all) questions.") + " Your teacher returns it with your result.")
           if quiz.closed { Text(quiz.closedOn.map { "This quiz closed on \($0)." } ?? "This quiz is closed.") }
           if quiz.canTryAgain {
             Text(
-              (quiz.tries == 0 ? "This quiz lets you try again." : "This quiz allows \(quiz.tries) tries.")
+              (quiz.tries == 0 ? "You can retake this quiz." : "This quiz allows \(quiz.tries) tries.")
                 + " A new try starts with no answers.")
           }
           if let message = quiz.message { Message(text: message) }
@@ -318,11 +317,11 @@ private struct SentQuizView: View {
     }
     .sensoryFeedback(.success, trigger: shown)
     .onAppear { shown = true }
-    .safeAreaInset(edge: .bottom) {
+    .safeAreaBar(edge: .bottom) {
       if quiz.canTryAgain {
         Foot {
           BigButton(
-            quiz.triesLeft.map { "Try Again (\($0) Left)" } ?? "Try Again", systemImage: "arrow.clockwise",
+            quiz.triesLeft.map { "Retake Quiz (\($0) Left)" } ?? "Retake Quiz", systemImage: "arrow.clockwise",
             prominent: true, busy: quiz.busy
           ) {
             Task { await quiz.tryAgainQuiz() }
@@ -339,16 +338,15 @@ private struct ClosedQuizView: View {
   var body: some View {
     let n = quiz.count
     Screen {
-      QuizHead(quiz: quiz)
       Card {
         Label(quiz.closedOn.map { "This Quiz Closed on \($0)" } ?? "This Quiz Is Closed", systemImage: "lock.fill")
           .font(.title3.bold()).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
         Text(
           n.done > 0
-            ? "You answered \(n.done) of \(n.all) before it closed, and they are saved. Ask your teacher to reopen it so you can finish and send."
+            ? "You answered \(n.done) of \(n.all) before the quiz closed. Those answers are saved. Ask your teacher to reopen the quiz if you need to finish."
             : quiz.tryNumber > 0
-              ? "You didn’t answer any questions before it closed. Ask your teacher to reopen it."
-              : "You didn’t start it before it closed. Ask your teacher to reopen it.")
+              ? "No questions were answered before the quiz closed. Ask your teacher to reopen it."
+              : "The quiz was not started before it closed. Ask your teacher to reopen it.")
         if let message = quiz.message { Message(text: message) }
       }
       if quiz.tryNumber > 0 { YourAnswers(quiz: quiz) }

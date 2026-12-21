@@ -50,11 +50,11 @@ import UIKit
     handIn.choose(big)
     #expect(
       handIn.alone == nil
-        && handIn.message == "That file is bigger than 20 MB. Save it as a PDF and choose that instead.")
+        && handIn.message == "This file is larger than 20 MB. Save it as a PDF and choose the PDF.")
     #expect(
       slides.cant(way: .revision, with: false)
-        == "A revision can’t be a PowerPoint file. Save it as a PDF and choose that.")
-    #expect(big.cant(way: .revision, with: false)?.contains("bigger") == true)
+        == "A revision cannot be a PowerPoint file. Save it as a PDF and choose the PDF.")
+    #expect(big.cant(way: .revision, with: false)?.contains("larger") == true)
     #expect(AloneFile.kind(of: URL(filePath: "/x/Budget.XLSX"))?.app == "Excel")
     #expect(AloneFile.kind(of: URL(filePath: "/x/Notes.docx")) == nil)
     #expect(AloneFile.types.count == 6)

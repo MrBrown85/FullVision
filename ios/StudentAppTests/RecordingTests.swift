@@ -45,7 +45,7 @@ import Testing
     let (session, piece) = try await signIn()
     #expect(piece.takesSound && !piece.takesWork)
     await session.recordings?.read()
-    #expect(session.recordings?.button(piece.id).words == "Record Your Work")
+    #expect(session.recordings?.button(piece.id).words == "Record Work")
     let recording = try #require(session.recordings?.recording(piece))
     await recording.read()
     #expect(recording.takesRecording && recording.takesLink && recording.canChange)
@@ -54,7 +54,7 @@ import Testing
     #expect(recording.uploads.isEmpty && recording.parts.count == 1 && recording.status == "draft")
     let asked = await server.asked.filter { $0.hasPrefix("rec-part") || $0 == "put-audio" }
     #expect(asked == ["rec-part-start", "put-audio", "rec-part-finish"])
-    #expect(session.recordings?.button(piece.id).words == "Keep Going")
+    #expect(session.recordings?.button(piece.id).words == "Continue Recording")
 
     let part = try #require(recording.parts.first)
     #expect(recording.name(part) == "Part 1" && Recording.keptMs(part) == 4200)
@@ -67,7 +67,7 @@ import Testing
     #expect(recording.isSent && !recording.canChange && recording.rec?.can_unsend == true)
     #expect(session.page?.piece(piece.id)?.stand == .handedIn)
     await recording.rename(changed, "Late")
-    #expect(recording.message == "This recording has already been sent. Unsend it to change it.")
+    #expect(recording.message == "This recording is already handed in. Withdraw it to change it.")
     await recording.unsend()
     #expect(recording.status == "draft" && recording.canChange)
   }
@@ -84,7 +84,7 @@ import Testing
     let recording = try #require(session.recordings?.recording(piece))
     await recording.read()
     #expect(await !recording.sendLink("youtu.be/abc"))
-    #expect(recording.message.hasPrefix("That does not look like a link."))
+    #expect(recording.message.hasPrefix("This is not a valid link."))
     #expect(await recording.sendLink("https://youtu.be/abc"))
     #expect(recording.rec?.link?.url == "https://youtu.be/abc" && recording.isSent)
   }

@@ -1,7 +1,7 @@
 import FullVisionKit
 import SwiftUI
 
-/// Scan or type a card, then Is This You? The whole screen when nobody is signed in, and a sheet for Add Another Card.
+/// Scan or type a card, then Is This You? The whole screen when nobody is signed in, and a sheet for Add Card.
 struct CardView: View {
   @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
@@ -26,7 +26,7 @@ struct CardView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
-        BigButton("Scan My Card", systemImage: "camera", prominent: true) { Task { await scan() } }
+        BigButton("Scan Card", systemImage: "camera", prominent: true) { Task { await scan() } }
         Card {
           Text("Or type the code").font(.headline).padding(.bottom, 8)
           TextField("Card Code", text: $entry.typed, prompt: Text(verbatim: "ABCD-2345"))
@@ -42,7 +42,7 @@ struct CardView: View {
           BigButton("Continue", systemImage: "arrow.right", busy: entry.busy, action: open).padding(.top, 12)
         }
         if !entry.adding, session.demo == nil {
-          Button("Try Demo Mode", systemImage: "play.rectangle") {
+          Button("Start Demo Mode", systemImage: "play.rectangle") {
             session.startDemo()
             entry.typed = DemoServer.code
             open()
@@ -58,12 +58,12 @@ struct CardView: View {
           .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
           if !entry.adding {
-            Button("Leave Demo Mode", systemImage: "xmark") { session.leaveDemo() }.frame(maxWidth: .infinity)
+            Button("Exit Demo Mode", systemImage: "xmark") { session.leaveDemo() }.frame(maxWidth: .infinity)
           }
         }
       }
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle(entry.adding ? "Add Another Card" : "FullVision")
+      .navigationTitle(entry.adding ? "Add Card" : "FullVision")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         if entry.adding {
@@ -108,10 +108,10 @@ private struct GiveBackView: View {
     Screen {
       Card {
         Text("Give This Card Back").font(.title.bold()).accessibilityAddTraits(.isHeader)
-        Text("This card is for someone else. Give it back to your teacher and ask for your own.").padding(.top, 8)
+        Text("This card is for someone else. Return it to your teacher and ask for your own card.").padding(.top, 8)
       }
       .padding(.top, 8)
-      BigButton("Use a Different Card", systemImage: "qrcode") { entry.startOver() }
+      BigButton("Use Different Card", systemImage: "qrcode") { entry.startOver() }
     }
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden()

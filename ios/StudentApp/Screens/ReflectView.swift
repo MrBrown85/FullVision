@@ -15,10 +15,10 @@ struct ReflectView: View {
         if let reflections = session.reflections, let list = reflections.list {
           if list.isEmpty { none } else { lists(reflections) }
         } else if session.reflections?.failed == true {
-          DidNotLoad(title: "Your Reflections Didn’t Load") { await session.reflections?.read() }
+          DidNotLoad(title: "Reflections Not Loaded") { await session.reflections?.read() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-          ProgressView("Getting your reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)
+          ProgressView("Loading Reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
       .background(Color.page)
@@ -33,7 +33,7 @@ struct ReflectView: View {
       ClassName(page: page)
       ContentUnavailableView(
         "No Reflections Yet", systemImage: "questionmark.bubble",
-        description: Text("Reflections from your teacher will show here.")
+        description: Text("Reflections from your teacher appear here.")
       )
       .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
     }
@@ -65,10 +65,10 @@ struct ReflectView: View {
           .foregroundStyle(LevelLook(2).text).padding(.bottom, 8)
       }
       Text(row.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "about \(row.minutes!) minutes" : ""].filter {
+      let about = [row.description ?? "", (row.minutes ?? 0) > 0 ? "About \(row.minutes!) minutes" : ""].filter {
         !$0.isEmpty
       }
-      if !about.isEmpty { Text(about.joined(separator: " · ")).foregroundStyle(Color.ink2).padding(.top, 2) }
+      if !about.isEmpty { Text(about.joined(separator: "\n")).foregroundStyle(Color.ink2).padding(.top, 2) }
       let kept = reflections.started.contains(row.id)
       BigButton(kept ? "Continue" : "Start", systemImage: "square.and.pencil", prominent: true) {
         Task { await reflections.start(row, course: page.name) }
@@ -100,7 +100,7 @@ struct ReflectView: View {
 
   private func when(_ row: ReflectionRow) -> String {
     row.state == "sent"
-      ? Day(row.sent_at).map { "Sent " + $0.withWeekday } ?? "Sent"
+      ? Day(row.sent_at).map { "Submitted " + $0.withWeekday } ?? "Submitted"
       : Day(row.opens_on).map { "Opens " + $0.withWeekday } ?? "Coming up"
   }
 }

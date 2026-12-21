@@ -14,10 +14,6 @@ struct QuizBackView: View {
   var body: some View {
     ScrollViewReader { scroller in
       Screen {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(quiz.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-          if !quiz.line.isEmpty { Text(quiz.line).font(.subheadline).foregroundStyle(Color.ink2) }
-        }
         if let top {
           if !top.result.feedbackOnly { ResultCard(piece: top) }
           if !top.result.comment.isEmpty { Said(text: top.result.comment) }
@@ -34,7 +30,7 @@ struct QuizBackView: View {
           Text("Your teacher shows your result and comment for this quiz.")
         } else {
           if let missed = back.firstMissed {
-            Button("Look Again at Question \(missed)", systemImage: "arrow.down") {
+            Button("Review Question \(missed)", systemImage: "arrow.down") {
               withAnimation { scroller.scrollTo(back.questions[missed - 1].id, anchor: .top) }
             }
             .fontWeight(.semibold)
@@ -51,16 +47,18 @@ struct QuizBackView: View {
       VStack(alignment: .leading, spacing: 10) {
         if back.wait {
           Label(
-            "You’ll see " + (back.shows == "answers" ? "which were right, and the right answers," : "which were right")
-              + " once everyone has written it.", systemImage: "clock")
+            "You will see "
+              + (back.shows == "answers" ? "which were right, and the right answers," : "which were right")
+              + " after everyone has written the quiz.", systemImage: "clock")
         }
         if back.fixesSent {
-          Text(back.shows == "answers" ? "Fixes sent. The right answers are below." : "Fixes sent.")
+          Text(
+            back.shows == "answers" ? "Corrections submitted. The right answers are below." : "Corrections submitted.")
         } else if back.toFix > 0 {
           Text(
-            "Fix the \(back.toFix == 1 ? "one" : String(back.toFix)) you got wrong and say what went wrong."
-              + (back.pointsBack == "half" ? " A right fix earns half the points back." : "")
-              + (back.pointsBack == "all" ? " A right fix earns all the points back." : ""))
+            "Correct the \(back.toFix == 1 ? "incorrect answer" : "\(back.toFix) incorrect answers") and explain what went wrong."
+              + (back.pointsBack == "half" ? " A correct answer earns back half the points." : "")
+              + (back.pointsBack == "all" ? " A correct answer earns back all the points." : ""))
         }
       }
       .padding(.bottom, back.wait || back.fixesSent || back.toFix > 0 ? 6 : 0)
@@ -96,7 +94,7 @@ private struct MarkedAnswer: View {
       if let picture = q.picture { QuizPicture(id: picture, quiz: quiz.id, home: quiz.home) }
       Text(
         said.isEmpty
-          ? "You didn’t answer this question."
+          ? "This question was not answered."
           : (q.kind == .choice || q.kind == .trueFalse ? "You chose: " : "Your answer: ") + said
       )
       .fontWeight(.semibold)
@@ -124,7 +122,7 @@ private struct MarkedAnswer: View {
     case "partly": Mark("Partly Right", "circle.lefthalf.filled", LevelLook(2).line)
     case "wrong": Mark("Not Right", "xmark.circle.fill", Color.missing)
     case "waiting": Mark("Not Assessed Yet", "ellipsis.circle", Color.ink2)
-    case "out": Mark("Doesn’t Count", "minus.circle", Color.ink2)
+    case "out": Mark("Not Counted", "minus.circle", Color.ink2)
     case "level" where one.level > 0: Mark(QuizLevel.name(one.level), "circle.fill", LevelLook(one.level).line)
     default: nil
     }

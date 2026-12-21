@@ -56,7 +56,7 @@ import Testing
     let (session, entry) = await signIn()
     #expect(
       entry.message?.hasSuffix(
-        "1 try left. One more wrong try locks this card, and your teacher will need to unlock it.") == true)
+        "1 try left. Another incorrect attempt locks this card, and your teacher must unlock it.") == true)
     #expect(entry.steps == [.check] && session.page == nil && store.kept == nil)
     await server.refuse("verify", "card_locked")
     await entry.confirm(session)

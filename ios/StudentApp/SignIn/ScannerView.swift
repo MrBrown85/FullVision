@@ -19,7 +19,7 @@ struct ScannerView: View {
     NavigationStack {
       Camera(found: found, failed: failed)
         .ignoresSafeArea()
-        .navigationTitle("Scan Your Card")
+        .navigationTitle("Scan Card")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.tint(.ink) }

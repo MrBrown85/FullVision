@@ -29,7 +29,7 @@ struct FixIt: View {
   var body: some View {
     if let fix = one.fix {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Your fix: " + one.question.words(fix.answer)).fontWeight(.semibold)
+        Text("Correction: " + one.question.words(fix.answer)).fontWeight(.semibold)
         if !fix.why.isEmpty { Text("What went wrong: " + fix.why) }
       }
       .padding(12)
@@ -37,7 +37,7 @@ struct FixIt: View {
       .background(Color.said, in: .rect(cornerRadius: 12))
     } else if one.canFix {
       VStack(alignment: .leading, spacing: 10) {
-        Text("Fix It").font(.subheadline.weight(.bold))
+        Text("Correction").font(.subheadline.weight(.bold))
         control
         Text("What Went Wrong").font(.subheadline.weight(.bold)).padding(.top, 4)
         Fitting(
@@ -82,7 +82,7 @@ struct FixIt: View {
       let typed = drafts.typed[one.id] ?? ""
       HStack(spacing: 10) {
         TextField(
-          "Your Fix",
+          "Corrected Answer",
           text: Binding {
             typed
           } set: {
@@ -107,7 +107,7 @@ struct FixIt: View {
         } set: {
           set($0.answerTrimmed.isEmpty ? nil : .string($0))
         }
-      ) { TextField("Your Fix", text: $0) }
+      ) { TextField("Corrected Answer", text: $0) }
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
       .modifier(Field())
@@ -115,7 +115,7 @@ struct FixIt: View {
   }
 }
 
-/// The foot of the answers: how many are fixed, and Send Fixes.
+/// The foot of the answers: how many are fixed, and Submit Corrections.
 struct FixFoot: View {
   let quiz: TakingQuiz
   let back: QuizBack
@@ -124,9 +124,9 @@ struct FixFoot: View {
   var body: some View {
     let ready = drafts.fixes(back)
     VStack(alignment: .leading, spacing: 10) {
-      Text("\(ready.count) of \(back.toFix) fixed").font(.subheadline).foregroundStyle(Color.ink2)
+      Text("\(ready.count) of \(back.toFix) corrected").font(.subheadline).foregroundStyle(Color.ink2)
       if !drafts.message.isEmpty { Message(text: drafts.message) }
-      BigButton("Send Fixes", systemImage: "paperplane.fill", prominent: true, busy: drafts.busy) {
+      BigButton("Submit Corrections", systemImage: "paperplane.fill", prominent: true, busy: drafts.busy) {
         drafts.busy = true
         drafts.message = ""
         Task {

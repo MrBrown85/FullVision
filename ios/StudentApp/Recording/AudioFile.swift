@@ -21,7 +21,7 @@ enum AudioFile {
     if source.pathExtension.lowercased() == "band" {
       throw Refused(
         words:
-          "A GarageBand project is not a sound yet. In GarageBand, open your song, tap Share and then Song, save it to Files, and choose that file."
+          "A GarageBand project is not an audio file. In GarageBand, open the song, choose Share and Song, save it to Files, then choose that file here."
       )
     }
     let asset = AVURLAsset(url: source)
@@ -29,14 +29,14 @@ enum AudioFile {
     guard let sound = try? await asset.loadTracks(withMediaType: .audio), !sound.isEmpty else {
       throw Refused(
         words: video
-          ? "We could not read the sound in that video. Export just the sound as an MP3 or M4A, then choose that file."
-          : "That is not an audio file. Choose a file that holds sound: MP3, M4A, WAV, AAC or a video.")
+          ? "The sound in this video could not be read. Export the sound as an MP3 or M4A, then choose that file."
+          : "This is not an audio file. Choose an MP3, M4A, WAV, AAC or video file.")
     }
     let seconds = (try? await asset.load(.duration).seconds) ?? 0
     let ms = seconds.isFinite ? Int((seconds * 1000).rounded()) : 0
-    guard ms >= 500 else { throw Refused(words: "That file is empty. Choose a file that has sound in it.") }
+    guard ms >= 500 else { throw Refused(words: "This file is empty. Choose a file that contains sound.") }
     guard ms <= longest else {
-      throw Refused(words: "That recording is too long. One part can be up to 3 hours. Send it in shorter parts.")
+      throw Refused(words: "This recording is too long. The limit for one part is 3 hours. Add it in shorter parts.")
     }
     let out = folder.appending(path: UUID().uuidString + ".m4a")
     guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
@@ -47,13 +47,14 @@ enum AudioFile {
     guard bytes > 0 else { throw unreadable }
     guard bytes <= most else {
       try? FileManager.default.removeItem(at: out)
-      throw Refused(words: "This one is too big to send from a phone. Send it from a computer, or send a shorter part.")
+      throw Refused(
+        words: "This file is too large to upload from a phone. Upload it from a computer, or choose a shorter part.")
     }
     return Take(file: out, ms: ms, peaks: peaks(out), bytes: bytes)
   }
 
   private static var unreadable: Refused {
-    Refused(words: "This phone could not open that file. Export it as an MP3 or M4A, then choose it again.")
+    Refused(words: "This phone could not open the file. Export it as an MP3 or M4A, then choose it again.")
   }
 
   /// The loudest moment in each slice of the sound, read through Apple's own decoder a second at a time.
@@ -108,13 +109,13 @@ struct ChooseSoundFile: View {
   var body: some View {
     Menu {
       Button("Choose From Files", systemImage: "folder") { choosingFile = true }
-      Button("Choose a Video", systemImage: "video") { choosingVideo = true }
+      Button("Choose Video", systemImage: "video") { choosingVideo = true }
     } label: {
       Group {
         if reading {
           ProgressView().accessibilityLabel("Reading the file")
         } else {
-          Label("Choose a File", systemImage: "waveform.badge.plus")
+          Label("Choose File", systemImage: "waveform.badge.plus")
         }
       }
       .fontWeight(.semibold)
@@ -132,7 +133,7 @@ struct ChooseSoundFile: View {
       video = nil
       read {
         guard let movie = try? await item.loadTransferable(type: Movie.self) else {
-          recording.message = "This phone could not open that video. Choose it again, or choose another."
+          recording.message = "This phone could not open the video. Choose it again, or choose another."
           return
         }
         await recording.add(file: movie.file)

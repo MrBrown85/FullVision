@@ -110,19 +110,19 @@ final class TeamWork {
   /// A refusal as the web page says it (s/team-model.ts, MESSAGES).
   static func words(_ code: String) -> String {
     switch code {
-    case "wrong_code": "That code doesn’t match a group on this assignment. Check the four letters and try again."
-    case "full": "That group is full."
-    case "closed": "This assignment is closed, so groups can’t be made or joined now."
-    case "too_many_tries": "Too many tries. Wait a while, then try again."
+    case "wrong_code": "This code does not match a group on this assignment. Check the four letters and try again."
+    case "full": "This group is full."
+    case "closed": "This assignment is closed, so groups cannot be created or joined now."
+    case "too_many_tries": "Too many attempts. Wait a few minutes, then try again."
     case "already_in_group": "You are already in a group on this assignment."
-    case "not_allowed": "Your teacher hasn’t turned on groups for this assignment."
-    case "already_sent": "You already sent this. Unsend it first to work together."
-    case "not_in_group": "You are not in that group any more."
-    case "graded": "Your teacher has started grading this group’s work, so the group can’t change now."
-    case "network": "Couldn’t reach FullVision. Check your internet and try again."
-    default: "That didn’t work. Try again."
+    case "not_allowed": "Groups are not turned on for this assignment."
+    case "already_sent": "This work is already handed in. Withdraw it first to work together."
+    case "not_in_group": "You are no longer in this group."
+    case "graded": "Grading has started, so the group cannot be changed now."
+    case "network": "FullVision could not be reached. Check the internet connection and try again."
+    default: "The change was not saved. Try again."
     }
   }
   /// The line under a group the teacher said no to.
-  static let refused = "Your teacher said no to your group. Each of you keeps what you added yourself."
+  static let refused = "Your teacher did not approve the group. Each member keeps the work they added."
 }

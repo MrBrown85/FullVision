@@ -29,7 +29,7 @@ public struct PinnedBar: View {
         .contentShape(.rect)
       }
       .accessibilityHint("Shows the reminder")
-      Button("Hide This Reminder", systemImage: ticked ? "checkmark.circle.fill" : "circle") {
+      Button("Hide Reminder", systemImage: ticked ? "checkmark.circle.fill" : "circle") {
         ticked = true
         Task {
           try? await Task.sleep(for: .milliseconds(250))

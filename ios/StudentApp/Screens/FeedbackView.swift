@@ -3,7 +3,7 @@ import StudentAPI
 import SwiftUI
 
 extension FeedbackView {
-  /// See Your Work's line (s/page-work.ts): what the teacher marked, else how many pages are in; nil with neither.
+  /// View Work's line (s/page-work.ts): what the teacher marked, else how many pages are in; nil with neither.
   static func marksLine(_ marks: MarksCount) -> String? {
     guard let pages = marks.pages, pages > 0 else { return nil }
     let count = pages == 1 ? "1 page" : "\(pages) pages"
@@ -33,7 +33,7 @@ struct FeedbackView: View {
         if !piece.feedbackLine.isEmpty { Text(piece.feedbackLine).font(.subheadline).foregroundStyle(Color.ink2) }
       }
       if piece.revision?.state == "returned", piece.before != nil {
-        BigButton("Before and After", systemImage: "rectangle.split.2x1") { comparing = true }
+        BigButton("Compare Versions", systemImage: "rectangle.split.2x1") { comparing = true }
       }
       if !piece.result.feedbackOnly { ResultCard(piece: piece) }
       if !piece.result.comment.isEmpty { Said(text: piece.result.comment) }
@@ -45,7 +45,7 @@ struct FeedbackView: View {
             HStack(spacing: 12) {
               Image(systemName: "doc.richtext").font(.title2).foregroundStyle(Color.action)
               VStack(alignment: .leading, spacing: 2) {
-                Text("See Your Work").fontWeight(.semibold).foregroundStyle(Color.ink)
+                Text("View Work").fontWeight(.semibold).foregroundStyle(Color.ink)
                 Text(line).font(.subheadline).foregroundStyle(Color.ink2)
               }
               Spacer()
@@ -63,7 +63,7 @@ struct FeedbackView: View {
             HStack(spacing: 12) {
               Image(systemName: "headphones").font(.title2).foregroundStyle(Color.action)
               VStack(alignment: .leading, spacing: 2) {
-                Text("Listen to Your Work").fontWeight(.semibold).foregroundStyle(Color.ink)
+                Text("Listen to Recording").fontWeight(.semibold).foregroundStyle(Color.ink)
                 Text(
                   [
                     (summary.parts ?? 0) == 1 ? "1 Part" : "\(summary.parts ?? 0) Parts",
@@ -81,13 +81,14 @@ struct FeedbackView: View {
         .buttonStyle(.plain)
       }
       if let page = session.page, page.canReflect(piece) {
-        BigButton(
-          Reflecting.buttonTitle(page.piece(piece.id)?.reflection), systemImage: "bubble.left.and.text.bubble.right",
-          prominent: true
-        ) { reflecting = true }
+        // Filled while there is something to do: a reflection to write, or the teacher's answer to read.
+        let title = Reflecting.buttonTitle(page.piece(piece.id)?.reflection)
+        BigButton(title, systemImage: "bubble.left.and.text.bubble.right", prominent: title != "View Reflection") {
+          reflecting = true
+        }
       }
       if session.quizzes?.back[piece.id] != nil {
-        BigButton("See Your Quiz", systemImage: "list.bullet.clipboard", prominent: true) {
+        BigButton("View Quiz", systemImage: "list.bullet.clipboard", prominent: true) {
           session.quizzes?.showBack(piece, line: piece.feedbackLine)
         }
       }
@@ -102,7 +103,7 @@ struct FeedbackView: View {
         }
       }
     }
-    .navigationTitle("Your Feedback")
+    .navigationTitle("Feedback")
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $reflecting) { ReflectFeedbackView(piece: piece) }
     .navigationDestination(isPresented: $seeing) { HandedInView(piece: piece) }

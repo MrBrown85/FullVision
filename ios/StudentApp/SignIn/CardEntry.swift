@@ -3,7 +3,7 @@ import FullVisionKit
 import Observation
 import StudentAPI
 
-/// One card being opened: its code, then the check that it is the student's. Used to sign in, and by Add Another Card.
+/// One card being opened: its code, then the check that it is the student's. Used to sign in, and by Add Card.
 @MainActor @Observable
 final class CardEntry {
   enum Step: Hashable { case check, giveBack }
@@ -39,7 +39,7 @@ final class CardEntry {
     return code.count == 8 ? code : nil
   }
 
-  func cameraFailed() { message = "The camera didn’t open. Type the code on your card instead." }
+  func cameraFailed() { message = "The camera did not open. Type the code on your card." }
 
   /// Whose card is this?
   func open(_ session: Session) async {
@@ -82,8 +82,8 @@ final class CardEntry {
       if error.code == "wrong_identity" {
         message =
           (byPassword
-            ? "That password doesn’t match. Check the password on your card."
-            : "That doesn’t match. Check your birthday or student number.") + error.triesWords
+            ? "This password does not match. Check the password on your card."
+            : "The information does not match. Check your birthday or student number.") + error.triesWords
       } else {
         message = error.words
         if error.stopsCard { steps = [] }

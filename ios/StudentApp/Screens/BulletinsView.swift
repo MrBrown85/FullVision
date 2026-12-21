@@ -15,9 +15,9 @@ struct BulletinsView: View {
         if let bulletins = session.bulletins, let list = bulletins.list {
           if list.isEmpty { none } else { Feed(page: page, bulletins: bulletins) }
         } else if session.bulletins?.failed == true {
-          DidNotLoad(title: "Your Bulletins Didn’t Load") { await session.bulletins?.read() }
+          DidNotLoad(title: "Bulletins Not Loaded") { await session.bulletins?.read() }
         } else {
-          ProgressView("Getting your bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity)
+          ProgressView("Loading Bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
       .background(.white)
@@ -37,7 +37,7 @@ struct BulletinsView: View {
     ScrollView {
       ClassName(page: page)
       ContentUnavailableView(
-        "No Bulletins Yet", systemImage: "megaphone", description: Text("Bulletins from your teacher will show here.")
+        "No Bulletins Yet", systemImage: "megaphone", description: Text("Bulletins from your teacher appear here.")
       )
       .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
     }

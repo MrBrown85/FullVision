@@ -35,11 +35,11 @@ import Testing
               ]),
             .init(t: "p", c: [.init(x: "See "), .init(x: "my notes", a: "https://fullvision.ca/notes")]),
           ]))
-    #expect(read.left == "1 picture and 1 equation didn’t come across.")
+    #expect(read.left == "1 picture and 1 equation were not included.")
   }
 
   @Test func whatIsNotAWordFileSaysWhy() {
-    #expect(throws: WordFile.Refused(words: "That is not a Word file. Choose a .docx file.")) {
+    #expect(throws: WordFile.Refused(words: "This is not a Word file. Choose a .docx file.")) {
       try WordFile.read(Data("plain words".utf8))
     }
     #expect(
