@@ -55,6 +55,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-created.ts',
   'shared/data-server-errors.ts',
   'shared/data-server-calls.ts',
+  'shared/data-term-rating-save.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',

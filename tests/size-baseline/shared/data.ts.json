@@ -1,8 +1,7 @@
 {
-  "lines": 831,
+  "lines": 760,
   "functions": {
     "_doInitData": 116,
-    "_initClassData": 55,
-    "window.v2.saveTermRating": 58
+    "_initClassData": 55
   }
 }

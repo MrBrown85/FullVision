@@ -47,6 +47,7 @@ import '../shared/data-refused-writes.ts';
 import '../shared/data-created.ts';
 import '../shared/data-server-errors.ts';
 import '../shared/data-server-calls.ts';
+import '../shared/data-term-rating-save.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';

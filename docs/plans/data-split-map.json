@@ -1,5 +1,4 @@
 {
-  "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
   "data-class-loading.ts": [
     "_classLoads",
     "isClassLoaded",
