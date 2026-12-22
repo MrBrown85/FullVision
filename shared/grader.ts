@@ -7,10 +7,8 @@
  * shared/data.js writer the screen called before, with the same arguments,
  * and returns what the writer returns. data.js runs the Draft and Returned
  * rule on the write (shared/grade-state.js), and a screen reads the state a
- * piece is in from GradeState.stateOf. The other rules that go with the
- * actions (locks, the points
- * limit, the To Grade and To Return counts) move in behind them in later
- * PRs, with Return for Revision and Return N Graded.
+ * piece is in from GradeState.stateOf. The To Grade and To Return counts
+ * are here too, in GraderWork.
  *
  * Clearing is the same action with nothing in it: level 0, points null, a
  * null mark, a null status.
@@ -27,7 +25,7 @@
 import { GradeState } from './grade-state.ts';
 import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.ts';
 
-export const Grader = (function () {
+export const { Grader, GraderWork } = (function () {
   'use strict';
 
   /* Every action ends here: GradeState hears of the save, and the writer's
@@ -1236,7 +1234,7 @@ export const Grader = (function () {
 
   /* Reads, and Unsubmit, which writes no grade, so they sit apart from
      the grade actions (tests/grader.test.js holds Grader to those). */
-  window.GraderWork = {
+  const GraderWork = {
     returnArea: returnArea,
     revisionsOnInClass: revisionsOnInClass,
     revisionStateOf: revisionStateOf,
@@ -1259,7 +1257,7 @@ export const Grader = (function () {
     quizConfirmPlan: quizConfirmPlan,
   };
 
-  return {
+  const Grader = {
     setLevel: setLevel,
     setPlusMinus: setPlusMinus,
     setPoints: setPoints,
@@ -1306,6 +1304,8 @@ export const Grader = (function () {
     returnForRevision: returnForRevisionAction,
     cancelRevision: cancelRevisionAction,
   };
+  return { Grader, GraderWork };
 })();
 
 window.Grader = Grader; // bridge until the classic files that read it import it
+window.GraderWork = GraderWork; // the same

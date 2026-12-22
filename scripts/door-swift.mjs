@@ -162,6 +162,8 @@ class Swift {
     if (!node) this.stop(`The door gives ${name}, which is not a function in data-api/`);
     if (!node.returnType) this.stop(`${name} does not say what it gives`);
     // One that may be left out is for the browser (openFullVision's sign-in check).
+    if (node.params.some(p => p.type === 'ObjectPattern'))
+      this.stop(`Give each argument of ${name} a name: Swift calls it by that`);
     const takes = node.params
       .filter(p => !p.optional)
       .map(p => ({ name: p.name, type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`) }));

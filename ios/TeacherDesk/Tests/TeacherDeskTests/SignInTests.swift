@@ -263,6 +263,8 @@ struct SignInTests {
 
   /// One mark that the server has not had.
   private func markOne(_ desk: Desk) async throws {
+    // The note that the class was opened goes on its own: sent now, so the mark is all that waits.
+    try await until { mac.server.count("note_course_opened") == 1 }
     mac.goOffline()
     let classId = try #require(desk.classId)
     let student = try #require(try await desk.door.readStudents(classId, order: .lastName).first)

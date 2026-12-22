@@ -103,6 +103,8 @@ import '../shared/server-copy.ts';
 import '../shared/data-quiz-written.ts';
 import '../shared/data-quiz-tries.ts';
 import '../shared/data-quiz-overrides.ts';
+import '../shared/quiz-results-same.ts';
+import '../shared/quiz-model.ts';
 import '../shared/grader-quiz.ts';
 import '../shared/rubric-checks.ts';
 import '../shared/rubric-scale.ts';
@@ -121,10 +123,10 @@ export {
   studentGradeBadges,
   studentOverallSortValue,
 } from '../shared/calc.ts';
-export { _AVATAR_COLORS, PROF_CODES } from '../shared/constants.ts';
+export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
-export { getCategories } from '../shared/data-categories.ts';
+export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseDisplayName,
   getPickerCourses,
@@ -144,6 +146,8 @@ export {
 export { getGroupedSections, getSectionForTag } from '../shared/data-learning-map.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
+export { getReturnSettings } from '../shared/data-draft-returned.ts';
+export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { getStudents } from '../shared/data-roster.ts';
@@ -155,9 +159,11 @@ export {
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getModules } from '../shared/data-student-records.ts';
+export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+export { cellEntries, putCellBack } from '../shared/cell-copy.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
-export { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
+export { cssColor, displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
 export {
   COURSES,
   getActiveCourse,
@@ -168,8 +174,12 @@ export {
   isSupabaseDegraded,
   retryFromSyncDot,
 } from '../shared/data.ts';
-export { scoreKeyInfo } from '../shared/data.ts';
-export { Grader } from '../shared/grader.ts';
+export { courseToday, scoreKeyInfo } from '../shared/data.ts';
+export { scoreTypeFor } from '../shared/data-write-scores.ts';
+export { Grader, GraderWork } from '../shared/grader.ts';
+export { WritingWork } from '../shared/writing-work.ts';
+export { GraderQuiz } from '../shared/grader-quiz.ts';
+export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
 export { session } from '../shared/session-calls.ts';

@@ -2,6 +2,7 @@
 // or renames passes here, whoever caused it: this screen, another tab, or the server.
 import { fieldsOf, textOf } from './check.ts';
 import { hearData, v2Queue } from './layer.ts';
+import { isSame } from './same.ts';
 
 /** A new item's local id is now the server's. A screen that holds the old id takes the new one. */
 interface Moved {
@@ -61,21 +62,25 @@ function tellOne(listener: (news: News) => void, news: News): void {
 /** For a choice the data layer keeps without saving it, such as the term on screen. */
 export const noteChoice = (): void => note({ data: true });
 
-/** A read kept until the data changes, so a screen gets the same object back while nothing has. */
-export function kept<A extends readonly string[], T>(read: (...ids: A) => T): (...ids: A) => T {
-  const answers = new Map<string, { readonly answer: T }>();
+/** A read kept until the data changes. A screen gets the same object back for as long as the answer says the same thing,
+ * through changes to anything else, so it draws again only for what it shows. */
+export function kept<A extends readonly (string | readonly string[])[], T>(read: (...ids: A) => T): (...ids: A) => T {
+  let answers = new Map<string, { readonly answer: T }>();
+  let before = answers;
   let at = version;
   return (...ids) => {
     if (at !== version) {
-      answers.clear();
+      before = answers;
+      answers = new Map();
       at = version;
     }
-    const key = ids.join('|');
+    const key = ids.map(String).join('|');
     const had = answers.get(key);
     if (had) return had.answer;
-    const answer = read(...ids);
-    answers.set(key, { answer });
-    return answer;
+    const [answer, last] = [read(...ids), before.get(key)];
+    const now = last && isSame(last.answer, answer) ? last : { answer };
+    answers.set(key, now);
+    return now.answer;
   };
 }
 

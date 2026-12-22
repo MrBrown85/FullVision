@@ -10,7 +10,6 @@ import {
   classColumnAverageText,
   classGradeSummary,
   classPointsAverageText,
-  getAssignedAssessments,
   getGradingScale,
   getOverallProficiency,
   levelWord,
@@ -20,6 +19,7 @@ import {
   studentOverallSortValue,
   viewedReportTerm,
 } from './layer.ts';
+import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
 /** A student's Overall: a line for each grade the class shows. None when they have no grade yet. */
@@ -64,7 +64,7 @@ function scaleOf(classId: ClassId): Parameters<typeof pointsToProf>[2] {
 /** The Class Average of one assessment: "3.1", "6/10", or "85%" for Complete/Incomplete work. '' when nobody counts. */
 export const readClassAverage = kept((classId: ClassId, assessmentId: AssessmentId): Shown => {
   const scoring = readAssessment(classId, assessmentId)?.scoring;
-  const piece = fieldsOf(listOf(getAssignedAssessments(classId)).find(a => fieldsOf(a)['id'] === assessmentId));
+  const piece = pieceOf(classId, assessmentId) ?? {};
   const students = readStudents(classId, 'lastName').map(({ id }) => ({ id }));
   const average: unknown = scoring ? classColumnAverage(classId, students, { assessment: piece }) : null;
   if (!average) return { text: '', level: 0 };

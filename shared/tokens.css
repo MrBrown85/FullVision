@@ -130,6 +130,24 @@
   --score-2-dark: #a06800;
   --score-3-dark: #1b5e20;
   --score-4-dark: #0d47a1;
+
+  /* The new Gradebook's grid (features/gradebook/): the quieter level colours a whole sheet of scores is read in, the
+     tint behind each, and its marks. The same values teacher/gradebook.css sets on .gb-grid, which goes with that page. */
+  --mark-1: #d32f2f;
+  --mark-2: #b8893a;
+  --mark-3: #548c5a;
+  --mark-4: #3e7d91;
+  --mark-1-tint: rgba(211, 47, 47, 0.1);
+  --mark-2-tint: rgba(192, 122, 0, 0.1);
+  --mark-3-tint: rgba(46, 125, 50, 0.1);
+  --mark-4-tint: rgba(21, 101, 192, 0.12);
+  --mark-late: #7a5a1e;
+  --mark-separate: #545458;
+  --mark-question: #f5b800;
+  --on-mark: #ffffff;
+  --row-alt: rgba(0, 0, 0, 0.015);
+  --control-fill: rgba(118, 118, 128, 0.12);
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 0 0.5px var(--divider-medium);
   --focus-banner-bg: #e8f0fe;
   --focus-banner-border: #c4d7f2;
   --section-hover: #f0ede4;
@@ -375,6 +393,12 @@
     --score-2-dark: #ff9f0a;
     --score-3-dark: #30d158;
     --score-4-dark: #0a84ff;
+    --mark-1: #ff453a;
+    --mark-2: #dda854;
+    --mark-3: #6bae70;
+    --mark-4: #5aa0ae;
+    --mark-late: #e5bc72;
+    --on-mark: #1d1d1f;
     --focus-banner-bg: rgba(10, 132, 255, 0.12);
     --focus-banner-border: rgba(10, 132, 255, 0.25);
     --section-hover: rgba(255, 255, 255, 0.06);

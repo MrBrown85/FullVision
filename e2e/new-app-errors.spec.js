@@ -27,14 +27,14 @@ async function reportsFrom(page) {
   return sent;
 }
 
-/** The Gradebook throws as it is drawn, with a student's name and address in the message. */
-const breakGradebook = page =>
+/** Reporting, which isn't built yet, throws as it is drawn, with a student's name and address in the message. */
+const breakReporting = page =>
   page.route(/\/assets\/index-.*\.js$/, async route => {
     const answer = await route.fetch();
     const code = await answer.text();
     const broken = code.replace(
       /`FullVision — \$\{(\w+)\}`/,
-      '($1===`Gradebook`?(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})():$&)',
+      '($1===`Reporting`?(()=>{throw new Error(`No mark for "Maya Okafor" maya@school.ca`)})():$&)',
     );
     expect(broken).not.toBe(code);
     return route.fulfill({ response: answer, body: broken });
@@ -44,19 +44,19 @@ test('a page that breaks says so, is reported, and leaves the rest working', asy
   const blocked = [];
   page.on('console', said => /Content Security Policy/i.test(said.text()) && blocked.push(said.text()));
   const sent = await reportsFrom(page);
-  await breakGradebook(page);
+  await breakReporting(page);
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(roster(page)).toHaveCount(27);
   expect(sent).toEqual([]);
 
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Reporting' }).click();
   await expect(page.getByRole('alert')).toContainText('This Page Didn’t Open');
   await expect(page.getByRole('alert')).not.toContainText('Maya');
   await expect(roster(page)).toHaveCount(27);
 
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toContain('No mark for');
-  expect(sent[0]).toContain('/gradebook');
+  expect(sent[0]).toContain('/reports');
   for (const personal of ['Maya', 'Okafor', 'maya@school.ca']) expect(sent[0]).not.toContain(personal);
 
   await page.getByRole('link', { name: 'Dashboard' }).click();
@@ -68,9 +68,9 @@ test('a page that breaks says so, is reported, and leaves the rest working', asy
 test('works the same where a blocker stops the reports', async ({ page }) => {
   await reportsFrom(page);
   await page.route('**/vendor/sentry/**', route => route.abort());
-  await breakGradebook(page);
+  await breakReporting(page);
   await page.goto(NEW_APP + '/login.html?demo=1');
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Reporting' }).click();
   await expect(page.getByRole('alert')).toContainText('This Page Didn’t Open');
   await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

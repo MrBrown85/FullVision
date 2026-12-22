@@ -2,7 +2,7 @@
 /* grade-quiz.js — a quiz on the phone's Grade tab (Quiz Answers Board, G8).
 
    A quiz counts in To Grade on the phone as on the desktop: GraderWork asks shared/grader-quiz.js, which reads the
-   quiz with the results screen's own model (teacher/quiz-results.js, loaded on the phone for that), so the Grade tab's
+   quiz with the model the results screen reads (shared/quiz-model.js), so the Grade tab's
    To Grade and its badge, and the app icon, say what the Dashboard, Assignments and the Gradebook say.
 
    A quiz is assessed and confirmed in its card on Assignments, which the phone does not have. So, as the phone does

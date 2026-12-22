@@ -7,6 +7,7 @@
 import { ClassCopies } from './class-copies.ts';
 import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.ts';
 import { Grader } from './grader.ts';
+import { QuizModel } from './quiz-model.ts';
 import { QuizPiece } from './quiz-piece.ts';
 import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.ts';
 import { quizBlankIds, quizBlanksForm } from './quiz-blanks.ts';
@@ -6124,9 +6125,9 @@ export const DEMO_QUIZ_LEVEL = [
   [],
 ];
 
-/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+/* The quizzes' data layer: the desktop app and, since G8, the teacher's phone load both (the phone counts
    quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
-export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizTries);
 
 export function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
@@ -6196,7 +6197,7 @@ export function seedDemoQuizTypesReturned() {
   ].map(s => s[0]);
   if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
   const tries = aid => QuizTries.get('sci8', aid).students;
-  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  if (!aids.every(aid => QuizModel.model('sci8', aid) && tries(aid).length)) return;
   _safeLSSet(key, '1');
   if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
   aids.forEach(aid => {
@@ -6204,7 +6205,7 @@ export function seedDemoQuizTypesReturned() {
     const byLevel = {};
     quiz.questions.forEach(q => (byLevel[q.id] = q.kind === 'text' && quizByLevel(q)));
     if (aid !== DEMO_QUIZ_TYPES_WAITING)
-      QuizResults.model('sci8', aid).students.forEach(s =>
+      QuizModel.model('sci8', aid).students.forEach(s =>
         s.sug.tries.forEach(t =>
           Object.keys(t.questions)
             .filter(qid => t.questions[qid].result === 'waiting')
@@ -6219,7 +6220,7 @@ export function seedDemoQuizTypesReturned() {
     Grader.confirmQuiz(
       'sci8',
       aid,
-      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+      GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
     );
     Grader.returnGrades(
       'sci8',
@@ -6241,7 +6242,7 @@ export function seedDemoQuizReturned() {
   const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
   if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
   const tries = aid => QuizTries.get('sci8', aid).students;
-  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  if (!aids.every(aid => QuizModel.model('sci8', aid) && tries(aid).length)) return;
   _safeLSSet(key, '1');
   if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
   aids.forEach(aid => {
@@ -6255,7 +6256,7 @@ export function seedDemoQuizReturned() {
     Grader.confirmQuiz(
       'sci8',
       aid,
-      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+      GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
     );
     Grader.returnGrades(
       'sci8',
@@ -6311,7 +6312,7 @@ export function _seedDemoQuizFixes() {
   Grader.confirmQuiz(
     'sci8',
     aid,
-    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+    GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
   );
   Grader.returnGrades(
     'sci8',

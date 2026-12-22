@@ -12,7 +12,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 
 | #   | What it does                                                                                    | Today's proof                        | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------ | --- | --- |
-| A1  | Opens on Scores every time, even after Competencies was used                                    | `e/gradebook`                        |     |     |
+| A1  | Opens on Scores every time, even after Competencies was used                                    | `e/gradebook`                        | ✓   |     |
 | A2  | A link can name a class, a set of students and one competency (`course`, `students`, `section`) | `e/gb-toolbar`                       |     |     |
 | A3  | Always the year so far: no term picker, and a term chosen in Reports does not carry over        | `e/gb-toolbar-steady`, `u/gradebook` |     |     |
 | A4  | Draft assessments are left out                                                                  | None found                           |     |     |
@@ -20,7 +20,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A6  | Leaving the page, changing class or changing a filter saves a score still being typed           | None found                           |     |     |
 | A7  | Filters, search and sort start fresh on each visit                                              | None found                           |     |     |
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  |     |     |
-| A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  |     |     |
+| A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   |     |
 | A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           |     |     |
 | A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    |     |     |
 
@@ -30,8 +30,8 @@ The grader, Class Results, Add Observation and the student page open from here a
 | --- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
 | B1  | Class picker, without archived classes, unless the one open is archived                            | `u/picker-courses`                               |     |     |
 | B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           |     |     |
-| B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           |     |     |
-| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` |     |     |
+| B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   |     |
+| B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   |     |
 | B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      |     |     |
 | B6  | Filter opens a panel over the grid: Category, Competencies, Modules, each only if the class has it | `e/gb-toolbar`, `u/gb-toolbar`                   |     |     |
 | B7  | A folder's box ticks all its competencies and shows a dash for some; its chevron opens it          | `e/gb-toolbar`                                   |     |     |
@@ -40,7 +40,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B10 | The panel never runs off the window                                                                | `e/gb-toolbar`                                   |     |     |
 | B11 | A chip for each filter that is on, one for a whole folder, and "Showing N Students"; × removes it  | `e/gb-toolbar`                                   |     |     |
 | B12 | A chip that doesn't fit is left off whole, never cut                                               | `e/gb-toolbar`                                   |     |     |
-| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   |     |     |
+| B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   |     |
 | B14 | Show's counts follow a score at once and don't change as options are pressed                       | `e/gb-toolbar`, `u/gb-redraw-one-row`            |     |     |
 | B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   |     |     |
 | B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   |     |     |
@@ -51,16 +51,16 @@ The grader, Class Results, Add Observation and the student page open from here a
 
 | #   | What it does                                                                                                     | Today's proof                                                               | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --- | --- |
-| C1  | The names and the titles stay put while the scores scroll, always in line                                        | `e/gb-names-in-step`, `e/gb-grid-overflow`                                  |     |     |
+| C1  | The names and the titles stay put while the scores scroll, always in line                                        | `e/gb-names-in-step`, `e/gb-grid-overflow`                                  | ✓   |     |
 | C2  | A redraw keeps the scroll, the selected cell and the focus                                                       | `e/gb-keep-scroll`, `u/gb-focus-stays-on-cell`                              |     |     |
 | C3  | Newest First is on at first, works in both views, and is remembered                                              | `e/gb-headers`                                                              |     |     |
-| C4  | Student sorts four ways in turn: last A–Z, last Z–A, first A–Z, first Z–A, and says which                        | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 |     |     |
-| C5  | Overall sorts lowest first, then highest; by % in a Letter class, by level in the others                         | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 |     |     |
+| C4  | Student sorts four ways in turn: last A–Z, last Z–A, first A–Z, first Z–A, and says which                        | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 | ✓   |     |
+| C5  | Overall sorts lowest first, then highest; by % in a Letter class, by level in the others                         | `e/pin-gb-sort-filter`, `u/gb-sort-buttons`                                 | ✓   |     |
 | C6  | The names column fits the longest name, up to 320 px or a third of the grid                                      | `e/gb-name-width`                                                           |     |     |
-| C7  | Its edge drags or moves by arrow key (140 to 480 px, remembered); a double-click fits it again                   | `e/gb-name-width`                                                           |     |     |
+| C7  | Its edge drags or moves by arrow key (140 to 480 px, remembered); a double-click fits it again                   | `e/gb-name-width`                                                           | ✓   |     |
 | C8  | The title row fits the longest title, up to 170 px, or 120 px in a window 700 px high or less                    | `e/gb-header-height`, `e/gb-short-window`                                   |     |     |
 | C9  | Its edge drags (80 to 400 px, remembered)                                                                        | `e/gb-header-height`                                                        |     |     |
-| C10 | Rows are 40 px, or 32 px in a short window                                                                       | `e/gb-short-window`                                                         |     |     |
+| C10 | Rows are 40 px, or 32 px in a short window                                                                       | `e/gb-short-window`                                                         | ✓   |     |
 | C11 | Pointing at a cell lights its row, its name and its column                                                       | `e/gb-column-hover`                                                         |     |     |
 | C12 | Every column is as wide as its title, whatever marks its cells hold                                              | `e/gb-columns-line-up`, `e/gb-audit-nov3`                                   |     |     |
 | C13 | A key under the grid: the four levels, Missing, Excused, Late, No Score; the rest only where the class uses them | `e/gb-key`                                                                  |     |     |
@@ -101,7 +101,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E9  | Class Average under every column, stacked on two lines when it is long                                               | `e/gb-scores-average`                                                    |     |     |
 | E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     |     |     |
 | E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
-| E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 |     |     |
+| E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   |     |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 |     |     |
 | E14 | A level typed here goes to every competency of the work. Left unchanged, nothing is written                          | `u/pin-gb-writes`                                                        |     |     |
 | E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               |     |     |
@@ -161,8 +161,8 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | #   | What it does                                                                      | Today's proof           | Web | Mac |
 | --- | --------------------------------------------------------------------------------- | ----------------------- | --- | --- |
 | I1  | A typo leaves the saved score alone; only an empty box clears                     | `u/gb-typo-keeps-score` |     |     |
-| I2  | Points below 0 or above twice the total are not saved, and a message says why     | `e/grader-points-keys`  |     |     |
-| I3  | Up to twice the total saves, as extra credit                                      | `u/gradebook`           |     |     |
+| I2  | Points below 0 or above twice the total are not saved, and a message says why     | `e/grader-points-keys`  | ✓   |     |
+| I3  | Up to twice the total saves, as extra credit                                      | `u/gradebook`           | ✓   |     |
 | I4  | Missing or Excused work takes no score from any key or view                       | `u/pin-gb-writes`       |     |     |
 | I5  | A student's own total is used where a question was dropped for them               | `u/score-out-of-golden` |     |     |
 | I6  | Bulk marks never touch a scored or commented cell                                 | `u/gb-student-menu`     |     |     |
@@ -175,25 +175,25 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | #   | What it does                                                                                                  | Today's proof                          | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
 | J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment | `u/gradebook`, `e/pin-gb-edits-reload` |     |     |
-| J2  | It still works after leaving the page and coming back, until the app reloads                                  | None found                             |     |     |
-| J3  | It never undoes an edit whose cell has changed since                                                          | `u/gradebook`                          |     |     |
+| J2  | It still works after leaving the page and coming back, until the app reloads                                  | None found                             | ✓   |     |
+| J3  | It never undoes an edit whose cell has changed since                                                          | `u/gradebook`                          | ✓   |     |
 | J4  | It never undoes another class's edit                                                                          | `u/gradebook`                          |     |     |
 | J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          |     |     |
 | J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` |     |     |
-| J7  | In a text box ⌘Z is the box's own                                                                             | None found                             |     |     |
+| J7  | In a text box ⌘Z is the box's own                                                                             | None found                             | ✓   |     |
 
 ## Keyboard and Screen Reader
 
 | #   | What it does                                                                                                           | Today's proof                               | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --- | --- |
-| K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             |     |     |
+| K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             | ✓   |     |
 | K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
-| K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             |     |     |
+| K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   |     |
 | K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` |     |     |
 | K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           |     |     |
 | K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                |     |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         |     |     |
-| K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                |     |     |
+| K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   |     |
 
 ## Class Average
 

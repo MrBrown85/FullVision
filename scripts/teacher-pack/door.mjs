@@ -13,6 +13,14 @@ import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
+import {
+  readNamesWidth,
+  readNewestFirst,
+  readTitlesHeight,
+  setNamesWidth,
+  setNewestFirst,
+  setTitlesHeight,
+} from '../../data-api/gradebook.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
@@ -30,6 +38,8 @@ import {
 } from '../../data-api/roster.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
+import { pointsProblem, typeLevel, typePoints, undoTyped } from '../../data-api/typed.ts';
+import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
@@ -37,15 +47,18 @@ globalThis.FullVisionDoor = {
   forgetClasses,
   isDemo,
   isLocked,
+  lookForQuizzes,
   onChange,
   openClass,
   openClassId,
   openDemo,
   openFullVision,
   openSignedIn,
+  pointsProblem,
   readAssessments,
   readCategories,
   readCellShown,
+  readCellWaiting,
   readClass,
   readClassAverage,
   readClassOverall,
@@ -54,6 +67,8 @@ globalThis.FullVisionDoor = {
   readGrade,
   readMark,
   readModules,
+  readNamesWidth,
+  readNewestFirst,
   readOverall,
   readPicker,
   readRoster,
@@ -67,19 +82,27 @@ globalThis.FullVisionDoor = {
   readTeacherName,
   readTerms,
   readTermShown,
+  readTitlesHeight,
+  readWaiting,
   resetDemo,
   restoreAccount,
   setComment,
   setComplete,
   setLevel,
+  setNamesWidth,
+  setNewestFirst,
   setPoints,
   setRosterOpen,
   setRosterOrder,
   setRosterShow,
   setStatus,
+  setTitlesHeight,
   showTerm,
   signOut,
   trySavingAgain,
+  typeLevel,
+  typePoints,
+  undoTyped,
 };
 
 onChange(news => {

@@ -244,7 +244,8 @@ import '../shared/data-quiz-tries.ts';
 import '../shared/data-quiz-overrides.ts';
 import '../shared/data-quiz-later.ts';
 import '../shared/data-quiz-fix.ts';
-import './quiz-results-same.ts';
+import '../shared/quiz-results-same.ts';
+import '../shared/quiz-model.ts';
 import './quiz-results.ts';
 import './quiz-card-line.ts';
 // A quiz graded in its own card, By Student (quiz board G3), behind the quizCard switch

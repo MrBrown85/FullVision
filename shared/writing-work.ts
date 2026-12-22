@@ -16,6 +16,8 @@
    Demo Mode's sample writing (shared/seed-data.js, with the build flag studentWriting on) keeps its whole
    document on the submission, as `writing.body`; nothing here calls the server for it. Every word is escaped
    (WritingHtml). */
+import { KeptFile } from './kept-file.ts';
+
 export const WritingWork = (function () {
   'use strict';
   /** A submission whose writing is read (its id may be a number from the grader). */
@@ -40,7 +42,7 @@ export const WritingWork = (function () {
     var parts = [];
     if (has(sub)) parts.push('Writing');
     // A .doc or Pages file handed in as it is (shared/kept-file.js; shown whatever keepFile says): "Pages File".
-    var kept = !n && window.KeptFile ? window.KeptFile.words(sub) : '';
+    var kept = n ? '' : KeptFile.words(sub);
     if (kept) parts.push(kept);
     if (n || !parts.length) parts.push(photos);
     if (links) parts.push(links + (links === 1 ? ' link' : ' links'));

@@ -1,0 +1,38 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Said to a screen reader. The page switcher names the page on screen. */
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wayOut {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h);
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wayOut:hover {
+  background: var(--overlay-hover);
+}
+
+.wayOut:active {
+  transform: scale(0.97);
+}

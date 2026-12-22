@@ -1,5 +1,5 @@
 {
-  "lines": 1236,
+  "lines": 1063,
   "functions": {
     "_assessHtml": 58,
     "_byCompetency": 92,
@@ -9,8 +9,6 @@
     "_cellHtml": 55,
     "_click": 89,
     "_draw": 61,
-    "_studentHtml": 114,
-    "model": 120,
-    "model > map callback 2": 60
+    "_studentHtml": 114
   }
 }

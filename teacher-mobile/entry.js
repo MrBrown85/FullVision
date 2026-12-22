@@ -99,7 +99,7 @@ import '../shared/calc.ts';
 import '../shared/grade-state.ts';
 import '../shared/grader.ts';
 import '../shared/quiz-piece.ts';
-// A quiz counts in To Grade as on the desktop (shared/grader-quiz.js reads it with the results screen's model);
+// A quiz counts in To Grade as on the desktop (shared/grader-quiz.js reads it with shared/quiz-model.js);
 // it is graded in its card on Assignments, so the phone lists it and says so (teacher-mobile/grade-quiz.js)
 // The question types' readers the data layer and calc.js mark with (quiz board Stage 4, T2 to T7)
 import '../shared/quiz-blanks.ts';
@@ -114,8 +114,8 @@ import '../shared/server-copy.ts';
 import '../shared/data-quiz-written.ts';
 import '../shared/data-quiz-tries.ts';
 import '../shared/data-quiz-overrides.ts';
-import '../teacher/quiz-results-same.ts';
-import '../teacher/quiz-results.ts';
+import '../shared/quiz-results-same.ts';
+import '../shared/quiz-model.ts';
 import '../shared/grader-quiz.ts';
 import '../shared/rubric-checks.ts';
 import '../shared/rubric-scale.ts';

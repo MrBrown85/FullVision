@@ -1,0 +1,65 @@
+.row {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.name {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 14px 0 12px;
+  border-bottom: 0.5px solid var(--divider-subtle);
+  transition: opacity 150ms ease;
+}
+
+/* The line beside the names is Sheet.module.css's, one for the whole column. */
+.row[data-alt] > .name,
+.row[data-alt] > [role='gridcell']:not([data-level]),
+.row[data-alt] > [role='gridcell'][data-level='0'] {
+  background: var(--row-alt);
+}
+
+.row:hover > .name,
+.row:hover > [role='gridcell'] {
+  background: var(--active-light);
+}
+
+.name[data-chosen] {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--link);
+}
+
+.tag {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--overlay-hover);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: default;
+}

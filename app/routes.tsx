@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
-import { Frame } from './Frame.tsx';
 import { Failed } from './Failed.tsx';
+import { Frame } from './Frame.tsx';
+import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
 import { PAGES, SIGN_IN_PAGE } from './pages.ts';
 import { SignIn } from './sign-in/SignIn.tsx';
@@ -21,7 +22,11 @@ const home = createRoute({
 const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
 
 const pages = PAGES.map(({ path, name }) =>
-  createRoute({ getParentRoute: () => frame, path, component: () => <NotBuilt path={path} name={name} /> }),
+  createRoute({
+    getParentRoute: () => frame,
+    path,
+    component: path === '/gradebook' ? GradebookPage : () => <NotBuilt path={path} name={name} />,
+  }),
 );
 
 export const router = createRouter({

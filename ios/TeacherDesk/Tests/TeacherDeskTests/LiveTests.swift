@@ -61,15 +61,17 @@ struct LiveTests {
     let piece = try #require(try await desk.door.readAssessments(classId).last)
     let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
     let row = try #require(piece.rows.first).id
-    mac.server.pause("upsert_tag_score", .milliseconds(400))
+    mac.server.hold("upsert_tag_score")
     let count = loads
     let mine = Door.Level(level: 2, plusMinus: 1)
     #expect(try await desk.door.setLevel(cell, rowId: row, level: mine).saved)
     line?.tell(version: mac.server.markElsewhere(1))
     // The class is read again only once the mark has gone.
     try await until { mac.server.count("upsert_tag_score") == 1 }
+    try await Task.sleep(for: .seconds(1))
     #expect(loads == count)
     #expect(try await desk.door.readMark(cell).levels[row] == mine)
+    mac.server.letGo("upsert_tag_score")
     try await until { loads > count }
   }
 

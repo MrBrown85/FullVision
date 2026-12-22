@@ -1,14 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
-import {
-  toAssessmentId,
-  toCategoryId,
-  toCompetencyId,
-  toFolderId,
-  toModuleId,
-  toStudentId,
-} from '../../../data-api/ids.ts';
+import { toCategoryId, toCompetencyId, toFolderId, toModuleId, toStudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import {
   chips,
@@ -19,19 +12,10 @@ import {
   toggled,
   toggleFolder,
 } from '../model/filters.ts';
+import { madeAssessment, madeStudent } from './made.ts';
 
-const student = (id: string, name: string, firstName: string, lastName: string, number: string): Student => ({
-  id: toStudentId(id),
-  name,
-  shortName: firstName,
-  firstName,
-  lastName,
-  number,
-  pronouns: '',
-  flagged: false,
-  initials: '',
-  colour: '',
-});
+const student = (id: string, name: string, firstName: string, lastName: string, number: string): Student =>
+  madeStudent(id, { name, shortName: firstName, firstName, lastName, number });
 const CLASS = [
   student('s1', 'Teddy Okafor', 'Theodore', 'Okafor', '100234'),
   student('s2', 'Mia Chen', 'Mia', 'Chen', '100999'),
@@ -39,19 +23,8 @@ const CLASS = [
 const found = (search: string, only: string[] = []) =>
   shownStudents(CLASS, search, only.map(toStudentId)).map(({ id }) => String(id));
 
-const piece = (id: string, assigned: string, more: Partial<Assessment> = {}): Assessment => ({
-  id: toAssessmentId(id),
-  title: id,
-  scoring: 'levels',
-  outOf: null,
-  rows: [],
-  due: '',
-  assigned,
-  categoryId: null,
-  moduleId: null,
-  competencyIds: [],
-  ...more,
-});
+const piece = (id: string, assigned: string, more: Partial<Assessment> = {}): Assessment =>
+  madeAssessment(id, { assigned, ...more });
 const [reading, writing, speaking] = ['reading', 'writing', 'speaking'].map(toCompetencyId);
 if (!reading || !writing || !speaking) throw new Error('no competencies');
 const [tests, labs, unit] = [toCategoryId('tests'), toCategoryId('labs'), toModuleId('unit')];
@@ -105,8 +78,8 @@ it('ticks and clears a folder as one', () => {
 
 it('gives a whole folder one chip and part of one a chip each, and each × takes off only its own', () => {
   const has = {
-    categories: [{ id: tests, name: 'Tests', weight: 60 }],
-    modules: [{ id: unit, name: 'Unit 1' }],
+    categories: [{ id: tests, name: 'Tests', colour: '', weight: 60 }],
+    modules: [{ id: unit, name: 'Unit 1', colour: '' }],
     competencies: COMPETENCIES,
   };
   const all = {
