@@ -1,10 +1,11 @@
 // @ts-check
-/* gb-data.js — Data access layer for FullVision
-   Cache-through pattern: Supabase persistence with synchronous in-memory reads.
-   - initData(cid) fetches all data from Supabase (or localStorage) into _cache
+/* data.ts — what is left of the data layer's first file after its split (docs/plans/data-split-map.md): the redraw
+   after a change, the listeners added as the page loads, today's date in the class's time zone, COURSES and the
+   line that fills it, and GB. The rest is in the shared/data-*.ts files, which load before this one: the cache in
+   data-state.ts, opening a class in data-class-loading.ts, calling the server in data-server-calls.ts
+   (docs/ARCHITECTURE.md lists them all).
    - get*() functions read from _cache (synchronous)
-   - save*() functions update _cache AND fire background Supabase writes
-   - Falls back to localStorage when Supabase is unavailable (file:// or offline)
+   - save*() functions update _cache and send the change to the server in the background
 */
 
 /**

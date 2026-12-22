@@ -136,6 +136,7 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
       changes: new Set(),
       imports: new Set(),
       globals: new Set(),
+      globalsSet: new Set(),
       atLoad: new Set(),
       importsAtLoad: new Set(),
       globalsAtLoad: new Set(),
@@ -174,6 +175,7 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
     const s = at(ref.identifier.start);
     if (!s) continue;
     s.globals.add(ref.identifier.name);
+    if (ref.isWrite()) s.globalsSet.add(ref.identifier.name);
     if (!insideFunction(ref.identifier)) s.globalsAtLoad.add(ref.identifier.name);
   }
   // `window.X` where X is one of the file's own names reads it too (the file adds to window.v2 as it loads).
@@ -297,6 +299,7 @@ export function describeModule(rel, { withUsers = true, text } = {}) {
       changes: list(s.changes),
       imports: list(s.imports),
       globals: list(s.globals),
+      globalsSet: list(s.globalsSet),
       atLoad: list(s.atLoad),
       importsAtLoad: list(s.importsAtLoad),
       globalsAtLoad: list(s.globalsAtLoad),

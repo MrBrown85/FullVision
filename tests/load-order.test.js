@@ -65,10 +65,10 @@ export function add() {
 }
 ${bridge}
 `;
-  function found(text) {
+  function found(text, first = part) {
     dir = mkdtempSync(join(tmpdir(), 'fv-load-order-'));
     mkdirSync(join(dir, 'shared'));
-    writeFileSync(join(dir, 'shared/part.ts'), part);
+    writeFileSync(join(dir, 'shared/part.ts'), first);
     writeFileSync(join(dir, 'shared/big.ts'), text);
     return checkLoadOrder(['shared/part.ts', 'shared/big.ts'], dir);
   }
@@ -79,6 +79,16 @@ ${bridge}
     ]);
     expect(
       found(big('Object.defineProperties(window, { total: { get: () => total, set: v => (total = v) } });')),
+    ).toEqual([]);
+  });
+
+  it('needs a setter when another file sets it: a set on a plain line never reaches the variable', () => {
+    const setter = part.replace('return total;', 'total = 0;');
+    expect(found(big('Object.assign(window, { total, add });'), setter)).toContain(
+      'shared/part.ts sets total on the global table, but shared/big.ts bridges it without a setter',
+    );
+    expect(
+      found(big('Object.defineProperties(window, { total: { get: () => total, set: v => (total = v) } });'), setter),
     ).toEqual([]);
   });
 });

@@ -45,7 +45,7 @@ describe('docs/ARCHITECTURE.md', () => {
   });
 
   it('names the boot RPC the app calls', () => {
-    expect(read('shared/data.ts')).toContain("'get_class_bundle'");
+    expect(read('shared/data-class-loading.ts')).toContain("'get_class_bundle'");
     expect(arch).toContain('get_class_bundle');
   });
 });

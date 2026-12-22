@@ -15,7 +15,8 @@
 //
 // It also lists each variable that one file sets again after declaring it and another reads from the global table
 // through a plain bridge line. That line copies the value once, so the reader would keep the first one: such a name
-// needs a getter (scripts/modules/rules.mjs, SHARED_VARIABLES).
+// needs a getter (scripts/modules/rules.mjs, SHARED_VARIABLES). And each variable one file sets on the global table
+// that its own file bridges without a setter: the set would never reach the variable.
 //
 // The lists it reads the order from: scripts/split/cut-module.mjs, LISTS.
 
@@ -84,6 +85,8 @@ export function checkLoadOrder(files, root = ROOT) {
           problems.add(
             `${M.rel} reads ${n} from the global table, but ${H.rel} sets it again and bridges it without a getter`,
           );
+        if (H && H !== M && s.globalsSet.includes(n) && !H.m.settable.includes(n))
+          problems.add(`${M.rel} sets ${n} on the global table, but ${H.rel} bridges it without a setter`);
       }
   for (const F of mods)
     F.m.statements.forEach((s, i) => {
