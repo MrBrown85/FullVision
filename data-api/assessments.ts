@@ -4,8 +4,11 @@ import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId }
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import {
   assessmentNeedsCategory,
+  categoryTintByIndex,
   cssColor,
+  formatFactor,
   formatShortDate,
+  getAssessmentWeight,
   getAssignedAssessments,
   getCategories,
   getRubricById,
@@ -56,12 +59,21 @@ export interface Assessment {
   readonly colour: string;
   /** Someone in a pair or group is graded on their own. */
   readonly someSeparate: boolean;
+  /** "2×", when it counts more or less than once. '' when it counts once. */
+  readonly factor: string;
+}
+
+/** A pale fill, and words dark enough to read on it. */
+interface Pill {
+  readonly fill: string;
+  readonly words: string;
 }
 
 export interface Category {
   readonly id: CategoryId;
   readonly name: string;
   readonly colour: string;
+  readonly pill: Pill;
   /** Its share of the grade, as a percent. */
   readonly weight: number;
 }
@@ -112,6 +124,7 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
     colour: textOf(sections.find(section => section['id'])?.['color']),
     someSeparate: listOf(piece['gradedSeparately']).length > 0,
+    factor: getAssessmentWeight(piece) === 1 ? '' : formatFactor(getAssessmentWeight(piece)),
   };
 }
 
@@ -131,13 +144,17 @@ function inTheirOrder(categories: readonly Readonly<Record<string, unknown>>[]) 
   return [...categories].sort((a, b) => placeOf(a) - placeOf(b) || textOf(a['name']).localeCompare(textOf(b['name'])));
 }
 
-export const readCategories = kept((classId: ClassId): readonly Category[] =>
-  inTheirOrder(listOf(getCategories(classId)).map(fieldsOf)).map(category => {
+export const readCategories = kept((classId: ClassId): readonly Category[] => {
+  const asMade = listOf(getCategories(classId)).map(fieldsOf);
+  return inTheirOrder(asMade).map(category => {
+    const name = textOf(category['name']);
+    const { bg, fg } = categoryTintByIndex(asMade.indexOf(category), name);
     return {
       id: toCategoryId(category['id']),
-      name: textOf(category['name']),
+      name,
       colour: cssColor(category['color']),
+      pill: { fill: bg, words: fg },
       weight: numberOf(category['weight']) ?? 0,
     };
-  }),
-);
+  });
+});

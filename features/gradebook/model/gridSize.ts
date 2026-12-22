@@ -6,8 +6,8 @@ export const COLUMN = 48;
 /** The line under the titles, and the one beside the names. */
 export const EDGE = 2;
 
-/** A row, in a window 700 px high or less and in a taller one. */
-export const rowHeight = (isShort: boolean): number => (isShort ? 32 : 40);
+/** A row, shorter in a window 700 px high or less. Competencies has tall ones, with room for points over their percent. */
+export const rowHeight = (isTall: boolean, isShort: boolean): number => (isTall ? 48 : 40) - (isShort ? 8 : 0);
 
 const within = (size: number, least: number, most: number): number => Math.max(least, Math.min(most, size));
 
@@ -15,11 +15,12 @@ const within = (size: number, least: number, most: number): number => Math.max(l
 export const NAMES = { least: 140, most: 480 } as const;
 export const namesWithin = (width: number): number => within(Math.round(width), NAMES.least, NAMES.most);
 
-const USUAL_NAMES = 200;
-
-/** The names as wide as the longest needs, up to 320 px or a third of the grid. */
-export const fittedNames = (longest: number, gridWidth: number): number =>
-  Math.max(USUAL_NAMES, Math.min(Math.ceil(longest), 320, Math.round(gridWidth / 3) || USUAL_NAMES));
+/** The names as wide as the longest needs, up to 320 px or a third of the grid. Beside tall rows in a wide window they
+    start wider. */
+export function fittedNames(longest: number, gridWidth: number, isTall: boolean): number {
+  const usual = isTall && gridWidth >= 1200 ? 240 : 200;
+  return Math.max(usual, Math.min(Math.ceil(longest), 320, Math.round(gridWidth / 3)));
+}
 
 /** How far the titles' edge drags. */
 export const TITLES = { least: 80, most: 400 } as const;
@@ -46,12 +47,26 @@ export interface Range {
 
 const SPARE = 4;
 
-/** The rows, or columns, in view, and a few more each side. */
-export const inView = (scrolled: number, room: number, size: number, count: number): Range => ({
+/** The rows in view, and a few more each side. */
+export const rowsInView = (scrolled: number, room: number, size: number, count: number): Range => ({
   from: Math.max(0, Math.floor(scrolled / size) - SPARE),
   to: Math.min(count, Math.ceil((scrolled + room) / size) + SPARE),
 });
 
-/** Where to scroll so that one row, or column, is wholly in view, moving no more than it needs. */
-export const scrolledTo = (index: number, scrolled: number, room: number, size: number): number =>
-  Math.min(index * size, Math.max(scrolled, (index + 1) * size - room));
+/** Where a column is, from the first one's left edge. */
+export interface Span {
+  readonly left: number;
+  readonly width: number;
+}
+
+/** The columns in view, and a few more each side. */
+export function columnsInView(columns: readonly Span[], scrolled: number, room: number): Range {
+  const from = columns.findIndex(({ left, width }) => left + width > scrolled);
+  const to = columns.findIndex(({ left }) => left >= scrolled + room);
+  const past = columns.length;
+  return { from: Math.max(0, (from < 0 ? past : from) - SPARE), to: Math.min(past, (to < 0 ? past : to) + SPARE) };
+}
+
+/** Where to scroll so that a row, or a column, is wholly in view, moving no more than it needs. */
+export const scrolledTo = ({ left, width }: Span, scrolled: number, room: number): number =>
+  Math.min(left, Math.max(scrolled, left + width - room));

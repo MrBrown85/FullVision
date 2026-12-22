@@ -2,23 +2,11 @@ import { expect, it } from 'vitest';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
 import { cellSpoken, cellTip } from '../model/cellWords.ts';
-import { madeAssessment, madeStudent } from './made.ts';
+import { madeAssessment, madeShown, madeStudent } from './made.ts';
 
 const QUIET: CellWaiting = { draft: false, toGrade: false, revising: false, asked: null, cameIn: null };
-const cell = (more: Partial<CellShown>): CellShown => ({
-  kind: 'none',
-  text: '',
-  lines: [],
-  level: 0,
-  word: '',
-  late: false,
-  outOf: null,
-  outOfRange: false,
-  separate: false,
-  ...more,
-});
 const spoken = (shown: Partial<CellShown>, waiting: Partial<CellWaiting> = {}, outOf: number | null = null) =>
-  cellSpoken(madeStudent('Teddy'), madeAssessment('Lab', { outOf }), cell(shown), { ...QUIET, ...waiting });
+  cellSpoken(madeStudent('Teddy'), madeAssessment('Lab', { outOf }), madeShown(shown), { ...QUIET, ...waiting });
 
 it('reads out each kind of score', () => {
   expect(spoken({})).toBe('Teddy, Lab: no score');

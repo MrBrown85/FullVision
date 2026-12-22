@@ -17,7 +17,7 @@ const watchShort = (tell: () => void) => {
 };
 
 /** A size the teacher can drag: the one being dragged to, the one they kept, or the fitted one. */
-interface Edge {
+export interface Edge {
   readonly size: number;
   /** While it is dragged. */
   readonly onMove: (size: number) => void;
@@ -50,13 +50,17 @@ const TAG = { sides: 8, gap: 4 };
 const ROUND_NAME = 24 + 8 + 2;
 
 /** The room a student's name, tags and grade need. */
-function rowWidth(classId: ClassId, student: Student): number {
+function rowWidth(classId: ClassId, student: Student, isTall: boolean): number {
   const { grades, word } = readOverall(classId, student.id);
   const tags = student.designations.map(({ code }) => textWidth(code, 700, 12, '--font-mono') + TAG.sides + TAG.gap);
-  const lines = [...grades.map(({ text }) => textWidth(text, 700, 12)), textWidth(word || '—', 600, 12)];
+  const lines = [...grades.map(({ text }) => textWidth(text, 700, isTall ? 13 : 12)), textWidth(word || '—', 600, 12)];
   const name = textWidth(student.name, 500, 14);
   return tags.reduce((sum, tag) => sum + tag, name) + Math.max(...lines) + ROUND_NAME;
 }
+
+const useShort = (): boolean => useSyncExternalStore(watchShort, () => short.matches);
+
+export const useRowHeight = (isTall: boolean): number => rowHeight(isTall, useShort());
 
 function useWidth(element: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(0);
@@ -72,17 +76,30 @@ function useWidth(element: RefObject<HTMLElement | null>): number {
   return width;
 }
 
-/** The names' width, the titles' height and a row's height, as the teacher keeps them or as the class needs. */
+/** The names' width, as the teacher keeps it or as the class needs, in either view. */
+export function useNamesEdge(
+  grid: RefObject<HTMLElement | null>,
+  classId: ClassId,
+  students: readonly Student[],
+  isTall: boolean,
+): Edge {
+  const width = useWidth(grid);
+  // Asked for its answer: the names are measured again once their fonts are in.
+  useFontsReady();
+  const longest = useDoor(() => Math.max(0, ...students.map(student => rowWidth(classId, student, isTall))));
+  return useEdge(useDoor(readNamesWidth), fittedNames(longest, width, isTall), namesWithin, setNamesWidth);
+}
+
+/** The names' width and the titles' height in Scores, as the teacher keeps them or as the class needs. */
 export function useGridSizes(
   grid: RefObject<HTMLElement | null>,
   classId: ClassId,
   students: readonly Student[],
   assessments: readonly Assessment[],
 ) {
-  const isShort = useSyncExternalStore(watchShort, () => short.matches);
+  const isShort = useShort();
   const areFontsIn = useFontsReady();
-  const width = useWidth(grid);
-  const longestName = useDoor(() => Math.max(0, ...students.map(student => rowWidth(classId, student))));
+  const names = useNamesEdge(grid, classId, students, false);
   const longestTitle = useMemo(() => {
     const lines = assessments.flatMap(piece => [
       textWidth(piece.title, 600, 12),
@@ -90,7 +107,6 @@ export function useGridSizes(
     ]);
     return areFontsIn || lines.length ? Math.max(0, ...lines) : 0;
   }, [assessments, areFontsIn]);
-  const names = useEdge(useDoor(readNamesWidth), fittedNames(longestName, width), namesWithin, setNamesWidth);
   const titles = useEdge(useDoor(readTitlesHeight), fittedTitles(longestTitle, isShort), titlesWithin, setTitlesHeight);
-  return { names, titles, row: rowHeight(isShort) };
+  return { names, titles };
 }

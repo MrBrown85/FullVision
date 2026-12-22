@@ -19,9 +19,12 @@
 
 /* The line beside the names is Sheet.module.css's, one for the whole column. */
 .row[data-alt] > .name,
-.row[data-alt] > [role='gridcell']:not([data-level]),
-.row[data-alt] > [role='gridcell'][data-level='0'] {
+.row[data-alt] > :where([role='gridcell']:not([data-level], [data-lit]), [data-level='0']:not([data-lit])) {
   background: var(--row-alt);
+}
+
+.row[data-alt] > :where([data-alt]:not([data-lit])) {
+  background: var(--overlay-hover);
 }
 
 .row:hover > .name,

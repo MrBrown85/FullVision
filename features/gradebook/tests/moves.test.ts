@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { leaves, moved, NAME, wayOf } from '../model/moves.ts';
+import { headingAfter, moved, NAME, stepInCompetencies, stepInScores, wayOf } from '../model/moves.ts';
 
 it('moves one step and stops at the edges, with the name to the left of the first score', () => {
   const from = { row: 0, column: 0 };
@@ -10,15 +10,30 @@ it('moves one step and stops at the edges, with the name to the left of the firs
   expect(moved({ row: 2, column: 4 }, 'right', 3, 5)).toEqual({ row: 2, column: 4 });
 });
 
-it('takes Tab along the row, and out of the grid at its ends', () => {
-  expect([wayOf('Tab', false), wayOf('Tab', true), wayOf('ArrowUp', false), wayOf('a', false)]).toEqual([
-    'right',
-    'left',
-    'up',
-    null,
-  ]);
-  expect(leaves({ row: 0, column: 4 }, 'Tab', false, 5)).toBe(true);
-  expect(leaves({ row: 0, column: 3 }, 'Tab', false, 5)).toBe(false);
-  expect(leaves({ row: 1, column: 0 }, 'Tab', true, 5)).toBe(true);
-  expect(leaves({ row: 1, column: 4 }, 'ArrowRight', false, 5)).toBe(false);
+it('reads the arrows and Tab', () => {
+  const ways = [wayOf('Tab', false), wayOf('Tab', true), wayOf('ArrowUp', false), wayOf('a', false)];
+  expect(ways).toEqual(['right', 'left', 'up', null]);
+});
+
+it('takes Tab along a row of Scores, and out of the grid at its ends', () => {
+  expect(stepInScores({ row: 0, column: 4 }, 'Tab', false, 3, 5)).toBe('out');
+  expect(stepInScores({ row: 1, column: 0 }, 'Tab', true, 3, 5)).toBe('out');
+  expect(stepInScores({ row: 0, column: 3 }, 'Tab', false, 3, 5)).toEqual({ row: 0, column: 4 });
+  expect(stepInScores({ row: 1, column: 4 }, 'ArrowRight', false, 3, 5)).toEqual({ row: 1, column: 4 });
+  expect(stepInScores({ row: 1, column: 4 }, 'a', false, 3, 5)).toBeNull();
+});
+
+it('goes on to the next row of Competencies, and stops at the last score', () => {
+  expect(stepInCompetencies({ row: 0, column: 4 }, 'Tab', false, 3, 5)).toEqual({ row: 1, column: 0 });
+  expect(stepInCompetencies({ row: 0, column: 4 }, 'ArrowRight', false, 3, 5)).toEqual({ row: 1, column: 0 });
+  expect(stepInCompetencies({ row: 2, column: 4 }, 'Tab', false, 3, 5)).toEqual({ row: 2, column: 4 });
+  expect(stepInCompetencies({ row: 1, column: 0 }, 'Tab', true, 3, 5)).toEqual({ row: 0, column: 4 });
+  expect(stepInCompetencies({ row: 1, column: 0 }, 'ArrowLeft', false, 3, 5)).toEqual({ row: 1, column: NAME });
+});
+
+it('moves along the headings, and stops at either end', () => {
+  const from = (at: number) => ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'a'].map(key => headingAfter(at, key, 5));
+  expect(from(2)).toEqual([1, 3, 0, 4, null]);
+  expect(from(0)).toEqual([null, 1, null, 4, null]);
+  expect(from(4)).toEqual([3, null, 0, null, null]);
 });

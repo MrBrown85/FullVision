@@ -1,41 +1,30 @@
 import { expect, it } from 'vitest';
-import type { CellShown } from '../../../data-api/grades.ts';
 import { boxStart, digitTyped, refusedWords, scoreTyped } from '../model/typing.ts';
-import { madeAssessment } from './made.ts';
-
-const cell = (more: Partial<CellShown> = {}): CellShown => ({
-  kind: 'none',
-  text: '',
-  lines: [],
-  level: 0,
-  word: '',
-  late: false,
-  outOf: null,
-  outOfRange: false,
-  separate: false,
-  ...more,
-});
+import { madeAssessment, madeShown } from './made.ts';
 
 it('opens on 1 to 4 for a level and on any digit for points', () => {
-  expect(digitTyped('3', madeAssessment('a'), cell())).toEqual({ opensWith: '3' });
-  expect(digitTyped('7', madeAssessment('a'), cell())).toEqual({ tip: 'Type a level from 1 to 4.' });
-  expect(digitTyped('0', madeAssessment('a', { scoring: 'points' }), cell())).toEqual({ opensWith: '0' });
+  expect(digitTyped('3', madeAssessment('a'), madeShown())).toEqual({ opensWith: '3' });
+  expect(digitTyped('7', madeAssessment('a'), madeShown())).toEqual({ tip: 'Type a level from 1 to 4.' });
+  expect(digitTyped('0', madeAssessment('a', { scoring: 'points' }), madeShown())).toEqual({ opensWith: '0' });
 });
 
 it('says what to do where a digit is not a score', () => {
-  const tip = (more: Parameters<typeof madeAssessment>[1], shown = cell()) =>
+  const tip = (more: Parameters<typeof madeAssessment>[1], shown = madeShown()) =>
     digitTyped('3', madeAssessment('a', more), shown);
   expect(tip({ scoring: 'complete' })).toHaveProperty('tip', expect.stringContaining('marked in the grader'));
   expect(tip({ scoring: 'dibels' })).toHaveProperty('tip', 'Press Return to enter the scores.');
   expect(tip({ onRubric: true })).toHaveProperty('tip', expect.stringContaining('Scored on the rubric'));
-  expect(tip({}, cell({ kind: 'status', text: 'M' }))).toHaveProperty('tip', expect.stringMatching(/^Marked Missing/));
-  expect(tip({}, cell({ kind: 'status', text: 'EXC' }))).toHaveProperty('tip', expect.stringMatching(/^Excused/));
+  expect(tip({}, madeShown({ kind: 'status', text: 'M' }))).toHaveProperty(
+    'tip',
+    expect.stringMatching(/^Marked Missing/),
+  );
+  expect(tip({}, madeShown({ kind: 'status', text: 'EXC' }))).toHaveProperty('tip', expect.stringMatching(/^Excused/));
 });
 
 it('starts the box with the points, or the whole level', () => {
-  expect(boxStart(cell({ kind: 'points', text: '8.5', level: 3 }))).toBe('8.5');
-  expect(boxStart(cell({ kind: 'level', text: '3.3 · 78%', level: 3 }))).toBe('3');
-  expect(boxStart(cell())).toBe('');
+  expect(boxStart(madeShown({ kind: 'points', text: '8.5', level: 3 }))).toBe('8.5');
+  expect(boxStart(madeShown({ kind: 'level', text: '3.3 · 78%', level: 3 }))).toBe('3');
+  expect(boxStart(madeShown())).toBe('');
 });
 
 it('saves what was typed, clears on blank, and leaves a typo or an unchanged box alone', () => {

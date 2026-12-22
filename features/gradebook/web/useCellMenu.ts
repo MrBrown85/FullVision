@@ -1,40 +1,34 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
-import type { Assessment } from '../../../data-api/assessments.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
-import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
+import type { Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, setStatus } from '../../../data-api/marks.ts';
 import type { Student } from '../../../data-api/students.ts';
-import { clearScore, hasScore, undoCell } from '../../../data-api/typed.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import type { RowCell } from '../../../data-api/typed.ts';
+import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
 import { refusedWords } from '../model/typing.ts';
 import { cellId } from './StudentRow.tsx';
+import type { useCleared } from './useCleared.ts';
+import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
 
 interface Opened {
   readonly at: Point;
   readonly place: Place;
-  readonly cell: Cell;
+  readonly cell: RowCell;
   readonly student: Student;
   readonly status: Status | null;
   readonly hasScore: boolean;
 }
 
-interface Sheet {
-  readonly classId: ClassId;
-  readonly students: readonly Student[];
-  readonly assessments: readonly Assessment[];
-}
-
 /** What the menu says about the cell at a place. Null on a name. */
-function openedAt({ classId, students, assessments }: Sheet, place: Place, at: Point): Opened | null {
-  const [student, assessment] = [students[place.row], assessments[place.column]];
-  if (!student || !assessment) return null;
-  const cell = { classId, studentId: student.id, assessmentId: assessment.id };
+function openedAt({ classId, students, columns }: GridSheet, place: Place, at: Point): Opened | null {
+  const [student, column] = [students[place.row], columns[place.column]];
+  if (!student || !column) return null;
+  const cell = { classId, studentId: student.id, assessmentId: column.assessment.id, rowId: null };
   return { at, place, cell, student, status: readMark(cell).status, hasScore: hasScore(cell) };
 }
 
@@ -60,12 +54,13 @@ function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, c
   return { place, at: { x: event.clientX, y: event.clientY } };
 }
 
-/** The menu on a score, and what Clear Score says after. */
-export function useCellMenu(sheet: Sheet, keys: ReturnType<typeof useGridKeys>) {
+/** The menu on a score. What it clears it tells `cleared`, which offers it back. */
+export function useCellMenu(
+  sheet: GridSheet,
+  keys: ReturnType<typeof useGridKeys>,
+  cleared: ReturnType<typeof useCleared>,
+) {
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [cleared, setCleared] = useState<Opened | null>(null);
-  // Undone with ⌘Z, or scored again: there is nothing left to take back.
-  const isOver = useDoor(() => cleared !== null && hasScore(cleared.cell));
 
   const open = (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
     const asked = askedFor(event, keys.place);
@@ -81,17 +76,15 @@ export function useCellMenu(sheet: Sheet, keys: ReturnType<typeof useGridKeys>) 
   const choose = (action: CellAction) => {
     if (!opened) return;
     setOpened(null);
-    if (action === 'edit') return keys.type(opened.place, null);
+    if (action === 'edit') {
+      keys.type(opened.place, null);
+      return;
+    }
     if (action !== 'clear') return say(setStatus(opened.cell, action === opened.status ? null : action));
     const saved = clearScore(opened.cell);
     say(saved);
-    setCleared(saved.saved ? opened : null);
-  };
-  const undo = () => {
-    setCleared(null);
-    if (cleared && undoCell(cleared.cell)) keys.show(cleared.cell);
+    cleared.tell(saved.saved ? { cell: opened.cell, studentName: opened.student.name } : null);
   };
   const close = () => setOpened(null);
-  const forget = () => setCleared(null);
-  return { opened, cleared: isOver ? null : cleared, open, choose, undo, close, forget };
+  return { opened, open, choose, close };
 }

@@ -1,25 +1,29 @@
+import type { ComponentType } from 'react';
 import { memo } from 'react';
-import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { readClassAverage, readClassOverall } from '../../../data-api/overall.ts';
+import { readClassOverall } from '../../../data-api/overall.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { averageLines } from '../model/averageLines.ts';
-import { COLUMN } from '../model/gridSize.ts';
+import type { GridColumn } from '../model/gridColumns.ts';
 import css from './AverageRow.module.css';
 import { Grade } from './Grade.tsx';
+import type { AverageProps } from './gridContext.ts';
 
 /** The Class Average under every column: the whole class's, whatever the search or the filters leave. */
 export const AverageRow = memo(function AverageRow(props: {
   readonly classId: ClassId;
-  readonly assessments: readonly Assessment[];
-  readonly columns: readonly number[];
+  readonly Average: ComponentType<AverageProps>;
+  readonly columns: readonly GridColumn[];
+  /** The columns to draw. */
+  readonly drawn: readonly number[];
   readonly row: number;
   readonly top: number;
   readonly height: number;
+  readonly isTall: boolean;
   readonly names: number;
   readonly lit: number | null;
 }) {
-  const overall = useDoor(() => readClassOverall(props.classId));
+  const { classId, Average } = props;
+  const overall = useDoor(() => readClassOverall(classId));
   return (
     <div
       role="row"
@@ -29,48 +33,23 @@ export const AverageRow = memo(function AverageRow(props: {
     >
       <div role="rowheader" aria-colindex={1} data-average-name className={css['name']} style={{ width: props.names }}>
         Class Average
-        <Grade grades={overall.text ? [overall] : []} word="" />
+        <Grade grades={overall.text ? [overall] : []} word="" isLarge={props.isTall} />
       </div>
-      {props.columns.map(column => {
-        const assessment = props.assessments[column];
+      {props.drawn.map(at => {
+        const column = props.columns[at];
         return (
-          assessment && (
+          column && (
             <Average
-              key={assessment.id}
-              classId={props.classId}
-              assessment={assessment}
+              key={column.key}
+              classId={classId}
               column={column}
-              left={props.names + column * COLUMN}
-              isLit={column === props.lit}
+              at={at}
+              left={props.names + column.left}
+              isLit={at === props.lit}
             />
           )
         );
       })}
-    </div>
-  );
-});
-
-const Average = memo(function Average(props: {
-  readonly classId: ClassId;
-  readonly assessment: Assessment;
-  readonly column: number;
-  readonly left: number;
-  readonly isLit: boolean;
-}) {
-  const { text, level } = useDoor(() => readClassAverage(props.classId, props.assessment.id));
-  return (
-    <div
-      role="gridcell"
-      aria-colindex={props.column + 2}
-      className={css['average']}
-      style={{ left: props.left }}
-      data-column={props.column}
-      data-level={level}
-      data-lit={props.isLit || undefined}
-    >
-      {averageLines(text).map(line => (
-        <span key={line}>{line}</span>
-      ))}
     </div>
   );
 });

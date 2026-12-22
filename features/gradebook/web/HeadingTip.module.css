@@ -1,0 +1,29 @@
+.tip {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: max-content;
+  max-width: 260px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  box-shadow: var(--shadow-md);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.folder {
+  margin-top: 2px;
+  opacity: 0.75;
+}
+
+.iCan {
+  margin: var(--space-2) 0 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+
+.iCan li {
+  margin: 2px 0;
+}

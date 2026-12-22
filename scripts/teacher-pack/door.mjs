@@ -12,19 +12,22 @@ import {
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import {
   readNamesWidth,
   readNewestFirst,
+  readRubricColumns,
   readTitlesHeight,
   setNamesWidth,
   setNewestFirst,
+  setRubricColumns,
   setTitlesHeight,
 } from '../../data-api/gradebook.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
-import { readClassAverage, readClassOverall, readOverall } from '../../data-api/overall.ts';
+import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -36,9 +39,21 @@ import {
   setRosterOrder,
   setRosterShow,
 } from '../../data-api/roster.ts';
+import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
-import { clearScore, hasScore, pointsProblem, typeLevel, typePoints, undoCell, undoTyped } from '../../data-api/typed.ts';
+import {
+  clearScore,
+  hasScore,
+  pointsProblem,
+  typeComplete,
+  typeLevel,
+  typePlusMinus,
+  typePoints,
+  typeRowLevel,
+  undoCell,
+  undoTyped,
+} from '../../data-api/typed.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
@@ -57,6 +72,7 @@ globalThis.FullVisionDoor = {
   openFullVision,
   openSignedIn,
   pointsProblem,
+  pointsTyped,
   readAssessments,
   readCategories,
   readCellShown,
@@ -64,6 +80,7 @@ globalThis.FullVisionDoor = {
   readClass,
   readClassAverage,
   readClassOverall,
+  readColumns,
   readCompetencies,
   readDeletionDay,
   readGrade,
@@ -73,12 +90,16 @@ globalThis.FullVisionDoor = {
   readNewestFirst,
   readOverall,
   readPicker,
+  readPointsShown,
   readRoster,
   readRosterBadges,
   readRosterOpen,
   readRosterOrder,
   readRosterShow,
   readRosterShows,
+  readRowAverage,
+  readRowShown,
+  readRubricColumns,
   readSaving,
   readStudents,
   readTeacherName,
@@ -97,13 +118,17 @@ globalThis.FullVisionDoor = {
   setRosterOpen,
   setRosterOrder,
   setRosterShow,
+  setRubricColumns,
   setStatus,
   setTitlesHeight,
   showTerm,
   signOut,
   trySavingAgain,
+  typeComplete,
   typeLevel,
+  typePlusMinus,
   typePoints,
+  typeRowLevel,
   undoCell,
   undoTyped,
 };

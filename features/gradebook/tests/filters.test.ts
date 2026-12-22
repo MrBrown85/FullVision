@@ -78,7 +78,7 @@ it('ticks and clears a folder as one', () => {
 
 it('gives a whole folder one chip and part of one a chip each, and each × takes off only its own', () => {
   const has = {
-    categories: [{ id: tests, name: 'Tests', colour: '', weight: 60 }],
+    categories: [{ id: tests, name: 'Tests', colour: '', pill: { fill: '', words: '' }, weight: 60 }],
     modules: [{ id: unit, name: 'Unit 1', colour: '' }],
     competencies: COMPETENCIES,
   };

@@ -6,11 +6,10 @@ import type { Saved } from '../../../data-api/marks.ts';
 /** A digit opens the cell's box with it, or the cell says what to do. */
 export type Typed = { readonly opensWith: string } | { readonly tip: string };
 
+export const statusWords = ({ text }: CellShown): string => (text === 'M' ? 'Marked Missing' : 'Excused');
+
 export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
-  if (cell.kind === 'status') {
-    const status = cell.text === 'M' ? 'Marked Missing' : 'Excused';
-    return { tip: `${status}. Take it off in the cell menu to score this work.` };
-  }
+  if (cell.kind === 'status') return { tip: `${statusWords(cell)}. Take it off in the cell menu to score this work.` };
   if (scoring === 'complete')
     return { tip: 'Complete or Incomplete work is marked in the grader. Press Return to open it.' };
   if (scoring === 'dibels') return { tip: 'Press Return to enter the scores.' };
