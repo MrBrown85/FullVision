@@ -13,6 +13,10 @@
   box-shadow: var(--shadow-panel);
 }
 
+.menu[data-list] {
+  min-width: 200px;
+}
+
 .list {
   outline: none;
 }
@@ -42,7 +46,8 @@
   font-weight: 600;
 }
 
-.line[data-focused] {
+.line[data-focused],
+.line[data-open] {
   background: var(--active-fill);
   color: var(--on-fill);
 }
@@ -57,6 +62,27 @@
   align-items: center;
   gap: var(--space-2);
   padding: 8px 16px;
+}
+
+.count {
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.menu[data-list] .count {
+  padding-left: 20px;
+}
+
+.line[data-focused] .count {
+  color: inherit;
+  opacity: 0.9;
+}
+
+.opens {
+  display: flex;
+  margin-left: auto;
 }
 
 .parting {

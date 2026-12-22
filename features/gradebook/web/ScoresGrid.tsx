@@ -25,6 +25,8 @@ import { useCellMenu } from './useCellMenu.ts';
 import type { ViewKeys } from './useGridKeys.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useGridSizes, useRowHeight } from './useGridSizes.ts';
+import type { Only } from './useNameMenu.ts';
+import { useNameMenu } from './useNameMenu.ts';
 import { useOffer } from './useOffer.ts';
 import { useTitleMenu } from './useTitleMenu.ts';
 
@@ -38,6 +40,7 @@ export interface ViewProps {
   readonly order: RowOrder;
   readonly onOrder: (order: RowOrder) => void;
   readonly studentPage: (studentId: StudentId) => string;
+  readonly only: Only;
 }
 
 interface Props extends ViewProps {
@@ -45,7 +48,7 @@ interface Props extends ViewProps {
 }
 
 /** The sheet's sizes and columns, its keys, and the menus on its scores and titles. */
-function useScores({ classId, students, assessments }: Props) {
+function useScores({ classId, students, assessments, only }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { names, titles } = useGridSizes(frame, classId, students, assessments);
@@ -59,12 +62,13 @@ function useScores({ classId, students, assessments }: Props) {
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer);
   const titleMenu = useTitleMenu(sheet, offer, ask);
-  return { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu };
+  const nameMenu = useNameMenu(sheet, keys, offer, only);
+  return { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu, nameMenu };
 }
 
 /** Every student down the side, every assessment across the top, and the scores between. */
 export function ScoresGrid(props: Props) {
-  const { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu } = useScores(props);
+  const { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu, nameMenu } = useScores(props);
   return (
     <GridFrame
       frame={frame}
@@ -96,6 +100,7 @@ export function ScoresGrid(props: Props) {
         headingAt={event => titleUnder(event, sheet)}
         held={titleMenu.opened?.column}
         onMenu={cellMenu.open}
+        nameMenu={nameMenu}
       />
       <CellMenu menu={cellMenu} />
       <TitleMenu menu={titleMenu} editPage={props.editPage} />

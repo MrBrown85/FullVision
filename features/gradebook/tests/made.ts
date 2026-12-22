@@ -32,6 +32,7 @@ export const madeAssessment = (id: string, more: Partial<Assessment> = {}): Asse
   competencyIds: [],
   assigned: '',
   due: '',
+  dueShort: '',
   assignedShort: '',
   together: null,
   needsCategory: false,

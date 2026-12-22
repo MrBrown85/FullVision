@@ -31,6 +31,8 @@ interface Props {
   readonly typing: Typing | null;
   /** The kinds of work this student has waiting. */
   readonly waits: string;
+  /** The menu on the name is open: the row stays lit. */
+  readonly isHeld: boolean;
 }
 
 export const StudentRow = memo(function StudentRow(props: Props) {
@@ -42,6 +44,7 @@ export const StudentRow = memo(function StudentRow(props: Props) {
       className={css['row']}
       style={{ top: props.top, height: props.height }}
       data-alt={row % 2 === 1 || undefined}
+      data-held={props.isHeld || undefined}
     >
       <Name {...props} />
       {props.drawn.map(at => {
@@ -82,7 +85,7 @@ function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chos
       data-chosen={props.chosen === NAME || undefined}
       data-waits={props.waits}
     >
-      <a className={css['link']} href={props.href} tabIndex={-1}>
+      <a className={css['link']} href={props.href} tabIndex={-1} data-name={row}>
         {student.name}
         {student.designations.map(({ code, words }) => (
           <span key={code} className={css['tag']} title={words}>

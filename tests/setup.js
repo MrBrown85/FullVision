@@ -276,6 +276,8 @@ Object.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));
 Object.assign(globalThis, await loadModule('shared/points-typed.ts'));
 // The same for shared/blank-cells.ts (Mark Blank Cells Missing or Excused), which the gradebook imports.
 Object.assign(globalThis, await loadModule('shared/blank-cells.ts'));
+// The same for shared/row-marks.ts (Mark Missing, Excuse and Clear on a student's row), which the name menu imports.
+Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

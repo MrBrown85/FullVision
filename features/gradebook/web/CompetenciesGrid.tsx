@@ -17,6 +17,7 @@ import type { ViewProps } from './ScoresGrid.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useGridKeys } from './useGridKeys.ts';
 import { useNamesEdge, useRowHeight } from './useGridSizes.ts';
+import { useNameMenu } from './useNameMenu.ts';
 import { useOffer } from './useOffer.ts';
 import { rowKeys } from './rowKeys.ts';
 
@@ -51,8 +52,8 @@ function useGroups({ classId, students, assessments, competencies }: Props) {
   return { ...made, shown };
 }
 
-/** Every student down the side, and under each assessment a column for every competency, or criterion, it is marked on. */
-export function CompetenciesGrid(props: Props) {
+/** The sheet's sizes and columns, its keys, and the menu on its names. */
+function useCompetencies(props: Props) {
   const { classId, students } = props;
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -64,6 +65,14 @@ export function CompetenciesGrid(props: Props) {
   const offer = useOffer(classId);
   const view = { step: stepInCompetencies, typed: rowKeys(classId, offer), opensNext: false };
   const keys = useGridKeys(box, sheet, view);
+  const nameMenu = useNameMenu(sheet, keys, offer, props.only);
+  return { frame, box, names, setHeight, groups, shown, sheet, offer, keys, nameMenu };
+}
+
+/** Every student down the side, and under each assessment a column for every competency, or criterion, it is marked on. */
+export function CompetenciesGrid(props: Props) {
+  const { classId } = props;
+  const { frame, box, names, setHeight, groups, shown, sheet, offer, keys, nameMenu } = useCompetencies(props);
   return (
     <GridFrame
       frame={frame}
@@ -74,7 +83,7 @@ export function CompetenciesGrid(props: Props) {
         </Corner>
       }
       names={names}
-      titles={height}
+      titles={sheet.titles}
     >
       <Sheet
         {...sheet}
@@ -85,6 +94,7 @@ export function CompetenciesGrid(props: Props) {
         keys={keys}
         Cell={RowScoreCell}
         Average={RowAverage}
+        nameMenu={nameMenu}
         head={(_, lit) => (
           <Headings
             classId={classId}

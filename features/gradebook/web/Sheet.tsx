@@ -9,10 +9,12 @@ import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
 import type { AverageProps, CellProps } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
+import { NameMenu } from './NameMenu.tsx';
 import css from './Sheet.module.css';
 import { cellId, StudentRow } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
+import type { useNameMenu } from './useNameMenu.ts';
 import { useOnScreen } from './useOnScreen.ts';
 
 interface Props extends GridSheet {
@@ -31,43 +33,52 @@ interface Props extends GridSheet {
   /** The column whose menu is open: it stays lit. */
   readonly held?: number | null | undefined;
   readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
+  readonly nameMenu: ReturnType<typeof useNameMenu>;
 }
 
 /** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
 export function Sheet(props: Props) {
-  const { students, columns, box, onMenu } = props;
+  const { students, columns, box, nameMenu } = props;
   const [lit, setLit] = useState<number | null>(null);
   const { place, choose, onKeyDown } = props.keys;
+  const onMenu: typeof nameMenu.open = event => {
+    props.onMenu?.(event);
+    nameMenu.open(event);
+  };
   return (
-    <div
-      ref={box}
-      role="grid"
-      tabIndex={0}
-      className={css['box']}
-      // A heading the keyboard goes to is not left under the names.
-      style={{ scrollPaddingLeft: props.names + 8 }}
-      aria-label={props.label}
-      aria-rowcount={students.length + 2}
-      aria-colcount={columns.length + 1}
-      aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
-      onKeyDown={event => {
-        onMenu?.(event);
-        onKeyDown(event);
-      }}
-      onContextMenu={onMenu}
-      onFocus={event => {
-        const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
-        if (byKeyboard && !place) choose({ row: 0, column: 0 });
-      }}
-      onPointerMove={event => setLit(columnUnder(event) ?? props.headingAt?.(event) ?? null)}
-      onPointerLeave={() => setLit(null)}
-      onClick={event => {
-        const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
-        if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
-      }}
-    >
-      <Drawn {...props} lit={props.held ?? lit} />
-    </div>
+    <>
+      <div
+        ref={box}
+        role="grid"
+        tabIndex={0}
+        className={css['box']}
+        // A heading the keyboard goes to is not left under the names.
+        style={{ scrollPaddingLeft: props.names + 8 }}
+        aria-label={props.label}
+        aria-rowcount={students.length + 2}
+        aria-colcount={columns.length + 1}
+        aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
+        onKeyDown={event => {
+          onMenu(event);
+          onKeyDown(event);
+        }}
+        onContextMenu={onMenu}
+        onFocus={event => {
+          const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
+          if (byKeyboard && !place) choose({ row: 0, column: 0 });
+        }}
+        onPointerMove={event => setLit(columnUnder(event) ?? props.headingAt?.(event) ?? null)}
+        onPointerLeave={() => setLit(null)}
+        onClick={event => {
+          nameMenu.open(event);
+          const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
+          if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
+        }}
+      >
+        <Drawn {...props} lit={props.held ?? lit} />
+      </div>
+      <NameMenu menu={nameMenu} studentPage={props.studentPage} />
+    </>
   );
 }
 
@@ -99,6 +110,7 @@ function Drawn(props: Props & { readonly lit: number | null }) {
                 top={head + index * row}
                 chosen={isHere ? place.column : null}
                 typing={isHere ? typing : null}
+                isHeld={index === props.nameMenu.opened?.row}
                 waits={kindsWaiting(props.waiting, student.id).join(' ')}
               />
             )

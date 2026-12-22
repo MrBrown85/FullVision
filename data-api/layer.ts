@@ -182,6 +182,7 @@ export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
+export { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/row-marks.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export {
   _isUuid,

@@ -76,6 +76,30 @@ const DRAWINGS = {
     ),
   },
   filter: { size: 14, on: 24, line: 2.2, shape: <path d="M4 6h16M7 12h10M10 18h4" /> },
+  onlyOne: { size: 14, on: 16, line: 1.5, shape: <path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" /> },
+  student: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="5.25" r="2.75" />
+        <path d="M2.5 14a5.5 5.5 0 0 1 11 0" />
+      </>
+    ),
+  },
+  copy: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5" />
+        <path d="M10.5 5.5V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h2.5" />
+      </>
+    ),
+  },
+  opensList: { size: 14, on: 16, line: 2, shape: <path d="M6 3l5 5-5 5" /> },
   close: { size: 11, on: 24, line: 3, shape: <path d="M6 6l12 12M18 6L6 18" /> },
   next: { size: 12, on: 24, line: 2.8, shape: <path d="M9 18l6-6-6-6" /> },
   tray: {

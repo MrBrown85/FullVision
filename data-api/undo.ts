@@ -15,6 +15,8 @@ interface Change extends Undone {
   /** False once something else has changed the same cells: the newer work stays. */
   readonly stands: () => boolean;
   readonly takeBack: () => void;
+  /** Names what a menu can also take back by itself (forget). */
+  readonly key?: string;
 }
 
 const KEPT = 50;
@@ -25,6 +27,11 @@ export function remember(change: Change): void {
   count += 1;
   done.push({ id: toChangeId(`change-${count}`), change });
   if (done.length > KEPT) done.shift();
+}
+
+/** Drops the changes with this key: the menu that made them has just taken them back. */
+export function forget(key: string): void {
+  done.splice(0, done.length, ...done.filter(({ change }) => change.key !== key));
 }
 
 function undoAt(at: number): Undone | null {

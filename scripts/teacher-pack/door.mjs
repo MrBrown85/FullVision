@@ -42,6 +42,7 @@ import {
   setRosterShow,
 } from '../../data-api/roster.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
+import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
 import {
@@ -64,12 +65,14 @@ globalThis.FullVisionDoor = {
   dataVersion,
   forgetClasses,
   hasMarkedBlanks,
+  hasMarkedRow,
   hasScore,
   isDemo,
   isLocked,
   lastChange,
   lookForQuizzes,
   markBlankCells,
+  markRowCells,
   onChange,
   openClass,
   openClassId,
@@ -104,6 +107,7 @@ globalThis.FullVisionDoor = {
   readRosterShow,
   readRosterShows,
   readRowAverage,
+  readRowCells,
   readRowShown,
   readRubricColumns,
   readSaving,
@@ -141,6 +145,7 @@ globalThis.FullVisionDoor = {
   undoChange,
   undoLast,
   unmarkBlankCells,
+  unmarkRowCells,
 };
 
 onChange(news => {

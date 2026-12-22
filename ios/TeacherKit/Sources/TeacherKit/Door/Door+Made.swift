@@ -22,6 +22,7 @@ extension Door {
     public let assigned: String
     public let due: String
     public let assignedShort: String
+    public let dueShort: String
     public let together: Together?
     public let needsCategory: Bool
     public let colour: String
@@ -298,6 +299,13 @@ extension Door {
     }
   }
 
+  public enum RowKind: String, Codable, CaseIterable, Sendable {
+    case blank
+    case missing
+    case excused
+    case late
+  }
+
   public struct RowShown: Decodable, Hashable, Sendable {
     public let text: String
     public let level: Double
@@ -417,12 +425,14 @@ extension Door {
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
+  public func hasMarkedRow(_ classId: ClassId, studentId: StudentId) async throws -> Bool { try await ask("hasMarkedRow", classId, studentId) }
   public func hasScore(_ cell: RowCell) async throws -> Bool { try await ask("hasScore", cell) }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
+  public func markRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind], status: BlankStatus?) async throws -> Double { try await ask("markRowCells", classId, studentId, assessmentIds, kinds, status) }
   public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
   public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
@@ -456,6 +466,7 @@ extension Door {
   public func readRosterShow(_ classId: ClassId) async throws -> RosterShow { try await ask("readRosterShow", classId) }
   public func readRosterShows(_ classId: ClassId) async throws -> [RosterShow] { try await ask("readRosterShows", classId) }
   public func readRowAverage(_ classId: ClassId, assessmentId: AssessmentId, rowId: RowId) async throws -> Shown { try await ask("readRowAverage", classId, assessmentId, rowId) }
+  public func readRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind]) async throws -> [AssessmentId] { try await ask("readRowCells", classId, studentId, assessmentIds, kinds) }
   public func readRowShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId) async throws -> RowShown { try await ask("readRowShown", classId, studentId, assessmentId, rowId) }
   public func readRubricColumns(_ classId: ClassId) async throws -> RubricColumns { try await ask("readRubricColumns", classId) }
   public func readSaving() async throws -> Saving { try await ask("readSaving") }
@@ -493,4 +504,5 @@ extension Door {
   public func undoChange(_ id: ChangeId) async throws -> Undone? { try await ask("undoChange", id) }
   public func undoLast(_ classId: ClassId) async throws -> Undone? { try await ask("undoLast", classId) }
   public func unmarkBlankCells(_ classId: ClassId, assessmentId: AssessmentId) async throws { try await tell("unmarkBlankCells", classId, assessmentId) }
+  public func unmarkRowCells(_ classId: ClassId, studentId: StudentId) async throws { try await tell("unmarkRowCells", classId, studentId) }
 }
