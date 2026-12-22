@@ -338,6 +338,24 @@ describe('Demo Mode', () => {
   });
 });
 
+it("gives the Gradebook's Overall and averages, and follows a mark at once", async () => {
+  const door = (await run({ host: fakeHost() })).FullVisionDoor;
+  const classId = await door.openDemo();
+  const piece = door.readAssessments(classId).find(a => a.scoring === 'points');
+  const students = door.readStudents(classId, 'lastName');
+  for (const { id } of students) {
+    const cell = { classId, studentId: id, assessmentId: piece.id };
+    door.setStatus(cell, null);
+    door.setPoints(cell, piece.outOf);
+  }
+  expect(plain(door.readClassAverage(classId, piece.id))).toEqual({ text: `${piece.outOf}/${piece.outOf}`, level: 4 });
+  const { grades, sortsBy } = plain(door.readOverall(classId, students[0].id));
+  expect(grades.map(g => g.text).join(' · ')).toBe(door.readGrade(classId, students[0].id).text);
+  expect(sortsBy).toBeGreaterThan(0);
+  expect(door.readClassOverall(classId).level).toBeGreaterThan(0);
+  expect(plain(door.readClassAverage(classId, 'no-such-piece'))).toEqual({ text: '', level: 0 });
+});
+
 describe('the student list beside every page', () => {
   it('shows the grade the class goes by, in the order and with what the teacher chose, and keeps both', async () => {
     const storage = new Map();

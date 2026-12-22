@@ -15,6 +15,7 @@ import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../..
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import { readClassAverage, readClassOverall, readOverall } from '../../data-api/overall.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -45,9 +46,12 @@ globalThis.FullVisionDoor = {
   readCategories,
   readCellShown,
   readClass,
+  readClassAverage,
+  readClassOverall,
   readDeletionDay,
   readGrade,
   readMark,
+  readOverall,
   readPicker,
   readRoster,
   readRosterBadges,

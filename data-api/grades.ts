@@ -3,7 +3,14 @@
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { assessmentCellValue, getAssignedAssessments, studentGradeSummary } from './layer.ts';
+import {
+  assessmentCellValue,
+  getAssignedAssessments,
+  isGradedSeparately,
+  levelWord,
+  studentGradeSummary,
+  viewedReportTerm,
+} from './layer.ts';
 
 /** A grade's words, and the level from 0 to 4 its colour comes from (0: none). */
 export interface Shown {
@@ -13,26 +20,64 @@ export interface Shown {
 
 const KINDS = ['none', 'level', 'points', 'complete', 'status', 'dibels'] as const;
 
+/** A reading benchmark's level by its colour: Above, Core, Strategic, Intensive. */
+const READINGS = ['intensive', 'strategic', 'core', 'above'] as const;
+
 export interface CellShown extends Shown {
   readonly kind: (typeof KINDS)[number];
+  /** The text on its own lines: a class that shows both grades has the level, then its percent. */
+  readonly lines: readonly string[];
+  /** "Proficient", for a level in a class that uses the words. */
+  readonly word: string;
   readonly late: boolean;
+  /** A student's own total, where a question was dropped for them. Null when it is the assessment's. */
+  readonly outOf: number | null;
+  /** More than extra credit allows, or a level above 4: the mark is worth checking. */
+  readonly outOfRange: boolean;
+  /** In a pair or group, but graded on their own. */
+  readonly separate: boolean;
 }
 
-/** The student's grade in the class, for the term on screen. '' when they have none yet. */
+/** The two halves of "3.3 · 78%", which a narrow column stacks. */
+const linesOf = (text: string): readonly string[] => text.split(' · ');
+
+/** The student's grade in the class, for the term on screen: IE or No Letter Grade where that report says so. '' when they
+    have none yet. */
 export const readGrade = kept((classId: ClassId, studentId: StudentId): Shown => {
-  const grade = fieldsOf(studentGradeSummary(classId, studentId));
+  const grade = fieldsOf(studentGradeSummary(classId, studentId, viewedReportTerm(classId)));
   return { text: textOf(grade['text']), level: numberOf(grade['level']) ?? 0 };
 });
+
+const NOTHING: CellShown = {
+  kind: 'none',
+  text: '',
+  lines: [],
+  level: 0,
+  word: '',
+  late: false,
+  outOf: null,
+  outOfRange: false,
+  separate: false,
+};
 
 /** What the Gradebook shows for one student on one assessment. */
 export const readCellShown = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
   const piece = listOf(getAssignedAssessments(classId)).find(a => fieldsOf(a)['id'] === assessmentId);
-  if (!piece) return { kind: 'none', text: '', level: 0, late: false };
+  if (!piece) return NOTHING;
   const cell = fieldsOf(assessmentCellValue(classId, studentId, fieldsOf(piece)));
+  const kind = oneOf(cell['kind'], KINDS) ?? 'none';
+  const text = textOf(cell['text']);
+  const level = numberOf(cell['level']) ?? 0;
+  const reading = oneOf(fieldsOf(cell['dibels'])['level'], READINGS);
   return {
-    kind: oneOf(cell['kind'], KINDS) ?? 'none',
-    text: textOf(cell['text']),
-    level: numberOf(cell['level']) ?? 0,
+    kind,
+    text,
+    lines: linesOf(text),
+    level: reading ? READINGS.indexOf(reading) + 1 : level,
+    word: kind === 'level' ? textOf(levelWord(classId, level)) : '',
     late: cell['late'] === true,
+    outOf: numberOf(cell['outOf']),
+    outOfRange: cell['outOfRange'] === true,
+    separate: Boolean(isGradedSeparately(fieldsOf(piece), studentId)),
   };
 });

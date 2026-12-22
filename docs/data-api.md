@@ -6,6 +6,7 @@
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
 | `open.ts`                                                  | Starting, opening a class, Demo Mode                                  |
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts` | Reads                                                                 |
+| `overall.ts`                                               | The Gradebook's Overall column and Class Average row                  |
 | `marks.ts`                                                 | A student's mark on one assessment: reading and saving                |
 | `changes.ts`                                               | The one signal that something changed                                 |
 | `saving.ts`                                                | What the sync dot shows                                               |

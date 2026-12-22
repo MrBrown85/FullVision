@@ -1,0 +1,184 @@
+/**
+ * The new Gradebook's reads (data-api/) against today's page (teacher/page-gradebook.ts) on the same class: every cell,
+ * every Overall and every Class Average must say the same thing in the same colour, in all three grading styles. It goes
+ * when the old page does.
+ */
+import './setup.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import { mount, unmount } from './helpers/gradebook-dom.js';
+import { readAssessments } from '../data-api/assessments.ts';
+import { showTerm } from '../data-api/classes.ts';
+import { readCellShown, readGrade } from '../data-api/grades.ts';
+import { readClassAverage, readClassOverall, readOverall } from '../data-api/overall.ts';
+import { readStudents } from '../data-api/students.ts';
+
+const day = n => '2026-10-' + String(n).padStart(2, '0');
+const work = (id, scoreMode, more) => ({ id, title: 'Work ' + id, scoreMode, tagIds: ['T1'], date: day(10), ...more });
+
+const ASSESSMENTS = [
+  work('level', 'proficiency'),
+  work('two', 'proficiency', { tagIds: ['T1', 'T2'], date: day(11) }),
+  work('points', 'points', { maxPoints: 10, date: day(12) }),
+  work('long', 'points', { maxPoints: 45, date: day(13) }),
+  work('done', 'complete', { maxPoints: 1, date: day(14) }),
+  work('pairs', 'proficiency', {
+    date: day(15),
+    collaboration: 'pairs',
+    pairs: [['s0', 's1']],
+    gradedSeparately: ['s1'],
+  }),
+  work('nobody', 'proficiency', { date: day(16) }),
+  work('draft', 'proficiency', { date: day(17), isDraft: true }),
+];
+
+/* Each student's marks: [assessment, competency, score, + or −]. s4 has none. */
+const MARKS = {
+  s0: [
+    ['level', 'T1', 4],
+    ['two', 'T1', 2],
+    ['two', 'T2', 3, 1],
+    ['points', 'T1', 8.5],
+    ['long', 'T1', 31.5],
+    ['pairs', 'T1', 3],
+  ],
+  s1: [
+    ['level', 'T1', 3, -1],
+    ['two', 'T1', 4],
+    ['points', 'T1', 0],
+    ['long', 'T1', 45],
+    ['pairs', 'T1', 2, 1],
+  ],
+  s2: [
+    ['level', 'T1', 1],
+    ['points', 'T1', 25],
+    ['long', 'T1', 12],
+  ],
+  s3: [
+    ['level', 'T1', 2, 1],
+    ['two', 'T2', 1],
+    ['points', 'T1', 14],
+  ],
+  s4: [],
+};
+const STATUSES = {
+  s1: { two: 'LATE', points: 'LATE' },
+  s2: { two: 'NS', level: 'EXC' },
+  s3: { long: 'NS', done: 'EXC' },
+};
+const DONE = { s0: 'complete', s1: 'incomplete', s2: 'complete' };
+
+function seed(cid, gradingSystem) {
+  COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem };
+  const tag = id => ({ id, code: id, label: id });
+  _cache.learningMaps[cid] = {
+    subjects: [{ id: 'SUB', name: 'Science' }],
+    sections: ['T1', 'T2'].map(id => ({ id: 'sec' + id, subject: 'SUB', name: 'Group ' + id, tags: [tag(id)] })),
+  };
+  const names = ['Ava Adams', 'Ben Brown', 'Cy Chan', 'Dee Dhaliwal', 'Eli Evans'].map(n => n.split(' '));
+  _cache.students[cid] = names.map(([firstName, lastName], i) => ({ id: 's' + i, firstName, lastName }));
+  _cache.assessments[cid] = ASSESSMENTS;
+  _cache.scores[cid] = Object.fromEntries(
+    Object.entries(MARKS).map(([sid, marks]) => [
+      sid,
+      marks.map(([assessmentId, tagId, score, mod = 0]) => ({
+        assessmentId,
+        tagId,
+        score,
+        mod,
+        date: day(10),
+        note: '',
+      })),
+    ]),
+  );
+  _cache.statuses[cid] = {};
+  for (const [sid, byWork] of Object.entries(STATUSES))
+    for (const [aid, status] of Object.entries(byWork)) _cache.statuses[cid][sid + ':' + aid] = status;
+  _cache.courseConfigs[cid] = {};
+}
+
+const said = el => (el ? el.textContent.trim() : '');
+const styleOf = el => (el ? el.getAttribute('style') || '' : '');
+/* The level a colour stands for: 0 for the grey of nothing scored. */
+const levelIn = style => Math.max(0, ...[1, 2, 3, 4].filter(l => style.includes(PROF_COLORS[l])));
+
+afterEach(unmount);
+
+describe.each(['proficiency', 'letter', 'both'])('a %s class', style => {
+  const cid = 'c-' + style;
+  const open = () => {
+    mount(() => seed(cid, style), { course: cid });
+    for (const [sid, mark] of Object.entries(DONE)) Grader.setMark(cid, sid, 'done', mark);
+    PageGradebook.render();
+  };
+
+  it('has the same students and assessments, drafts left out', () => {
+    open();
+    const cells = [...document.querySelectorAll('.gb-scores-cell')];
+    expect(new Set(cells.map(c => c.dataset.sid))).toEqual(new Set(readStudents(cid, 'lastName').map(s => s.id)));
+    expect(new Set(cells.map(c => c.dataset.aid))).toEqual(new Set(readAssessments(cid).map(a => a.id)));
+    expect(cells).toHaveLength(35);
+  });
+
+  it('says the same in every cell', () => {
+    open();
+    for (const cell of document.querySelectorAll('.gb-scores-cell')) {
+      const { sid, aid } = cell.dataset;
+      const shown = readCellShown(cid, sid, aid);
+      const marks = (shown.late && shown.kind !== 'status' ? 'L' : '') + (shown.separate ? 'S' : '');
+      const where = `${sid} on ${aid}`;
+      expect((shown.lines.join('') || '—') + (shown.kind === 'none' ? '' : marks), where).toBe(said(cell));
+      if (shown.kind === 'level' || shown.kind === 'points')
+        expect(styleOf(cell), where).toContain(PROF_COLORS[shown.level]);
+      expect(shown.outOfRange, where).toBe(cell.classList.contains('gb-scores-warning'));
+      if (shown.word) expect(cell.getAttribute('aria-label'), where).toContain(', ' + shown.word);
+    }
+  });
+
+  it('says the same Overall for every student and the class', () => {
+    open();
+    const heads = [...document.querySelectorAll('#gb-rowheads .gb-grid-rowhead-grade')];
+    const students = readStudents(cid, 'lastName');
+    expect(heads).toHaveLength(students.length + 1); // the last is the class's own
+    students.forEach(({ id }, i) => {
+      const { grades, word } = readOverall(cid, id);
+      const parts = [...heads[i].querySelectorAll('.gb-grade-text')];
+      expect(grades.map(g => g.text)).toEqual(parts.map(said));
+      expect(grades.map(g => g.level)).toEqual(parts.map(p => levelIn(styleOf(p))));
+      expect(word).toBe(said(heads[i].querySelector('.gb-grade-word')));
+    });
+    const foot = document.querySelector('.gb-class-overall');
+    expect(readClassOverall(cid)).toEqual({ text: said(foot), level: levelIn(styleOf(foot)) });
+  });
+
+  it('says the same Class Average under every column', () => {
+    open();
+    const cells = [...document.querySelectorAll('.gb-scores-avg')];
+    expect(cells.map(c => c.dataset.aid).sort()).toEqual(
+      readAssessments(cid)
+        .map(a => a.id)
+        .sort(),
+    );
+    for (const cell of cells) {
+      const value = cell.querySelector('.gb-avg-val');
+      const aid = cell.dataset.aid;
+      const { text, level } = readClassAverage(cid, aid);
+      expect(text.replace(' · ', '') || '—', aid).toBe(said(value));
+      expect(level, aid).toBe(text ? levelIn(styleOf(value)) : 0);
+    }
+  });
+});
+
+/* Today's Gradebook clears the term each time it draws, so it never shows either. The pages that keep a term do. */
+it('shows IE in place of the letter for the report on screen, and the grade again without it', () => {
+  const cid = 'c-ie';
+  mount(() => seed(cid, 'both'), { course: cid });
+  const term = { ordinal: 1, label: 'Term 1', starts_on: '2026-09-08', ends_on: '2026-12-18' };
+  _cache.courseConfigs[cid] = { reportingTerms: [term] };
+  const usual = readGrade(cid, 's0').text;
+  upsertTermRating(cid, 's0', 'term-1', { reportingBasis: 'ie', ieDeadline: day(30) });
+  showTerm(cid, 1);
+  expect(readOverall(cid, 's0').grades.at(-1).text).toBe('IE');
+  expect(readGrade(cid, 's0').text).toMatch(/IE$/);
+  showTerm(cid, null);
+  expect(readGrade(cid, 's0').text).toBe(usual);
+});

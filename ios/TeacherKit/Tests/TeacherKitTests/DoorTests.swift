@@ -60,6 +60,7 @@ struct DoorTests {
     #expect(roster.count == 27)
     for student in roster {
       _ = try await door.readGrade(classId, studentId: student.id)
+      _ = try await door.readOverall(classId, studentId: student.id)
       _ = try await door.readRosterBadges(classId, studentId: student.id)
       for piece in try await door.readAssessments(classId) {
         let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
@@ -67,6 +68,10 @@ struct DoorTests {
         _ = try await door.readMark(cell)
       }
     }
+    for piece in try await door.readAssessments(classId) {
+      _ = try await door.readClassAverage(classId, assessmentId: piece.id)
+    }
+    #expect(try await door.readClassOverall(classId).level > 0)
     try await door.setRosterOrder(classId, order: .firstName)
     #expect(try await door.readRosterOrder(classId) == .firstName)
     #expect(try await door.readRosterShows(classId).contains(try await door.readRosterShow(classId)))
