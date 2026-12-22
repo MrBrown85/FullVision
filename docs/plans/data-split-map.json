@@ -1,10 +1,4 @@
 {
-  "data-gradebook-from-server.ts": [
-    "_hydrateAssessmentDetails",
-    "_hydrateCanonicalDetails",
-    "_gradebookCellsToScoreCache",
-    "_v2GradebookToCache"
-  ],
   "data-returned-read.ts": [
     "_returnedSets",
     "_gradeReturnsLoadedFor",
