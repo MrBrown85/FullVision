@@ -15,7 +15,7 @@ public struct DeskWindow: View {
     Group {
       switch desk.phase {
       case .opening: ProgressView("Opening your gradebook…")
-      case .open: Frame()
+      case .open: Frame(isListOpen: desk.isListOpen)
       case .failed: DidNotOpen()
       }
     }
@@ -45,8 +45,10 @@ private struct DidNotOpen: View {
 /// What is round every page: the top bar and the student list.
 struct Frame: View {
   @Environment(Desk.self) private var desk
-  @State private var columns = NavigationSplitViewVisibility.all
+  @State private var columns: NavigationSplitViewVisibility
   @State private var isNarrow = false
+
+  init(isListOpen: Bool) { _columns = State(initialValue: isListOpen ? .all : .detailOnly) }
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
@@ -70,10 +72,8 @@ struct Frame: View {
     } message: {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
-    // Open or closed is the teacher's own choice, kept with their account.
-    .task { columns = (try? await desk.door.readRosterOpen()) == false ? .detailOnly : .all }
     .onChange(of: columns) { _, now in
-      Task { try? await desk.door.setRosterOpen(now != .detailOnly) }
+      Task { await desk.keepList(open: now != .detailOnly) }
     }
   }
 }

@@ -33,13 +33,23 @@ struct DeskTests {
     #expect(first.rows.contains { !$0.badges.isEmpty })
     let before = desk.version
     try await desk.door.setRosterOrder(classId, order: .firstName)
-    try await desk.door.setRosterOpen(false)
+    await desk.keepList(open: false)
     try await until { desk.version > before }
 
     let (again, sameClass) = try await opened()
     #expect(sameClass == classId)
     #expect(try await Sidebar.Roster(again.door, classId).order == .firstName)
-    #expect(try await again.door.readRosterOpen() == false)
+    #expect(!again.isListOpen)
+  }
+
+  @Test func aWindowOpenedAgainIsWhereItWas() async throws {
+    let (desk, _) = try await opened()
+    desk.place = .page(.gradebook)
+    let before = desk.version
+    await desk.open()
+    #expect(desk.phase == .open)
+    #expect(desk.version == before)
+    #expect(desk.place == .page(.gradebook))
   }
 
   @Test func searchLooksAtEveryPartOfAName() async throws {

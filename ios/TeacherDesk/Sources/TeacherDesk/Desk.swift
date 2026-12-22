@@ -15,6 +15,8 @@ public final class Desk {
   private(set) var saving: Door.Saving?
   /// A class is on its way: the page takes no changes until it is here.
   private(set) var isLocked = false
+  /// Whether the student list is open: the teacher's own choice, kept with their account.
+  private(set) var isListOpen = true
   /// Goes up whenever something a screen reads has changed, here or on the server.
   private(set) var version = 0
   /// The page on screen, or the student opened from the list.
@@ -37,13 +39,16 @@ public final class Desk {
   }
 
   /// Opens the class last open. The app opens in Demo Mode. TEMPORARY until 2027-06-30: signing in on the Mac comes next.
+  /// A window closed and opened again finds it open already.
   public func open() async {
+    guard phase != .open else { return }
     phase = .opening
     do {
       try await engine.start()
       watchConnection()
       _ = try await door.isDemo() ? door.openFullVision() : door.openDemo()
       await changed()
+      isListOpen = (try? await door.readRosterOpen()) ?? true
       phase = .open
     } catch {
       phase = .failed
@@ -54,6 +59,11 @@ public final class Desk {
   public func shown() async {
     guard phase == .open else { return }
     _ = try? await engine.call("document.dispatchEvent(new Event('visibilitychange'))")
+  }
+
+  func keepList(open: Bool) async {
+    isListOpen = open
+    try? await door.setRosterOpen(open)
   }
 
   func openClass(_ id: Door.ClassId) async {
