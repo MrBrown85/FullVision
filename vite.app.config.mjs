@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
+import { headersFile, headersFor, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
 
 const ROOT = import.meta.dirname;
 const OUT = resolve(ROOT, 'dist-app');
@@ -41,14 +42,34 @@ const onePage = {
   configurePreviewServer: server => void server.middlewares.use(toOnePage),
 };
 
-/** The database's address and public key: from .env or the environment when they are there. Otherwise the page keeps its
-    placeholders, for the site's edge function to fill in as it does today's. */
-const withKeys = {
-  name: 'fv-keys',
-  /** @param {string} html @param {{ server?: import('vite').ViteDevServer }} page */
-  transformIndexHtml(html, { server }) {
-    const keys = { ...loadEnv(server ? 'development' : 'production', ROOT, 'SUPABASE_'), ...process.env };
-    return html.replace(/__(SUPABASE_(?:URL|KEY))__/g, (kept, name) => keys[name] || kept);
+/** The site's settings and rules (scripts/new-app-site.mjs), from .env or the environment. */
+const settings = () => siteFrom({ ...loadEnv('production', ROOT, ['SUPABASE_', 'FV_TRIAL']), ...process.env });
+const site = {
+  name: 'fv-site',
+  /** @param {import('vite').ViteDevServer} server */
+  configureServer(server) {
+    server.middlewares.use('/env.js', (_req, res) => {
+      res.setHeader('Content-Type', 'text/javascript');
+      // With no keys there is Demo Mode.
+      res.end(process.env.SUPABASE_URL || loadEnv('', ROOT, 'SUPABASE_').SUPABASE_URL ? settingsFile(settings()) : '');
+    });
+  },
+  /** @param {import('vite').PreviewServer} server */
+  configurePreviewServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      for (const [name, value] of Object.entries(headersFor(settings()))) res.setHeader(name, value);
+      next();
+    });
+  },
+  /** @this {import('rolldown').PluginContext} */
+  generateBundle() {
+    const files = {
+      'env.js': settingsFile(settings()),
+      _headers: headersFile(settings()),
+      _redirects: REDIRECTS,
+      '404.html': NOT_HERE,
+    };
+    for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
   },
 };
 
@@ -56,7 +77,7 @@ export default defineConfig({
   publicDir: false,
   plugins: [
     onePage,
-    withKeys,
+    site,
     react(),
     babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
     copyAsWritten,

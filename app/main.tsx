@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
 import { startDemo } from '../data-api/signIn.ts';
+import { isTrial } from '../data-api/trial.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { router } from './routes.tsx';
@@ -27,7 +28,7 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
 
-if (location.pathname === SIGN_IN_PAGE && new URLSearchParams(location.search).get('demo') === '1') {
+if (!isTrial() && location.pathname === SIGN_IN_PAGE && new URLSearchParams(location.search).get('demo') === '1') {
   // A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it.
   startDemo(false);
   location.replace('/dashboard');

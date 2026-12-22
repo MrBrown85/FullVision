@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { continueWithGoogle } from '../../data-api/signIn.ts';
+import { isTrial } from '../../data-api/trial.ts';
 import { todayAt } from '../pages.ts';
 import { TryDemo } from './TryDemo.tsx';
 import { NewPasswordForm, SignInForm, SignUpForm } from './forms.tsx';
@@ -26,14 +27,7 @@ export function SignIn() {
         <Name />
         {(page.view === 'signIn' || page.view === 'signUp') && (
           <Tabs selectedKey={page.view} onSelectionChange={key => page.show(key === 'signUp' ? 'signUp' : 'signIn')}>
-            <TabList className={css['tabs'] ?? ''} aria-label="Sign in or sign up">
-              <Tab id={'signIn' satisfies View} className={css['tab'] ?? ''}>
-                Sign In
-              </Tab>
-              <Tab id={'signUp' satisfies View} className={css['tab'] ?? ''}>
-                Sign Up
-              </Tab>
-            </TabList>
+            <Choices />
             <Said {...page.said} />
             <Google onChoose={async () => page.follow(await continueWithGoogle())} />
             <TabPanel id={'signIn' satisfies View} className={css['panel'] ?? ''}>
@@ -42,7 +36,7 @@ export function SignIn() {
             <TabPanel id={'signUp' satisfies View} className={css['panel'] ?? ''}>
               <SignUpForm {...steps} {...typed} />
             </TabPanel>
-            <TryDemo />
+            {isTrial() ? <OnTrial /> : <TryDemo />}
           </Tabs>
         )}
         {(page.view === 'inbox' || page.view === 'newPassword') && <Said {...page.said} />}
@@ -59,6 +53,30 @@ export function SignIn() {
       </main>
       {page.box}
     </div>
+  );
+}
+
+/** New accounts are not made while the new app is tried. */
+function Choices() {
+  return (
+    <TabList className={css['tabs'] ?? ''} aria-label="Sign in or sign up">
+      <Tab id={'signIn' satisfies View} className={css['tab'] ?? ''}>
+        Sign In
+      </Tab>
+      {!isTrial() && (
+        <Tab id={'signUp' satisfies View} className={css['tab'] ?? ''}>
+          Sign Up
+        </Tab>
+      )}
+    </TabList>
+  );
+}
+
+function OnTrial() {
+  return (
+    <p className={css['hint']}>
+      This is the new FullVision, still being built. <a href={todayAt('/')}>Go to Today’s FullVision</a>
+    </p>
   );
 }
 
