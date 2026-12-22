@@ -1,7 +1,8 @@
 /**
  * scripts/split/load-order.mjs: as shared/data.ts and the files cut from it load, nothing reaches a name before it
  * is ready. A file reads a later file's names from the global table, which that file fills with its bridge, so a
- * statement that runs at load may only reach names whose file has loaded (docs/plans/data-split-map.md).
+ * statement that runs at load may only reach names whose file has loaded; and a variable that changes is read there
+ * through a getter, never a one-time copy (docs/plans/data-split-map.md).
  */
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -50,8 +51,40 @@ describe('the load order check', () => {
   });
 });
 
+describe('a changing variable read from the global table', () => {
+  const part = `// @ts-check
+export function show() {
+  return total;
+}
+Object.assign(window, { show });
+`;
+  const big = bridge => `// @ts-check
+export let total = 0;
+export function add() {
+  total += 1;
+}
+${bridge}
+`;
+  function found(text) {
+    dir = mkdtempSync(join(tmpdir(), 'fv-load-order-'));
+    mkdirSync(join(dir, 'shared'));
+    writeFileSync(join(dir, 'shared/part.ts'), part);
+    writeFileSync(join(dir, 'shared/big.ts'), text);
+    return checkLoadOrder(['shared/part.ts', 'shared/big.ts'], dir);
+  }
+
+  it('needs a getter: a plain bridge line hands the other file the first value for good', () => {
+    expect(found(big('Object.assign(window, { total, add });'))).toEqual([
+      'shared/part.ts reads total from the global table, but shared/big.ts sets it again and bridges it without a getter',
+    ]);
+    expect(
+      found(big('Object.defineProperties(window, { total: { get: () => total, set: v => (total = v) } });')),
+    ).toEqual([]);
+  });
+});
+
 describe('shared/data.ts and the files cut from it', () => {
-  it('load in one order everywhere, and reach no name before it is ready', () => {
+  it('load in one order everywhere, reach no name before it is ready, and read no stale copy', () => {
     const { files, problems } = loadOrderOf('shared/data.ts');
     expect(problems).toEqual([]);
     expect(checkLoadOrder(files)).toEqual([]);
