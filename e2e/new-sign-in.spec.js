@@ -222,7 +222,7 @@ test('a slow start does not wipe an answer, and Forgot password? sends one email
 
 test('only the sign-in page’s own link starts Demo Mode, which wipes the device', async ({ page }) => {
   await signedIn(page, 'keeps@example.com');
-  await page.goto(NEW_APP + '/gradebook?demo=1');
+  await page.goto(NEW_APP + '/reports?demo=1');
   await expect(roster(page)).not.toHaveCount(0);
   await expect(button(page, 'Demo Mode')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
