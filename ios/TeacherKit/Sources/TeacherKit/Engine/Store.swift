@@ -5,20 +5,31 @@ import SQLite3
 /// settings, by the same keys. One SQLite file in Application Support, which iOS never empties, locked while the phone
 /// is and left out of backups. Every write goes to the file before it returns, so nothing a teacher did is lost when
 /// the app is closed.
-final class Store: @unchecked Sendable {
+public final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
+  private let url: URL
   /// Files not yet kept (Store+Files.swift).
   var loose: [String: File] = [:]
   private var values: [String: String] = [:]
   private var order: [String] = []
   let lock = NSLock()
 
-  /// The store at `url`, made the first time. Nil if the file can't be opened.
-  init?(url: URL) {
+  /// The store at `url`, made the first time. Nil if the file can't be opened. A damaged file keeps nothing written to
+  /// it, so it is put aside, and what could be read of it goes into a new one.
+  public init?(url: URL) {
+    self.url = url
+    guard open() else { return nil }
+    guard [SQLITE_CORRUPT, SQLITE_NOTADB].contains(load() & 0xff) else { return }
+    putAside()
+    guard open() else { return nil }
+    for (key, value) in values { write(key, value) }
+  }
+
+  private func open() -> Bool {
     let folder = url.deletingLastPathComponent()
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
-    guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return nil }
+    guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return false }
     exec("PRAGMA journal_mode = WAL")
     exec("CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     exec(Self.fileTables)
@@ -26,21 +37,42 @@ final class Store: @unchecked Sendable {
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try? place.setResourceValues(values)
-    load()
+    return true
+  }
+
+  /// SQLite's three files: the store, and the two beside it that hold its newest writes.
+  private static func files(_ url: URL) -> [URL] { ["", "-wal", "-shm"].map { URL(filePath: url.path + $0) } }
+  private var aside: URL { url.deletingLastPathComponent().appending(path: "damaged.sqlite") }
+
+  private func putAside() {
+    sqlite3_close(db)
+    db = nil
+    for (from, to) in zip(Self.files(url), Self.files(aside)) {
+      try? FileManager.default.removeItem(at: to)
+      try? FileManager.default.moveItem(at: from, to: to)
+    }
   }
 
   /// The app's own store.
-  static let url = URL.applicationSupportDirectory.appending(path: "Teacher/store.sqlite")
+  public static let url = URL.applicationSupportDirectory.appending(path: "Teacher/store.sqlite")
 
   deinit { sqlite3_close(db) }
 
   func get(_ key: String) -> String? { lock.withLock { values[key] } }
 
-  func set(_ key: String, _ value: String) {
+  /// False, and nothing changed, when the disk is full: the data layer hears of it as a web page does of full storage.
+  @discardableResult
+  func set(_ key: String, _ value: String) -> Bool {
     lock.withLock {
+      guard write(key, value) & 0xff != SQLITE_FULL else { return false }
       if values.updateValue(value, forKey: key) == nil { order.append(key) }
-      run("INSERT OR REPLACE INTO kept (key, value) VALUES (?, ?)", key, value)
+      return true
     }
+  }
+
+  @discardableResult
+  private func write(_ key: String, _ value: String) -> Int32 {
+    run("INSERT OR REPLACE INTO kept (key, value) VALUES (?, ?)", key, value)
   }
 
   func remove(_ key: String) {
@@ -56,13 +88,15 @@ final class Store: @unchecked Sendable {
       values = [:]
       order = []
       exec("DELETE FROM kept")
+      for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
     }
   }
 
   var count: Int { lock.withLock { order.count } }
   func key(at index: Int) -> String? { lock.withLock { order.indices.contains(index) ? order[index] : nil } }
 
-  private func load() {
+  /// Reads all that is kept, and answers how that went.
+  private func load() -> Int32 {
     query("SELECT key, value FROM kept ORDER BY rowid") { row in
       let key = text(row, 0)
       values[key] = text(row, 1)
@@ -80,11 +114,17 @@ final class Store: @unchecked Sendable {
     return sqlite3_step(statement)
   }
 
-  /// Runs a question, `row` called on each answer.
-  func query(_ sql: String, _ values: Any?..., row: (OpaquePointer) -> Void) {
-    guard let statement = prepare(sql, values) else { return }
+  /// Runs a question, `row` called on each answer. SQLITE_DONE when it worked.
+  @discardableResult
+  func query(_ sql: String, _ values: Any?..., row: (OpaquePointer) -> Void) -> Int32 {
+    guard let statement = prepare(sql, values) else { return sqlite3_errcode(db) }
     defer { sqlite3_finalize(statement) }
-    while sqlite3_step(statement) == SQLITE_ROW { row(statement) }
+    var answer = sqlite3_step(statement)
+    while answer == SQLITE_ROW {
+      row(statement)
+      answer = sqlite3_step(statement)
+    }
+    return answer
   }
 
   func text(_ row: OpaquePointer, _ column: Int32) -> String {

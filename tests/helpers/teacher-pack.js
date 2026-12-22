@@ -18,7 +18,7 @@ const packs = new Map();
 
 /* The app's side of the pack's network (scripts/teacher-pack/supabase.mjs): a teacher signed in as TEACHER, answers
    from `answers` (RPC name → function(args) → body), every request kept in `requests`. Offline, nothing answers. `files` is what
-   the app keeps on the disk (ios/TeacherApp/Engine/Store+Files.swift), so it outlives a run as `storage` does. */
+   the app keeps on the disk (ios/TeacherKit/Sources/TeacherKit/Engine/Store+Files.swift), so it outlives a run as `storage` does. */
 export const TEACHER = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'teacher@example.ca' };
 
 function fakeFiles() {

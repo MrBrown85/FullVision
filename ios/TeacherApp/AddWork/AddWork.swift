@@ -1,6 +1,7 @@
-import FullVisionKit
 import Foundation
+import FullVisionKit
 import Observation
+import TeacherKit
 
 /// One open Add Work sheet: one assessment, its class, and the pages read so far. What waits for whom is kept by the
 /// data layer (scripts/teacher-pack/add-work.mjs); the pictures are here, by the key each page goes by there.

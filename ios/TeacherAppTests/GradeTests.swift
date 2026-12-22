@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// What the grader saves through the web's own functions (Grade/Pack) is still there when the app opens again.
 @MainActor

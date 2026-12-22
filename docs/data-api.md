@@ -29,7 +29,7 @@ The door grows with each page, because the rules fail unused code. A page adds w
 
 1. Export the `shared/` function from `layer.ts`.
 2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
-3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, and to `tests/door.test.js`.
+3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, run `node scripts/door-swift.mjs`, and add it to `tests/door.test.js`.
 
 Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
 
@@ -41,4 +41,4 @@ There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the da
 - say when its window is shown again, so the class is checked for news;
 - pass on live changes from other devices. The iPhone app has none and reads again when it opens. A Mac app stays open all day, so it needs them (Stage 2).
 
-`bash ios/DoorProof/run.sh` runs the door in the Mac's own engine.
+Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`, and a test fails when they are out of date. So a read or save given to the Mac must name the type of everything it takes and gives. `bash ios/test-mac.sh` runs the door in the Mac's own engine.

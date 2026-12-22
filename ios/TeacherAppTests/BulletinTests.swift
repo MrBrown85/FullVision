@@ -4,6 +4,7 @@ import UIKit
 import os
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// A bulletin a student could see never posts twice or loses its photo: one written with no connection is kept through
 /// closing the app, and posted once when the connection returns.

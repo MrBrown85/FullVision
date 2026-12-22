@@ -5,6 +5,7 @@ import Testing
 import UIKit
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// A scanned stack of Demo Mode's papers (assets/sample-work, made into one PDF here) becomes each student's own pages,
 /// kept through a restart; and Replace Them and Add as More Pages touch only the student they are for.

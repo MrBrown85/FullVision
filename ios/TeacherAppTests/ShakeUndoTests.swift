@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// Shake to Undo puts a level back through the web's own Grader.undo (Grade/Pack/undo.mjs): newest first, only real
 /// changes, never a cell changed since, and never in a class the teacher has left.

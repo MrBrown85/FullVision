@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// The web's data layer in Apple's JavaScript engine (Engine): Demo Mode opens, a mark is kept through a restart, and
 /// the grades are the golden grades (tests/fixtures/golden-grades.json), as tests/teacher-pack.test.js proves in Node.

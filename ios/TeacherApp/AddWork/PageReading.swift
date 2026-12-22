@@ -2,6 +2,7 @@ import CoreML
 import CryptoKit
 import FullVisionKit
 import PDFKit
+import TeacherKit
 import UIKit
 import Vision
 

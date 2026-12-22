@@ -1,6 +1,7 @@
-import FullVisionKit
 import Foundation
+import FullVisionKit
 import Observation
+import TeacherKit
 
 /// What Write a Bulletin holds while its sheet is open: new, or the changes to a sent bulletin (teacher-mobile/
 /// bulletins-write.ts).

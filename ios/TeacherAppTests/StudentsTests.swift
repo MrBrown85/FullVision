@@ -3,6 +3,7 @@ import FullVisionKit
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// The Students tab against the engine's own answers, for every student of the Demo Mode class in each grading style,
 /// and the changes it makes (Return, Follow Up, Delete) kept in the data layer.

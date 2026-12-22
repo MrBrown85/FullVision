@@ -6,10 +6,10 @@ import Security
 /// crypto, the server's address and key, and FullVisionHost.
 extension Engine {
   func install() {
-    context.exceptionHandler = { [log] context, problem in
+    context.exceptionHandler = { [log, failed] context, problem in
       context?.exception = problem
       log.error("JavaScript: \(problem?.toString() ?? "", privacy: .private)")
-      CrashReports.engineError(problem?.toString() ?? "")
+      failed(problem?.toString() ?? "")
     }
     installConsole()
     installStorage()
@@ -38,7 +38,7 @@ extension Engine {
   private func installStorage() {
     let store = self.store
     let get: @convention(block) (String) -> Any = { store.get($0) ?? NSNull() }
-    let set: @convention(block) (String, String) -> Void = { store.set($0, $1) }
+    let set: @convention(block) (String, String) -> Bool = { store.set($0, $1) }
     let remove: @convention(block) (String) -> Void = { store.remove($0) }
     let clear: @convention(block) () -> Void = { store.clear() }
     let key: @convention(block) (Int) -> Any = { store.key(at: $0) ?? NSNull() }
@@ -53,7 +53,11 @@ extension Engine {
       """
       globalThis.localStorage = {
         getItem: k => __lsGet(String(k)),
-        setItem: (k, v) => __lsSet(String(k), String(v)),
+        setItem: (k, v) => {
+          if (!__lsSet(String(k), String(v))) {
+            throw Object.assign(new Error('The disk is full.'), { name: 'QuotaExceededError' });
+          }
+        },
         removeItem: k => __lsRemove(String(k)),
         clear: () => __lsClear(),
         key: i => __lsKey(i | 0),
