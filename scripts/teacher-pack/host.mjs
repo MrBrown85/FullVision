@@ -15,7 +15,7 @@
 //                         or a file of the sample class (/assets/sample-…), which the app carries.
 //   changed(from, to)     what the screens show has changed. When the server gave a new item its own id: from the local
 //                         id, to the server's. Otherwise both are ''.
-//   session()             the session as JSON text, { access_token, user: { id, email } }, or null.
+//   session()             the session as JSON text, { access_token, expires_at, user: { id, email } }, or null.
 //   refresh(done)         a fresh session: done(json text or null).
 //   signOut()             forget the session.
 //   curriculum()          the curriculum bank (curriculum_by_course.json) as JSON text, read the first time it is
@@ -176,7 +176,7 @@ function createClient(url, key, options) {
     from: table => query(table, headers),
     storage: { from: bucket => storage(bucket, headers) },
     channel() {
-      // No realtime on the phone: the app reads a class again when it opens and when the teacher pulls to refresh.
+      // No realtime on the phone (live.mjs is the Mac's): the app reads a class again when it opens and when the teacher pulls to refresh.
       const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve('ok') };
       return ch;
     },
@@ -219,7 +219,7 @@ function createClient(url, key, options) {
   };
 }
 
-g.supabase = { createClient };
+g.supabase = { ...g.supabase, createClient };
 
 // The bank, as shared/data-curriculum-index.ts looks for it first (window._CURRICULUM_DATA), read only when asked.
 let bank;

@@ -13,12 +13,14 @@ public struct TeacherSession: Codable, Sendable, Equatable {
   var isEnding: Bool { expiresAt.timeIntervalSinceNow < 60 }
   var isOver: Bool { expiresAt.timeIntervalSinceNow < 0 }
 
-  /// What the data layer reads (scripts/teacher-pack/host.mjs, session): the token and who it is.
+  /// What the data layer reads (scripts/teacher-pack/host.mjs, session): the token, when it runs out and who it is.
   var json: String {
     let user: [String: Any] = [
       "id": userID, "email": email, "user_metadata": ["display_name": displayName ?? ""],
     ]
-    let all: [String: Any] = ["access_token": accessToken, "user": user]
+    let all: [String: Any] = [
+      "access_token": accessToken, "expires_at": Int(expiresAt.timeIntervalSince1970), "user": user,
+    ]
     let data = (try? JSONSerialization.data(withJSONObject: all)) ?? Data()
     return String(bytes: data, encoding: .utf8) ?? "{}"
   }

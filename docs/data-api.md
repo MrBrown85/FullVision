@@ -40,7 +40,7 @@ There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the da
 - say when the internet comes and goes (`FullVisionTeacher.setOnline`), and say so once as it starts;
 - say when its window is shown again, so the class is checked for news;
 - say when the teacher's token is renewed (`FullVisionTeacher.sessionChanged`), so saves that waited for one go;
-- pass on live changes from other devices. The iPhone app has none and reads again when it opens. A Mac app stays open all day, so it needs them (Stage 2).
+- hold a line open to the server for live changes from other devices (`FullVisionHost.live`, `Engine+Live.swift`). The web's own `supabase-js` listens on it (`scripts/teacher-pack/live.mjs`), so what a change does is the same as on the web page. The iPhone app has none and reads again when it opens.
 
 The app keeps the session, in the Keychain, and asks Supabase Auth itself (`TeacherKit`'s `Account` and `Auth`, which the iPhone app uses too). The door does the rest: `readDeletionDay` and `restoreAccount` after signing in, `openSignedIn`, and `signOut`, which first says what would be lost. When the server ends a session, `forgetClasses` removes the classes kept on the Mac, and unsent changes stay for that teacher's next sign-in. Every sign-in and sign-out gets a fresh engine. The old one is stopped first, so nothing still on its way is written. Demo Mode has a store of its own, so trying it never touches a teacher's classes or unsent changes.
 

@@ -234,7 +234,9 @@ struct SignInTests {
   /// The first Mac app had one store, and Demo Mode in it.
   @Test func aSampleClassInTheTeachersStoreNeverShowsAsTheirs() async throws {
     let first = Desk(
-      account: Account(keeper: mac.keeper, defaults: mac.defaults, server: mac.server.connection), store: mac.demo,
+      account: Account(
+        keeper: mac.keeper, defaults: mac.defaults, server: mac.server.connection, line: mac.server.line),
+      store: mac.demo,
       demo: mac.store, resources: try #require(Bundle(path: OneMac.pack.path)), connection: mac.internet.heard())
     await first.open()
     await first.startDemo()

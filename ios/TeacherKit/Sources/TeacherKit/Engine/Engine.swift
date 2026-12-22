@@ -12,6 +12,12 @@ public protocol EngineHost: AnyObject, Sendable {
   /// A fresh session, or nil.
   func refresh() async -> String?
   func signOut()
+  /// A line to the server for live changes. Nil when there is none to be had.
+  func line(to address: URL) -> (any LiveLine)?
+}
+
+extension EngineHost {
+  public func line(to address: URL) -> (any LiveLine)? { nil }
 }
 
 /// The web's own data layer and grade math, packed into one file (the iPhone's by scripts/build-teacher-pack.mjs, the
@@ -41,6 +47,9 @@ public final class Engine: @unchecked Sendable {
   var context: JSContext!
   var timers: [Int: DispatchWorkItem] = [:]
   var nextTimer = 1
+  /// The lines open for live changes, by number.
+  var lines: [Int: any LiveLine] = [:]
+  var nextLine = 0
   private var isStopped = false
   /// The calls not yet answered.
   private var waiting: [UUID: CheckedContinuation<Box<String?>, Error>] = [:]
@@ -121,6 +130,8 @@ public final class Engine: @unchecked Sendable {
       self.timers = [:]
       self.waiting.values.forEach { $0.resume(throwing: Failure.stopped) }
       self.waiting = [:]
+      self.lines.values.forEach { $0.hangUp() }
+      self.lines = [:]
     }
   }
 

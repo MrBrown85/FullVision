@@ -3,7 +3,7 @@
 //
 //   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js and curriculum.json into DIR
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from './build-teacher-pack.mjs';
@@ -11,16 +11,21 @@ import { pack } from './build-teacher-pack.mjs';
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
 
-/** For the app's engine: what stands in for a browser, what the app gives it, the sample class, then the door. */
-export const packDoorForMac = () =>
-  pack([
+/** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
+ * gives it, the sample class, then the door. */
+export async function packDoorForMac() {
+  const packed = await pack([
     'scripts/teacher-pack/window.mjs',
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
+    'scripts/teacher-pack/live.mjs',
     'scripts/teacher-pack/mac.mjs',
     DOOR,
     'shared/seed-data.js',
   ]);
+  // A classic script, which sets the global `supabase` as it does on the page.
+  return { ...packed, text: readFileSync(resolve(ROOT, 'vendor/supabase.min.js'), 'utf8') + '\n' + packed.text };
+}
 
 if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // Imported for packDoorForMac.
