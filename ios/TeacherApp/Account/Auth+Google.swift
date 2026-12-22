@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import TeacherKit
 
 /// Continue with Google: Supabase Auth's Google sign-in in Apple's web sign-in sheet, with a one-time code the app
 /// trades for a session (PKCE), so no token passes through the address bar.

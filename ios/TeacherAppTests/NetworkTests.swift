@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// A request from the data layer as the server gets it: the address, the query, the key and token, the body.
 struct NetworkTests {

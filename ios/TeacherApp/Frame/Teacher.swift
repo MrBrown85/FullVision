@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Observation
+import TeacherKit
 
 /// The open app: its engine, the classes, the class on screen, the sync dot and To Grade. Everything it shows is read
 /// from the web's data layer in the engine; nothing here works out a grade or a count of its own.
@@ -59,9 +60,10 @@ final class Teacher {
   }
 
   private func makeEngine() -> Engine {
-    Engine(store: store, host: account, resources: resources) { [weak self] from, to in
-      Task { @MainActor in self?.changed(from, to) }
-    }
+    Engine(
+      store: store, host: account, resources: resources,
+      changed: { [weak self] from, to in Task { @MainActor in self?.changed(from, to) } },
+      failed: CrashReports.engineError)
   }
 
   /// Something changed: the screens read again. Called by the data layer, and by a screen after a write of its own.

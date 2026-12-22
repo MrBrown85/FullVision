@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import TeacherKit
 
 /// Supabase Auth, asked directly (its REST API), as supabase-js asks it on the web page.
 enum Auth {

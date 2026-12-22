@@ -5,7 +5,7 @@ import SQLite3
 /// settings, by the same keys. One SQLite file in Application Support, which iOS never empties, locked while the phone
 /// is and left out of backups. Every write goes to the file before it returns, so nothing a teacher did is lost when
 /// the app is closed.
-final class Store: @unchecked Sendable {
+public final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
   /// Files not yet kept (Store+Files.swift).
   var loose: [String: File] = [:]
@@ -14,7 +14,7 @@ final class Store: @unchecked Sendable {
   let lock = NSLock()
 
   /// The store at `url`, made the first time. Nil if the file can't be opened.
-  init?(url: URL) {
+  public init?(url: URL) {
     let folder = url.deletingLastPathComponent()
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
@@ -30,7 +30,7 @@ final class Store: @unchecked Sendable {
   }
 
   /// The app's own store.
-  static let url = URL.applicationSupportDirectory.appending(path: "Teacher/store.sqlite")
+  public static let url = URL.applicationSupportDirectory.appending(path: "Teacher/store.sqlite")
 
   deinit { sqlite3_close(db) }
 

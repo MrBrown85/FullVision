@@ -1,0 +1,261 @@
+// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.
+// swift-format-ignore-file
+// swiftlint:disable all
+
+extension Door {
+  public enum Access: String, Codable, CaseIterable, Sendable {
+    case none
+    case view
+    case edit
+    case manage
+  }
+
+  public struct Assessment: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let title: String
+    public let scoring: Scoring
+    public let outOf: Double?
+    public let rows: [Row]
+    public let categoryId: CategoryId?
+    public let assigned: String
+    public let due: String
+  }
+
+  public struct AssessmentId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Category: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CategoryId
+    public let name: String
+    public let weight: Double
+  }
+
+  public struct CategoryId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Cell: Codable, Hashable, Sendable {
+    public let classId: ClassId
+    public let studentId: StudentId
+    public let assessmentId: AssessmentId
+    public init(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) {
+      self.classId = classId
+      self.studentId = studentId
+      self.assessmentId = assessmentId
+    }
+  }
+
+  public struct CellShown: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case none
+      case level
+      case points
+      case complete
+      case status
+      case dibels
+    }
+    public let text: String
+    public let level: Double
+    public let kind: Kind
+    public let late: Bool
+  }
+
+  public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ClassId
+    public let name: String
+  }
+
+  public struct ClassId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public enum GradingStyle: String, Codable, CaseIterable, Sendable {
+    case proficiency
+    case letter
+    case both
+  }
+
+  public struct Level: Codable, Hashable, Sendable {
+    public let level: Int
+    public let plusMinus: Int
+    public init(level: Int, plusMinus: Int) {
+      self.level = level
+      self.plusMinus = plusMinus
+    }
+  }
+
+  public struct Mark: Decodable, Hashable, Sendable {
+    public let levels: [RowId: Level]
+    public let points: Double?
+    public let complete: Bool?
+    public let status: Status?
+    public let locked: Bool
+    public let comment: String
+  }
+
+  public enum Refusal: String, Codable, CaseIterable, Sendable {
+    case notAllowed = "not allowed"
+    case notFound = "not found"
+    case locked
+    case wrongKindOfMark = "wrong kind of mark"
+    case notAPossibleMark = "not a possible mark"
+    case noRoom = "no room"
+  }
+
+  public struct RosterBadge: Decodable, Hashable, Sendable {
+    public let text: String
+    public let level: Double
+    public let title: String
+  }
+
+  public enum RosterOrder: String, Codable, CaseIterable, Sendable {
+    case firstName
+    case lastName
+    case gradeLow
+    case missing
+    case flagged
+  }
+
+  public enum RosterShow: String, Codable, CaseIterable, Sendable {
+    case grade
+    case percent
+    case both
+    case none
+  }
+
+  public struct Row: Decodable, Hashable, Sendable, Identifiable {
+    public let id: RowId
+    public let name: String
+  }
+
+  public struct RowId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Saved: Decodable, Hashable, Sendable {
+    public let saved: Bool
+    public let why: Refusal?
+  }
+
+  public struct Saving: Decodable, Hashable, Sendable {
+    public enum State: String, Codable, CaseIterable, Sendable {
+      case saved
+      case saving
+      case problem
+    }
+    public let state: State
+    public let words: String
+  }
+
+  public struct SchoolClass: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ClassId
+    public let name: String
+    public let gradingStyle: GradingStyle
+    public let archived: Bool
+  }
+
+  public enum Scoring: String, Codable, CaseIterable, Sendable {
+    case levels
+    case points
+    case complete
+    case dibels
+  }
+
+  public struct Shown: Decodable, Hashable, Sendable {
+    public let text: String
+    public let level: Double
+  }
+
+  public enum Status: String, Codable, CaseIterable, Sendable {
+    case missing
+    case excused
+    case late
+  }
+
+  public struct Student: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StudentId
+    public let name: String
+    public let shortName: String
+    public let firstName: String
+    public let lastName: String
+    public let pronouns: String
+    public let flagged: Bool
+    public let initials: String
+    public let colour: String
+  }
+
+  public struct StudentId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public enum StudentOrder: String, Codable, CaseIterable, Sendable {
+    case lastName
+    case firstName
+    case proficiency
+    case gradeLow
+    case missing
+    case flagged
+  }
+
+  public struct Term: Decodable, Hashable, Sendable {
+    public let number: Double
+    public let name: String
+    public let starts: String
+    public let ends: String
+  }
+}
+
+/// Every read and save, by the door’s own name. What each does is said there.
+extension Door {
+  public func accessTo(_ classId: ClassId) async throws -> Access { try await ask("accessTo", classId) }
+  public func isDemo() async throws -> Bool { try await ask("isDemo") }
+  public func isLocked() async throws -> Bool { try await ask("isLocked") }
+  public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
+  public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
+  public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
+  public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
+  public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
+  public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
+  public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
+  public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
+  public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
+  public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
+  public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
+  public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }
+  public func readRosterBadges(_ classId: ClassId, studentId: StudentId) async throws -> [RosterBadge] { try await ask("readRosterBadges", classId, studentId) }
+  public func readRosterOpen() async throws -> Bool { try await ask("readRosterOpen") }
+  public func readRosterOrder(_ classId: ClassId) async throws -> RosterOrder { try await ask("readRosterOrder", classId) }
+  public func readRosterShow(_ classId: ClassId) async throws -> RosterShow { try await ask("readRosterShow", classId) }
+  public func readRosterShows(_ classId: ClassId) async throws -> [RosterShow] { try await ask("readRosterShows", classId) }
+  public func readSaving() async throws -> Saving { try await ask("readSaving") }
+  public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
+  public func readTermShown(_ classId: ClassId) async throws -> Double? { try await ask("readTermShown", classId) }
+  public func readTerms(_ classId: ClassId) async throws -> [Term] { try await ask("readTerms", classId) }
+  public func resetDemo() async throws { try await tell("resetDemo") }
+  public func setComment(_ cell: Cell, comment: String) async throws -> Saved { try await ask("setComment", cell, comment) }
+  public func setComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("setComplete", cell, complete) }
+  public func setLevel(_ cell: Cell, rowId: RowId, level: Level?) async throws -> Saved { try await ask("setLevel", cell, rowId, level) }
+  public func setPoints(_ cell: Cell, points: Double?) async throws -> Saved { try await ask("setPoints", cell, points) }
+  public func setRosterOpen(_ open: Bool) async throws { try await tell("setRosterOpen", open) }
+  public func setRosterOrder(_ classId: ClassId, order: RosterOrder) async throws { try await tell("setRosterOrder", classId, order) }
+  public func setRosterShow(_ classId: ClassId, show: RosterShow) async throws { try await tell("setRosterShow", classId, show) }
+  public func setStatus(_ cell: Cell, status: Status?) async throws -> Saved { try await ask("setStatus", cell, status) }
+  public func showTerm(_ classId: ClassId, term: Double?) async throws { try await tell("showTerm", classId, term) }
+  public func trySavingAgain() async throws { try await tell("trySavingAgain") }
+}

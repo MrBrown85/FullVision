@@ -6,10 +6,10 @@ import Security
 /// crypto, the server's address and key, and FullVisionHost.
 extension Engine {
   func install() {
-    context.exceptionHandler = { [log] context, problem in
+    context.exceptionHandler = { [log, failed] context, problem in
       context?.exception = problem
       log.error("JavaScript: \(problem?.toString() ?? "", privacy: .private)")
-      CrashReports.engineError(problem?.toString() ?? "")
+      failed(problem?.toString() ?? "")
     }
     installConsole()
     installStorage()

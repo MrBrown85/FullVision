@@ -1,6 +1,7 @@
 import Foundation
 import FullVisionKit
 import Observation
+import TeacherKit
 
 /// Who is using the app: no one, Demo Mode, or a signed-in teacher. Also the engine's way to the server: every request
 /// the data layer makes goes out here with the teacher's token, refreshed when it is about to run out.

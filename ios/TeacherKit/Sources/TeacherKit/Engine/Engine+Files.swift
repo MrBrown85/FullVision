@@ -5,12 +5,12 @@ import JavaScriptCore
 /// the data layer a picture and shows one it has.
 extension Engine {
   /// A picture for the data layer, as JavaScript: `addStudentWorkPages(…, [{ blob: \(file), … }])`.
-  func file(_ data: Data, type: String = "image/jpeg") -> String {
+  public func file(_ data: Data, type: String = "image/jpeg") -> String {
     "FullVisionTeacher.file('\(store.put(data, type: type))', \(data.count), '\(type)')"
   }
 
   /// The bytes at an address the data layer gives a screen: a file of the app's, or one of the sample class's.
-  func picture(_ address: String) -> Data? {
+  public func picture(_ address: String) -> Data? {
     if address.hasPrefix(Self.fileScheme) { return store.file(String(address.dropFirst(Self.fileScheme.count)))?.data }
     return sample(address)
   }

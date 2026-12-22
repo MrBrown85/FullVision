@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import TeacherApp
+@testable import TeacherKit
 
 /// Observe's saves (TeacherApp/Observe), in Demo Mode through the engine: each is still there after the app is opened
 /// again, and a delete still waiting for its Undo is carried out when the app is left.

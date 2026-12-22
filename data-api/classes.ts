@@ -44,8 +44,13 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
   };
 });
 
+interface ClassChoice {
+  readonly id: ClassId;
+  readonly name: string;
+}
+
 /** What the class picker lists, in block order: the classes in use, and `open` even when it is archived. */
-export const readPicker = kept((open: ClassId): readonly { readonly id: ClassId; readonly name: string }[] =>
+export const readPicker = kept((open: ClassId): readonly ClassChoice[] =>
   listOf(getPickerCourses(open)).map(row => {
     const { id, name } = fieldsOf(row);
     return { id: toClassId(id), name: textOf(name) };

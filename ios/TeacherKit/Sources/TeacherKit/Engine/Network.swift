@@ -3,8 +3,8 @@ import Foundation
 /// One request the data layer makes (scripts/teacher-pack/host.mjs): { method, path, query, headers, body },
 /// or a file as its body, sent to the server with the publishable key and the teacher's token. Answers (status, text); status 0
 /// when there was no answer, which the data layer reads as offline and keeps the save.
-enum Network {
-  static func send(
+public enum Network {
+  public static func send(
     _ json: String, file: Data? = nil, token: String?, session: URLSession = .shared
   ) async -> (status: Int, text: String) {
     guard let request = request(json, file: file, token: token),
