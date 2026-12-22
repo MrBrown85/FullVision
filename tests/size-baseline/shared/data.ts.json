@@ -1,12 +1,11 @@
 {
-  "lines": 3253,
+  "lines": 2900,
   "functions": {
     "_callRpcWithAuthGuard": 87,
     "_doInitData": 116,
     "_initClassData": 55,
     "_moveCourseDataLocalToCanonical": 167,
     "_rekey": 179,
-    "_subscribeCourseSyncCursor": 78,
     "_writeRpc": 52,
     "window.v2.saveTermRating": 58
   }
