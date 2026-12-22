@@ -552,6 +552,20 @@ describe('typing in the Gradebook', () => {
     expect(door.markRowCells(classId, studentId, [scored], ['blank'], 'missing')).toBe(0);
   });
 
+  it('says on the card of a student what today’s card says, and hears of new missing work', () => {
+    const [student] = door.readStudents(classId, 'lastName');
+    const before = door.readStudentCard(classId, student.id);
+    expect(before.grade.text).not.toBe('');
+    expect(before.categories.reduce((sum, { share }) => sum + share, 0)).toBe(100);
+    const work = door.readAssessments(classId).map(({ id }) => id);
+    const count = card => card.missing.length + card.more;
+    const marked = door.markRowCells(classId, student.id, work, ['blank'], 'missing');
+    const after = door.readStudentCard(classId, student.id);
+    expect(marked).toBeGreaterThan(0);
+    expect(count(after)).toBeGreaterThan(count(before));
+    expect(after.missing.length).toBeLessThanOrEqual(5);
+  });
+
   it('returns the drafts of the students asked about, and takes the grades back', () => {
     const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
     const work = door.readAssessments(classId).map(({ id }) => id);

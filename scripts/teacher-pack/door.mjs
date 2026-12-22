@@ -12,6 +12,7 @@ import {
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
+import { readStudentCard } from '../../data-api/card.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -111,6 +112,7 @@ globalThis.FullVisionDoor = {
   readRowShown,
   readRubricColumns,
   readSaving,
+  readStudentCard,
   readStudents,
   readTeacherName,
   readTerms,

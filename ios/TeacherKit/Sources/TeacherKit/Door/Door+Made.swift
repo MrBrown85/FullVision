@@ -62,6 +62,13 @@ extension Door {
     public let weight: Double
   }
 
+  public struct CategoryGrade: Decodable, Hashable, Sendable {
+    public let name: String
+    public let share: Double
+    public let grade: Shown
+    public let fill: Double
+  }
+
   public struct CategoryId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
@@ -184,10 +191,20 @@ extension Door {
     }
   }
 
+  public struct GradeMove: Decodable, Hashable, Sendable {
+    public let isUp: Bool
+    public let words: String
+  }
+
   public enum GradingStyle: String, Codable, CaseIterable, Sendable {
     case proficiency
     case letter
     case both
+  }
+
+  public struct HandedIn: Decodable, Hashable, Sendable {
+    public let words: String
+    public let grade: Shown
   }
 
   public struct Level: Codable, Hashable, Sendable {
@@ -199,6 +216,11 @@ extension Door {
     }
   }
 
+  public struct LinePoint: Decodable, Hashable, Sendable {
+    public let across: Double
+    public let up: Double
+  }
+
   public struct Mark: Decodable, Hashable, Sendable {
     public let levels: [RowId: Level]
     public let points: Double?
@@ -206,6 +228,12 @@ extension Door {
     public let status: Status?
     public let locked: Bool
     public let comment: String
+  }
+
+  public struct MissingPiece: Decodable, Hashable, Sendable {
+    public let title: String
+    public let day: String
+    public let gain: Double?
   }
 
   public struct Module: Decodable, Hashable, Sendable, Identifiable {
@@ -373,6 +401,17 @@ extension Door {
     public let designations: [Designation]
   }
 
+  public struct StudentCard: Decodable, Hashable, Sendable {
+    public let grade: Shown
+    public let word: String
+    public let move: GradeMove?
+    public let line: [LinePoint]
+    public let categories: [CategoryGrade]
+    public let missing: [MissingPiece]
+    public let more: Double
+    public let withAll: HandedIn?
+  }
+
   public struct StudentId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
@@ -470,6 +509,7 @@ extension Door {
   public func readRowShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId) async throws -> RowShown { try await ask("readRowShown", classId, studentId, assessmentId, rowId) }
   public func readRubricColumns(_ classId: ClassId) async throws -> RubricColumns { try await ask("readRubricColumns", classId) }
   public func readSaving() async throws -> Saving { try await ask("readSaving") }
+  public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
   public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }
   public func readTermShown(_ classId: ClassId) async throws -> Double? { try await ask("readTermShown", classId) }

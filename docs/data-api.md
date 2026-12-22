@@ -12,6 +12,7 @@
 | `columns.ts`, `rowGrades.ts`                               | The Competencies view's columns, and what each of its cells shows                                   |
 | `gradebook.ts`                                             | How the teacher keeps the grid: newest first, rubrics, and its two edges                            |
 | `typed.ts`                                                 | A score typed into the grid or cleared, and why it can't be saved                                   |
+| `card.ts`                                                  | What the card on a student's name says                                                              |
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                      | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused |
 | `returns.ts`                                               | Returning a piece of work's grades, and taking them back                                            |
 | `marks.ts`                                                 | A student's mark on one assessment: reading and saving                                              |

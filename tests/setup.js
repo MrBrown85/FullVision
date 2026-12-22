@@ -278,6 +278,8 @@ Object.assign(globalThis, await loadModule('shared/points-typed.ts'));
 Object.assign(globalThis, await loadModule('shared/blank-cells.ts'));
 // The same for shared/row-marks.ts (Mark Missing, Excuse and Clear on a student's row), which the name menu imports.
 Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
+// The same for shared/student-card.ts (what the card on a student's name says), which student-outlook.ts imports.
+Object.assign(globalThis, await loadModule('shared/student-card.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {
