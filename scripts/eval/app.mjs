@@ -73,6 +73,7 @@ const FILES = [
   'shared/data-returned-read.ts',
   'shared/data-sync-status.ts',
   'shared/data-server-changes.ts',
+  'shared/data-other-tabs.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

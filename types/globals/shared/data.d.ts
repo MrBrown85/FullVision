@@ -6,10 +6,6 @@ declare var clearLongFormAuthContext: typeof import('../../../shared/data-sync-s
 declare var markLongFormSessionExpired: typeof import('../../../shared/data-sync-status.ts').markLongFormSessionExpired;
 declare var getSyncDotState: typeof import('../../../shared/data-sync-status.ts').getSyncDotState;
 declare var _migrateCourseDataLocalToCanonical: typeof import('../../../shared/data.ts')._migrateCourseDataLocalToCanonical;
-declare var _initCrossTab: typeof import('../../../shared/data.ts')._initCrossTab;
-declare var _broadcastChange: typeof import('../../../shared/data.ts')._broadcastChange;
-declare var _applyingRemoteRekey: typeof import('../../../shared/data.ts')._applyingRemoteRekey;
-declare var _applyRemoteRekey: typeof import('../../../shared/data.ts')._applyRemoteRekey;
 declare var _rerenderDeferred: typeof import('../../../shared/data.ts')._rerenderDeferred;
 declare var _invalidateAndRerender: typeof import('../../../shared/data.ts')._invalidateAndRerender;
 declare var _classLoads: typeof import('../../../shared/data.ts')._classLoads;

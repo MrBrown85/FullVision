@@ -1,13 +1,4 @@
 {
-  "data-other-tabs.ts": [
-    "_crossTabChannel",
-    "_crossTabAlerted",
-    "_initCrossTab",
-    "_broadcastChange",
-    "_broadcastRekey",
-    "_applyingRemoteRekey",
-    "_applyRemoteRekey"
-  ],
   "data-local-to-server.ts": ["_migrateCourseDataLocalToCanonical", "_moveCourseDataLocalToCanonical"],
   "data-pending-ids.ts": [
     "_idRekeys",
