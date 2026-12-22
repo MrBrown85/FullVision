@@ -86,6 +86,9 @@ export const readStudents = kept((classId: ClassId, order: StudentOrder): readon
   return listOf(rows).map(row => toStudent(row, flags));
 });
 
+/** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */
+export const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));
+
 /** Flags a student in the class list, or takes the flag off. */
 export function setFlagged(classId: ClassId, studentId: StudentId, flagged: boolean): void {
   const student = readStudents(classId, 'lastName').find(({ id }) => id === studentId);

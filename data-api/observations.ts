@@ -4,14 +4,15 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, RowId, StarterId, StudentId, TagId } from './ids.ts';
-import { toRowId, toStarterId, toTagId } from './ids.ts';
+import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
+import { toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
 import {
   addCustomTag,
   addObservationTemplate,
   addQuickOb,
   CORE_COMPETENCIES,
   cssColor,
+  getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
   getSections,
@@ -104,6 +105,27 @@ export const readMap = kept((classId: ClassId): readonly MapSection[] =>
     });
     return lines.length ? [{ name: textOf(name) || textOf(shortName) || 'Competencies', lines }] : [];
   }),
+);
+
+/** One already added. */
+export interface Observation {
+  readonly id: ObservationId;
+  readonly studentId: StudentId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+}
+
+/** Those about a piece of work, the newest first. */
+export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
+  listOf(getAllQuickObs(classId))
+    .map(fieldsOf)
+    .filter(row => fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId)
+    .map(row => ({
+      id: toObservationId(row['id']),
+      studentId: toStudentId(row['studentId']),
+      text: textOf(row['text']),
+      type: oneOf(row['sentiment'], TYPES),
+    })),
 );
 
 /** A sentence, and what goes with it. */

@@ -11,6 +11,21 @@ import {
 } from '../../data-api/account.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
+import { readBenchmark } from '../../data-api/benchmark.ts';
+import { findCopies } from '../../data-api/copies.ts';
+import { readResultRows } from '../../data-api/resultRows.ts';
+import {
+  readBelow,
+  readClassFigure,
+  readCompletion,
+  readCourseShare,
+  readFeedback,
+  readLevelCounts,
+  readSpan,
+  readStanding,
+  readTrend,
+} from '../../data-api/results.ts';
+import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
@@ -29,7 +44,15 @@ import {
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
-import { addObservation, addStarter, addTag, readMap, readStarters, readTags } from '../../data-api/observations.ts';
+import {
+  addObservation,
+  addStarter,
+  addTag,
+  readMap,
+  readObservationsOn,
+  readStarters,
+  readTags,
+} from '../../data-api/observations.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
 import {
   isTakingBack,
@@ -77,6 +100,7 @@ globalThis.FullVisionDoor = {
   canUndo,
   clearScore,
   dataVersion,
+  findCopies,
   forgetClasses,
   hasMarkedBlanks,
   hasMarkedRow,
@@ -98,24 +122,33 @@ globalThis.FullVisionDoor = {
   pointsProblem,
   pointsTyped,
   readAssessments,
+  readBelow,
+  readBenchmark,
   readCategories,
   readCellShown,
   readCellWaiting,
   readClass,
   readClassAverage,
+  readClassFigure,
   readClassOverall,
   readColumns,
   readCompetencies,
+  readCompletion,
+  readCourseShare,
   readDeletionDay,
+  readFeedback,
   readGrade,
+  readLevelCounts,
   readMap,
   readMark,
   readModules,
   readNamesWidth,
   readNewestFirst,
+  readObservationsOn,
   readOverall,
   readPicker,
   readPointsShown,
+  readResultRows,
   readReturned,
   readRoster,
   readRosterBadges,
@@ -128,6 +161,9 @@ globalThis.FullVisionDoor = {
   readRowShown,
   readRubricColumns,
   readSaving,
+  readScoreSpread,
+  readSpan,
+  readStanding,
   readStarters,
   readStudentCard,
   readStudents,
@@ -137,6 +173,7 @@ globalThis.FullVisionDoor = {
   readTermShown,
   readTitlesHeight,
   readToReturn,
+  readTrend,
   readWaiting,
   resetDemo,
   restoreAccount,

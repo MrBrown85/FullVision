@@ -152,10 +152,11 @@ window.v2.listCategories = function (courseId) {
 };
 /* The copies of one assessment across the teacher's live classes:
    [{ assessment_id, course_id, course_name, title }]. */
-window.v2.listAssessmentCopies = function (copyGroup) {
+export function listAssessmentCopies(copyGroup: string) {
   if (!_isUuid(copyGroup)) return Promise.resolve({ data: [], error: null });
   return _rpcOrNoop('list_assessment_copies', { p_copy_group: copyGroup });
-};
+}
+window.v2.listAssessmentCopies = listAssessmentCopies;
 window.v2.reorderCategories = function (ids) {
   return _rpcOrNoop('reorder_categories', { p_ids: (ids || []).filter(_isUuid) });
 };
