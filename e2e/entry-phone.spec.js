@@ -202,6 +202,18 @@ async function openHolding(page, hold) {
   return release;
 }
 
+/* Every preloaded file but `held` of them in, before the test moves the page's clock: they come in real time, and one
+   that lands while the clock jumps starts the guard's 45 s again. */
+async function othersIn(page, held) {
+  const waiting = () =>
+    page.evaluate(() => {
+      const path = u => new URL(u, location.href).pathname;
+      const got = new Set(window.__arrived.map(path));
+      return [...document.querySelectorAll('link[rel="modulepreload"]')].filter(l => !got.has(path(l.href))).length;
+    });
+  await expect.poll(waiting, { timeout: 30_000 }).toBe(held);
+}
+
 test('a file that never arrives: Could Not Open after 45 s with nothing, and the logo again when it comes', async ({
   page,
   browserName,
@@ -209,6 +221,8 @@ test('a file that never arrives: Could Not Open after 45 s with nothing, and the
   await watchSentry(page);
   const late = chunk();
   const release = await openHolding(page, [late]);
+  // WebKit queues some files behind the held one, so there they never all come.
+  if (browserName !== 'webkit') await othersIn(page, 1);
   await page.clock.runFor(30_000);
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
   await page.clock.runFor(20_000);
