@@ -7,6 +7,7 @@
 import { ClassCopies } from './class-copies.ts';
 import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.ts';
 import { Grader } from './grader.ts';
+import { QuizModel } from './quiz-model.ts';
 import { QuizPiece } from './quiz-piece.ts';
 import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.ts';
 import { quizBlankIds, quizBlanksForm } from './quiz-blanks.ts';
@@ -6124,9 +6125,9 @@ export const DEMO_QUIZ_LEVEL = [
   [],
 ];
 
-/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+/* The quizzes' data layer: the desktop app and, since G8, the teacher's phone load both (the phone counts
    quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
-export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizModel);
+export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizTries);
 
 export function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;

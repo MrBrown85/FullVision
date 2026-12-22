@@ -12,6 +12,8 @@
    quizzes rules) over the quiz and tries this page has already loaded (QuizData.get,
    QuizTries.get). Nothing here is a rule of its own and nothing writes a score. Behind the quizCard
    build switch: with it off, work() answers null and every count is as it was. */
+import { QuizModel } from './quiz-model.ts';
+
 /** One quiz piece's answers waiting to be graded (quizWork's answer). */
 interface QuizWorkRead {
   waiting: Record<string, boolean>;
@@ -69,7 +71,7 @@ export const GraderQuiz = (function () {
 
   function _readQuiz(cid: string, aid: string) {
     // null until the quiz and its tries are read.
-    const m: ReturnType<typeof QuizModel.model> = window.QuizModel ? window.QuizModel.model(cid, aid) : null;
+    const m = QuizModel.model(cid, aid);
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
     const out: {
       waiting: Record<string, boolean>;

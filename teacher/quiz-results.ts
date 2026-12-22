@@ -64,7 +64,6 @@ export var QuizResults = (function () {
     for (var i = 0; i < STEPS.length; i++) if (STEPS[i][0] === l.level && STEPS[i][1] === (l.mod || 0)) return i;
     return 0;
   }
-  /* A number of points as the app prints points. */
   function _pts(v: number) {
     return typeof formatPoints === 'function' ? String(formatPoints(v)) : String(v);
   }

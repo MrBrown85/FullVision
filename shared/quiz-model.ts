@@ -184,5 +184,3 @@ export const QuizModel = (function () {
 
   return { model: model, confirmRows: confirmRows, markPlain: _markPlain };
 })();
-
-window.QuizModel = QuizModel; // bridge until the classic files that read it import it
