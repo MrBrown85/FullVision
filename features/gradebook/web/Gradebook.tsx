@@ -41,7 +41,7 @@ export function Gradebook({ classId, todayAt }: { readonly classId: ClassId; rea
       ) : (
         <>
           {view === 'scores' ? (
-            <ScoresGrid {...grid} />
+            <ScoresGrid {...grid} editPage={id => todayAt('/assignments', { course: classId, edit: id })} />
           ) : (
             <CompetenciesGrid
               {...grid}

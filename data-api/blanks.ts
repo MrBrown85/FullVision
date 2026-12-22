@@ -1,0 +1,38 @@
+// Marking a piece of work's blank cells Missing or Excused all at once, and taking that back.
+import { may } from './access.ts';
+import { kept } from './changes.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { blanksMarked, blanksStand, getSaveProblem, markBlanks, unmarkBlanks } from './layer.ts';
+import { remember } from './undo.ts';
+
+/** What a blank cell can be marked. */
+export type BlankStatus = 'missing' | 'excused';
+
+/** Marks each of these students with no score, mark or status on the work. Answers with how many. */
+export function markBlankCells(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+  status: BlankStatus,
+): number {
+  if (!may(classId, 'edit')) return 0;
+  const marks = markBlanks(classId, assessmentId, [...studentIds], status === 'missing' ? 'NS' : 'EXC');
+  if (!marks.length || getSaveProblem()) return 0;
+  remember({
+    classId,
+    cell: null,
+    stands: () => may(classId, 'edit') && blanksStand(classId, assessmentId, marks),
+    takeBack: () => unmarkBlanks(classId, assessmentId, marks),
+  });
+  return marks.length;
+}
+
+/** Whether any marked this way, on this device, are still to be taken back. */
+export const hasMarkedBlanks = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
+  Boolean(blanksMarked(classId, assessmentId).length),
+);
+
+/** Takes off every mark given this way, except where the cell has changed since. */
+export function unmarkBlankCells(classId: ClassId, assessmentId: AssessmentId): void {
+  if (may(classId, 'edit')) unmarkBlanks(classId, assessmentId, blanksMarked(classId, assessmentId));
+}

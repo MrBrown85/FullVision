@@ -180,6 +180,7 @@ export {
 export { getFlags, getModules } from '../shared/data-student-records.ts';
 export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export {
@@ -203,6 +204,8 @@ export {
 export { courseToday, scoreKeyInfo } from '../shared/data.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
+export { QuizPiece } from '../shared/quiz-piece.ts';
+export { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
 export { WritingWork } from '../shared/writing-work.ts';
 export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';

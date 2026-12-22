@@ -49,3 +49,5 @@ export function refusedWords(answer: Saved): string {
   if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to score this work.';
   return 'Not saved.';
 }
+
+export const clearedWords = (studentName: string): string => `Score cleared for ${studentName}`;

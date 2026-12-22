@@ -9,11 +9,11 @@ import type { Point } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
-import { refusedWords } from '../model/typing.ts';
+import { clearedWords, refusedWords } from '../model/typing.ts';
 import { cellId } from './StudentRow.tsx';
-import type { useCleared } from './useCleared.ts';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
+import type { useOffer } from './useOffer.ts';
 
 interface Opened {
   readonly at: Point;
@@ -54,11 +54,11 @@ function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, c
   return { place, at: { x: event.clientX, y: event.clientY } };
 }
 
-/** The menu on a score. What it clears it tells `cleared`, which offers it back. */
+/** The menu on a score. What it clears it offers back. */
 export function useCellMenu(
   sheet: GridSheet,
   keys: ReturnType<typeof useGridKeys>,
-  cleared: ReturnType<typeof useCleared>,
+  offer: ReturnType<typeof useOffer>,
 ) {
   const [opened, setOpened] = useState<Opened | null>(null);
 
@@ -83,7 +83,7 @@ export function useCellMenu(
     if (action !== 'clear') return say(setStatus(opened.cell, action === opened.status ? null : action));
     const saved = clearScore(opened.cell);
     say(saved);
-    cleared.tell(saved.saved ? { cell: opened.cell, studentName: opened.student.name } : null);
+    if (saved.saved) offer.tell(clearedWords(opened.student.name));
   };
   const close = () => setOpened(null);
   return { opened, open, choose, close };

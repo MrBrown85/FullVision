@@ -52,6 +52,13 @@
 }
 
 .label {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   position: absolute;
   bottom: 4px;
   left: 43px;
@@ -70,8 +77,33 @@
   white-space: nowrap;
 }
 
+.label:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
 .name {
   font-weight: 600;
+}
+
+/* Turned upright against the slant, so it points down as any menu's arrow does. */
+.mark {
+  flex: none;
+  color: var(--text-3);
+  line-height: 1;
+  transform: rotate(45deg);
+}
+
+.label:hover .mark,
+.title[data-lit] .mark {
+  color: var(--active);
 }
 
 .line {

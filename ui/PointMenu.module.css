@@ -17,14 +17,29 @@
   outline: none;
 }
 
+.note {
+  max-width: 240px;
+  padding: 8px 16px 2px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
 .line {
+  display: block;
   outline: none;
+  text-decoration: none;
   color: var(--text);
   font-size: var(--text-sm);
   line-height: 1.5;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.08s;
+}
+
+.line[data-strong] {
+  color: var(--link);
+  font-weight: 600;
 }
 
 .line[data-focused] {
