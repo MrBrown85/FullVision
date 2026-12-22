@@ -203,6 +203,7 @@ const DRAWINGS = {
       </>
     ),
   },
+  results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,
     on: 16,

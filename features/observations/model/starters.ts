@@ -28,10 +28,19 @@ export function starterIn(text: string, sentence: string | null, starters: reado
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The note as a sentence for anyone: without the student's name, or its shorthand. */
-export function starterFrom(text: string, student: Student, tags: readonly Tag[]): ReturnType<typeof parsed> {
-  const note = parsed(text, tags);
-  const names = [student.name, student.shortName].filter(Boolean).sort((a, b) => b.length - a.length);
+/** The note as a sentence for anyone: without the names of the students it is about, or its shorthand. */
+export function starterFrom(
+  text: string,
+  about: readonly Student[],
+  tags: readonly Tag[],
+  everyone: readonly Student[] = [],
+): ReturnType<typeof parsed> {
+  const note = parsed(text, tags, everyone);
+  const names = [...about, ...note.students]
+    .flatMap(({ name, shortName }) => [name, shortName])
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  if (!names.length) return note;
   const isName = new RegExp(`(^|[^\\p{L}\\d])@?(?:${names.map(escaped).join('|')})(?:['’]s)?(?![\\p{L}\\d])`, 'giu');
   const bare = note.text
     .replace(isName, '$1')

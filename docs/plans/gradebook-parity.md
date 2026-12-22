@@ -128,7 +128,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G2  | The column stays lit while its menu is open                              | None found                                 | ✓   |     |
 | G3  | Return N Graded, naming who is waiting, in one click                     | `u/gb-draft-cells`                         | ✓   |     |
 | G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    |     |     |
-| G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          |     |     |
+| G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   |     |
 | G6  | Edit Assessment Details                                                  | None found                                 | ✓   |     |
 | G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   |     |     |
 | G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   |     |
@@ -201,7 +201,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | --- | --------------------------------------------------------------------------------------------------------------- | ----------------- | --- | --- |
 | L1  | Every average comes from `calc.ts`: each student counts once, Excused is out, Missing follows the grading style | `u/gradebook`     |     |     |
 | L2  | The class's own Overall sits at the foot of the Overall column                                                  | `u/gradebook`     |     |     |
-| L3  | Pointing at an average, or focusing it, shows its card; a click or Return opens Class Results                   | `e/class-results` |     |     |
+| L3  | Pointing at an average, or focusing it, shows its card; a click or Return opens Class Results                   | `e/class-results` | ✓   |     |
 
 ## Print Grades and Export
 

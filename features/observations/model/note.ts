@@ -1,6 +1,7 @@
 // An observation being written, besides its words.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { AssessmentId, RowId, TagId } from '../../../data-api/ids.ts';
+import type { Student } from '../../../data-api/students.ts';
 import type { Added, ObservationContext, ObservationType, Starter, Tag } from '../../../data-api/observations.ts';
 
 export interface Note {
@@ -48,6 +49,26 @@ export const toggled = (tagIds: readonly TagId[], id: TagId): readonly TagId[] =
 export const newestWork = <Work extends Pick<Assessment, 'due' | 'assigned'>>(
   assessments: readonly Work[],
 ): readonly Work[] => [...assessments].sort((a, b) => (b.due || b.assigned).localeCompare(a.due || a.assigned));
+
+/** "Lab Safety Contract · 3 students", or "Amara Osei · Lab Safety Contract". */
+export function aboutWords(students: readonly Student[], work: string | null, isAboutWork: boolean): string {
+  const [first] = students;
+  const who = students.length === 1 && !isAboutWork ? first?.name : countWords(students.length);
+  return (isAboutWork ? [work, who] : [who, work]).filter(Boolean).join(' · ');
+}
+
+const countWords = (count: number): string => `${count} ${count === 1 ? 'student' : 'students'}`;
+
+/** "Your observation for Amara", in the note under Save as Starter. */
+export function forWhom(students: readonly Student[]): string {
+  const [first] = students;
+  if (!first) return '';
+  return students.length === 1 ? ` for ${first.shortName}` : ' for these students';
+}
+
+/** "Amara flagged", or "3 students flagged". */
+export const flaggedWords = (students: readonly Student[]): string =>
+  `${students.length === 1 ? students[0]?.shortName : countWords(students.length)} flagged`;
 
 /** What to say when it was not all saved. */
 export function refusedWords(added: Added): string {

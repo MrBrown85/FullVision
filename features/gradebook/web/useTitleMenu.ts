@@ -3,11 +3,13 @@ import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { BlankStatus } from '../../../data-api/blanks.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../../data-api/blanks.ts';
+import { readClassFigure } from '../../../data-api/results.ts';
 import { readReturned, readToReturn, returnGrades, takeBackGrades } from '../../../data-api/returns.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
 import type { TitleAction } from '../model/titleMenu.ts';
 import { blanksWords, takeBackQuestion } from '../model/titleMenu.ts';
+import type { Results } from './gridContext.ts';
 import { titleUnder } from './Titles.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useOffer } from './useOffer.ts';
@@ -27,7 +29,7 @@ function pointOf(event: MouseEvent | KeyboardEvent, title: Element | null): Poin
 }
 
 /** The menu on an assessment's title. It acts on the students shown. */
-export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer>, ask: Ask) {
+export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer>, ask: Ask, results: Results) {
   const { classId, students, columns } = sheet;
   const [opened, setOpened] = useState<Opened | null>(null);
   const shown = students.map(({ id }) => id);
@@ -48,8 +50,11 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
     const { students: whose, names } = readReturned(classId, id, shown);
     if (whose.length && (await ask(takeBackQuestion(names)))) takeBackGrades(classId, id, whose);
   };
+  const showResults = ({ id }: Assessment) =>
+    results.toggle(id, document.querySelector<HTMLElement>(`[data-title='${opened?.column}']`));
   const act: Readonly<Record<TitleAction, (on: Assessment) => unknown>> = {
     return: ({ id }) => returnGrades(classId, id, shown),
+    results: showResults,
     // The line is a link.
     edit: () => null,
     missing: on => mark(on, 'missing'),
@@ -65,6 +70,7 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
     toReturn: readToReturn(classId, opened.assessment.id, shown),
     returned: readReturned(classId, opened.assessment.id, shown).students.length,
     hasMarkedBlanks: hasMarkedBlanks(classId, opened.assessment.id),
+    average: opened.assessment.scoring === 'dibels' ? '' : readClassFigure(classId, opened.assessment.id).text,
   };
   return { opened, about, open, choose, close: () => setOpened(null) };
 }

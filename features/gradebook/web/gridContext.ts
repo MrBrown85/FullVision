@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
 import type { Way } from '../model/moves.ts';
@@ -40,4 +40,17 @@ export interface CellProps {
 }
 
 /** And each Class Average. */
-export type AverageProps = Pick<CellProps, 'classId' | 'column' | 'at' | 'left' | 'isLit'>;
+export interface AverageProps extends Pick<CellProps, 'classId' | 'column' | 'at' | 'left' | 'isLit'> {
+  /** Its work's Class Results are open. */
+  readonly isOpen: boolean;
+  /** Tab stops at it. */
+  readonly isStop: boolean;
+  readonly onStop: (at: number) => void;
+}
+
+/** Class Results, which the page puts beside the Gradebook. */
+export interface Results {
+  readonly openOn: AssessmentId | null;
+  /** `opener` is what was pressed: the keyboard goes back there. */
+  readonly toggle: (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
+}

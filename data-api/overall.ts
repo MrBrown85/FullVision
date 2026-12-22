@@ -20,7 +20,7 @@ import {
   viewedReportTerm,
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
-import { readStudents } from './students.ts';
+import { everyone } from './students.ts';
 
 /** A student's Overall: a line for each grade the class shows. None when they have no grade yet. */
 export interface Overall {
@@ -47,7 +47,7 @@ export const readOverall = kept((classId: ClassId, studentId: StudentId): Overal
 
 /** The average of every student's Overall. '' when nobody has one. */
 export const readClassOverall = kept((classId: ClassId): Shown => {
-  const students = readStudents(classId, 'lastName').map(student => student.id);
+  const students = everyone(classId).map(({ id }) => id);
   const { text, level } = fieldsOf(classGradeSummary(classId, students));
   return { text: textOf(text), level: numberOf(level) ?? 0 };
 });
@@ -60,8 +60,6 @@ function scaleOf(classId: ClassId): Parameters<typeof pointsToProf>[2] {
   });
   return boundaries.length ? { boundaries } : {};
 }
-
-const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));
 
 /** The Class Average on one row of an assessment: a competency, or a rubric's criterion. '' when nobody counts. */
 export const readRowAverage = kept((classId: ClassId, assessmentId: AssessmentId, rowId: RowId): Shown => {

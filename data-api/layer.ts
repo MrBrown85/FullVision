@@ -130,9 +130,39 @@ export {
   studentGradeBadges,
   studentOverallSortValue,
 } from '../shared/calc.ts';
+export { listAssessmentCopies } from '../shared/data-rpc-wrappers.ts';
+export {
+  assessmentCourseShare,
+  classColumnAverageShortText,
+  classColumnLevelCounts,
+  classColumnSpread,
+  classColumnStatusCounts,
+  classCompetencyGrid,
+  classFeedbackCounts,
+  classRubricGrid,
+  classSpreadFigureText,
+  classSpreadRangeText,
+  completionCounts,
+  dibelsClassResults,
+  earlierInCategory,
+  formatColumnAverageLevel,
+  formatPointsOutOf,
+  levelBands,
+  levelBarPercent,
+  oneDecimal,
+  pointsBands,
+  studentPointsReading,
+} from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
-export { CORE_COMPETENCIES, LEARNING_DIMS, obsTagColor, RELATIONAL_DIMS } from '../shared/constants.ts';
+export {
+  CORE_COMPETENCIES,
+  DIBELS_LEVELS,
+  DIBELS_PERIOD_NAMES,
+  LEARNING_DIMS,
+  obsTagColor,
+  RELATIONAL_DIMS,
+} from '../shared/constants.ts';
 export {
   categoryTintByIndex,
   formatFactor,
@@ -168,6 +198,7 @@ export {
   addCustomTag,
   addObservationTemplate,
   addQuickOb,
+  getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
   resolveTag,
@@ -208,9 +239,11 @@ export {
   getActiveCourse,
   getSaveProblem,
   getSyncDotState,
+  DIBELS_PERIODS,
   initData,
   isCourseArchived,
   isSupabaseDegraded,
+  loadClass,
   retryFromSyncDot,
 } from '../shared/data.ts';
 export { courseToday, scoreKeyInfo } from '../shared/data.ts';

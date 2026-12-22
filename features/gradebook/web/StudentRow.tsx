@@ -4,6 +4,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Designations } from '../../../ui/Designations.tsx';
 import type { GridColumn } from '../model/gridColumns.ts';
 import { NAME } from '../model/moves.ts';
 import { Grade } from './Grade.tsx';
@@ -87,11 +88,7 @@ function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chos
     >
       <a className={css['link']} href={props.href} tabIndex={-1} data-name={row}>
         {student.name}
-        {student.designations.map(({ code, words }) => (
-          <span key={code} className={css['tag']} title={words}>
-            {code}
-          </span>
-        ))}
+        <Designations of={student.designations} />
       </a>
       <Grade {...overall} isLarge={props.isTall} />
     </div>

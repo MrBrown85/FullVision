@@ -1,10 +1,12 @@
 // What is offered under the note while shorthand is typed.
 import type { ObservationType, Starter, Tag } from '../../../data-api/observations.ts';
+import type { Student } from '../../../data-api/students.ts';
 import type { Token } from './shorthand.ts';
-import { tagsLike, typesLike } from './shorthand.ts';
+import { studentsLike, tagsLike, typesLike } from './shorthand.ts';
 import { startersLike } from './starters.ts';
 
 export type Suggestion =
+  | { readonly does: 'student'; readonly student: Student }
   | { readonly does: 'tag'; readonly tag: Tag }
   /** Makes a tag of that name. */
   | { readonly does: 'newTag'; readonly name: string }
@@ -44,7 +46,19 @@ function tagLines(sought: string, tags: readonly Tag[]): Suggested | null {
   return { heading: null, note, lines: [{ does: 'newTag', name: sought }], isReady: false };
 }
 
-export function suggestedFor(token: Token, tags: readonly Tag[], starters: readonly Starter[]): Suggested | null {
+function studentLines(sought: string, students: readonly Student[]): Suggested | null {
+  const likely = studentsLike(sought, students).slice(0, MOST);
+  if (!likely.length) return null;
+  return { heading: null, note: null, lines: likely.map(student => ({ does: 'student', student })), isReady: true };
+}
+
+export function suggestedFor(
+  token: Token,
+  tags: readonly Tag[],
+  starters: readonly Starter[],
+  students: readonly Student[] = [],
+): Suggested | null {
+  if (token.sign === '@') return studentLines(token.sought, students);
   if (token.sign === '/') return starterLines(token.sought, starters);
   if (token.sign === '#') return tagLines(token.sought, tags);
   const types = typesLike(token.sought);

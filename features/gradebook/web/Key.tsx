@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
+import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
 import css from './Key.module.css';
-import { Asked, Excused, Late, Missing, Photos, Separate, ToGrade } from './marks.tsx';
+import { Asked, Photos, Separate, ToGrade } from './marks.tsx';
 
 const LEVELS = ['Emerging', 'Developing', 'Proficient', 'Extending'];
 

@@ -15,6 +15,8 @@ interface Line<Id extends string> {
   readonly icon?: Parameters<typeof Icon>[0]['name'];
   /** How many it acts on. With none, it is grey. */
   readonly count?: number;
+  /** A figure at its end: "Avg 3.0". */
+  readonly hint?: string | undefined;
   /** Why it can't be chosen: it is grey, and says so under the pointer. */
   readonly off?: string | undefined;
   /** The line the menu is most often opened for. */
@@ -94,7 +96,7 @@ function Lines(props: {
 }
 
 /** Not a component of its own, nor is the next: the menu reads its lines from what it is given. */
-const menuLine = ({ id, name, icon, count, off, isStrong, href, lines }: Line<string>) => (
+const menuLine = ({ id, name, icon, count, hint, off, isStrong, href, lines }: Line<string>) => (
   <MenuItem
     key={id}
     id={id}
@@ -106,7 +108,7 @@ const menuLine = ({ id, name, icon, count, off, isStrong, href, lines }: Line<st
     <span className={css['inside']} title={off}>
       {icon && <Icon name={icon} />}
       {name}
-      {count ? <span className={css['count']}>{count}</span> : null}
+      {count || hint ? <span className={css['count']}>{count || hint}</span> : null}
       {lines && (
         <span className={css['opens']}>
           <Icon name="opensList" />

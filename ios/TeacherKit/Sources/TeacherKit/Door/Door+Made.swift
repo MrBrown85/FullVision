@@ -45,6 +45,27 @@ extension Door {
     }
   }
 
+  public struct Band: Decodable, Hashable, Sendable {
+    public let points: String
+    public let students: [StudentId]
+    public let parts: [LevelPart]
+  }
+
+  public struct Below: Decodable, Hashable, Sendable {
+    public let studentId: StudentId
+    public let isMissing: Bool
+    public let text: String
+    public let level: Double
+    public let name: String
+  }
+
+  public struct Benchmark: Decodable, Hashable, Sendable {
+    public let total: Double
+    public let windows: [ReadingWindow]
+    public let latest: ReadingWindow?
+    public let moves: ReadingMoves?
+  }
+
   public enum BlankStatus: String, Codable, CaseIterable, Sendable {
     case missing
     case excused
@@ -140,6 +161,13 @@ extension Door {
     public let loose: [Competency]
   }
 
+  public struct ClassFigure: Decodable, Hashable, Sendable {
+    public let text: String
+    public let level: Double
+    public let word: String
+    public let fill: Double
+  }
+
   public struct ClassId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
@@ -175,6 +203,14 @@ extension Door {
     }
   }
 
+  public struct Completion: Decodable, Hashable, Sendable {
+    public let complete: [StudentId]
+    public let incomplete: [StudentId]
+    public let unmarked: [StudentId]
+    public let missing: [StudentId]
+    public let excused: [StudentId]
+  }
+
   public struct Count: Decodable, Hashable, Sendable {
     public let total: Double
     public let students: [StudentId]
@@ -184,6 +220,11 @@ extension Door {
   public struct Designation: Decodable, Hashable, Sendable {
     public let code: String
     public let words: String
+  }
+
+  public struct Feedback: Decodable, Hashable, Sendable {
+    public let written: Double
+    public let without: [StudentId]
   }
 
   public struct Folder: Decodable, Hashable, Sendable, Identifiable {
@@ -222,6 +263,17 @@ extension Door {
       self.level = level
       self.plusMinus = plusMinus
     }
+  }
+
+  public struct LevelCount: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let name: String
+    public let students: [StudentId]
+  }
+
+  public struct LevelPart: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let count: Double
   }
 
   public struct LinePoint: Decodable, Hashable, Sendable {
@@ -301,12 +353,26 @@ extension Door {
     }
   }
 
+  public struct Observation: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ObservationId
+    public let studentId: StudentId
+    public let text: String
+    public let type: ObservationType?
+  }
+
   public enum ObservationContext: String, Codable, CaseIterable, Sendable {
     case wholeClass = "whole-class"
     case smallGroup = "small-group"
     case independent
     case presentation
     case discussion
+  }
+
+  public struct ObservationId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
   }
 
   public enum ObservationType: String, Codable, CaseIterable, Sendable {
@@ -334,6 +400,43 @@ extension Door {
     public let bonus: Bool
   }
 
+  public struct Reader: Decodable, Hashable, Sendable {
+    public let studentId: StudentId
+    public let words: String
+    public let correct: Double
+  }
+
+  public struct ReadingCount: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let name: String
+    public let readers: [Reader]
+  }
+
+  public struct ReadingLevel: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let name: String
+  }
+
+  public struct ReadingMove: Decodable, Hashable, Sendable {
+    public let studentId: StudentId
+    public let from: ReadingLevel
+    public let to: ReadingLevel
+  }
+
+  public struct ReadingMoves: Decodable, Hashable, Sendable {
+    public let up: Double
+    public let same: Double
+    public let down: [ReadingMove]
+  }
+
+  public struct ReadingWindow: Decodable, Hashable, Sendable {
+    public let name: String
+    public let tested: Double
+    public let words: String
+    public let accuracy: String
+    public let levels: [ReadingCount]
+  }
+
   public enum Refusal: String, Codable, CaseIterable, Sendable {
     case notAllowed = "not allowed"
     case notFound = "not found"
@@ -341,6 +444,18 @@ extension Door {
     case wrongKindOfMark = "wrong kind of mark"
     case notAPossibleMark = "not a possible mark"
     case noRoom = "no room"
+  }
+
+  public struct ResultRow: Decodable, Hashable, Sendable, Identifiable {
+    public let id: RowId
+    public let name: String
+    public let levels: [LevelCount]
+    public let average: Shown
+  }
+
+  public enum ResultsBy: String, Codable, CaseIterable, Sendable {
+    case rubric
+    case competency
   }
 
   public struct Returned: Decodable, Hashable, Sendable {
@@ -436,6 +551,14 @@ extension Door {
     public let archived: Bool
   }
 
+  public struct ScoreSpread: Decodable, Hashable, Sendable {
+    public let levels: [SpreadLevel]
+    public let bands: [Band]
+    public let dots: [SpreadDot]
+    public let ticks: [SpreadMark]
+    public let median: SpreadMark
+  }
+
   public enum Scoring: String, Codable, CaseIterable, Sendable {
     case levels
     case points
@@ -446,6 +569,40 @@ extension Door {
   public struct Shown: Decodable, Hashable, Sendable {
     public let text: String
     public let level: Double
+  }
+
+  public struct Span: Decodable, Hashable, Sendable {
+    public let median: String
+    public let lowest: String
+    public let highest: String
+    public let range: String
+  }
+
+  public struct SpreadDot: Decodable, Hashable, Sendable {
+    public let at: Double
+    public let words: String
+    public let studentId: StudentId
+    public let level: Double
+  }
+
+  public struct SpreadLevel: Decodable, Hashable, Sendable {
+    public let level: Double
+    public let name: String
+    public let students: [StudentId]
+    public let points: String
+  }
+
+  public struct SpreadMark: Decodable, Hashable, Sendable {
+    public let at: Double
+    public let words: String
+  }
+
+  public struct Standing: Decodable, Hashable, Sendable {
+    public let scored: Double
+    public let total: Double
+    public let missing: [StudentId]
+    public let excused: [StudentId]
+    public let late: [StudentId]
   }
 
   public struct Starter: Decodable, Hashable, Sendable, Identifiable {
@@ -546,6 +703,14 @@ extension Door {
     case group
   }
 
+  public struct TrendPoint: Decodable, Hashable, Sendable {
+    public let title: String
+    public let day: String
+    public let text: String
+    public let fill: Double
+    public let isThis: Bool
+  }
+
   public struct Undone: Decodable, Hashable, Sendable {
     public let cell: RowCell?
   }
@@ -554,6 +719,12 @@ extension Door {
     public let toGrade: Count?
     public let toReturn: Count?
     public let questions: Count?
+  }
+
+  public struct WorkCopy: Decodable, Hashable, Sendable {
+    public let classId: ClassId
+    public let assessmentId: AssessmentId
+    public let className: String
   }
 }
 
@@ -565,6 +736,7 @@ extension Door {
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
+  public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
   public func hasMarkedRow(_ classId: ClassId, studentId: StudentId) async throws -> Bool { try await ask("hasMarkedRow", classId, studentId) }
@@ -585,24 +757,33 @@ extension Door {
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
+  public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
+  public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
+  public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
+  public func readCompletion(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Completion { try await ask("readCompletion", classId, assessmentId) }
+  public func readCourseShare(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Double? { try await ask("readCourseShare", classId, assessmentId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
+  public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
+  public func readLevelCounts(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [LevelCount] { try await ask("readLevelCounts", classId, assessmentId) }
   public func readMap(_ classId: ClassId) async throws -> [MapSection] { try await ask("readMap", classId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
   public func readModules(_ classId: ClassId) async throws -> [Module] { try await ask("readModules", classId) }
   public func readNamesWidth() async throws -> Double? { try await ask("readNamesWidth") }
   public func readNewestFirst() async throws -> Bool { try await ask("readNewestFirst") }
+  public func readObservationsOn(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Observation] { try await ask("readObservationsOn", classId, assessmentId) }
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
+  public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }
   public func readRosterBadges(_ classId: ClassId, studentId: StudentId) async throws -> [RosterBadge] { try await ask("readRosterBadges", classId, studentId) }
@@ -615,6 +796,9 @@ extension Door {
   public func readRowShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId) async throws -> RowShown { try await ask("readRowShown", classId, studentId, assessmentId, rowId) }
   public func readRubricColumns(_ classId: ClassId) async throws -> RubricColumns { try await ask("readRubricColumns", classId) }
   public func readSaving() async throws -> Saving { try await ask("readSaving") }
+  public func readScoreSpread(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ScoreSpread? { try await ask("readScoreSpread", classId, assessmentId) }
+  public func readSpan(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Span? { try await ask("readSpan", classId, assessmentId) }
+  public func readStanding(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Standing { try await ask("readStanding", classId, assessmentId) }
   public func readStarters() async throws -> [Starter] { try await ask("readStarters") }
   public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
@@ -624,6 +808,7 @@ extension Door {
   public func readTerms(_ classId: ClassId) async throws -> [Term] { try await ask("readTerms", classId) }
   public func readTitlesHeight() async throws -> Double? { try await ask("readTitlesHeight") }
   public func readToReturn(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> ToReturn? { try await ask("readToReturn", classId, assessmentId, studentIds) }
+  public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }

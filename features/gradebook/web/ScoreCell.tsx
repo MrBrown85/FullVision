@@ -5,8 +5,9 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { cellSpoken, cellTip } from '../model/cellWords.ts';
+import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
 import type { CellProps } from './gridContext.ts';
-import { Asked, Excused, Late, Missing, Photos, Revising, Separate, ToGrade } from './marks.tsx';
+import { Asked, Photos, Revising, Separate, ToGrade } from './marks.tsx';
 import { ScoreBox } from './ScoreBox.tsx';
 import css from './ScoreCell.module.css';
 

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { toAssessmentId } from '../../../data-api/ids.ts';
-import { blankNote, newestWork, refusedWords, toggled, withPicks, withStarter } from '../model/note.ts';
-import { collaboration, madeStarter, resilience, respect } from './made.ts';
+import {
+  aboutWords,
+  blankNote,
+  flaggedWords,
+  forWhom,
+  newestWork,
+  refusedWords,
+  toggled,
+  withPicks,
+  withStarter,
+} from '../model/note.ts';
+import { collaboration, madeStarter, madeStudent, resilience, respect, student } from './made.ts';
 
 const blank = blankNote(null);
 
@@ -36,6 +46,16 @@ it('lists the latest work first', () => {
   const work = (id: string, due: string, assigned: string) => ({ id: toAssessmentId(id), due, assigned });
   const list = newestWork([work('old', '2026-09-01', ''), work('new', '', '2026-11-01'), work('none', '', '')]);
   expect(list.map(({ id }) => id)).toEqual(['new', 'old', 'none']);
+});
+
+it('says who it is about, one student or several', () => {
+  const both = [student, madeStudent('Ana', 'Lee')];
+  expect(aboutWords([student], 'Lab', false)).toBe('Zoë St. Pierre · Lab');
+  expect(aboutWords([student], null, false)).toBe('Zoë St. Pierre');
+  expect(aboutWords([student], 'Lab', true)).toBe('Lab · 1 student');
+  expect(aboutWords(both, 'Lab', true)).toBe('Lab · 2 students');
+  expect([forWhom([]), forWhom([student]), forWhom(both)]).toEqual(['', ' for Zoë', ' for these students']);
+  expect([flaggedWords([student]), flaggedWords(both)]).toEqual(['Zoë flagged', '2 students flagged']);
 });
 
 it('says why it was not added, and nothing when it was', () => {

@@ -4898,7 +4898,7 @@ export function classColumnLevelCounts(cid: string, students: CalcStudent[], col
 /* The four levels in the order the class draws them (levelOrderFor), each
    with its name for a legend or a bar ("Proficient"), whatever the
    grading style: [{ level, label }]. */
-export function levelBands(cid: string) {
+export function levelBands(cid: string): { level: number; label: string }[] {
   return levelOrderFor(cid).map(function (level) {
     return { level: level, label: PROF_LABELS[level as 0 | 1 | 2 | 3 | 4] };
   });

@@ -51,18 +51,3 @@
 .link:hover {
   color: var(--link);
 }
-
-.tag {
-  display: inline-block;
-  margin-left: var(--space-1);
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--overlay-hover);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  vertical-align: middle;
-  cursor: default;
-}

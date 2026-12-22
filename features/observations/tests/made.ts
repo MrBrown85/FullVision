@@ -34,3 +34,12 @@ export const student: Student = {
   colour: '',
   designations: [],
 };
+
+export const madeStudent = (shortName: string, lastName: string): Student => ({
+  ...student,
+  id: toStudentId(shortName),
+  name: `${shortName} ${lastName}`,
+  shortName,
+  firstName: shortName,
+  lastName,
+});

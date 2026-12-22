@@ -59,7 +59,9 @@
   gap: 8px;
 }
 
+/* Its list opens over what is below. */
 .who {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -68,6 +70,12 @@
 
 .who > [aria-hidden] {
   margin: 0 2px;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .after,

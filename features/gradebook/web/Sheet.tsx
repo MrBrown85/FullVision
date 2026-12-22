@@ -15,7 +15,7 @@ import { EDGE } from '../model/gridSize.ts';
 import { kindsWaiting } from '../model/waiting.ts';
 import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
-import type { AverageProps, CellProps } from './gridContext.ts';
+import type { AverageProps, CellProps, Results } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
 import { NameCard } from './NameCard.tsx';
 import { NameMenu } from './NameMenu.tsx';
@@ -44,6 +44,7 @@ interface Props extends GridSheet {
   readonly held?: number | null | undefined;
   readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
   readonly nameMenu: ReturnType<typeof useNameMenu>;
+  readonly results: Results;
 }
 
 /** What the pointer and the keys do on the sheet: the column they light, the cell they choose, and the card and the menu
@@ -149,7 +150,13 @@ function Drawn(props: Props & { readonly lit: number | null }) {
           );
         })}
       </GridContext>
-      <AverageRow {...drawn} Average={props.Average} row={students.length} top={head + students.length * row} />
+      <AverageRow
+        {...drawn}
+        Average={props.Average}
+        row={students.length}
+        top={head + students.length * row}
+        results={props.results}
+      />
       {tip && <CellTip tip={tip} box={props.box} names={names} head={head} row={row} columns={props.columns} />}
     </div>
   );

@@ -2,25 +2,18 @@ import { memo } from 'react';
 import { readClassAverage } from '../../../data-api/overall.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { averageLines } from '../model/averageLines.ts';
+import { AverageCell } from './AverageCell.tsx';
 import type { AverageProps } from './gridContext.ts';
 import css from './ScoreAverage.module.css';
 
 /** The Class Average of one assessment. */
-export const ScoreAverage = memo(function ScoreAverage({ classId, column, at, left, isLit }: AverageProps) {
-  const { text, level } = useDoor(() => readClassAverage(classId, column.assessment.id));
+export const ScoreAverage = memo(function ScoreAverage(props: AverageProps) {
+  const { text, level } = useDoor(() => readClassAverage(props.classId, props.column.assessment.id));
   return (
-    <div
-      role="gridcell"
-      aria-colindex={at + 2}
-      className={css['average']}
-      style={{ left }}
-      data-column={at}
-      data-level={level}
-      data-lit={isLit || undefined}
-    >
+    <AverageCell {...props} className={css['average']} level={level}>
       {averageLines(text).map(line => (
         <span key={line}>{line}</span>
       ))}
-    </div>
+    </AverageCell>
   );
 });

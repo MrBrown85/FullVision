@@ -17,6 +17,7 @@ export type RowId = Id<'row'>;
 export type TagId = Id<'tag'>;
 /** A sentence starter. */
 export type StarterId = Id<'starter'>;
+export type ObservationId = Id<'observation'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
 
@@ -37,4 +38,5 @@ export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
+export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');

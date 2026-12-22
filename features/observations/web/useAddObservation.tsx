@@ -2,58 +2,63 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId } from '../../../data-api/ids.ts';
+import type { Student } from '../../../data-api/students.ts';
 import { setFlagged } from '../../../data-api/students.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
+import { flaggedWords } from '../model/note.ts';
 import { AddObservation } from './AddObservation.tsx';
 import type { About } from './useNote.ts';
 
-interface Asked extends About {
+interface Asked {
+  readonly about: About;
   /** Gives the keyboard back to the page. The menu it was opened from is gone by then. */
   readonly onClosed: () => void;
 }
 
-/** Add Observation, for any page: put `box` on the screen, then `observe(student, assessment, onClosed)`. */
+/** Add Observation, for any page: put `box` on the screen, then `observe(about, onClosed)`. */
 export function useAddObservation(
   classId: ClassId,
   startersPage: string,
 ): {
   readonly box: ReactNode;
-  readonly observe: (student: About['student'], assessment: About['assessment'], onClosed: () => void) => void;
+  readonly observe: (about: About, onClosed: () => void) => void;
 } {
-  const [about, setAbout] = useState<Asked | null>(null);
-  const [flagged, setFlaggedOne] = useState<Asked | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  /** The students flagged from the box: said once it has closed. */
+  const [flagged, setFlaggedNow] = useState<readonly Student[]>([]);
   /** The page can take the keyboard only once the box, or the message, is off the screen. */
-  const close = (from: Asked, next: Asked | null = null) => {
-    flushSync(() => {
-      setAbout(null);
-      setFlaggedOne(next);
-    });
-    from.onClosed();
+  const leave = (off: () => void) => {
+    flushSync(off);
+    asked?.onClosed();
   };
-  const flag = (from: Asked, isOn: boolean) => {
-    setFlagged(classId, from.student.id, isOn);
-    close(from, isOn ? from : null);
+  const unflag = () => {
+    for (const { id } of flagged) setFlagged(classId, id, false);
+    leave(() => setFlaggedNow([]));
   };
   const box = (
     <>
-      {about && (
+      {isOpen && asked && (
         <AddObservation
           classId={classId}
-          about={about}
+          about={asked.about}
           startersPage={startersPage}
-          onFlag={() => flag(about, true)}
-          onClose={() => close(about, flagged)}
+          onFlag={student => {
+            setFlagged(classId, student.id, true);
+            setFlaggedNow([...flagged, student]);
+          }}
+          onClose={() => leave(() => setIsOpen(false))}
         />
       )}
-      {flagged && (
-        <UndoMessage
-          key={flagged.student.id}
-          words={`${flagged.student.shortName} flagged`}
-          onUndo={() => flag(flagged, false)}
-          onGone={() => setFlaggedOne(null)}
-        />
+      {!isOpen && flagged.length > 0 && (
+        <UndoMessage words={flaggedWords(flagged)} onUndo={unflag} onGone={() => setFlaggedNow([])} />
       )}
     </>
   );
-  return { box, observe: (student, assessment, onClosed) => setAbout({ student, assessment, onClosed }) };
+  const observe = (about: About, onClosed: () => void) => {
+    setFlaggedNow([]);
+    setAsked({ about, onClosed });
+    setIsOpen(true);
+  };
+  return { box, observe };
 }

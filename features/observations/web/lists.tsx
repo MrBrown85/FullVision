@@ -52,6 +52,35 @@ export function StarterList(props: Props & { readonly onEditStarters: () => void
   );
 }
 
+/** The class, with the ones it is about ticked. */
+export function StudentList({ writing, at, onClose }: Props) {
+  const { students, everyone, toggle } = writing.who;
+  const lines = everyone.map(student => ({
+    id: student.id,
+    seek: student.name,
+    isChosen: students.some(({ id }) => id === student.id),
+    look: student.name,
+    student,
+  }));
+  return (
+    <PickList
+      label="Students"
+      at={at}
+      width={280}
+      search="Search students…"
+      groups={[{ name: null, lines }]}
+      hasTicks
+      isMany
+      foot={<p className={css['foot']}>Shift-click to pick more than one.</p>}
+      onPick={({ student, isChosen }, keepsOpen) => {
+        toggle(student);
+        if (!isChosen && !keepsOpen) onClose('note');
+      }}
+      onClose={closing(onClose)}
+    />
+  );
+}
+
 export function TagList({ writing, at, onClose }: Props) {
   const { groups, note, toggleTag, makeTag } = writing;
   const lines = groups.map(({ name, tags }) => ({
