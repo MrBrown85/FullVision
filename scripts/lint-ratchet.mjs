@@ -43,6 +43,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-from-server.ts',
   'shared/data-gradebook-from-server.ts',
   'shared/data-returned-read.ts',
+  'shared/data-sync-status.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',

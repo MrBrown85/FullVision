@@ -13,7 +13,7 @@ import {
   _autoUpdateIsField,
   _autoUpdateReload,
 } from './auto-update.ts';
-import { _updateSyncIndicator } from './data.ts';
+import { _updateSyncIndicator } from './data-sync-status.ts';
 import { html, setHtml } from './html.ts';
 
 const LOOK_AGAIN_MS = 3000;

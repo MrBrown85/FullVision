@@ -71,6 +71,7 @@ const FILES = [
   'shared/data-from-server.ts',
   'shared/data-gradebook-from-server.ts',
   'shared/data-returned-read.ts',
+  'shared/data-sync-status.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

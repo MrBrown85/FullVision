@@ -35,6 +35,7 @@ import '../shared/data-course-list.ts';
 import '../shared/data-from-server.ts';
 import '../shared/data-gradebook-from-server.ts';
 import '../shared/data-returned-read.ts';
+import '../shared/data-sync-status.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';
@@ -243,16 +244,8 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export {
-  COURSES,
-  courseToday,
-  getSaveProblem,
-  getSyncDotState,
-  initData,
-  isSupabaseDegraded,
-  loadClass,
-  retryFromSyncDot,
-} from '../shared/data.ts';
+export { COURSES, courseToday, initData, loadClass } from '../shared/data.ts';
+export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';

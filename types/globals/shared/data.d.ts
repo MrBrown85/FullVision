@@ -1,23 +1,10 @@
 // What shared/data.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var getSaveProblem: typeof import('../../../shared/data.ts').getSaveProblem;
-declare var _syncStatus: typeof import('../../../shared/data.ts')._syncStatus;
-declare var _pendingSyncs: typeof import('../../../shared/data.ts')._pendingSyncs;
-declare var _lastSyncedAt: typeof import('../../../shared/data.ts')._lastSyncedAt;
-declare var getSyncStatus: typeof import('../../../shared/data.ts').getSyncStatus;
-declare var getLastSyncedAt: typeof import('../../../shared/data.ts').getLastSyncedAt;
-declare var isLongFormAuthContextActive: typeof import('../../../shared/data.ts').isLongFormAuthContextActive;
-declare var setLongFormAuthContext: typeof import('../../../shared/data.ts').setLongFormAuthContext;
-declare var clearLongFormAuthContext: typeof import('../../../shared/data.ts').clearLongFormAuthContext;
-declare var markLongFormSessionExpired: typeof import('../../../shared/data.ts').markLongFormSessionExpired;
-declare var waitForPendingSyncs: typeof import('../../../shared/data.ts').waitForPendingSyncs;
-declare var _trackPendingSync: typeof import('../../../shared/data.ts')._trackPendingSync;
-declare var _trackWriteSync: typeof import('../../../shared/data.ts')._trackWriteSync;
-declare var _withTimeout: typeof import('../../../shared/data.ts')._withTimeout;
-declare var getSyncDotState: typeof import('../../../shared/data.ts').getSyncDotState;
-declare var _updateSyncIndicator: typeof import('../../../shared/data.ts')._updateSyncIndicator;
-declare var retryFromSyncDot: typeof import('../../../shared/data.ts').retryFromSyncDot;
-declare var isSupabaseDegraded: typeof import('../../../shared/data.ts').isSupabaseDegraded;
+declare var isLongFormAuthContextActive: typeof import('../../../shared/data-sync-status.ts').isLongFormAuthContextActive;
+declare var setLongFormAuthContext: typeof import('../../../shared/data-sync-status.ts').setLongFormAuthContext;
+declare var clearLongFormAuthContext: typeof import('../../../shared/data-sync-status.ts').clearLongFormAuthContext;
+declare var markLongFormSessionExpired: typeof import('../../../shared/data-sync-status.ts').markLongFormSessionExpired;
+declare var getSyncDotState: typeof import('../../../shared/data-sync-status.ts').getSyncDotState;
 declare var _migrateCourseDataLocalToCanonical: typeof import('../../../shared/data.ts')._migrateCourseDataLocalToCanonical;
 declare var _courseSyncChannel: typeof import('../../../shared/data.ts')._courseSyncChannel;
 declare var _courseSyncCourseId: typeof import('../../../shared/data.ts')._courseSyncCourseId;

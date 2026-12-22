@@ -42,6 +42,7 @@ import '../shared/data-course-list.ts';
 import '../shared/data-from-server.ts';
 import '../shared/data-gradebook-from-server.ts';
 import '../shared/data-returned-read.ts';
+import '../shared/data-sync-status.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';
