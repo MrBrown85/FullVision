@@ -85,6 +85,22 @@
   --demo-pill-bg: #ffe2b8;
   --demo-pill-text: #5c3600;
   --on-fill: #ffffff; /* words on a filled button or a student's picture, light or dark */
+
+  --behind-box: rgba(0, 0, 0, 0.5); /* the page behind a box that has to be answered */
+
+  /* The sign-in page: FullVision blue across the top, over a plain neutral. */
+  --auth-base: #f2f4f8;
+  --auth-band-top: #0a4fa8;
+  --auth-band-bottom: #0071e3;
+  --auth-bars-opacity: 0.09;
+  --auth-card-border: rgba(15, 30, 60, 0.06);
+  --auth-card-shadow: 0 30px 70px rgba(10, 40, 90, 0.18), 0 2px 6px rgba(10, 40, 90, 0.06);
+
+  /* Google's own button colours (developers.google.com/identity/branding-guidelines). */
+  --google-text: #1f1f1f;
+  --google-bg: #ffffff;
+  --google-border: #747775;
+  --google-hover: #f2f2f2;
   --priority: #ff3b30;
   --priority-light: rgba(255, 59, 48, 0.08);
 
@@ -306,6 +322,17 @@
     --late: #ff9f0a;
     --demo-pill-bg: rgba(255, 159, 10, 0.24);
     --demo-pill-text: #ffc266;
+
+    --auth-base: var(--bg);
+    --auth-band-top: #08213f;
+    --auth-band-bottom: #0b3a75;
+    --auth-bars-opacity: 0.07;
+    --auth-card-border: rgba(255, 255, 255, 0.08);
+    --auth-card-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --google-text: #e3e3e3;
+    --google-bg: #131314;
+    --google-border: #8e918f;
+    --google-hover: #202124;
     --score-0: #636366;
     --score-1: #ff453a;
     --score-2: #ff9f0a;

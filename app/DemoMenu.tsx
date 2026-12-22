@@ -1,10 +1,9 @@
 import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
-import { resetDemo } from '../data-api/open.ts';
 import { Icon } from '../ui/Icon.tsx';
 import css from './DemoMenu.module.css';
-import { todayAt } from './pages.ts';
+import { SIGN_IN_PAGE } from './pages.ts';
 
-export function DemoMenu() {
+export function DemoMenu(props: { readonly onLeave: (address: string) => void; readonly onReset: () => void }) {
   return (
     <DialogTrigger>
       <Button className={css['pill'] ?? ''} aria-label="Demo Mode">
@@ -22,19 +21,19 @@ export function DemoMenu() {
                 <p className={css['text']}>A sample Science 8 class. Nothing is saved to an account.</p>
               </div>
               <div className={css['actions']}>
-                <a className={css['primary']} href={todayAt('/login.html#signup')}>
+                <Button className={css['primary'] ?? ''} onPress={() => props.onLeave(`${SIGN_IN_PAGE}#signup`)}>
                   Create an Account
-                </a>
-                <a className={css['secondary']} href={todayAt('/login.html')}>
+                </Button>
+                <Button className={css['secondary'] ?? ''} onPress={() => props.onLeave(SIGN_IN_PAGE)}>
                   Sign In
-                </a>
+                </Button>
               </div>
               <div className={css['rule']} />
               <Button
                 className={css['reset'] ?? ''}
                 onPress={() => {
                   close();
-                  resetDemo().catch(reportError);
+                  props.onReset();
                 }}
               >
                 Reset Demo Data

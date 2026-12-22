@@ -3,26 +3,8 @@
 /* ── Login page styles ─────────────────────────────────────── */
 /* FullVision blue across the top of the page, with the logo's rising bars
    drawn large and faint in it, over a plain neutral. The card sits across
-   the band's lower edge. */
-:root {
-  --auth-base: #f2f4f8;
-  --auth-band-top: #0a4fa8;
-  --auth-band-bottom: #0071e3;
-  --auth-bars-opacity: 0.09;
-  --auth-card-border: rgba(15, 30, 60, 0.06);
-  --auth-card-shadow: 0 30px 70px rgba(10, 40, 90, 0.18), 0 2px 6px rgba(10, 40, 90, 0.06);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --auth-base: var(--bg);
-    --auth-band-top: #08213f;
-    --auth-band-bottom: #0b3a75;
-    --auth-bars-opacity: 0.07;
-    --auth-card-border: rgba(255, 255, 255, 0.08);
-    --auth-card-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.25);
-  }
-}
-
+   the band's lower edge. Its colours are the --auth-* and --google-* tokens in
+   shared/tokens.css, which the new web app's sign-in page uses too. */
 body {
   margin: 0;
   padding: 0;
@@ -232,15 +214,15 @@ main.auth-card {
   font-family: var(--font-base);
   font-size: var(--text-md);
   font-weight: 500;
-  color: #1f1f1f;
-  background: #ffffff;
-  border: 1px solid #747775;
+  color: var(--google-text);
+  background: var(--google-bg);
+  border: 1px solid var(--google-border);
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
 }
 .auth-google-btn:hover {
-  background: #f2f2f2;
+  background: var(--google-hover);
 }
 .auth-google-btn:disabled {
   cursor: default;
@@ -251,16 +233,6 @@ main.auth-card {
 }
 .auth-google .auth-demo-divider {
   margin: 16px 0;
-}
-@media (prefers-color-scheme: dark) {
-  .auth-google-btn {
-    color: #e3e3e3;
-    background: #131314;
-    border-color: #8e918f;
-  }
-  .auth-google-btn:hover {
-    background: #202124;
-  }
 }
 
 /* ── Messages ──────────────────────────────────────────────── */

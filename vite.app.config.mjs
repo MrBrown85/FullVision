@@ -7,13 +7,13 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const ROOT = import.meta.dirname;
 const OUT = resolve(ROOT, 'dist-app');
 
 /** The files the data layer names by address. */
-const AS_WRITTEN = ['vendor/supabase.min.js', 'curriculum_data.js', 'curriculum_by_course.json'];
+const AS_WRITTEN = ['vendor/supabase.min.js', 'curriculum_data.js', 'curriculum_by_course.json', 'favicon.svg'];
 const copyAsWritten = {
   name: 'fv-as-written',
   apply: /** @type {const} */ ('build'),
@@ -29,7 +29,8 @@ const copyAsWritten = {
 /** @type {import('vite').Connect.NextHandleFunction} */
 const toOnePage = (req, _res, next) => {
   const path = (req.url || '/').split('?')[0];
-  if (req.headers.accept?.includes('text/html') && !/\.\w+$/.test(path)) req.url = '/app/index.html';
+  if (req.headers.accept?.includes('text/html') && (path === '/login.html' || !/\.\w+$/.test(path)))
+    req.url = '/app/index.html';
   next();
 };
 const onePage = {
@@ -40,10 +41,22 @@ const onePage = {
   configurePreviewServer: server => void server.middlewares.use(toOnePage),
 };
 
+/** The database's address and public key: from .env or the environment when they are there. Otherwise the page keeps its
+    placeholders, for the site's edge function to fill in as it does today's. */
+const withKeys = {
+  name: 'fv-keys',
+  /** @param {string} html @param {{ server?: import('vite').ViteDevServer }} page */
+  transformIndexHtml(html, { server }) {
+    const keys = { ...loadEnv(server ? 'development' : 'production', ROOT, 'SUPABASE_'), ...process.env };
+    return html.replace(/__(SUPABASE_(?:URL|KEY))__/g, (kept, name) => keys[name] || kept);
+  },
+};
+
 export default defineConfig({
   publicDir: false,
   plugins: [
     onePage,
+    withKeys,
     react(),
     babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
     copyAsWritten,

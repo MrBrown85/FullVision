@@ -43,6 +43,8 @@ export function startDemoMode(opts?: { confirm?: boolean }) {
   });
   if (opts && opts.confirm) {
     var hasExistingState = keys.some(function (k) {
+      // The data layer saves an empty class list as it loads: nothing to lose.
+      if (k === 'gb-courses' && ClassCopies.get('courses') === '{}') return false;
       return k !== 'gb-demo-mode' && k !== 'gb-demo-mode-token';
     });
     if (
@@ -142,8 +144,13 @@ export function accountOpenError(cause: unknown) {
 /* After sign-in: if the teacher's account is set to be deleted, ask whether
  * to restore it. Returns true to go on into the app, false to stay on the
  * sign-in screen (the teacher chose Continue deletion and is signed out).
- * showSuccess(msg) is the screen's own success line. */
-export async function promptRestoreAccount(user: SignInUser | null | undefined, showSuccess: (msg: string) => void) {
+ * showSuccess(msg) is the screen's own success line; ask is its own question,
+ * for a screen that doesn't use the one drawn here (data-api/signIn.ts). */
+export async function promptRestoreAccount(
+  user: SignInUser | null | undefined,
+  showSuccess: (msg: string) => void,
+  ask: (deletionDate: string) => Promise<unknown> = showRestoreAccountPrompt,
+) {
   if (getPortal(user as SignInUser | null) !== 'teacher') return true;
   var sb = getSupabase() as unknown as SignInClient;
   if (!sb) return true;
@@ -157,7 +164,7 @@ export async function promptRestoreAccount(user: SignInUser | null | undefined, 
   var teacher = bootRes.data || {};
   if (!teacher.deleted_at) return true;
 
-  var shouldRestore = await showRestoreAccountPrompt(formatDeletionDeadline(teacher.deleted_at));
+  var shouldRestore = await ask(formatDeletionDeadline(teacher.deleted_at));
   if (!shouldRestore) {
     try {
       await sb.auth.signOut();

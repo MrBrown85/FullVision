@@ -1,12 +1,12 @@
-import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
 import { Frame } from './Frame.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
-import { PAGES } from './pages.ts';
+import { PAGES, SIGN_IN_PAGE } from './pages.ts';
+import { SignIn } from './sign-in/SignIn.tsx';
 
-const root = createRootRoute({
-  component: Frame,
-  notFoundComponent: () => <NotBuilt path="/dashboard" name="This Page" />,
-});
+const root = createRootRoute({ notFoundComponent: () => <Navigate to="/dashboard" replace /> });
+
+const signIn = createRoute({ getParentRoute: () => root, path: SIGN_IN_PAGE, component: SignIn });
 
 const home = createRoute({
   getParentRoute: () => root,
@@ -17,8 +17,10 @@ const home = createRoute({
   },
 });
 
+const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
+
 const pages = PAGES.map(({ path, name }) =>
-  createRoute({ getParentRoute: () => root, path, component: () => <NotBuilt path={path} name={name} /> }),
+  createRoute({ getParentRoute: () => frame, path, component: () => <NotBuilt path={path} name={name} /> }),
 );
 
-export const router = createRouter({ routeTree: root.addChildren([home, ...pages]) });
+export const router = createRouter({ routeTree: root.addChildren([signIn, home, frame.addChildren(pages)]) });

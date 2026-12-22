@@ -8,6 +8,9 @@ export const PAGES = [
   { path: '/reports', name: 'Reporting' },
 ] as const;
 
+/** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
+export const SIGN_IN_PAGE = '/login.html';
+
 const TODAY = 'https://fullvision.ca';
 
 /** An address in today's FullVision, which has every page not built here yet. */

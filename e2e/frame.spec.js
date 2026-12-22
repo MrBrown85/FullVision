@@ -49,6 +49,8 @@ test('moves between pages, and Reset Demo Data puts the class back', async ({ pa
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Demo Mode' }).click();
   await page.getByRole('button', { name: 'Reset Demo Data' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(rows(page)).toHaveCount(27);
 });
 

@@ -120,7 +120,13 @@ export {
   switchActiveCourse,
 } from '../shared/data-courses-terms.ts';
 export { hearData } from '../shared/data-heard.ts';
-export { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
+export {
+  inDemoMode,
+  leaveDemoMode,
+  leaveDemoUnsentText,
+  loadSeedIfNeeded,
+  resetDemoData,
+} from '../shared/data-demo.ts';
 export { initAllCourses } from '../shared/data-landing.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
@@ -137,10 +143,21 @@ export {
   getSyncDotState,
   initData,
   isCourseArchived,
+  isSupabaseDegraded,
   retryFromSyncDot,
 } from '../shared/data.ts';
 export { scoreKeyInfo } from '../shared/data.ts';
 export { Grader } from '../shared/grader.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
-export { startDemoMode } from '../shared/sign-in.ts';
+export { session } from '../shared/session-calls.ts';
+export {
+  ACCOUNT_OPEN_FAILED,
+  ensureDisplayName,
+  isEmailNotConfirmed,
+  promptRestoreAccount,
+  RESEND_WAIT_SECONDS,
+  resetPasswordRedirect,
+  signUpOutcome,
+  startDemoMode,
+} from '../shared/sign-in.ts';

@@ -29,6 +29,26 @@ const DRAWINGS = {
       </>
     ),
   },
+  person: {
+    size: 16,
+    line: 1.3,
+    shape: (
+      <>
+        <circle cx="8" cy="5" r="3" />
+        <path d="M2 14c0-3 2.5-5 6-5s6 2 6 5" />
+      </>
+    ),
+  },
+  letter: {
+    size: 24,
+    line: 1.6,
+    shape: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="m3.5 7 8.5 6 8.5-6" />
+      </>
+    ),
+  },
   chevron: { size: 10, line: 1.5, shape: <path d="M2 3.5l3 3 3-3" /> },
   chevronSmall: { size: 10, line: 1.3, shape: <path d="M2.5 4l2.5 2.5L7.5 4" /> },
   sort: { size: 12, line: 1.3, shape: <path d="M3.5 1.5v9M1.5 8.5l2 2 2-2M8.5 10.5v-9M6.5 3.5l2-2 2 2" /> },
