@@ -182,9 +182,11 @@ function cutOnce({ root, rel, text, plan, part, own, about }) {
   });
   const byName = new Map(module.statements.flatMap(s => s.names.map(n => [n, s])));
   for (const i of moved)
-    for (const n of ranAtLoad(module.statements[i], byName))
-      if (!movedNames.has(n))
-        refused.push(`${part} reads ${n} as it loads, and ${n} stays in a file that loads after it`);
+    if (module.statements[i].kind !== 'bridge')
+      // `window.X = X` names X and calls nothing
+      for (const n of ranAtLoad(module.statements[i], byName))
+        if (!movedNames.has(n))
+          refused.push(`${part} reads ${n} as it loads, and ${n} stays in a file that loads after it`);
   if (refused.length) throw new Error(refused.join('\n'));
 
   // Types: where each is declared after the cut, and who uses it from another file.
