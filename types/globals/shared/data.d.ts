@@ -19,7 +19,6 @@ declare var _hasUnsentWrites: typeof import('../../../shared/data.ts')._hasUnsen
 declare var _hasLocalCopy: typeof import('../../../shared/data.ts')._hasLocalCopy;
 declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
 declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
-declare var _isMissingRpcError: typeof import('../../../shared/data.ts')._isMissingRpcError;
 declare var _loadError: typeof import('../../../shared/data.ts')._loadError;
 declare var _courseLoadFailed: typeof import('../../../shared/data.ts')._courseLoadFailed;
 declare var _loadRetryTimer: typeof import('../../../shared/data.ts')._loadRetryTimer;
@@ -28,7 +27,6 @@ declare var retryActiveCourseLoad: typeof import('../../../shared/data.ts').retr
 declare var courseLoadFailed: typeof import('../../../shared/data.ts').courseLoadFailed;
 declare var COURSES: typeof import('../../../shared/data.ts').COURSES;
 declare var _callRpcWithAuthGuard: typeof import('../../../shared/data.ts')._callRpcWithAuthGuard;
-declare var _reportMissingRpc: typeof import('../../../shared/data.ts')._reportMissingRpc;
 declare var _writesEnabled: typeof import('../../../shared/data.ts')._writesEnabled;
 declare var _isDemoSession: typeof import('../../../shared/data.ts')._isDemoSession;
 declare var _outboxConfigured: typeof import('../../../shared/data.ts')._outboxConfigured;

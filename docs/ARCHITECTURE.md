@@ -158,6 +158,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-rekey.ts`: _rekey: one id changed everywhere at once
 - `shared/data-refused-writes.ts`: a save the server refused: the field goes back to what the server has
 - `shared/data-created.ts`: what happens when a create lands, or is given up; the save queue's events
+- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

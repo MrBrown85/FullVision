@@ -1,13 +1,4 @@
 {
-  "data-server-errors.ts": [
-    "_isMissingRpcError",
-    "_reportedMissingRpcs",
-    "_reportMissingRpc",
-    "_isSessionExpiredRpcError",
-    "_handledSessionExpiredError",
-    "_buildLongFormRetryKey",
-    "_queueLongFormSessionRetry"
-  ],
   "data-server-calls.ts": [
     "v2",
     "_callRpcWithAuthGuard",
