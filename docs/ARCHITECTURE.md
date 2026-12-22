@@ -143,6 +143,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-server-baseline.ts`: what the server last sent for each field, so a save sends only what changed
 - `shared/data-lookups.ts`: finding an assessment, its rubric and a criterion by id, and what a score's key means
 - `shared/data-class-day.ts`: today's date in the class's time zone
+- `shared/data-resources-state.ts`: handouts and Links: its limits and what it remembers between reads
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

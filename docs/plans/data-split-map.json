@@ -1,17 +1,5 @@
 {
   "data-dibels.ts": ["DIBELS_PERIODS", "_DIBELS_FIELDS"],
-  "data-resources-state.ts": [
-    "RESOURCE_MAX_PAGES",
-    "RESOURCE_TITLE_MAX",
-    "RESOURCE_URL_MAX",
-    "_HANDOUT_UPLOADS_KEY",
-    "_RES_REFRESH_MS",
-    "_resMemo",
-    "_resReadAt",
-    "_resReading",
-    "_resMissing",
-    "_RES_ENDPOINTS"
-  ],
   "data-local-copies.ts": [
     "_keepOrDefaultField",
     "_settingsRead",

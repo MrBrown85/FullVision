@@ -142,15 +142,6 @@ declare var _firstVersionScope: typeof import('../../../shared/data.ts')._firstV
 declare var _studentsTodayScope: typeof import('../../../shared/data.ts')._studentsTodayScope;
 declare var withStudentsToday: typeof import('../../../shared/data.ts').withStudentsToday;
 declare var hasPendingLocalCid: typeof import('../../../shared/data.ts').hasPendingLocalCid;
-declare var RESOURCE_MAX_PAGES: typeof import('../../../shared/data.ts').RESOURCE_MAX_PAGES;
-declare var RESOURCE_TITLE_MAX: typeof import('../../../shared/data.ts').RESOURCE_TITLE_MAX;
-declare var RESOURCE_URL_MAX: typeof import('../../../shared/data.ts').RESOURCE_URL_MAX;
-declare var _HANDOUT_UPLOADS_KEY: typeof import('../../../shared/data.ts')._HANDOUT_UPLOADS_KEY;
-declare var _RES_REFRESH_MS: typeof import('../../../shared/data.ts')._RES_REFRESH_MS;
-declare var _resMemo: typeof import('../../../shared/data.ts')._resMemo;
-declare var _resReadAt: typeof import('../../../shared/data.ts')._resReadAt;
-declare var _resReading: typeof import('../../../shared/data.ts')._resReading;
-declare var _resMissing: typeof import('../../../shared/data.ts')._resMissing;
 declare var getReturnedScores: typeof import('../../../shared/data.ts').getReturnedScores;
 declare var getReturnedRubricCheckIds: typeof import('../../../shared/data.ts').getReturnedRubricCheckIds;
 declare var v2: typeof import('../../../shared/data.ts').v2;
