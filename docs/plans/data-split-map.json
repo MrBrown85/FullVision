@@ -241,6 +241,8 @@
     "_mobileRerender",
     "GB",
     "COURSES",
-    "~saveCourses(COURSES)"
+    "~saveCourses(COURSES)",
+    "courseDayOf",
+    "courseToday"
   ]
 }

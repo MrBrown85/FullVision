@@ -1344,6 +1344,59 @@ export function _hasLocalCopy(cid: string) {
   }
 }
 
+/* courseDayOf(cid, when): the calendar date of `when` (a Date or an ISO
+ * timestamp) in the course's timezone, YYYY-MM-DD; '' for no valid time.
+ * courseToday(cid) is the same for now.
+ *
+ * Returns the date in YYYY-MM-DD format, computed in the course's
+ * timezone (not the browser's). This matters for reports: a Vancouver
+ * teacher grading at 11 pm PST would see UTC midnight fall on the next
+ * calendar day if we used `new Date().toISOString().slice(0, 10)`, so the
+ * score would appear on reports under tomorrow's date.
+ *
+ * Courses store their timezone in course.timezone (column added with
+ * T-UI-03 default 'America/Vancouver'). Callers pass the course id; we
+ * look up the timezone, fall back to the course default, fall back again
+ * to UTC. Intl.DateTimeFormat is used because it handles DST correctly. */
+export function courseDayOf(cid: string | null | undefined, when: string | Date) {
+  var at = when instanceof Date ? when : new Date(when);
+  if (isNaN(at.getTime())) return '';
+  var tz = 'America/Vancouver';
+  try {
+    var c = (typeof COURSES !== 'undefined' && cid && COURSES[cid]) || null;
+    if (c && typeof c.timezone === 'string' && c.timezone) tz = c.timezone;
+  } catch (e) {
+    // COURSES not yet initialized — use the default.
+  }
+  try {
+    // 'en-CA' produces YYYY-MM-DD directly when using numeric/2-digit parts.
+    var parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(at);
+    var y = '',
+      m = '',
+      d = '';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (p.type === 'year') y = p.value;
+      else if (p.type === 'month') m = p.value;
+      else if (p.type === 'day') d = p.value;
+    }
+    if (y && m && d) return y + '-' + m + '-' + d;
+  } catch (e) {
+    // Fall through to UTC fallback.
+  }
+  return at.toISOString().slice(0, 10);
+}
+
+/* Today, in the course's timezone. */
+export function courseToday(cid: string | null | undefined) {
+  return courseDayOf(cid, new Date());
+}
+
 /* Fill a course field from this device's saved copy, or a default, without
    writing localStorage or the server baseline. */
 export function _keepOrDefaultField(cid: string, field: string, fallback: unknown) {
@@ -4588,6 +4641,7 @@ Object.assign(window, {
   _initClassData,
   _hasUnsentWrites,
   _hasLocalCopy,
+  courseDayOf,
   _settingsRead,
   _persistLoadedField,
   _baselineUndo,
@@ -4700,6 +4754,8 @@ Object.defineProperties(window, {
   _preloadFull: { get: () => _preloadFull, set: value => (_preloadFull = value) },
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
   initData: { get: () => initData, set: value => (initData = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  courseToday: { get: () => courseToday, set: value => (courseToday = value), configurable: true },
   _writeRefusals: { get: () => _writeRefusals, set: value => (_writeRefusals = value) },
   _idRekeys: { get: () => _idRekeys, set: value => (_idRekeys = value), configurable: true },
   _idmapRaw: { get: () => _idmapRaw, set: value => (_idmapRaw = value) },

@@ -50,6 +50,8 @@ declare var initData: typeof import('../../../shared/data.ts').initData;
 declare var _initClassData: typeof import('../../../shared/data.ts')._initClassData;
 declare var _hasUnsentWrites: typeof import('../../../shared/data.ts')._hasUnsentWrites;
 declare var _hasLocalCopy: typeof import('../../../shared/data.ts')._hasLocalCopy;
+declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
+declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
 declare var _settingsRead: typeof import('../../../shared/data.ts')._settingsRead;
 declare var _persistLoadedField: typeof import('../../../shared/data.ts')._persistLoadedField;
 declare var _baselineUndo: typeof import('../../../shared/data.ts')._baselineUndo;
