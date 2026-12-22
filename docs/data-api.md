@@ -11,6 +11,7 @@
 | `saving.ts`                                                | What the sync dot shows                                               |
 | `access.ts`                                                | What the person signed in may do in a class                           |
 | `ids.ts`, `check.ts`                                       | An id type for each kind of thing; checking what the data layer gives |
+| `signIn.ts`, `account.ts`                                  | Signing in, making an account, signing out (the web only)             |
 | `layer.ts`                                                 | The one file that imports `shared/`                                   |
 
 ## How It Works
@@ -19,6 +20,7 @@
 - **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
 - **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.
+- **Signing in** is the web's alone, so `door.mjs` leaves it out. The Mac app will sign in its own way, as the iPhone app does. Each step in `signIn.ts` answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`, as they do today, so nothing at the server changes. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
 - **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`. The answer is always yes today, and every save asks too. When classes can be shared, only `access.ts` changes.
 
 ## Adding to It

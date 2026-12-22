@@ -1,0 +1,167 @@
+// Signing in, in the browser. The Mac and iPad app keeps its own session and has its own sign-in screen. The steps are
+// today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
+import { fieldsOf, textOf } from './check.ts';
+import {
+  ACCOUNT_OPEN_FAILED,
+  ensureDisplayName,
+  isEmailNotConfirmed,
+  promptRestoreAccount,
+  RESEND_WAIT_SECONDS,
+  resetPasswordRedirect,
+  session,
+  signUpOutcome,
+  startDemoMode,
+} from './layer.ts';
+
+/** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
+    they were. */
+export interface SignInStep {
+  readonly to: 'app' | 'away' | 'inbox' | 'signIn' | 'here';
+  /** What went wrong, for the teacher to read. */
+  readonly problem?: string;
+  /** What went right. */
+  readonly news?: string;
+}
+
+/** Asks whether to restore an account set to be deleted on this date. */
+export type AskRestore = (deletionDate: string) => Promise<boolean>;
+
+/** The link that opened the page: a password reset's, a confirmation email's, or the way back from Google. */
+export type SignInLink = 'reset' | 'confirm' | 'google';
+
+const LINK_FAILED: Readonly<Record<SignInLink, string>> = {
+  reset:
+    'This reset link has expired or was already used. Enter your email and choose Forgot password? to get a new one.',
+  confirm:
+    "This link has expired or was already used. Sign in below; if your email isn't confirmed yet, we'll offer to send a new link.",
+  google: "Google sign-in didn't finish. Try again, or use your email and password below.",
+};
+
+const wordsOf = (error: unknown, otherwise: string): string => textOf(fieldsOf(error)['message']) || otherwise;
+
+function client() {
+  const found = session.client();
+  if (!found) throw new Error("FullVision couldn't reach its server. Reload the page and try again.");
+  return found;
+}
+
+/** Into the app, after the question about restoring an account set to be deleted. Throws when it won't open. */
+async function goIn(user: object | null | undefined, askRestore: AskRestore): Promise<SignInStep> {
+  let news = '';
+  const isIn = await promptRestoreAccount(user, words => (news = words), askRestore);
+  return { to: isIn ? 'app' : 'signIn', news };
+}
+
+export async function signInWithPassword(email: string, password: string, ask: AskRestore): Promise<SignInStep> {
+  try {
+    const { user } = await session.signIn(email, password);
+    return await goIn(user, ask);
+  } catch (error) {
+    if (isEmailNotConfirmed(fieldsOf(error)))
+      return { to: 'inbox', problem: "Your email isn't confirmed yet. Open the link we sent, or send a new one." };
+    return { to: 'here', problem: wordsOf(error, 'Sign in failed. Please try again.') };
+  }
+}
+
+export async function createAccount(
+  account: { readonly name: string; readonly email: string; readonly password: string },
+  ask: AskRestore,
+): Promise<SignInStep> {
+  try {
+    const made = await session.signUp(account.email, account.password, account.name);
+    const outcome = signUpOutcome(made);
+    if (outcome === 'signed-in') return await goIn(made.user, ask);
+    if (outcome === 'exists')
+      return { to: 'signIn', problem: 'You already have an account with this email. Sign in below.' };
+    return { to: 'inbox' };
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, 'Sign up failed. Please try again.') };
+  }
+}
+
+/** The browser leaves for Google and comes back to the sign-in page. */
+export async function continueWithGoogle(): Promise<SignInStep> {
+  try {
+    await session.signInWithGoogle();
+    return { to: 'away' };
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, "Couldn't open Google sign-in. Please try again.") };
+  }
+}
+
+export async function sendResetLink(email: string): Promise<SignInStep> {
+  if (!email) return { to: 'here', problem: 'Enter your email address first, then choose Forgot password?' };
+  try {
+    const { error } = await client().auth.resetPasswordForEmail(email, { redirectTo: resetPasswordRedirect() });
+    if (error) throw error;
+    return { to: 'here', news: 'Password reset email sent. Check your inbox.' };
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, 'Could not send reset email.') };
+  }
+}
+
+export async function saveNewPassword(password: string): Promise<SignInStep> {
+  try {
+    const { error } = await client().auth.updateUser({ password });
+    if (error) throw error;
+    return { to: 'app', news: 'Your password is changed. Opening FullVision…' };
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, 'Could not save the new password. Please try again.') };
+  }
+}
+
+/** The server allows one email a minute. */
+export const RESEND_WAIT = RESEND_WAIT_SECONDS;
+
+/** Sends the confirmation email again. `wait` is the seconds until another may go. */
+export async function resendLink(email: string): Promise<SignInStep & { readonly wait: number }> {
+  try {
+    await session.resendSignUpEmail(email);
+    return { to: 'here', news: 'Sent. Check your inbox again, including the spam folder.', wait: RESEND_WAIT };
+  } catch (error) {
+    const words = wordsOf(error, 'Could not send the email. Please try again.');
+    const seconds = /(\d+)\s*seconds?/.exec(words)?.[1];
+    if (!seconds) return { to: 'here', problem: words, wait: 0 };
+    const wait = Number(seconds) || RESEND_WAIT;
+    return { to: 'here', problem: 'Wait a moment before sending another email.', wait };
+  }
+}
+
+/** Goes in when the confirmation link is opened in another tab of this browser. Returns what stops the watch. */
+export function whenConfirmed(ask: AskRestore, then: (step: SignInStep) => void): () => void {
+  const auth = session.client()?.auth;
+  if (!auth) return () => {};
+  const { subscription } = auth.onAuthStateChange((event, now) => {
+    if (event !== 'SIGNED_IN' || !now) return;
+    goIn(now.user, ask).then(then, () => then({ to: 'signIn', problem: ACCOUNT_OPEN_FAILED }));
+  }).data;
+  return () => subscription.unsubscribe();
+}
+
+/** The sign-in page opened: whoever is signed in already goes on in, and a link does its job or says why it can't. After
+    a reset link that works the teacher stays, to choose a password. */
+export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
+  const failed: SignInStep = link ? { to: 'signIn', problem: LINK_FAILED[link] } : { to: 'here' };
+  if (hasFailed) return failed;
+  const user = await signedInUser();
+  if (!user) return failed;
+  if (link === 'reset') return { to: 'here' };
+  try {
+    return await goIn(link === 'google' ? await ensureDisplayName(user) : user, ask);
+  } catch {
+    return { to: 'signIn', problem: ACCOUNT_OPEN_FAILED };
+  }
+}
+
+async function signedInUser() {
+  try {
+    const answer = await session.client()?.auth.getSession();
+    return answer?.data.session?.user ?? null;
+  } catch {
+    return null; // it couldn't be read: the form is there to sign in with
+  }
+}
+
+/** Demo Mode from the sign-in page, for the next page to open. False when the teacher would rather keep what is on this
+    device. */
+export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });

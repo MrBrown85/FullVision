@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   const failures = [];
   page.on('pageerror', e => failures.push(e.message));
   page.failures = failures;
-  await page.goto(NEW_APP + '/?demo=1');
+  await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(rows(page)).toHaveCount(27);
 });
 
@@ -49,6 +49,8 @@ test('moves between pages, and Reset Demo Data puts the class back', async ({ pa
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Demo Mode' }).click();
   await page.getByRole('button', { name: 'Reset Demo Data' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(rows(page)).toHaveCount(27);
 });
 
@@ -63,6 +65,11 @@ test('opens the list over the page in a narrow window, and closes it again', asy
   await toggle.click();
   await page.mouse.click(700, 500);
   await expect(rows(page)).toHaveCount(0);
+  await toggle.click();
   await page.setViewportSize({ width: 1280, height: 800 });
+  // It stands beside the page now, so it doesn't open by itself when the window is narrow again.
+  await expect.poll(async () => (await page.locator('main').boundingBox()).x).toBeGreaterThan(200);
   await expect(rows(page)).toHaveCount(27);
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect(rows(page)).toHaveCount(0);
 });

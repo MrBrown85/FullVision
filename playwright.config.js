@@ -117,6 +117,7 @@ export default defineConfig({
       // The new web app (app/), for e2e/frame.spec.js: built, then served as it is.
       command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${NEW_APP_PORT} --strictPort`,
       port: NEW_APP_PORT,
+      env: { ...process.env, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' },
       reuseExistingServer: !process.env.CI && !process.env.PORT,
       timeout: 60_000,
     },

@@ -12,6 +12,7 @@ import { ClassCopies } from './class-copies.ts';
 import { _clearClassUnavailable, commitClassCopy } from './class-state.ts';
 import { _bundleScoreOf } from './score-own-total.ts';
 import { _setServerStudentPage } from './data-draft-returned.ts';
+import { tellData } from './data-heard.ts';
 import { noteDeviceOnlyLoad } from './device-only-count.ts';
 import { StudentRecordsSync } from './student-records-sync.ts';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.ts';
@@ -433,13 +434,12 @@ export function ensureClassFresh(cid: string) {
   });
 }
 
-/* Page locks. "switching" covers a class loading with nothing to show yet
-   (the old class stays on screen); "checking" covers a saved copy waiting
-   for the server's answer. While either holds, #main is inert, which blocks
-   the keyboard as well as the mouse. */
+/* Page locks: "switching", a class loading with nothing to show yet (the old one stays on screen); "checking", a saved
+   copy waiting for the server's answer. Either makes #main inert, to the keyboard as well as the mouse. */
 export var _pageLocks: Record<string, number> = { switching: 0, checking: 0 };
 export function setPageLock(kind: string, on: unknown) {
   _pageLocks[kind] = Math.max(0, (_pageLocks[kind] || 0) + (on ? 1 : -1));
+  tellData('data'); // the new screens lock their own page (data-api/open.ts, isLocked)
   var body = typeof document !== 'undefined' ? document.body : null;
   if (!body || !body.classList) return;
   var cls = kind === 'switching' ? 'fv-switching-course' : 'fv-checking-class';
