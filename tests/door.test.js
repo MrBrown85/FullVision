@@ -492,7 +492,7 @@ describe('the student list beside every page', () => {
 });
 
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
-const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts', 'teacher/quiz-results.ts'];
+const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
 
 it('starts the same data files as the iPhone app, in the same order', () => {
   const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');

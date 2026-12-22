@@ -2,7 +2,7 @@
 // Stage 1): every database call the teacher phone page makes, written down as an OpenAPI 3.1 file.
 //
 // The list of calls comes from the feature inventory (scripts/feature-inventory-teacher.mjs): each call the
-// phone page reaches, plus three it cannot see (below). Each call's arguments and answer come from
+// phone page reaches, plus five it cannot see (below). Each call's arguments and answer come from
 // types/database.d.ts. The file is committed, and tests/teacher-app-contract.test.js holds the server to it: a
 // change that would break an app already installed on a phone fails there.
 //
@@ -21,8 +21,15 @@ import { readCalls } from './teacher-contract-types.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = 'docs/api/teacher-app.json';
 
-/** The calls the inventory's reading cannot see: the app names them with a variable, not in quotes. */
-export const FOUND_BY_HAND = ['save_push_subscription', 'delete_push_subscription', 'update_observation_follow_up'];
+/** The calls the inventory's reading cannot see. The app names the first three with a variable, not in quotes, and
+    reads a quiz's tries through GraderQuiz.load, too plain a name for it to follow. */
+export const FOUND_BY_HAND = [
+  'save_push_subscription',
+  'delete_push_subscription',
+  'update_observation_follow_up',
+  'list_quiz_tries',
+  'list_quiz_written',
+];
 
 export const camel = name =>
   name

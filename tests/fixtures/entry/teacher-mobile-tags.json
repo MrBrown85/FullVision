@@ -94,7 +94,6 @@
     "shared/data-quiz-overrides.ts",
     "shared/quiz-results-same.ts",
     "shared/quiz-model.ts",
-    "teacher/quiz-results.ts",
     "shared/grader-quiz.ts",
     "shared/rubric-checks.ts",
     "shared/rubric-scale.ts",

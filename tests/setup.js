@@ -266,6 +266,8 @@ for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
 // The same for shared/app-level.ts (the app's number), which shared/supabase.ts imports.
 Object.assign(globalThis, await loadModule('shared/app-level.ts'));
+// The same for shared/quiz-model.ts (what a quiz's answers come to), which the sample class and To Grade import.
+Object.assign(globalThis, await loadModule('shared/quiz-model.ts'));
 // The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.
 Object.assign(globalThis, await loadModule('teacher/held-score.ts'));
 // The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.

@@ -3,19 +3,15 @@
    suggestions and what the gradebook holds. The results screen and the quiz's card draw it (teacher/quiz-results.ts,
    teacher/quiz-card-*.ts), To Grade counts from it (shared/grader-quiz.ts), and so do the phone and the new apps, which
    have neither screen. Suggestions come from calc.js (quizSuggestions). It reads, and writes nothing. */
+import { getGradingScale } from './data-courses-terms.ts';
+import { displayNameFirst, displayNameWithLast } from './data-utilities.ts';
 import { _modAndOwnTotal, _quizSuggMoved, _quizWithOwn } from './score-own-total.ts';
 import { QuizResultsSame } from './quiz-results-same.ts';
 
 export const QuizModel = (function () {
   'use strict';
 
-  const G = typeof window !== 'undefined' ? window : globalThis;
-
-  function _name(st: FvStudent) {
-    return typeof displayNameWithLast === 'function'
-      ? displayNameWithLast(st)
-      : ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
-  }
+  const G = window;
 
   /**
    * Everything a screen draws of a quiz, from the data layer and calc.js: the quiz,
@@ -55,7 +51,7 @@ export const QuizModel = (function () {
       maxPoints: pieceTotal(a),
       back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
     };
-    var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
+    var scale = getGradingScale(cid);
     var rows: Record<string, QzTriesStudent> = {};
     (tries.students || []).forEach(function (s: QzTriesStudent) {
       rows[s.enrollment_id] = s;
@@ -111,8 +107,8 @@ export const QuizModel = (function () {
       });
       return {
         sid: st.id,
-        name: _name(st),
-        first: typeof displayNameFirst === 'function' ? displayNameFirst(st) : st.firstName || _name(st),
+        name: displayNameWithLast(st),
+        first: displayNameFirst(st),
         status: getAssignmentStatus(cid, st.id, aid) || null,
         locked: isScoreLocked(cid, st.id, aid),
         row: row,
