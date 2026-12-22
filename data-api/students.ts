@@ -20,6 +20,8 @@ export interface Student {
   readonly firstName: string;
   readonly lastName: string;
   readonly pronouns: string;
+  /** Their school's number for them, '' when not set. */
+  readonly number: string;
   readonly flagged: boolean;
   /** The letters and the colour of their picture: the same two on every screen. */
   readonly initials: string;
@@ -48,6 +50,7 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
     firstName,
     lastName,
     pronouns: textOf(student['pronouns']),
+    number: textOf(student['studentNumber']),
     flagged: Boolean(flags[id]),
     initials: textOf(initials(names)),
     colour: colourOf(id),

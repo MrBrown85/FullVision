@@ -1,11 +1,12 @@
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, CategoryId, ClassId, RowId } from './ids.ts';
-import { toAssessmentId, toCategoryId, toRowId } from './ids.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
+import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import {
   getAssignedAssessments,
   getCategories,
   getRubricById,
+  getSectionForTag,
   isCompletionScored,
   isDibelsScored,
   isPointsScored,
@@ -32,6 +33,9 @@ export interface Assessment {
   /** For levels. Points and Complete work have one mark for the whole piece. */
   readonly rows: readonly Row[];
   readonly categoryId: CategoryId | null;
+  readonly moduleId: ModuleId | null;
+  /** The competencies it is linked to. */
+  readonly competencyIds: readonly CompetencyId[];
   /** Days as YYYY-MM-DD, '' when not set. */
   readonly assigned: string;
   readonly due: string;
@@ -60,6 +64,11 @@ function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): rea
   });
 }
 
+function competenciesOf(classId: ClassId, tagIds: unknown): readonly CompetencyId[] {
+  const ids = listOf(tagIds).map(id => fieldsOf(getSectionForTag(classId, textOf(id)))['id']);
+  return [...new Set(ids.filter(Boolean).map(toCompetencyId))];
+}
+
 function toAssessment(classId: ClassId, value: unknown): Assessment {
   const piece = fieldsOf(value);
   const scoring = scoringOf(piece);
@@ -70,6 +79,8 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     outOf: scoring === 'points' ? numberOf(pieceTotal(piece)) : null,
     rows: scoring === 'levels' ? rowsOf(classId, piece) : [],
     categoryId: piece['categoryId'] ? toCategoryId(piece['categoryId']) : null,
+    moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
+    competencyIds: competenciesOf(classId, piece['tagIds']),
     assigned: textOf(piece['date']),
     due: textOf(piece['dueDate']),
   };
@@ -85,9 +96,14 @@ export const readAssessment = kept(
     readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
 );
 
+/** As the teacher put them, then by name. */
+function inTheirOrder(categories: readonly Readonly<Record<string, unknown>>[]) {
+  const placeOf = (category: Readonly<Record<string, unknown>>) => numberOf(category['displayOrder']) ?? 0;
+  return [...categories].sort((a, b) => placeOf(a) - placeOf(b) || textOf(a['name']).localeCompare(textOf(b['name'])));
+}
+
 export const readCategories = kept((classId: ClassId): readonly Category[] =>
-  listOf(getCategories(classId)).map(row => {
-    const category = fieldsOf(row);
+  inTheirOrder(listOf(getCategories(classId)).map(fieldsOf)).map(category => {
     return {
       id: toCategoryId(category['id']),
       name: textOf(category['name']),

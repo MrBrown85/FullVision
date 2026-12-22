@@ -12,6 +12,7 @@ import {
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
@@ -48,9 +49,11 @@ globalThis.FullVisionDoor = {
   readClass,
   readClassAverage,
   readClassOverall,
+  readCompetencies,
   readDeletionDay,
   readGrade,
   readMark,
+  readModules,
   readOverall,
   readPicker,
   readRoster,

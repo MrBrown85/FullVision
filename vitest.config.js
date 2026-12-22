@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     setupFiles: ['./tests/setup.js'],
     globals: true,
-    include: ['tests/**/*.test.js'],
+    include: ['tests/**/*.test.js', 'features/*/tests/**/*.test.{ts,tsx}'],
     // CI's runners are several times slower than a laptop when busy: the heavy tests (20,000 random levels in
     // calc.test.js, the comment bank read whole) have gone past vitest's five seconds there and failed pull
     // requests that never touched them. No test's checks change.

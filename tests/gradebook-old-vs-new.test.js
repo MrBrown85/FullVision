@@ -5,12 +5,22 @@
  */
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { mount, unmount } from './helpers/gradebook-dom.js';
-import { readAssessments } from '../data-api/assessments.ts';
+import { click, mount, unmount } from './helpers/gradebook-dom.js';
+import { readAssessments, readCategories } from '../data-api/assessments.ts';
+import { readCompetencies, readModules } from '../data-api/competencies.ts';
 import { showTerm } from '../data-api/classes.ts';
 import { readCellShown, readGrade } from '../data-api/grades.ts';
 import { readClassAverage, readClassOverall, readOverall } from '../data-api/overall.ts';
 import { readStudents } from '../data-api/students.ts';
+import { chips, NO_FILTERS, shownAssessments, shownStudents } from '../features/gradebook/model/filters.ts';
+import {
+  FIRST_ORDER,
+  inOrder,
+  nextNameOrder,
+  nextOverallOrder,
+  overallTip,
+  studentButton,
+} from '../features/gradebook/model/rowOrder.ts';
 
 const day = n => '2026-10-' + String(n).padStart(2, '0');
 const work = (id, scoreMode, more) => ({ id, title: 'Work ' + id, scoreMode, tagIds: ['T1'], date: day(10), ...more });
@@ -166,6 +176,96 @@ describe.each(['proficiency', 'letter', 'both'])('a %s class', style => {
       expect(level, aid).toBe(text ? levelIn(styleOf(value)) : 0);
     }
   });
+});
+
+const press = selector => click(document.querySelector(selector));
+const rowsNow = () => [...document.querySelectorAll('.gb-scores-row')].map(row => row.dataset.sid);
+const columnsNow = () => [...document.querySelectorAll('.gb-scores-row')[0].children].map(cell => cell.dataset.aid);
+
+it.each(['proficiency', 'letter'])('orders the rows as the corner buttons do, and says the same (%s)', style => {
+  const cid = 'c-order-' + style;
+  mount(() => seed(cid, style), { course: cid });
+  const button = key => document.querySelector(`[data-action="toggleSort"][data-sortkey="${key}"]`);
+  let order = FIRST_ORDER;
+  const same = () => {
+    const rows = inOrder(readStudents(cid, 'lastName'), order, ({ id }) => readOverall(cid, id));
+    expect(
+      rows.map(({ id }) => id),
+      order,
+    ).toEqual(rowsNow());
+    expect(studentButton(order).tip).toBe(button('name').getAttribute('title'));
+    expect(studentButton(order).order).toBe(said(button('name').querySelector('.gb-sort-order')));
+    expect(overallTip(order)).toBe(button('overall').getAttribute('title'));
+  };
+  same();
+  for (const key of ['name', 'name', 'name', 'name', 'overall', 'overall', 'overall', 'name']) {
+    click(button(key));
+    order = key === 'name' ? nextNameOrder(order) : nextOverallOrder(order);
+    same();
+  }
+});
+
+it('filters the columns, orders them and names the chips as the toolbar does', () => {
+  const cid = 'c-filter';
+  const fill = () => {
+    seed(cid, 'proficiency');
+    _cache.categories[cid] = [
+      { id: 'late', name: 'Labs', weight: 40, displayOrder: 2 },
+      { id: 'first', name: 'Tests', weight: 60, displayOrder: 1 },
+    ];
+    _cache.modules[cid] = [{ id: 'm1', name: 'Unit 1', color: '#123456' }];
+    _cache.assessments[cid] = ASSESSMENTS.map((a, i) => ({
+      ...a,
+      categoryId: i % 2 ? 'first' : 'late',
+      moduleId: i < 3 ? 'm1' : null,
+    }));
+  };
+  mount(fill, { course: cid });
+  const has = {
+    categories: readCategories(cid),
+    modules: readModules(cid),
+    competencies: readCompetencies(cid),
+  };
+  let newestFirst = true;
+  const same = filters => {
+    expect(shownAssessments(readAssessments(cid), filters, newestFirst).map(({ id }) => id)).toEqual(columnsNow());
+    const drawn = [...document.querySelectorAll('.atb-chip')].map(said);
+    expect(chips(filters, has).map(({ text }) => text)).toEqual(drawn);
+  };
+  same(NO_FILTERS);
+  press('[data-action="toggleNewestFirst"]');
+  newestFirst = false;
+  same(NO_FILTERS);
+  press('[data-action="toggleFilterPanel"]');
+  let filters = NO_FILTERS;
+  for (const [kind, id, control] of [
+    ['categories', 'first', '[data-action="toggleCategoryFilter"][data-catid="first"]'],
+    ['competencies', 'secT1', '[data-action="toggleSectionFilter"][data-secid="secT1"]'],
+    ['modules', 'm1', '[data-action="toggleModuleFilter"][data-moduleid="m1"]'],
+  ]) {
+    press(control);
+    filters = { ...filters, [kind]: [id] };
+    same(filters);
+  }
+});
+
+it('finds the same students as the search box', () => {
+  const cid = 'c-search';
+  const fill = () => {
+    seed(cid, 'proficiency');
+    Object.assign(_cache.students[cid][2], { preferred: 'Kit', studentNumber: '100234' });
+  };
+  mount(fill, { course: cid });
+  for (const search of ['kit', 'CY', 'han', '0234', ' ben ', 'a']) {
+    const box = document.querySelector('#gb-search, input[type="search"], .atb-search input');
+    box.value = search;
+    box.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
+    const rows = shownStudents(readStudents(cid, 'lastName'), search, []);
+    expect(
+      rows.map(({ id }) => id),
+      search,
+    ).toEqual(rowsNow());
+  }
 });
 
 /* Today's Gradebook clears the term each time it draws, so it never shows either. The pages that keep a term do. */
