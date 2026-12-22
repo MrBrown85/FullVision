@@ -107,6 +107,45 @@ test('returns the drafts in one click, and takes them back after asking (G3 G10)
   await expect(toReturn(page)).toContainText('2');
 });
 
+test('takes one grade back from its own menu, unless Undo comes first (F5)', async ({ page }) => {
+  const name = 'Light Refraction Lab';
+  await openMenu(page, name);
+  await item(page, 'Return 2 Graded').click();
+  await expect(toReturn(page)).toBeHidden();
+  await page.getByLabel('Search students').fill('maya');
+  const score = (await scoresUnder(page, name)).first();
+  const message = page.getByRole('alert');
+  const takeBack = async () => {
+    await score.click({ button: 'right' });
+    await item(page, 'Take Back').click();
+    await expect(message).toContainText('Taking back from Maya');
+  };
+
+  await takeBack();
+  await score.click({ button: 'right' });
+  await expect(item(page, 'Edit Score')).toBeVisible();
+  await expect(item(page, 'Take Back')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await message.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForTimeout(6500);
+  await expect(toReturn(page)).toBeHidden();
+
+  await takeBack();
+  await expect(toReturn(page)).toContainText('1', { timeout: 8000 });
+  await expect(message).toBeHidden();
+});
+
+test('a grade on its way back is taken back when the page is left (F5)', async ({ page }) => {
+  await openMenu(page, 'Light Refraction Lab');
+  await item(page, 'Return 2 Graded').click();
+  await expect(toReturn(page)).toBeHidden();
+  await page.getByLabel('Search students').fill('maya');
+  await (await scoresUnder(page, 'Light Refraction Lab')).first().click({ button: 'right' });
+  await item(page, 'Take Back').click();
+  await page.reload();
+  await expect(toReturn(page)).toContainText('1');
+});
+
 test('Return under a title in Competencies asks first, then hands the keyboard to the title (H8)', async ({ page }) => {
   await page.getByRole('tab', { name: 'Competencies' }).click();
   const button = page.getByRole('button', { name: 'Return 2 Graded' });

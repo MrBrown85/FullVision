@@ -468,6 +468,8 @@ extension Door {
   public func hasScore(_ cell: RowCell) async throws -> Bool { try await ask("hasScore", cell) }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
+  public func isTakingBack(_ classId: ClassId, assessmentId: AssessmentId, studentId: StudentId) async throws -> Bool { try await ask("isTakingBack", classId, assessmentId, studentId) }
+  public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
@@ -535,6 +537,8 @@ extension Door {
   public func showTerm(_ classId: ClassId, term: Double?) async throws { try await tell("showTerm", classId, term) }
   public func signOut(_ force: Bool) async throws -> String? { try await ask("signOut", force) }
   public func takeBackGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws { try await tell("takeBackGrades", classId, assessmentId, studentIds) }
+  public func takeBackNow() async throws { try await tell("takeBackNow") }
+  public func takeBackSoon(_ classId: ClassId, assessmentId: AssessmentId, studentId: StudentId) async throws { try await tell("takeBackSoon", classId, assessmentId, studentId) }
   public func trySavingAgain() async throws { try await tell("trySavingAgain") }
   public func typeComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("typeComplete", cell, complete) }
   public func typeLevel(_ cell: Cell, level: Int?) async throws -> Saved { try await ask("typeLevel", cell, level) }
