@@ -33,6 +33,12 @@ describe("the new app's site", () => {
     expect(REDIRECTS.split('\n')[0]).toMatch(/^\/assets\/\*\s+\/404\.html\s+404$/);
   });
 
+  it('may send error reports to the one host they go to', () => {
+    const [, address] = /SENTRY_DSN = '([^']+)'/.exec(read('shared/sentry-init.js'));
+    const { origin } = new URL(address);
+    expect(headersFor(siteFrom(ENV))['Content-Security-Policy']).toContain(` ${origin};`);
+  });
+
   it('writes no script into the page, which the policy would block', () => {
     expect(read('app/index.html')).not.toMatch(/<script(?![^>]*\ssrc=)/);
   });

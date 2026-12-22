@@ -6,6 +6,9 @@
 // allows only this site's files. Today's site has scripts written into its pages, so it needs a fresh code for each one
 // (netlify/edge-functions/inject-env.js).
 
+/** Where error reports go: the host in shared/sentry-init.js's address. */
+const REPORTS = 'https://o4511109636685824.ingest.de.sentry.io';
+
 /** @typedef {{ url: string, key: string, isTrial: boolean }} Site */
 
 /** @param {Record<string, string | undefined>} env @returns {Site} */
@@ -31,7 +34,7 @@ export const headersFor = ({ url, isTrial }) => ({
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' ${url} ${url.replace('https', 'wss')}`,
+    `connect-src 'self' ${url} ${url.replace('https', 'wss')} ${REPORTS}`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

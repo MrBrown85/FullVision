@@ -128,7 +128,9 @@ test('every page is served under the strict policy, and breaks none of it', asyn
   const answer = await page.goto(NEW_APP + '/login.html?demo=1');
   const policy = answer.headers()['content-security-policy'];
   expect(policy).toContain("script-src 'self';");
-  expect(policy).toContain("connect-src 'self' https://e2e-test.supabase.co wss://e2e-test.supabase.co;");
+  expect(policy).toContain(
+    "connect-src 'self' https://e2e-test.supabase.co wss://e2e-test.supabase.co https://o4511109636685824.ingest.de.sentry.io;",
+  );
   await expect(page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem')).toHaveCount(27);
   await button(page, 'Account menu').click();
   await expect(page.getByRole('menuitem', { name: 'Sign Out' })).toBeVisible();
