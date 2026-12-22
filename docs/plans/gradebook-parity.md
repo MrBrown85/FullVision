@@ -165,7 +165,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | I3  | Up to twice the total saves, as extra credit                                      | `u/gradebook`           | ✓   |     |
 | I4  | Missing or Excused work takes no score from any key or view                       | `u/pin-gb-writes`       |     |     |
 | I5  | A student's own total is used where a question was dropped for them               | `u/score-out-of-golden` |     |     |
-| I6  | Bulk marks never touch a scored or commented cell                                 | `u/gb-student-menu`     |     |     |
+| I6  | Bulk marks never touch a scored or commented cell                                 | `u/gb-student-menu`     | ✓   |     |
 | I7  | Work with no date is scored on the class's own today                              | `u/pin-gb-writes`       |     |     |
 | I8  | A save that fails shows only on the sync dot                                      | `e/gb-save-problem-dot` |     |     |
 | I9  | A returned grade changed since is a draft again; pairs and groups return together | `u/gb-draft-cells`      |     |     |
@@ -179,7 +179,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | J3  | It never undoes an edit whose cell has changed since                                                          | `u/gradebook`                          | ✓   |     |
 | J4  | It never undoes another class's edit                                                                          | `u/gradebook`                          |     |     |
 | J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          |     |     |
-| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` |     |     |
+| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   |     |
 | J7  | In a text box ⌘Z is the box's own                                                                             | None found                             | ✓   |     |
 
 ## Keyboard and Screen Reader
@@ -189,7 +189,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             | ✓   |     |
 | K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
 | K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   |     |
-| K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` |     |     |
+| K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   |     |
 | K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           |     |     |
 | K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                |     |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         |     |     |

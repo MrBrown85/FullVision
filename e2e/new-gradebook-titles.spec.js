@@ -40,7 +40,7 @@ test('a click where a title leans opens its own menu, and its column stays lit (
   await expect(first).not.toHaveAttribute('data-lit', 'true');
 });
 
-test('the titles are one Tab stop the arrows go along, however far (G1)', async ({ page }) => {
+test('the titles are one Tab stop the arrows go along, however far (K4)', async ({ page }) => {
   await title(page, 'Science Fair Proposal').focus();
   await page.keyboard.press('ArrowRight');
   await expect(title(page, 'Explaining Plant Growth')).toBeFocused();
@@ -55,7 +55,7 @@ test('the titles are one Tab stop the arrows go along, however far (G1)', async 
   await expect(page.locator('[data-title][tabindex="0"]')).toHaveCount(1);
 });
 
-test('marks the blank cells shown, and takes them back three ways (G8 G9)', async ({ page }) => {
+test('marks the blank cells shown, and takes them back three ways (G8 G9 I6 J6)', async ({ page }) => {
   const name = 'Growth Journal';
   const message = page.getByRole('alert');
   const missing = page.locator('[data-row]').getByText('M', { exact: true });
