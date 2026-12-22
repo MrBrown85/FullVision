@@ -67,7 +67,9 @@ test('opens the list over the page in a narrow window, and closes it again', asy
   await expect(rows(page)).toHaveCount(0);
   await toggle.click();
   await page.setViewportSize({ width: 1280, height: 800 });
+  // It stands beside the page now, so it doesn't open by itself when the window is narrow again.
+  await expect.poll(async () => (await page.locator('main').boundingBox()).x).toBeGreaterThan(200);
   await expect(rows(page)).toHaveCount(27);
-  await page.setViewportSize({ width: 900, height: 700 }); // widened, it stood beside the page: it doesn't open by itself
+  await page.setViewportSize({ width: 900, height: 700 });
   await expect(rows(page)).toHaveCount(0);
 });

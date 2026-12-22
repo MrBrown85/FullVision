@@ -434,10 +434,8 @@ export function ensureClassFresh(cid: string) {
   });
 }
 
-/* Page locks. "switching" covers a class loading with nothing to show yet
-   (the old class stays on screen); "checking" covers a saved copy waiting
-   for the server's answer. While either holds, #main is inert, which blocks
-   the keyboard as well as the mouse. */
+/* Page locks: "switching", a class loading with nothing to show yet (the old one stays on screen); "checking", a saved
+   copy waiting for the server's answer. Either makes #main inert, to the keyboard as well as the mouse. */
 export var _pageLocks: Record<string, number> = { switching: 0, checking: 0 };
 export function setPageLock(kind: string, on: unknown) {
   _pageLocks[kind] = Math.max(0, (_pageLocks[kind] || 0) + (on ? 1 : -1));
