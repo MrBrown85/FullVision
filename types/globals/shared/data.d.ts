@@ -26,17 +26,9 @@ declare var _loadRetryCount: typeof import('../../../shared/data.ts')._loadRetry
 declare var retryActiveCourseLoad: typeof import('../../../shared/data.ts').retryActiveCourseLoad;
 declare var courseLoadFailed: typeof import('../../../shared/data.ts').courseLoadFailed;
 declare var COURSES: typeof import('../../../shared/data.ts').COURSES;
-declare var _callRpcWithAuthGuard: typeof import('../../../shared/data.ts')._callRpcWithAuthGuard;
-declare var _writesEnabled: typeof import('../../../shared/data.ts')._writesEnabled;
-declare var _isDemoSession: typeof import('../../../shared/data.ts')._isDemoSession;
-declare var _outboxConfigured: typeof import('../../../shared/data.ts')._outboxConfigured;
-declare var _outbox: typeof import('../../../shared/data.ts')._outbox;
-declare var _writeRpc: typeof import('../../../shared/data.ts')._writeRpc;
-declare var _rpcOrNoop: typeof import('../../../shared/data.ts')._rpcOrNoop;
 declare var _studentWorkRekeyed: typeof import('../../../shared/data.ts')._studentWorkRekeyed;
-declare var v2: typeof import('../../../shared/data.ts').v2;
+declare var v2: typeof import('../../../shared/data-server-calls.ts').v2;
 declare var GB: typeof import('../../../shared/data.ts').GB;
-declare var submitSupportReport: typeof import('../../../shared/data.ts').submitSupportReport;
 
 interface Window {
   __MOBILE?: boolean;

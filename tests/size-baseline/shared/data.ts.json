@@ -1,10 +1,8 @@
 {
-  "lines": 1146,
+  "lines": 831,
   "functions": {
-    "_callRpcWithAuthGuard": 87,
     "_doInitData": 116,
     "_initClassData": 55,
-    "_writeRpc": 52,
     "window.v2.saveTermRating": 58
   }
 }

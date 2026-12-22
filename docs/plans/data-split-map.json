@@ -1,17 +1,4 @@
 {
-  "data-server-calls.ts": [
-    "v2",
-    "_callRpcWithAuthGuard",
-    "_isReadRpc",
-    "_writesEnabled",
-    "_isDemoSession",
-    "_outboxConfigured",
-    "_outboxUnsubscribe",
-    "_outbox",
-    "_writeRpc",
-    "_rpcOrNoop",
-    "submitSupportReport"
-  ],
   "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
   "data-class-loading.ts": [
     "_classLoads",

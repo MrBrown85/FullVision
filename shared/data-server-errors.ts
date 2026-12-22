@@ -2,7 +2,7 @@
 /* data-server-errors.ts — What a failed call means: a function the server does not have, a sign-in that has run out.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { getLongFormAuthContext } from './data-sync-status.ts';
-import type { RpcCallOptions } from './data.ts';
+import type { RpcCallOptions } from './data-server-calls.ts';
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 

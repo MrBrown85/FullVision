@@ -82,6 +82,7 @@ const FILES = [
   'shared/data-refused-writes.ts',
   'shared/data-created.ts',
   'shared/data-server-errors.ts',
+  'shared/data-server-calls.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',
