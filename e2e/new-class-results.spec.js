@@ -127,18 +127,19 @@ test('the page narrows beside it, and at 1,100 pixels it lies over the page (B3)
 });
 
 test('it slides, or fades under Reduce Motion (B4)', async ({ page }) => {
-  const moves = () =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter(({ effect }) => effect.target.tagName === 'ASIDE')
-        .map(({ transitionProperty }) => transitionProperty),
-    );
+  // Every transition the panel starts, kept as it starts: on a slow machine a slide can be over before anyone looks.
+  await page.evaluate(() => {
+    window.panelMoves = [];
+    document.addEventListener('transitionrun', ({ target, propertyName }) => {
+      if (target.tagName === 'ASIDE') window.panelMoves.push(propertyName);
+    });
+  });
+  const moves = () => page.evaluate(() => window.panelMoves);
   await average(page, LEVELS).click();
   await expect.poll(moves).toEqual(['width']);
-  await expect.poll(moves).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(panel(page)).toHaveCount(0);
+  await page.evaluate(() => window.panelMoves.splice(0));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await average(page, LEVELS).click();
   await expect.poll(moves).toEqual(['opacity']);

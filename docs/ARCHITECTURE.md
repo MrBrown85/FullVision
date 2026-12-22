@@ -152,6 +152,16 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-server-changes.ts`: changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab
 - `shared/data-other-tabs.ts`: telling the teacher's other tabs about a change or a new id, and hearing them
 - `shared/data-local-to-server.ts`: moving a class made on this device to the server
+- `shared/data-id-kinds.ts`: which parameter of which server call holds which kind of id
+- `shared/data-pending-ids.ts`: ids made on the device that wait for their server id: the id map, the creates still waiting, which ids may be sent
+- `shared/data-rekey-rows.ts`: rewriting one id in each kind of saved copy
+- `shared/data-rekey.ts`: _rekey: one id changed everywhere at once
+- `shared/data-refused-writes.ts`: a save the server refused: the field goes back to what the server has
+- `shared/data-created.ts`: what happens when a create lands, or is given up; the save queue's events
+- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
+- `shared/data-server-calls.ts`: calling the server: the sign-in guard, the Demo Mode check, the save queue's door (_writeRpc, _rpcOrNoop), window.v2, Report a Problem
+- `shared/data-term-rating-save.ts`: v2.saveTermRating, the term rating's save
+- `shared/data-class-loading.ts`: opening a class: loadClass, initData, loading the other classes ahead of time, a load that fails and its retries
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

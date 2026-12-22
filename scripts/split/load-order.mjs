@@ -13,6 +13,11 @@
 // one held in a variable. `window.X` is not followed: it gives undefined, not an error, and the code that reads it
 // checks for that.
 //
+// It also lists each variable that one file sets again after declaring it and another reads from the global table
+// through a plain bridge line. That line copies the value once, so the reader would keep the first one: such a name
+// needs a getter (scripts/modules/rules.mjs, SHARED_VARIABLES). And each variable one file sets on the global table
+// that its own file bridges without a setter: the set would never reach the variable.
+//
 // The lists it reads the order from: scripts/split/cut-module.mjs, LISTS.
 
 import fs from 'node:fs';
@@ -51,7 +56,10 @@ export function loadOrderOf(rel, root = ROOT) {
   return { files: order.map(f => path.join(dir, f)), problems };
 }
 
-/** Each name a statement reaches, as its file loads, before the name is ready. `files` are in load order. */
+/**
+ * Each name a statement reaches, as its file loads, before the name is ready; and each changing variable another
+ * file reads as a one-time copy. `files` are in load order.
+ */
 export function checkLoadOrder(files, root = ROOT) {
   const mods = files.map((rel, at) => {
     const m = describeModule(path.join(root, rel), { withUsers: false });
@@ -67,6 +75,19 @@ export function checkLoadOrder(files, root = ROOT) {
   const bridger = new Map();
   for (const M of mods) for (const n of M.bridgedAt.keys()) bridger.set(n, M);
   const problems = new Set();
+  const home = new Map();
+  for (const M of mods) for (const n of M.byName.keys()) home.set(n, M);
+  for (const M of mods)
+    for (const s of M.m.statements)
+      for (const n of s.globals) {
+        const H = home.get(n);
+        if (H && H !== M && H.m.assigned.includes(n) && !H.m.settable.includes(n))
+          problems.add(
+            `${M.rel} reads ${n} from the global table, but ${H.rel} sets it again and bridges it without a getter`,
+          );
+        if (H && H !== M && s.globalsSet.includes(n) && !H.m.settable.includes(n))
+          problems.add(`${M.rel} sets ${n} on the global table, but ${H.rel} bridges it without a setter`);
+      }
   for (const F of mods)
     F.m.statements.forEach((s, i) => {
       if (s.kind === 'import' || s.kind === 'bridge' || s.kind === 'function') return;

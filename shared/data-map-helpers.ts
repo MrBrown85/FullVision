@@ -89,12 +89,7 @@ export function _savedId<T>(kind: string, id: T): T | null {
  * The pending-create record that names a save's own outbox entry: none for a
  * row the server has, and none for a row whose create already waits there.
  **/
-export function _createRecFor(
-  cid: string,
-  kind: string,
-  id: string,
-  endpoint: string,
-): import('./data.ts').PendingCreate | null {
+export function _createRecFor(cid: string, kind: string, id: string, endpoint: string): PendingCreate | null {
   return _isUuid(id) || _createQueued(kind, id) ? null : _registerPendingCreate(cid, kind, id, endpoint);
 }
 
@@ -225,7 +220,7 @@ export function _registerRubricRows(cid: string, rubrics: FvRubric[] | null | un
   (rubrics || []).forEach(function (rubric) {
     if (!rubric || !rubric.id) return;
     let entryId: string | null = null;
-    const register = (kind: string, id: string, extra: Partial<import('./data.ts').PendingCreate> | null) => {
+    const register = (kind: string, id: string, extra: Partial<PendingCreate> | null) => {
       if (_savedId(kind, id) || _resolveKnownId(kind, id) !== id) return;
       const rec = _registerPendingCreate(cid, kind, id, 'upsert_rubric', Object.assign({ entryId: entryId }, extra));
       if (!entryId && rec && !rec.queued) entryId = rec.entryId; // not one already handed over: it was sent without this row

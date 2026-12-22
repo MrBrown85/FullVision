@@ -2,12 +2,13 @@
 
 `shared/data.ts` is 5,314 lines. The rebuild keeps the data layer (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`), and the build plan splits this file by moves only, with a map first. This is that map: what the file holds, what each part leans on, who reads it, and the order.
 
-Written Dec 22 2026 from the code, not from memory. `scripts/split/module-map.mjs` reads the file and every app file that uses it; `docs/plans/data-split-map.json` names the part each name still in the file goes to, in the order the parts move; `tests/data-split-map.test.js` fails when the two disagree.
+Written Dec 22 2026 from the code, not from memory. `scripts/split/module-map.mjs` reads the file and every app file that uses it; `docs/plans/data-split-map.json` named the part each name went to, in the order the parts moved, and `tests/data-split-map.test.js` failed when the two disagreed. Both went with the last part (they are in the history of pull requests 2916 to 2920).
 
-**Where it stands:** group A has moved (parts 1, 2, 3, 5 and 6; part 4 stays in `data.ts`, below). The numbers below are the map as drawn, before any move.
+**Where it stands:** done, Dec 22 2026. Every part has moved and `data.ts` is 370 lines. Two parts were cut in two so that no new file passes 400 lines (17 and 22, below), and part 4 stayed. `tests/load-order.test.js` holds the order these files load in. The numbers below are the map as drawn, before any move.
 
 ```bash
-node scripts/split/module-map.mjs shared/data.ts --parts docs/plans/data-split-map.json
+node scripts/split/module-map.mjs shared/data.ts
+node scripts/split/load-order.mjs shared/data.ts
 ```
 
 ## In Short
@@ -52,7 +53,9 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 | 15  | `data-server-changes.ts`  | 332   | Changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab | 1, 9, 23, and the redraw that stays | 9 shared |
 | 16  | `data-local-to-server.ts` | 189   | Moving a class made on this device to the server (`_moveCourseDataLocalToCanonical`, one function of 167 lines)                                | 1, 2, 8, 9, 12, 22                  | None     |
 
-### D. The Save Path (1,745 lines)
+### D. The Save Path (1,745 lines), Moved Dec 22 2026
+
+Two parts were cut in two as they moved. With its imports and bridge lines, part 17 would have been 414 lines and part 22 about 410. The table of which parameter holds which kind of id (53 lines) went to `data-id-kinds.ts`, ahead of part 17; what a failed call means (a function the server does not have, a sign-in that has run out; 91 lines) went to `data-server-errors.ts`, ahead of part 22.
 
 | #   | New file                   | Lines | What it holds                                                                                                                                | Leans on                               | Read by                       |
 | --- | -------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------- |
@@ -64,7 +67,7 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 | 22  | `data-server-calls.ts`     | 371   | Calling the server: the sign-in guard, the Demo Mode check, the save queue's door (`_writeRpc`, `_rpcOrNoop`), `window.v2`, Report a Problem | 1, 13, 15, 17, 20, 21                  | 67 shared, 14 desktop         |
 | 7   | `data-term-rating-save.ts` | 70    | `v2.saveTermRating`, the term rating's save. It adds to `window.v2` as it loads, so it moves after part 22                                   | 13, 17, 22                             | Called through `window.v2`    |
 
-### E. Opening a Class (348 lines)
+### E. Opening a Class (348 lines), Moved Dec 22 2026
 
 | #   | New file                | Lines | What it holds                                                                                       | Leans on                | Read by                       |
 | --- | ----------------------- | ----- | --------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------- |
@@ -72,7 +75,7 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 
 ### What Stays in data.ts
 
-About 272 lines, with the file's imports above them.
+About 272 lines, with the file's imports above them: 370 in all.
 
 - **Redrawing after a change** (`_invalidateAndRerender` and the press and focus checks beside it, 133 lines). Its first two lines tell the new app that data changed. The rest redraws the old desktop and phone pages, and goes when they do (Stage 15).
 - **Seven listeners added as the file loads**: the pointer and wheel listeners on the page, two for `fv:id-rekeyed`, two for the window's `load`, and one for the other tabs' returned grades. Other files listen for the same events (`fv:id-rekeyed` in two more shared files, `pointerdown` in 30), and listeners run in the order they were added. Moving one could change that order, so they stay where they are. The file's own comment at the student-work listener says the same.
@@ -85,20 +88,19 @@ About 272 lines, with the file's imports above them.
 
 Colin said yes to this order, and to doing all of it in Stage 3, on Dec 22 2026 ("Split it all now").
 
-One pull request for each group, one open at a time; the first holds two groups. Inside a pull request each part is its own commit with its own proof, so a part that goes wrong is one revert.
+The groups went in three pull requests (2917, 2919 and 2920), each on top of the one before. Inside a pull request each part is its own commit with its own proof, so a part that goes wrong is one revert.
 
-| Pull request | Holds                                                          | Extra review                                                               |
-| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1            | The cutting tool, its proof, A (1, 2, 3, 5, 6) and B (8 to 13) | None                                                                       |
-| 2            | C, parts 15, 14, 16                                            | None                                                                       |
-| 3            | D, parts 17, 18, 19, 21, 20, 22, 7: the save path              | Fable reads it before it merges, as the build plan asks for the save queue |
-| 4            | E, part 23, opening a class                                    | Fable reads it before it merges, as the build plan asks for class loading  |
+| Pull request | Holds                                                                               | Extra review                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1            | The cutting tool, its proof, A (1, 2, 3, 5, 6) and B (8 to 13)                      | None                                                                                            |
+| 2            | C, parts 15, 14, 16                                                                 | None                                                                                            |
+| 3            | D (parts 17, 18, 19, 21, 20, 22, 7: the save path) and E (part 23, opening a class) | Fable read it before it merged, as the build plan asks for the save queue and for class loading |
 
 **The order is the load order.** The new files load in the order they moved, and `data.ts` loads last. A new file imports only from files that moved before it. A name still in `data.ts`, or in a part that moves later, it reads from the global table, where all of them are today. So no two files import each other, and nothing loads earlier than it did. That is why three pairs swapped places from the tables above (15 before 14, 21 before 20, 7 after 22), and why three small functions changed part: `_saveProblemChanged` to part 1, `_loadProblem` and `_savedCopyDescription` to part 13.
 
 The save path and class loading are where a slip costs a teacher's marks, so they move last, by which time the tool has moved 13 parts without trouble.
 
-**All four belong in Stage 3,** before the next page starts. Every later page runs on the same engine, and the build plan allows one split of this file at a time, so a split left for later holds up two page tracks.
+**All three belong in Stage 3,** before the next page starts. Every later page runs on the same engine, and the build plan allows one split of this file at a time, so a split left for later holds up two page tracks.
 
 ## The Gradebook's Part
 
@@ -134,7 +136,7 @@ node scripts/split/cut-module.mjs --prove origin/main
 8. **Every other file's import of a moved name points at the new file,** and so does every `import('…').Name` of one.
 9. **The proof.** `--prove` reads every app file the branch changed, as it was on main and as it is now. Every top-level statement, bridged name and getter-and-setter those files held is in them now, as many times, node for node, with nothing new, and each file's statements keep their order. Imports and `export` are left to the type check and the lint. CI runs the proof on every pull request whose title starts with "Split:". Then the whole unit suite and the browser tests, with no test edited except where it names a file.
 10. **The load order is checked.** `node scripts/split/load-order.mjs shared/data.ts` follows every statement that runs as these files load, through every function it could call in whichever file, and lists each name reached before its file has put it on the global table. `tests/load-order.test.js` holds it on every pull request.
-11. **This map shrinks.** The part comes off `docs/plans/data-split-map.json` in the same commit. When only `data.ts` is on it, the split is done, and the list and its test go.
+11. **The list shrank.** Each part came off `docs/plans/data-split-map.json` in its own commit. When only `data.ts` was on it the split was done, and the list and its test went.
 
 ## What Could Go Wrong
 

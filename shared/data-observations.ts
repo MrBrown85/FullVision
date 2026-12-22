@@ -3,7 +3,7 @@
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.ts';
 
-export type PendingCreates = import('./data.ts').PendingCreateMap;
+export type PendingCreates = import('./data-pending-ids.ts').PendingCreateMap;
 
 /* ── Loading: the server's rows in the per-student shape (moved from shared/data.js, Nov 17) ── */
 
