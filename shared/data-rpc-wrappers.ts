@@ -150,8 +150,7 @@ window.v2.deleteCategory = function (id: string) {
 window.v2.listCategories = function (courseId) {
   return _rpcOrNoop('list_categories', { p_course_id: courseId });
 };
-/* The copies of one assessment across the teacher's live classes:
-   [{ assessment_id, course_id, course_name, title }]. */
+/* The copies of one assessment in the teacher's live classes: [{ assessment_id, course_id, course_name, title }]. */
 export function listAssessmentCopies(copyGroup: string) {
   if (!_isUuid(copyGroup)) return Promise.resolve({ data: [], error: null });
   return _rpcOrNoop('list_assessment_copies', { p_copy_group: copyGroup });

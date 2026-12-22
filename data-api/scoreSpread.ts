@@ -51,6 +51,18 @@ export interface ScoreSpread {
 const range = (low: number, high: number): string =>
   low === high ? textOf(formatPoints(low)) : `${textOf(formatPoints(low))}–${textOf(formatPoints(high))}`;
 
+function bandOf(row: unknown): Band {
+  const band = fieldsOf(row);
+  const byLevel = fieldsOf(band['byLevel']);
+  return {
+    points: range(numberOf(band['lo']) ?? 0, numberOf(band['hi']) ?? 0),
+    students: idsOf(band['ids']),
+    parts: [1, 2, 3, 4]
+      .map(level => ({ level, count: listOf(byLevel[level]).length }))
+      .filter(({ count }) => count > 0),
+  };
+}
+
 /** Null when it isn't scored in points, or nobody counts. Extra credit stands at the total. */
 export const readScoreSpread = kept((classId: ClassId, assessmentId: AssessmentId): ScoreSpread | null => {
   const [students, piece] = [everyone(classId), pieceOf(classId, assessmentId) ?? {}];
@@ -58,16 +70,12 @@ export const readScoreSpread = kept((classId: ClassId, assessmentId: AssessmentI
   const banded = spread['points'] === true ? pointsBands(classId, students, piece) : null;
   if (!banded) return null;
   const median = numberOf(spread['median']) ?? 0;
-  const { bands, levelRanges, max } = banded;
+  const [ranges, max] = [fieldsOf(banded.levelRanges), numberOf(banded.max) ?? 1];
   const levels = readLevelCounts(classId, assessmentId);
   const placeOf = (points: number) => Math.min(max, points) / max;
   return {
-    levels: levels.map(level => ({ ...level, points: textOf(levelRanges[level.level]) })),
-    bands: bands.map(({ lo, hi, ids, byLevel }) => ({
-      points: range(lo, hi),
-      students: idsOf(ids),
-      parts: [1, 2, 3, 4].map(level => ({ level, count: byLevel[level]?.length ?? 0 })).filter(({ count }) => count),
-    })),
+    levels: levels.map(level => ({ ...level, points: textOf(ranges[level.level]) })),
+    bands: listOf(banded.bands).map(bandOf),
     dots: listOf(spread['values']).map(row => {
       const each = fieldsOf(row);
       const [studentId, points] = [toStudentId(each['sid']), numberOf(each['value']) ?? 0];

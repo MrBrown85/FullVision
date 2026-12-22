@@ -5087,12 +5087,7 @@ export function pointsBands(
   students: CalcStudent[],
   assessment: CalcAssessment,
   bandSize?: number | null,
-): {
-  size: number;
-  bands: { lo: number; hi: number; ids: string[]; byLevel: Record<number, string[]> }[];
-  levelRanges: Record<string, string>;
-  max: number;
-} | null {
+) {
   var max = pieceTotal(assessment);
   if (!(max > 0) || isCompletionScored(assessment)) return null;
   var size = (bandSize as number) > 0 ? (bandSize as number) : Math.max(1, Math.round(max / 10));
