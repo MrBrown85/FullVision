@@ -1,0 +1,250 @@
+/**
+ * The door (data-api/, docs/data-api.md), run as the Mac app runs it: packed by scripts/build-door-pack.mjs, with only
+ * what the app gives Apple's JavaScript engine. Everything here goes through the door alone. e2e/door.spec.js does the
+ * same in a browser, and ios/DoorProof in the Mac's own engine.
+ */
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { packDoorForMac } from '../scripts/build-door-pack.mjs';
+import { packedFiles } from '../scripts/build-teacher-pack.mjs';
+import { syntheticClass } from './eval-fixture.js';
+import { fakeHost, runPack, serverWith, settle } from './helpers/teacher-pack.js';
+
+const plain = value => JSON.parse(JSON.stringify(value));
+async function run(options) {
+  const { ctx } = await runPack({ pack: packDoorForMac, ...options });
+  ctx.FullVisionTeacher.setOnline(options.host.online); // the app says so as it starts
+  return ctx;
+}
+const savesOf = host => host.requests.filter(r => /upsert_tag_score$/.test(r.path)).map(r => r.body);
+
+async function until(check) {
+  for (let i = 0; i < 100 && !check(); i++) await settle(20);
+  expect(check()).toBe(true);
+}
+
+describe('a signed-in teacher', () => {
+  let host, door, news, classId, cell, row;
+
+  beforeEach(async () => {
+    host = serverWith(syntheticClass());
+    door = (await run({ host })).FullVisionDoor;
+    classId = await door.openFullVision();
+    const piece = door.readAssessments(classId)[0];
+    row = piece.rows[0].id;
+    cell = { classId, studentId: door.readStudents(classId, 'lastName')[0].id, assessmentId: piece.id };
+    news = [];
+    door.onChange(n => news.push(plain(n)));
+  });
+
+  it('opens a class, saves a mark, and hears that the server has it', async () => {
+    expect(door.readClass(classId)).toMatchObject({ id: classId, gradingStyle: 'letter' });
+    const before = door.readMark(cell).levels[row].level;
+    const level = before === 2 ? 3 : 2;
+    const grade = door.readGrade(classId, cell.studentId).text;
+
+    expect(plain(door.setLevel(cell, row, { level, plusMinus: 1 }))).toEqual({ saved: true });
+    // Read back at once, before anything is sent, with the grade worked out again.
+    expect(plain(door.readMark(cell).levels[row])).toEqual({ level, plusMinus: 1 });
+    expect(door.readGrade(classId, cell.studentId).text).not.toBe(grade);
+    expect(door.readSaving().state).toBe('saving');
+
+    await until(() => door.readSaving().state === 'saved');
+    expect(savesOf(host)).toEqual([
+      expect.objectContaining({
+        p_enrollment_id: cell.studentId,
+        p_assessment_id: cell.assessmentId,
+        p_tag_id: row,
+        p_value: level,
+        p_modifier: 1,
+      }),
+    ]);
+    expect(news.some(n => n.data)).toBe(true);
+    expect(news.at(-1).saving).toBe(true);
+  });
+
+  it('keeps a mark with no internet, says so, and sends it once when it is back', async () => {
+    host.online = false;
+    const { FullVisionTeacher } = await openAgain();
+    FullVisionTeacher.setOnline(false);
+    door.setLevel(cell, row, { level: 1, plusMinus: 0 });
+    await until(() => door.readSaving().state === 'problem');
+    expect(door.readSaving().words).toMatch(/^Offline/);
+
+    host.online = true;
+    FullVisionTeacher.setOnline(true);
+    await until(() => door.readSaving().state === 'saved');
+    expect(savesOf(host)).toHaveLength(1);
+  });
+
+  /* The same class in a second run, so the test holds the app's own switches (FullVisionTeacher) too. */
+  async function openAgain() {
+    host.online = true;
+    const ctx = await run({ host });
+    door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    host.online = false;
+    return ctx;
+  }
+
+  it('gives a read back unchanged until something changes, then tells once', async () => {
+    const first = door.readStudents(classId, 'lastName');
+    expect(door.readStudents(classId, 'lastName')).toBe(first);
+    door.setLevel(cell, row, { level: 1, plusMinus: 0 });
+    expect(door.readStudents(classId, 'lastName')).not.toBe(first);
+    expect(news).toEqual([]);
+    await Promise.resolve();
+    expect(news.filter(n => n.data)).toHaveLength(1);
+  });
+
+  it('says why a mark was not saved, and sends nothing', () => {
+    const level = { level: 3, plusMinus: 0 };
+    const why = saved => plain(saved).why;
+    expect(why(door.setLevel({ ...cell, classId: 'other' }, row, level))).toBe('not allowed');
+    expect(why(door.setLevel({ ...cell, studentId: 'nobody' }, row, level))).toBe('not found');
+    expect(why(door.setLevel(cell, 'no-such-row', level))).toBe('not found');
+    expect(why(door.setPoints(cell, 5))).toBe('wrong kind of mark');
+    expect(savesOf(host)).toEqual([]);
+
+    expect(door.setStatus(cell, 'excused').saved).toBe(true);
+    expect(door.readMark(cell)).toMatchObject({ status: 'excused', locked: true });
+    expect(why(door.setLevel(cell, row, level))).toBe('locked');
+    expect(door.setStatus(cell, null).saved).toBe(true);
+    expect(door.setLevel(cell, row, level).saved).toBe(true);
+  });
+
+  it('refuses a score that cannot be one, as the score boxes do', async () => {
+    const demo = (await run({ host: fakeHost() })).FullVisionDoor;
+    const demoClass = await demo.openDemo();
+    const piece = demo.readAssessments(demoClass).find(a => a.scoring === 'points');
+    const on = {
+      classId: demoClass,
+      studentId: demo.readStudents(demoClass, 'lastName')[0].id,
+      assessmentId: piece.id,
+    };
+    demo.setStatus(on, null);
+    demo.setPoints(on, 1);
+    for (const points of [-1, NaN, Infinity, piece.outOf * 2 + 1])
+      expect(plain(demo.setPoints(on, points)), String(points)).toEqual({ saved: false, why: 'not a possible mark' });
+    expect(demo.readMark(on).points).toBe(1);
+    expect(demo.setPoints(on, piece.outOf * 2).saved).toBe(true); // extra credit stops at twice the total
+    expect(plain(door.setLevel(cell, row, { level: 5, plusMinus: 0 })).why).toBe('not a possible mark');
+  });
+
+  it('says there is no room when the device is full, not that the work is locked', async () => {
+    const ctx = await run({ host });
+    door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    const setItem = ctx.localStorage.setItem;
+    ctx.localStorage.setItem = () => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    };
+    expect(plain(door.setLevel(cell, row, { level: 3, plusMinus: 1 })).why).toBe('no room');
+    expect(plain(door.setStatus(cell, 'late')).why).toBe('no room');
+    expect(door.readSaving().state).toBe('problem');
+    ctx.localStorage.setItem = setItem;
+  });
+
+  it('gives the same answer about the saves until it changes, as React needs', () => {
+    expect(door.readSaving()).toBe(door.readSaving());
+  });
+
+  it('tells every screen, though one of them fails', async () => {
+    const ctx = await run({ host });
+    door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    await settle(20);
+    const failed = [];
+    ctx.queueMicrotask = fn =>
+      // where the failure is raised again, for Sentry
+      void Promise.resolve()
+        .then(fn)
+        .catch(e => failed.push(e.message));
+    let told = 0;
+    door.onChange(() => {
+      throw new Error('a broken screen');
+    });
+    door.onChange(() => told++);
+    door.setLevel(cell, row, { level: 1, plusMinus: 0 });
+    await settle(20);
+    expect(told).toBeGreaterThan(0);
+    expect(failed).toContain('a broken screen');
+  });
+
+  it('opens no class that is not theirs, and stays where it is', async () => {
+    expect(await door.openClass('nope')).toBe(false);
+    expect(door.openClassId()).toBe(classId);
+    expect(door.accessTo('toString')).toBe('none');
+  });
+
+  it('starts Demo Mode only before a class is opened, so no real student is left in memory', async () => {
+    await expect(door.openDemo()).rejects.toThrow('fresh start');
+    expect(door.openClassId()).toBe(classId);
+  });
+
+  it('may do everything in their own class and nothing in another', () => {
+    expect(door.accessTo(classId)).toBe('manage');
+    expect(door.accessTo('other')).toBe('none');
+  });
+});
+
+it('shows a class made in another tab under its new id', async () => {
+  const host = serverWith(syntheticClass());
+  const storage = new Map();
+  const ctx = await run({ host, storage });
+  const door = ctx.FullVisionDoor;
+  const classId = await door.openFullVision();
+  await settle(20);
+  const names = () => door.readPicker(classId).map(c => c.id);
+  expect(names()).toEqual([classId]);
+  // The other tab wrote the shared copy, then sent word (shared/data.ts, _applyRemoteRekey).
+  const made = 'f0000000-0000-4000-8000-000000000001';
+  const courses = JSON.parse(storage.get('gb-courses'));
+  storage.set('gb-courses', JSON.stringify({ ...courses, [made]: { ...courses[classId], id: made } }));
+  ctx._applyRemoteRekey({ cid: 'c123', kind: 'course', localId: 'c123', serverId: made });
+  expect(names()).toContain(made);
+});
+
+describe('Demo Mode', () => {
+  it('takes every kind of mark, keeps them through a restart and sends nothing', async () => {
+    const host = fakeHost();
+    host.signedIn = false;
+    const storage = new Map();
+    const door = (await run({ host, storage })).FullVisionDoor;
+    const classId = await door.openDemo();
+    const studentId = door.readStudents(classId, 'firstName')[0].id;
+    const work = door.readAssessments(classId);
+    const cellOn = scoring => ({ classId, studentId, assessmentId: work.find(a => a.scoring === scoring).id });
+    const rubric = work.find(a => a.scoring === 'levels' && a.rows.length > 1);
+    const rubricCell = { classId, studentId, assessmentId: rubric.id };
+
+    for (const c of [cellOn('points'), rubricCell]) door.setStatus(c, null);
+    expect(door.setPoints(cellOn('points'), 0).saved).toBe(true);
+    expect(door.setLevel(rubricCell, rubric.rows[1].id, { level: 4, plusMinus: -1 }).saved).toBe(true);
+    expect(door.setComment(rubricCell, 'Clear diagram.').saved).toBe(true);
+    door.showTerm(classId, door.readTerms(classId)[0].number);
+    expect(door.readTermShown(classId)).toBe(door.readTerms(classId)[0].number);
+
+    const again = (await run({ host, storage })).FullVisionDoor;
+    expect(await again.openFullVision()).toBe(classId);
+    expect(again.readMark(cellOn('points')).points).toBe(0);
+    expect(again.readCellShown(classId, studentId, cellOn('points').assessmentId)).toMatchObject({ kind: 'points' });
+    expect(plain(again.readMark(rubricCell).levels[rubric.rows[1].id])).toEqual({ level: 4, plusMinus: -1 });
+    expect(again.readMark(rubricCell).comment).toBe('Clear diagram.');
+    expect(host.requests).toEqual([]);
+  });
+});
+
+/* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
+const SCREENS = [
+  'shared/seg-glide.ts',
+  'shared/loading-screen.ts',
+  'teacher/quiz-results-same.ts',
+  'teacher/quiz-results.ts',
+];
+
+it('starts the same data files as the iPhone app, in the same order', () => {
+  const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');
+  const started = [...layer.matchAll(/^import '\.\.\/([^']+)';$/gm)].map(m => m[1]);
+  expect(started).toEqual(packedFiles().filter(f => !SCREENS.includes(f)));
+});

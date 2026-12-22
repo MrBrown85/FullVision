@@ -1,0 +1,164 @@
+// One student's mark on one assessment: reading it and saving it. Every save goes through the app's one grader
+// (shared/grader.ts), then to the outbox, which sends it, holds it with no internet and tries again. So a save here is
+// done when the function returns; saving.ts says when the server has it.
+import { may } from './access.ts';
+import { readAssessment } from './assessments.ts';
+import type { Scoring } from './assessments.ts';
+import { kept } from './changes.ts';
+import { fieldsOf, listOf, numberOf } from './check.ts';
+import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
+import {
+  getAssignedAssessments,
+  getAssignmentStatus,
+  getCompletionMark,
+  getPointsScore,
+  getScoreComment,
+  getSaveProblem,
+  getScores,
+  Grader,
+  isScoreLocked,
+  pointsPossibleFor,
+  refusedPointsText,
+} from './layer.ts';
+import { readStudents } from './students.ts';
+
+/** Which mark: whose, on what. */
+export interface Cell {
+  readonly classId: ClassId;
+  readonly studentId: StudentId;
+  readonly assessmentId: AssessmentId;
+}
+
+type LevelNumber = 1 | 2 | 3 | 4;
+
+/** Emerging 1 to Extending 4, with + (1) or − (-1). */
+export interface Level {
+  readonly level: LevelNumber;
+  readonly plusMinus: -1 | 0 | 1;
+}
+
+export type Status = 'missing' | 'excused' | 'late';
+
+export interface Mark {
+  /** By row. A row with no level isn't in it. */
+  readonly levels: Readonly<Record<RowId, Level>>;
+  readonly points: number | null;
+  readonly complete: boolean | null;
+  readonly status: Status | null;
+  /** Missing and Excused work takes no new mark until the status comes off. */
+  readonly locked: boolean;
+  readonly comment: string;
+}
+
+/** Why nothing was saved. no room: this device is full, so the mark may be lost when FullVision closes. */
+type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
+export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
+
+const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
+const STATUSES = ['missing', 'excused', 'late'] as const;
+const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
+
+function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
+  const level = LEVELS.find(l => l === numberOf(entry['score']));
+  if (!level) return null;
+  const mod = numberOf(entry['mod']) ?? 0;
+  return { level, plusMinus: mod > 0 ? 1 : mod < 0 ? -1 : 0 };
+}
+
+function levelsOf({ classId, studentId, assessmentId }: Cell): Mark['levels'] {
+  const levels: Record<RowId, Level> = {};
+  const entries = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
+  for (const row of readAssessment(classId, assessmentId)?.rows ?? []) {
+    const entry = entries.find(e => e['assessmentId'] === assessmentId && e['tagId'] === row.id);
+    const level = entry && toLevel(entry);
+    if (level) levels[row.id] = level;
+  }
+  return levels;
+}
+
+const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Mark => {
+  const scoring = readAssessment(classId, assessmentId)?.scoring;
+  const code: unknown = getAssignmentStatus(classId, studentId, assessmentId);
+  const complete = scoring === 'complete' ? getCompletionMark(classId, studentId, assessmentId) : null;
+  return {
+    levels: levelsOf({ classId, studentId, assessmentId }),
+    points: scoring === 'points' ? numberOf(getPointsScore(classId, studentId, assessmentId)) : null,
+    complete: complete === null ? null : complete === 'complete',
+    status: STATUSES.find(status => STATUS_CODES[status] === code) ?? null,
+    locked: isScoreLocked(classId, studentId, assessmentId),
+    comment: getScoreComment(classId, studentId, assessmentId),
+  };
+});
+
+export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
+
+/** Why this cell can't take a save, or null. `scoring` is the kind of mark being given; a status fits any. */
+function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
+  if (!may(cell.classId, 'edit')) return 'not allowed';
+  const piece = readAssessment(cell.classId, cell.assessmentId);
+  const student = readStudents(cell.classId, 'lastName').some(s => s.id === cell.studentId);
+  if (!piece || !student) return 'not found';
+  return scoring && piece.scoring !== scoring ? 'wrong kind of mark' : null;
+}
+
+/** Saves unless there is a reason not to. The grader answers false when the work is locked, or the device is full. */
+function save(cell: Cell, why: Refusal | null, write: () => unknown): Saved {
+  if (why) return { saved: false, why };
+  if (write() !== false) return { saved: true };
+  const locked = isScoreLocked(cell.classId, cell.studentId, cell.assessmentId);
+  return { saved: false, why: locked ? 'locked' : 'no room' };
+}
+
+/** From Emerging to Extending, with +, − or neither. Swift's values are checked here too. */
+const isLevel = ({ level, plusMinus }: Level): boolean => LEVELS.includes(level) && [-1, 0, 1].includes(plusMinus);
+
+/** 0 or more, and no more than extra credit allows on this student's total: the score boxes' own rule. */
+function isScore({ classId, studentId, assessmentId }: Cell, points: number): boolean {
+  if (!Number.isFinite(points)) return false;
+  const piece = listOf(getAssignedAssessments(classId))
+    .map(fieldsOf)
+    .find(a => a['id'] === assessmentId);
+  const total = numberOf(pointsPossibleFor(classId, studentId, piece ?? {})) ?? 0;
+  const already = numberOf(getPointsScore(classId, studentId, assessmentId));
+  return refusedPointsText(points, total, already, '') === '';
+}
+
+/** A level on one competency or rubric row. Null clears it. */
+export function setLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {
+  const { classId, studentId, assessmentId } = cell;
+  const known = readAssessment(classId, assessmentId)?.rows.some(row => row.id === rowId);
+  const possible = level === null || isLevel(level) ? null : 'not a possible mark';
+  const why = refusal(cell, 'levels') ?? (known ? possible : 'not found');
+  return save(cell, why, () =>
+    Grader.setLevel(classId, studentId, assessmentId, rowId, level?.level ?? 0, level?.plusMinus ?? 0),
+  );
+}
+
+/** Points for the whole piece. 0 is a mark; null clears it. */
+export function setPoints(cell: Cell, points: number | null): Saved {
+  const possible = () => (points === null || isScore(cell, points) ? null : 'not a possible mark');
+  const why = refusal(cell, 'points') ?? possible();
+  return save(cell, why, () => Grader.setPoints(cell.classId, cell.studentId, cell.assessmentId, points));
+}
+
+export function setComplete(cell: Cell, complete: boolean | null): Saved {
+  const mark = complete === null ? null : complete ? 'complete' : 'incomplete';
+  return save(cell, refusal(cell, 'complete'), () =>
+    Grader.setMark(cell.classId, cell.studentId, cell.assessmentId, mark),
+  );
+}
+
+/** Missing, Excused or Late. Null takes it off. The grader's answer says whether Missing also wrote zeros, not whether it
+    saved, so the device is asked. */
+export function setStatus(cell: Cell, status: Status | null): Saved {
+  const why = refusal(cell);
+  if (why) return { saved: false, why };
+  Grader.setStatus(cell.classId, cell.studentId, cell.assessmentId, status && STATUS_CODES[status]);
+  return getSaveProblem() ? { saved: false, why: 'no room' } : { saved: true };
+}
+
+export function setComment(cell: Cell, comment: string): Saved {
+  return save(cell, refusal(cell), () =>
+    Grader.setOverallComment(cell.classId, cell.studentId, cell.assessmentId, comment),
+  );
+}

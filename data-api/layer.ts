@@ -1,0 +1,143 @@
+// The kept data layer, started in the order its files need (teacher-mobile/entry.js's order, less its screens), and every
+// function of it the door uses. This is the one file that imports shared/. tests/door.test.js holds the list to the
+// one the iPhone app's engine is packed from, so a data file added there and not here fails.
+import '../shared/html.ts';
+import '../shared/build-flags.ts';
+import '../shared/outbox-store.ts';
+import '../shared/app-level.ts';
+import '../shared/supabase.ts';
+import '../shared/sign-in.ts';
+import '../shared/constants.ts';
+import '../shared/points-typed.ts';
+import '../shared/data-utilities.ts';
+import '../shared/data-report-notes.ts';
+import '../shared/data-scoring.ts';
+import '../shared/score-own-total.ts';
+import '../shared/data-shape-upgrades.ts';
+import '../shared/data-draft-returned.ts';
+import '../shared/data-server-rows.ts';
+import '../shared/data-quiz-copy.ts';
+import '../shared/data-resources.ts';
+import '../shared/data-map-helpers.ts';
+import '../shared/data-list-saves.ts';
+import '../shared/rubric-rows-as-sent.ts';
+import '../shared/data-dibels.ts';
+import '../shared/data-write-scores.ts';
+import '../shared/data-landing.ts';
+import '../shared/data-class-bundle.ts';
+import '../shared/saved-copy-cleanup.ts';
+import '../shared/data.ts';
+import '../shared/data-rpc-wrappers.ts';
+import '../shared/data-learning-map.ts';
+import '../shared/data-categories.ts';
+import '../shared/data-rubrics.ts';
+import '../shared/data-assessments.ts';
+import '../shared/data-recently-deleted-snap.ts';
+import '../shared/data-recently-deleted.ts';
+import '../shared/data-group-rows.ts';
+import '../shared/data-group-rows-set.ts';
+import '../shared/data-config-settings.ts';
+import '../shared/data-observations.ts';
+import '../shared/data-term-ratings.ts';
+import '../shared/data-student-records.ts';
+import '../shared/student-records-sync.ts';
+import '../shared/data-student-cards.ts';
+import '../shared/data-work-until.ts';
+import '../shared/data-work-kinds.ts';
+import '../shared/data-student-work.ts';
+import '../shared/recording-model.ts';
+import '../shared/data-recordings.ts';
+import '../shared/data-recordings-shape.ts';
+import '../shared/data-recordings-live.ts';
+import '../shared/recording-over.ts';
+import '../shared/seed-recordings.ts';
+import '../shared/seed-kept-file.ts';
+import '../shared/data-handout-files.ts';
+import '../shared/data-feedback-live.ts';
+import '../shared/data-markup.ts';
+import '../shared/data-markup-student.ts';
+import '../shared/take-back-match.ts';
+import '../shared/data-take-back.ts';
+import '../shared/data-writing-comments.ts';
+import '../shared/data-reflect.ts';
+import '../shared/bulletin-reactions.ts';
+import '../shared/data-bulletins.ts';
+import '../shared/bulletins-refusals.ts';
+import '../shared/data-bulletins-demo.ts';
+import '../shared/data-bulletin-files.ts';
+import '../shared/data-bulletins-queue.ts';
+import '../shared/data-revisions.ts';
+import '../shared/data-roster.ts';
+import '../shared/data-withdrawn.ts';
+import '../shared/withdrawn-never-sent.ts';
+import '../shared/data-overrides.ts';
+import '../shared/data-profile-summaries.ts';
+import '../shared/data-courses-terms.ts';
+import '../shared/photo-expiry.ts';
+import '../shared/data-demo.ts';
+import '../shared/data-curriculum-index.ts';
+import '../shared/outbox-mirror.ts';
+import '../shared/change-age.ts';
+import '../shared/offline-queue.ts';
+import '../shared/overwrite-count.ts';
+import '../shared/photo-shrink.ts';
+import '../shared/photo-queue.ts';
+import '../shared/photo-readers.ts';
+import '../shared/auto-update.ts';
+import '../shared/app-old.ts';
+import '../shared/stale-release.ts';
+import '../shared/quiz-try-rules.ts';
+import '../shared/calc.ts';
+import '../shared/grade-state.ts';
+import '../shared/grader.ts';
+import '../shared/quiz-piece.ts';
+import '../shared/quiz-blanks.ts';
+import '../shared/quiz-match.ts';
+import '../shared/quiz-order.ts';
+import '../shared/quiz-number.ts';
+import '../shared/data-quiz-kinds.ts';
+import '../shared/data-quiz-passages.ts';
+import '../shared/data-quiz-read.ts';
+import '../shared/data-quizzes.ts';
+import '../shared/server-copy.ts';
+import '../shared/data-quiz-written.ts';
+import '../shared/data-quiz-tries.ts';
+import '../shared/data-quiz-overrides.ts';
+import '../shared/grader-quiz.ts';
+import '../shared/rubric-checks.ts';
+import '../shared/rubric-scale.ts';
+
+export { assessmentCellValue, courseGradeMode, pieceTotal, pointsPossibleFor, setActiveTerm } from '../shared/calc.ts';
+export { getActiveTerm, studentGradeSummary } from '../shared/calc.ts';
+export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
+export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getCategories } from '../shared/data-categories.ts';
+export {
+  courseDisplayName,
+  getPickerCourses,
+  getReportingTerms,
+  switchActiveCourse,
+} from '../shared/data-courses-terms.ts';
+export { hearData } from '../shared/data-heard.ts';
+export { loadSeedIfNeeded } from '../shared/data-demo.ts';
+export { initAllCourses } from '../shared/data-landing.ts';
+export { getRubricById } from '../shared/data-rubrics.ts';
+export { getScoreComment } from '../shared/data-report-notes.ts';
+export { getStudents } from '../shared/data-roster.ts';
+export { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
+export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
+export { displayName, displayNameFirst } from '../shared/data-utilities.ts';
+export {
+  COURSES,
+  getActiveCourse,
+  getSaveProblem,
+  getSyncDotState,
+  initData,
+  isCourseArchived,
+  retryFromSyncDot,
+} from '../shared/data.ts';
+export { scoreKeyInfo } from '../shared/data.ts';
+export { Grader } from '../shared/grader.ts';
+export { v2Queue } from '../shared/offline-queue.ts';
+export { refusedPointsText } from '../shared/points-typed.ts';
+export { startDemoMode } from '../shared/sign-in.ts';
