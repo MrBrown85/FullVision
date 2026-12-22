@@ -152,6 +152,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-server-changes.ts`: changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab
 - `shared/data-other-tabs.ts`: telling the teacher's other tabs about a change or a new id, and hearing them
 - `shared/data-local-to-server.ts`: moving a class made on this device to the server
+- `shared/data-id-kinds.ts`: which parameter of which server call holds which kind of id
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

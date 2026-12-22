@@ -1,5 +1,4 @@
 {
-  "data-id-kinds.ts": ["_ID_PARAM_KINDS", "_P_ID_KINDS", "_LEARNING_MAP_KINDS", "_paramKind"],
   "data-pending-ids.ts": [
     "_idRekeys",
     "_applyIdRekeysToScores",

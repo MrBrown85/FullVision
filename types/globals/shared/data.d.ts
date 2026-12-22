@@ -39,8 +39,6 @@ declare var _pendingCreateFor: typeof import('../../../shared/data.ts')._pending
 declare var _pendingCreatesByEntry: typeof import('../../../shared/data.ts')._pendingCreatesByEntry;
 declare var _isPendingLocalId: typeof import('../../../shared/data.ts')._isPendingLocalId;
 declare var _isSendableId: typeof import('../../../shared/data.ts')._isSendableId;
-declare var _P_ID_KINDS: typeof import('../../../shared/data.ts')._P_ID_KINDS;
-declare var _paramKind: typeof import('../../../shared/data.ts')._paramKind;
 declare var _blockedLocalIds: typeof import('../../../shared/data.ts')._blockedLocalIds;
 declare var _resolveKnownId: typeof import('../../../shared/data.ts')._resolveKnownId;
 declare var _applyKnownRekeys: typeof import('../../../shared/data.ts')._applyKnownRekeys;

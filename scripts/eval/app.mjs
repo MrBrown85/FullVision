@@ -75,6 +75,7 @@ const FILES = [
   'shared/data-server-changes.ts',
   'shared/data-other-tabs.ts',
   'shared/data-local-to-server.ts',
+  'shared/data-id-kinds.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',
