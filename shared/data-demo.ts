@@ -98,7 +98,7 @@ export function applyDemoStudentPage() {
 }
 
 /** Whether this device is in Demo Mode, for data-api/. */
-export const inDemoMode = (): boolean => typeof isDemoMode === 'function' && isDemoMode();
+export const inDemoMode = (): boolean => isDemoMode();
 
 /* Reset Demo Data: every class goes back to the sample Science 8 class.
    Demo Mode only, since it deletes every class before reseeding. The
