@@ -291,7 +291,7 @@ describe('the preview', () => {
     expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toMatch(/^To Do \d+$/);
     click(screen().querySelector('[data-segment="upcoming"]'));
     expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toBe('Coming Up 0');
-    expect(text(screen().querySelector('.sp-empty'))).toBe('Nothing coming up yet.');
+    expect(text(screen().querySelector('.sp-empty'))).toBe('Nothing Coming Up');
     // The page inside the device is the student page's own drawing for that choice.
     const same = doc.createElement('div');
     same.innerHTML = StudentPageView.html(view, { tab: 'assignments', segment: 'upcoming', pick: '' });
@@ -308,7 +308,7 @@ describe('the preview', () => {
     // Reflect, with nothing there yet.
     tab(el, 'questionnaires');
     expect(text(screen().querySelector('.sp-page-title'))).toBe('Reflect');
-    expect(text(screen().querySelector('.sp-empty'))).toBe('Reflections from your teacher will show here.');
+    expect(text(screen().querySelector('.sp-empty'))).toBe('Reflections from your teacher appear here.');
     // The gear opens Settings, as on the phone: Jordan's first name, no Switch Class (one class here).
     expect(screen().querySelector('.sp-head [data-act="logout-ask"]')).toBeNull();
     click(screen().querySelector('[data-act="settings-open"]'));
@@ -458,7 +458,7 @@ describe('Demo Mode', () => {
   });
 });
 
-describe('S9-F3: See Your Work in the preview, from the marks the student was given', () => {
+describe('S9-F3: View Work in the preview, from the marks the student was given', () => {
   const MARKS = { v: 1, marks: [{ type: 'note', x: 0.4, y: 0.3, text: 'Name your source.' }] };
   const READERS = ['getStudentMarkCounts', 'getStudentMarkup', 'getStudentSubmission', 'openStudentWorkPage'];
   let saved;
@@ -488,7 +488,7 @@ describe('S9-F3: See Your Work in the preview, from the marks the student was gi
     click(screen().querySelector('.sp-ml-row[data-act="feedback"][data-piece="essay"]'));
   }
 
-  it('Your Feedback has See Your Work; it opens the page with the marks', async () => {
+  it('Your Feedback has View Work; it opens the page with the marks', async () => {
     stubMarkup();
     openEssayFeedback();
     expect(text(screen().querySelector('.sp-fb-work-line'))).toBe('1 page · 1 note on your work');
@@ -514,7 +514,7 @@ describe('S9-F3: See Your Work in the preview, from the marks the student was gi
     expect(screen().querySelector('[data-act="work-marks"]')).toBeNull();
   });
 
-  it('with no page in and no marks, there is no See Your Work', () => {
+  it('with no page in and no marks, there is no View Work', () => {
     stubMarkup();
     globalThis.getStudentMarkCounts = () => null;
     globalThis.getStudentSubmission = () => null;
@@ -522,13 +522,13 @@ describe('S9-F3: See Your Work in the preview, from the marks the student was gi
     expect(screen().querySelector('[data-act="work"]')).toBeNull();
   });
 
-  it('a page that arrives after See Your Work closed is let go and not drawn', async () => {
+  it('a page that arrives after View Work closed is let go and not drawn', async () => {
     let settle;
     const hold = new Promise(r => (settle = r));
     stubMarkup({ hold });
     openEssayFeedback();
     click(screen().querySelector('[data-act="work"]'));
-    expect(text(screen().querySelector('.sp-work [role="status"]'))).toBe('Getting your work…');
+    expect(text(screen().querySelector('.sp-work [role="status"]'))).toBe('Loading Work…');
     click(screen().querySelector('[data-act="work-close"]'));
     let released = 0;
     settle({ url: '/assets/sample-work/x.jpg', release: () => (released += 1) });

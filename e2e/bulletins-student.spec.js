@@ -101,7 +101,7 @@ async function open(page, opts = {}) {
   await page.goto('/s/#' + (opts.hash || 'demo-card'));
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-view').first().waitFor();
   if (opts.size && opts.size !== 'normal') {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -172,7 +172,7 @@ test.describe('on a phone, 390 px', () => {
     page,
   }) => {
     const posts = await open(page);
-    const tick = page.getByRole('button', { name: 'Hide This Reminder' });
+    const tick = page.getByRole('button', { name: 'Hide Reminder' });
     await tick.click();
     await expect(page.locator('.sp-bulletin-pinbar')).toHaveCount(0);
     await expect(page.locator('.sp-bulletin-reminder')).toHaveCount(1);
@@ -266,7 +266,7 @@ test.describe('on a phone, 390 px', () => {
     await page.locator('#sp-code').fill('ABCD-EFGH');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await expect(page.locator('.sp-head-title')).toHaveText('Humanities 8');
     await expect(bar(page).locator('[data-tab="assignments"]')).toHaveAttribute('aria-current', 'page');
     await expect(bar(page).locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
@@ -622,7 +622,7 @@ test.describe('Switch Class at 320 px', () => {
         await page.locator('#sp-code').fill('ABCD-EFGH');
         await page.getByRole('button', { name: 'Continue' }).click();
         await page.getByLabel('Student Number').fill('1234567');
-        await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+        await page.getByRole('button', { name: 'Yes' }).click();
         await expect(page.locator('.sp-head-title')).toHaveText('Humanities 8');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await page.locator('.sp-set .sp-class', { hasText: 'Science 8' }).click();

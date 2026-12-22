@@ -267,7 +267,7 @@ export const FbRubric = (function () {
     );
   }
 
-  // The switch between Your Work and Your Rubric; Your Work is on while See Your Work is open on this piece.
+  // The switch between Your Work and Your Rubric; Your Work is on while View Work is open on this piece.
   function switchHtml(ui: SvUi, p: SvPiece) {
     let work = !!(ui && ui.work === p.id);
     let btn = function (on: boolean, act: string, icon: string, word: string) {
@@ -322,7 +322,7 @@ export const FbRubric = (function () {
     return { ui: next, focus: '[data-act="fb-fold"][data-key="' + key.replace(/["\\]/g, '') + '"]', stay: true };
   }
 
-  /* See Your Work opened on piece `w`: from its Your Feedback with the switch, Your Work is that screen's half,
+  /* View Work opened on piece `w`: from its Your Feedback with the switch, Your Work is that screen's half,
      and the page stays where it was; from anywhere else, its own screen. */
   function workOpened(next: SvUi, w: SvPiece, fromFeedback: boolean) {
     let inline = fromFeedback && tabbed(w);
@@ -336,7 +336,7 @@ export const FbRubric = (function () {
   }
 
   /* Your Work's pages came in (s/feedback.js): drawn again with the focus where it was when Your Work is a half
-     of Your Feedback (or always, `keep`: the writing sent with it came in), or on See Your Work's title when it is a
+     of Your Feedback (or always, `keep`: the writing sent with it came in), or on View Work's title when it is a
      screen of its own. */
   function paintWork(id: string, keep?: boolean) {
     const inline = document.querySelector('.sp-fbr-switch[data-piece="' + id + '"]');

@@ -2,7 +2,7 @@ import Foundation
 
 /// Recording Stopped (s/rec-listen.ts, artboard 7): a take that did not finish, because the app closed, the phone died
 /// or it was recorded on another phone or computer, found again on the phone or on the server. Keep Recording keeps
-/// it as a part and records the next; Save It as It Is keeps it; Start This Part Over deletes it.
+/// it as a part and records the next; Save Recording keeps it; Restart Part deletes it.
 extension Recording {
   /// Looks for a take of this piece left unfinished, other than the ones uploading now.
   func findLeft() async {
@@ -16,7 +16,7 @@ extension Recording {
     guard let saved = left else { return false }
     message = ""
     guard let joined = session.takes.whole(saved.take) else {
-      message = "This phone could not find what was saved. Start This Part Over, or try again."
+      message = "The saved recording could not be found on this phone. Choose Restart Part, or try again."
       return false
     }
     defer { try? FileManager.default.removeItem(at: joined) }
@@ -28,12 +28,12 @@ extension Recording {
       return true
     } catch {
       message =
-        "This recording was started on a computer whose sound an iPhone cannot open. Open it on that computer to keep it, or Start This Part Over."
+        "This recording was started on a computer whose sound an iPhone cannot open. Open it on that computer to keep it, or choose Restart Part."
       return false
     }
   }
 
-  /// Start This Part Over: what was saved goes, here and on the server.
+  /// Restart Part: what was saved goes, here and on the server.
   func dropLeft() {
     guard let saved = left else { return }
     session.takes.done(saved.take)

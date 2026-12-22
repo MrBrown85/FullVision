@@ -126,7 +126,7 @@ describe('the screens', () => {
     expect(html).toContain('Open &lt;b&gt;ing');
     expect(html).toContain('data-act="rec-tr-line"');
     expect(html).toContain('aria-checked="false"');
-    expect(html).toContain('Send With My Recording');
+    expect(html).toContain('Include With Recording');
     expect(html).toContain('Done Checking');
     expect(V.transcript({ rec }, Object.assign({}, tr, { send: true }))).toContain('aria-checked="true"');
   });
@@ -134,7 +134,7 @@ describe('the screens', () => {
     const html = V.failed('The transcript tools didn’t finish downloading.', true);
     expect(html).toContain('didn’t finish downloading');
     expect(html).toContain('Try Again');
-    expect(html).toContain('Back to Your Recording');
+    expect(html).toContain('Back to Recording');
     expect(V.failed('No.', false)).not.toContain('Try Again');
   });
   it('shows the bytes so far, never a number of its own', () => {

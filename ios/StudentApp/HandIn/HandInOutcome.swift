@@ -1,7 +1,7 @@
 import FullVisionKit
 import SwiftUI
 
-/// Where a hand-in stands once Hand It In is pressed.
+/// Where a hand-in stands once Hand In is pressed.
 struct HandInOutcome: View {
   enum Look: Equatable { case sending, waiting, pageFailed(Int), expired, done(Date) }
 
@@ -32,7 +32,7 @@ struct HandInOutcome: View {
                 .frame(height: 110)
                 .overlay(alignment: .bottomTrailing) { mark(at, page) }
                 .accessibilityLabel(
-                  "Page \(at + 1)" + (page.isUp || isDone ? ", sent" : look == .pageFailed(at) ? ", didn’t send" : ""))
+                  "Page \(at + 1)" + (page.isUp || isDone ? ", sent" : look == .pageFailed(at) ? ", not sent" : ""))
             }
           }
           .padding(6)
@@ -59,7 +59,7 @@ struct HandInOutcome: View {
     switch look {
     case .sending: "Handing In…"
     case .waiting: "Not Handed In Yet"
-    case .pageFailed(let at): "Page \(at + 1) Wasn’t Handed In"
+    case .pageFailed(let at): "Page \(at + 1) Not Handed In"
     case .expired: "Not Handed In"
     case .done: "Handed In"
     }
@@ -69,19 +69,19 @@ struct HandInOutcome: View {
     switch look {
     case .sending: return handIn.pages.isEmpty ? "" : "\(handIn.upCount) of \(handIn.pages.count) sent"
     case .waiting where handIn.pages.isEmpty:
-      return "Your writing is saved. It will be handed in when you’re back online."
+      return "Your writing is saved. It will be handed in when the device is online."
     case .waiting:
       return (one ? "Your photo is" : "Your \(handIn.pages.count) photos are")
-        + " saved on this \(device). \(one ? "It’ll" : "They’ll") send when you’re back online."
+        + " saved on this \(device). \(one ? "It" : "They") will be handed in when the device is online."
     case .pageFailed:
       let by =
         handIn.finishBy.map {
-          " Finish by " + Day.withTime($0) + ", or you’ll need to send \(one ? "it" : "them all") again."
+          " Finish by " + Day.withTime($0) + ", or \(one ? "the page" : "every page") must be handed in again."
         } ?? ""
-      return "Your pages are still on this \(device)." + by + " Your teacher sees your work once every page is sent."
+      return "Your pages are still on this \(device)." + by + " Your teacher sees the work after every page is sent."
     case .expired:
       return
-        "This took too long and was stopped. Your \(handIn.pages.isEmpty ? "writing is" : one ? "photo is" : "photos are") still here. Hand it in again."
+        "The upload took too long and was stopped. Your \(handIn.pages.isEmpty ? "writing is" : one ? "photo is" : "photos are") still here. Hand it in again."
     case .done(let at): return Day.withTime(at)
     }
   }
@@ -125,7 +125,7 @@ struct HandInOutcome: View {
       switch look {
       case .sending: EmptyView()
       case .waiting:
-        BigButton("Try Again Now", systemImage: "arrow.clockwise", prominent: true) { Task { await handIn.go() } }
+        BigButton("Try Again", systemImage: "arrow.clockwise", prominent: true) { Task { await handIn.go() } }
         BigButton("Back to Assignments", systemImage: "list.bullet", action: back)
       case .pageFailed(let at):
         BigButton("Hand In Page \(at + 1) Again", systemImage: "arrow.clockwise", prominent: true) {
@@ -134,9 +134,9 @@ struct HandInOutcome: View {
         if handIn.pages.indices.contains(at) {
           BigButton("Remove Page \(at + 1)", systemImage: "trash") { handIn.remove(handIn.pages[at]) }
         }
-        Text("If it keeps failing, show your teacher this screen.").font(.footnote).foregroundStyle(Color.ink2)
+        Text("If this happens again, show your teacher this screen.").font(.footnote).foregroundStyle(Color.ink2)
       case .expired:
-        BigButton("Hand It In Again", systemImage: "tray.and.arrow.up", prominent: true) { Task { await handIn.go() } }
+        BigButton("Hand In Again", systemImage: "tray.and.arrow.up", prominent: true) { Task { await handIn.go() } }
       case .done: BigButton("Back to Assignments", systemImage: "list.bullet", prominent: true, action: back)
       }
     }

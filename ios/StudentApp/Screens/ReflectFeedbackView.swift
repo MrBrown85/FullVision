@@ -2,8 +2,8 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Reflect on Feedback, opened under Your Feedback on returned work (s/reflect.ts): the steps, then Reflection Sent or
-/// Question Sent, then Your Teacher Answered.
+/// Reflect on Feedback, opened under Your Feedback on returned work (s/reflect.ts): the steps, then Reflection Submitted or
+/// Question Submitted, then Your Teacher Answered.
 struct ReflectFeedbackView: View {
   let piece: Piece
   @Environment(Session.self) private var session
@@ -46,7 +46,7 @@ private struct ReflectForm: View {
       StepTitle(number: 1, text: "Does the Feedback Make Sense?", done: model.sense == .yes)
       Choices(chosen: $model.sense, no: "Not Sure")
       if model.sense == .notSure {
-        Text("That’s okay. Ask your teacher about the part that doesn’t make sense.").padding(.top, 14)
+        Text("Ask your teacher about the part that is unclear.").padding(.top, 14)
         Box(model: model, box: .question, label: "Your Question for Your Teacher")
       }
     }
@@ -63,7 +63,7 @@ private struct ReflectForm: View {
     if let sense = model.sense {
       if !model.message.isEmpty { Message(text: model.message) }
       BigButton(
-        sense == .yes ? "Send Reflection" : "Ask Your Teacher", systemImage: "paperplane", prominent: true,
+        sense == .yes ? "Submit Reflection" : "Submit Question", systemImage: "paperplane", prominent: true,
         busy: model.busy
       ) { Task { await model.send() } }
       .disabled(!model.ready)
@@ -71,7 +71,7 @@ private struct ReflectForm: View {
   }
 }
 
-/// Reflection Sent, or Question Sent.
+/// Reflection Submitted, or Question Submitted.
 private struct ReflectionSentView: View {
   let model: Reflecting
   let course: String
@@ -83,7 +83,7 @@ private struct ReflectionSentView: View {
     VStack(spacing: 8) {
       Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green)
         .accessibilityHidden(true)
-      Text(plan ? "Reflection Sent" : "Question Sent").font(.title.bold()).accessibilityAddTraits(.isHeader)
+      Text(plan ? "Reflection Submitted" : "Question Submitted").font(.title.bold()).accessibilityAddTraits(.isHeader)
       Text(plan ? "Your teacher will read it." : "Your teacher will answer it here.").foregroundStyle(Color.ink2)
     }
     .frame(maxWidth: .infinity)
@@ -92,7 +92,7 @@ private struct ReflectionSentView: View {
       CardTitle(plan ? "Your Plan" : "You Asked")
       Text((plan ? kept?.plan : kept?.question) ?? "")
       if plan {
-        Text("It’ll show on your next \(course.isEmpty ? "class" : course) assignment.")
+        Text("This plan will appear on your next \(course.isEmpty ? "class" : course) assignment.")
           .font(.subheadline).foregroundStyle(Color.ink2).padding(.top, 10)
       }
     }
@@ -109,7 +109,7 @@ private struct AnswerView: View {
     let kept = model.kept
     let asked = kept?.makes_sense == "not_sure"
     VStack(alignment: .leading, spacing: 2) {
-      Text("Your Teacher Answered").font(.title.bold()).accessibilityAddTraits(.isHeader)
+      Text("Teacher Response").font(.title.bold()).accessibilityAddTraits(.isHeader)
       Text(title).font(.subheadline).foregroundStyle(Color.ink2)
     }
     VStack(spacing: 10) {
@@ -146,7 +146,7 @@ private struct MakesSenseNow: View {
       }
     }
     if now == nil, model.asking {
-      BigButton("Ask Your Teacher", systemImage: "paperplane", prominent: true, busy: model.busy) {
+      BigButton("Submit Question", systemImage: "paperplane", prominent: true, busy: model.busy) {
         Task { await model.reply(.notSure) }
       }
       .disabled(!model.ready)

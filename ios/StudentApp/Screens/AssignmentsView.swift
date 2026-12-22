@@ -71,13 +71,13 @@ struct AssignmentsView: View {
 
   @ViewBuilder private var nothing: some View {
     if comingUp {
-      Text("Nothing coming up yet.").frame(maxWidth: .infinity).padding(.vertical, 48)
+      Text("Nothing Coming Up").frame(maxWidth: .infinity).padding(.vertical, 48)
     } else {
       VStack(spacing: 12) {
         Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(LevelLook(3).line)
         Text("Nothing Due").font(.title3.bold())
         if !page.comingUp.isEmpty {
-          Button("See What’s Coming Up", systemImage: "calendar") { comingUp = true }.buttonStyle(.bordered)
+          Button("View Coming Up", systemImage: "calendar") { comingUp = true }.buttonStyle(.bordered)
         }
       }
       .frame(maxWidth: .infinity)
@@ -167,7 +167,7 @@ struct AssignmentCard: View {
           if piece.takesSound { recordingLink }
           if piece.work?.sent != nil, !piece.takesSound || (piece.work?.sent?.pages ?? 0) > 0 {
             NavigationLink(value: Stop.work(piece.id)) {
-              wide(piece.work?.sent?.can_change == true ? "See or Change It" : "See Your Work", "eye")
+              wide(piece.work?.sent?.can_change == true ? "View or Change Work" : "View Work", "eye")
             }
             .buttonStyle(.bordered)
           }
@@ -179,7 +179,7 @@ struct AssignmentCard: View {
           if [.toDo, .missing].contains(piece.stand), piece.result.rubric?.rows.isEmpty == false {
             NavigationLink(value: Stop.rubric(piece.id)) {
               HStack {
-                Label("See the Rubric", systemImage: "tablecells")
+                Label("View Rubric", systemImage: "tablecells")
                 Spacer()
                 Chevron()
               }
@@ -193,17 +193,17 @@ struct AssignmentCard: View {
             quizButton(quiz)
           } else {
             if let group = piece.group {
-              Text("\(group.members) in your group. One of you sends it for the whole group.")
+              Text("\(group.members) in your group. One member hands it in for the whole group.")
             }
             handIn
             if piece.takesSound { recordingLink }
           }
           if piece.stand == .revise, piece.work?.sent != nil {
-            NavigationLink(value: Stop.work(piece.id)) { wide("See Your First Version", "eye") }.buttonStyle(.bordered)
+            NavigationLink(value: Stop.work(piece.id)) { wide("View First Version", "eye") }.buttonStyle(.bordered)
           }
         }
         if piece.hasFeedback {
-          NavigationLink(value: Stop.feedback(piece.id)) { wide("See Your Feedback", "text.bubble") }.buttonStyle(
+          NavigationLink(value: Stop.feedback(piece.id)) { wide("View Feedback", "text.bubble") }.buttonStyle(
             .bordered)
         }
       }
@@ -219,9 +219,9 @@ struct AssignmentCard: View {
       || session.recordings?.summary(piece.id)?.status == "draft" || piece.work?.sending != nil
   }
 
-  /// Record Your Work, Keep Going or Your Recording: prominent when it is the only way to hand it in.
+  /// Record Work, Keep Going or Your Recording: prominent when it is the only way to hand it in.
   @ViewBuilder private var recordingLink: some View {
-    let button = session.recordings?.button(piece.id) ?? (words: "Record Your Work", icon: "mic")
+    let button = session.recordings?.button(piece.id) ?? (words: "Record Work", icon: "mic")
     let main = !piece.takesWork && piece.stand != .handedIn && piece.stand != .back
     if main {
       NavigationLink(value: Stop.recording(piece.id)) { wide(button.words, button.icon) }.buttonStyle(
@@ -247,10 +247,10 @@ struct AssignmentCard: View {
   }
 
   /// A group's work, in (s/page-view.ts, groupBlockHtml): when and how many photos, and who sent it. Counts only: the
-  /// server sends no group-mate's name. Add a Page while it is open and none of the pages are the student's.
+  /// server sends no group-mate's name. Add Page while it is open and none of the pages are the student's.
   @ViewBuilder private func groupSent(_ group: GroupWork) -> some View {
     let pages = group.pages ?? 0
-    let when = Day.moment(group.first_sent_at).map { "Sent " + Day($0).short } ?? "Sent"
+    let when = Day.moment(group.first_sent_at).map { "Handed In " + Day($0).short } ?? "Handed In"
     VStack(alignment: .leading, spacing: 4) {
       Text(
         [when, pages > 0 ? "\(pages) \(pages == 1 ? "photo" : "photos")" : ""].filter { !$0.isEmpty }.joined(
@@ -259,11 +259,11 @@ struct AssignmentCard: View {
       .fontWeight(.semibold)
       Text(
         "\(group.members) in your group. "
-          + (group.you_sent == true ? "You sent pages for your group." : "Someone in your group sent it."))
+          + (group.you_sent == true ? "You handed in pages for the group." : "A group member handed it in."))
     }
     .accessibilityElement(children: .combine)
     if piece.takesWork, (piece.work?.sent?.pages ?? 0) == 0 {
-      BigButton("Add a Page", systemImage: "plus", prominent: true) { session.handIns?.open(piece, .new) }
+      BigButton("Add Page", systemImage: "plus") { session.handIns?.open(piece, .new) }
     }
   }
 
@@ -272,10 +272,10 @@ struct AssignmentCard: View {
     switch offer {
     case .opens(let day): Locked(words: "Opens " + day.short)
     case .closed: Locked(words: "Closed")
-    case .start: BigButton("Start the Quiz", systemImage: "pencil.and.list.clipboard", prominent: true, action: open)
-    case .carryOn: BigButton("Carry On with the Quiz", systemImage: "arrow.right", prominent: true, action: open)
-    case .tryAgain: BigButton("Try Again", systemImage: "arrow.clockwise", prominent: true, action: open)
-    case .see: BigButton("See Your Quiz", systemImage: "eye", action: open)
+    case .start: BigButton("Start Quiz", systemImage: "pencil.and.list.clipboard", prominent: true, action: open)
+    case .carryOn: BigButton("Continue Quiz", systemImage: "arrow.right", prominent: true, action: open)
+    case .tryAgain: BigButton("Retake Quiz", systemImage: "arrow.clockwise", prominent: true, action: open)
+    case .see: BigButton("View Quiz", systemImage: "eye", action: open)
     }
   }
 
@@ -289,12 +289,12 @@ struct AssignmentCard: View {
       }
     } else if piece.takesWork {
       BigButton(
-        way == .revision ? "Hand In My Revision" : "Hand In My Work", systemImage: "tray.and.arrow.up", prominent: true
+        way == .revision ? "Hand In Revision" : "Hand In Work", systemImage: "tray.and.arrow.up", prominent: true
       ) {
         session.handIns?.open(piece, way)
       }
     } else if piece.isClosed {
-      Locked(words: "Hand this one in on paper")
+      Locked(words: "Hand In on Paper")
     }
   }
 }

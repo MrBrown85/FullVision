@@ -28,8 +28,8 @@ export const SendWordFrom = (function () {
   /** How to copy every word, on this device. */
   function copySteps() {
     return touch()
-      ? 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.'
-      : 'Select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C). Come back and click Paste It Here.';
+      ? 'Press and hold the words, tap Select All, then Copy. Return here and choose Paste Here.'
+      : 'Select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C). Return here and choose Paste Here.';
   }
 
   return { touch: touch, copySteps: copySteps, icon: icon };

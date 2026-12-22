@@ -53,7 +53,7 @@ async function start(page, preset, { flag = true, slow = false } = {}) {
   await page.goto('/s/#demo-card-' + preset);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
@@ -87,7 +87,7 @@ async function record(page, from, s = 2) {
   }, s);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled();
 }
 
 for (const slow of [false, true]) {
@@ -100,7 +100,7 @@ for (const slow of [false, true]) {
       const errors = await start(page, 'rec', { slow });
       await canRecord(page);
       await openPiece(page);
-      await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
       // One filled choice: Record Here. Choose a File, Use the Camera and Write It Here are tinted, in that order.
       const filled = await page
         .locator('.sp-rec-choice, .sp-send-start > .sp-btn')
@@ -118,11 +118,11 @@ for (const slow of [false, true]) {
       // Slice A3 adds Choose an Audio File and Paste a Link (s/rec-file.ts, s/rec-link.ts) under Record Here.
       expect(order).toEqual([
         'Record Here',
-        'Choose an Audio File',
-        'Paste a Link',
-        'Choose a File',
-        'Use the Camera',
-        'Write It Here',
+        'Choose Audio File',
+        'Add Link',
+        'Choose File',
+        'Use Camera',
+        'Write in FullVision',
       ]);
       await fits(page);
 
@@ -134,15 +134,15 @@ for (const slow of [false, true]) {
       await page.getByRole('button', { name: 'Playback speed, 1 time' }).click();
       await expect(page.getByRole('button', { name: 'Playback speed, 1.5 times' })).toBeVisible();
       await page.getByRole('button', { name: /^Pause Part 1/ }).click();
-      await page.getByRole('button', { name: 'Keep This Part' }).click();
+      await page.getByRole('button', { name: 'Keep Part' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
-      await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
+      await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In');
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
-      await expect(page.getByRole('button', { name: 'Keep Going: Record Part 2' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Continue: Record Part 2' })).toBeVisible();
 
       // Part 2.
-      await record(page, 'Keep Going: Record Part 2');
-      await page.getByRole('button', { name: 'Keep This Part' }).click();
+      await record(page, 'Continue: Record Part 2');
+      await page.getByRole('button', { name: 'Keep Part' }).click();
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
       await fits(page);
       await named(page);
@@ -172,11 +172,11 @@ for (const slow of [false, true]) {
         .getByRole('button', { name: /^Open / })
         .first()
         .click();
-      await page.getByRole('button', { name: 'Delete This Part' }).click();
-      await page.getByRole('button', { name: 'Keep It' }).click();
+      await page.getByRole('button', { name: 'Delete Part' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
-      await page.getByRole('button', { name: 'Delete This Part' }).click();
-      await page.getByRole('button', { name: 'Delete This Part' }).click();
+      await page.getByRole('button', { name: 'Delete Part' }).click();
+      await page.getByRole('button', { name: 'Delete Part' }).click();
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
 
       // Play All, then Send and Unsend.
@@ -184,12 +184,12 @@ for (const slow of [false, true]) {
       await expect(page.locator('[data-pwords="all"]')).toContainText('Pause ·');
       await page.getByRole('button', { name: 'Play the recording' }).click();
       await expect(page.locator('[data-pwords="all"]')).toContainText('Play All');
-      await page.getByRole('button', { name: /^Send Recording|Send What I Have/ }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+      await page.getByRole('button', { name: /^Hand In Recording|Hand In Saved Parts/ }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await expect(page.getByText(/^Recording · .* · 1 Part$/)).toBeVisible();
-      await page.getByRole('button', { name: 'Unsend' }).click();
+      await page.getByRole('button', { name: 'Withdraw' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Send Recording|Send What I Have/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Hand In Recording|Hand In Saved Parts/ })).toBeVisible();
       expect(errors).toEqual([]);
     });
   });
@@ -205,12 +205,12 @@ test.describe('the flag, and the send screen as it was', () => {
     await start(page, 'send', { flag: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Hand In My Work' })
+      .getByRole('button', { name: 'Hand In Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
     await expect(page.locator('.sp-rec-choose')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Use the Camera' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Use Camera' })).toBeVisible();
   });
 
   test("with the flag on, the sample class's own pieces are unchanged at #demo-card-send", async ({ page }) => {
@@ -218,11 +218,11 @@ test.describe('the flag, and the send screen as it was', () => {
     await expect(page.locator('.sp-piece', { hasText: 'The Conscription Crisis' })).toHaveCount(0);
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Hand In My Work' })
+      .getByRole('button', { name: 'Hand In Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Use the Camera' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Use Camera' })).toBeVisible();
   });
 });
 
@@ -245,7 +245,7 @@ test.describe('things go wrong', () => {
     });
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
-    await expect(page.getByRole('heading', { name: 'Your Microphone Is Blocked' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Microphone Blocked' })).toBeVisible();
     await expect(page.getByText('Click the lock beside the web address.')).toBeVisible();
     await expect(page.getByText('Open Settings, then Safari.')).toBeVisible();
     await fits(page);
@@ -259,7 +259,7 @@ test.describe('things go wrong', () => {
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   });
 
-  test('a recording cut off by a reload is found again, and Save It as It Is keeps it', async ({ page }) => {
+  test('a recording cut off by a reload is found again, and Save Recording keeps it', async ({ page }) => {
     await start(page, 'rec');
     await canRecord(page);
     await openPiece(page);
@@ -275,12 +275,12 @@ test.describe('things go wrong', () => {
     await expect(page.getByText(/^Saved up to 0:0\d\.$/)).toBeVisible();
     await fits(page);
     await named(page);
-    await page.getByRole('button', { name: 'Save It as It Is' }).click();
+    await page.getByRole('button', { name: 'Save Recording' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
   });
 
-  test("a quiet microphone brings up We Can't Hear You, and a part that is still going up holds the send", async ({
+  test('a quiet microphone brings up No Sound Detected, and a part that is still going up holds the send', async ({
     page,
   }) => {
     await start(page, 'rec-partner');
@@ -290,14 +290,14 @@ test.describe('things go wrong', () => {
       window.RecData.addPart = (aid, file, onProgress) => new Promise(() => onProgress(0.4));
     });
     await openPiece(page);
-    await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+    await page.getByRole('button', { name: 'Continue: Record Part 3' }).click();
     // Get Ready already says so, before anything is recorded.
-    await expect(page.getByRole('alert').filter({ hasText: 'We Can’t Hear You' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'No Sound Detected' })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.getByRole('button', { name: 'Stop and save this part' }).click({ timeout: 10_000 });
-    await page.getByRole('button', { name: 'Keep This Part' }).click();
+    await page.getByRole('button', { name: 'Keep Part' }).click();
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
-    await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Uploading Part 3' })).toBeDisabled();
     await fits(page);
   });
 
@@ -309,11 +309,11 @@ test.describe('things go wrong', () => {
     await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByText('Throw Away This Recording?')).toBeVisible();
+    await expect(page.getByText('Delete Recording?')).toBeVisible();
     await page.getByRole('button', { name: 'Keep Recording' }).click();
-    await expect(page.getByText('Throw Away This Recording?')).toBeHidden();
+    await expect(page.getByText('Delete Recording?')).toBeHidden();
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: 'Throw It Away' }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   });
 });
@@ -330,13 +330,13 @@ test.describe('Your Recording', () => {
     await page.getByRole('button', { name: 'Open Part 2' }).click();
     await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Move Up' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Record It Again' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Delete This Part' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Record Again' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete Part' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Edit \(Trim and Cut\)/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Open Part 1' }).click();
-    await expect(page.getByRole('button', { name: 'Record It Again' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Delete This Part' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Record Again' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete Part' })).toBeVisible();
   });
 
   test('a part is moved by its handle: dragged, or with the arrow keys', async ({ page }) => {
@@ -357,44 +357,44 @@ test.describe('Your Recording', () => {
     await expect.poll(() => ids(page)).toEqual(['dp-1', 'dp-2']);
   });
 
-  test('Record It Again on a saved part takes its place', async ({ page }) => {
+  test('Record Again on a saved part takes its place', async ({ page }) => {
     await start(page, 'rec-draft');
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Open Part 2' }).click();
-    await page.getByRole('button', { name: 'Record It Again' }).click();
+    await page.getByRole('button', { name: 'Record Again' }).click();
     await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[2-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Stop and save this part' }).click();
-    await page.getByRole('button', { name: 'Keep This Part' }).click();
+    await page.getByRole('button', { name: 'Keep Part' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
     const now = await ids(page);
     expect(now[0]).toBe('dp-1');
     expect(now[1]).not.toBe('dp-2');
   });
 
-  test('a sent recording opens read-only with Unsend', async ({ page }) => {
+  test('a sent recording opens read-only with Withdraw', async ({ page }) => {
     await start(page, 'rec-sent');
     await openPiece(page);
-    await expect(page.locator('.sp-rec-chip')).toHaveText('Sent to Your Teacher');
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Handed In');
     await expect(page.locator('.sp-rec-handle')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Unsend' }).click();
-    await expect(page.getByRole('button', { name: 'Send Recording' })).toBeVisible();
+    await page.getByRole('button', { name: 'Withdraw' }).click();
+    await expect(page.getByRole('button', { name: 'Hand In Recording' })).toBeVisible();
   });
 });
 
-test.describe('Show My Script', () => {
-  test('appears with Write It Here writing, scrolls by itself and changes size', async ({ page }) => {
+test.describe('Show Script', () => {
+  test('appears with Write in FullVision writing, scrolls by itself and changes size', async ({ page }) => {
     await start(page, 'rec');
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
     await page.getByRole('button', { name: 'Start Recording' }).click();
     await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveCount(0);
+    await expect(page.getByRole('switch', { name: 'Show Script' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: 'Write It Here' }).click();
+    await page.getByRole('button', { name: 'Write in FullVision' }).click();
     await page.locator('[contenteditable="true"], textarea').first().click();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.type('Line ' + i + ' of what I want to say about the conscription crisis in my own words.');
@@ -403,10 +403,10 @@ test.describe('Show My Script', () => {
     await page.getByRole('button', { name: 'Back' }).first().click();
     await page.getByRole('button', { name: 'Record Here' }).click();
     await page.getByRole('button', { name: 'Start Recording' }).click();
-    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true', {
+    await expect(page.getByRole('switch', { name: 'Show Script' })).toHaveAttribute('aria-checked', 'true', {
       timeout: 10000,
     });
-    await expect(page.getByText('Your Script')).toBeVisible();
+    await expect(page.getByText('Script', { exact: true })).toBeVisible();
     await expect(page.locator('.sp-rec-line.is-now')).toHaveCount(1);
     const size = () => page.locator('#sp-rec-script').evaluate(el => getComputedStyle(el).fontSize);
     const was = await size();
@@ -419,8 +419,8 @@ test.describe('Show My Script', () => {
       .poll(() => page.locator('#sp-rec-script').evaluate(el => el.scrollTop), { timeout: 10_000 })
       .toBeGreaterThan(20);
     await fits(page);
-    await page.getByRole('switch', { name: 'Show My Script' }).click();
-    await expect(page.getByText('Your Script')).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Show Script' }).click();
+    await expect(page.getByText('Script', { exact: true })).toHaveCount(0);
   });
 });
 
@@ -448,7 +448,7 @@ test.describe('fit', () => {
         await over('rename');
         await page.getByRole('button', { name: 'Cancel' }).click();
         if (test.info().project.name.startsWith('webkit')) return;
-        await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+        await page.getByRole('button', { name: 'Continue: Record Part 3' }).click();
         await over('get ready');
         await page.getByRole('button', { name: 'Start Recording' }).click();
         await page.getByRole('button', { name: 'Stop and save this part' }).waitFor({ timeout: 10000 });

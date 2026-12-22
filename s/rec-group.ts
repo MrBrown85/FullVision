@@ -99,7 +99,7 @@ export const RecGroup = (function () {
       U.play(12) +
       '</span><span class="sp-rec-play-off">' +
       U.icon('pause', 12, 2.8) +
-      '</span><span data-pwords="new" data-idle="Play New">Play New</span></button></div>'
+      '</span><span data-pwords="new" data-idle="Play New Parts">Play New Parts</span></button></div>'
     );
   }
 
@@ -197,13 +197,13 @@ export const RecGroup = (function () {
     );
     var ups = (R.uploads || []).map(h.upload);
     if (!rows.length && !ups.length) {
-      return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part yet.</p>' : '';
+      return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part.</p>' : '';
     }
     return '<ol class="sp-rec-list sp-rec-glist">' + rows.join('') + ups.join('') + '</ol>';
   }
 
   /**
-   * The sticky foot: Record a Part in place of Play All (Play All is the total beside the filter), and Send.
+   * The sticky foot: Record Part in place of Play All (Play All is the total beside the filter), and Send.
    **/
   function foot(R: RecScreen, h: RecGroupHooks) {
     var html = String(h.foot(R));
@@ -214,9 +214,9 @@ export const RecGroup = (function () {
       )
       .replace(
         /<button[^>]*data-key="all"[\s\S]*?<\/button>/,
-        U.btn('tint', 'rec-record', 'mic', 'Record a Part', ' style="min-height:50px"'),
+        U.btn('tint', 'rec-record', 'mic', 'Record Part', ' style="min-height:50px"'),
       )
-      .replace('Send Recording</button>', 'Send</button>');
+      .replace('Hand In Recording</button>', 'Hand In</button>');
   }
 
   /**
@@ -271,9 +271,7 @@ export const RecGroup = (function () {
    **/
   function sheetAction(R: RecScreen, p: RecPart) {
     void p;
-    return (
-      '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Who’s Speaking</button>'
-    );
+    return '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Speakers</button>';
   }
 
   function filter(R: RecScreen, el: Element) {

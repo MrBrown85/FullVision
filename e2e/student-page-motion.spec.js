@@ -26,7 +26,7 @@ async function demo(page, opts = {}) {
   if (opts.wide) await page.addStyleTag({ content: WIDE });
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await tab(page, 'assignments');
   await expect(page.locator('.sp-deck .sp-piece').first()).toBeVisible();
   await settled(page);

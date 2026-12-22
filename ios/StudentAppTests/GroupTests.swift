@@ -71,7 +71,7 @@ import Testing
     await team.join("ZZZZ")
     #expect(!team.isIn && team.message == TeamWork.words("wrong_code"))
     await team.join("hzpn")
-    #expect(team.message == "That group is full.")
+    #expect(team.message == "This group is full.")
     await team.join("k t v m")
     #expect(team.isIn && team.message == nil && team.summary == "KTVM · 3 People")
     #expect(team.rows.map(\.name) == ["You", "Noor Al-Rashid", "Sam Blackwood"])

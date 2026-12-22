@@ -1,0 +1,76 @@
+.behind {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: grid;
+  place-items: center;
+  background: var(--behind-box);
+  animation: appear var(--duration-normal) ease-out;
+}
+
+.box {
+  width: 90%;
+  max-width: 380px;
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.inside {
+  outline: none;
+}
+
+.title {
+  margin-bottom: 8px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.message {
+  margin-bottom: 20px;
+  color: var(--text-2);
+}
+
+.answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.no,
+.yes,
+.danger {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: normal;
+}
+
+.no {
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.yes {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--on-fill);
+}
+
+.yes:hover,
+.danger:hover {
+  filter: brightness(0.85);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

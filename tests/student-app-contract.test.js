@@ -483,7 +483,7 @@ describe('what student-submit answers is what the contract says', () => {
     });
   });
 
-  it('feedback with a returned revision: its Before and After, worked out by the server', async () => {
+  it('feedback with a returned revision: its Compare Versions, worked out by the server', async () => {
     const sample = page('both');
     const graded = sample.assessments.find(a => a.grade && a.tag_ids?.length);
     const first = { v: 1, value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: [] };

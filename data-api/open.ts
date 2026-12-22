@@ -1,0 +1,67 @@
+// Starting FullVision and opening a class, in the order the app has always started (teacher/router.ts, boot).
+import { may } from './access.ts';
+import type { ClassId } from './ids.ts';
+import { toClassId } from './ids.ts';
+import {
+  _pageLocks,
+  getActiveCourse,
+  inDemoMode,
+  initAllCourses,
+  initData,
+  loadSeedIfNeeded,
+  migrateAllStudents,
+  resetDemoData,
+  startDemoMode,
+  switchActiveCourse,
+} from './layer.ts';
+
+let started = false;
+
+/** The class last open. Null when the teacher has none. */
+export function openClassId(): ClassId | null {
+  const active: unknown = getActiveCourse();
+  return active ? toClassId(active) : null;
+}
+
+/** The teacher's classes, and the one last open, ready to read. With `signInCheck`, the classes saved on this device open
+    at once, and nothing is sent until the check passes. */
+export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
+  started = true;
+  await initAllCourses(signInCheck ? { signInCheck } : null);
+  const first = openClassId();
+  if (first) await initData(first);
+  // The server's list, taken while that class loaded, may no longer hold it.
+  const now = openClassId();
+  if (now && now !== first) await initData(now);
+  await loadSeedIfNeeded();
+  migrateAllStudents();
+  return openClassId();
+}
+
+/** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
+    screen. */
+export async function openClass(classId: ClassId): Promise<boolean> {
+  return may(classId, 'view') && (await switchActiveCourse(classId));
+}
+
+/** Demo Mode. It wipes FullVision's data from this device and makes the sample class, so ask the teacher first. Only in
+    a page or an engine that has opened nothing yet: what is already read stays in memory, real students included. */
+export async function openDemo(): Promise<ClassId | null> {
+  if (started) throw new Error('Demo Mode needs a fresh start: reload the page, or start the engine again.');
+  startDemoMode();
+  return openFullVision();
+}
+
+/** Whether the page must take no changes: a class is on its way, or what shows is the copy saved on this device and the
+    server hasn't yet said that it is current and that the teacher is still signed in (docs/DECISIONS.md, "Start-up draws
+    the saved class list first"). */
+export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
+
+export const isDemo = (): boolean => inDemoMode();
+
+/** Puts the sample class back as it was. Does nothing outside Demo Mode. */
+export async function resetDemo(): Promise<void> {
+  await resetDemoData();
+  const first = openClassId();
+  if (first) await switchActiveCourse(first);
+}

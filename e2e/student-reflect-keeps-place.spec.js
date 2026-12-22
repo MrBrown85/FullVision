@@ -14,7 +14,7 @@ async function openReflection(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="questionnaires"]').locator('visible=true').first().click();
   await page
     .locator('.sp-form-card:visible', { hasText: 'November Reflection' })

@@ -3,7 +3,7 @@ import StudentAPI
 import SwiftUI
 
 extension Recording {
-  /// The student's own Write It Here writing for this piece, read from while recording; nil when there is none.
+  /// The student's own Write in FullVision writing for this piece, read from while recording; nil when there is none.
   func script() async -> String? {
     guard let me = session.signedIn, let reply = try? await session.server.writing(piece, me) else { return nil }
     let words = (reply.draft?.writing ?? reply.sent.first.map { WritingBody($0.body) })?.words ?? ""
@@ -17,7 +17,7 @@ extension Recording {
   }
 }
 
-/// Show My Script as a teleprompter (s/rec-script.ts; Colin, Dec 19: "it should function as a teleprompter"): the
+/// Show Script as a teleprompter (s/rec-script.ts; Colin, Dec 19: "it should function as a teleprompter"): the
 /// student's writing in large type on black, moving up by itself while the recording runs and stopping when it
 /// pauses. The line to read sits at the arrows. A finger drags it back or ahead; Slower and Faster, and the text size,
 /// change while it runs, and are kept for next time.
@@ -65,7 +65,7 @@ struct Teleprompter: View {
       }
       .background(.black, in: .rect(cornerRadius: 12))
       .accessibilityElement()
-      .accessibilityLabel("Your Script")
+      .accessibilityLabel("Script")
       .accessibilityValue(words)
       controls
     }
@@ -114,12 +114,12 @@ struct Teleprompter: View {
 
   private var controls: some View {
     HStack(spacing: 12) {
-      Button("Back to the Top", systemImage: "arrow.up.to.line") {
+      Button("Back to Top", systemImage: "arrow.up.to.line") {
         base = 0
         since = running ? .now : nil
       }
-      Button("Smaller", systemImage: "textformat.size.smaller") { size = max(24, size - 4) }.disabled(size <= 24)
-      Button("Larger", systemImage: "textformat.size.larger") { size = min(56, size + 4) }.disabled(size >= 56)
+      Button("Smaller Text", systemImage: "textformat.size.smaller") { size = max(24, size - 4) }.disabled(size <= 24)
+      Button("Larger Text", systemImage: "textformat.size.larger") { size = min(56, size + 4) }.disabled(size >= 56)
       Slider(value: $speed, in: 10...80) {
         Text("Speed")
       } minimumValueLabel: {
@@ -133,17 +133,17 @@ struct Teleprompter: View {
   }
 }
 
-/// No script yet: what the teleprompter is for, and Write My Script.
+/// No script yet: what the teleprompter is for, and Write Script.
 struct NoScript: View {
   let write: () -> Void
 
   var body: some View {
     VStack(spacing: 16) {
       Image(systemName: "text.alignleft").font(.largeTitle).foregroundStyle(Color.ink2)
-      Text("Write what you’ll say, and it scrolls up here by itself while you record.")
+      Text("The script scrolls here automatically during recording.")
         .multilineTextAlignment(.center)
         .foregroundStyle(Color.ink2)
-      BigButton("Write My Script", systemImage: "square.and.pencil", prominent: true, action: write)
+      BigButton("Write Script", systemImage: "square.and.pencil", prominent: true, action: write)
     }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

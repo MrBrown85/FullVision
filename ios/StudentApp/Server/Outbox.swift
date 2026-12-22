@@ -1,7 +1,7 @@
 import FullVisionKit
 import Foundation
 
-/// Work the student pressed Hand It In on, kept on the device until the server has it, so a lost connection or a closed
+/// Work the student pressed Hand In on, kept on the device until the server has it, so a lost connection or a closed
 /// app still finishes it. Locked while the device is, in no backup, and emptied at every sign-out (ruling 138).
 struct Outbox: Sendable {
   struct Kept: Codable {

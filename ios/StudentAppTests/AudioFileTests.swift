@@ -34,7 +34,7 @@ import Testing
     try Data("not a sound".utf8).write(to: text)
     await #expect(
       throws: AudioFile.Refused(
-        words: "That is not an audio file. Choose a file that holds sound: MP3, M4A, WAV, AAC or a video.")
+        words: "This is not an audio file. Choose an MP3, M4A, WAV, AAC or video file.")
     ) { try await AudioFile.take(from: text, into: folder) }
   }
 }

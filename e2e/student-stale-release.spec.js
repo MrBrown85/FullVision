@@ -12,7 +12,7 @@ test('a failed import with the release gone reloads the student page, signed in;
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).tap();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+  await page.getByRole('button', { name: 'Yes' }).tap();
   await expect(page.getByRole('heading', { name: 'Bulletins' })).toBeAttached();
   let loads = 0;
   page.on('load', () => loads++);

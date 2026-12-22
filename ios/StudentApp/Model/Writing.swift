@@ -85,14 +85,14 @@ final class Writing {
     edit(word.body)
     original = word.file
     shown += 1
-    if let left = word.left { message = left + " Add them as photos if your teacher needs them." }
+    if let left = word.left { message = left + " Add them as photos if they are required." }
   }
 
   /// What the student changed, saved a moment later.
   func edit(_ body: WritingBody) {
     guard body != self.body else { return }
     self.body = body
-    message = count > Self.most ? "Your writing is too long to save. It can be 60,000 characters at most." : nil
+    message = count > Self.most ? "This writing is too long to save. The limit is 60,000 characters." : nil
     let now = ContinuousClock.now
     let since = unsavedSince ?? now
     unsavedSince = since
@@ -137,7 +137,7 @@ final class Writing {
         let theirs = error.draft ?? Draft(body: WritingBody(v: 1, blocks: []), rev: 0)
         if self.body == saved { take(theirs) } else { other = theirs }
       case "network", "server", "too_many": saveSoon(after: .seconds(error.wait ?? 5))
-      case "too_long": message = "Your writing is too long to save. It can be 60,000 characters at most."
+      case "too_long": message = "This writing is too long to save. The limit is 60,000 characters."
       default: message = error.handInWords
       }
     }

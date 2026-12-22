@@ -59,7 +59,7 @@ export const HomeScreenCard = (function () {
       PLUS +
       '<span>Add to Home Screen</span></li>' +
       '</ol>' +
-      (once ? '<p class="sp-a2hs-line">You’ll sign in once in the app.</p>' : '') +
+      (once ? '<p class="sp-a2hs-line">Sign in once in the app.</p>' : '') +
       '<button type="button" class="sp-a2hs-no" data-act="a2hs-no">Not Now</button>' +
       '</section>'
     );

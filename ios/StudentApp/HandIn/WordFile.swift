@@ -41,7 +41,8 @@ enum WordFile {
     let zip = Zip(data)
     guard let names = zip?.names else { throw notWord }
     if names.contains(where: { $0.hasPrefix("Index/") }) {
-      throw Refused(words: "This is a Pages file. In Pages, tap Share, then Export and Word, and choose that file.")
+      throw Refused(
+        words: "This is a Pages file. In Pages, choose Share, Export and Word, then choose the exported file here.")
     }
     if names.contains("word/vbaProject.bin") {
       throw Refused(words: "This Word file has macros. Save it as a plain .docx, then choose it again.")
@@ -54,13 +55,13 @@ enum WordFile {
     parser.delegate = reader
     guard parser.parse() else { throw unreadable }
     let body = WritingBody(v: 1, blocks: reader.blocks)
-    guard !body.words.isEmpty else { throw Refused(words: "There are no words in that file. Choose another one.") }
+    guard !body.words.isEmpty else { throw Refused(words: "This file contains no words. Choose another file.") }
     return Read(body: body, left: reader.left, file: data)
   }
 
-  private static var notWord: Refused { Refused(words: "That is not a Word file. Choose a .docx file.") }
+  private static var notWord: Refused { Refused(words: "This is not a Word file. Choose a .docx file.") }
   private static var unreadable: Refused {
-    Refused(words: "This phone could not open that file. Open it in Word or Pages, save it again, and choose it again.")
+    Refused(words: "This phone could not open the file. Open it in Word or Pages, save it again, and choose it again.")
   }
 }
 

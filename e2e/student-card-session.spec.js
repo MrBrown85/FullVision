@@ -32,7 +32,7 @@ import {
    The function is answered in the test by its own handler over a stand-in
    database (e2e/student-card-fake.js). Nothing real is called. */
 
-const UNREACHED = "Couldn't reach FullVision. Check your internet and try again.";
+const UNREACHED = 'FullVision could not be reached. Check the internet connection and try again.';
 // What of the student's page is drawn: My Learning's rows or the cards on Assignments.
 const LIST = '.sp-ml-row, .sp-piece';
 
@@ -89,8 +89,12 @@ test.describe('a shared Chromebook: who a scanned card signs out', () => {
   test.use({ ...CHROMEBOOK, serviceWorkers: 'block' });
 
   for (const [name, more, line] of [
-    ['locked', { locked: true }, 'This card is locked after too many wrong tries. Ask your teacher to unlock it.'],
-    ['past its last day', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    [
+      'locked',
+      { locked: true },
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    ],
+    ['past its last day', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     [
       'for a class with the page off',
       { closed: true },
@@ -141,7 +145,7 @@ test.describe('a shared Chromebook: who a scanned card signs out', () => {
     const tab = await page.context().newPage();
     await serve(tab, fn);
     await tab.goto('/s/#XYZ-234');
-    await expect(tab.getByRole('alert')).toContainText("That code didn't work.");
+    await expect(tab.getByRole('alert')).toContainText('This code was not recognized.');
     expect(JSON.parse((await stored(tab)).local[KEY]).t).toBe(JSON.parse(kept).t);
   });
 });
@@ -196,31 +200,31 @@ test.describe('before the page knows whether a code is a card', () => {
     // A focused picker opens by itself on a phone and covers the screen (Dec 5 2026).
     await expect(page.getByLabel('Month')).not.toBeFocused();
     await page.getByLabel('Student Number').fill('999');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toContainText('4 tries left.');
     await expect(page.getByLabel('Student Number')).toBeFocused();
     await expect(page.getByLabel('Student Number')).toHaveAccessibleDescription(
-      "That doesn't match. Check your birthday or student number. 4 tries left.",
+      'The information does not match. Check your birthday or student number. 4 tries left.',
     );
     await expect(page.getByLabel('Student Number')).toHaveAttribute('aria-invalid', 'true');
     // The old answer is selected: typing the right one replaces it, and does not make "9990123456".
     expect(await page.evaluate(() => String(window.getSelection()))).toBe('999');
     await page.keyboard.type('0000000');
     await expect(page.getByLabel('Student Number')).toHaveValue('0000000');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toContainText('3 tries left.');
     // A birthday that is wrong: read out, and the picker is not opened over it.
     await page.getByLabel('Student Number').fill('');
     await page.getByLabel('Month').selectOption('1');
     await page.getByLabel('Day').selectOption('1');
     await page.getByLabel('Year').selectOption('2012');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toContainText('2 tries left.');
     await expect(page.getByLabel('Month')).not.toBeFocused();
     // A picker holds one choice: choosing again replaces it.
     await page.getByLabel('Month').selectOption('5');
     await page.getByLabel('Day').selectOption('15');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
     await openLearning(page);
     await named(page);
@@ -702,7 +706,7 @@ test.describe('"opened" means the row was on screen', () => {
     await page.goto('/s/#demo-card');
     await page.getByRole('button', { name: 'Continue' }).tap();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().tap();
     await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();

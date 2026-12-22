@@ -5,28 +5,28 @@
 export const RecWords = (function () {
   'use strict';
   var WORDS: Record<string, string> = {
-    locked: 'This recording has already been sent. Unsend it to change it.',
-    grading_started: 'Your teacher has started grading this, so it cannot be changed now.',
-    closed: 'This assignment is closed, so it cannot be changed or sent now.',
+    locked: 'This recording is already handed in. Withdraw it to change it.',
+    grading_started: 'Grading has started, so this recording cannot be changed now.',
+    closed: 'This assignment is closed, so the recording cannot be changed or handed in now.',
     uploading: 'A part is still uploading. Wait for it to finish, then try again.',
-    nothing_to_send: 'Record something first, then send it.',
-    bad_link: 'That is not a link. Copy the whole address and try again.',
+    nothing_to_send: 'Add a recording first, then hand it in.',
+    bad_link: 'This is not a valid link. Copy the whole address and try again.',
     https_only: 'Links must start with https://. Copy the whole address and try again.',
     not_yours: 'Only the person who recorded a part can change its sound.',
-    not_in_group: 'You are not in that group any more.',
-    too_many_parts: 'This recording has as many parts as it can take. Delete one to add another.',
-    bad_split: 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.',
-    not_audio: 'That file is not a sound this page can keep. Record it again.',
-    class_full: 'Your class has no room for more recordings. Tell your teacher.',
-    too_many: 'Too many tries. Wait a minute, then try again.',
-    revision_open: 'Your teacher asked for a revision. Open Returned for Revision to send it again.',
-    not_found: 'That part is no longer there. Open Your Recording again.',
+    not_in_group: 'You are no longer in this group.',
+    too_many_parts: 'This recording has the maximum number of parts. Delete one to add another.',
+    bad_split: 'Move the playhead into the middle of the part, with some sound on each side, then choose Split.',
+    not_audio: 'This sound could not be saved. Record it again.',
+    class_full: 'The class has no space for more recordings. Tell your teacher.',
+    too_many: 'Too many attempts. Wait one minute, then try again.',
+    revision_open: 'Your teacher asked for a revision. Open Returned for Revision to hand it in again.',
+    not_found: 'This part is no longer available. Close this recording and open it again.',
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
-    network: 'That did not work. Check your connection and try again.',
+    network: 'The change was not saved. Check the internet connection and try again.',
     not_ready: 'Recordings are not ready on this page yet. Try again later.',
-    kind_off: 'Your teacher changed how to send this assignment.', // the same as Check and Send's (s/send-ways-held.js)
+    kind_off: 'Your teacher changed how this assignment is handed in.', // the same as Check and Send's (s/send-ways-held.js)
     // Not a refusal: Send Your Work could not read which recordings the student has started (s/rec.js).
-    list_failed: 'Your recordings did not load. Check your internet. The page will try again.',
+    list_failed: 'The recordings did not load. Check the internet connection. The page will try again.',
   };
 
   /** The sentence for a refusal; `fallback` (else the network one) for a lost connection or anything unknown.

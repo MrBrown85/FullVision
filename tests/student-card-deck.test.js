@@ -269,24 +269,24 @@ describe('the status band (Colin, 2026-11-17)', () => {
   });
 });
 
-describe('All caught up', () => {
-  it('nothing outstanding: All caught up, and See What’s Coming Up only while something is', async () => {
+describe('Nothing Due', () => {
+  it('nothing outstanding: Nothing Due, and View Coming Up only while something is', async () => {
     const page = await demo();
     const view = viewWith([due('d4', '2026-11-18')]);
     const box = drawIn(page, view, {});
-    expect(box.querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
+    expect(box.querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
     const go = box.querySelector('.sp-caught-up [data-act="segment"]');
-    expect([go.textContent, go.getAttribute('data-segment')]).toEqual(['See What’s Coming Up', 'upcoming']);
+    expect([go.textContent, go.getAttribute('data-segment')]).toEqual(['View Coming Up', 'upcoming']);
     expect(
       page.run('StudentPageView.press')({}, view, 'segment', button({ 'data-segment': 'upcoming' })).ui,
     ).toMatchObject({ tab: 'assignments', segment: 'upcoming' });
     // With nothing coming either: All caught up alone; Coming Up says nothing is coming.
     const none = viewWith([]);
     const empty = drawIn(page, none, {});
-    expect(empty.querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
+    expect(empty.querySelector('.sp-caught-up-words').textContent).toBe('Nothing Due');
     expect(empty.querySelector('.sp-caught-up [data-act="segment"]')).toBeNull();
     expect(drawIn(page, none, { segment: 'upcoming' }).querySelector('.sp-empty').textContent).toBe(
-      'Nothing coming up yet.',
+      'Nothing Coming Up',
     );
     expect(drawIn(page, none, {}).textContent).not.toContain('No assignments yet');
   });
@@ -431,7 +431,7 @@ describe('what the server also tells, in Demo Mode (S4-W1)', () => {
       'Critical & Reflective Thinking',
     ]);
     // Its rubric, to look at before starting: See the Rubric, with no level on it.
-    expect(fair.querySelector('.sp-rubric-link').textContent).toBe('See the Rubric');
+    expect(fair.querySelector('.sp-rubric-link').textContent).toBe('View Rubric');
     expect(piece(page, 'Science Fair Proposal').rubric.rows.map(r => [r.name, r.text])).toEqual([
       ['Testable Question', ''],
       ['Plan', ''],

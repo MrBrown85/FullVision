@@ -8,14 +8,14 @@ extension Recording {
 
     var words: String {
       switch self {
-      case .empty: "Paste the link to your recording first."
+      case .empty: "Paste the link to the recording first."
       case .bad:
-        "That does not look like a link. Copy the whole link, including the https:// at the start, and paste it here."
-      case .space: "That link has a space in it. Copy the whole link again."
+        "This is not a valid link. Copy the whole link, including https://, and paste it here."
+      case .space: "This link contains a space. Copy the whole link again."
       case .http:
-        "This link starts with http://. We only take links that start with https://. Check it, or upload the file instead."
-      case .scheme: "We only take links that start with https://. Check the link, or upload the file instead."
-      case .long: "That link is too long. Share the file again to get a shorter link, or upload the file instead."
+        "This link starts with http://. Only links that start with https:// are accepted. Check the link, or upload the file instead."
+      case .scheme: "Only links that start with https:// are accepted. Check the link, or upload the file instead."
+      case .long: "This link is too long. Share the file again to get a shorter link, or upload the file instead."
       }
     }
   }
@@ -37,21 +37,21 @@ extension Recording {
 
   static func words(_ refusal: Refusal) -> String {
     switch refusal.code {
-    case "already_sent", "locked": "This recording has already been sent. Unsend it to change it."
-    case "grading_started", "cannot_change": "Your teacher has started grading this, so it cannot be changed now."
-    case "work_closed": "This assignment is closed, so it cannot be changed or sent now."
+    case "already_sent", "locked": "This recording is already handed in. Withdraw it to change it."
+    case "grading_started", "cannot_change": "Grading has started, so this recording cannot be changed now."
+    case "work_closed": "This assignment is closed, so the recording cannot be changed or handed in now."
     case "uploading": "A part is still uploading. Wait for it to finish, then try again."
-    case "no_parts": "Record something first, then send it."
+    case "no_parts": "Add a recording first, then hand it in."
     case "not_yours": "Only the person who recorded a part can change its sound."
-    case "not_in_group": "You are not in that group any more."
-    case "too_many_parts": "This recording has as many parts as it can take. Delete one to add another."
-    case "not_audio", "bad_file": "That file is not a sound this page can keep. Record it again."
-    case "class_full": "Your class has no room for more recordings. Tell your teacher."
-    case "too_many", "too_many_uploading": "Too many tries. Wait a minute, then try again."
-    case "revision_open": "Your teacher asked for a revision. Open Returned for Revision to send it again."
-    case "not_found", "gone", "missing": "That part is no longer there. Open Your Recording again."
-    case "kind_off", "send_off": "Your teacher changed how to send this assignment."
-    default: "That did not work. Check your connection and try again."
+    case "not_in_group": "You are no longer in this group."
+    case "too_many_parts": "This recording has the maximum number of parts. Delete one to add another."
+    case "not_audio", "bad_file": "This sound could not be saved. Record it again."
+    case "class_full": "The class has no space for more recordings. Tell your teacher."
+    case "too_many", "too_many_uploading": "Too many attempts. Wait one minute, then try again."
+    case "revision_open": "Your teacher asked for a revision. Open Returned for Revision to hand it in again."
+    case "not_found", "gone", "missing": "This part is no longer available. Close this recording and open it again."
+    case "kind_off", "send_off": "Your teacher changed how this assignment is handed in."
+    default: "The change was not saved. Check the internet connection and try again."
     }
   }
 }

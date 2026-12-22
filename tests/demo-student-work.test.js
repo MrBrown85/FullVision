@@ -306,7 +306,7 @@ describe('the student page’s work(...)', () => {
 });
 
 /* A due date moved past the last day (2026120201_until_not_before_due.sql): Colin's Social Studies 10, Dec 1,
-   where pieces set Until Nov 12 were moved to due Jan 31 and students got "Hand this one in on paper". */
+   where pieces set Until Nov 12 were moved to due Jan 31 and students got "Hand In on Paper". */
 describe('a due date moved past the last day for sending', () => {
   const dayAfter = (iso, n) => {
     const d = new Date(iso + 'T12:00:00Z');

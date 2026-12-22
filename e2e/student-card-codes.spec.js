@@ -48,7 +48,7 @@ for (const size of [
       await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
       await expect(page).toHaveURL(/\/s\/$/);
       await page.getByLabel('Student Number').fill('0123456');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       expect(posts.slice(0, 3).map(p => [p.body.route, p.body.code])).toEqual([
         ['card', CARD],
@@ -68,8 +68,8 @@ for (const size of [
       await page.getByRole('button', { name: 'Open' }).click();
       await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
       // The card's box, once the card is put back.
-      await page.getByRole('button', { name: 'No, That’s Not Me' }).click();
-      await page.getByRole('button', { name: 'Type a Different Code' }).click();
+      await page.getByRole('button', { name: 'No' }).click();
+      await page.getByRole('button', { name: 'Use Different Code' }).click();
       await page.getByLabel('Card Code').fill('P3R8-WDK4');
       await codeFits(page);
       await page.getByRole('button', { name: 'Continue' }).click();
@@ -98,7 +98,7 @@ for (const size of [
       await fits(page);
       await named(page);
       await contrast(page);
-      await page.getByRole('button', { name: 'Type a Different Code' }).click();
+      await page.getByRole('button', { name: 'Use Different Code' }).click();
       await expect(page.getByLabel('Card Code')).toBeVisible();
     });
   });
@@ -113,7 +113,7 @@ test.describe('a code that is not eight characters, on a phone', () => {
     await page.goto('/s/');
     await page.getByLabel('Type the code on your card').fill('K7M4QX2');
     await page.getByRole('button', { name: 'Open' }).click();
-    await expect(page.getByRole('alert')).toContainText("That code didn't work.");
+    await expect(page.getByRole('alert')).toContainText('This code was not recognized.');
     await expect(page.getByLabel('Type the code on your card')).toHaveValue('K7M4QX2');
     expect(routes(posts)).toEqual([]);
   });

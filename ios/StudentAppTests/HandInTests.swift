@@ -121,7 +121,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
     await desk.server.refuse("finish", "too_many")
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
-    #expect(handIn.step == .check && handIn.message == "You’ve sent a lot this hour. Try again in 1 minute.")
+    #expect(handIn.step == .check && handIn.message == "Hourly limit reached. Try again in 1 minute.")
     handIn.remove(handIn.pages[0])
     await handIn.go()
     await handIn.add([picture(50, 50)])
@@ -133,8 +133,8 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   @Test func whatTheServerRefusesIsSaidAndKeepsThePages() async throws {
     let desk = await Desk()
     for (code, words) in [
-      ("not_found", "This one can’t take your work right now. Ask your teacher."),
-      ("class_full", "Your class can’t take any more photos right now. Ask your teacher."),
+      ("not_found", "This assignment cannot accept work now. Ask your teacher."),
+      ("class_full", "The class has no space for more photos. Ask your teacher."),
     ] {
       await desk.server.refuse("start", code)
       let handIn = try await desk.handIn(poster, pages: 1)

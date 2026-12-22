@@ -1,5 +1,5 @@
 // @ts-check
-/* rec-feedback.js — a returned recording in Your Feedback (artboard 32): the "Listen to Your Work" card
+/* rec-feedback.js — a returned recording in Your Feedback (artboard 32): the "Listen to Recording" card
    and, beside each criterion's level, its ▶ moment (docs/plans/audio-submissions-plan.md, slice A4).
    Behind the build flag `recordings`; with it off every call answers '' and nothing is touched.
 
@@ -7,7 +7,7 @@
    moments are added after the page is drawn (the page's own rows, found by the criterion's name), so
    Your Result stays the page's own level display and calc.js's words. A criterion's moment is the
    teacher's level-click mark on it (a comment whose id starts mk- with no text), else its first comment.
-   A press on a moment opens Listen to Your Work (s/rec-feedback-play.js) and plays from there. */
+   A press on a moment opens Listen to Recording (s/rec-feedback-play.js) and plays from there. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
@@ -52,7 +52,7 @@ export const RecFeedback = (function () {
     return had || null;
   }
 
-  /** The Listen to Your Work card, first on Your Feedback (artboard 32).*/
+  /** The Listen to Recording card, first on Your Feedback (artboard 32).*/
   function listenHtml(p: SvPiece) {
     if (!on() || !p) return '';
     window.RecCard.warm();
@@ -68,7 +68,7 @@ export const RecFeedback = (function () {
       esc(p.id) +
       '">' +
       HEADPHONES +
-      '<span class="sp-rcf-words"><span class="sp-rcf-h">Listen to Your Work</span><span class="sp-rcf-s">' +
+      '<span class="sp-rcf-words"><span class="sp-rcf-h">Listen to Recording</span><span class="sp-rcf-s">' +
       esc(bits.join(' · ')) +
       '</span></span>' +
       U.icon('chevron', 16, 2.2) +

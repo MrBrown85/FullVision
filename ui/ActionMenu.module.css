@@ -1,0 +1,58 @@
+.button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: normal;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.button:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
+.menu {
+  min-width: 120px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.list {
+  outline: none;
+}
+
+.action {
+  padding: 7px 12px;
+  border-radius: 6px;
+  outline: none;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action[data-focused] {
+  background: var(--overlay-hover);
+}
+
+.action[data-danger] {
+  color: var(--priority);
+}
+
+.action[data-danger][data-focused] {
+  background: var(--priority-light);
+}

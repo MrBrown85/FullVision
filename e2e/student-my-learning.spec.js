@@ -130,7 +130,7 @@ test('a Letter class: the letter and %, and What Makes Up Your Grade', async ({ 
   // Missing work counts as 0 in a class with a course %.
   const missing = screen.locator('.sp-ml-row', { has: screen.locator('.sp-lv-missing') });
   if (await missing.count())
-    await expect(missing.first().locator('.sp-row-sub')).toContainText('counts as 0 until it’s in');
+    await expect(missing.first().locator('.sp-row-sub')).toContainText('Counts as 0 Until Handed In');
   await shot(page, 'S13-F2-letter-phone');
   expect(errors).toEqual([]);
 });
@@ -181,8 +181,8 @@ test('nothing returned yet: no grade, and Your Work lists only what is still owe
     await expect(screen.locator('.sp-ml-work .sp-row-title')).toHaveText(at.rows);
     await expect(screen.locator('.sp-ml-work .sp-ml-row[data-act="feedback"]')).toHaveCount(0);
   } else {
-    await expect(screen.getByRole('heading', { name: 'Nothing Here Yet' })).toBeVisible();
-    await screen.getByRole('button', { name: 'See Your Assignments' }).click();
+    await expect(screen.getByRole('heading', { name: 'No Work Yet' })).toBeVisible();
+    await screen.getByRole('button', { name: 'View Assignments' }).click();
     await expect(screen.locator('.sp-segments')).toBeVisible();
   }
   await shot(page, 'S13-F2-nothing-yet-phone');

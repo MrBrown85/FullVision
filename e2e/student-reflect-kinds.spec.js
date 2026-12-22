@@ -15,7 +15,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
@@ -56,7 +56,7 @@ test.describe('a teacher-built reflection on a phone', () => {
     await shot(page, 'phone-reflect-unit2');
 
     // Send with nothing answered: the plain message, and the first starred question has the focus.
-    await page.getByRole('button', { name: 'Send to My Teacher' }).click();
+    await page.getByRole('button', { name: 'Submit Reflection' }).click();
     await expect(page.getByRole('alert')).toHaveText('Answer the questions marked with a star first.');
     await expect(page.locator('#q-demo-unit2-1')).toBeFocused();
 
@@ -91,10 +91,10 @@ test.describe('a teacher-built reflection on a phone', () => {
     await contrast(page);
     await shot(page, 'phone-reflect-unit2-answered');
 
-    await page.getByRole('button', { name: 'Send to My Teacher' }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await page.getByRole('button', { name: 'Submit Reflection' }).click();
+    await expect(page.getByRole('heading', { name: 'Submitted' })).toBeVisible();
     await expect(page.getByText('This was Demo Mode. Nothing was sent.')).toBeVisible();
-    await page.getByRole('button', { name: 'Back to Your Page' }).click();
+    await page.getByRole('button', { name: 'Back to Page' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Reflect', exact: true })).toBeVisible();
     expect(posts).toEqual([]);
   });
@@ -133,7 +133,7 @@ test.describe('a teacher-built reflection on a phone', () => {
     await page.getByLabel('Pick one.').selectOption('Blue');
     await touchSized(page);
     await contrast(page);
-    await page.getByRole('button', { name: 'Send to My Teacher' }).click();
+    await page.getByRole('button', { name: 'Submit Reflection' }).click();
     await expect(page.getByText('This is a preview. Nothing was sent.')).toBeVisible();
     expect(posts).toEqual([]);
   });

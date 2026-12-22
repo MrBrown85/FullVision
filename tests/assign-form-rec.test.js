@@ -324,7 +324,7 @@ describe('the preview', () => {
     const w = form({ ...BASE, students_send: 'photos_files', takes_recording: true, takes_link: true });
     const html = AssignFormPeek.sendHtml(w);
     const words = [...html.matchAll(/<\/svg>([^<]+)<\/span>/g)].map(m => m[1]);
-    expect(words).toEqual(['Record Here', 'Choose a File', 'Use the Camera', 'Write It Here', 'Paste a Link']);
+    expect(words).toEqual(['Record Here', 'Choose File', 'Use Camera', 'Write in FullVision', 'Add Link']);
     expect(html).toMatch(/class="af-peek-btn" data-peek="recording"/);
     expect(AssignFormPeek.togetherHtml(w, true)).toContain('Start or Join a Group');
     expect(AssignFormPeek.togetherHtml(w, false)).toBe('');

@@ -80,7 +80,7 @@ describe('nothing new without revisions: every other address, and a real card', 
       expect(JSON.stringify(fb || {})).not.toMatch(/"revision":\{/);
       expect(page.T.demoRevisions(page.T.state())).toBeNull();
       expect(viewOf(page).work.every(p => p.revision === null && p.kind !== 'revise')).toBe(true);
-      expect(await everyList(page)).not.toMatch(/Needs Revision|sp-revise|Before and After|Hand In My Revision/);
+      expect(await everyList(page)).not.toMatch(/Needs Revision|sp-revise|Compare Versions|Hand In Revision/);
       expect(viewOf(page).changes.some(c => c.why === 'revise')).toBe(false);
       expect(page.calls).toEqual([]);
     },
@@ -134,7 +134,7 @@ describe('no words from the teacher (Colin, Dec 6 2026: "only show if there is a
     }
   });
 
-  it('the card draws no Your Teacher block, only the criterion, the first version and Hand In My Revision', async () => {
+  it('the card draws no Your Teacher block, only the criterion, the first version and Hand In Revision', async () => {
     const page = await demo();
     revs(page)['demo-lab'].what_to_fix = '';
     await page.click('.sp-tabs-bottom [data-tab="learning"]');
@@ -143,12 +143,12 @@ describe('no words from the teacher (Colin, Dec 6 2026: "only show if there is a
     expect(card.querySelector('.sp-revise-who')).toBeNull();
     expect(card.querySelector('.sp-revise-fix')).toBeNull();
     expect([...card.querySelectorAll('.sp-revise-crit-name')].map(words)).toEqual(['Labelled Drawing']);
-    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In My Revision');
+    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In Revision');
   });
 });
 
 describe('Needs Revision (the board "Student: Needs Revision")', () => {
-  it('the card in To Do: Revise By, Your Teacher and What to Fix, the criterion, Your First Version, Hand In My Revision', async () => {
+  it('the card in To Do: Revise By, Your Teacher and What to Fix, the criterion, First Version, Hand In Revision', async () => {
     const page = await demo();
     const by = revs(page)['demo-lab'].revise_by;
     // The lab, the Missing quick check and the poster past its due date.
@@ -163,11 +163,11 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     );
     expect(words(card.querySelector('.sp-revise-crit-title'))).toBe('Revise');
     expect([...card.querySelectorAll('.sp-revise-crit-name')].map(words)).toEqual(['Labelled Drawing']);
-    expect(words(card.querySelector('.sp-revise-first'))).toBe('Your First Version');
+    expect(words(card.querySelector('.sp-revise-first'))).toBe('First Version');
     expect(card.querySelector('.sp-send-thumb').getAttribute('alt')).toBe('First version, page 1');
-    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In My Revision');
+    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In Revision');
     // The grade was kept: See Your Feedback still opens it, as the quieter button (one primary on the card).
-    expect(words(card.querySelector('[data-act="feedback"]'))).toBe('See Your Feedback');
+    expect(words(card.querySelector('[data-act="feedback"]'))).toBe('View Feedback');
     expect(card.querySelectorAll('.sp-btn-primary')).toHaveLength(1);
     expect(card.querySelector('[data-act="feedback"]').classList.contains('sp-btn-tint')).toBe(true);
     // Needs Revision leads To Do, before older due dates.
@@ -218,7 +218,7 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     expect(q(page, '.sp-ml-row[data-piece="demo-lab"]')).toBeNull();
   });
 
-  it('Your Feedback on it: What to Fix and Hand In My Revision above the grade the student was given', async () => {
+  it('Your Feedback on it: What to Fix and Hand In Revision above the grade the student was given', async () => {
     const page = await demo();
     await page.click('.sp-piece[data-piece="demo-lab"] [data-act="feedback"]');
     expect(text(page, '#sp-fb-title')).toBe('Cell Microscope Lab');
@@ -235,8 +235,8 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
   });
 });
 
-describe('Hand In My Revision, with Unsend and Replace until grading starts', () => {
-  it('Check and Send, Sent, then the piece is a Handed In card on To Do and a Sent row on My Learning; Unsend puts it back to Needs Revision', async () => {
+describe('Hand In Revision, with Withdraw and Replace until grading starts', () => {
+  it('Check and Send, Sent, then the piece is a Handed In card on To Do and a Sent row on My Learning; Withdraw puts it back to Needs Revision', async () => {
     const page = await demo();
     await sendRevision(page, 'I wrote 400x beside each drawing.');
     expect(text(page, '#sp-send-title')).toBe('Handed In');
@@ -257,23 +257,21 @@ describe('Hand In My Revision, with Unsend and Replace until grading starts', ()
     // Work sent goes first in Your Work.
     expect(q(page, '.sp-ml-work .sp-ml-row')).toBe(row);
     expect(words(row.querySelector('.sp-row-sub'))).toMatch(
-      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · Waiting for Feedback$/,
     );
     expect(words(row.querySelector('.sp-level'))).toBe('Handed In');
     await page.click('.sp-ml-row[data-piece="demo-lab"]');
     const card = cardOf(page, 'demo-lab');
-    expect(words(card.querySelector('.sp-send-line'))).toBe(
-      'Your teacher hasn’t started grading it. You can still change it.',
-    );
-    expect([...card.querySelectorAll('.sp-send-change .sp-btn')].map(words)).toEqual(['Replace Photos', 'Unsend']);
+    expect(words(card.querySelector('.sp-send-line'))).toBe('Grading has not started. You can still change this work.');
+    expect([...card.querySelectorAll('.sp-send-change .sp-btn')].map(words)).toEqual(['Replace Photos', 'Withdraw']);
     expect(card.querySelector('.sp-revise')).toBeNull();
     // The grade the student had stays theirs to see while the new one is not back.
-    expect(words(card.querySelector('[data-act="feedback"]'))).toBe('See Your Feedback');
+    expect(words(card.querySelector('[data-act="feedback"]'))).toBe('View Feedback');
     expect(piece(page, 'demo-lab').revision.state).toBe('sent');
     expect(page.T.feedbackOf(page.T.state()).assessments.find(a => a.id === 'demo-lab').revision.state).toBe('sent');
 
     await page.click('.sp-piece[data-piece="demo-lab"] [data-act="send-unsend"]');
-    expect(text(page, '#sp-send-ask-title')).toBe('Unsend Your Work?');
+    expect(text(page, '#sp-send-ask-title')).toBe('Withdraw Work?');
     await page.click('[data-act="send-ask-yes"]');
     expect(revs(page)['demo-lab'].revision).toBeNull();
     expect(piece(page, 'demo-lab').kind).toBe('revise');
@@ -301,7 +299,7 @@ describe('Hand In My Revision, with Unsend and Replace until grading starts', ()
     expect(revs(page)['demo-lab'].revision.note).toBe('Second try.');
   });
 
-  it('once the teacher starts grading it: no Unsend or Replace, even from a card drawn before', async () => {
+  it('once the teacher starts grading it: no Withdraw or Replace, even from a card drawn before', async () => {
     const page = await demo();
     await sendRevision(page);
     await page.click('[data-act="send-done"]');
@@ -330,7 +328,7 @@ describe('Hand In My Revision, with Unsend and Replace until grading starts', ()
     await page.settle();
     expect(revs(page)['demo-lab'].revision.note).toBe('First try.');
     expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
-    expect(text(page, '.sp-send-msg')).toBe('Your teacher has started grading this. Ask your teacher instead.');
+    expect(text(page, '.sp-send-msg')).toBe('Grading has started. Ask your teacher.');
   });
 
   it('a revision sent after Revise By shows the Revise By date on Check and Send and is marked Late', async () => {
@@ -374,7 +372,7 @@ describe('Hand In My Revision, with Unsend and Replace until grading starts', ()
   });
 });
 
-describe('Before and After (the boards "Before and After a Revision" and "… on a Chromebook")', () => {
+describe('Compare Versions (the boards "Compare Versions a Revision" and "… on a Chromebook")', () => {
   it('the board’s worked example: Proficient − · 67% before, Proficient · 75% after, with each row and both versions', async () => {
     const page = await demo();
     // Returned work is on My Learning: the revision's row, with its new grade.
@@ -385,15 +383,15 @@ describe('Before and After (the boards "Before and After a Revision" and "… on
     // Its row opens Your Feedback, which carries Before and After.
     row.click();
     await page.settle();
-    expect(q(page, '[data-act="compare"][data-piece="demo-vaccine"]').textContent).toBe('Before and After');
+    expect(q(page, '[data-act="compare"][data-piece="demo-vaccine"]').textContent).toBe('Compare Versions');
     q(page, '[data-act="compare"][data-piece="demo-vaccine"]').click();
     await page.settle();
     expect(page.T.state()).toMatchObject({ tab: 'learning', feedback: 'demo-vaccine', compare: true });
     expect(text(page, '#sp-fb-title')).toBe('How Vaccines Work');
     expect(text(page, '.sp-fb-sub')).toMatch(/^Revision returned \S+ \d+$/);
-    expect(text(page, '.sp-ba-title')).toBe('Before and After');
+    expect(text(page, '.sp-ba-title')).toBe('Compare Versions');
     expect(qa(page, '.sp-ba-label').map(words)).toEqual(['First Version', 'Your Revision']);
-    expect(qa(page, '.sp-ba-sent').every(el => /^Sent \S+ \d+$/.test(words(el)))).toBe(true);
+    expect(qa(page, '.sp-ba-sent').every(el => /^Handed In \S+ \d+$/.test(words(el)))).toBe(true);
     expect(qa(page, '.sp-ba-photo').map(i => i.getAttribute('alt'))).toEqual([
       'First Version, page 1',
       'Your Revision, page 1',
@@ -422,7 +420,7 @@ describe('Before and After (the boards "Before and After a Revision" and "… on
     expect(page.root().innerHTML).not.toMatch(/Rivera/);
   });
 
-  it('Before and After only for a returned revision: a press for any other piece opens nothing', async () => {
+  it('Compare Versions only for a returned revision: a press for any other piece opens nothing', async () => {
     const page = await demo();
     const before = page.root().innerHTML;
     const fake = page.ctx.document.createElement('button');

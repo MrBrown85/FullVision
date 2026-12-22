@@ -17,7 +17,7 @@ import { CECE, OMAR, fakeStudentSubmit, id, sampleCard, samplePage } from './hel
 const TODAY = new Date().toLocaleDateString('en-CA');
 const KEY = 'fv-s-session';
 const HUM = id(3); // Cece's enrollment in a second class
-const LOCKED = 'This card is locked after too many wrong tries. Ask your teacher to unlock it.';
+const LOCKED = 'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
 
 const routes = page => page.calls.map(c => c.body.route);
@@ -99,7 +99,7 @@ async function addCard(page, code) {
 }
 
 describe('After Done', () => {
-  it('Sign Out, then Sign Out on its sheet, shows After Done: the board’s words, nothing of the student, and Scan a Card', async () => {
+  it('Sign Out, then Sign Out on its sheet, shows After Done: the board’s words, nothing of the student, and Scan Card', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
@@ -107,11 +107,11 @@ describe('After Done', () => {
     // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
-    expect(page.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
+    expect(page.root().querySelector('.sp-big').textContent).toBe('Signed Out');
     // A phone and a Chromebook each say what they are; the stylesheet shows one.
-    expect(page.root().querySelector('.sp-lead .sp-narrow').textContent).toBe('This phone no longer has your card.');
-    expect(page.root().querySelector('.sp-lead .sp-wide').textContent).toBe('This computer no longer has your card.');
-    expect(page.root().querySelector('[data-act="card-restart"]').textContent).toBe('Scan a Card');
+    expect(page.root().querySelector('.sp-lead .sp-narrow').textContent).toBe('This phone no longer holds your card.');
+    expect(page.root().querySelector('.sp-lead .sp-wide').textContent).toBe('This computer no longer holds your card.');
+    expect(page.root().querySelector('[data-act="card-restart"]').textContent).toBe('Scan Card');
     for (const left of ['Cece', 'Science 8', 'Assignments', 'P3R8', '0123456']) {
       expect(page.root().innerHTML, left).not.toContain(left);
     }
@@ -130,7 +130,7 @@ describe('After Done', () => {
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
   });
 
-  it('Demo Mode: Sign Out shows After Done, and Scan a Card starts the sample again with nothing sent', async () => {
+  it('Demo Mode: Sign Out shows After Done, and Scan Card starts the sample again with nothing sent', async () => {
     const demo = openStudentPage();
     await demo.start('#demo-card');
     await demo.submit('form[data-form="card"]');
@@ -141,7 +141,7 @@ describe('After Done', () => {
     // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
-    expect(demo.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
+    expect(demo.root().querySelector('.sp-big').textContent).toBe('Signed Out');
     await demo.click('[data-act="card-restart"]');
     expect(demo.root().querySelector('#sp-code').getAttribute('value')).toBe('P3R8-WDK4');
     expect(demo.calls).toEqual([]);
@@ -168,7 +168,7 @@ describe('Switching Classes: Settings', () => {
     // One class: Switch Class is not there at all, and Add Another Card is.
     expect(sheet.querySelector('.sp-class')).toBeNull();
     expect(sheet.textContent).not.toContain('Switch Class');
-    expect(sheet.querySelector('[data-act="card-add"]').textContent).toBe('Add Another Card');
+    expect(sheet.querySelector('[data-act="card-add"]').textContent).toBe('Add Card');
     // Escape closes it; nothing was asked.
     const before = page.calls.length;
     page.fire('keydown', { key: 'Escape', preventDefault() {} });
@@ -176,7 +176,7 @@ describe('Switching Classes: Settings', () => {
     expect(page.calls.length).toBe(before);
   });
 
-  it('Add Another Card: the code is put to card, nobody is signed out, and the check joins this session', async () => {
+  it('Add Card: the code is put to card, nobody is signed out, and the check joins this session', async () => {
     const dev = school();
     const page = await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
@@ -296,12 +296,12 @@ describe('Switching Classes: Settings', () => {
   });
 });
 
-describe('Switching Classes: what stops Add Another Card', () => {
-  it('a card that won’t open says why on the add screen, signs nobody out, and Back to Your Page asks nothing', async () => {
+describe('Switching Classes: what stops Add Card', () => {
+  it('a card that won’t open says why on the add screen, signs nobody out, and Back to Page asks nothing', async () => {
     for (const [field, words] of [
       ['locked', LOCKED],
       ['stopped', 'This card has been replaced. Ask your teacher for your new card.'],
-      ['expired', "This card's last day has passed. Ask your teacher for a new card."],
+      ['expired', 'This card has expired. Ask your teacher for a new card.'],
       ['closed', 'The student page is turned off for this class. Ask your teacher.'],
     ]) {
       const dev = school({ cards: [sampleCard(TODAY), humanitiesCard({ [field]: true })] });
@@ -326,7 +326,7 @@ describe('Switching Classes: what stops Add Another Card', () => {
     const page = await signIn(dev);
     page.calls.length = 0;
     await addCard(page, 'K7M-4QX');
-    expect(alertText(page)).toBe("That code didn't work. Check the letters and numbers on your card.");
+    expect(alertText(page)).toBe('This code was not recognized. Check the letters and numbers on your card.');
     expect(routes(page)).toEqual(['card']);
     expect(has(page, 'form[data-form="card"]')).toBe(true);
   });
@@ -336,11 +336,11 @@ describe('Switching Classes: what stops Add Another Card', () => {
     const page = await signIn(dev);
     dev.fn.state.addressLocked = true;
     await addCard(page, 'K7M4-QX2P');
-    expect(alertText(page)).toBe('Too many tries. Wait 15 minutes and try again.');
+    expect(alertText(page)).toBe('Too many attempts. Wait 15 minutes and try again.');
     expect(dev.store[KEY]).toBeTruthy();
   });
 
-  it('No, That’s Not Me while adding: Give This Card Back, and the student’s own page is one press away', async () => {
+  it('No while adding: Give This Card Back, and the student’s own page is one press away', async () => {
     const dev = school();
     const page = await signIn(dev);
     await addCard(page, 'K7M4-QX2P');
@@ -348,7 +348,7 @@ describe('Switching Classes: what stops Add Another Card', () => {
     expect(page.root().querySelector('.sp-big').textContent).toBe('Give This Card Back');
     expect(has(page, '[data-act="card-restart"]')).toBe(false);
     await page.click('[data-act="card-add"]');
-    expect(page.root().querySelector('.sp-big').textContent).toBe('Add Another Card');
+    expect(page.root().querySelector('.sp-big').textContent).toBe('Add Card');
     await page.click('[data-act="card-back"]');
     expect(head(page)).toBe('Science 8 · Block B');
     expect(dev.store[KEY]).toBeTruthy();
@@ -456,7 +456,7 @@ describe('the locks are the server’s, and the page says what it answers', () =
     page.type('#sp-ident', '999');
     await page.click('[data-act="card-yes"]');
     expect(alertText(page)).toBe(
-      "That doesn't match. Check your birthday or student number. 1 try left. One more wrong try locks this card, and your teacher will need to unlock it.",
+      'The information does not match. Check your birthday or student number. 1 try left. Another incorrect attempt locks this card, and your teacher must unlock it.',
     );
     page.type('#sp-ident', '998');
     await page.click('[data-act="card-yes"]');
@@ -481,7 +481,7 @@ describe('Is This You? on a Chromebook', () => {
   });
 });
 
-describe('Scan the Code With the Camera (a Chromebook)', () => {
+describe('Scan Card (a Chromebook)', () => {
   /* A camera and a QR reader standing in for the browser's. `reads` is what
      each look at the picture finds, in turn; past its end, nothing. */
   function camera(page, opts = {}) {
@@ -541,7 +541,7 @@ describe('Scan the Code With the Camera (a Chromebook)', () => {
     await page.click('[data-act="card-notme"]');
     await page.click('[data-act="card-restart"]');
     const button = page.root().querySelector('[data-act="card-camera"]');
-    expect(button.textContent).toBe('Scan the Code With the Camera');
+    expect(button.textContent).toBe('Scan Card');
     expect(button.className).toContain('sp-wide-block');
     page.calls.length = 0;
     await page.click('[data-act="card-camera"]');
@@ -558,7 +558,7 @@ describe('Scan the Code With the Camera (a Chromebook)', () => {
     expect(page.root().querySelector('.sp-big').textContent).toBe('Is this you, Cece?');
   });
 
-  it('Type the Code Instead turns the camera off, and a look still on its way does nothing when it lands', async () => {
+  it('Type Code turns the camera off, and a look still on its way does nothing when it lands', async () => {
     const dev = school();
     const page = await dev.open('#P3R8-WDK4');
     const cam = camera(page);
@@ -580,7 +580,7 @@ describe('Scan the Code With the Camera (a Chromebook)', () => {
     expect(has(page, 'form[data-form="card"]')).toBe(true);
   });
 
-  it('a camera that opens after Type the Code Instead is turned straight off and draws nothing', async () => {
+  it('a camera that opens after Type Code is turned straight off and draws nothing', async () => {
     const dev = school();
     const page = await dev.open('#P3R8-WDK4');
     const cam = camera(page, { hold: true });
@@ -602,7 +602,7 @@ describe('Scan the Code With the Camera (a Chromebook)', () => {
     await page.click('[data-act="card-notme"]');
     await page.click('[data-act="card-restart"]');
     await page.click('[data-act="card-camera"]');
-    expect(alertText(page)).toBe('The camera didn’t open. Type the code on your card instead.');
+    expect(alertText(page)).toBe('The camera did not open. Type the code on your card.');
     expect(has(page, 'form[data-form="card"]')).toBe(true);
   });
 
@@ -643,7 +643,7 @@ describe('Scan the Code With the Camera (a Chromebook)', () => {
 });
 
 describe('Demo Mode: Switching Classes on the device', () => {
-  it('Add Another Card adds the second sample class, and the two switch, with nothing sent', async () => {
+  it('Add Card adds the second sample class, and the two switch, with nothing sent', async () => {
     const demo = openStudentPage();
     await demo.start('#demo-card');
     await demo.submit('form[data-form="card"]');
@@ -681,7 +681,7 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     return v.contains('sp-text-larger') ? 'larger' : v.contains('sp-text-large') ? 'large' : 'normal';
   };
 
-  it('Settings names the student, holds Text Size and Add Another Card, and Sign Out last', async () => {
+  it('Settings names the student, holds Text Size and Add Card, and Sign Out last', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');

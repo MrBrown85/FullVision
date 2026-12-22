@@ -67,7 +67,7 @@ export interface StudentWriting {
   comments?: import('./writing-drafts.ts').DraftQuote[];
 }
 
-/** The writing See Your Work shows for a returned piece (s/writing-returned.ts). */
+/** The writing View Work shows for a returned piece (s/writing-returned.ts). */
 export interface StudentWorkWriting {
   id: string;
   state: string;
@@ -144,7 +144,7 @@ export interface StudentPageState {
   demoContext?: SqData['context'];
   /** Check and Send's draft and where the student was, while a handout opened from it is open (s/send-note.ts). */
   handoutFrom?: { send: StudentSendJob; resource: string; y: number } | null;
-  /** The recording screens' state (s/rec.ts), Listen to Your Work (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
+  /** The recording screens' state (s/rec.ts), Listen to Recording (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
   rec?: import('./rec.ts').RecScreen | null;
   rch?: import('./rec-feedback-play.ts').RecHearState | null;
   rcr?: import('./rec-revise.ts').RecReviseState | null;
@@ -158,31 +158,31 @@ export var StudentPage = (function () {
 
   var MESSAGES: Record<string, string> = {
     not_found:
-      "That code didn't work. Check the letters and numbers on your card. If you have a newer card, use that one. If not, ask your teacher for a new card.",
-    used: 'This slip has already been used. Ask your teacher for a new slip if you need to change something.',
+      'This code was not recognized. Check the letters and numbers on your card. If you have a newer card, use that one. If not, ask your teacher for a new card.',
+    used: 'This slip is already used. Ask your teacher for a new slip if you need to change something.',
     closed: 'These questions are closed now. Ask your teacher if you still need to answer.',
     not_open_yet: 'These questions are not open yet.',
-    locked: 'Too many tries. Wait 15 minutes and try again.',
-    busy: 'FullVision is busy right now. Wait a minute and try again.',
-    invalid: "Part of your answer couldn't be saved. Check your answers and try again.",
-    empty: 'Answer at least one question before you send.',
-    network: "Couldn't reach FullVision. Check your internet and try again. Your answers are still here.",
-    wrong_birthday: "That birthday doesn't match. Check the month, day and year.",
-    wrong_identity: "That doesn't match. Check your birthday or student number.",
-    wrong_password: "That password doesn't match. Check the password on your slip.",
-    slip_locked: 'This slip is locked after too many wrong tries. Ask your teacher for a new slip.',
+    locked: 'Too many attempts. Wait 15 minutes and try again.',
+    busy: 'FullVision is busy. Wait one minute and try again.',
+    invalid: 'Part of your answer could not be saved. Check your answers and try again.',
+    empty: 'Answer at least one question before you submit.',
+    network: 'FullVision could not be reached. Check the internet connection and try again. Your answers are kept.',
+    wrong_birthday: 'This birthday does not match. Check the month, day and year.',
+    wrong_identity: 'The information does not match. Check your birthday or student number.',
+    wrong_password: 'This password does not match. Check the password on your slip.',
+    slip_locked: 'This slip is locked after too many incorrect attempts. Ask your teacher for a new slip.',
     reprint: 'This slip needs to be printed again. Ask your teacher for a new slip.',
     // A student card (app.js). A teacher unlocks a card; a slip is replaced.
-    card_not_found: "That code didn't work. Check the letters and numbers on your card.",
-    wrong_card_password: "That password doesn't match. Check the password on your card.",
-    card_locked: 'This card is locked after too many wrong tries. Ask your teacher to unlock it.',
+    card_not_found: 'This code was not recognized. Check the letters and numbers on your card.',
+    wrong_card_password: 'This password does not match. Check the password on your card.',
+    card_locked: 'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
     // A card that won't open says why (Colin, Nov 9).
     card_closed: 'The student page is turned off for this class. Ask your teacher.',
-    card_expired: "This card's last day has passed. Ask your teacher for a new card.",
+    card_expired: 'This card has expired. Ask your teacher for a new card.',
     card_reprint: 'This card needs to be printed again. Ask your teacher for a new card.',
     card_stopped: 'This card has been replaced. Ask your teacher for your new card.',
-    card_gone: "Your page for this class can't be opened any more. Ask your teacher.",
-    card_network: "Couldn't reach FullVision. Check your internet and try again.",
+    card_gone: 'Your page for this class is no longer available. Ask your teacher.',
+    card_network: 'FullVision could not be reached. Check the internet connection and try again.',
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
   };
   var MONTHS = [
@@ -215,11 +215,11 @@ export var StudentPage = (function () {
       sending: false,
       demo: false,
       // Sending work (s/send.js): Demo Mode's Send Work switch, the send under way, what the sample has
-      // in (by piece), and the question over a card (Unsend Your Work?, Replace Your Photos?).
+      // in (by piece), and the question over a card (Withdraw Work?, Replace Photos?).
       demoSend: false,
       send: null,
       demoSent: {},
-      realWork: null, // a real card: { student, reply }, the `work` reply for a class with Send Work on, or with pages in (See Your Work)
+      realWork: null, // a real card: { student, reply }, the `work` reply for a class with Send Work on, or with pages in (View Work)
       // Reflect on Feedback (s/reflect.js, S10): Demo Mode's switch, what the sample has sent (s/feedback.js), the screen.
       demoReflect: false,
       demoGroup: false, // #demo-card-group: a piece sent as One per Group (s/feedback.js, S12-F1)
@@ -227,7 +227,7 @@ export var StudentPage = (function () {
       // Revisions (S11-F2): #demo-card-revise, and what the sample has asked and been sent (s/feedback.js).
       demoRevise: false,
       demoRevisions: null,
-      compare: false, // Before and After is open on the piece Your Feedback names
+      compare: false, // Compare Versions is open on the piece Your Feedback names
       reflect: null,
       sendAsk: null,
       ident: null, // what matched on a questionnaire slip, kept to open again if the session runs out
@@ -246,11 +246,11 @@ export var StudentPage = (function () {
       card: '', // My Learning: the card of a piece sent, open
       logout: false, // Sign Out? is asking
       feedback: '', // the piece Your Feedback is open on
-      whole: false, // The Whole Rubric is showing for that piece
-      work: '', // Your Feedback: See Your Work is open on this piece (s/feedback.js, S9-F3)
-      workPage: 0, // See Your Work: the page showing, from 0
-      marksOff: false, // See Your Work: Show Marks is off
-      workPages: null, // See Your Work: the pages fetched, { id, state, pages } (s/feedback.js)
+      whole: false, // Rubric is showing for that piece
+      work: '', // Your Feedback: View Work is open on this piece (s/feedback.js, S9-F3)
+      workPage: 0, // View Work: the page showing, from 0
+      marksOff: false, // View Work: Show Marks is off
+      workPages: null, // View Work: the pages fetched, { id, state, pages } (s/feedback.js)
       handout: '', // the Assignments tab: the handout open in the page (Handouts and Links)
       handoutPiece: '', // the piece that handout is on
       handoutPage: 0, // the handout: the page showing, from 0
@@ -349,7 +349,7 @@ export var StudentPage = (function () {
     var heading = (state && state.heading) || '';
     var body = window.FVLoading
       ? window.FVLoading.html('student', 'Opening your page', true)
-      : '<p class="sp-lead sp-msg-calm" role="status">Opening your page\u2026</p>';
+      : '<p class="sp-lead sp-msg-calm" role="status">Loading Page…</p>';
     return (
       header(heading || 'Student Questions', heading === NEITHER ? '' : 'FullVision') +
       '<main class="sp-main sp-main-center sp-main-middle">' +
@@ -409,7 +409,7 @@ export var StudentPage = (function () {
     var told = state.message ? ' aria-describedby="sp-check-msg" aria-invalid="true"' : '';
     if (by === 'password') {
       return (
-        '<p class="sp-lead">To make sure it\u2019s you, type the password printed on your ' +
+        '<p class="sp-lead">To confirm your identity, type the password printed on your ' +
         paper +
         '.</p>' +
         '<label class="sp-sub-label" for="sp-ident">Password</label>' +
@@ -425,7 +425,7 @@ export var StudentPage = (function () {
     // works: the same box takes it.
     var pw = !!state.data!.also_password;
     return (
-      '<p class="sp-lead">To make sure it\u2019s you, enter your birthday or your student number' +
+      '<p class="sp-lead">To confirm your identity, enter your birthday or your student number' +
       (pw ? ', or the password on your ' + paper : '') +
       '.</p>' +
       birthdayPickers(state, told) +
@@ -496,8 +496,8 @@ export var StudentPage = (function () {
       header('Student Questions', (state.data && state.data.course.name) || 'FullVision') +
       '<main class="sp-main sp-main-center sp-main-middle">' +
       '<section class="sp-card sp-hello"><h1 class="sp-big">Give This Slip Back</h1>' +
-      '<p class="sp-lead">This slip is for someone else. Give it back to your teacher and ask for your own.</p></section>' +
-      '<button type="button" class="sp-btn sp-btn-line" data-act="restart">Type a Different Code</button>' +
+      '<p class="sp-lead">This slip is for someone else. Return it to your teacher and ask for your own card.</p></section>' +
+      '<button type="button" class="sp-btn sp-btn-line" data-act="restart">Use Different Code</button>' +
       '</main>'
     );
   }
@@ -924,9 +924,9 @@ export var StudentPage = (function () {
   function triesLeftText(n: number | null | undefined, paper: string) {
     if (n == null) return '';
     if (n === 1 && paper === 'card')
-      return ' 1 try left. One more wrong try locks this card, and your teacher will need to unlock it.';
+      return ' 1 try left. Another incorrect attempt locks this card, and your teacher must unlock it.';
     if (n === 1)
-      return ' 1 try left. One more wrong try locks this slip, and you will need a new one from your teacher.';
+      return ' 1 try left. Another incorrect attempt locks this slip, and you will need a new one from your teacher.';
     return ' ' + n + ' tries left.';
   }
 

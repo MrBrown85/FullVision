@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-symbols.js — Write It Here's Highlight, Superscript, Subscript and Symbols (W1 of
+/* writing-symbols.js — Write in FullVision's Highlight, Superscript, Subscript and Symbols (W1 of
    docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks: with it off, the
    toolbar is drawn exactly as before (withPanels and toolsHtml give nothing new).
 

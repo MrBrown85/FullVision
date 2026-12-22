@@ -41,7 +41,7 @@ struct RootView: View {
       switch session.place {
       case .start: CardView()
       case .opening:
-        ProgressView("Opening Your Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
+        ProgressView("Loading Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
       case .page(let page):
         if session.everyClass, page.reply.classes.count > 1 { AllClassesView(page: page) } else { MainView(page: page) }
       case .unreached: Unreached()
@@ -74,7 +74,7 @@ private struct Unreached: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Your Page Did Not Open", systemImage: "wifi.exclamationmark")
+      Label("Page Not Loaded", systemImage: "wifi.exclamationmark")
     } description: {
       Text(Refusal().words)
     } actions: {

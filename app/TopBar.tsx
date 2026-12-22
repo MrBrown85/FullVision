@@ -1,0 +1,62 @@
+import { Link } from '@tanstack/react-router';
+import { isDemo } from '../data-api/open.ts';
+import { readSaving, trySavingAgain } from '../data-api/saving.ts';
+import { useDoor } from '../data-api/useDoor.ts';
+import { Icon } from '../ui/Icon.tsx';
+import { AccountMenu } from './AccountMenu.tsx';
+import { DemoMenu } from './DemoMenu.tsx';
+import { PAGES, todayAt } from './pages.ts';
+import css from './TopBar.module.css';
+import { useLeaving } from './useLeaving.ts';
+
+export function TopBar(props: { readonly isListOpen: boolean; readonly onToggleList: () => void }) {
+  const leaving = useLeaving();
+  return (
+    <nav className={css['bar']} aria-label="Main navigation">
+      <button
+        type="button"
+        className={css['sidebarButton']}
+        title="Toggle Sidebar"
+        aria-label="Toggle Sidebar"
+        aria-expanded={props.isListOpen}
+        onClick={props.onToggleList}
+      >
+        <Icon name="sidebar" />
+      </button>
+      {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
+      <div className={css['tabs']}>
+        {PAGES.map(({ path, name }) => (
+          <Link key={path} to={path} className={css['tab']}>
+            {name}
+          </Link>
+        ))}
+      </div>
+      <SyncDot />
+      <a className={css['help']} href={todayAt('/help/')} aria-label="Help">
+        <Icon name="help" />
+        <span className={css['wide']}>Help</span>
+      </a>
+      <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
+      {leaving.box}
+    </nav>
+  );
+}
+
+/** Where the saves are. A click tries again when there is a problem. Nothing else ever says a save failed. */
+function SyncDot() {
+  const { state, words } = useDoor(readSaving);
+  return (
+    <div className={css['sync']} role="status">
+      <button
+        type="button"
+        className={css['syncButton']}
+        title={words}
+        aria-label={words}
+        disabled={state !== 'problem'}
+        onClick={trySavingAgain}
+      >
+        <span className={css['syncDot']} data-state={state} />
+      </button>
+    </div>
+  );
+}

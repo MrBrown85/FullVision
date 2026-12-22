@@ -90,6 +90,7 @@ import {
   _showClassState,
 } from './class-state.ts';
 import { bumpGradeData } from './calc.ts';
+import { tellData } from './data-heard.ts';
 import { _evictOldestSavedCopy } from './saved-copy-cleanup.ts';
 import { _builtInLearningMap, _dropWaitingOn, _hydrateLearningMap, _mapIdParams } from './data-map-helpers.ts';
 import { _dateOnly, _idempotencyKey, _isUuid, _plainObject, _warnWriteRefused, uid } from './data-utilities.ts';
@@ -511,6 +512,7 @@ export function _workUploadDotState() {
 }
 
 export function _updateSyncIndicator() {
+  tellData('saving');
   if (typeof document === 'undefined' || !document.getElementById) return;
   _showClassState(); // the class on screen has no copy to open from: one plain sentence (data-class-bundle.js)
   // The phone keeps one dot per open screen (the Grade list stays mounted,
@@ -1130,10 +1132,9 @@ export function _broadcastRekey(
   }
 }
 
-/* The other tab already rewrote the shared gb-* copy, the outbox and the
-   server; this tab only brings its memory in line (_applyingRemoteRekey
-   keeps _rekeyField off localStorage). A course moves in COURSES only: the
-   wizard's replay (_migrateCourseDataLocalToCanonical) ran in the other tab. */
+/* The other tab already rewrote the shared gb-* copy, the outbox and the server; this tab only brings its memory in line
+   (_applyingRemoteRekey keeps _rekeyField off localStorage). A course moves in COURSES only: the wizard's replay
+   (_migrateCourseDataLocalToCanonical) ran in the other tab. */
 export var _applyingRemoteRekey = false;
 export function _applyRemoteRekey(msg: RekeyMessage | null | undefined) {
   if (!msg || !msg.cid || !msg.kind || !msg.localId || !msg.serverId) return;
@@ -1142,6 +1143,7 @@ export function _applyRemoteRekey(msg: RekeyMessage | null | undefined) {
     if (saved && typeof saved === 'object') {
       COURSES = saved;
       _cache.courses = COURSES;
+      tellData('data');
     }
     _pendingLocalCids.delete(msg.localId);
     return;
@@ -1155,12 +1157,8 @@ export function _applyRemoteRekey(msg: RekeyMessage | null | undefined) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   Supabase sync helpers — removed in Phase 6.1 of the reconciliation plan.
-   The legacy bridge (_syncToSupabase / _doSync / _initRealtimeSync /
-   _refreshFromSupabase / _handleCrossTabChange / _deleteFromSupabase) wrote
-   to public-schema tables that were dropped by the v2 schema. Writes now
-   route through v2 RPC dispatch (window.v2.*) directly from the save paths;
-   offline queuing lives in window.v2Queue (shared/offline-queue.js).
+   Supabase sync helpers: removed in Phase 6.1 of the reconciliation plan. Writes go through v2 RPC dispatch
+   (window.v2.*) from the save paths; offline queuing lives in window.v2Queue (shared/offline-queue.js).
    ══════════════════════════════════════════════════════════════════ */
 
 // Landing: the first load, the saved class list, and degraded mode (part) is in shared/data-landing.js.
@@ -1242,10 +1240,10 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 /** Shared cache invalidation + re-render for both Realtime and visibility refresh */
 export function _invalidateAndRerender() {
   bumpGradeData();
+  tellData('data');
   _allTagsCache = {};
   _tagToSectionCache = {};
-  // Wait until the teacher leaves the field, and check again a tick later:
-  // Enter or Tab moves focus straight into the next field.
+  // Wait until the teacher leaves the field, and check a tick later: Enter or Tab moves straight into the next one.
   if (_isEditingField()) {
     if (!_rerenderDeferred) {
       _rerenderDeferred = true;
@@ -1560,6 +1558,7 @@ export function _persistLoadedField(cid: string, field: string, value: unknown) 
   if (_refreshMustSkip(cid, field)) return;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
   (_cache as CacheByField)[field][cid] = value;
+  tellData('data');
   if (field === 'scores') _gradeScoresLoaded(cid); // Draft and Returned: the rows are from before this load
   if (field === 'rubrics') _noteRubricsSet(cid);
   var key = _DATA_KEYS[field];
@@ -2813,9 +2812,8 @@ export function _onCreateLanded(
 /* What an upsert_rubric sent straight to the server (no outbox) sent, for the read-back of its new rows. */
 export var _sentDirect: Record<string, unknown> = {};
 
-// _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
-
-/* create_course landed: the class moves to its server id and everything the
+/* _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
+   create_course landed: the class moves to its server id and everything the
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
    no longer holds the local row, so the record keeps a copy. */
 export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
@@ -3903,6 +3901,7 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
     if (write) write();
     else localStorage.setItem(key, value);
     _storageSaved(key);
+    if (key === 'gb-config') tellData('data'); // the teacher's own choices are saved from several places
     _keepText(key, value);
     return true;
   }
@@ -3944,6 +3943,7 @@ export function _readCopy<F>(part: string, cid: string | null, fallback: F, keep
  */
 export function _saveCopy(part: string, cid: string | null, text: string, kind?: string) {
   if (_GRADE_PARTS.has(part)) bumpGradeData();
+  tellData('data');
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
 }
 

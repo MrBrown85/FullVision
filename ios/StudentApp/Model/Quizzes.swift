@@ -84,7 +84,7 @@ final class Quizzes {
     if quiz.mode != .take, quiz.mode != .check { Task { await quiz.load() } }
   }
 
-  /// See Your Quiz, once it is back.
+  /// View Quiz, once it is back.
   func showBack(_ piece: Piece, line: String) {
     guard let got = back[piece.id] else { return }
     open = TakingQuiz(id: piece.id, title: piece.title, line: line, back: got, in: self)
@@ -123,7 +123,7 @@ final class Quizzes {
     }
   }
 
-  /// Send Fixes, once (s/quiz-fix.ts, send): then the returned view is asked for again, with the fixes and, where the
+  /// Submit Corrections, once (s/quiz-fix.ts, send): then the returned view is asked for again, with the fixes and, where the
   /// quiz shows them, the right answers. The sentence to show when they did not go.
   func sendFixes(_ quiz: TakingQuiz, _ fixes: [QuizFixing]) async -> String? {
     do throws(Refusal) {

@@ -144,7 +144,7 @@ struct Piece: Identifiable {
   var reflection: Reflection?
   /// Your Plan From Last Time, on the piece it goes on.
   var plan: Plan?
-  /// A returned revision's Before and After, as the server worked it out.
+  /// A returned revision's Compare Versions, as the server worked it out.
   var before: Before?
   /// How much the teacher marked on the student's pages, once the work came back.
   var marks: MarksCount?
@@ -208,11 +208,11 @@ struct Piece: Identifiable {
   /// The line under its title: "Returned Dec 8 · Late".
   func standing(countsAsZero: Bool) -> String {
     if stand == .handedIn {
-      return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "waiting for feedback"].joinedByDots
+      return [sentAt.isEmpty ? nil : "Handed In " + sentAt, "Waiting for Feedback"].joinedByDots
     }
     switch result.kind {
     case .missing:
-      return [due.map { "Due " + $0.short }, countsAsZero ? "counts as 0 until it’s in" : nil].joinedByDots
+      return [due.map { "Due " + $0.short }, countsAsZero ? "Counts as 0 Until Handed In" : nil].joinedByDots
     case .excused where result.result.text.isEmpty:
       return ""
     default:

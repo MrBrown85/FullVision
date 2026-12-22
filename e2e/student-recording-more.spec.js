@@ -70,7 +70,7 @@ async function start(page, preset, { flag = true, slow = false, quiet = 0, mic =
   await page.goto('/s/#demo-card-' + preset);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
@@ -249,12 +249,12 @@ test.describe('Edit a Part', () => {
     const p = await waveAt(page, 0.5);
     await page.mouse.click(p.x, p.y);
     await page.getByRole('button', { name: 'More edits' }).click();
-    await page.getByRole('menuitem', { name: 'Split Here' }).click();
+    await page.getByRole('menuitem', { name: 'Split' }).click();
     await expect(page.locator('[data-ed="note"]')).toHaveText('Splits Into Two Parts at 1:20');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('[data-ed="note"]')).toBeHidden();
     await page.getByRole('button', { name: 'More edits' }).click();
-    await page.getByRole('menuitem', { name: 'Split Here' }).click();
+    await page.getByRole('menuitem', { name: 'Split' }).click();
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(3);
     expect([await len(page, 0), await len(page, 1)]).toEqual(['1:20', '1:20']);
@@ -264,7 +264,7 @@ test.describe('Edit a Part', () => {
   test('a split in the wrong place says why', async ({ page }) => {
     await openEdit(page);
     await page.getByRole('button', { name: 'More edits' }).click();
-    await page.getByRole('menuitem', { name: 'Split Here' }).click();
+    await page.getByRole('menuitem', { name: 'Split' }).click();
     await expect(page.getByRole('alert')).toContainText('Move the playhead into the middle');
   });
 
@@ -293,7 +293,7 @@ async function record(page, s) {
   }, s);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled();
 }
 
 const seconds = async (page, n) => {
@@ -320,7 +320,7 @@ test.describe('silence trimmed for you', () => {
     const whole = await page.locator('[data-ptime="take"]').innerText();
     const secs = t => +t.split(' / ')[1].split(':')[1];
     expect(secs(whole)).toBeGreaterThan(secs(kept) + 1);
-    await page.getByRole('button', { name: 'Keep This Part' }).click();
+    await page.getByRole('button', { name: 'Keep Part' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
     expect(await seconds(page, 0)).toBeGreaterThanOrEqual(6);
   });
@@ -332,7 +332,7 @@ test.describe('silence trimmed for you', () => {
     await canRecord(page);
     await openPiece(page);
     await record(page, 7);
-    await page.getByRole('button', { name: 'Keep This Part' }).click();
+    await page.getByRole('button', { name: 'Keep Part' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
     expect(await seconds(page, 0)).toBeLessThanOrEqual(5);
     await page.getByRole('button', { name: 'Open Part 1' }).click();
@@ -343,11 +343,11 @@ test.describe('silence trimmed for you', () => {
   });
 });
 
-test.describe('Choose an Audio File', () => {
+test.describe('Choose Audio File', () => {
   test('on Send Your Work: a WAV becomes Part 1, with its length and bars', async ({ page }) => {
     await start(page, 'rec', { mic: false });
     await openPiece(page);
-    await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
     await fits(page);
     await named(page);
     await page
@@ -357,10 +357,10 @@ test.describe('Choose an Audio File', () => {
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
     expect(await seconds(page, 0)).toBe(4);
-    await expect(page.getByRole('button', { name: /^Send Recording|Send Late/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Hand In Recording|Hand In Saved Parts/ })).toBeVisible();
   });
 
-  test('on Your Recording: Add an Audio File; a part going up shows its file, its percent, and holds Send (artboard 9)', async ({
+  test('on Your Recording: Add Audio File; a part going up shows its file, its percent, and holds Send (artboard 9)', async ({
     page,
   }) => {
     await start(page, 'rec-partner', { mic: false });
@@ -374,13 +374,13 @@ test.describe('Choose an Audio File', () => {
       .setInputFiles({ name: 'garageband-final.wav', mimeType: 'audio/wav', buffer: wav(0, 2, 0) });
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
     await expect(page.locator('.sp-rec-uploading')).toContainText(/garageband-final\.wav · \d+ KB/);
-    await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Uploading Part 3' })).toBeDisabled();
     await fits(page);
     await named(page);
     await shot(page, '9');
   });
 
-  test('the existing Choose a File on a piece that takes a recording takes audio too, and sends it here', async ({
+  test('the existing Choose File on a piece that takes a recording takes audio too, and sends it here', async ({
     page,
   }) => {
     await start(page, 'rec', { mic: false });
@@ -401,9 +401,9 @@ test.describe('Choose an Audio File', () => {
     await start(page, 'rec-partner', { mic: false });
     await openPiece(page);
     await page.locator('input[data-rec-file]').first().setInputFiles(big);
-    const note = page.getByRole('alert').filter({ hasText: 'That File Is Too Big' });
+    const note = page.getByRole('alert').filter({ hasText: 'File Too Large' });
     await expect(note).toContainText('101 MB');
-    await expect(note).toContainText('100 MB is the most we can take');
+    await expect(note).toContainText('the limit is 100 MB');
     await expect(note.getByText('Choose Another File')).toBeVisible();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
     await fits(page);
@@ -417,12 +417,12 @@ test.describe('Choose an Audio File', () => {
     await openPiece(page);
     const input = () => page.locator('input[data-rec-file]').first();
     await input().setInputFiles({ name: 'notes.docx', mimeType: 'application/msword', buffer: Buffer.from('hello') });
-    await expect(page.getByText('That Is Not an Audio File')).toBeVisible();
+    await expect(page.getByText('Not an Audio File')).toBeVisible();
     await expect(page.getByText('MP3, M4A, WAV, OGG, WEBM, AAC or FLAC')).toBeVisible();
     await input().setInputFiles({ name: 'My Song.band', mimeType: '', buffer: Buffer.from('project') });
-    await expect(page.getByText('Export Your Song First')).toBeVisible();
+    await expect(page.getByText('Export the Song First')).toBeVisible();
     await expect(page.getByText('Choose MP3 or AAC, and save it to Files.')).toBeVisible();
-    await expect(page.getByText('That Is Not an Audio File')).toHaveCount(0);
+    await expect(page.getByText('Not an Audio File')).toHaveCount(0);
     await fits(page);
     await named(page);
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
@@ -437,9 +437,9 @@ test.describe('Choose an Audio File', () => {
       mimeType: 'audio/mpeg',
       buffer: Buffer.from('not sound at all'),
     });
-    await expect(page.getByText('This Device Could Not Open That File')).toBeVisible();
+    await expect(page.getByText('File Not Opened')).toBeVisible();
     await input().setInputFiles({ name: 'class.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not a video') });
-    await expect(page.getByText('We Could Not Read the Sound in That Video')).toBeVisible();
+    await expect(page.getByText('Video Sound Not Read')).toBeVisible();
     await expect(page.getByText('Export just the sound as an MP3 or M4A')).toBeVisible();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(2);
   });
@@ -461,25 +461,25 @@ test.describe('Choose an Audio File', () => {
   });
 });
 
-test.describe('Paste a Link', () => {
-  test('the screen, a bad link, a good link, Unsend (artboard 10)', async ({ page }) => {
+test.describe('Add Link', () => {
+  test('the screen, a bad link, a good link, Withdraw (artboard 10)', async ({ page }) => {
     await start(page, 'rec', { mic: false });
     await openPiece(page);
-    await page.getByRole('button', { name: 'Paste a Link' }).click();
-    await expect(page.getByRole('heading', { name: 'Paste a Link' })).toBeVisible();
-    await expect(page.getByText('Can Your Teacher Open It?')).toBeVisible();
+    await page.getByRole('button', { name: 'Add Link' }).click();
+    await expect(page.getByRole('heading', { name: 'Add Link' })).toBeVisible();
+    await expect(page.getByText('Check Link Access')).toBeVisible();
     await expect(
-      page.getByText('OneDrive, Google Drive and private YouTube links often open only for you.'),
+      page.getByText('OneDrive, Google Drive and private YouTube links often open only for their owner.'),
     ).toBeVisible();
-    await expect(page.getByText('Upload the File Instead')).toBeVisible();
-    const field = page.getByLabel('Link to Your Recording');
-    await page.getByRole('button', { name: 'Send Link' }).click();
-    await expect(page.getByRole('alert')).toContainText('Paste the link to your recording first.');
+    await expect(page.getByText('Upload File')).toBeVisible();
+    const field = page.getByLabel('Recording Link');
+    await page.getByRole('button', { name: 'Hand In Link' }).click();
+    await expect(page.getByRole('alert')).toContainText('Paste the link to the recording first.');
     await field.fill('http://onedrive.live.com/recording');
-    await page.getByRole('button', { name: 'Send Link' }).click();
-    await expect(page.getByRole('alert')).toContainText('We only take links that start with https://');
+    await page.getByRole('button', { name: 'Hand In Link' }).click();
+    await expect(page.getByRole('alert')).toContainText('Only links that start with https://');
     await field.fill('javascript:alert(1)');
-    await page.getByRole('button', { name: 'Send Link' }).click();
+    await page.getByRole('button', { name: 'Hand In Link' }).click();
     await expect(page.getByRole('alert')).toContainText('https://');
     await field.fill('https://onedrive.live.com/recording-ep2');
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -487,16 +487,16 @@ test.describe('Paste a Link', () => {
     await named(page);
     await shot(page, '10');
     await field.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     await expect(page.getByText('Link · onedrive.live.com')).toBeVisible();
-    await page.getByRole('button', { name: 'Unsend' }).click();
+    await page.getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
   });
 
-  test('Upload the File Instead opens the chooser, and Back returns to Send Your Work', async ({ page }) => {
+  test('Upload File opens the chooser, and Back returns to Send Your Work', async ({ page }) => {
     await start(page, 'rec', { mic: false });
     await openPiece(page);
-    await page.getByRole('button', { name: 'Paste a Link' }).click();
+    await page.getByRole('button', { name: 'Add Link' }).click();
     await page
       .locator('input[data-rec-file]')
       .setInputFiles({ name: 'a.wav', mimeType: 'audio/wav', buffer: wav(0, 2, 0) });
@@ -507,18 +507,18 @@ test.describe('Paste a Link', () => {
   test('Back goes to Send Your Work', async ({ page }) => {
     await start(page, 'rec', { mic: false });
     await openPiece(page);
-    await page.getByRole('button', { name: 'Paste a Link' }).click();
+    await page.getByRole('button', { name: 'Add Link' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
   });
 });
 
 test.describe('the flag, and the send screen as it was', () => {
-  test('with the flag off, Choose a File takes no audio and nothing of this slice is on the page', async ({ page }) => {
+  test('with the flag off, Choose File takes no audio and nothing of this slice is on the page', async ({ page }) => {
     await start(page, 'send', { flag: false, mic: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Hand In My Work' })
+      .getByRole('button', { name: 'Hand In Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     const accept = await page.locator('input.sp-send-input[multiple]').first().getAttribute('accept');
@@ -542,13 +542,13 @@ for (const [name, w, h, shotName] of [
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Record Part 3' })).toBeVisible();
       await expect(page.getByText('Choose From Files', { exact: true })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Recorded It in Voice Memos?' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Voice Memos' })).toBeVisible();
       await expect(page.getByText('In Voice Memos, tap the recording, then tap ⋯.')).toBeVisible();
       await expect(page.getByText('Tap Save to Files, then Save.')).toBeVisible();
-      await expect(page.getByText('Come back and tap Choose From Files.')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Paste a Link Instead' })).toBeVisible();
+      await expect(page.getByText('Return here and choose Choose From Files.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add Link' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Play the recording' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send Recording' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hand In Recording' })).toBeVisible();
       await expect(page.locator('.sp-rec-mini-wave').first()).toBeVisible();
       await expect(page.locator('.sp-rec-w-two')).toBeVisible();
       await expect(page.locator('.sp-rec-drop')).toHaveCount(0);
@@ -564,10 +564,10 @@ for (const [name, w, h, shotName] of [
       );
       expect(clipped).toEqual([]);
       await page.getByRole('button', { name: 'Close' }).click();
-      await expect(page.getByRole('heading', { name: 'Recorded It in Voice Memos?' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Voice Memos' })).toHaveCount(0);
     });
 
-    test(`Choose From Files and Paste a Link Instead work at ${w} px`, async ({ page }) => {
+    test(`Choose From Files and Add Link work at ${w} px`, async ({ page }) => {
       await start(page, 'rec-partner', { mic: false });
       await openPiece(page);
       await page
@@ -575,8 +575,8 @@ for (const [name, w, h, shotName] of [
         .first()
         .setInputFiles({ name: 'memo.wav', mimeType: 'audio/wav', buffer: wav(0, 2, 0) });
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(3);
-      await page.getByRole('button', { name: 'Paste a Link Instead' }).click();
-      await expect(page.getByRole('heading', { name: 'Paste a Link' })).toBeVisible();
+      await page.getByRole('button', { name: 'Add Link' }).click();
+      await expect(page.getByRole('heading', { name: 'Add Link' })).toBeVisible();
     });
   });
 }
@@ -587,20 +587,20 @@ for (const [w, h, shotName] of [
 ]) {
   test.describe(`a computer at ${w} px`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: false });
-    test('Your Recording is two panes, with Add a Part on the right (artboard 51)', async ({ page }) => {
+    test('Your Recording is two panes, with Add Part on the right (artboard 51)', async ({ page }) => {
       await start(page, 'rec-partner', { mic: false });
       await openPiece(page);
       await expect(page.getByRole('heading', { name: 'Your Recording', level: 2 })).toBeVisible();
-      await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet · 7:45 of 8 Min');
-      await expect(page.getByRole('heading', { name: 'Add a Part' })).toBeVisible();
-      await expect(page.getByText('Drop an Audio File Here')).toBeVisible();
-      await expect(page.getByText('Choose an Audio File')).toBeVisible();
+      await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Handed In · 7:45 of 8 Min');
+      await expect(page.getByRole('heading', { name: 'Add Part' })).toBeVisible();
+      await expect(page.getByText('Drop Audio File Here')).toBeVisible();
+      await expect(page.getByText('Choose Audio File')).toBeVisible();
       await expect(page.getByLabel('Microphone', { exact: true })).toBeVisible();
       await expect(page.getByRole('meter', { name: 'Microphone level' })).toBeVisible();
       await expect(page.getByRole('button', { name: /Record Part 3/ })).toContainText('Space');
-      await expect(page.getByRole('button', { name: 'Paste a Link Instead' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add Link' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Play the recording' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send Recording' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hand In Recording' })).toBeVisible();
       const panes = await page.evaluate(() => {
         const a = document.querySelector('.sp-rec-w-parts').getBoundingClientRect();
         const b = document.querySelector('.sp-rec-w-add').getBoundingClientRect();
@@ -690,7 +690,7 @@ test.describe('with the CPU slowed 4×', () => {
     const at = await waveAt(page, 0.8);
     await page.mouse.click(at.x, at.y);
     await page.getByRole('button', { name: 'More edits' }).click();
-    await page.getByRole('menuitem', { name: 'Split Here' }).click();
+    await page.getByRole('menuitem', { name: 'Split' }).click();
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(3);
   });
@@ -709,7 +709,7 @@ async function clippedNone(page, what) {
 test.describe('fit', () => {
   for (const width of [320, 390, 430]) {
     for (const wide of [false, true]) {
-      test(`Edit a Part, Paste a Link and a refused file fit at ${width} px${wide ? ' in a wide font' : ''}`, async ({
+      test(`Edit a Part, Add Link and a refused file fit at ${width} px${wide ? ' in a wide font' : ''}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 844 });
@@ -734,7 +734,7 @@ test.describe('fit', () => {
         await over('edit a part');
         await page.getByRole('button', { name: 'More edits' }).click();
         await over('edit a part, the menu');
-        await page.getByRole('menuitem', { name: 'Split Here' }).click();
+        await page.getByRole('menuitem', { name: 'Split' }).click();
         await over('edit a part, a message');
         await page.getByRole('button', { name: 'Cancel' }).click();
         await page
@@ -745,20 +745,20 @@ test.describe('fit', () => {
             mimeType: '',
             buffer: Buffer.from('x'),
           });
-        await expect(page.getByText('Export Your Song First')).toBeVisible();
+        await expect(page.getByText('Export the Song First')).toBeVisible();
         await over('a refused file');
       });
 
-      test(`Send Your Work and Paste a Link fit at ${width} px${wide ? ' in a wide font' : ''}`, async ({ page }) => {
+      test(`Send Your Work and Add Link fit at ${width} px${wide ? ' in a wide font' : ''}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await start(page, 'rec', { mic: false });
         if (wide) await page.addStyleTag({ content: WIDE });
         await openPiece(page);
-        await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
         await clippedNone(page, 'send your work');
-        await page.getByRole('button', { name: 'Paste a Link' }).click();
-        await page.getByLabel('Link to Your Recording').fill('ftp://x');
-        await page.getByRole('button', { name: 'Send Link' }).click();
+        await page.getByRole('button', { name: 'Add Link' }).click();
+        await page.getByLabel('Recording Link').fill('ftp://x');
+        await page.getByRole('button', { name: 'Hand In Link' }).click();
         await expect(page.getByRole('alert')).toBeVisible();
         await clippedNone(page, 'paste a link');
       });

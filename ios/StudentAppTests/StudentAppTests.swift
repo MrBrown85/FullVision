@@ -26,7 +26,7 @@ private let madeOn = Day("2026-12-18")!
         "Ecosystem Connections Essay", "KMT & States of Matter Lab", "Lab Safety Contract",
       ])
     let lines = page.listed.map { $0.standing(countsAsZero: page.missingCountsAsZero) }
-    #expect(lines[1] == "Due Dec 13 · counts as 0 until it’s in")
+    #expect(lines[1] == "Due Dec 13 · Counts as 0 Until Handed In")
     #expect(lines[6] == "Returned Nov 29 · Late")
     #expect(lines[7] == "Updated Dec 15 · was Incomplete")
   }

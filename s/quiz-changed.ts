@@ -8,8 +8,8 @@
    shown and answers the question's version now and the try's `changed` list again.
 
    What the student sees: on a question in `changed`, "Changed" where Answered stands, and under the question "Your
-   teacher changed this question. Check your answer." with Keep My Answer. Their answer stays as it was: nothing here
-   clears or resets it. The notice goes when they answer it again or press Keep My Answer (either saves the answer to
+   teacher changed this question. Check your answer." with Keep Answer. Their answer stays as it was: nothing here
+   clears or resets it. The notice goes when they answer it again or press Keep Answer (either saves the answer to
    the version shown), or send the quiz. Pick Up Where You Left Off says how many changed, and Carry On goes to the
    first of them.
 
@@ -33,9 +33,9 @@ export const StudentQuizChanged = (function () {
 
   const NOTE = 'Your teacher changed this question. Check your answer.';
   const CHIP = '<span class="sp-quiz-chg">Changed</span>';
-  const KEEP = 'Keep My Answer';
+  const KEEP = 'Keep Answer';
   const TICK = 'M5 12.5l4.5 4.5L19 7.5';
-  /** The note and Keep My Answer under a changed question's words.*/
+  /** The note and Keep Answer under a changed question's words.*/
   const noteHtml = (id: string) =>
     '<div class="sp-quiz-chg-box"><p class="sp-quiz-chg-note">' +
     esc(NOTE) +
@@ -279,7 +279,7 @@ export const StudentQuizChanged = (function () {
     return box;
   }
 
-  /** Keep My Answer pressed: the notice goes, and the same answer is saved again to the version shown, so the server
+  /** Keep Answer pressed: the notice goes, and the same answer is saved again to the version shown, so the server
    * knows the student saw it (an answer saved again is the same answer: safe to repeat). The focus moves to the
    * question's own answer.*/
   function keep(q: QzOpen, el: Element) {
@@ -365,8 +365,8 @@ export const StudentQuizChanged = (function () {
   }
   function notSavedLine(ids: string[] | undefined, m: QzModel | null | undefined) {
     const n = notSaved(ids, m);
-    if (n.length === 1) return 'Question ' + n[0] + '’s answer wasn’t saved. Change it.';
-    return n.length ? 'Questions ' + n.join(', ') + ' weren’t saved. Change them.' : 'Your answers save as you go.';
+    if (n.length === 1) return 'Question ' + n[0] + '’s answer was not saved. Change it.';
+    return n.length ? 'Questions ' + n.join(', ') + ' were not saved. Change them.' : 'Answers save automatically.';
   }
   /** Send, with an answer the server refused: back to the first such question, saying why. True when it went back. */
   function backToNotSaved(q: QzOpen, go: (pos: number) => void) {
@@ -374,7 +374,7 @@ export const StudentQuizChanged = (function () {
     if (!pos) return false;
     q.busy = false;
     q.mode = 'take';
-    q.message = 'Question ' + pos + '’s answer wasn’t saved. Change it, then press Send again.';
+    q.message = 'Question ' + pos + '’s answer was not saved. Change it, then choose Submit Answers again.';
     go(pos);
     return true;
   }

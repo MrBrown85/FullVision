@@ -68,7 +68,7 @@ async function start(page, preset, o = {}) {
   if (wide) await page.addStyleTag({ content: WIDE });
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page
     .locator('.sp-tab[data-tab="' + tab + '"]')
     .locator('visible=true')
@@ -90,23 +90,23 @@ const STATES = [
     preset: 'rec-draft',
     segment: 'Coming Up',
     state: 'unfinished',
-    words: ['Started · Not Sent Yet', '2 Parts · 4:52', /Last recorded/],
-    button: 'Keep Going',
+    words: ['Started · Not Handed In', '2 Parts · 4:52', /Last recorded/],
+    button: 'Continue Recording',
     art: '23',
   },
   {
     preset: 'rec-partner',
     segment: 'Coming Up',
     state: 'partner',
-    words: ['Your partner added Part 2', /· 4:05/, 'Not Sent Yet', '2 Parts · 7:45'],
-    button: 'Open Your Recording',
+    words: ['Your partner added Part 2', /· 4:05/, 'Not Handed In', '2 Parts · 7:45'],
+    button: 'View Recording',
     art: '18',
   },
   {
     preset: 'rec-sent',
     segment: 'Coming Up',
     state: 'sent',
-    words: ['Sent by you', /3 Parts · 8:57/, 'Part 2', 'Your Partner · 4:05'],
+    words: ['Handed in by you', /3 Parts · 8:57/, 'Part 2', 'Your Partner · 4:05'],
     button: 'Play All',
     art: '20',
   },
@@ -114,15 +114,19 @@ const STATES = [
     preset: 'rec-late',
     segment: 'To Do',
     state: 'late',
-    words: [/^Was due \w{3}, \w{3} \d+$/, 'Saved · Not Sent Yet', '3:40 in All'],
-    button: 'Send What I Have',
+    words: [/^Was due \w{3}, \w{3} \d+$/, 'Saved · Not Handed In', '3:40 in All'],
+    button: 'Hand In Saved Parts',
     art: '24',
   },
   {
     preset: 'rec-closed',
     segment: 'To Do',
     state: 'closed',
-    words: ['Your saved part was never sent.', /This one closed \w{3} \d+\. Ask your teacher\./, '1 Part · 3:40'],
+    words: [
+      'Your saved part was never handed in.',
+      /This assignment closed \w{3} \d+\. Ask your teacher\./,
+      '1 Part · 3:40',
+    ],
     button: 'Play your saved parts',
     art: '25',
   },
@@ -130,8 +134,8 @@ const STATES = [
     preset: 'rec-revise',
     segment: 'To Do',
     state: 'revise',
-    words: ['Returned for Revision', /^Send it again by \w{3}, \w{3} \d+$/],
-    button: 'Revise Your Recording',
+    words: ['Returned for Revision', /^Hand it in again by \w{3}, \w{3} \d+$/],
+    button: 'Revise Recording',
     art: '22c',
   },
 ];
@@ -168,27 +172,27 @@ for (const wide of [false, true]) {
 
 test.describe('the cards act', () => {
   for (const slow of [false, true]) {
-    test(`Unsend takes a sent recording back, Send What I Have sends a late one${slow ? ' (CPU slowed 4×)' : ''}`, async ({
+    test(`Withdraw takes a sent recording back, Hand In Saved Parts sends a late one${slow ? ' (CPU slowed 4×)' : ''}`, async ({
       page,
     }) => {
       test.setTimeout(slow ? 90_000 : 30_000);
       test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
       await start(page, 'rec-sent', { slow, segment: 'Coming Up' });
-      await rc(page).getByRole('button', { name: 'Unsend' }).click();
+      await rc(page).getByRole('button', { name: 'Withdraw' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'unfinished');
-      await expect(rc(page).getByRole('button', { name: 'Unsend' })).toHaveCount(0);
+      await expect(rc(page).getByRole('button', { name: 'Withdraw' })).toHaveCount(0);
     });
     test(`a late recording is sent from its card${slow ? ' (CPU slowed 4×)' : ''}`, async ({ page }) => {
       test.setTimeout(slow ? 90_000 : 30_000);
       test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
       await start(page, 'rec-late', { slow, segment: 'To Do' });
-      await rc(page).getByRole('button', { name: 'Send What I Have' }).click();
+      await rc(page).getByRole('button', { name: 'Hand In Saved Parts' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'sent');
-      await expect(rc(page).getByText('Sent by you')).toBeVisible();
+      await expect(rc(page).getByText('Handed in by you')).toBeVisible();
     });
   }
 
-  test('Keep Going and Open Your Recording open the recording; the tab badge counts a partner’s new part', async ({
+  test('Keep Going and View Recording open the recording; the tab badge counts a partner’s new part', async ({
     page,
   }) => {
     await start(page, 'rec-partner', { segment: 'Coming Up' });
@@ -199,7 +203,7 @@ test.describe('the cards act', () => {
       .locator('visible=true')
       .first();
     await expect(badge).toHaveText('1');
-    await rc(page).getByRole('button', { name: 'Open Your Recording' }).click();
+    await rc(page).getByRole('button', { name: 'View Recording' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(rc(page)).toBeVisible();
@@ -247,16 +251,16 @@ async function fakePlayer(page) {
 const feedback = async (page, o = {}) => {
   const errors = await start(page, 'rec-returned', { tab: 'learning', ...o });
   await page.locator('.sp-ml-row, .sp-side-row, .sp-row', { hasText: PIECE }).first().click();
-  await expect(page.getByRole('button', { name: /Listen to Your Work/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Listen to Recording/ })).toBeVisible();
   return errors;
 };
 
 for (const wide of [false, true]) {
   test.describe(wide ? 'feedback in a wide font' : 'feedback in the page’s font', () => {
     for (const width of WIDTHS) {
-      test(`Your Feedback and Listen to Your Work at ${width} px`, async ({ page }) => {
+      test(`Your Feedback and Listen to Recording at ${width} px`, async ({ page }) => {
         const errors = await feedback(page, { width, wide });
-        const listen = page.getByRole('button', { name: /Listen to Your Work/ });
+        const listen = page.getByRole('button', { name: /Listen to Recording/ });
         await expect(listen).toContainText('3 Parts · 8:57 · 2 Comments');
         // Your Result is the page's own level display; each criterion keeps its level and gains its moment.
         await expect(page.locator('.sp-fb-big')).not.toBeEmpty();
@@ -269,10 +273,10 @@ for (const wide of [false, true]) {
         await named(page);
         if (!wide && width === 390) await shot(page, '32');
         await listen.click();
-        await expect(page.getByRole('heading', { name: 'Listen to Your Work' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Listen to Recording' })).toBeVisible();
         await expect(page.locator('.sp-rcl-comment')).toHaveCount(2);
         await expect(page.locator('.sp-rcl-tag')).toHaveCount(3);
-        await expect(page.getByRole('button', { name: 'Reflect on This Feedback' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Reflect on Feedback' })).toBeVisible();
         await fits(page);
         await named(page);
         if (!wide && width === 390) await shot(page, '33');
@@ -282,7 +286,7 @@ for (const wide of [false, true]) {
   });
 }
 
-test.describe('Listen to Your Work plays', () => {
+test.describe('Listen to Recording plays', () => {
   for (const slow of [false, true]) {
     test(`a comment plays from its moment and lights as the playhead passes it${slow ? ' (CPU slowed 4×)' : ''}`, async ({
       page,
@@ -331,7 +335,7 @@ test.describe('Listen to Your Work plays', () => {
   test('a teacher’s level-click mark is not a comment; it is the criterion’s moment', async ({ page }) => {
     await feedback(page);
     // The sample sends two marks (mk-…, no words) beside two comments: the list shows the comments only.
-    await page.getByRole('button', { name: /Listen to Your Work/ }).click();
+    await page.getByRole('button', { name: /Listen to Recording/ }).click();
     // Wait for the list to draw before reading it: read once too early it is empty.
     await expect(page.locator('.sp-rcl-comment')).toHaveCount(2);
     const ids = await page.locator('.sp-rcl-comment').evaluateAll(els => els.map(e => e.dataset.id));
@@ -346,26 +350,26 @@ test.describe('Listen to Your Work plays', () => {
       'Playwright’s WebKit does not play sound: the screens are proved there, the sound in Chromium',
     );
     await feedback(page);
-    await page.getByRole('button', { name: /Listen to Your Work/ }).click();
+    await page.getByRole('button', { name: /Listen to Recording/ }).click();
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.locator('[data-rcl-time]')).not.toHaveText(/^0:00 \//);
     await page.getByRole('button', { name: 'Pause' }).click();
-    await page.getByRole('button', { name: 'Your Feedback' }).click();
-    await expect(page.getByRole('button', { name: /Listen to Your Work/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Feedback', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Listen to Recording/ })).toBeVisible();
   });
 
-  test('Reflect on This Feedback opens the page’s own reflection', async ({ page }) => {
+  test('Reflect on Feedback opens the page’s own reflection', async ({ page }) => {
     await feedback(page);
-    await page.getByRole('button', { name: /Listen to Your Work/ }).click();
-    await page.getByRole('button', { name: 'Reflect on This Feedback' }).click();
-    await expect(page.getByRole('heading', { name: 'Listen to Your Work' })).toHaveCount(0);
+    await page.getByRole('button', { name: /Listen to Recording/ }).click();
+    await page.getByRole('button', { name: 'Reflect on Feedback' }).click();
+    await expect(page.getByRole('heading', { name: 'Listen to Recording' })).toHaveCount(0);
     await expect(page.locator('.sp-reflect, [data-act^="reflect"]').first()).toBeVisible();
   });
 });
 
 const revision = async (page, o = {}) => {
   const errors = await start(page, 'rec-revise', { segment: 'To Do', ...o });
-  await rc(page).getByRole('button', { name: 'Revise Your Recording' }).click();
+  await rc(page).getByRole('button', { name: 'Revise Recording' }).click();
   await expect(page.getByText('Returned for Revision').first()).toBeVisible();
   return errors;
 };
@@ -375,18 +379,18 @@ for (const wide of [false, true]) {
     for (const width of WIDTHS) {
       test(`Returned for Revision at ${width} px`, async ({ page }) => {
         const errors = await revision(page, { width, wide, edit: true });
-        await expect(page.getByText(/^Send it again by \w{3}, \w{3} \d+$/)).toBeVisible();
+        await expect(page.getByText(/^Hand it in again by \w{3}, \w{3} \d+$/)).toBeVisible();
         await expect(page.getByText('Say more about why the 1944 crisis mattered, then send it again.')).toBeVisible();
         const parts = page.locator('.sp-rcr-part');
         await expect(parts).toHaveCount(3);
         await expect(parts.nth(0).locator('.sp-rcr-count')).toHaveText('1 Comment');
         await expect(parts.nth(0).getByText('Communicating')).toBeVisible();
-        await expect(parts.nth(0).getByRole('button', { name: 'Record It Again' })).toBeVisible();
+        await expect(parts.nth(0).getByRole('button', { name: 'Record Again' })).toBeVisible();
         await expect(parts.nth(0).getByRole('button', { name: 'Edit' })).toBeVisible();
         await expect(parts.nth(1).getByText('Your partner redoes this part.')).toBeVisible();
-        await expect(parts.nth(1).getByRole('button', { name: 'Record It Again' })).toHaveCount(0);
+        await expect(parts.nth(1).getByRole('button', { name: 'Record Again' })).toHaveCount(0);
         await expect(parts.nth(2).locator('.sp-rcr-count')).toHaveText('No Comments');
-        await expect(page.getByRole('button', { name: 'Send Again' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Hand In Again' })).toBeVisible();
         await fits(page);
         await named(page);
         if (!wide && width === 390) {
@@ -412,7 +416,7 @@ test.describe('revising a recording', () => {
   });
 
   for (const slow of [false, true]) {
-    test(`Record It Again, then Send Again${slow ? ' (CPU slowed 4×)' : ''}`, async ({ page }) => {
+    test(`Record Again, then Send Again${slow ? ' (CPU slowed 4×)' : ''}`, async ({ page }) => {
       test.setTimeout(slow ? 150_000 : 60_000);
       test.skip(
         test.info().project.name.startsWith('webkit'),
@@ -422,7 +426,7 @@ test.describe('revising a recording', () => {
       await revision(page, { slow });
       const ok = await page.evaluate(() => window.AudioRecorder.support().record);
       test.skip(!ok, 'this browser cannot record with a fake microphone');
-      await page.locator('.sp-rcr-part').nth(0).getByRole('button', { name: 'Record It Again' }).click();
+      await page.locator('.sp-rcr-part').nth(0).getByRole('button', { name: 'Record Again' }).click();
       await page.getByRole('button', { name: 'Start Recording' }).click();
       await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
       await page.waitForFunction(() => {
@@ -431,38 +435,38 @@ test.describe('revising a recording', () => {
         return !!m && +m[1] * 60 + +m[2] >= 2;
       });
       await page.getByRole('button', { name: 'Stop and save this part' }).click();
-      await page.getByRole('button', { name: 'Keep This Part' }).click();
+      await page.getByRole('button', { name: 'Keep Part' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
       await page.getByRole('button', { name: 'Back' }).click();
       // Leaving the recording screens comes back to the revision, with the part marked.
       await expect(page.locator('.sp-rcr-redone')).toHaveText('Redone Today');
-      await page.getByRole('button', { name: 'Send Again' }).click();
+      await page.getByRole('button', { name: 'Hand In Again' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'sent');
     });
   }
 
   test('Send Again sends it and the card says so', async ({ page }) => {
     await revision(page);
-    await page.getByRole('button', { name: 'Send Again' }).click();
+    await page.getByRole('button', { name: 'Hand In Again' }).click();
     await expect(rc(page)).toHaveAttribute('data-rc', 'sent');
   });
 });
 
-test('Your Recording, past its due date, says Was due and offers Send What I Have', async ({ page }) => {
+test('Your Recording, past its due date, says Was due and offers Hand In Saved Parts', async ({ page }) => {
   await start(page, 'rec-late', { segment: 'To Do' });
   await rc(page).getByRole('button', { name: 'Record Another Part' }).click();
   await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
   await expect(page.locator('.sp-send-late-panel')).toHaveText(/^Was due \w{3}, \w{3} \d+$/);
-  await expect(page.getByRole('button', { name: 'Hand It In Late' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hand In Late' })).toHaveCount(0);
   await fits(page);
   await named(page);
-  await page.getByRole('button', { name: 'Send What I Have' }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand In Saved Parts' }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
 });
 
 test('Your Recording, not late, has no Was due line and says Send Recording', async ({ page }) => {
   await start(page, 'rec-draft', { segment: 'Coming Up' });
-  await rc(page).getByRole('button', { name: 'Keep Going' }).click();
+  await rc(page).getByRole('button', { name: 'Continue Recording' }).click();
   await expect(page.locator('.sp-send-late-panel')).toHaveCount(0);
 });
 
@@ -499,6 +503,6 @@ test.describe('with the build flag off', () => {
 test('the new screens read at 4.5 to 1 or better', async ({ page }) => {
   await feedback(page);
   await contrast(page);
-  await page.getByRole('button', { name: /Listen to Your Work/ }).click();
+  await page.getByRole('button', { name: /Listen to Recording/ }).click();
   await contrast(page);
 });

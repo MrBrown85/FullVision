@@ -106,7 +106,7 @@ export const SendWordKeep = (function () {
     }
     return attempt();
   }
-  /** Send a PDF, on Check Your Writing: the writing from the Word file goes (the draft is deleted), and the PDF
+  /** Send a PDF, on Check Writing: the writing from the Word file goes (the draft is deleted), and the PDF
       chosen is added as pages instead.*/
   function dropWriting(send: StudentSendJob, host: StudentSendHost) {
     var D = window.WritingDrafts;

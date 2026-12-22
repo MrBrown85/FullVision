@@ -1,0 +1,69 @@
+// The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
+// signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+import { accessTo } from '../../data-api/access.ts';
+import { readAssessments, readCategories } from '../../data-api/assessments.ts';
+import { dataVersion, onChange } from '../../data-api/changes.ts';
+import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readCellShown, readGrade } from '../../data-api/grades.ts';
+import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
+import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import {
+  readRoster,
+  readRosterBadges,
+  readRosterOpen,
+  readRosterOrder,
+  readRosterShow,
+  readRosterShows,
+  setRosterOpen,
+  setRosterOrder,
+  setRosterShow,
+} from '../../data-api/roster.ts';
+import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
+import { readStudents } from '../../data-api/students.ts';
+
+globalThis.FullVisionDoor = {
+  accessTo,
+  dataVersion,
+  isDemo,
+  isLocked,
+  onChange,
+  openClass,
+  openClassId,
+  openDemo,
+  openFullVision,
+  readAssessments,
+  readCategories,
+  readCellShown,
+  readClass,
+  readGrade,
+  readMark,
+  readPicker,
+  readRoster,
+  readRosterBadges,
+  readRosterOpen,
+  readRosterOrder,
+  readRosterShow,
+  readRosterShows,
+  readSaving,
+  readStudents,
+  readTerms,
+  readTermShown,
+  resetDemo,
+  setComment,
+  setComplete,
+  setLevel,
+  setPoints,
+  setRosterOpen,
+  setRosterOrder,
+  setRosterShow,
+  setStatus,
+  showTerm,
+  trySavingAgain,
+};
+
+onChange(news => {
+  const host = globalThis.FullVisionHost;
+  if (!host || !host.changed) return;
+  news.moved.forEach(({ from, to }) => host.changed(from, to));
+  host.changed('', '');
+});

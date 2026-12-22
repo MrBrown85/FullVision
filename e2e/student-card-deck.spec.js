@@ -14,7 +14,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
@@ -93,7 +93,7 @@ test.describe('on a phone', () => {
     await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Sign Out' }).click();
     const sheet = page.getByRole('alertdialog', { name: 'Sign Out?' });
     await expect(sheet).toBeVisible();
-    await expect(sheet).toContainText('You’ll need your card to open your page again.');
+    await expect(sheet).toContainText('Your card is required to sign in again.');
     await expect(page.locator('#sp-logout-title')).toBeFocused();
     await named(page);
     await contrast(page);

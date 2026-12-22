@@ -123,7 +123,7 @@ extension QuestionSection {
         Button("Clear") { answering.set(nil, for: question) }.buttonStyle(.borderless)
       }
     } else {
-      Button("Pick a Day", systemImage: "calendar") { text.wrappedValue = Day.today.iso }.buttonStyle(.bordered)
+      Button("Choose Day", systemImage: "calendar") { text.wrappedValue = Day.today.iso }.buttonStyle(.bordered)
     }
   }
 

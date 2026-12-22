@@ -91,7 +91,7 @@ struct BackView: View {
         .foregroundStyle(Ink.blue)
       if back.isEmpty {
         Spacer(minLength: 0)
-        Text(entry.signedOut ? "Open FullVision to see your work." : "Nothing new back.").font(.subheadline)
+        Text(entry.signedOut ? "Open FullVision to see your work." : "No Returned Work").font(.subheadline)
           .foregroundStyle(.secondary)
       } else {
         Text("\(back.count)").font(.system(size: 34, weight: .bold, design: .rounded))
@@ -101,7 +101,7 @@ struct BackView: View {
             Text(piece.title).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
           }
         }
-        Text("See Your Feedback").font(.caption.weight(.semibold)).foregroundStyle(Ink.blue)
+        Text("View Feedback").font(.caption.weight(.semibold)).foregroundStyle(Ink.blue)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

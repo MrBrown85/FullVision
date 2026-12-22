@@ -20,9 +20,9 @@ export const SendWaysHeld = (function () {
   var StudentPage = window.StudentPage;
   var W = window.SendWays;
   // The words: one phrase throughout ("is not taking"), "this assignment", no contractions, and what to do next.
-  var KIND_OFF = 'Your teacher changed how to send this assignment.';
-  var ASK = ' Ask your teacher what to send.';
-  var ANOTHER = ' Choose another way to send it below.';
+  var KIND_OFF = 'Your teacher changed how this assignment is handed in.';
+  var ASK = ' Ask your teacher what to hand in.';
+  var ANOTHER = ' Choose another way below.';
   var NAMES: Record<string, string> = {
     photos: 'photos',
     files: 'PDFs',
@@ -65,7 +65,7 @@ export const SendWaysHeld = (function () {
     var names = kinds.map(function (n) {
       return NAMES[n];
     });
-    return 'Your teacher is not taking ' + list(names, 'or') + ' for this assignment.';
+    return 'This assignment does not accept ' + list(names, 'or') + '.';
   }
 
   /** The held pages, small, under the line that says they won't be sent.*/
@@ -84,8 +84,8 @@ export const SendWaysHeld = (function () {
       return count(k, 'photo', 'photos');
     });
     return (
-      '<section class="sp-ways-held" aria-label="Not Sent"><p class="sp-send-hint sp-ways-held-line">' +
-      esc(list(what) + ' will not be sent.') +
+      '<section class="sp-ways-held" aria-label="Not Handed In"><p class="sp-send-hint sp-ways-held-line">' +
+      esc(list(what) + ' will not be handed in.') +
       '</p><ol class="sp-send-mini sp-send-mini-waiting">' +
       held
         .map(function (pg: StudentSendPage, i: number) {
@@ -125,7 +125,7 @@ export const SendWaysHeld = (function () {
     var SW = window.SendWriting;
     var going = hold(send, p).length > 0 || (SW && SW.has(send));
     var ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
-    return notTaking(off) + (going ? ' You can still send your other work.' : ways ? ANOTHER : ASK);
+    return notTaking(off) + (going ? ' You can still hand in your other work.' : ways ? ANOTHER : ASK);
   }
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
@@ -190,7 +190,7 @@ export const SendWaysHeld = (function () {
     });
   }
 
-  /** Hand It In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
+  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
     var SW = window.SendWriting;

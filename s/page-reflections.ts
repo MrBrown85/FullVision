@@ -43,7 +43,7 @@ export const StudentPageReflections = (function () {
 
   // When a questionnaire is open, was sent, or opens.
   function formWhen(q: SvForm) {
-    if (q.state === 'sent') return q.sentOn ? 'Sent ' + fmtDate(q.sentOn, DAY) : 'Sent';
+    if (q.state === 'sent') return q.sentOn ? 'Submitted ' + fmtDate(q.sentOn, DAY) : 'Submitted';
     if (q.state === 'soon') return q.opensOn ? 'Opens ' + fmtDate(q.opensOn, DAY) : '';
     return q.until ? 'Open until ' + fmtDate(q.until, DAY) : '';
   }

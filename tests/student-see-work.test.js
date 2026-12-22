@@ -77,7 +77,7 @@ describe('Demo Mode (#demo-card-send): pages with marks, pages without, and neit
     expect(q(page, '[data-act="work-marks"]').getAttribute('aria-checked')).toBe('true');
   });
 
-  it('a piece with neither pages nor marks has no See Your Work', async () => {
+  it('a piece with neither pages nor marks has no View Work', async () => {
     const page = await demo();
     await page.click('[data-tab="learning"]');
     await page.click(row('demo-kmt'));
@@ -122,7 +122,7 @@ describe('the view: where the page counts come from', () => {
   });
 });
 
-describe('the rows: pages and no feedback open See Your Work straight away', () => {
+describe('the rows: pages and no feedback open View Work straight away', () => {
   const piece = more =>
     Object.assign(
       {
@@ -145,7 +145,7 @@ describe('the rows: pages and no feedback open See Your Work straight away', () 
     parseHTML('<main>' + StudentPageView.html(view, Object.assign({ tab: 'learning' }, ui)) + '</main>').document;
   const btn = (act, id) => ({ getAttribute: n => (n === 'data-piece' ? id : n === 'data-act' ? act : '') });
 
-  it('an Excused piece with pages: its row opens See Your Work, and Back goes to the row', () => {
+  it('an Excused piece with pages: its row opens View Work, and Back goes to the row', () => {
     const view = viewWith(piece());
     const el = html(view, {});
     expect(el.querySelector(row('x1')).getAttribute('data-act')).toBe('work');
@@ -153,7 +153,7 @@ describe('the rows: pages and no feedback open See Your Work straight away', () 
     expect(out).toMatchObject({ work: 'x1', ui: { work: 'x1', feedback: '', tab: 'learning' } });
     const open = html(view, Object.assign({}, out.ui, { workPages: { id: 'x1', state: 'loading', pages: [] } }));
     expect(words(open.querySelector('#sp-work-title'))).toBe('Field Notes');
-    expect(words(open.querySelector('.sp-work [role="status"]'))).toBe('Getting your work…');
+    expect(words(open.querySelector('.sp-work [role="status"]'))).toBe('Loading Work…');
     const back = StudentPageView.press(out.ui, view, 'work-close', null);
     expect(back.focus).toBe('.sp-ml-row[data-piece="x1"]');
     expect(html(view, back.ui).querySelector('.sp-ml-work')).toBeTruthy();
@@ -168,7 +168,7 @@ describe('the rows: pages and no feedback open See Your Work straight away', () 
     expect(StudentPageView.press({}, viewWith(none), 'work', btn('work', 'x1'))).toBeNull();
   });
 
-  it('the card of work sent has See Your Work; Back from it goes to the card', () => {
+  it('the card of work sent has View Work; Back from it goes to the card', () => {
     const p = piece({ kind: 'sent', send: { takes: 'photos', open: true, sent: { at: '', pages: 2, thumbs: [] } } });
     const view = viewWith(p);
     const card = StudentPageView.press({ tab: 'learning' }, view, 'open-piece', btn('open-piece', 'x1'));
@@ -246,7 +246,7 @@ function school() {
 }
 
 describe('a real card: the pages come from its own session, as pictures on the device', () => {
-  it('the teacher’s scan of a returned quiz: Your Feedback, See Your Work "2 pages", each page fetched once', async () => {
+  it('the teacher’s scan of a returned quiz: Your Feedback, View Work "2 pages", each page fetched once', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.quiz, CECE, { by: 'teacher', pages: 2 });
     // Omar's work on the same piece is never Cece's to see.

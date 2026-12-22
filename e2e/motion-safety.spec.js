@@ -211,7 +211,7 @@ const surfaces = {
       await page.goto('/s/#demo-card-send');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByLabel('Student Number').fill('1234567');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await expect(page.locator('.sp-head [data-act="settings-open"]')).toBeVisible();
     },
     cases: {

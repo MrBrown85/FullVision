@@ -5,7 +5,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    Every call returns a Promise. TeamData.get(aid) answers
      { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent }
    members: [{ id, name, initials, joinedAt, isMe, startedIt }], in the order they joined.
-   alreadySent: the student has sent work on the piece, so cannot start or join (already_sent): Unsend first.
+   alreadySent: the student has sent work on the piece, so cannot start or join (already_sent): Withdraw first.
    state 'asking': the group works now and waits for the teacher's OK ('Yes, With My OK').
    state 'no': the teacher said No; the group is gone and each student keeps what they added.
    byTeacher: the student is in a group the teacher made (no code; nothing here changes it).

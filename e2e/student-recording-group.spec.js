@@ -22,7 +22,7 @@ async function start(page, preset, { flag = true, slow = false, wide = false } =
   await page.goto('/s/#demo-card-' + preset);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
   if (wide) await page.addStyleTag({ content: WIDE });
@@ -83,8 +83,8 @@ for (const slow of [false, true]) {
       await expect(rows(page).nth(0).locator('.sp-rec-face').first()).toHaveCSS('background-color', 'rgb(0, 102, 204)');
       // Record a Part and Send stay at the bottom of the screen.
       const foot = page.locator('.sp-rec-foot');
-      await expect(foot.getByRole('button', { name: 'Record a Part' })).toBeVisible();
-      await expect(foot.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+      await expect(foot.getByRole('button', { name: 'Record Part' })).toBeVisible();
+      await expect(foot.getByRole('button', { name: 'Hand In', exact: true })).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 300));
       await expect
         .poll(async () => {
@@ -127,9 +127,9 @@ for (const slow of [false, true]) {
       const errors = await start(page, 'rec-group', { slow });
       await open(page);
       await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-      await page.getByRole('button', { name: /Who.s Speaking/ }).click();
-      await expect(page.getByRole('heading', { name: /Who.s Speaking/ })).toBeFocused();
-      await expect(page.getByText('Ali recorded this part. Tick everyone who talks in it.')).toBeVisible();
+      await page.getByRole('button', { name: /^Speakers/ }).click();
+      await expect(page.getByRole('heading', { name: /^Speakers/ })).toBeFocused();
+      await expect(page.getByText('Ali recorded this part. Select everyone who speaks in it.')).toBeVisible();
       await expect(page.getByText('Part 4 · Interview, Part 1 · 3:12')).toBeVisible();
       const boxes = page.getByRole('checkbox');
       await expect(boxes).toHaveCount(8);
@@ -164,7 +164,7 @@ for (const slow of [false, true]) {
       expect(saved).toEqual(['dm-ali', 'st5', 'st10', 'st3']);
       // Opened again, the ticks are as they were left.
       await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-      await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+      await page.getByRole('button', { name: /^Speakers/ }).click();
       await expect(page.getByRole('checkbox', { name: 'Sam Blackwood speaks in this part' })).toBeChecked();
       await expect(page.getByRole('checkbox', { name: 'Noor Amin speaks in this part' })).not.toBeChecked();
       await page.keyboard.press('Escape');
@@ -174,14 +174,14 @@ for (const slow of [false, true]) {
   });
 }
 
-test('anyone can rename and move a part, only the recorder gets Record It Again and Delete', async ({ page }) => {
+test('anyone can rename and move a part, only the recorder gets Record Again and Delete', async ({ page }) => {
   await start(page, 'rec-group');
   await open(page);
   await page.getByRole('button', { name: 'Open Quebec Responds' }).click();
   await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move Up' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Delete This Part' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Record It Again' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete Part' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Record Again' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Move Up' }).click();
   await expect.poll(async () => (await numbered(page))[1]).toBe('2 · Quebec Responds');
   await page.keyboard.press('Escape');
@@ -192,16 +192,16 @@ test('anyone can rename and move a part, only the recorder gets Record It Again 
   expect((await numbered(page))[1]).toBe('2 · Quebec Answers');
   // The part's own recorder can still delete (My Take is the student's).
   await page.getByRole('button', { name: 'Open My Take' }).click();
-  await expect(page.getByRole('button', { name: 'Delete This Part' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete Part' })).toBeVisible();
 });
 
 test('a sent group keeps its list and faces, and can be unsent', async ({ page }) => {
   await start(page, 'rec-group');
   await open(page);
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
-  await page.getByRole('button', { name: 'Unsend' }).click();
-  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand In', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Withdraw' }).click();
+  await expect(page.getByRole('button', { name: 'Hand In', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(11);
 });
 
@@ -249,7 +249,7 @@ test.describe('thirty parts and twelve people', () => {
         // Who's Speaking with twelve people: every row reachable, Done in view.
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.getByRole('button', { name: 'Open Reactions Across the Prairies' }).click();
-        await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+        await page.getByRole('button', { name: /^Speakers/ }).click();
         await expect(page.getByRole('checkbox')).toHaveCount(12);
         await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport();
         await fit(page, 'who is speaking');
@@ -279,7 +279,7 @@ test.describe('thirty parts and twelve people', () => {
     await open(page);
     await contrast(page);
     await page.getByRole('button', { name: 'Open Interview, Part 1' }).click();
-    await page.getByRole('button', { name: /Who.s Speaking/ }).click();
+    await page.getByRole('button', { name: /^Speakers/ }).click();
     await contrast(page);
   });
 });

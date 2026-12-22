@@ -1,0 +1,20 @@
+.picker {
+  width: 100%;
+  height: var(--control-h);
+  padding: 6px 30px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface) var(--select-chevron) no-repeat right 10px center;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color 0.12s;
+}
+
+.picker:hover {
+  border-color: var(--text-3);
+}

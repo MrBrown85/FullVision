@@ -185,19 +185,19 @@ describe('when it has not come back, or quiz-result is not there', () => {
       await feedbackOf(page, AID);
       expect(q(page, '.sp-feedback')).not.toBe(null);
       expect(seeQuiz(page)).toBe(null);
-      expect(page.root().innerHTML).not.toMatch(/sp-quiz|quiz-open|See Your Quiz/);
+      expect(page.root().innerHTML).not.toMatch(/sp-quiz|quiz-open|View Quiz/);
       expect(page.ctx.StudentPage._test.quizBack()).toEqual({});
     });
   }
 });
 
-describe('See Your Quiz and the returned view', () => {
+describe('View Quiz and the returned view', () => {
   it('is on Your Feedback once quiz-result said it is back, and opens the page’s own result and the answers', async () => {
     const w = world();
     const page = await signIn(w);
     await feedbackOf(page, AID);
     const feedbackResult = words(q(page, '.sp-fb-top'));
-    expect(words(seeQuiz(page))).toBe('See Your Quiz');
+    expect(words(seeQuiz(page))).toBe('View Quiz');
     await page.click('[data-act="quiz-open"]');
     expect(q(page, '.sp-quiz[data-quiz-mode="returned"]')).not.toBe(null);
     expect(q(page, '#sp-quiz-title').textContent).toBe('Energy Transfer Investigation');
@@ -207,7 +207,7 @@ describe('See Your Quiz and the returned view', () => {
     const text = words(q(page, '.sp-quiz'));
     expect(text).toContain('Question 1 · Not Right Prompt q9 You chose: Hawk Right Answer: Grass Grass makes food.');
     expect(text).toContain('Question 2 · Right Prompt q2 Your answer: 3.5');
-    expect(text).toContain('Question 3 · Not Right Prompt q5 You didn’t answer this question. Right Answer: True');
+    expect(text).toContain('Question 3 · Not Right Prompt q5 This question was not answered. Right Answer: True');
     expect(text).toContain('Look Again at Question 1');
     // No quiz route was asked to open it: the result was already in.
     expect(routes(page).filter(r => r === 'quiz')).toEqual([]);
@@ -379,7 +379,7 @@ describe('the cap on what is asked at class open', () => {
     await page.settle();
     expect(w.db.asked).toHaveLength(13);
     expect(w.db.asked).toContain(left[0]);
-    expect(words(seeQuiz(page))).toBe('See Your Quiz');
+    expect(words(seeQuiz(page))).toBe('View Quiz');
     // Once per open: closing and opening it again asks nothing more.
     await page.click('[data-act="feedback-close"]');
     await page.click('.sp-ml-row[data-act="feedback"][data-piece="' + left[0] + '"]');

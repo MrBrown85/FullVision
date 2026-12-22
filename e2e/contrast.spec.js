@@ -254,11 +254,11 @@ test.describe('Text contrast, the student Settings sheet', () => {
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(400);
     await expectReadable(page);
-    await sheet.getByRole('button', { name: 'Add Another Card' }).click();
+    await sheet.getByRole('button', { name: 'Add Card' }).click();
     await page.getByLabel('Card Code').fill('K7M4-QX2P');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('0123456');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await expect(page.locator('.sp-head-class')).toHaveText('Humanities 8Block A');
     await gear.click();
     await expect(sheet.getByRole('heading', { name: 'Switch Class' })).toBeVisible();

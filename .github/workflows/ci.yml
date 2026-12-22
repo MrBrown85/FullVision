@@ -108,6 +108,11 @@ jobs:
       - name: Check that checked files stay checked
         run: npm run typecheck:ratchet
 
+      # The rebuild's code (app/, data-api/, features/, ui/): every rule in docs/new-code.md, each an error with no
+      # exceptions list. tests/new-code-rules.test.js plants a mistake for each.
+      - name: Check the rebuild's code rules
+        run: npm run check:new
+
       # The edge functions in supabase/functions/, under Deno's own types and
       # the packages they import (supabase/deno-check.jsonc): a strict type
       # check, then Deno's recommended lint. Either failing fails the job.
@@ -218,7 +223,7 @@ jobs:
           fi
 
           # Not ios/ (.prettierignore): Prettier fails when it is handed a symbolic link by name, and the app links to the contract.
-          git diff -z --name-only --diff-filter=ACMRT "$range" -- '*.js' '*.ts' '*.css' '*.html' '*.json' '*.md' ':!ios' > /tmp/prettier-files.txt
+          git diff -z --name-only --diff-filter=ACMRT "$range" -- '*.js' '*.ts' '*.tsx' '*.css' '*.html' '*.json' '*.md' ':!ios' > /tmp/prettier-files.txt
 
           if [[ -s /tmp/prettier-files.txt ]]; then
             echo "has_files=true" >> "$GITHUB_OUTPUT"

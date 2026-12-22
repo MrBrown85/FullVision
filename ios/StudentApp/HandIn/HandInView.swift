@@ -3,7 +3,7 @@ import PhotosUI
 import SwiftUI
 import VisionKit
 
-/// Check and Hand In: the pages, the writing and the note, then Hand It In and how it went.
+/// Check and Hand In: the pages, the writing and the note, then Hand In and how it went.
 struct HandInView: View {
   let handIn: HandIn
   let piece: Piece
@@ -59,9 +59,9 @@ private struct Gather: View {
         WritingCard(draft: draft, sends: takes.writing) { writing = true }
       }
       if let message = handIn.message { Message(text: message) }
-      if handIn.isReading { ProgressView("Getting your pages…").frame(maxWidth: .infinity) }
+      if handIn.isReading { ProgressView("Loading Pages…").frame(maxWidth: .infinity) }
       if handIn.isFull {
-        Text("You can send \(handIn.room) pages at most.")
+        Text("The limit is \(handIn.room) pages.")
       } else if handIn.alone == nil {
         waysIn(takes)
       }
@@ -71,20 +71,17 @@ private struct Gather: View {
       }
     }
     .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) {
-      BigButton(
-        piece.work?.late_now == true ? "Hand It In Late" : "Hand It In", systemImage: "tray.and.arrow.up",
-        prominent: true
-      ) {
-        noting = false
-        Task { await handIn.go() }
+    .safeAreaBar(edge: .bottom) {
+      Foot {
+        BigButton(
+          piece.work?.late_now == true ? "Hand In Late" : "Hand In", systemImage: "tray.and.arrow.up",
+          prominent: true
+        ) {
+          noting = false
+          Task { await handIn.go() }
+        }
+        .disabled(!handIn.hasSomething || handIn.isReading)
       }
-      .disabled(!handIn.hasSomething || handIn.isReading)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 10)
-      .frame(maxWidth: 720)
-      .frame(maxWidth: .infinity)
-      .background(.bar)
     }
     .navigationDestination(isPresented: $writing) {
       if let draft = handIn.writing { WritingView(draft: draft, word: waitingWord).onAppear { waitingWord = nil } }
@@ -112,7 +109,7 @@ private struct Gather: View {
         if let file = AloneFile(url) { handIn.choose(file, alongside: urls.count > 1) } else { handIn.couldNotRead() }
         return
       }
-      // A Word file becomes Write It Here's writing (s/send-word.ts), opened to check.
+      // A Word file becomes Write in FullVision's writing (s/send-word.ts), opened to check.
       if let word = urls.first(where: { $0.pathExtension.lowercased() == "docx" }), let draft = handIn.writing {
         urls.removeAll { $0.pathExtension.lowercased() == "docx" }
         if let read = try? WordFile.read(word) {
@@ -171,17 +168,17 @@ private struct Gather: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 12)
       } label: {
-        Text("See the Assignment").multilineTextAlignment(.leading)
+        Text("View Assignment").fontWeight(.semibold).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
       }
     }
   }
 
-  /// The ways in the teacher left on. Once something is added, Hand It In is the one filled button.
+  /// The ways in the teacher left on. Once something is added, Hand In is the one filled button.
   @ViewBuilder private func waysIn(_ takes: WaysIn) -> some View {
     let first = !handIn.hasSomething
     let scans = takes.photos && VNDocumentCameraViewController.isSupported
     VStack(spacing: 10) {
-      if scans { BigButton("Use the Camera", systemImage: "camera", prominent: first) { camera = true } }
+      if scans { BigButton("Use Camera", systemImage: "camera", prominent: first) { camera = true } }
       if takes.photos {
         let picker = PhotosPicker(
           selection: $photos, maxSelectionCount: handIn.room - handIn.pages.count, selectionBehavior: .ordered,
@@ -195,10 +192,10 @@ private struct Gather: View {
         if first, !scans { picker.buttonStyle(.borderedProminent) } else { picker.buttonStyle(.bordered) }
       }
       if takes.files || takes.photos {
-        BigButton("Choose a File", systemImage: "folder", prominent: first && !takes.photos) { files = true }
+        BigButton("Choose File", systemImage: "folder", prominent: first && !takes.photos) { files = true }
       }
       if takes.writing, let draft = handIn.writing, !draft.hasWords {
-        BigButton("Write It Here", systemImage: "keyboard", prominent: first && !takes.photos && !takes.files) {
+        BigButton("Write in FullVision", systemImage: "keyboard", prominent: first && !takes.photos && !takes.files) {
           writing = true
         }
       }
@@ -218,7 +215,7 @@ private struct Gather: View {
       .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
       let left = HandIn.noteRoom - handIn.note.unicodeScalars.count
       if left <= 200 {
-        Text(left == 0 ? "No room left in the note." : "\(left) characters left.").font(.footnote).foregroundStyle(
+        Text(left == 0 ? "The note is full." : "\(left) characters left.").font(.footnote).foregroundStyle(
           Color.ink2)
       }
     }
@@ -246,7 +243,7 @@ private struct Pages: View {
                 Button("Move Later", systemImage: "arrow.right") { withAnimation { handIn.move(page, by: 1) } }
               }
               if !page.whole.isEmpty {
-                Button("Use the Whole Photo", systemImage: "crop") { withAnimation { handIn.useWhole(page) } }
+                Button("Use Original Photo", systemImage: "crop") { withAnimation { handIn.useWhole(page) } }
               }
               Button("Remove", systemImage: "trash", role: .destructive) { withAnimation { handIn.remove(page) } }
             }
@@ -301,13 +298,13 @@ private struct WritingCard: View {
   var body: some View {
     Card {
       Pair {
-        Text("Your Writing").font(.headline)
+        Text("Writing").font(.headline)
       } trailing: {
         Button("Edit", action: edit).buttonStyle(.bordered)
       }
       Text(draft.body.words).lineLimit(4).padding(.top, 6)
       if !sends {
-        Text("Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.")
+        Text("Your writing is saved but will not be handed in. This assignment does not accept writing.")
           .font(.subheadline).foregroundStyle(Color.ink2).padding(.top, 8)
       }
     }

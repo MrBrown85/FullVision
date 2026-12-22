@@ -160,8 +160,8 @@ afterEach(() => {
   clearProfCache();
 });
 
-describe('the board’s worked example: 2.7 · 67% before, 3.0 · 75% after, both on Before and After', () => {
-  it('Developing + and Proficient is 2.7 · 67%; the revision’s Proficient and Proficient is 3.0 · 75%; Before and After shows both', async () => {
+describe('the board’s worked example: 2.7 · 67% before, 3.0 · 75% after, both on Compare Versions', () => {
+  it('Developing + and Proficient is 2.7 · 67%; the revision’s Proficient and Proficient is 3.0 · 75%; Compare Versions shows both', async () => {
     gradeFirstVersion();
     expect(allWork()).toEqual({ piece: '2.7 · 67%', overall: '2.7 · 67%' });
     expect(returnedOnly()).toEqual({ piece: '2.7 · 67%', overall: '2.7 · 67%' });
@@ -663,7 +663,7 @@ describe('the request’s words, and sending', () => {
     expect(unsendStudentRevision(CID, JORDAN, PIECE, JORDAN)).toEqual({ ok: false, error: 'grading_started' });
   });
 
-  it('Unsend takes the revision back, pages and all, and the request is open again', async () => {
+  it('Withdraw takes the revision back, pages and all, and the request is open again', async () => {
     gradeFirstVersion();
     await askForRevision();
     expect(unsendStudentRevision(CID, JORDAN, PIECE, JORDAN)).toEqual({
@@ -780,7 +780,7 @@ describe('review fixes: the teacher’s marks count as grading started', () => {
   });
   const pageOf = sid => getStudentSubmission(CID, sid, PIECE).files[0].id;
 
-  it('marks on a revision’s page lock it: no Unsend, no sending again, and the marks stay', async () => {
+  it('marks on a revision’s page lock it: no Withdraw, no sending again, and the marks stay', async () => {
     gradeFirstVersion();
     await askForRevision();
     sendRevision();

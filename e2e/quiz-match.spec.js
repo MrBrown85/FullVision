@@ -121,7 +121,7 @@ test.describe('the student’s Matching', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('[data-act="quiz-back"]').click();
         await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-        await page.getByRole('button', { name: /^Carry On at Question \d+$/ }).click();
+        await page.getByRole('button', { name: /^Continue at Question \d+$/ }).click();
         const again = page.locator('select[data-kind="match"]');
         await expect(again.first().locator('option:checked')).toHaveText('Releases energy from food');
         await expect(again.nth(1).locator('option:checked')).toHaveText('Controls what enters and leaves');

@@ -609,7 +609,7 @@ html.sp-size-larger .hv-layer.hv-whole {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-/* A long label ("Send to My Teacher", "Next: My Goals") takes two lines
+/* A long label ("Submit Reflection", "Next: My Goals") takes two lines
    rather than spilling out of its button and widening the page: at Large
    and Larger, and at Normal where the device's font is wide (a Chromebook,
    Android, Windows). The words may use the button's sides before they
@@ -624,6 +624,10 @@ html.sp-size-large .sp-foot .sp-btn,
 html.sp-size-larger .sp-foot .sp-btn {
   padding: 4px 10px;
   line-height: 1.2;
+}
+/* "Reflection" is one long word: at Larger, the two buttons stack. */
+html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .sp-foot .sp-msg {
   text-align: center;

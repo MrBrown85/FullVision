@@ -24,7 +24,7 @@ import UIKit
 
   @Test func sharedPhotosWaitInTheirPiecesHandIn() async throws {
     let (session, server) = await signIn()
-    // Work that takes photos or PDFs and can take more: the poster's group sent it, and Add a Page is open.
+    // Work that takes photos or PDFs and can take more: the poster's group sent it, and Add Page is open.
     let listed = shelf.pieces()
     #expect(listed.map(\.title) == ["Science Fair Proposal", "Disease Research Poster"])
     let fair = try #require(listed.first)

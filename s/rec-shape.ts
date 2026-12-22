@@ -24,7 +24,7 @@ type RecSplit = { first: RecPart; second: RecPart; replayed?: boolean };
 
 export const RecShape = (function () {
   var REFUSALS = [
-    'locked', // sent already: Unsend to change it
+    'locked', // sent already: Withdraw to change it
     'grading_started', // the teacher has started grading: it cannot be unsent or changed
     'closed', // the piece (or the class) takes no more work
     'uploading', // a part is still going up

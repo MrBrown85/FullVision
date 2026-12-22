@@ -48,7 +48,7 @@ for (const size of [
   test.describe('Switching Classes on ' + size.name, () => {
     test.use(size.use);
 
-    test('Settings, Add Another Card, Is This You?, the second class, and back to the first', async ({ page }) => {
+    test('Settings, Add Card, Is This You?, the second class, and back to the first', async ({ page }) => {
       const fn = twoClasses();
       const posts = await serve(page, fn);
       const errors = [];
@@ -62,7 +62,7 @@ for (const size of [
       const sheet = page.getByRole('dialog', { name: 'Settings' });
       await expect(sheet).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
-      await expect(sheet.getByRole('button', { name: 'Add Another Card' })).toBeVisible();
+      await expect(sheet.getByRole('button', { name: 'Add Card' })).toBeVisible();
       await expect(sheet.getByText('Switch Class')).toHaveCount(0);
       await fits(page);
       await named(page);
@@ -75,8 +75,8 @@ for (const size of [
 
       // Add Another Card.
       await page.getByRole('button', { name: 'Settings' }).click();
-      await sheet.getByRole('button', { name: 'Add Another Card' }).click();
-      await expect(page.getByRole('heading', { name: 'Add Another Card' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Add Card' }).click();
+      await expect(page.getByRole('heading', { name: 'Add Card' })).toBeVisible();
       await expect(page.getByText('Type the code on the card for your other class.')).toBeVisible();
       await fits(page);
       await named(page);
@@ -86,9 +86,9 @@ for (const size of [
       await page.getByLabel('Card Code').fill('K7M4-QX2P');
       await page.getByRole('button', { name: 'Continue' }).click();
       await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Back to Your Page' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Back to Page' })).toBeVisible();
       await page.getByLabel('Student Number').fill('0123456');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       await expect(page.locator('.sp-head-class')).toHaveText('Humanities 8Block A');
       // Its one piece is due in four days: Coming Up.
@@ -125,16 +125,16 @@ for (const size of [
       await serve(page, fn);
       await signIn(page);
       await page.getByRole('button', { name: 'Settings' }).click();
-      await page.getByRole('button', { name: 'Add Another Card' }).click();
+      await page.getByRole('button', { name: 'Add Card' }).click();
       await page.getByLabel('Card Code').fill('K7M4-QX2P');
       await page.getByRole('button', { name: 'Continue' }).click();
       await expect(page.getByRole('alert')).toHaveText(
-        'This card is locked after too many wrong tries. Ask your teacher to unlock it.',
+        'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
       );
       await named(page);
       await contrast(page);
       await shot(page, size.tag + '-s3f3-add-locked');
-      await page.getByRole('button', { name: 'Back to Your Page' }).click();
+      await page.getByRole('button', { name: 'Back to Page' }).click();
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       expect((await stored(page)).local[KEY]).toBeTruthy();
     });
@@ -143,10 +143,10 @@ for (const size of [
       await serve(page, twoClasses());
       await signIn(page);
       await logOut(page);
-      await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeVisible();
       await expect(
         page.getByText(
-          size.tag === 'phone' ? 'This phone no longer has your card.' : 'This computer no longer has your card.',
+          size.tag === 'phone' ? 'This phone no longer holds your card.' : 'This computer no longer holds your card.',
           { exact: true },
         ),
       ).toBeVisible();
@@ -167,8 +167,8 @@ test.describe('Is This You? on a Chromebook', () => {
     const box = page.locator('.sp-check-box');
     await expect(box.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
     await expect(box.getByText('Science 8 · Block B')).toBeVisible();
-    await expect(box.getByRole('button', { name: 'Yes, That’s Me' })).toBeVisible();
-    await expect(box.getByRole('button', { name: 'No, That’s Not Me' })).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Yes' })).toBeVisible();
+    await expect(box.getByRole('button', { name: 'No' })).toBeVisible();
     await expect(page.getByText('No camera? Type the code on your card')).toBeHidden();
     const width = await box.evaluate(el => el.getBoundingClientRect().width);
     expect(width).toBe(440);
@@ -246,7 +246,7 @@ async function fakeCamera(page) {
   });
 }
 
-test.describe('Scan the Code With the Camera', () => {
+test.describe('Scan Card', () => {
   test('on a Chromebook: the camera reads the card and Is This You? opens; the camera is off', async ({
     browser,
     browserName,
@@ -259,9 +259,9 @@ test.describe('Scan the Code With the Camera', () => {
     const fn = twoClasses();
     const posts = await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await page.getByRole('button', { name: 'No, That’s Not Me' }).click();
-    await page.getByRole('button', { name: 'Type a Different Code' }).click();
-    const scan = page.getByRole('button', { name: 'Scan the Code With the Camera' });
+    await page.getByRole('button', { name: 'No' }).click();
+    await page.getByRole('button', { name: 'Use Different Code' }).click();
+    const scan = page.getByRole('button', { name: 'Scan Card' });
     await expect(scan).toBeVisible();
     await fits(page);
     await named(page);
@@ -288,7 +288,7 @@ test.describe('Scan the Code With the Camera', () => {
     await serve(page, twoClasses());
     await page.goto('/s/#demo-card');
     await expect(page.getByRole('heading', { name: 'Scan the code on your card' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Scan the Code With the Camera' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Scan Card' })).toBeHidden();
     await ctx.close();
   });
 });

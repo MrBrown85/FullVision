@@ -257,7 +257,7 @@ describe('when the math fails', () => {
   });
 });
 
-describe('a revision’s Before and After', () => {
+describe('a revision’s Compare Versions', () => {
   // A returned piece of Demo Mode's class whose result was lower the first time.
   function revised(state) {
     const page = demo('both');

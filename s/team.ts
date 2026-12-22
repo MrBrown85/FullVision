@@ -4,7 +4,7 @@
    student sees changes.
 
    Send Your Work asks blockHtml (s/send.js) for the Work Together block. A press opens the `team` screen: the
-   group's code and people (59), Join With a Code (60), Waiting for Your Teacher's OK (70), or the line that
+   group's code and people (59), Join Group (60), Waiting for Your Teacher's OK (70), or the line that
    the teacher said no. The data is TeamData (s/team-data.js); the words and rows are TeamModel, the HTML is
    TeamView. While a group's screen is open it asks TeamData.get every few seconds and draws only what changed;
    it stops when the screen closes. No class list is ever shown: only the people who joined with the code.
@@ -166,7 +166,7 @@ interface TeamScreen {
     whenCurrent(p, took(aid), refused(aid));
   }
 
-  /** Reads how many parts the student has already recorded, for Join With a Code (60).*/
+  /** Reads how many parts the student has already recorded, for Join Group (60).*/
   function countParts(aid: string) {
     var R = W.RecData;
     if (!R || !W.BuildFlags.on('recordings')) return;

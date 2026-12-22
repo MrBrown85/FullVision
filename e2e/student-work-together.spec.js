@@ -23,7 +23,7 @@ async function toSend(page, preset, flag = true) {
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Hand In My Work' })
+    .getByRole('button', { name: 'Hand In Work' })
     .click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   return errors;
@@ -48,20 +48,20 @@ for (const width of [320, 390, 430]) {
       const errors = await toSend(page, '');
       const block = page.locator('.sp-tm-block');
       await expect(block.getByRole('heading', { name: 'Work Together' })).toBeVisible();
-      await expect(block.getByText('Your teacher says OK first.')).toBeVisible();
+      await expect(block.getByText('Your teacher must approve the group.')).toBeVisible();
       await expect(page.getByText('Same Group as Last Time')).toHaveCount(0);
       await fits(page);
       if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/69.png' });
-      await block.getByRole('button', { name: 'Start a Group' }).click();
+      await block.getByRole('button', { name: 'Create Group' }).click();
       await expect(code(page)).toBeVisible();
       await expect(code(page).locator('.sp-tm-box')).toHaveCount(4);
-      await expect(page.getByText('Waiting for Your Teacher’s OK')).toBeVisible();
+      await expect(page.getByText('Waiting for Teacher Approval')).toBeVisible();
       await expect(page.getByText('In Your Group · 1')).toBeVisible();
       await expect(page.getByText('Started It')).toBeVisible();
       await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
       await fits(page);
-      await page.getByRole('button', { name: 'Leave the Group' }).click();
-      await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
+      await page.getByRole('button', { name: 'Leave Group' }).click();
+      await expect(page.getByRole('button', { name: 'Create Group' })).toBeVisible();
     });
 
     test('a second person appears, remove, leave', async ({ page, browserName }) => {
@@ -72,9 +72,9 @@ for (const width of [320, 390, 430]) {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       }
       await page.getByRole('button', { name: /^Your Group/ }).click();
-      await expect(page.getByRole('heading', { name: 'Your Group’s Code' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Group Code' })).toBeVisible();
       await expect(page.getByText('In Your Group · 3')).toBeVisible();
-      await expect(page.getByText('Waiting for Your Teacher’s OK')).toHaveCount(0);
+      await expect(page.getByText('Waiting for Teacher Approval')).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(2);
       // Someone joins on another phone: the list follows without a press.
       await page.evaluate(() => {
@@ -89,21 +89,21 @@ for (const width of [320, 390, 430]) {
       await fits(page);
       await page.getByRole('button', { name: 'Remove Noor Al-Rashid from the group' }).click();
       await expect(page.getByText('In Your Group · 3')).toBeVisible();
-      await page.getByRole('button', { name: 'Add Our Work' }).click();
+      await page.getByRole('button', { name: 'Add Work' }).click();
       await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await page.getByRole('button', { name: /^Your Group/ }).click();
-      await page.getByRole('button', { name: 'Leave the Group' }).click();
+      await page.getByRole('button', { name: 'Leave Group' }).click();
       await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Create Group' })).toBeVisible();
       expect(errors).toEqual([]);
     });
 
-    test('Join With a Code: a wrong code, then the right one; pasting a whole code', async ({ page }) => {
+    test('Join Group: a wrong code, then the right one; pasting a whole code', async ({ page }) => {
       await toSend(page, '');
-      await expect(page.getByText('Your teacher says OK first.')).toBeVisible();
+      await expect(page.getByText('Your teacher must approve the group.')).toBeVisible();
       await expect(page.getByText('Same Group as Last Time')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Join With a Code' }).click();
-      const join = page.getByRole('button', { name: 'Join the Group' });
+      await page.getByRole('button', { name: 'Join Group' }).click();
+      const join = page.getByRole('button', { name: 'Join Group' });
       await expect(join).toBeDisabled();
       await typeCode(page, 'ab1k-3tv');
       await expect(page.locator('.sp-tm-box')).toHaveText(['B', 'K', 'T', 'V']);
@@ -111,7 +111,7 @@ for (const width of [320, 390, 430]) {
       await fits(page);
       if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/60.png' });
       await join.click();
-      await expect(page.getByRole('alert')).toHaveText(/doesn't match a group/);
+      await expect(page.getByRole('alert')).toHaveText(/does not match a group/);
       await typeCode(page, 'KT');
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(join).toBeDisabled();
@@ -127,7 +127,7 @@ for (const width of [320, 390, 430]) {
       });
       await expect(page.locator('.sp-tm-box')).toHaveText(['K', 'T', 'V', 'M']);
       await join.click();
-      await expect(page.getByText('Waiting for Your Teacher’s OK')).toBeVisible();
+      await expect(page.getByText('Waiting for Teacher Approval')).toBeVisible();
       await expect(page.getByText('In Your Group · 3')).toBeVisible();
       await expect(page.getByText('Asked to Join')).toHaveCount(0);
       await fits(page);
@@ -135,18 +135,18 @@ for (const width of [320, 390, 430]) {
 
     test('a full group says so', async ({ page }) => {
       await toSend(page, '');
-      await page.getByRole('button', { name: 'Join With a Code' }).click();
+      await page.getByRole('button', { name: 'Join Group' }).click();
       await typeCode(page, 'HZPN');
-      await page.getByRole('button', { name: 'Join the Group' }).click();
-      await expect(page.getByRole('alert')).toHaveText('That group is full.');
+      await page.getByRole('button', { name: 'Join Group' }).click();
+      await expect(page.getByRole('alert')).toHaveText('This group is full.');
     });
 
     test('waiting for the teacher, then the teacher answers', async ({ page }) => {
       await toSend(page, 'waiting');
       await page.getByRole('button', { name: /^Your Group/ }).click();
-      await expect(page.getByText('Waiting for Your Teacher’s OK')).toBeVisible();
+      await expect(page.getByText('Waiting for Teacher Approval')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'You Can Start Now' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Add Our Work' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add Work' })).toBeVisible();
       await fits(page);
       if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/70.png' });
       await page.evaluate(() => {
@@ -154,23 +154,23 @@ for (const width of [320, 390, 430]) {
           if (t.members.some(m => m.id === 'demo-cece')) t.state = 'ok';
         });
       });
-      await expect(page.getByText('Waiting for Your Teacher’s OK')).toHaveCount(0, { timeout: 6000 });
-      await expect(page.getByRole('heading', { name: 'Your Group’s Code' })).toBeVisible();
+      await expect(page.getByText('Waiting for Teacher Approval')).toHaveCount(0, { timeout: 6000 });
+      await expect(page.getByRole('heading', { name: 'Group Code' })).toBeVisible();
       if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/59.png' });
       await page.evaluate(() => {
         Object.values(window.TeamDataDemo.world().byAid)[0].forEach(t => {
           if (t.members.some(m => m.id === 'demo-cece')) t.state = 'no';
         });
       });
-      await expect(page.getByText(/Your teacher said no to your group/)).toBeVisible({ timeout: 6000 });
-      await expect(page.getByText(/keeps what you added yourself|Each of you keeps/)).toBeVisible();
+      await expect(page.getByText(/Your teacher did not approve the group/)).toBeVisible({ timeout: 6000 });
+      await expect(page.getByText(/Each member keeps the work they added/)).toBeVisible();
       await fits(page);
     });
 
     test('refused: the Send screen says so, and a new group can start', async ({ page }) => {
       await toSend(page, 'refused');
-      await expect(page.locator('.sp-tm-refused')).toContainText('Your teacher said no to your group');
-      await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
+      await expect(page.locator('.sp-tm-refused')).toContainText('Your teacher did not approve the group');
+      await expect(page.getByRole('button', { name: 'Create Group' })).toBeVisible();
     });
 
     test('a long name stays on one line and Remove stays on the card, in both fonts', async ({ page }) => {
@@ -226,7 +226,7 @@ for (const width of [320, 390, 430]) {
       await toSend(page, '');
       await page.addStyleTag({ content: WIDE });
       await fits(page);
-      await page.getByRole('button', { name: 'Start a Group' }).click();
+      await page.getByRole('button', { name: 'Create Group' }).click();
       await fits(page);
       for (const b of await page.locator('.sp-tm-box').all()) {
         const r = await b.evaluate(el => [el.scrollWidth, el.clientWidth]);

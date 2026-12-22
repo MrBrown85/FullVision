@@ -196,7 +196,7 @@ public struct DidNotLoad: View {
     ContentUnavailableView {
       Label(title, systemImage: "wifi.exclamationmark")
     } description: {
-      Text("Check your internet and try again.")
+      Text("Check the internet connection and try again.")
     } actions: {
       Button("Try Again", systemImage: "arrow.clockwise") { Task { await again() } }.buttonStyle(.borderedProminent)
     }

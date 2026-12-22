@@ -11,10 +11,10 @@ struct QuestionsView: View {
     NavigationStack(path: $answering.path) {
       Group {
         switch answering.step {
-        case .opening: ProgressView("Opening your questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .opening: ProgressView("Loading Questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .refused(let words):
           ContentUnavailableView {
-            Label("This Didn’t Open", systemImage: "exclamationmark.bubble")
+            Label("Reflection Not Loaded", systemImage: "exclamationmark.bubble")
           } description: {
             Text(words)
           } actions: {
@@ -50,7 +50,7 @@ private struct SentView: View {
       VStack(spacing: 16) {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(LevelLook(3).line)
           .symbolEffect(.bounce, value: shown).accessibilityHidden(true)
-        Text("Sent to Your Teacher").font(.title.bold()).accessibilityAddTraits(.isHeader)
+        Text("Reflection Submitted").font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text("Thanks" + (session.firstName.isEmpty ? "" : ", " + session.firstName) + ".")
         if answering.goesHome { Text("Talk with your family about what you wrote. It will be part of your report.") }
         if session.demo != nil {
@@ -67,7 +67,7 @@ private struct SentView: View {
     .sensoryFeedback(.success, trigger: shown)
     .onAppear {
       shown = true
-      AccessibilityNotification.Announcement("Sent to Your Teacher").post()
+      AccessibilityNotification.Announcement("Reflection Submitted").post()
     }
   }
 }
@@ -113,12 +113,12 @@ private struct PartView: View {
         Button("Done") { typing = false }.fontWeight(.semibold)
       }
     }
-    .safeAreaInset(edge: .bottom) { if !typing { bar } }
+    .safeAreaBar(edge: .bottom) { if !typing { bar } }
   }
 
   private var bar: some View {
     let count = answering.count
-    return VStack(spacing: 10) {
+    return Foot {
       if let message = answering.message {
         Message(text: message).padding(.top, -12).frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -136,16 +136,11 @@ private struct PartView: View {
           answering.path.append(at + 1)
         }
       } else {
-        BigButton("Send to My Teacher", systemImage: "paperplane", prominent: true, busy: answering.isSending) {
+        BigButton("Submit Reflection", systemImage: "paperplane", prominent: true, busy: answering.isSending) {
           Task { await answering.send() }
         }
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .frame(maxWidth: 720)
-    .frame(maxWidth: .infinity)
-    .background(.bar)
   }
 
   @ViewBuilder private var intro: some View {
@@ -186,7 +181,7 @@ private struct PartView: View {
         VStack(alignment: .leading, spacing: 8) {
           Text("My \(answering.course) Goal").font(.title3.bold()).accessibilityAddTraits(.isHeader)
           if group.hasNothing {
-            Text("You haven’t written a \(answering.course) goal yet, so there is nothing to check on here.")
+            Text("No \(answering.course) goal has been written yet.")
           } else {
             Text(Day(goal?.at).map { "You wrote in \($0.month)" } ?? "You wrote").font(.footnote.weight(.semibold))
               .foregroundStyle(Color.ink2)

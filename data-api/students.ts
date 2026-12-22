@@ -1,0 +1,63 @@
+import { kept } from './changes.ts';
+import { fieldsOf, listOf, textOf } from './check.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { toStudentId } from './ids.ts';
+import {
+  _AVATAR_COLORS,
+  displayName,
+  displayNameFirst,
+  getFlags,
+  getStudents,
+  initials,
+  sortStudents,
+} from './layer.ts';
+
+export interface Student {
+  readonly id: StudentId;
+  /** "Teddy Okafor": the preferred name, then the last name. */
+  readonly name: string;
+  readonly shortName: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly pronouns: string;
+  readonly flagged: boolean;
+  /** The letters and the colour of their picture: the same two on every screen. */
+  readonly initials: string;
+  readonly colour: string;
+}
+
+export type StudentOrder = 'lastName' | 'firstName' | 'proficiency' | 'gradeLow' | 'missing' | 'flagged';
+
+/** A student keeps one colour, worked out from their id. */
+function colourOf(studentId: StudentId): string {
+  let sum = 0;
+  for (let i = 0; i < studentId.length; i += 1) sum = ((sum << 5) - sum + studentId.charCodeAt(i)) | 0;
+  return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
+}
+
+function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Student {
+  const student = fieldsOf(row);
+  const firstName = textOf(student['firstName']);
+  const lastName = textOf(student['lastName']);
+  const names = { firstName, lastName, preferred: textOf(student['preferred']) };
+  const id = toStudentId(student['id']);
+  return {
+    id,
+    name: textOf(displayName(names)),
+    shortName: textOf(displayNameFirst(names)),
+    firstName,
+    lastName,
+    pronouns: textOf(student['pronouns']),
+    flagged: Boolean(flags[id]),
+    initials: textOf(initials(names)),
+    colour: colourOf(id),
+  };
+}
+
+/** Students who tie keep last-name order. */
+export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] => {
+  const flags = fieldsOf(getFlags(classId));
+  const byLast = sortStudents([...listOf(getStudents(classId))], 'lastName', classId);
+  const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
+  return listOf(rows).map(row => toStudent(row, flags));
+});

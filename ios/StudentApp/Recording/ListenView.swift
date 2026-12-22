@@ -2,7 +2,7 @@ import FullVisionKit
 import StudentAPI
 import SwiftUI
 
-/// Listen to Your Work (s/rec-feedback-play.ts): the whole recording with the teacher's comments at their moments. A
+/// Listen to Recording (s/rec-feedback-play.ts): the whole recording with the teacher's comments at their moments. A
 /// comment, or a criterion's moment, plays from there; the comment being heard is lit.
 struct ListenView: View {
   let recording: Recording
@@ -17,7 +17,7 @@ struct ListenView: View {
         Text(line).font(.subheadline).foregroundStyle(Color.ink2)
       }
       if failed {
-        DidNotLoad(title: "Your Recording Didn’t Load") { await load() }
+        DidNotLoad(title: "Recording Not Loaded") { await load() }
       } else if let feedback {
         controls(feedback)
         if !feedback.criteria.isEmpty { criteria(feedback) }
@@ -26,7 +26,7 @@ struct ListenView: View {
         ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
       }
     }
-    .navigationTitle("Listen to Your Work")
+    .navigationTitle("Listen to Recording")
     .navigationBarTitleDisplayMode(.inline)
     .task { await load() }
     .onDisappear { player.stop() }

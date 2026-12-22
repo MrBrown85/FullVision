@@ -32,8 +32,8 @@ import Testing
     #expect(!page.canReflect(try piece(session, "Science Fair Proposal")))
     #expect(Reflecting.buttonTitle(try piece(session, "Cell Microscope Lab").reflection) == "Reflect on Feedback")
     #expect(
-      Reflecting.buttonTitle(try piece(session, "Energy Transfer Investigation").reflection) == "Your Teacher Answered")
-    #expect(Reflecting.buttonTitle(try piece(session, "KMT & States of Matter Lab").reflection) == "Your Reflection")
+      Reflecting.buttonTitle(try piece(session, "Energy Transfer Investigation").reflection) == "View Teacher Response")
+    #expect(Reflecting.buttonTitle(try piece(session, "KMT & States of Matter Lab").reflection) == "View Reflection")
   }
 
   @Test func aPlanIsSentAndGoesOnTheNextPieceToDo() async throws {
@@ -88,6 +88,6 @@ import Testing
     model.sense = .notSure
     model.set(.question, "What does focusing mean?")
     await model.send()
-    #expect(model.message == "Reflect on Feedback is turned off for this class now." && model.step == .form)
+    #expect(model.message == "Reflect on Feedback is turned off for this class." && model.step == .form)
   }
 }

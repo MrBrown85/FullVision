@@ -72,6 +72,8 @@ g.structuredClone =
     for (const key of Object.keys(value)) out[key] = clone(value[key]);
     return out;
   };
+// Runs `fn` as soon as the work in hand is done, as the browser's queueMicrotask does (data-api/changes.ts).
+g.queueMicrotask = g.queueMicrotask || (fn => void Promise.resolve().then(fn));
 // UTF-8 bytes of a string, as the browser's TextEncoder gives them: the data layer measures sizes with it.
 g.TextEncoder =
   g.TextEncoder ||
