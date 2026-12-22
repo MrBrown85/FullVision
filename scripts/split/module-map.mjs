@@ -4,6 +4,7 @@
 //   node scripts/split/module-map.mjs shared/data.ts                 a summary
 //   node scripts/split/module-map.mjs shared/data.ts --json          everything, as JSON
 //   node scripts/split/module-map.mjs shared/data.ts --parts FILE    check a plan: FILE is { "part": ["name", …] }
+//   node scripts/split/module-map.mjs shared/data.ts --at REF …      read the module as it was at a commit
 //                                                                    ("~some text" places the statement with no
 //                                                                    name that holds that text)
 //
@@ -389,8 +390,8 @@ function layers(need, parts) {
  * as the module itself is what stays. Returns each part's size, what each needs from the others, the pairs that need
  * each other, the changing variables one part sets and another holds, what must load first, and the problems: a
  * name in no part or in two, a new file over the limit, a variable another part sets that has no setter on the
- * global table (the moved text could not set it), and a part that reads, as it loads, a name of a part listed after
- * it (the plan's order is the load order), and a `typeof` check that a move would turn into a check for another
+ * global table (the moved text could not set it), a statement that reaches, as its file loads, a name in a file
+ * that has not finished loading (the plan's order is the load order), and a `typeof` check that a move would turn into a check for another
  * file's name.
  */
 export function checkPlan(module, plan) {
@@ -444,14 +445,33 @@ export function checkPlan(module, plan) {
   const settable = new Set(module.settable);
   for (const [n, v] of Object.entries(setElsewhere))
     if (!settable.has(n)) problems.push(`${n} (${v.home}) is set by ${list(v.by).join(', ')} and has no setter`);
-  // The plan's order is the order the new files load in, the module last. A part cannot read, as it loads, a name of a
-  // part that loads after it.
+  // The plan's order is the order the new files load in, the module last. A file's bridge is its last statement, and
+  // an import of it is ready only once it has run. So as a statement runs at load, every name it reaches in another
+  // file, itself or through the functions it could call, must be in a file that has finished loading: one listed
+  // before the statement's own.
   const order = Object.keys(plan).filter(p => p !== own);
   const loads = p => (p === own ? order.length : order.indexOf(p));
-  for (const [part, others] of Object.entries(early))
-    for (const [other, names] of Object.entries(others))
-      if (loads(other) > loads(part))
-        problems.push(`${part} loads before ${other} and reads ${list(names).join(', ')} as it loads`);
+  const early2 = new Set();
+  module.statements.forEach((s, i) => {
+    if (s.kind === 'import' || s.kind === 'bridge' || !s.atLoad.length) return;
+    const home = placed[i];
+    const seen = new Set();
+    const visit = (names, via) => {
+      for (const n of names) {
+        const p = partOf.get(n);
+        if (!p || seen.has(`${n} ${via}`)) continue;
+        seen.add(`${n} ${via}`);
+        if (p !== via && loads(p) >= loads(home))
+          early2.add(
+            `${home} (line ${s.codeFrom}) reaches ${n} (${p}) from ${via} as it loads, before ${p} has loaded`,
+          );
+        const st = byName.get(n);
+        if (st.kind === 'function') visit([...st.reads, ...st.writes, ...st.changes], p);
+      }
+    };
+    visit(s.atLoad, home);
+  });
+  problems.push(...early2);
   const circles = [];
   for (const p of Object.keys(need))
     for (const o of Object.keys(need[p])) if (p < o && need[o] && need[o][p]) circles.push([p, o]);
@@ -485,12 +505,17 @@ function printPlan(r) {
 
 function main() {
   const args = process.argv.slice(2);
-  const rel = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--parts');
+  const rel = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--parts' && args[i - 1] !== '--at');
   if (!rel) {
     console.error('usage: node scripts/split/module-map.mjs <module> [--json] [--parts FILE]');
     process.exit(2);
   }
-  const module = describeModule(rel);
+  const atRef = args.indexOf('--at');
+  const text =
+    atRef >= 0
+      ? execFileSync('git', ['show', `${args[atRef + 1]}:${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26 })
+      : undefined;
+  const module = describeModule(rel, { text });
   const partsAt = args.indexOf('--parts');
   if (partsAt >= 0) {
     const report = checkPlan(module, JSON.parse(fs.readFileSync(args[partsAt + 1], 'utf8')));
