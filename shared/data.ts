@@ -1310,6 +1310,7 @@ export function _initVisibilityRefresh() {
     _revalidateActiveClass();
   });
   if (typeof window.addEventListener === 'function') window.addEventListener('online', _revalidateActiveClass);
+  document.addEventListener('fv:reconnected', _revalidateActiveClass);
 }
 
 export function _revalidateActiveClass() {
@@ -5090,7 +5091,6 @@ Object.assign(window, {
   _broadcastChange,
   _applyRemoteRekey,
   _initVisibilityRefresh,
-  _revalidateActiveClass,
   classesToPreload,
   preloadClasses,
   _initClassData,

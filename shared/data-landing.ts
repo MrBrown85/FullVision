@@ -87,7 +87,7 @@ export async function _attemptRecoveryProbe() {
     }
     const data = await _attemptInitialBootstrap(sb);
     _exitDegradedMode(data);
-    _revalidateActiveClass(); // the class opened from its saved copy
+    document.dispatchEvent(new Event('fv:reconnected')); // the open class came from its saved copy: check it
   } catch (e) {
     console.warn('Supabase recovery probe failed; will retry:', e);
     _scheduleRecoveryProbe();
