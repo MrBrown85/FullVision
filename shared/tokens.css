@@ -86,6 +86,7 @@
   --demo-pill-text: #5c3600;
   --on-fill: #ffffff; /* words on a filled button or a student's picture, light or dark */
 
+  --message: #1d1d1f; /* the Undo message: a dark pill with white words, in dark mode too */
   --behind-box: rgba(0, 0, 0, 0.5); /* the page behind a box that has to be answered */
 
   /* The sign-in page: FullVision blue across the top, over a plain neutral. */

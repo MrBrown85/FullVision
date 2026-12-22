@@ -1,0 +1,52 @@
+.point {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+
+.menu {
+  min-width: 180px;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.list {
+  outline: none;
+}
+
+.line {
+  outline: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.08s;
+}
+
+.line[data-focused] {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.line[data-disabled] {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.inside {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 16px;
+}
+
+.parting {
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: var(--divider-subtle);
+}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readCellShown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { Cell } from '../../../data-api/marks.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { COLUMN, EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
@@ -70,9 +71,10 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: Sheet) {
     moveOn();
     if (box.current) reveal(box.current, at, sheet);
   };
-  const type = (at: Place, digit: string) => {
-    const typed = typedAt(sheet, at, digit);
-    if (typed && 'opensWith' in typed) setTyping({ digit: typed.opensWith });
+  /** Opens the box with the digit typed, or on the score for Edit Score. Work that takes no typed score says what to do. */
+  const type = (at: Place, digit: string | null) => {
+    const typed = typedAt(sheet, at, digit ?? '1');
+    if (typed && 'opensWith' in typed) setTyping({ digit });
     else if (typed) say({ words: typed.tip, place: at, isRefusal: false });
   };
   const endTyping: GridActions['endTyping'] = went => {
@@ -93,13 +95,15 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: Sheet) {
     if (at.column === NAME) box.current?.querySelector<HTMLElement>('[data-chosen] a')?.click();
     else say({ words: NO_GRADER, place: at, isRefusal: false });
   };
-  // An undo chooses the cell it put back, if it is on screen, so the teacher sees what changed.
-  useUndo(sheet.classId, ({ studentId, assessmentId }) => {
+  /** An undo chooses the cell it put back, if it is on screen, so the teacher sees what changed. */
+  const show = ({ studentId, assessmentId }: Cell) => {
     const at = placeOf(sheet, { studentId, assessmentId });
     if (at) choose(at);
-  });
+    box.current?.focus({ preventScroll: true });
+  };
+  useUndo(sheet.classId, show);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => pressed(event, place, sheet, { choose, type, letGo, open });
-  return { place, typing, tip, choose, actions: { endTyping, refuse }, onKeyDown };
+  return { place, typing, tip, choose, type, show, actions: { endTyping, refuse }, onKeyDown };
 }
 
 interface Presses {

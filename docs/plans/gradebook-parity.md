@@ -113,8 +113,8 @@ A right-click, Shift+F10 or the Menu key.
 | #   | What it does                                                                                    | Today's proof                                    | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
 | F1  | Edit Score; on rubric and Complete/Incomplete work it opens the grader                          | `e/gb-edit-score-guards`                         |     |     |
-| F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` |     |     |
-| F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 |     |     |
+| F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` | ✓   |     |
+| F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 | ✓   |     |
 | F4  | Add Observation, with the student and the work filled in                                        | `e/observations-capture-strip`                   |     |     |
 | F5  | Take Back, on a returned grade                                                                  | `e/take-back`                                    |     |     |
 

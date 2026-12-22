@@ -8,11 +8,13 @@ import type { Range } from '../model/gridSize.ts';
 import { COLUMN, EDGE, titleAt } from '../model/gridSize.ts';
 import { kindsWaiting } from '../model/waiting.ts';
 import { AverageRow } from './AverageRow.tsx';
+import { CellMenu } from './CellMenu.tsx';
 import { CellTip } from './CellTip.tsx';
 import { GridContext } from './gridContext.ts';
 import css from './Sheet.module.css';
 import { cellId, StudentRow } from './StudentRow.tsx';
 import { Titles } from './Titles.tsx';
+import { useCellMenu } from './useCellMenu.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useOnScreen } from './useOnScreen.ts';
 
@@ -34,31 +36,39 @@ export function Sheet(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<number | null>(null);
   const keys = useGridKeys(box, props);
+  const menu = useCellMenu(props, keys);
   const { place, choose } = keys;
   return (
-    <div
-      ref={box}
-      role="grid"
-      tabIndex={0}
-      className={css['box']}
-      aria-label="Scores"
-      aria-rowcount={students.length + 2}
-      aria-colcount={assessments.length + 1}
-      aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
-      onKeyDown={keys.onKeyDown}
-      onFocus={event => {
-        const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
-        if (byKeyboard && !place) choose({ row: 0, column: 0 });
-      }}
-      onPointerMove={event => setLit(columnUnder(event, names, titles, assessments.length))}
-      onPointerLeave={() => setLit(null)}
-      onClick={event => {
-        const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
-        if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
-      }}
-    >
-      <Drawn {...props} box={box} keys={keys} lit={lit} />
-    </div>
+    <>
+      <div
+        ref={box}
+        role="grid"
+        tabIndex={0}
+        className={css['box']}
+        aria-label="Scores"
+        aria-rowcount={students.length + 2}
+        aria-colcount={assessments.length + 1}
+        aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
+        onKeyDown={event => {
+          menu.open(event);
+          keys.onKeyDown(event);
+        }}
+        onContextMenu={menu.open}
+        onFocus={event => {
+          const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
+          if (byKeyboard && !place) choose({ row: 0, column: 0 });
+        }}
+        onPointerMove={event => setLit(columnUnder(event, names, titles, assessments.length))}
+        onPointerLeave={() => setLit(null)}
+        onClick={event => {
+          const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
+          if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
+        }}
+      >
+        <Drawn {...props} box={box} keys={keys} lit={lit} />
+      </div>
+      <CellMenu menu={menu} />
+    </>
   );
 }
 

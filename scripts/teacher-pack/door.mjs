@@ -38,13 +38,15 @@ import {
 } from '../../data-api/roster.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
-import { pointsProblem, typeLevel, typePoints, undoTyped } from '../../data-api/typed.ts';
+import { clearScore, hasScore, pointsProblem, typeLevel, typePoints, undoCell, undoTyped } from '../../data-api/typed.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
+  clearScore,
   dataVersion,
   forgetClasses,
+  hasScore,
   isDemo,
   isLocked,
   lookForQuizzes,
@@ -102,6 +104,7 @@ globalThis.FullVisionDoor = {
   trySavingAgain,
   typeLevel,
   typePoints,
+  undoCell,
   undoTyped,
 };
 

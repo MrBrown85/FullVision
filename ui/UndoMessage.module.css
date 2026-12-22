@@ -1,0 +1,45 @@
+.message {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: var(--z-popover);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  background: var(--message);
+  box-shadow: var(--shadow-lg);
+  color: var(--on-fill);
+  font-size: var(--text-md);
+  transform: translateX(-50%);
+  animation: rise var(--duration-normal) ease-out;
+}
+
+.undo {
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--radius-xs);
+  background: none;
+  color: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: normal;
+}
+
+.undo:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    animation: none;
+  }
+}
