@@ -61,6 +61,7 @@ const WRITERS = [
 // builds the Demo class by saving whole lists, before any screen is open.
 const EXEMPT = new Set([
   'shared/data.ts',
+  'shared/data-local-to-server.ts', // a class made on this device moves to the server, its saved lists with it
   'shared/data-resources.ts',
   'shared/data-map-helpers.ts',
   'shared/data-dibels.ts',
