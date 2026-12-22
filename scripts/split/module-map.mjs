@@ -137,6 +137,7 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
       globals: new Set(),
       atLoad: new Set(),
       globalsAtLoad: new Set(),
+      typeofs: new Set(),
       start: st.start,
       end: st.end,
     });
@@ -182,6 +183,15 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
       if (m.parent.type === 'AssignmentExpression' && m.parent.left === m) return s.writes.add(name);
       if (!insideFunction(m)) s.atLoad.add(name);
       (changedInPlace(m) ? s.changes : s.reads).add(name);
+    },
+  });
+  // `typeof X` of one of the file's own names: moved apart from X it becomes a check for another file's name, which
+  // the debt count does not let rise (scripts/debt-counts.mjs, loadChecks).
+  walk.simple(ast, {
+    UnaryExpression(u) {
+      if (u.operator !== 'typeof' || u.argument.type !== 'Identifier') return;
+      const s = at(u.start);
+      if (s && owner.has(u.argument.name) && owner.get(u.argument.name) !== s.i) s.typeofs.add(u.argument.name);
     },
   });
   // Which names are assigned anywhere after their declaration (a module can hand out a live `let`, but only it can set it).
@@ -286,6 +296,7 @@ export function describeModule(rel, { withUsers = true, text } = {}) {
       globals: list(s.globals),
       atLoad: list(s.atLoad),
       globalsAtLoad: list(s.globalsAtLoad),
+      typeofs: list(s.typeofs),
       text: s.names.length || s.kind === 'import' ? '' : a.text.slice(s.start, s.end),
     })),
     assigned: list(a.assigned).filter(n => a.owner.has(n)),
@@ -379,7 +390,8 @@ function layers(need, parts) {
  * each other, the changing variables one part sets and another holds, what must load first, and the problems: a
  * name in no part or in two, a new file over the limit, a variable another part sets that has no setter on the
  * global table (the moved text could not set it), and a part that reads, as it loads, a name of a part listed after
- * it (the plan's order is the load order).
+ * it (the plan's order is the load order), and a `typeof` check that a move would turn into a check for another
+ * file's name.
  */
 export function checkPlan(module, plan) {
   const partOf = new Map();
@@ -422,6 +434,9 @@ export function checkPlan(module, plan) {
       const other = partOf.get(n);
       if (other && other !== part) (setElsewhere[n] ??= { home: other, by: new Set() }).by.add(part);
     }
+    for (const n of s.typeofs)
+      if (partOf.get(n) && partOf.get(n) !== part)
+        problems.push(`${part} checks typeof ${n}, which is in ${partOf.get(n)}: apart, that is one more load check`);
   }
   const own = module.file.split('/').pop();
   for (const [part, lines] of Object.entries(sizes))
