@@ -24,7 +24,7 @@ async function opened(page) {
   await page.goto(server.site + '/login.html?demo=1');
   await expect(roster(page)).toHaveCount(27);
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.goto(server.site + '/gradebook');
+  await page.goto(server.site + '/reports');
   await expect(roster(page)).toHaveCount(27);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
@@ -94,7 +94,7 @@ test('a page left open moves to the new release once it is out of sight', async 
   await show(page, 'hidden');
   await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
   await expect(roster(page)).toHaveCount(27);
-  await expect(page).toHaveURL(server.site + '/gradebook');
+  await expect(page).toHaveURL(server.site + '/reports');
 });
 
 test('it stays while something would be lost, and moves after', async ({ page }) => {

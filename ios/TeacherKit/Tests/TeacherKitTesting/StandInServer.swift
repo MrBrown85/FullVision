@@ -22,6 +22,7 @@ public final class StandInServer: @unchecked Sendable {
   private var answers: [String: Any]
   private var refusals: [String: (status: Int, body: String)] = [:]
   private var pauses: [String: Duration] = [:]
+  private var held: Set<String> = []
   private var isOffline = false
   private var tokens = 0
   private var opened: [StandInLine] = []
@@ -72,6 +73,9 @@ public final class StandInServer: @unchecked Sendable {
   }
   public func allow(_ name: String) { lock.withLock { refusals[name] = nil } }
   public func pause(_ name: String, _ time: Duration) { lock.withLock { pauses[name] = time } }
+  /// Leaves every `name` unanswered until `letGo`.
+  public func hold(_ name: String) { lock.withLock { _ = held.insert(name) } }
+  public func letGo(_ name: String) { lock.withLock { _ = held.remove(name) } }
 
   /// A session as signing in gives one, that runs out in `seconds`.
   public func session(seconds: Double = 3600) -> TeacherSession {
@@ -100,6 +104,7 @@ public final class StandInServer: @unchecked Sendable {
       return (pauses[request.name], refusals[request.name], isOffline)
     }
     if let pause { try? await Task.sleep(for: pause) }
+    while lock.withLock({ held.contains(request.name) }) { try? await Task.sleep(for: .milliseconds(10)) }
     if gone { return nil }
     if let refusal { return (refusal.status, Data(refusal.body.utf8)) }
     let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any]
