@@ -8,6 +8,8 @@ The new web app gets a Netlify project of its own, built from this repository (`
 - Nothing runs on Netlify's servers for a page: every address is one file. The page holds no script of its own, so the policy allows only the site's own files.
 - `data-api/trial.ts` lets in only the accounts on the server's owner list (`fv_owner`). It asks at sign-in, before an account is opened for anyone new. This keeps people out of an unfinished app. It is not what guards the data: the server gives each teacher only their own classes at any address.
 
+- **With no internet** the app opens from the copy kept on the device (`app/worker.ts`, Workbox). The page itself comes from the server whenever that answers, within three seconds, so a new release shows on the first visit. A page left open moves to it when nothing would be lost, by today's own code (`shared/auto-update.ts`). Only Workbox's browser parts are used: its build tools brought three security warnings, so `scripts/new-app-worker.mjs` lists the files itself.
+
 ## The Settings
 
 | Where                             | Setting                                                    | Value                                                     |

@@ -1,0 +1,158 @@
+// The new web app opens with no internet, and never keeps an old release once a new one is out (app/worker.ts,
+// app/keepCopy.ts).
+import { expect, test } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { makeSecondRelease, newAppServer } from './new-app-server.mjs';
+
+const roster = page => page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem');
+const isNew = page => page.evaluate(() => !!document.querySelector('meta[name="two"]'));
+
+let server;
+let second;
+test.beforeAll(() => {
+  second = mkdtempSync(join(tmpdir(), 'new-app-two-'));
+  makeSecondRelease(second);
+});
+test.afterAll(() => rmSync(second, { recursive: true, force: true }));
+test.beforeEach(async () => (server = await newAppServer(second)));
+test.afterEach(() => server.close());
+
+/** Demo Mode, open, with the copy kept. */
+async function opened(page) {
+  await page.goto(server.site + '/login.html?demo=1');
+  await expect(roster(page)).toHaveCount(27);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto(server.site + '/gradebook');
+  await expect(roster(page)).toHaveCount(27);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}
+
+/** The tab goes behind another, or comes back. */
+const show = (page, state) =>
+  page.evaluate(now => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+
+/** The new release is out, and this device has its copy. */
+async function release(page) {
+  server.release = 2;
+  await page.evaluate(async () => {
+    const taken = new Promise(done => navigator.serviceWorker.addEventListener('controllerchange', done));
+    await (await navigator.serviceWorker.ready).update();
+    await taken;
+  });
+}
+
+for (const [how, is] of [
+  ['with no internet', 'down'],
+  ['when the Wi-Fi never answers', 'silent'],
+  ['when the host is out of order', 'broken'],
+])
+  test(`opens ${how}, at any page`, async ({ page }) => {
+    await opened(page);
+    server.is = is;
+    for (const path of ['/dashboard', '/reports?course=1', '/login.html']) {
+      await page.goto(server.site + path);
+      if (path !== '/login.html') await expect(roster(page)).toHaveCount(27);
+      else await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
+    }
+  });
+
+test('the first visit after a release is the new one, with none of the old files', async ({ page }) => {
+  await opened(page);
+  server.release = 2;
+  await page.goto(server.site + '/dashboard');
+  await expect(roster(page)).toHaveCount(27);
+  expect(await isNew(page)).toBe(true);
+  const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name));
+  expect(scripts.filter(name => /\/assets\/(?!two-).*\.js$/.test(name))).toEqual([]);
+  // And then that one opens with no internet, once its copy is kept.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (await caches.keys()).length &&
+          !!(await caches.match('/app/index.html', { ignoreSearch: true })) &&
+          (await (await caches.match('/app/index.html', { ignoreSearch: true })).text()).includes('name="two"'),
+      ),
+    )
+    .toBe(true);
+  server.is = 'down';
+  await page.goto(server.site + '/dashboard');
+  await expect(roster(page)).toHaveCount(27);
+  expect(await isNew(page)).toBe(true);
+});
+
+test('a page left open moves to the new release once it is out of sight', async ({ page }) => {
+  await opened(page);
+  await release(page);
+  await page.waitForTimeout(300);
+  expect(await isNew(page)).toBe(false); // in view, it stays as it is
+  await show(page, 'hidden');
+  await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
+  await expect(roster(page)).toHaveCount(27);
+  await expect(page).toHaveURL(server.site + '/gradebook');
+});
+
+test('it stays while something would be lost, and moves after', async ({ page }) => {
+  await opened(page);
+  await release(page);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Reset Demo Data' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await show(page, 'hidden');
+  await page.waitForTimeout(500);
+  expect(await isNew(page)).toBe(false);
+  await show(page, 'visible');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await show(page, 'hidden');
+  await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
+});
+
+test('words typed and still there keep a page as it is', async ({ page }) => {
+  await opened(page);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(server.site + '/login.html');
+  await page.getByLabel('Email').fill('me@school.ca');
+  await release(page);
+  await show(page, 'hidden');
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('Email')).toHaveValue('me@school.ca');
+  expect(await isNew(page)).toBe(false);
+});
+
+test('two tabs: the one in view is not reloaded under the teacher', async ({ page, context }) => {
+  await opened(page);
+  const other = await context.newPage();
+  await other.goto(server.site + '/dashboard');
+  await expect(roster(other)).toHaveCount(27);
+  await other.getByRole('button', { name: 'Sort: Last Name' }).click(); // the teacher is at work in it
+  await release(page);
+  await show(page, 'hidden');
+  await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
+  await other.waitForTimeout(300);
+  expect(await isNew(other)).toBe(false);
+  await expect(roster(other)).toHaveCount(27);
+  await other.keyboard.press('Escape');
+  await show(other, 'hidden');
+  await expect.poll(() => isNew(other).catch(() => false)).toBe(true);
+});
+
+test('a release that arrives broken is not kept', async ({ page }) => {
+  await opened(page);
+  // Its own file answers with something else, as a sign-in or a quota page would.
+  await page
+    .context()
+    .route(/\/assets\/two-index-.*\.js$/, route => route.fulfill({ contentType: 'text/javascript', body: 'broken' }));
+  server.release = 2;
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+  await page.waitForTimeout(1500);
+  server.is = 'down';
+  await page.goto(server.site + '/dashboard');
+  await expect(roster(page)).toHaveCount(27);
+  expect(await isNew(page)).toBe(false);
+});

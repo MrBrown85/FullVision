@@ -3,12 +3,13 @@
 //
 //   npx vite --config vite.app.config.mjs           the new app at http://localhost:8350
 //   npx vite build --config vite.app.config.mjs     into dist-app/
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { headersFile, headersFor, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
+import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 
 const ROOT = import.meta.dirname;
 const OUT = resolve(ROOT, 'dist-app');
@@ -18,11 +19,12 @@ const AS_WRITTEN = ['vendor/supabase.min.js', 'curriculum_data.js', 'curriculum_
 const copyAsWritten = {
   name: 'fv-as-written',
   apply: /** @type {const} */ ('build'),
-  closeBundle() {
+  async closeBundle() {
     for (const file of AS_WRITTEN) {
       mkdirSync(resolve(OUT, file, '..'), { recursive: true });
       copyFileSync(resolve(ROOT, file), resolve(OUT, file));
     }
+    await buildWorker(ROOT, OUT);
   },
 };
 
@@ -60,6 +62,18 @@ const site = {
       for (const [name, value] of Object.entries(headersFor(settings()))) res.setHeader(name, value);
       next();
     });
+  },
+  /** These two keep their names, so the page asks for each by its contents: a new page never runs an old copy of one.
+      @param {string} html @param {{ server?: import('vite').ViteDevServer }} page */
+  transformIndexHtml(html, { server }) {
+    if (server) return html;
+    return (
+      html
+        // How a page left open tells that its release is gone (shared/stale-release.ts).
+        .replace('<script type="module"', '<script data-fv-entry type="module"')
+        .replace('"/env.js"', `"/env.js?v=${fingerprint(settingsFile(settings()))}"`)
+        .replace(/"\/(vendor\/[^"]+)"/, (_, file) => `"/${file}?v=${fingerprint(readFileSync(resolve(ROOT, file)))}"`)
+    );
   },
   /** @this {import('rolldown').PluginContext} */
   generateBundle() {

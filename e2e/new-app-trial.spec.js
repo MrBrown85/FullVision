@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 import { mockPersistentAuthFlow } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 
+// The kept copy would answer for the settings this file stands in for.
+test.use({ serviceWorkers: 'block' });
+
 const SIGN_IN = NEW_APP + '/login.html';
 const EMAIL = 'trial@example.com';
 const PASSWORD = 'test1234!';
@@ -13,7 +16,7 @@ const frame = page => page.getByRole('navigation', { name: 'Main navigation' });
 
 /** The trial's own settings, and what the server says to its question: 'yes', 'no' or 'down'. */
 async function onTrial(page, answer) {
-  await page.route('**/env.js', route =>
+  await page.route('**/env.js*', route =>
     route.fulfill({
       contentType: 'text/javascript',
       body: 'window.__ENV = { SUPABASE_URL: "https://e2e-test.supabase.co", SUPABASE_KEY: "k", TRIAL: true };',

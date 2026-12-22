@@ -65,7 +65,10 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "^5.1.1",
-    "web-push": "3.6.7"
+    "web-push": "3.6.7",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1"
   },
   "dependencies": {
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0"
