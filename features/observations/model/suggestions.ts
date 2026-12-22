@@ -1,0 +1,53 @@
+// What is offered under the note while shorthand is typed.
+import type { ObservationType, Starter, Tag } from '../../../data-api/observations.ts';
+import type { Token } from './shorthand.ts';
+import { tagsLike, typesLike } from './shorthand.ts';
+import { startersLike } from './starters.ts';
+
+export type Suggestion =
+  | { readonly does: 'tag'; readonly tag: Tag }
+  /** Makes a tag of that name. */
+  | { readonly does: 'newTag'; readonly name: string }
+  | { readonly does: 'type'; readonly type: ObservationType }
+  | { readonly does: 'starter'; readonly starter: Starter }
+  /** Goes to where starters are edited. */
+  | { readonly does: 'edit' };
+
+interface Suggested {
+  readonly heading: string | null;
+  /** Said when nothing matches. */
+  readonly note: string | null;
+  readonly lines: readonly Suggestion[];
+  /** Whether Return picks the first line. If not, it adds the observation. */
+  readonly isReady: boolean;
+}
+
+const MOST = 8;
+
+function starterLines(sought: string, starters: readonly Starter[]): Suggested {
+  const likely = startersLike(sought, starters).slice(0, MOST);
+  const none = starters.length ? `No starter matches “${sought}”.` : 'You have no sentence starters yet.';
+  return {
+    heading: likely.length && !sought ? 'Most Used' : null,
+    note: likely.length ? null : none,
+    lines: [...likely.map(starter => ({ does: 'starter', starter }) as const), { does: 'edit' }],
+    isReady: likely.length > 0,
+  };
+}
+
+function tagLines(sought: string, tags: readonly Tag[]): Suggested | null {
+  const likely = tagsLike(sought, tags).slice(0, MOST);
+  if (likely.length)
+    return { heading: null, note: null, lines: likely.map(tag => ({ does: 'tag', tag })), isReady: true };
+  if (!sought) return null;
+  const note = `No tag called “${sought}” yet.`;
+  return { heading: null, note, lines: [{ does: 'newTag', name: sought }], isReady: false };
+}
+
+export function suggestedFor(token: Token, tags: readonly Tag[], starters: readonly Starter[]): Suggested | null {
+  if (token.sign === '/') return starterLines(token.sought, starters);
+  if (token.sign === '#') return tagLines(token.sought, tags);
+  const types = typesLike(token.sought);
+  if (!types.length) return null;
+  return { heading: null, note: null, lines: types.map(type => ({ does: 'type', type })), isReady: true };
+}

@@ -10,6 +10,7 @@ describe('the menu on a score', () => {
     expect(names({})).toEqual([
       ['Edit Score', 'Clear Score'],
       ['Mark Missing', 'Excuse', 'Mark Late'],
+      ['Add Observation'],
     ]);
     expect(names({ status: 'missing' })[1]).toEqual(['Undo Missing', 'Excuse', 'Mark Late']);
     expect(names({ status: 'excused' })[1]).toEqual(['Mark Missing', 'Undo Excuse', 'Mark Late']);
@@ -23,8 +24,7 @@ describe('the menu on a score', () => {
   });
 
   it('offers Take Back only on a grade the student has been given (F5)', () => {
-    expect(names({ isReturned: true })[2]).toEqual(['Take Back']);
-    expect(names({})).toHaveLength(2);
+    expect(names({ isReturned: true })[2]).toEqual(['Add Observation', 'Take Back']);
     expect(takingBackWords('Cece')).toBe('Taking back from Cece');
   });
 });

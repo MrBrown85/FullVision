@@ -29,6 +29,7 @@ import {
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import { addObservation, addStarter, addTag, readMap, readStarters, readTags } from '../../data-api/observations.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
 import {
   isTakingBack,
@@ -54,7 +55,7 @@ import {
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
-import { readStudents } from '../../data-api/students.ts';
+import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
   hasScore,
@@ -70,6 +71,9 @@ import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/wai
 
 globalThis.FullVisionDoor = {
   accessTo,
+  addObservation,
+  addStarter,
+  addTag,
   canUndo,
   clearScore,
   dataVersion,
@@ -104,6 +108,7 @@ globalThis.FullVisionDoor = {
   readCompetencies,
   readDeletionDay,
   readGrade,
+  readMap,
   readMark,
   readModules,
   readNamesWidth,
@@ -123,8 +128,10 @@ globalThis.FullVisionDoor = {
   readRowShown,
   readRubricColumns,
   readSaving,
+  readStarters,
   readStudentCard,
   readStudents,
+  readTags,
   readTeacherName,
   readTerms,
   readTermShown,
@@ -136,6 +143,7 @@ globalThis.FullVisionDoor = {
   returnGrades,
   setComment,
   setComplete,
+  setFlagged,
   setLevel,
   setNamesWidth,
   setNewestFirst,

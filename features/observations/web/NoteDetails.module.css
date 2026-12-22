@@ -1,0 +1,50 @@
+.place {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.space {
+  flex: 1 1 auto;
+}
+
+.save,
+.send {
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.save {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 500;
+}
+
+.save:hover:not(:disabled) {
+  background: var(--overlay-hover);
+}
+
+.send {
+  padding: 5px 16px;
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--btn-hover-blue);
+}
+
+.save:disabled,
+.send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

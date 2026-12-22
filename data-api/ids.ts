@@ -13,6 +13,10 @@ export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
+/** What an observation is tagged with: a disposition, a Core Competency or a tag the class made. */
+export type TagId = Id<'tag'>;
+/** A sentence starter. */
+export type StarterId = Id<'starter'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
 
@@ -31,4 +35,6 @@ export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'com
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
+export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
+export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');

@@ -260,7 +260,7 @@ export function addQuickOb(
   assignmentContext?: { assessmentId: string; assessmentTitle?: string } | null | undefined,
   link?: { competencyId?: string; level?: unknown } | null | undefined,
   templateId?: string | null | undefined,
-) {
+): boolean {
   const all = getQuickObs(cid);
   if (!all[sid]) all[sid] = [];
   const entry: FvObservation = {

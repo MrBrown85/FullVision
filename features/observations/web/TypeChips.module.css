@@ -1,0 +1,45 @@
+.types {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.type {
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.type:hover {
+  background: var(--overlay-hover);
+}
+
+.type[aria-pressed='true'] {
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.type[aria-pressed='true'][data-type='strength'] {
+  background: color-mix(in srgb, var(--score-3) 14%, transparent);
+  color: var(--score-3);
+}
+
+.type[aria-pressed='true'][data-type='growth'] {
+  background: color-mix(in srgb, var(--active) 14%, transparent);
+  color: var(--link);
+}
+
+.type[aria-pressed='true'][data-type='concern'] {
+  background: color-mix(in srgb, var(--score-2) 16%, transparent);
+  color: var(--score-2);
+}
+
+.type[aria-pressed='true'][data-type='note'] {
+  background: color-mix(in srgb, var(--obs-note) 24%, transparent);
+  color: var(--obs-note-text);
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { useState } from 'react';
+import { Answers, Box } from './Box.tsx';
 import css from './useQuestion.module.css';
 
 interface Question {
@@ -29,36 +29,10 @@ export function useQuestion(): { readonly box: ReactNode; readonly ask: Ask } {
 
 function ConfirmBox(props: { readonly question: Question; readonly onAnswer: (isYes: boolean) => void }) {
   const { title, message, yes, no = 'Cancel', isDanger = false, mustAnswer = false } = props.question;
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
   return (
-    <ModalOverlay
-      className={css['behind'] ?? ''}
-      isOpen
-      isDismissable={!mustAnswer}
-      isKeyboardDismissDisabled={mustAnswer}
-      onOpenChange={() => props.onAnswer(false)}
-    >
-      <Modal className={css['box'] ?? ''}>
-        <Dialog role="alertdialog" className={css['inside'] ?? ''}>
-          <Heading slot="title" className={css['title'] ?? ''}>
-            {title}
-          </Heading>
-          <p className={css['message']}>{message}</p>
-          <div className={css['answers']}>
-            <Button className={css['no'] ?? ''} ref={isDanger ? first : null} onPress={() => props.onAnswer(false)}>
-              {no}
-            </Button>
-            <Button
-              className={(isDanger ? css['danger'] : css['yes']) ?? ''}
-              ref={isDanger ? null : first}
-              onPress={() => props.onAnswer(true)}
-            >
-              {yes}
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Box title={title} role="alertdialog" mustAnswer={mustAnswer} onClose={() => props.onAnswer(false)}>
+      <p className={css['message']}>{message}</p>
+      <Answers yes={yes} no={no} isDanger={isDanger} first={isDanger ? 'no' : 'yes'} onAnswer={props.onAnswer} />
+    </Box>
   );
 }

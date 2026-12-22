@@ -125,6 +125,36 @@ test('words typed and still there keep a page as it is', async ({ page }) => {
   expect(await isNew(page)).toBe(false);
 });
 
+test('a note left half written, in a box since closed, keeps a page as it is', async ({ page }) => {
+  await opened(page);
+  await page.goto(server.site + '/gradebook');
+  const name = page.getByRole('rowheader').getByRole('link').first();
+  const box = page.getByRole('dialog', { name: 'Add Observation' });
+  const note = box.getByRole('textbox', { name: 'Observation note' });
+  const open = async () => {
+    await name.click();
+    await page.getByRole('menuitem', { name: 'Add Observation' }).click();
+  };
+  await open();
+  await note.fill('Half a thought');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await release(page);
+  await show(page, 'hidden');
+  await page.waitForTimeout(500);
+  expect(await isNew(page)).toBe(false);
+
+  await show(page, 'visible');
+  await open();
+  await expect(note).toHaveValue('Half a thought');
+  await note.fill('');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.evaluate(() => document.activeElement?.blur());
+  await show(page, 'hidden');
+  await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
+});
+
 test('two tabs: the one in view is not reloaded under the teacher', async ({ page, context }) => {
   await opened(page);
   const other = await context.newPage();

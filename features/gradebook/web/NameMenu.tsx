@@ -5,6 +5,7 @@ import type { useNameMenu } from './useNameMenu.ts';
 const ICONS = {
   page: 'student',
   only: 'onlyOne',
+  observe: 'observe',
   copy: 'copy',
   missing: 'missing',
   excuse: 'excused',

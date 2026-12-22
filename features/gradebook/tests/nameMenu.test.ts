@@ -27,13 +27,14 @@ describe('the menu on a name', () => {
     expect(first.map(({ name }) => name)).toEqual([
       'Open Student Page',
       'Show Only This Student',
+      'Add Observation',
       'Copy Missing Work List',
     ]);
     expect(first.at(-1)?.off).toBe('This student has no missing work.');
     expect(rows.map(({ name }) => name)).toEqual(['Mark Missing', 'Excuse', 'Clear']);
     const [again = [], more = []] = menu({ isOnly: true, hasMarkedRow: true, cells: { ...none, missing: [lab] } });
     expect(again[1]?.name).toBe('Show All Students');
-    expect(again[2]).toMatchObject({ count: 1 });
+    expect(again[3]).toMatchObject({ count: 1 });
     expect(more.at(-1)?.name).toBe('Undo Last Marking');
   });
 
