@@ -3,6 +3,7 @@ import { readNewestFirst, setNewestFirst } from '../../../data-api/gradebook.ts'
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { nextNameOrder, nextOverallOrder, overallTip, studentButton } from '../model/rowOrder.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './Corner.module.css';
 
 /** Over the names: Newest First, and the two ways to sort the rows. */
@@ -22,16 +23,16 @@ export function Corner(props: {
           type="button"
           className={css['newest']}
           aria-pressed={newestFirst}
-          title="Put the latest assessments on the left"
+          title={LABELS.newestFirstTip}
           onClick={() => setNewestFirst(!newestFirst)}
         >
-          Newest First
+          {LABELS.newestFirst}
         </button>
         {props.children}
       </div>
       <div className={css['sorts']}>
         <button type="button" className={css['sort']} title={student.tip} onClick={() => onOrder(nextNameOrder(order))}>
-          Student
+          {LABELS.student}
           {student.order && <span className={css['order']}>{student.order}</span>}
         </button>
         <button
@@ -40,7 +41,7 @@ export function Corner(props: {
           title={overallTip(order)}
           onClick={() => onOrder(nextOverallOrder(order))}
         >
-          Overall
+          {LABELS.overall}
           {order === 'overallLow' && <span className={css['arrow']}>▲</span>}
           {order === 'overallHigh' && <span className={css['arrow']}>▼</span>}
         </button>

@@ -2,7 +2,8 @@ import Foundation
 
 /// The one way a Mac or iPad screen reads or saves anything (docs/data-api.md). It asks data-api/, which runs in the
 /// engine. Its types and calls are made from data-api/ (Door+Made.swift).
-public struct Door: Sendable {
+public struct Door: Asked {
+  static let name = "FullVisionDoor"
   let engine: Engine
 
   public init(_ engine: Engine) { self.engine = engine }
@@ -10,20 +11,40 @@ public struct Door: Sendable {
   /// Whether both ask the same engine.
   public func isSame(as other: Door) -> Bool { engine === other.engine }
 
-  /// What the door answers.
-  func ask<T: Decodable>(_ name: String, _ asked: any Encodable...) async throws -> T {
-    let answer = try await engine.call(Self.script(name, asked)) ?? "null"
+  /// The page rules that run beside it.
+  public var rules: Rules { Rules(engine) }
+}
+
+/// The page rules (features/*/model), which run in the engine beside the door: which rows and columns a page has, and
+/// every word on it, are the web page's own. Its types and calls are made from the rules (Rules+Made.swift).
+public struct Rules: Asked {
+  static let name = "FullVisionRules"
+  let engine: Engine
+
+  public init(_ engine: Engine) { self.engine = engine }
+}
+
+/// What the engine answers by name (scripts/teacher-pack/door.mjs and rules.mjs).
+protocol Asked: Sendable {
+  static var name: String { get }
+  var engine: Engine { get }
+}
+
+extension Asked {
+  /// What it answers.
+  func ask<T: Decodable>(_ call: String, _ asked: any Encodable...) async throws -> T {
+    let answer = try await engine.call(Self.script(call, asked)) ?? "null"
     return try JSONDecoder().decode(T.self, from: Data(answer.utf8))
   }
 
   /// A call that answers nothing.
-  func tell(_ name: String, _ asked: any Encodable...) async throws {
-    _ = try await engine.call(Self.script(name, asked))
+  func tell(_ call: String, _ asked: any Encodable...) async throws {
+    _ = try await engine.call(Self.script(call, asked))
   }
 
-  private static func script(_ name: String, _ asked: [any Encodable]) throws -> String {
+  private static func script(_ call: String, _ asked: [any Encodable]) throws -> String {
     let words = try asked.map { String(bytes: try JSONEncoder().encode($0), encoding: .utf8) ?? "null" }
-    return "FullVisionDoor.\(name)(\(words.joined(separator: ", ")))"
+    return "\(name).\(call)(\(words.joined(separator: ", ")))"
   }
 }
 

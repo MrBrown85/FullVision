@@ -126,6 +126,8 @@ private struct PageShown: View {
     if let classId = desk.classId {
       let course = URLQueryItem(name: "course", value: classId.rawValue)
       switch desk.place {
+      case .page(.gradebook):
+        GradebookPage().id(classId).navigationTitle("FullVision — \(Page.gradebook.name)")
       case .page(let page):
         NotBuilt(name: page.name, url: Today.at(page.path, [course]))
           .navigationTitle("FullVision — \(page.name)")

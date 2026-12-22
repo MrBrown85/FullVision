@@ -28,7 +28,7 @@ export function nextNameOrder(order: RowOrder): NameOrder {
 /** The Overall button: lowest first, then highest. */
 export const nextOverallOrder = (order: RowOrder): RowOrder => (order === 'overallLow' ? 'overallHigh' : 'overallLow');
 
-interface SortButton {
+export interface SortButton {
   /** The order beside "Student"; '' while Overall sorts. */
   readonly order: string;
   readonly tip: string;

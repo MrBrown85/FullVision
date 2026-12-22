@@ -12,18 +12,19 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, NO_FILTERS, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, shownAssessments, shownStudents } from '../model/filters.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
-import { FIRST_ORDER, inOrder } from '../model/rowOrder.ts';
+import { inOrder } from '../model/rowOrder.ts';
+import { FIRST_CHOICES } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 
 /** What the teacher has chosen to look at. It lasts while the page is open on one class. */
 function useChoices() {
-  const [order, setOrder] = useState<RowOrder>(FIRST_ORDER);
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [chosen, setChosen] = useState<Show>('all');
+  const [order, setOrder] = useState<RowOrder>(FIRST_CHOICES.order);
+  const [search, setSearch] = useState(FIRST_CHOICES.search);
+  const [filters, setFilters] = useState<Filters>(FIRST_CHOICES.filters);
+  const [chosen, setChosen] = useState<Show>(FIRST_CHOICES.show);
   return { order, setOrder, search, setSearch, filters, setFilters, chosen, setChosen };
 }
 

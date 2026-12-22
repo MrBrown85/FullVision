@@ -1,15 +1,17 @@
 /**
  * The Swift that is made from the web's own files, for the Mac and iPad app: the door's types and calls
- * (scripts/door-swift.mjs) and the house look (scripts/tokens-swift.mjs). Each is as its source now says.
+ * and the page rules it asks for (scripts/door-swift.mjs), and the house look (scripts/tokens-swift.mjs). Each is as its source now says.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { doorSwift, MADE as DOOR } from '../scripts/door-swift.mjs';
+import { madeSwift, MADE as DOOR, MADE_RULES as RULES } from '../scripts/door-swift.mjs';
 import { lookSwift, MADE as LOOK } from '../scripts/tokens-swift.mjs';
 
 describe('the Swift made from the web', () => {
-  it('has the door as it is: if not, run node scripts/door-swift.mjs', () => {
-    expect(readFileSync(DOOR, 'utf8')).toBe(doorSwift());
+  it('has the door and the page rules as they are: if not, run node scripts/door-swift.mjs', () => {
+    const { door, rules } = madeSwift();
+    expect(readFileSync(DOOR, 'utf8')).toBe(door);
+    expect(readFileSync(RULES, 'utf8')).toBe(rules);
   });
 
   it('has the look as it is: if not, run node scripts/tokens-swift.mjs', () => {

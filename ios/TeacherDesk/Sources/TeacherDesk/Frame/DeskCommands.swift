@@ -3,6 +3,7 @@ import SwiftUI
 /// The menu bar: every page and class, each with its keys.
 public struct DeskCommands: Commands {
   private let desk: Desk
+  @FocusedValue(\.findStudents) private var find
 
   public init(desk: Desk) { self.desk = desk }
 
@@ -28,6 +29,9 @@ public struct DeskCommands: Commands {
           Toggle(choice.name, isOn: isOpen)
         }
       }
+    }
+    CommandGroup(after: .textEditing) {
+      Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
     }
     CommandGroup(replacing: .help) {
       Link("FullVision Help", destination: Today.help)

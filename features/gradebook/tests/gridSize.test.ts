@@ -7,6 +7,7 @@ import {
   rowHeight,
   rowsInView,
   scrolledTo,
+  sizesOf,
   titleAt,
   titlesWithin,
 } from '../model/gridSize.ts';
@@ -51,4 +52,19 @@ it('scrolls only as far as a cell needs', () => {
   expect(scrolledTo({ left: 144, width: 48 }, 0, 480)).toBe(0);
   expect(scrolledTo({ left: 576, width: 48 }, 0, 480)).toBe(144);
   expect(scrolledTo({ left: 96, width: 48 }, 400, 480)).toBe(96);
+});
+
+it('sizes the grid from what a screen measured, and keeps an edge where it was dragged', () => {
+  const measured = {
+    longestName: 208.4,
+    longestTitle: 150,
+    gridWidth: 1440,
+    isShort: false,
+    isTall: false,
+    namesKept: null,
+    titlesKept: null,
+  };
+  expect(sizesOf(measured)).toEqual({ names: 209, titles: 141, titleRoom: 141 * 1.414 - 40, row: 40, edge: 2 });
+  expect(sizesOf({ ...measured, namesKept: 900, titlesKept: 60 })).toMatchObject({ names: 480, titles: 80 });
+  expect(sizesOf({ ...measured, isShort: true, isTall: true })).toMatchObject({ names: 240, titles: 120, row: 40 });
 });

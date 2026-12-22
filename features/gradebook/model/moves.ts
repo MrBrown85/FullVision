@@ -1,4 +1,5 @@
 // Where the keyboard goes in the Gradebook's grid.
+import type { View } from './gridColumns.ts';
 
 /** A cell by its place on screen. Column -1 is the student's name. */
 export interface Place {
@@ -50,6 +51,19 @@ export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) => {
     return at.row === 0 ? at : { row: at.row - 1, column: columns - 1 };
   return way && moved(at, way, rows, columns);
 };
+
+/** A step for a screen that asks from another engine: the Mac's. */
+export interface Stepped {
+  /** Where the key goes. Null when it is no key for moving, or it leaves the grid. */
+  readonly place: Place | null;
+  /** Tab past the end of a row of Scores: the keyboard goes on to what is after the grid. */
+  readonly leaves: boolean;
+}
+
+export function stepped(view: View, at: Place, key: string, hasShift: boolean, rows: number, columns: number): Stepped {
+  const next = (view === 'scores' ? stepInScores : stepInCompetencies)(at, key, hasShift, rows, columns);
+  return next === 'out' ? { place: null, leaves: true } : { place: next, leaves: false };
+}
 
 /** Where a key goes from one heading to another. Null when it is no key for that, or there is no heading there. */
 export function headingAfter(at: number, key: string, count: number): number | null {

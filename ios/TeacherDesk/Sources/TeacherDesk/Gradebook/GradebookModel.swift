@@ -1,0 +1,108 @@
+import Foundation
+import Observation
+import TeacherKit
+
+/// The Gradebook as it is on screen: what the teacher chose to look at, the sheet the page rules gave for that, and the
+/// cell the keyboard is on. Which rows, columns and words there are is the rules' to say (Rules.readSheet); so are the
+/// grid's sizes and where a key goes. Nothing here works any of it out.
+@MainActor @Observable
+final class GradebookModel {
+  /// What the page opens on, once the rules have said (model/sheet.ts, `FIRST_CHOICES`). It starts fresh each visit.
+  private(set) var choices: Rules.Choices?
+  /// The sheet and where everything on it goes. Nil until both are known.
+  private(set) var shown: GridShown?
+  /// What to say in place of the grid. Nil when there is something to put in it.
+  private(set) var empty: Rules.EmptyPage?
+  var place: Rules.Place?
+  /// The room the grid has across, and whether the window is 700 points high or less.
+  var room: CGFloat = 0
+  var isShort = false
+
+  @ObservationIgnored private var read: Read?
+  @ObservationIgnored private var kept = GridMeasure.Kept()
+
+  /// The last answer: the sheet, and what was asked for.
+  private struct Read {
+    let sheet: Rules.Sheet
+    let view: Rules.View
+    let hasPicker: Bool
+  }
+  @ObservationIgnored private var pressing: Task<Void, Never>?
+
+  var sheet: Rules.Sheet? { shown?.sheet }
+
+  private func choose(
+    view: Rules.View? = nil, order: Rules.RowOrder? = nil, search: String? = nil, show: Rules.Show? = nil
+  ) {
+    guard let now = choices else { return }
+    choices = Rules.Choices(
+      view: view ?? now.view, order: order ?? now.order, search: search ?? now.search, filters: now.filters,
+      show: show ?? now.show)
+  }
+
+  var view: Rules.View {
+    get { choices?.view ?? .scores }
+    set {
+      choose(view: newValue)
+      place = nil
+    }
+  }
+  var search: String {
+    get { choices?.search ?? "" }
+    set { choose(search: newValue) }
+  }
+  func sort(_ order: Rules.RowOrder) { choose(order: order) }
+  func show(_ show: Rules.Show) { choose(show: show) }
+
+  /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
+  func read(_ desk: Desk) async {
+    guard let classId = desk.classId else { return }
+    let rules = desk.door.rules
+    if choices == nil { choices = try? await rules.firstChoices() }
+    guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
+    kept = GridMeasure.Kept(
+      names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
+    guard asked == choices, classId == desk.classId else { return }
+    // A kind of work with nothing left waiting has gone back to All.
+    if sheet.show != asked.show { choose(show: sheet.show) }
+    read = Read(sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
+    empty = sheet.empty
+    await fit(desk)
+  }
+
+  /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
+  func fit(_ desk: Desk) async {
+    guard let read, room > 0 else { return }
+    let measured = GridMeasure.of(
+      read.sheet, read.view, gridWidth: room, isShort: isShort, kept: kept)
+    guard let sizes = try? await desk.door.rules.sizesOf(measured), read.sheet == self.read?.sheet else { return }
+    let layout = GridLayout(read.sheet, read.view, sizes, hasPicker: read.hasPicker)
+    shown = GridShown(sheet: read.sheet, layout: layout)
+    // A cell that is no longer there is not chosen.
+    if let place, Int(place.row) >= layout.rows || Int(place.column) >= layout.columns.count { self.place = nil }
+  }
+
+  /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
+  /// the end of a row of Scores, with whether it was going back.
+  func press(_ key: String, shift: Bool, _ desk: Desk, leaves: @escaping @MainActor (Bool) -> Void) {
+    let last = pressing
+    pressing = Task { [weak self] in
+      await last?.value
+      guard let self, let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
+      // The first key lands on the first score, as the web's grid does when the keyboard comes to it.
+      guard let at = place else { return place = Rules.Place(row: 0, column: 0) }
+      let step = try? await desk.door.rules.stepped(
+        shown.layout.view, at: at, key: key, hasShift: shift, rows: Double(shown.layout.rows),
+        columns: Double(shown.layout.columns.count))
+      if let next = step?.place { place = next }
+      if step?.leaves == true { leaves(shift) }
+    }
+  }
+
+  /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).
+  func title(at x: Double, up: Double, _ desk: Desk) async -> Int? {
+    guard let shown else { return nil }
+    let column = try? await desk.door.rules.titleAt(x, up: up, columns: Double(shown.layout.columns.count))
+    return column.flatMap { $0 }.map { Int($0) }
+  }
+}

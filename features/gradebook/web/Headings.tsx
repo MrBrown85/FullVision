@@ -5,7 +5,7 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { NEEDS_CATEGORY, NEEDS_CATEGORY_TIP } from '../model/columnTitle.ts';
+import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP } from '../model/columnTitle.ts';
 import type { Group, GridColumn } from '../model/gridColumns.ts';
 import { EDGE } from '../model/gridSize.ts';
 import { headingAfter } from '../model/moves.ts';
@@ -153,8 +153,7 @@ const GroupHeading = memo(function GroupHeading(props: GroupProps) {
 
 /** Its category, its day, what it is out of and how many times it counts. */
 function Details({ group, category }: Pick<GroupProps, 'group' | 'category'>) {
-  const { needsCategory, assignedShort, scoring, outOf, factor } = group.assessment;
-  const badges = [scoring === 'complete' ? '✓/✗' : scoring === 'points' ? `/ ${outOf ?? 100}` : '', factor];
+  const { needsCategory, assignedShort } = group.assessment;
   return (
     <div className={css['details']}>
       {needsCategory && (
@@ -172,7 +171,7 @@ function Details({ group, category }: Pick<GroupProps, 'group' | 'category'>) {
         </span>
       )}
       <span className={css['date']}>{assignedShort}</span>
-      {badges.filter(Boolean).map(badge => (
+      {headingBadges(group.assessment).map(badge => (
         <span key={badge} className={css['badge']}>
           {badge}
         </span>

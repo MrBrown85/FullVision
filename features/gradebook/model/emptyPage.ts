@@ -3,7 +3,7 @@
 /** What its button does; null for no button. */
 type WayOut = 'addStudents' | 'clearFilters' | 'clearSearch' | 'showAllStudents';
 
-interface EmptyPage {
+export interface EmptyPage {
   readonly text: string;
   readonly wayOut: WayOut | null;
 }

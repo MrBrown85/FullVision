@@ -12,7 +12,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
- * gives it, the sample class, then the door. */
+ * gives it, the sample class, then the door and the page rules. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -21,6 +21,7 @@ export async function packDoorForMac() {
     'scripts/teacher-pack/live.mjs',
     'scripts/teacher-pack/mac.mjs',
     DOOR,
+    'scripts/teacher-pack/rules.mjs',
     'shared/seed-data.js',
   ]);
   // A classic script, which sets the global `supabase` as it does on the page.

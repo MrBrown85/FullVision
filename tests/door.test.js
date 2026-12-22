@@ -358,6 +358,28 @@ it("gives the Gradebook's Overall and averages, and follows a mark at once", asy
   expect(plain(door.readClassAverage(classId, 'no-such-piece'))).toEqual({ text: '', level: 0 });
 });
 
+it("gives the Mac the Gradebook's page rules, on the same class the door reads", async () => {
+  const ctx = await run({ host: fakeHost() });
+  const [door, rules] = [ctx.FullVisionDoor, ctx.FullVisionRules];
+  const classId = await door.openDemo();
+  const students = plain(door.readStudents(classId, 'lastName'));
+  const sheet = plain(rules.readSheet(classId, rules.firstChoices()));
+  expect(sheet.rows.map(row => row.student)).toEqual(students);
+  // Newest first, so the same work in another order.
+  const ids = door.readAssessments(classId).map(a => a.id);
+  expect(sheet.pieces.map(piece => piece.assessment.id).sort()).toEqual(ids.sort());
+  const cell = { classId, studentId: students[0].id, assessmentId: sheet.pieces[0].assessment.id };
+  expect(sheet.rows[0].marks[0].shown).toEqual(plain(door.readCellShown(classId, cell.studentId, cell.assessmentId)));
+  // The other view, and the rules a screen asks one at a time.
+  const byRow = plain(rules.readSheet(classId, { ...rules.firstChoices(), view: 'competencies' }));
+  expect(byRow.pieces.flatMap(piece => piece.columns).every(column => column.row)).toBe(true);
+  expect(plain(rules.stepped('scores', { row: 0, column: 0 }, 'ArrowDown', false, 27, 5))).toEqual({
+    place: { row: 1, column: 0 },
+    leaves: false,
+  });
+  expect(rules.titleAt(48 * 2 + 30, 20, 5)).toBe(2);
+});
+
 describe('typing in the Gradebook', () => {
   let door, classId, on, kept;
 

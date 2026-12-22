@@ -5,8 +5,10 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
-import type { TodayAt, View } from './Gradebook.tsx';
+import { LABELS } from '../model/labels.ts';
+import type { TodayAt } from './Gradebook.tsx';
 import { SearchAndFilter } from './SearchAndFilter.tsx';
 import css from './Toolbar.module.css';
 import type { useGradebook } from './useGradebook.ts';
@@ -14,8 +16,8 @@ import type { useGradebook } from './useGradebook.ts';
 type Page = ReturnType<typeof useGradebook>;
 
 const VIEWS = [
-  { id: 'scores', name: 'Scores' },
-  { id: 'competencies', name: 'Competencies' },
+  { id: 'scores', name: LABELS.scores },
+  { id: 'competencies', name: LABELS.competencies },
 ] as const;
 
 /** To Grade holds two digits' room: a filter can take it from 30 to 4. */
@@ -50,12 +52,12 @@ export function Toolbar(props: {
           }}
         />
       </div>
-      <Segments label="View mode" kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
+      <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
       <SearchAndFilter page={page} />
       <ShowControl page={page} onPreview={props.onPreview} />
       <Chips page={page} />
       <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
-        + New Assessment
+        {LABELS.newAssessment}
       </a>
     </div>
   );
@@ -66,7 +68,7 @@ function ShowControl({ page, onPreview }: { readonly page: Page; readonly onPrev
   if (!page.showChoices.length) return null;
   return (
     <Segments
-      label="Show"
+      label={LABELS.show}
       kind="toggles"
       segments={page.showChoices.map(({ id, name, tip, count }) => ({
         id,
