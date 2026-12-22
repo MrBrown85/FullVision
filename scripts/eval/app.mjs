@@ -79,6 +79,7 @@ const FILES = [
   'shared/data-pending-ids.ts',
   'shared/data-rekey-rows.ts',
   'shared/data-rekey.ts',
+  'shared/data-refused-writes.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

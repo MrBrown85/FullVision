@@ -1,18 +1,4 @@
 {
-  "data-refused-writes.ts": [
-    "_baselineUndo",
-    "_rejectedScoreWrites",
-    "_sameOnServer",
-    "_dismissOverriddenScoreWrites",
-    "_rejectedStatusWrites",
-    "_dismissOverriddenStatusWrites",
-    "_baselineRowOf",
-    "_baselineCidOf",
-    "_snapshotBaselineRow",
-    "_revertBaselineRow",
-    "_writeRefusals",
-    "_onWriteRefused"
-  ],
   "data-created.ts": [
     "_serverIdFrom",
     "_onCreateLanded",

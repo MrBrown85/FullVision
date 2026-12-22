@@ -19,11 +19,6 @@ declare var _hasUnsentWrites: typeof import('../../../shared/data.ts')._hasUnsen
 declare var _hasLocalCopy: typeof import('../../../shared/data.ts')._hasLocalCopy;
 declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
 declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
-declare var _baselineUndo: typeof import('../../../shared/data.ts')._baselineUndo;
-declare var _dismissOverriddenScoreWrites: typeof import('../../../shared/data.ts')._dismissOverriddenScoreWrites;
-declare var _dismissOverriddenStatusWrites: typeof import('../../../shared/data.ts')._dismissOverriddenStatusWrites;
-declare var _writeRefusals: typeof import('../../../shared/data.ts')._writeRefusals;
-declare var _onWriteRefused: typeof import('../../../shared/data.ts')._onWriteRefused;
 declare var _onCreateLanded: typeof import('../../../shared/data.ts')._onCreateLanded;
 declare var _onCreateAbandoned: typeof import('../../../shared/data.ts')._onCreateAbandoned;
 declare var _onOutboxEvent: typeof import('../../../shared/data.ts')._onOutboxEvent;

@@ -51,6 +51,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-pending-ids.ts',
   'shared/data-rekey-rows.ts',
   'shared/data-rekey.ts',
+  'shared/data-refused-writes.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',

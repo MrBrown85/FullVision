@@ -50,6 +50,7 @@ import '../shared/data-id-kinds.ts';
 import '../shared/data-pending-ids.ts';
 import '../shared/data-rekey-rows.ts';
 import '../shared/data-rekey.ts';
+import '../shared/data-refused-writes.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';
