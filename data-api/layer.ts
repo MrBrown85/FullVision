@@ -108,7 +108,8 @@ import '../shared/rubric-checks.ts';
 import '../shared/rubric-scale.ts';
 
 export { assessmentCellValue, courseGradeMode, pieceTotal, pointsPossibleFor, setActiveTerm } from '../shared/calc.ts';
-export { getActiveTerm, studentGradeSummary } from '../shared/calc.ts';
+export { getActiveTerm, studentGradeSummary, studentRosterBadges } from '../shared/calc.ts';
+export { _AVATAR_COLORS, PROF_CODES } from '../shared/constants.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { getCategories } from '../shared/data-categories.ts';
@@ -119,14 +120,16 @@ export {
   switchActiveCourse,
 } from '../shared/data-courses-terms.ts';
 export { hearData } from '../shared/data-heard.ts';
-export { loadSeedIfNeeded } from '../shared/data-demo.ts';
+export { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
 export { initAllCourses } from '../shared/data-landing.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
+export { getFlags } from '../shared/data-student-records.ts';
+export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
-export { displayName, displayNameFirst } from '../shared/data-utilities.ts';
+export { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
 export {
   COURSES,
   getActiveCourse,

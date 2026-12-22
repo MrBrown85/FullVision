@@ -1,0 +1,37 @@
+import { useLocation } from '@tanstack/react-router';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { readRosterOpen, setRosterOpen } from '../data-api/roster.ts';
+import { useDoor } from '../data-api/useDoor.ts';
+
+/** At this width there is no room for the list beside the page, so it opens over the page (Frame.module.css). */
+const narrow = matchMedia('(max-width: 1024px)');
+const watchNarrow = (tell: () => void): (() => void) => {
+  narrow.addEventListener('change', tell);
+  return () => narrow.removeEventListener('change', tell);
+};
+
+/** Whether the student list is open. A wide window keeps the teacher's choice. In a narrow one it starts closed, and
+    closes again on Escape, a click on the page or another page opening. */
+export function useRosterPanel() {
+  const isNarrow = useSyncExternalStore(watchNarrow, () => narrow.matches);
+  const isKeptOpen = useDoor(readRosterOpen);
+  const page = useLocation({ select: location => location.pathname });
+  const [openOver, setOpenOver] = useState<string | null>(null);
+  const isOver = isNarrow && openOver === page;
+
+  useEffect(() => {
+    if (!isOver) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setOpenOver(null);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isOver]);
+
+  return {
+    isOpen: isNarrow ? isOver : isKeptOpen,
+    isOver,
+    toggle: () => (isNarrow ? setOpenOver(isOver ? null : page) : setRosterOpen(!isKeptOpen)),
+    close: () => setOpenOver(null),
+  };
+}

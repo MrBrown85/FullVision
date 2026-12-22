@@ -235,6 +235,61 @@ describe('Demo Mode', () => {
   });
 });
 
+describe('the student list beside every page', () => {
+  it('shows the grade the class goes by, in the order and with what the teacher chose, and keeps both', async () => {
+    const storage = new Map();
+    const host = fakeHost();
+    const door = (await run({ host, storage })).FullVisionDoor;
+    const classId = await door.openDemo();
+    expect(door.isDemo()).toBe(true);
+    expect(door.readRosterOrder(classId)).toBe('lastName');
+    expect(plain(door.readRosterShows(classId))).toEqual(['grade', 'none']);
+
+    const students = door.readRoster(classId);
+    expect(plain(students[0])).toMatchObject({ name: 'Cece Adeyemi', initials: 'CA', flagged: false });
+    for (const { id } of students) {
+      const [badge, ...others] = plain(door.readRosterBadges(classId, id));
+      expect(others).toEqual([]);
+      expect(badge.level).toBe(['IE', 'EMG', 'DEV', 'PRF', 'EXT'].indexOf(badge.text));
+    }
+
+    let heard = 0;
+    door.onChange(() => (heard += 1));
+    door.setRosterOrder(classId, 'gradeLow');
+    await settle();
+    expect(heard).toBe(1);
+    const levels = door.readRoster(classId).map(s => door.readRosterBadges(classId, s.id)[0].level);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    door.setRosterShow(classId, 'none');
+    expect(plain(door.readRosterBadges(classId, students[0].id))).toEqual([]);
+    door.setRosterOpen(false);
+
+    const again = (await run({ host, storage })).FullVisionDoor;
+    await again.openFullVision();
+    expect(again.readRosterOrder(classId)).toBe('gradeLow');
+    expect(again.readRosterShow(classId)).toBe('none');
+    expect(again.readRosterOpen()).toBe(false);
+  });
+
+  it('gives a letter class its percentage, and an unknown choice the usual one', async () => {
+    const door = (await run({ host: serverWith(syntheticClass()) })).FullVisionDoor;
+    const classId = await door.openFullVision();
+    const { id } = door.readRoster(classId)[0];
+    const words = show => {
+      door.setRosterShow(classId, show);
+      return door
+        .readRosterBadges(classId, id)
+        .map(b => b.text)
+        .join('|');
+    };
+    expect(words('percent')).toMatch(/^\d+%$/);
+    expect(words('grade')).toMatch(/^[A-F][+-−]?$/);
+    expect(words('both')).toContain('%');
+    expect(words('sideways')).toBe(words('both'));
+    expect(door.isDemo()).toBe(false);
+  });
+});
+
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
 const SCREENS = [
   'shared/seg-glide.ts',

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
+import { NEW_APP_PORT } from './e2e/new-app.js';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
@@ -98,17 +99,26 @@ export default defineConfig({
         ]
       : []),
   ],
-  webServer: {
-    // Build dist/ with dummy credentials, then serve it through the
-    // production edge function (scripts/e2e-server.mjs) so every page gets
-    // the live site's nonce CSP: a handler the CSP blocks in production is
-    // blocked here too. Supabase itself is faked by helpers.js `mockAuth`.
-    command: 'npm run build:e2e && node scripts/e2e-server.mjs',
-    port: PORT,
-    env: { ...process.env, PORT: String(PORT) },
-    // An explicit PORT always starts its own server, so a second worktree
-    // never tests another worktree's dist/.
-    reuseExistingServer: !process.env.CI && !process.env.PORT,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Build dist/ with dummy credentials, then serve it through the
+      // production edge function (scripts/e2e-server.mjs) so every page gets
+      // the live site's nonce CSP: a handler the CSP blocks in production is
+      // blocked here too. Supabase itself is faked by helpers.js `mockAuth`.
+      command: 'npm run build:e2e && node scripts/e2e-server.mjs',
+      port: PORT,
+      env: { ...process.env, PORT: String(PORT) },
+      // An explicit PORT always starts its own server, so a second worktree
+      // never tests another worktree's dist/.
+      reuseExistingServer: !process.env.CI && !process.env.PORT,
+      timeout: 60_000,
+    },
+    {
+      // The new web app (app/), for e2e/frame.spec.js: built, then served as it is.
+      command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${NEW_APP_PORT} --strictPort`,
+      port: NEW_APP_PORT,
+      reuseExistingServer: !process.env.CI && !process.env.PORT,
+      timeout: 60_000,
+    },
+  ],
 });

@@ -4,10 +4,12 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
   getActiveCourse,
+  inDemoMode,
   initAllCourses,
   initData,
   loadSeedIfNeeded,
   migrateAllStudents,
+  resetDemoData,
   startDemoMode,
   switchActiveCourse,
 } from './layer.ts';
@@ -47,4 +49,13 @@ export async function openDemo(): Promise<ClassId | null> {
   if (started) throw new Error('Demo Mode needs a fresh start: reload the page, or start the engine again.');
   startDemoMode();
   return openFullVision();
+}
+
+export const isDemo = (): boolean => inDemoMode();
+
+/** Puts the sample class back as it was. Does nothing outside Demo Mode. */
+export async function resetDemo(): Promise<void> {
+  await resetDemoData();
+  const first = openClassId();
+  if (first) await switchActiveCourse(first);
 }

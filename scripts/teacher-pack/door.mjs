@@ -6,13 +6,25 @@ import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
-import { openClass, openClassId, openDemo, openFullVision } from '../../data-api/open.ts';
+import { isDemo, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import {
+  readRoster,
+  readRosterBadges,
+  readRosterOpen,
+  readRosterOrder,
+  readRosterShow,
+  readRosterShows,
+  setRosterOpen,
+  setRosterOrder,
+  setRosterShow,
+} from '../../data-api/roster.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
   dataVersion,
+  isDemo,
   onChange,
   openClass,
   openClassId,
@@ -25,14 +37,24 @@ globalThis.FullVisionDoor = {
   readGrade,
   readMark,
   readPicker,
+  readRoster,
+  readRosterBadges,
+  readRosterOpen,
+  readRosterOrder,
+  readRosterShow,
+  readRosterShows,
   readSaving,
   readStudents,
   readTerms,
   readTermShown,
+  resetDemo,
   setComment,
   setComplete,
   setLevel,
   setPoints,
+  setRosterOpen,
+  setRosterOrder,
+  setRosterShow,
   setStatus,
   showTerm,
   trySavingAgain,
