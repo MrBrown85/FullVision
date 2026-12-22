@@ -3,7 +3,7 @@
  *
  * After a score click the rule compares only the cell that changed while
  * the saved copy of the class's scores is this tab's own
- * (_savedScoresAreMine, shared/data.ts): the text in storage is letter for
+ * (_savedScoresAreMine, shared/data-server-rows.ts): the text in storage is letter for
  * letter what this tab last read or wrote, _scoresApart is down, and
  * memory holds no rubric score under a competency. That is right only if
  * every change to the scores in memory (_cache.scores[cid], what
@@ -102,7 +102,7 @@ const ALLOWED = {
     how: 'saves',
     why: "one row of the group's mark onto a member (a row back to The Group, a member back on a row); saveScores",
   },
-  'shared/data.ts: _loadCourseFromLS': {
+  'shared/data-local-copies.ts: _loadCourseFromLS': {
     how: 'load',
     why: 'a class read from storage: memory is the saved copy, kept',
   },
