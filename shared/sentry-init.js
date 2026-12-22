@@ -103,9 +103,11 @@
       environment:
         location.hostname === 'fullvision.ca' || location.hostname === 'www.fullvision.ca'
           ? 'production'
-          : /\.netlify\.app$/.test(location.hostname)
-            ? 'preview'
-            : 'development',
+          : location.hostname === 'app.fullvision.ca'
+            ? 'new-app' // the rebuild, at its own address (docs/plans/new-app-address.md)
+            : /\.netlify\.app$/.test(location.hostname)
+              ? 'preview'
+              : 'development',
       tracesSampleRate: 0,
       replaysSessionSampleRate: 0,
       replaysOnErrorSampleRate: 0,

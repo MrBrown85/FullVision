@@ -14,8 +14,15 @@ import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 const ROOT = import.meta.dirname;
 const OUT = resolve(ROOT, 'dist-app');
 
-/** The files the data layer names by address. */
-const AS_WRITTEN = ['vendor/supabase.min.js', 'curriculum_data.js', 'curriculum_by_course.json', 'favicon.svg'];
+/** The files that are asked for by address. */
+const AS_WRITTEN = [
+  'shared/sentry-init.js',
+  'vendor/sentry/bundle.min.js',
+  'vendor/supabase.min.js',
+  'curriculum_data.js',
+  'curriculum_by_course.json',
+  'favicon.svg',
+];
 const copyAsWritten = {
   name: 'fv-as-written',
   apply: /** @type {const} */ ('build'),
@@ -63,7 +70,7 @@ const site = {
       next();
     });
   },
-  /** These two keep their names, so the page asks for each by its contents: a new page never runs an old copy of one.
+  /** These keep their names, so the page asks for each by its contents: a new page never runs an old copy of one.
       @param {string} html @param {{ server?: import('vite').ViteDevServer }} page */
   transformIndexHtml(html, { server }) {
     if (server) return html;
@@ -72,7 +79,10 @@ const site = {
         // How a page left open tells that its release is gone (shared/stale-release.ts).
         .replace('<script type="module"', '<script data-fv-entry type="module"')
         .replace('"/env.js"', `"/env.js?v=${fingerprint(settingsFile(settings()))}"`)
-        .replace(/"\/(vendor\/[^"]+)"/, (_, file) => `"/${file}?v=${fingerprint(readFileSync(resolve(ROOT, file)))}"`)
+        .replace(
+          /"\/((?:vendor|shared)\/[^"]+\.js)"/g,
+          (_, file) => `"/${file}?v=${fingerprint(readFileSync(resolve(ROOT, file)))}"`,
+        )
     );
   },
   /** @this {import('rolldown').PluginContext} */
