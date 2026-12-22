@@ -10,6 +10,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct StudentsTests {
+  /// Demo Mode has no session to keep.
+  struct NothingKept: SessionKeeper {
+    func read() -> TeacherSession? { nil }
+    func write(_ session: TeacherSession?) {}
+  }
+
   /// What the engine's own functions answer for one student, asked apart from the Students module and with nothing
   /// worked out here: the same grade-math and phone-page functions, called by name.
   struct Truth: Decodable {
@@ -41,7 +47,7 @@ struct StudentsTests {
     """
 
   func openDemo() async throws -> Teacher {
-    let account = Account(keeper: Keychain(service: "ca.fullvision.teacher.students-tests"))
+    let account = Account(keeper: NothingKept())
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let teacher = Teacher(account: account, store: store)
     await teacher.startDemo()
