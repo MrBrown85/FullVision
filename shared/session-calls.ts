@@ -16,6 +16,7 @@ export interface SessionAnswer {
 }
 /** What data-api/ asks of the Supabase client itself. */
 export interface SessionClient {
+  rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
   readonly auth: {
     getSession(): Promise<{ data: { session: Session | null } }>;
     updateUser(change: { password: string }): Promise<{ error: Error | null }>;

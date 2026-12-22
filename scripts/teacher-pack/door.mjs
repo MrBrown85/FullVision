@@ -1,6 +1,14 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
 import { accessTo } from '../../data-api/access.ts';
+import {
+  forgetClasses,
+  openSignedIn,
+  readDeletionDay,
+  readTeacherName,
+  restoreAccount,
+  signOut,
+} from '../../data-api/account.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
@@ -24,6 +32,7 @@ import { readStudents } from '../../data-api/students.ts';
 globalThis.FullVisionDoor = {
   accessTo,
   dataVersion,
+  forgetClasses,
   isDemo,
   isLocked,
   onChange,
@@ -31,10 +40,12 @@ globalThis.FullVisionDoor = {
   openClassId,
   openDemo,
   openFullVision,
+  openSignedIn,
   readAssessments,
   readCategories,
   readCellShown,
   readClass,
+  readDeletionDay,
   readGrade,
   readMark,
   readPicker,
@@ -46,9 +57,11 @@ globalThis.FullVisionDoor = {
   readRosterShows,
   readSaving,
   readStudents,
+  readTeacherName,
   readTerms,
   readTermShown,
   resetDemo,
+  restoreAccount,
   setComment,
   setComplete,
   setLevel,
@@ -58,6 +71,7 @@ globalThis.FullVisionDoor = {
   setRosterShow,
   setStatus,
   showTerm,
+  signOut,
   trySavingAgain,
 };
 

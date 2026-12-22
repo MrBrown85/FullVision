@@ -59,11 +59,9 @@ extension Engine {
         guard let self else { return }
         let answer = await load(json, body: body?.data)
         let name = answer.map { store.put($0.data, type: $0.type) }
-        queue.async {
-          reply.value.call(withArguments: [
-            answer?.status ?? 0, name.map { $0 as Any } ?? NSNull(), answer?.data.count ?? 0, answer?.type ?? "",
-          ])
-        }
+        self.answer(
+          reply,
+          [answer?.status ?? 0, name.map { $0 as Any } ?? NSNull(), answer?.data.count ?? 0, answer?.type ?? ""])
       }
     }
   }

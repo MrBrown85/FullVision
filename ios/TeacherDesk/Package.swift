@@ -10,6 +10,8 @@ let package = Package(
   dependencies: [.package(path: "../TeacherKit")],
   targets: [
     .target(name: "TeacherDesk", dependencies: ["TeacherKit"]),
-    .testTarget(name: "TeacherDeskTests", dependencies: ["TeacherDesk"]),
+    .testTarget(
+      name: "TeacherDeskTests",
+      dependencies: ["TeacherDesk", .product(name: "TeacherKitTesting", package: "TeacherKit")]),
   ]
 )

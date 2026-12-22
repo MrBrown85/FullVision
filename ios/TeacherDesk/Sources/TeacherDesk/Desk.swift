@@ -4,12 +4,13 @@ import Observation
 import TeacherKit
 
 /// The open app: the door, the class on screen, and what every page needs to know. A screen reads what else it shows from
-/// `door`, in `.task(id: desk.version)`. Nothing here works out a grade or a count.
+/// `door`, in `.task(id: desk.version)`. Nothing here works out a grade or a count. Signing in and out is in
+/// Desk+Account.swift.
 @MainActor @Observable
 public final class Desk {
-  public enum Phase: Equatable { case opening, open, failed }
+  public enum Phase: Equatable { case signIn, opening, open, failed }
 
-  public private(set) var phase = Phase.opening
+  public internal(set) var phase = Phase.opening
   private(set) var classId: Door.ClassId?
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
@@ -19,41 +20,142 @@ public final class Desk {
   private(set) var isListOpen = true
   /// Goes up whenever something a screen reads has changed, here or on the server.
   private(set) var version = 0
+  /// The teacher's name. Nil in Demo Mode.
+  private(set) var teacherName: String?
   /// The page on screen, or the student opened from the list.
   var place = Place.page(.dashboard)
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// Signing out would lose something, and has to be answered.
+  var leaving: Leaving?
+  /// Changes are on their way out before signing out, and the page takes no more.
+  var isLeaving = false
+  /// The day the account just signed in to will be deleted: Restore or Continue Deletion has to be answered.
+  var restoring: String?
+  /// The sign-in screen: what is typed, and what it says.
+  var steps: SignInSteps!
 
-  let door: Door
-  private let engine: Engine
-  @ObservationIgnored private let connection = NWPathMonitor()
+  let account: Account
+  private(set) var door: Door
+  @ObservationIgnored private var engine: Engine
+  @ObservationIgnored private let makeEngine: @MainActor (Store) -> Engine
+  @ObservationIgnored private let stores: (own: Store, demo: Store)
+  @ObservationIgnored private var isOnline = false
+  /// Done once it is known whether there is internet.
+  @ObservationIgnored private var firstWord = Task {}
+  /// Whose classes were last on screen.
+  @ObservationIgnored var lastTeacher: String?
 
-  /// `resources` holds door-pack.js, which the app's build makes (scripts/build-door-pack.mjs).
-  public init(store: Store, resources: Bundle = .main) {
+  /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
+  /// `resources` holds door-pack.js, which the app's build makes (scripts/build-door-pack.mjs). `connection` says
+  /// whether there is internet: once at the start, and whenever that changes.
+  public init(
+    account: Account, store: Store, demo: Store, resources: Bundle = .main,
+    connection: AsyncStream<Bool> = Desk.connection()
+  ) {
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-    engine = Engine(store: store, host: nil, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() })
+    makeEngine = { store in
+      Engine(store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() })
+    }
+    self.account = account
+    stores = (store, demo)
+    engine = makeEngine(account.state == .demo ? demo : store)
     door = Door(engine)
+    steps = SignInSteps(self)
+    account.onNews = { [weak self] news in Task { await self?.heard(news) } }
     Task { [weak self] in
       for await _ in changes { await self?.changed() }
     }
-  }
-
-  /// Opens the class last open. The app opens in Demo Mode. TEMPORARY until 2027-06-30: signing in on the Mac comes next.
-  /// A window closed and opened again finds it open already.
-  public func open() async {
-    guard phase != .open else { return }
-    phase = .opening
-    do {
-      try await engine.start()
-      watchConnection()
-      _ = try await door.isDemo() ? door.openFullVision() : door.openDemo()
-      await changed()
-      isListOpen = (try? await door.readRosterOpen()) ?? true
-      phase = .open
-    } catch {
-      phase = .failed
+    let first = Task { [weak self] in
+      for await online in connection {
+        self?.connected(online)
+        break
+      }
+    }
+    firstWord = first
+    Task { [weak self] in
+      await first.value
+      for await online in connection { self?.connected(online) }
     }
   }
+
+  public nonisolated static func connection() -> AsyncStream<Bool> {
+    AsyncStream { feed in
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
+      feed.onTermination = { _ in monitor.cancel() }
+      monitor.start(queue: .main)
+    }
+  }
+
+  private func connected(_ online: Bool) {
+    isOnline = online
+    Task { [engine] in try? await engine.call("FullVisionTeacher.setOnline(\(online))") }
+  }
+
+  /// Opens the class last open, for the teacher who is signed in or in Demo Mode. Nobody is: the sign-in screen. A window
+  /// closed and opened again finds it open already.
+  public func open() async {
+    guard phase == .opening || phase == .failed else { return }
+    guard account.state != .signedOut else {
+      phase = .signIn
+      return
+    }
+    phase = .opening
+    do { await show(try await restart()) } catch { fail(error) }
+  }
+
+  /// What is kept on this Mac for whoever is here now.
+  var store: Store { account.state == .demo ? stores.demo : stores.own }
+
+  /// A fresh engine, as a page loaded fresh: nothing of the last teacher stays in memory, and nothing still on its way
+  /// to them is written. `wiping` is emptied too.
+  @discardableResult
+  func restart(wiping: Store? = nil) async throws -> Door {
+    let (old, fresh) = (engine, makeEngine(store))
+    engine = fresh
+    door = Door(fresh)
+    await old.stop()
+    wiping?.wipe()
+    try await fresh.start()
+    await firstWord.value
+    _ = try await fresh.call("FullVisionTeacher.setOnline(\(isOnline))")
+    return Door(fresh)
+  }
+
+  /// Shows what `door` opens on.
+  func show(_ door: Door) async {
+    let mine = engine
+    do {
+      var door = door
+      if account.state == .demo {
+        _ = try await door.isDemo() ? door.openFullVision() : door.openDemo()
+      } else {
+        // A sample class the first Mac app kept here must not open as the teacher's own.
+        if try await door.isDemo() { door = try await restart(wiping: store) }
+        _ = try await door.openSignedIn()
+      }
+      teacherName = try await door.readTeacherName()
+      await changed()
+      isListOpen = (try? await door.readRosterOpen()) ?? true
+      guard self.door.isSame(as: door) else { return }
+      phase = .open
+    } catch { if engine === mine { fail(error) } }
+  }
+
+  /// One stopped by another taking its place says nothing: the other decides what shows.
+  private func fail(_ error: any Error) {
+    if error as? Engine.Failure != .stopped { phase = .failed }
+  }
+
+  /// Nothing of a class stays on screen.
+  func empty() {
+    (classId, classes, saving, teacherName) = (nil, [], nil, nil)
+    (isLocked, isAskingReset, leaving, restoring) = (false, false, nil, nil)
+  }
+
+  /// The data layer hears that the teacher has a new token, and sends what waited for one.
+  func tellRefreshed() async { _ = try? await engine.call("FullVisionTeacher.sessionChanged('TOKEN_REFRESHED')") }
 
   /// The window is in front again: the open class is checked for news.
   public func shown() async {
@@ -89,16 +191,6 @@ public final class Desk {
     if let state, saving != state { saving = state }
     if let locked, isLocked != locked { isLocked = locked }
     version += 1
-  }
-
-  /// Says when the internet comes and goes, and once as the app starts.
-  private func watchConnection() {
-    guard connection.pathUpdateHandler == nil else { return }
-    connection.pathUpdateHandler = { [engine] path in
-      let online = path.status == .satisfied
-      Task { try? await engine.call("FullVisionTeacher.setOnline(\(online))") }
-    }
-    connection.start(queue: .main)
   }
 }
 

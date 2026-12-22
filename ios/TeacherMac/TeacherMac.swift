@@ -12,7 +12,10 @@ struct TeacherMac: App {
     Self.leaveToTheOneOpen()
     // One that can't be opened, as on a full disk, still lets the teacher work, until the app is closed.
     let store = Store(url: Store.url) ?? Store(url: .temporaryDirectory.appending(path: "store.sqlite"))!
-    _desk = State(initialValue: Desk(store: store))
+    let demo = Store(url: Store.demo) ?? Store(url: .temporaryDirectory.appending(path: "Demo/store.sqlite"))!
+    // Nothing the server says is kept in a cache on the disk.
+    let account = Account(server: URLSession(configuration: .ephemeral))
+    _desk = State(initialValue: Desk(account: account, store: store, demo: demo))
   }
 
   /// Two copies at once, as from Downloads and Applications, would save over each other: this one shows the other and quits.

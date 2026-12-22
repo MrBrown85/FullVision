@@ -1,7 +1,6 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
-import TeacherKit
 
 /// Continue with Google: Supabase Auth's Google sign-in in Apple's web sign-in sheet, with a one-time code the app
 /// trades for a session (PKCE), so no token passes through the address bar.
@@ -10,17 +9,13 @@ extension Auth {
   static let returnURL = returnScheme + "://sign-in"
 
   @MainActor
-  static func google(from anchor: ASPresentationAnchor) async throws -> TeacherSession {
-    let verifier = randomVerifier()
+  public func google(from anchor: ASPresentationAnchor) async throws -> TeacherSession {
+    let verifier = Self.randomVerifier()
     let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
-    var parts = URLComponents(url: Server.url.appending(path: "/auth/v1/authorize"), resolvingAgainstBaseURL: false)!
-    parts.queryItems = [
-      URLQueryItem(name: "provider", value: "google"),
-      URLQueryItem(name: "redirect_to", value: returnURL),
-      URLQueryItem(name: "code_challenge", value: challenge),
-      URLQueryItem(name: "code_challenge_method", value: "s256"),
+    let asks = [
+      "provider": "google", "redirect_to": Self.returnURL, "code_challenge": challenge, "code_challenge_method": "s256",
     ]
-    let back = try await sheet(parts.url!, anchor: anchor)
+    let back = try await Self.sheet(Self.address("authorize", asks), anchor: anchor)
     let query = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
     guard let code = query.first(where: { $0.name == "code" })?.value else {
       let words = query.first(where: { $0.name == "error_description" })?.value

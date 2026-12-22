@@ -128,7 +128,8 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { initAllCourses } from '../shared/data-landing.ts';
+export { ClassCopies } from '../shared/class-copies.ts';
+export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { getStudents } from '../shared/data-roster.ts';
@@ -155,6 +156,7 @@ export { session } from '../shared/session-calls.ts';
 export {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
+  formatDeletionDeadline,
   isEmailNotConfirmed,
   promptRestoreAccount,
   RESEND_WAIT_SECONDS,

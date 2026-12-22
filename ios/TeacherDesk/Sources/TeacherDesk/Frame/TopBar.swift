@@ -3,10 +3,13 @@ import TeacherKit
 
 /// Demo Mode, the pages, the sync dot, Help and the account.
 struct TopBar: ToolbarContent {
+  let desk: Desk
   let isNarrow: Bool
 
   var body: some ToolbarContent {
-    ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
+    if desk.isDemo {
+      ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
+    }
     ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
@@ -15,11 +18,15 @@ struct TopBar: ToolbarContent {
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {
-        Link("Report a Problem", destination: Today.reportAProblem)
-        ResetDemo()
+        Section(desk.teacherName ?? "Demo Mode") {
+          Link("Report a Problem", destination: Today.reportAProblem)
+          if desk.isDemo { ResetDemo() }
+          Button("Sign Out", role: .destructive) { Task { await desk.leave() } }
+        }
       } label: {
         Label("Account", systemImage: "person")
       }
+      .disabled(desk.isLeaving)
     }
   }
 }
@@ -96,9 +103,16 @@ private struct SyncDot: View {
 }
 
 private struct DemoMenu: View {
+  @Environment(Desk.self) private var desk
+
   var body: some View {
     Menu {
-      Section("A sample Science 8 class. Nothing is saved to an account.") { ResetDemo() }
+      Section("A sample Science 8 class. Nothing is saved to an account.") {
+        Button("Create an Account") { Task { await desk.leave(for: .signUp) } }
+        Button("Sign In") { Task { await desk.leave() } }
+      }
+      Divider()
+      ResetDemo()
     } label: {
       HStack(spacing: 6) {
         Text("Demo Mode")

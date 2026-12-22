@@ -1,16 +1,17 @@
 import Foundation
 
-/// A signed-in teacher, as Supabase Auth gives one: kept in the Keychain on this phone only.
-struct TeacherSession: Codable, Sendable, Equatable {
+/// A signed-in teacher, as Supabase Auth gives one: kept in the Keychain on this device only.
+public struct TeacherSession: Codable, Sendable, Equatable {
   var accessToken: String
   var refreshToken: String
   var expiresAt: Date
-  var userID: String
-  var email: String
-  var displayName: String?
+  public var userID: String
+  public var email: String
+  public var displayName: String?
 
   /// Runs out within a minute: refresh before the next request.
   var isEnding: Bool { expiresAt.timeIntervalSinceNow < 60 }
+  var isOver: Bool { expiresAt.timeIntervalSinceNow < 0 }
 
   /// What the data layer reads (scripts/teacher-pack/host.mjs, session): the token and who it is.
   var json: String {

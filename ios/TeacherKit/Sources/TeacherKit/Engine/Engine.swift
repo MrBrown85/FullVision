@@ -21,6 +21,8 @@ public protocol EngineHost: AnyObject, Sendable {
 public final class Engine: @unchecked Sendable {
   public enum Failure: Error, Equatable {
     case noPack
+    /// `stop()` ended it.
+    case stopped
     case script(String)
   }
 
@@ -39,6 +41,9 @@ public final class Engine: @unchecked Sendable {
   var context: JSContext!
   var timers: [Int: DispatchWorkItem] = [:]
   var nextTimer = 1
+  private var isStopped = false
+  /// The calls not yet answered.
+  private var waiting: [UUID: CheckedContinuation<Box<String?>, Error>] = [:]
   let log = Logger(subsystem: "ca.fullvision.teacher", category: "engine")
 
   public init(
@@ -61,6 +66,7 @@ public final class Engine: @unchecked Sendable {
       let script = try? String(contentsOf: url, encoding: .utf8)
     else { throw Failure.noPack }
     try await onQueue {
+      guard !self.isStopped else { throw Failure.stopped }
       guard self.context == nil else { return }
       self.context = JSContext()
       self.context.name = "FullVision"
@@ -78,18 +84,21 @@ public final class Engine: @unchecked Sendable {
   public func call(_ expression: String) async throws -> String? {
     let box = try await withCheckedThrowingContinuation { (done: CheckedContinuation<Box<String?>, Error>) in
       queue.async {
-        guard self.context != nil else {
-          done.resume(throwing: Failure.noPack)
+        guard !self.isStopped, self.context != nil else {
+          done.resume(throwing: self.isStopped ? Failure.stopped : Failure.noPack)
           return
         }
+        let id = UUID()
+        self.waiting[id] = done
         let wrapped =
           "(async () => { const v = await (\(expression)); return v === undefined ? null : JSON.stringify(v); })()"
         let promise = self.context.evaluateScript(wrapped)
-        let ok: @convention(block) (JSValue) -> Void = { value in
-          done.resume(returning: Box(value.isNull || value.isUndefined ? nil : value.toString()))
+        let ok: @convention(block) (JSValue) -> Void = { [unowned self] value in
+          waiting.removeValue(forKey: id)?
+            .resume(returning: Box(value.isNull || value.isUndefined ? nil : value.toString()))
         }
-        let bad: @convention(block) (JSValue) -> Void = { error in
-          done.resume(throwing: Failure.script(error.toString()))
+        let bad: @convention(block) (JSValue) -> Void = { [unowned self] error in
+          waiting.removeValue(forKey: id)?.resume(throwing: Failure.script(error.toString()))
         }
         promise?.invokeMethod("then", withArguments: [ok, bad])
       }
@@ -101,6 +110,24 @@ public final class Engine: @unchecked Sendable {
   public func value<T: Decodable>(_ type: T.Type, _ expression: String) async throws -> T? {
     guard let text = try await call(expression) else { return nil }
     return try JSONDecoder().decode(T.self, from: Data(text.utf8))
+  }
+
+  /// Ends it for good, as closing a web page does: nothing more runs, and no answer on its way writes to the store.
+  /// A call not yet answered fails.
+  public func stop() async {
+    try? await onQueue {
+      self.isStopped = true
+      self.timers.values.forEach { $0.cancel() }
+      self.timers = [:]
+      self.waiting.values.forEach { $0.resume(throwing: Failure.stopped) }
+      self.waiting = [:]
+    }
+  }
+
+  /// Hands JavaScript an answer from outside, unless the engine has stopped.
+  func answer(_ reply: Box<JSValue>, _ values: [Any]) {
+    let values = Box(values)
+    queue.async { if !self.isStopped { reply.value.call(withArguments: values.value) } }
   }
 
   func onQueue<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {

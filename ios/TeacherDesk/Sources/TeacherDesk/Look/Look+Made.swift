@@ -46,6 +46,7 @@ extension Look {
   static let demoPillText = colour(0x5C3600, 1, dark: 0xFFC266, 1)
   static let onFill = colour(0xFFFFFF, 1, dark: 0xFFFFFF, 1)
   static let behindBox = colour(0x000000, 0.5, dark: 0x000000, 0.5)
+  static let authBase = colour(0xF2F4F8, 1, dark: 0x1C1C1E, 1)
   static let authBandTop = colour(0x0A4FA8, 1, dark: 0x08213F, 1)
   static let authBandBottom = colour(0x0071E3, 1, dark: 0x0B3A75, 1)
   static let authCardBorder = colour(0x0F1E3C, 0.06, dark: 0xFFFFFF, 0.08)

@@ -7,6 +7,9 @@ public struct Door: Sendable {
 
   public init(_ engine: Engine) { self.engine = engine }
 
+  /// Whether both ask the same engine.
+  public func isSame(as other: Door) -> Bool { engine === other.engine }
+
   /// What the door answers.
   func ask<T: Decodable>(_ name: String, _ asked: any Encodable...) async throws -> T {
     let answer = try await engine.call(Self.script(name, asked)) ?? "null"

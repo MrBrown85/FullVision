@@ -10,7 +10,7 @@ extension Engine {
       let body = named(file)?.data
       Task { [weak self] in
         let answer: (status: Int, text: String) = await self?.host?.send(json, file: body) ?? (0, "")
-        self?.queue.async { reply.value.call(withArguments: [answer.status, answer.text]) }
+        self?.answer(reply, [answer.status, answer.text])
       }
     }
     let session: @convention(block) () -> Any = { [unowned self] in
@@ -21,7 +21,7 @@ extension Engine {
       let reply = Box(done)
       Task { [weak self] in
         let fresh = await self?.host?.refresh()
-        self?.queue.async { reply.value.call(withArguments: [fresh.map { $0 as Any } ?? NSNull()]) }
+        self?.answer(reply, [fresh.map { $0 as Any } ?? NSNull()])
       }
     }
     let changed: @convention(block) (String, String) -> Void = { [changed] in changed($0, $1) }

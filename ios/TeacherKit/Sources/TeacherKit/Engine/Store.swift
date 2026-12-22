@@ -55,6 +55,8 @@ public final class Store: @unchecked Sendable {
 
   /// The app's own store.
   public static let url = URL.applicationSupportDirectory.appending(path: "Teacher/store.sqlite")
+  /// Demo Mode's, on a Mac. In a folder of its own, since a damaged store is put aside in its folder.
+  public static let demo = URL.applicationSupportDirectory.appending(path: "Teacher/Demo/store.sqlite")
 
   deinit { sqlite3_close(db) }
 
@@ -81,6 +83,12 @@ public final class Store: @unchecked Sendable {
       order.removeAll { $0 == key }
       run("DELETE FROM kept WHERE key = ?", key)
     }
+  }
+
+  /// Everything gone, as signing out leaves it.
+  public func wipe() {
+    clear()
+    clearFiles()
   }
 
   func clear() {

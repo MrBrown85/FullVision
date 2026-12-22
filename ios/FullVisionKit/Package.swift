@@ -5,6 +5,13 @@ import PackageDescription
 let package = Package(
   name: "FullVisionKit",
   platforms: [.iOS("26.0"), .macOS(.v15)],
-  products: [.library(name: "FullVisionKit", targets: ["FullVisionKit"])],
-  targets: [.target(name: "FullVisionKit")]
+  products: [
+    .library(name: "FullVisionKit", targets: ["FullVisionKit"]),
+    // Alone, for the Mac app: the rest draws with the iPhone's own parts.
+    .library(name: "FullVisionKeychain", targets: ["FullVisionKeychain"]),
+  ],
+  targets: [
+    .target(name: "FullVisionKit", dependencies: ["FullVisionKeychain"]),
+    .target(name: "FullVisionKeychain"),
+  ]
 )

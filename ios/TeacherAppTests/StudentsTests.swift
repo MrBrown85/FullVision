@@ -41,7 +41,7 @@ struct StudentsTests {
     """
 
   func openDemo() async throws -> Teacher {
-    let account = Account(keychain: Keychain(service: "ca.fullvision.teacher.students-tests"))
+    let account = Account(keeper: Keychain(service: "ca.fullvision.teacher.students-tests"))
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let teacher = Teacher(account: account, store: store)
     await teacher.startDemo()

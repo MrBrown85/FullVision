@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// Sign In, as the phone page offers it (teacher-mobile/index.html): email and password, Forgot Password?, Continue
 /// with Google, Create Account and Try Demo Mode.
@@ -47,12 +48,12 @@ struct SignInView: View {
       problem = "Type your email and password, then tap Sign In."
       return
     }
-    await attempt { try await Auth.signIn(email: email.trimmed, password: password) }
+    await attempt { try await teacher.account.auth.signIn(email: email.trimmed, password: password) }
   }
 
   private func google() async {
     guard let anchor = UIApplication.shared.anyWindow else { return }
-    await attempt { try await Auth.google(from: anchor) }
+    await attempt { try await teacher.account.auth.google(from: anchor) }
   }
 
   private func attempt(_ work: () async throws -> TeacherSession) async {
@@ -75,11 +76,11 @@ struct SignInView: View {
       return
     }
     do {
-      try await Auth.recover(email: email.trimmed)
+      try await teacher.account.auth.recover(email: email.trimmed)
       (problem, said) = (nil, "Check your email for a link to set a new password.")
-    } catch let refused as Auth.Problem {
-      problem = refused.message
-    } catch {}
+    } catch {
+      problem = error.message
+    }
   }
 }
 

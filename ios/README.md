@@ -20,8 +20,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 `TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
 
-- `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token.
-- `TeacherApp/Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
+- `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
 - `TeacherApp/Reports/`: crash reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.
 - `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the web's own models (`scripts/teacher-pack/add-work.mjs`). Names and sticker codes are read on the phone with Vision.
@@ -38,7 +37,7 @@ How a screen is built:
 
 ## The Teachers' Mac App
 
-The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It opens in Demo Mode only: signing in, live changes from other devices and the pages come next. It reads and saves only through the door (`docs/data-api.md`).
+The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs in, or opens in Demo Mode; live changes from other devices and the pages come next. It reads and saves only through the door (`docs/data-api.md`).
 
 - `TeacherKit/`: the engine above, and the door in Swift. `Door/Door+Made.swift` has every type, read and save, made from `data-api/`: run `node scripts/door-swift.mjs` after changing the door.
 - `TeacherDesk/`: the large screens, which the iPad will show too. `Desk` is the open app; `Frame/` is what is round every page. `Look/Look+Made.swift` has the web's colours, sizes and spacing: run `node scripts/tokens-swift.mjs` after changing `shared/tokens.css`.
