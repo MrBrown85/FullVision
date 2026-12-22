@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
+import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, setStatus } from '../../../data-api/marks.ts';
 import { isTakingBack, keepReturned, readReturned, takeBackSoon } from '../../../data-api/returns.ts';
@@ -15,6 +16,7 @@ import { clearedWords, refusedWords } from '../model/typing.ts';
 import { cellId } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
+import type { OnObserve } from './useNameMenu.ts';
 import type { useOffer } from './useOffer.ts';
 
 interface Opened {
@@ -22,6 +24,7 @@ interface Opened {
   readonly place: Place;
   readonly cell: RowCell;
   readonly student: Student;
+  readonly assessment: Assessment;
   readonly status: Status | null;
   readonly hasScore: boolean;
   readonly isReturned: boolean;
@@ -33,7 +36,8 @@ function openedAt({ classId, students, columns }: GridSheet, place: Place, at: P
   if (!student || !column) return null;
   const cell = { classId, studentId: student.id, assessmentId: column.assessment.id, rowId: null };
   const isReturned = readReturned(classId, cell.assessmentId, [student.id]).students.length > 0;
-  return { at, place, cell, student, status: readMark(cell).status, hasScore: hasScore(cell), isReturned };
+  const { assessment } = column;
+  return { at, place, cell, student, assessment, status: readMark(cell).status, hasScore: hasScore(cell), isReturned };
 }
 
 /** Under the middle of the chosen cell, for a menu opened from the keyboard. */
@@ -75,6 +79,7 @@ export function useCellMenu(
   sheet: GridSheet,
   keys: ReturnType<typeof useGridKeys>,
   offer: ReturnType<typeof useOffer>,
+  onObserve: OnObserve,
 ) {
   const [opened, setOpened] = useState<Opened | null>(null);
 
@@ -96,6 +101,7 @@ export function useCellMenu(
       keys.type(opened.place, null);
       return;
     }
+    if (action === 'observe') return onObserve(opened.student, opened.assessment, keys.refocus);
     if (action === 'takeBack') return takeBack(opened.cell, offer);
     if (action !== 'clear') return say(setStatus(opened.cell, action === opened.status ? null : action));
     const saved = clearScore(opened.cell);

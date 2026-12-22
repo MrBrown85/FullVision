@@ -1,7 +1,7 @@
 // The menu on a score: what it offers, and in what words.
 import type { Status } from '../../../data-api/marks.ts';
 
-export type CellAction = 'edit' | 'clear' | 'takeBack' | Status;
+export type CellAction = 'edit' | 'clear' | 'observe' | 'takeBack' | Status;
 
 interface Line {
   readonly id: CellAction;
@@ -28,8 +28,9 @@ interface About {
 export function cellMenu({ status, hasScore, isReturned }: About): readonly (readonly Line[])[] {
   const clear: Line = { id: 'clear', name: 'Clear Score', ...(!hasScore && { off: 'There is no score to clear.' }) };
   const statuses = STATUSES.map(({ id, put, take }): Line => ({ id, name: id === status ? take : put }));
-  const back: Line[] = isReturned ? [{ id: 'takeBack', name: 'Take Back' }] : [];
-  return [[{ id: 'edit' as const, name: 'Edit Score' }, clear], statuses, back].filter(group => group.length);
+  const more: Line[] = [{ id: 'observe', name: 'Add Observation' }];
+  if (isReturned) more.push({ id: 'takeBack', name: 'Take Back' });
+  return [[{ id: 'edit', name: 'Edit Score' }, clear], statuses, more];
 }
 
 /** What is said while a grade can still be kept. */

@@ -132,6 +132,7 @@ export {
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
+export { CORE_COMPETENCIES, LEARNING_DIMS, obsTagColor, RELATIONAL_DIMS } from '../shared/constants.ts';
 export {
   categoryTintByIndex,
   formatFactor,
@@ -162,7 +163,15 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { getGroupedSections, getSectionForTag, getTagById } from '../shared/data-learning-map.ts';
+export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
+export {
+  addCustomTag,
+  addObservationTemplate,
+  addQuickOb,
+  getCustomTags,
+  getObservationTemplatesByUse,
+  resolveTag,
+} from '../shared/data-observations.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
@@ -177,7 +186,7 @@ export {
   isGradedSeparately,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
-export { getFlags, getModules } from '../shared/data-student-records.ts';
+export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
 export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';

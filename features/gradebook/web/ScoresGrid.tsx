@@ -25,7 +25,7 @@ import { useCellMenu } from './useCellMenu.ts';
 import type { ViewKeys } from './useGridKeys.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useGridSizes, useRowHeight } from './useGridSizes.ts';
-import type { Only } from './useNameMenu.ts';
+import type { Only, OnObserve } from './useNameMenu.ts';
 import { useNameMenu } from './useNameMenu.ts';
 import { useOffer } from './useOffer.ts';
 import { useTitleMenu } from './useTitleMenu.ts';
@@ -41,6 +41,7 @@ export interface ViewProps {
   readonly onOrder: (order: RowOrder) => void;
   readonly studentPage: (studentId: StudentId) => string;
   readonly only: Only;
+  readonly onObserve: OnObserve;
 }
 
 interface Props extends ViewProps {
@@ -48,7 +49,7 @@ interface Props extends ViewProps {
 }
 
 /** The sheet's sizes and columns, its keys, and the menus on its scores and titles. */
-function useScores({ classId, students, assessments, only }: Props) {
+function useScores({ classId, students, assessments, only, onObserve }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { names, titles } = useGridSizes(frame, classId, students, assessments);
@@ -60,9 +61,9 @@ function useScores({ classId, students, assessments, only }: Props) {
   const keys = useGridKeys(box, sheet, { step: stepInScores, typed, opensNext: true });
   const offer = useOffer(classId);
   const { box: question, ask } = useQuestion();
-  const cellMenu = useCellMenu(sheet, keys, offer);
+  const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
   const titleMenu = useTitleMenu(sheet, offer, ask);
-  const nameMenu = useNameMenu(sheet, keys, offer, only);
+  const nameMenu = useNameMenu(sheet, keys, offer, only, onObserve);
   return { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu, nameMenu };
 }
 

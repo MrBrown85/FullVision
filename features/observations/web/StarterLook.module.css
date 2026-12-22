@@ -1,0 +1,45 @@
+.type {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 20px;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-xs);
+  color: var(--on-fill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.type[data-type] {
+  border: 0;
+}
+
+.type[data-type='strength'] {
+  background: var(--score-3);
+}
+
+.type[data-type='growth'] {
+  background: var(--score-4);
+}
+
+.type[data-type='concern'] {
+  background: var(--score-2);
+}
+
+.type[data-type='note'] {
+  background: var(--obs-note);
+  color: var(--obs-note-on);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sets {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}

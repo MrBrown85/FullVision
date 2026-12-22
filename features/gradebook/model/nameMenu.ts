@@ -14,7 +14,7 @@ export interface Marking {
   readonly status: BlankStatus | null;
 }
 
-type NameAction = 'page' | 'only' | 'copy' | 'undo' | 'missing' | 'excuse' | 'clear';
+type NameAction = 'page' | 'only' | 'observe' | 'copy' | 'undo' | 'missing' | 'excuse' | 'clear';
 
 export interface MarkLine extends Marking {
   readonly id: string;
@@ -111,6 +111,7 @@ export function nameMenu({ cells, categories, isOnly, hasMarkedRow }: About): re
     [
       { id: 'page', name: 'Open Student Page' },
       { id: 'only', name: isOnly ? 'Show All Students' : 'Show Only This Student' },
+      { id: 'observe', name: 'Add Observation' },
       {
         id: 'copy',
         name: 'Copy Missing Work List',

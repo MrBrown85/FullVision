@@ -65,7 +65,7 @@ function useCompetencies(props: Props) {
   const offer = useOffer(classId);
   const view = { step: stepInCompetencies, typed: rowKeys(classId, offer), opensNext: false };
   const keys = useGridKeys(box, sheet, view);
-  const nameMenu = useNameMenu(sheet, keys, offer, props.only);
+  const nameMenu = useNameMenu(sheet, keys, offer, props.only, props.onObserve);
   return { frame, box, names, setHeight, groups, shown, sheet, offer, keys, nameMenu };
 }
 

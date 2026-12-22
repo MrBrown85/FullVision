@@ -9,6 +9,7 @@ const ICONS = {
   missing: 'missing',
   excused: 'excused',
   late: 'late',
+  observe: 'observe',
   takeBack: 'undo',
 } as const satisfies Record<CellAction, string>;
 

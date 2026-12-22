@@ -16,6 +16,7 @@
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                      | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused |
 | `returns.ts`                                               | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)        |
 | `marks.ts`                                                 | A student's mark on one assessment: reading and saving                                              |
+| `observations.ts`                                          | Adding an observation, with its tags and links; sentence starters and a class's own tags            |
 | `changes.ts`                                               | The one signal that something changed                                                               |
 | `saving.ts`                                                | What the sync dot shows                                                                             |
 | `access.ts`                                                | What the person signed in may do in a class                                                         |

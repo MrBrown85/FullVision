@@ -1,3 +1,4 @@
+import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
@@ -11,6 +12,7 @@ import {
   getStudents,
   initials,
   sortStudents,
+  toggleFlag,
 } from './layer.ts';
 
 /** A Ministry designation or a support flag. */
@@ -83,3 +85,11 @@ export const readStudents = kept((classId: ClassId, order: StudentOrder): readon
   const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
   return listOf(rows).map(row => toStudent(row, flags));
 });
+
+/** Flags a student in the class list, or takes the flag off. */
+export function setFlagged(classId: ClassId, studentId: StudentId, flagged: boolean): void {
+  const student = readStudents(classId, 'lastName').find(({ id }) => id === studentId);
+  if (!may(classId, 'edit') || !student || student.flagged === flagged) return;
+  // The outbox sends it, and the sync dot says if it can't.
+  toggleFlag(classId, studentId).catch(() => {});
+}

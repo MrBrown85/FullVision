@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
+import type { Assessment } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
@@ -21,6 +22,9 @@ export interface Only {
   readonly students: readonly StudentId[];
   readonly show: (students: readonly StudentId[]) => void;
 }
+
+/** Opens Add Observation, on a student and maybe a piece of work. Once it has closed, the grid takes the keyboard back. */
+export type OnObserve = (student: Student, assessment: Assessment | null, onClosed: () => void) => void;
 
 interface Asked {
   readonly row: number;
@@ -114,6 +118,7 @@ export function useNameMenu(
   keys: ReturnType<typeof useGridKeys>,
   offer: ReturnType<typeof useOffer>,
   only: Only,
+  onObserve: OnObserve,
 ) {
   const [asked, setAsked] = useState<(Asked & { readonly student: Student }) | null>(null);
   const open = (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
@@ -130,7 +135,8 @@ export function useNameMenu(
   const close = () => setAsked(null);
   const choose = (id: string) => {
     close();
-    opened?.act(id);
+    if (id === 'observe' && opened) onObserve(opened.student, null, keys.refocus);
+    else opened?.act(id);
   };
   return { opened, open, choose, close };
 }

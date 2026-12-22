@@ -8,6 +8,7 @@ import css from './Gradebook.module.css';
 import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
+import type { OnObserve } from './useNameMenu.ts';
 import { useGradebook } from './useGradebook.ts';
 
 export type View = 'scores' | 'competencies';
@@ -16,7 +17,12 @@ export type View = 'scores' | 'competencies';
 export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
 
 /** The Gradebook, on one class. */
-export function Gradebook({ classId, todayAt }: { readonly classId: ClassId; readonly todayAt: TodayAt }) {
+export function Gradebook(props: {
+  readonly classId: ClassId;
+  readonly todayAt: TodayAt;
+  readonly onObserve: OnObserve;
+}) {
+  const { classId, todayAt } = props;
   const page = useGradebook(classId);
   const [view, setView] = useState<View>('scores');
   const [preview, setPreview] = useState<Show>('all');
@@ -32,6 +38,7 @@ export function Gradebook({ classId, todayAt }: { readonly classId: ClassId; rea
       students: page.filters.students,
       show: (students: readonly StudentId[]) => page.setFilters({ ...page.filters, students }),
     },
+    onObserve: props.onObserve,
     studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
   };
   return (

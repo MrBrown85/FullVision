@@ -695,6 +695,151 @@ describe('typing in the Gradebook', () => {
   });
 });
 
+describe('observations and flags', () => {
+  const STARTERS = [
+    { id: 'f1000000-0000-4000-8000-000000000001', body: 'Asked for help', default_sentiment: 'growth', use_count: 3 },
+    {
+      id: 'f1000000-0000-4000-8000-000000000002',
+      body: 'Helped a classmate',
+      default_sentiment: 'strength',
+      default_context_type: 'small-group',
+      default_dims: ['collaboration', 'cc:COL'],
+      use_count: 4,
+    },
+  ];
+  let host, door, classId, studentId, blank;
+
+  beforeEach(async () => {
+    host = serverWith({ ...syntheticClass(), observation_templates: STARTERS });
+    door = (await run({ host })).FullVisionDoor;
+    classId = await door.openFullVision();
+    studentId = door.readStudents(classId, 'lastName')[0].id;
+    blank = {
+      studentId,
+      text: 'Led the debate',
+      type: null,
+      context: null,
+      tagIds: [],
+      assessmentId: null,
+      mapLineId: null,
+      starterId: null,
+    };
+  });
+  const sent = name => host.requests.filter(r => r.path.endsWith('/rpc/' + name)).map(r => r.body);
+  const saved = () => until(() => door.readSaving().state === 'saved');
+  const groups = () => door.readTags(classId).map(g => g.name);
+  const isFlagged = () => door.readStudents(classId, 'lastName').find(s => s.id === studentId).flagged;
+
+  it('lists the tags by group, the starters most used first, and the lines of the learning map', () => {
+    expect(plain(groups())).toEqual(['Learning dispositions', 'Relational and identity', 'Core competencies']);
+    expect(plain(door.readTags(classId)[0].tags[0])).toEqual({
+      id: 'engagement',
+      name: 'Engagement',
+      colour: expect.stringMatching(/^#/),
+    });
+    expect(plain(door.readTags(classId)[2].tags[0])).toMatchObject({ id: 'cc:COM', name: 'Communicating' });
+
+    const [first, second] = plain(door.readStarters());
+    expect(first).toMatchObject({ text: 'Helped a classmate', type: 'strength', context: 'small-group' });
+    expect(first.tags.map(t => t.name)).toEqual(['Collaboration', 'Collaborating']);
+    expect(second).toMatchObject({ text: 'Asked for help', type: 'growth', context: null, tags: [] });
+
+    const names = ['Significance', 'Evidence', 'Continuity and Change', 'Perspective'];
+    expect(plain(door.readMap(classId))).toEqual(
+      names.map(name => ({ name, lines: [{ id: expect.any(String), name }] })),
+    );
+  });
+
+  it('sends a new observation once, with all that was said of it, and counts its starter', async () => {
+    const piece = door.readAssessments(classId)[0];
+    const line = door.readMap(classId)[1].lines[0];
+    const starterId = STARTERS[0].id;
+    const observation = {
+      studentId,
+      text: '  Asked for help early ',
+      type: 'growth',
+      context: 'independent',
+      tagIds: ['engagement', 'cc:COM'],
+      assessmentId: piece.id,
+      mapLineId: line.id,
+      starterId,
+    };
+    expect(door.readStarters()[0].id).not.toBe(starterId);
+    expect(door.addObservation(classId, observation)).toBe('added');
+    await saved();
+    expect(sent('create_observation')).toEqual([
+      expect.objectContaining({
+        p_course_id: classId,
+        p_enrollment_ids: [studentId],
+        p_body: 'Asked for help early',
+        p_sentiment: 'growth',
+        p_context_type: 'independent',
+        p_dims: ['engagement', 'cc:COM'],
+        p_assessment_id: piece.id,
+        p_tag_ids: [line.id],
+        p_template_id: starterId,
+        p_idempotency_key: expect.any(String),
+      }),
+    ]);
+    expect(door.readStarters()[0].id).toBe(starterId); // now used as often as the other, and ahead of it in the list
+  });
+
+  it('says why an observation was not added, and sends nothing', async () => {
+    const add = (change, on = classId) => door.addObservation(on, { ...blank, ...change });
+    expect(add({}, 'other')).toBe('not allowed');
+    expect(add({ studentId: 'nobody' })).toBe('not found');
+    expect(add({ assessmentId: 'no-such-piece' })).toBe('not found');
+    expect(add({ text: '  ' })).toBe('no words');
+    await settle(50);
+    expect(sent('create_observation')).toEqual([]);
+  });
+
+  it('adds a tag to the class once, and a starter that leaves the class’s own tags behind', async () => {
+    const id = door.addTag(classId, ' Leadership ');
+    expect(id).toBe('tag:Leadership');
+    expect(door.addTag(classId, 'Leadership')).toBe(id);
+    expect(door.addTag(classId, ' ')).toBe(null);
+    expect(groups().at(-1)).toBe('Custom tags');
+    expect(plain(door.readTags(classId).at(-1).tags)).toEqual([
+      { id, name: 'Leadership', colour: expect.stringMatching(/^#/) },
+    ]);
+
+    const starter = { text: 'Took the lead', type: 'strength', context: 'discussion', tagIds: [id, 'respect'] };
+    const starterId = door.addStarter(starter);
+    const added = plain(door.readStarters().find(s => s.id === starterId));
+    expect(added).toMatchObject({ text: 'Took the lead', type: 'strength', context: 'discussion' });
+    expect(added.tags.map(t => t.id)).toEqual(['respect']);
+    expect(door.addStarter({ ...starter, text: ' ' })).toBe(null);
+
+    await saved();
+    expect(sent('create_custom_tag')).toEqual([
+      expect.objectContaining({ p_course_id: classId, p_label: 'Leadership' }),
+    ]);
+    expect(sent('upsert_observation_template')).toHaveLength(1);
+  });
+
+  it('flags a student and takes the flag off, and sends only a change', async () => {
+    const patches = () => sent('update_enrollment').map(b => [b.p_id, b.p_patch]);
+    door.setFlagged(classId, studentId, false);
+    door.setFlagged(classId, 'nobody', true);
+    await settle(50);
+    expect(patches()).toEqual([]);
+    expect(door.readStudents(classId, 'lastName').some(s => s.flagged)).toBe(false);
+
+    door.setFlagged(classId, studentId, true);
+    door.setFlagged(classId, studentId, true);
+    expect(isFlagged()).toBe(true);
+    await saved();
+    expect(patches()).toEqual([[studentId, { is_flagged: true }]]);
+
+    door.setFlagged(classId, studentId, false);
+    expect(isFlagged()).toBe(false);
+    await saved();
+    expect(patches().at(-1)).toEqual([studentId, { is_flagged: false }]);
+    expect(patches()).toHaveLength(2);
+  });
+});
+
 describe('the student list beside every page', () => {
   it('shows the grade the class goes by, in the order and with what the teacher chose, and keeps both', async () => {
     const storage = new Map();

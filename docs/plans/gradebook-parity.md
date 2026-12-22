@@ -77,7 +77,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | D4  | Resting on a name for 0.4 s, or focusing it, opens a card: the grade, its change in a month, a line of the year   | `e/gb-name-tooltip`                             | ✓   |     |
 | D5  | The card lists categories and up to five missing pieces, with what each would add if handed in                    | `e/gb-student-menu`                             | ✓   |     |
 | D6  | A click or right-click opens the name's menu; a ⌘, Ctrl or Shift click opens the student page in a new tab        | `u/gb-student-menu`                             | ✓   |     |
-| D7  | Menu: Open Student Page, Show Only This Student (or Show All Students), Add Observation                           | `u/gb-student-menu`, `e/gb-name-links`          |     |     |
+| D7  | Menu: Open Student Page, Show Only This Student (or Show All Students), Add Observation                           | `u/gb-student-menu`, `e/gb-name-links`          | ✓   |     |
 | D8  | Menu: Copy Missing Work List, with its count                                                                      | `u/gb-student-menu`                             | ✓   |     |
 | D9  | Menu: Mark Missing on every blank cell, or a category's, or a month's, each with its count                        | `u/gb-student-menu`                             | ✓   |     |
 | D10 | Menu: Excuse blank cells, Missing cells or both, or a category's or a month's                                     | `u/gb-student-menu`                             | ✓   |     |
@@ -115,7 +115,7 @@ A right-click, Shift+F10 or the Menu key.
 | F1  | Edit Score; on rubric and Complete/Incomplete work it opens the grader                          | `e/gb-edit-score-guards`                         |     |     |
 | F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` | ✓   |     |
 | F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 | ✓   |     |
-| F4  | Add Observation, with the student and the work filled in                                        | `e/observations-capture-strip`                   |     |     |
+| F4  | Add Observation, with the student and the work filled in                                        | `e/observations-capture-strip`                   | ✓   |     |
 | F5  | Take Back, on a returned grade                                                                  | `e/take-back`                                    | ✓   |     |
 
 ### The Column Menu

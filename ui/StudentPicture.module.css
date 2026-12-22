@@ -10,3 +10,10 @@
   font-size: var(--text-2xs);
   font-weight: 700;
 }
+
+.picture[data-small] {
+  width: 18px;
+  height: 18px;
+  font-family: inherit;
+  font-size: 9px;
+}
