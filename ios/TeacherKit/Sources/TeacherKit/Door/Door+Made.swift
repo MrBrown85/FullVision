@@ -63,7 +63,12 @@ extension Door {
     public let text: String
     public let level: Double
     public let kind: Kind
+    public let lines: [String]
+    public let word: String
     public let late: Bool
+    public let outOf: Double?
+    public let outOfRange: Bool
+    public let separate: Bool
   }
 
   public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
@@ -100,6 +105,12 @@ extension Door {
     public let status: Status?
     public let locked: Bool
     public let comment: String
+  }
+
+  public struct Overall: Decodable, Hashable, Sendable {
+    public let grades: [Shown]
+    public let word: String
+    public let sortsBy: Double?
   }
 
   public enum Refusal: String, Codable, CaseIterable, Sendable {
@@ -235,9 +246,12 @@ extension Door {
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
+  public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
+  public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
+  public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }
   public func readRosterBadges(_ classId: ClassId, studentId: StudentId) async throws -> [RosterBadge] { try await ask("readRosterBadges", classId, studentId) }
