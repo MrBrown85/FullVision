@@ -140,6 +140,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-class-bundle.ts`: loading a class, saved copies, page locks
 - `shared/saved-copy-cleanup.ts`: removes old saved copies when storage is full
 - `shared/data-state.ts`: the data layer's shared state: the cache, the flags and the small tables every other part reads
+- `shared/data-server-baseline.ts`: what the server last sent for each field, so a save sends only what changed
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

@@ -1,17 +1,4 @@
 {
-  "data-server-baseline.ts": [
-    "_SERVER_STATE_FIELDS",
-    "_serverState",
-    "_cloneValue",
-    "_rememberServerState",
-    "_hasServerState",
-    "_serverStateOr",
-    "_forgetServerState",
-    "_keptText",
-    "_scoresApart",
-    "_keepText",
-    "_keptValue"
-  ],
   "data-lookups.ts": [
     "_assessmentById",
     "_rubricForAssessment",
