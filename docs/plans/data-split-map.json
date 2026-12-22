@@ -1,15 +1,4 @@
 {
-  "data-lookups.ts": [
-    "_assessmentById",
-    "_rubricForAssessment",
-    "_rubricCriterionById",
-    "_noteOnlyScoreKey",
-    "_rubricCriterionTagIds",
-    "scoreKeyInfo",
-    "_rubricKeyedScores",
-    "_rubricsRev",
-    "_noteRubricsSet"
-  ],
   "data-class-day.ts": ["courseDayOf", "courseToday"],
   "data-dibels.ts": ["DIBELS_PERIODS", "_DIBELS_FIELDS"],
   "data-resources-state.ts": [

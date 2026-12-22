@@ -248,7 +248,8 @@ export {
   loadClass,
   retryFromSyncDot,
 } from '../shared/data.ts';
-export { courseToday, scoreKeyInfo } from '../shared/data.ts';
+export { courseToday } from '../shared/data.ts';
+export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
 export { QuizPiece } from '../shared/quiz-piece.ts';
