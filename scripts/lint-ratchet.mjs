@@ -39,6 +39,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-lookups.ts',
   'shared/data-resources-state.ts',
   'shared/data-local-copies.ts',
+  'shared/data-course-list.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',

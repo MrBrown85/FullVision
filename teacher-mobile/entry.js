@@ -38,6 +38,7 @@ import '../shared/data-server-baseline.ts';
 import '../shared/data-lookups.ts';
 import '../shared/data-resources-state.ts';
 import '../shared/data-local-copies.ts';
+import '../shared/data-course-list.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';

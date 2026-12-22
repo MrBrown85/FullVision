@@ -1,5 +1,4 @@
 {
-  "data-course-list.ts": ["loadCourses", "saveCourses", "getConfig", "getActiveCourse", "isCourseArchived"],
   "data-from-server.ts": [
     "_canonicalRosterRowsToStudents",
     "_assessmentFromDetail",

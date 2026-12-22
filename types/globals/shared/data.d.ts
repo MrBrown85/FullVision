@@ -99,10 +99,7 @@ declare var _loadRetryTimer: typeof import('../../../shared/data.ts')._loadRetry
 declare var _loadRetryCount: typeof import('../../../shared/data.ts')._loadRetryCount;
 declare var retryActiveCourseLoad: typeof import('../../../shared/data.ts').retryActiveCourseLoad;
 declare var courseLoadFailed: typeof import('../../../shared/data.ts').courseLoadFailed;
-declare var loadCourses: typeof import('../../../shared/data.ts').loadCourses;
-declare var saveCourses: typeof import('../../../shared/data.ts').saveCourses;
 declare var COURSES: typeof import('../../../shared/data.ts').COURSES;
-declare var getConfig: typeof import('../../../shared/data.ts').getConfig;
 declare var _returnedSets: typeof import('../../../shared/data.ts')._returnedSets;
 declare var _gradeReturnsLoadedFor: typeof import('../../../shared/data.ts')._gradeReturnsLoadedFor;
 declare var _gradeReturnsReadThisSession: typeof import('../../../shared/data.ts')._gradeReturnsReadThisSession;
@@ -115,8 +112,6 @@ declare var _gradeReturnsRefresh: typeof import('../../../shared/data.ts')._grad
 declare var _returnedHere: typeof import('../../../shared/data.ts')._returnedHere;
 declare var RETURNED_NOT_LOADED: typeof import('../../../shared/data.ts').RETURNED_NOT_LOADED;
 declare var _groupWriteDepth: typeof import('../../../shared/data.ts')._groupWriteDepth;
-declare var getActiveCourse: typeof import('../../../shared/data.ts').getActiveCourse;
-declare var isCourseArchived: typeof import('../../../shared/data.ts').isCourseArchived;
 declare var _callRpcWithAuthGuard: typeof import('../../../shared/data.ts')._callRpcWithAuthGuard;
 declare var _reportMissingRpc: typeof import('../../../shared/data.ts')._reportMissingRpc;
 declare var _writesEnabled: typeof import('../../../shared/data.ts')._writesEnabled;

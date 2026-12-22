@@ -144,6 +144,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-lookups.ts`: finding an assessment, its rubric and a criterion by id, and what a score's key means
 - `shared/data-resources-state.ts`: handouts and Links: its limits and what it remembers between reads
 - `shared/data-local-copies.ts`: reading and writing the copies kept on the device
+- `shared/data-course-list.ts`: the class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`
