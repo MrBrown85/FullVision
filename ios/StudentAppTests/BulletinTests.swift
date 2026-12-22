@@ -65,6 +65,14 @@ import UIKit
       ])
   }
 
+  /// 12:03 AM, and 9:00 AM.
+  @Test func aSampleFromLaterTodayIsTodaysEvenJustAfterMidnight() throws {
+    let night = try #require(Day.moment("2026-12-22T00:03:00-07:00"))
+    #expect(DemoServer.latestPost(now: night) == Day.moment("2026-12-22T00:00:00-07:00"))
+    let morning = try #require(Day.moment("2026-12-22T09:00:00-07:00"))
+    #expect(DemoServer.latestPost(now: morning) == Day.moment("2026-12-22T08:55:00-07:00"))
+  }
+
   @Test func seenIsToldOnceTogetherAndAgainWhenItDidNotLand() async throws {
     let bulletins = try #require(await signIn().bulletins)
     await server.refuse("bulletin-seen", "network")

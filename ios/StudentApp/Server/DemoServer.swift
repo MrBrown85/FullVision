@@ -80,10 +80,12 @@ actor DemoServer: StudentServer {
   private var saw: [String: String] = [:]
   private var reactions: [String: String?] = [:]
 
+  /// A sample from later today is five minutes old, as on the web page, but still today's just after midnight.
+  static func latestPost(now: Date) -> Date { max(now.addingTimeInterval(-300), Day.calendar.startOfDay(for: now)) }
+
   func bulletins(_ signedIn: SignedIn) throws(Refusal) -> BulletinsReply {
     guard var reply = try? DemoClass.bulletins() else { throw Refusal() }
-    // A sample from later today is five minutes old, as on the web page.
-    let latest = Date(timeIntervalSinceNow: -300)
+    let latest = Self.latestPost(now: Date())
     for at in reply.bulletins.indices {
       let id = reply.bulletins[at].id
       if let posted = Day.moment(reply.bulletins[at].posted_at), posted > latest {
