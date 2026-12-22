@@ -1301,7 +1301,7 @@ export var _VISIBILITY_DEBOUNCE = 30000;
 
 /* Coming back to the tab, or back online, checks the open class: realtime
    events can be missed while a laptop sleeps. At most once per 30 seconds;
-   an unchanged class costs one small request. */
+   an unchanged class costs one small request. Paused sync tries again first. */
 export var _visibilityBound = false;
 export function _initVisibilityRefresh() {
   if (_visibilityBound || typeof document === 'undefined' || !document.addEventListener) return;
@@ -1311,12 +1311,11 @@ export function _initVisibilityRefresh() {
     if (Date.now() - _lastVisibilityRefresh < _VISIBILITY_DEBOUNCE) return;
     _revalidateActiveClass();
   });
-  if (typeof window.addEventListener === 'function') {
-    window.addEventListener('online', _revalidateActiveClass);
-  }
+  if (typeof window.addEventListener === 'function') window.addEventListener('online', _revalidateActiveClass);
 }
 
 export function _revalidateActiveClass() {
+  if (_supabaseDegraded) return void retrySupabaseRecovery();
   if (!_useSupabase || !_classBundleEnabled()) return;
   var cid = getActiveCourse();
   if (!cid || !_isUuid(cid)) return;
@@ -5091,6 +5090,7 @@ Object.assign(window, {
   _broadcastChange,
   _applyRemoteRekey,
   _initVisibilityRefresh,
+  _revalidateActiveClass,
   classesToPreload,
   preloadClasses,
   _initClassData,

@@ -58,6 +58,7 @@ declare var _applyRemoteRekey: typeof import('../../../shared/data.ts')._applyRe
 declare var _rerenderDeferred: typeof import('../../../shared/data.ts')._rerenderDeferred;
 declare var _invalidateAndRerender: typeof import('../../../shared/data.ts')._invalidateAndRerender;
 declare var _initVisibilityRefresh: typeof import('../../../shared/data.ts')._initVisibilityRefresh;
+declare var _revalidateActiveClass: typeof import('../../../shared/data.ts')._revalidateActiveClass;
 declare var _classLoads: typeof import('../../../shared/data.ts')._classLoads;
 declare var isClassLoaded: typeof import('../../../shared/data.ts').isClassLoaded;
 declare var loadClass: typeof import('../../../shared/data.ts').loadClass;

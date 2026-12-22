@@ -38,20 +38,19 @@ export async function _attemptInitialBootstrap(sb: FvSupabase) {
   };
 }
 
-/* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt
-   plus retries at 1s/2s/4s. On final failure, throws the last error. */
+/* _attemptInitialBootstrap, tried again after 1s, 2s and 4s. Offline it isn't:
+   the saved class opens at once, and coming back online asks again
+   (_revalidateActiveClass). On final failure, throws the last error. */
 export async function _bootstrapWithRetry(sb: FvSupabase) {
   var lastErr = null;
-  var attempts = 1 + _BOOTSTRAP_RETRY_DELAYS_MS.length;
-  for (var i = 0; i < attempts; i++) {
+  for (var i = 0; i <= _BOOTSTRAP_RETRY_DELAYS_MS.length; i++) {
     try {
       return await _attemptInitialBootstrap(sb);
     } catch (e) {
       lastErr = e;
+      if (navigator.onLine === false) break;
       if (i < _BOOTSTRAP_RETRY_DELAYS_MS.length) {
-        await new Promise(function (r) {
-          setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]);
-        });
+        await new Promise(r => setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]));
       }
     }
   }
@@ -88,6 +87,7 @@ export async function _attemptRecoveryProbe() {
     }
     const data = await _attemptInitialBootstrap(sb);
     _exitDegradedMode(data);
+    _revalidateActiveClass(); // the class opened from its saved copy
   } catch (e) {
     console.warn('Supabase recovery probe failed; will retry:', e);
     _scheduleRecoveryProbe();

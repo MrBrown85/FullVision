@@ -92,6 +92,30 @@ describe('the teacher app engine', () => {
     ]);
   });
 
+  it('opens the saved class at once with no connection, and asks for the class again once back online', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    const storage = new Map();
+    await openApp((await runPack({ storage, host })).ctx, cid);
+    const asked = name => host.requests.filter(r => r.path === '/rest/v1/rpc/' + name).length;
+
+    host.online = false;
+    const { ctx } = await runPack({ storage, host });
+    const before = asked('list_teacher_courses');
+    await openApp(ctx, cid);
+    expect(ctx.getStudents(cid)).toHaveLength(bundle.gradebook.students.length);
+    expect(asked('list_teacher_courses') - before).toBe(1); // no second, third and fourth try, 7 seconds in all
+    expect(ctx.isSupabaseDegraded()).toBe(true);
+
+    const classAsked = asked('get_class_bundle');
+    host.online = true;
+    ctx.FullVisionTeacher.setOnline(true);
+    for (let i = 0; i < 60 && asked('get_class_bundle') === classAsked; i++) await settle(50);
+    expect(ctx.isSupabaseDegraded()).toBe(false);
+    expect(asked('get_class_bundle')).toBe(classAsked + 1);
+  });
+
   it('keeps a mark in Demo Mode through a restart and sends nothing', async () => {
     const storage = new Map();
     const host = demoHost();
