@@ -19,7 +19,8 @@
     "_localWrites",
     "_REFRESH_QUIET_MS",
     "_markLocalWrite",
-    "_localWriteCount"
+    "_localWriteCount",
+    "_saveProblemChanged"
   ],
   "data-server-baseline.ts": [
     "_SERVER_STATE_FIELDS",
@@ -77,15 +78,7 @@
     "_canonicalCoursesToBlob",
     "_coursesBeforeBoot"
   ],
-  "data-course-list.ts": [
-    "loadCourses",
-    "saveCourses",
-    "COURSES",
-    "~saveCourses(COURSES)",
-    "getConfig",
-    "getActiveCourse",
-    "isCourseArchived"
-  ],
+  "data-course-list.ts": ["loadCourses", "saveCourses", "getConfig", "getActiveCourse", "isCourseArchived"],
   "data-from-server.ts": [
     "_canonicalRosterRowsToStudents",
     "_assessmentFromDetail",
@@ -119,7 +112,6 @@
   ],
   "data-sync-status.ts": [
     "getSaveProblem",
-    "_saveProblemChanged",
     "_syncStatus",
     "_pendingSyncs",
     "_lastSyncedAt",
@@ -143,16 +135,9 @@
     "_workUploadDotState",
     "_updateSyncIndicator",
     "retryFromSyncDot",
-    "isSupabaseDegraded"
-  ],
-  "data-other-tabs.ts": [
-    "_crossTabChannel",
-    "_crossTabAlerted",
-    "_initCrossTab",
-    "_broadcastChange",
-    "_broadcastRekey",
-    "_applyingRemoteRekey",
-    "_applyRemoteRekey"
+    "isSupabaseDegraded",
+    "_loadProblem",
+    "_savedCopyDescription"
   ],
   "data-server-changes.ts": [
     "_courseSyncChannel",
@@ -178,6 +163,15 @@
     "_visibilityBound",
     "_initVisibilityRefresh",
     "_revalidateActiveClass"
+  ],
+  "data-other-tabs.ts": [
+    "_crossTabChannel",
+    "_crossTabAlerted",
+    "_initCrossTab",
+    "_broadcastChange",
+    "_broadcastRekey",
+    "_applyingRemoteRekey",
+    "_applyRemoteRekey"
   ],
   "data-local-to-server.ts": ["_migrateCourseDataLocalToCanonical", "_moveCourseDataLocalToCanonical"],
   "data-pending-ids.ts": [
@@ -222,17 +216,6 @@
     "_rekeyAssessmentReference"
   ],
   "data-rekey.ts": ["_rekey"],
-  "data-created.ts": [
-    "_serverIdFrom",
-    "_onCreateLanded",
-    "_sentDirect",
-    "_onCourseCreated",
-    "_onCreateAbandoned",
-    "_onOutboxEvent",
-    "_onRestoreLanded",
-    "_prunePendingCreates",
-    "_registerLocalRows"
-  ],
   "data-refused-writes.ts": [
     "_baselineUndo",
     "_rejectedScoreWrites",
@@ -246,6 +229,17 @@
     "_revertBaselineRow",
     "_writeRefusals",
     "_onWriteRefused"
+  ],
+  "data-created.ts": [
+    "_serverIdFrom",
+    "_onCreateLanded",
+    "_sentDirect",
+    "_onCourseCreated",
+    "_onCreateAbandoned",
+    "_onOutboxEvent",
+    "_onRestoreLanded",
+    "_prunePendingCreates",
+    "_registerLocalRows"
   ],
   "data-server-calls.ts": [
     "_isMissingRpcError",
@@ -287,8 +281,6 @@
     "_loadRetryCount",
     "_scheduleLoadRetry",
     "_clearLoadError",
-    "_loadProblem",
-    "_savedCopyDescription",
     "retryActiveCourseLoad",
     "courseLoadFailed"
   ],
@@ -308,6 +300,8 @@
     "_rerenderDeferred",
     "_invalidateAndRerender",
     "_mobileRerender",
-    "GB"
+    "GB",
+    "COURSES",
+    "~saveCourses(COURSES)"
   ]
 }

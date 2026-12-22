@@ -114,8 +114,7 @@ function isBridge(st) {
   return /^(assign|defineProperties)$/.test(e.callee.property.name) && e.arguments[0]?.name === 'window';
 }
 
-export function analyzeModule(rel) {
-  const text = fs.readFileSync(rel, 'utf8');
+export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
   const ast = parse(rel, text);
   setParents(ast, null);
   const lines = text.split('\n');
@@ -250,9 +249,9 @@ export function usersOf(rel, names) {
 const area = f => f.split('/')[0];
 const list = set => [...set].sort();
 
-/** Everything the script knows about the module, as plain data. `withUsers: false` skips reading every other app file. */
-export function describeModule(rel, { withUsers = true } = {}) {
-  const a = analyzeModule(rel);
+/** Everything the script knows about the module, as plain data. `withUsers: false` skips reading every other app file; `text` is the module's text when it is not the file's. */
+export function describeModule(rel, { withUsers = true, text } = {}) {
+  const a = analyzeModule(rel, text);
   const { users, skipped, fileCount } = withUsers
     ? usersOf(rel, new Set(a.owner.keys()))
     : { users: new Map(), skipped: [], fileCount: 0 };
@@ -264,6 +263,7 @@ export function describeModule(rel, { withUsers = true } = {}) {
     statements: a.statements.map(s => ({
       from: s.from,
       to: s.to,
+      codeFrom: s.codeFrom,
       kind: s.kind,
       exported: s.exported,
       names: s.names,
@@ -317,8 +317,15 @@ function partFor(s, partOf, last) {
   return first ? partOf.get(first) : last;
 }
 
-const BRIDGES = '(bridges)';
+export const BRIDGES = '(bridges)';
 const FILE_LIMIT = 400; // scripts/size-limits.mjs: a new file's limit
+
+/** The part each statement of the module goes to under the plan, in the statements' order ('' for an import). */
+export function placeStatements(module, plan) {
+  const partOf = new Map(Object.entries(plan).flatMap(([part, names]) => names.map(n => [n, part])));
+  let last = '(top)';
+  return module.statements.map(s => (s.kind === 'import' ? '' : (last = partFor(s, partOf, last))));
+}
 
 /* Parts in dependency order. Parts that need each other, directly or through others, are one group. */
 function layers(need, parts) {
@@ -385,11 +392,10 @@ export function checkPlan(module, plan) {
   const early = {};
   const setElsewhere = {};
   const loose = [];
-  let last = '(top)';
+  const placed = placeStatements(module, plan);
   for (const s of module.statements) {
     if (s.kind === 'import') continue;
-    const part = partFor(s, partOf, last);
-    last = part;
+    const part = placed[module.statements.indexOf(s)];
     sizes[part] = (sizes[part] || 0) + s.to - s.from + 1;
     if (s.kind === 'bridge') continue;
     if (!s.names.length) loose.push({ from: s.from, to: s.to, part });
