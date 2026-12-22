@@ -92,6 +92,11 @@ describe('the student page draws each figure once', () => {
       '{' + appSource('teacher/page-student.ts') + '\n}' /* a block: the module's const can be declared again */,
       { filename: 'teacher/page-student.ts' },
     );
+    // What the Overview shows comes from shared/student-card.ts, run here in this scope so its calls are counted too.
+    real.push([StudentOutlook, 'model', StudentOutlook.model]);
+    runInThisContext('{' + appSource('shared/student-card.ts') + '\nStudentOutlook.model = studentOutlook; }', {
+      filename: 'shared/student-card.ts',
+    });
     seed();
     count = {};
     spy(globalThis, 'getCourseLetterData');

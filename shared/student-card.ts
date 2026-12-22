@@ -34,11 +34,13 @@ const MOST = 5;
 
 const dueOf = (a: CalcAssessment): string => a.dueDate || a.date || '';
 
-/** What handing in each missing piece adds, in whole points of the course %, and what the grade is with them all in. */
-function ifHandedIn(cid: string, sid: string, missing: CalcAssessment[]) {
+type CourseLetter = NonNullable<ReturnType<typeof getCourseLetterData>>;
+
+/** What handing in each missing piece adds, in whole points of the course %, and what the grade is with them all in.
+    `now` is the grade as it stands. */
+function ifHandedIn(cid: string, sid: string, now: CourseLetter, missing: CalcAssessment[]) {
   const none = { proj: null, gains: {} as Record<string, number> };
-  const now = getCourseLetterData(cid, sid);
-  if (now?.R == null) return none;
+  if (now.R == null) return none;
   const { R } = now;
   const without = (aids: string[] | null) => withMissingLeftOut(sid, aids, () => getCourseLetterData(cid, sid));
   const all = without(null);
@@ -74,7 +76,9 @@ export function studentOutlook(
   const thin = missing.length > 0 && assigned.length > 0 && marked.length / assigned.length < THIN;
   const lg = courseShowsLetterGrades(COURSES[cid]) ? getCourseLetterData(cid, sid) : null;
   const { proj, gains } =
-    lg && missing.length && !thin ? ifHandedIn(cid, sid, missing) : { proj: null, gains: {} as Record<string, number> };
+    lg && missing.length && !thin
+      ? ifHandedIn(cid, sid, lg, missing)
+      : { proj: null, gains: {} as Record<string, number> };
   missing.sort((x, y) => (gains[y.id] || 0) - (gains[x.id] || 0) || dueOf(x).localeCompare(dueOf(y)));
   return {
     assigned,
