@@ -27,7 +27,7 @@ final class OneClass: EngineHost, @unchecked Sendable {
     guard let answer = answers[name], let data = try? JSONSerialization.data(withJSONObject: answer) else {
       return (200, "null")
     }
-    return (200, String(decoding: data, as: UTF8.self))
+    return (200, String(bytes: data, encoding: .utf8) ?? "null")
   }
 
   func sessionJSON() -> String? {
@@ -48,7 +48,8 @@ enum Pack {
   static func open(
     _ store: Store, host: OneClass?, changed: @escaping @Sendable (String, String) -> Void = { _, _ in }
   ) async throws -> Door {
-    let engine = Engine(store: store, host: host, resources: Bundle(path: folder.path)!, pack: "door-pack", changed: changed)
+    let engine = Engine(
+      store: store, host: host, resources: Bundle(path: folder.path)!, pack: "door-pack", changed: changed)
     try await engine.start()
     _ = try await engine.call("FullVisionTeacher.setOnline(\(host?.online ?? true))")
     return Door(engine)

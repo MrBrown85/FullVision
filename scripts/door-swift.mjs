@@ -213,7 +213,6 @@ export function doorSwift() {
   return [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',
-    '// swiftlint:disable all',
     '',
     'extension Door {',
     types.map(([name, what]) => swift.write(name, what).join('\n')).join('\n\n'),

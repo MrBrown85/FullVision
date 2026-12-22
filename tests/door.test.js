@@ -1,7 +1,7 @@
 /**
  * The door (data-api/, docs/data-api.md), run as the Mac app runs it: packed by scripts/build-door-pack.mjs, with only
  * what the app gives Apple's JavaScript engine. Everything here goes through the door alone. e2e/door.spec.js does the
- * same in a browser, and ios/DoorProof in the Mac's own engine.
+ * same in a browser, and ios/TeacherKit's tests in the Mac's own engine.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';

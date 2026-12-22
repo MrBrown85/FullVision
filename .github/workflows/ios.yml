@@ -1,5 +1,5 @@
-# The iPhone apps (ios/), the students' and the teachers': builds them and runs their tests in the simulator, only for a
-# change they can feel. The teacher app packs the phone page's data layer (scripts/build-teacher-pack.mjs), which the
+# The iPhone apps (ios/), the students' and the teachers', and the teachers' Mac app: builds them and runs their tests,
+# only for a change they can feel. The teacher app packs the phone page's data layer (scripts/build-teacher-pack.mjs), which the
 # Node tests already check on every pull request (tests/teacher-pack.test.js); a change to the pack's own glue runs it
 # here too.
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides whether the
@@ -17,6 +17,7 @@ on:
         'assets/sample-handouts/**',
         'scripts/teacher-pack/**',
         'scripts/build-teacher-pack.mjs',
+        'scripts/build-door-pack.mjs',
         '.github/workflows/ios.yml',
       ]
   workflow_dispatch:
@@ -48,7 +49,7 @@ jobs:
           if [ "${{ github.event_name }}" = pull_request ]; then
             # The checkout is the merge into the base, so its first parent is the base.
             git diff --name-only HEAD^1 HEAD > changed.txt
-            if ! grep -q -E '^(ios/|docs/api/|assets/sample-handouts/|scripts/teacher-pack/|scripts/build-teacher-pack\.mjs$|\.github/workflows/ios\.yml$)' changed.txt; then
+            if ! grep -q -E '^(ios/|docs/api/|assets/sample-handouts/|scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|\.github/workflows/ios\.yml$)' changed.txt; then
               ios=false
             fi
           fi
@@ -75,6 +76,9 @@ jobs:
 
       - name: Format and SwiftLint
         run: bash ios/lint.sh
+
+      - name: Test and build the Mac app
+        run: bash ios/test-mac.sh
 
       - name: Build and test in the simulator
         run: bash ios/test.sh

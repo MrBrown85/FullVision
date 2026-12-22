@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the iPhone app's Swift: Apple's formatter (.swift-format) and SwiftLint (.swiftlint.yml: 400 lines a file,
+# Checks the apps' Swift: Apple's formatter (.swift-format) and SwiftLint (.swiftlint.yml: 400 lines a file,
 # 50 a function, and SwiftLint's own rules). `bash ios/lint.sh --fix` formats the files first.
 # SwiftLint is fetched once from its GitHub releases into ios/.tools, at the version below, and checked against its
 # SHA-256 before it runs.
@@ -21,7 +21,7 @@ if [ ! -x "$TOOL" ]; then
   unzip -oq "$ZIP" -d ".tools/swiftlint-$VERSION"
   rm "$ZIP"
 fi
-SOURCES=(FullVisionKit/Sources StudentApp StudentAppTests StudentAPI/Sources Shared FullVisionShare FullVisionWidgets TeacherApp TeacherShare TeacherAppTests TeacherAppUITests)
+SOURCES=(FullVisionKit/Sources TeacherKit TeacherDesk TeacherMac StudentApp StudentAppTests StudentAPI/Sources Shared FullVisionShare FullVisionWidgets TeacherApp TeacherShare TeacherAppTests TeacherAppUITests)
 [ "${1:-}" = "--fix" ] && xcrun swift-format format --in-place --recursive --parallel "${SOURCES[@]}"
 xcrun swift-format lint --strict --recursive --parallel "${SOURCES[@]}"
 "$TOOL" lint --strict --quiet

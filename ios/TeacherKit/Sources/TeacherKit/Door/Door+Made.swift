@@ -1,6 +1,5 @@
 // Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.
 // swift-format-ignore-file
-// swiftlint:disable all
 
 extension Door {
   public enum Access: String, Codable, CaseIterable, Sendable {

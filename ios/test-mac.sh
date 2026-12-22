@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests what the Mac app is made of (TeacherKit, TeacherDesk) on this Mac, with no simulator. npm ci first.
+# Tests what the Mac app is made of (TeacherKit, TeacherDesk) and builds it, with no simulator. npm ci first.
+# It leaves the app at ios/build/mac/Build/Products/Debug/FullVision.app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
@@ -17,6 +18,12 @@ const teacher = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 't@example.
 const answers = { bootstrap_teacher: teacher, list_teacher_courses: [bundle.gradebook.course], get_class_bundle: bundle };
 writeFileSync('ios/build/door-pack/answers.json', JSON.stringify(answers));
 JS
-for package in TeacherKit; do
-  xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" --quiet
+jobs=()
+for package in TeacherKit TeacherDesk; do
+  xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" --quiet &
+  jobs+=($!)
 done
+for job in "${jobs[@]}"; do wait "$job"; done
+# The app itself, signed for this Mac alone.
+xcodebuild build -project ios/TeacherApp.xcodeproj -scheme TeacherMac -destination "platform=macOS" \
+  -derivedDataPath ios/build/mac -quiet

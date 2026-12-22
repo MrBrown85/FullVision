@@ -19,10 +19,11 @@ public struct Door: Sendable {
   }
 
   private static func script(_ name: String, _ asked: [any Encodable]) throws -> String {
-    let words = try asked.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+    let words = try asked.map { String(bytes: try JSONEncoder().encode($0), encoding: .utf8) ?? "null" }
     return "FullVisionDoor.\(name)(\(words.joined(separator: ", ")))"
   }
 }
 
 /// An id. Each kind is a type of its own, so a class's id can't be handed over as a student's.
-public protocol DoorId: RawRepresentable, Hashable, Codable, CodingKeyRepresentable, Sendable where RawValue == String {}
+public protocol DoorId: RawRepresentable, Hashable, Codable, CodingKeyRepresentable, Sendable where RawValue == String {
+}
