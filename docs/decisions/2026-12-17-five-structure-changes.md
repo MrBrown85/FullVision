@@ -1,6 +1,6 @@
 # Five Structure Changes After the Stack Decision (2026-12-17)
 
-Point 3 superseded by `2026-12-21-rebuild-in-react-and-swift.md`. The current app keeps to it until it is deleted.
+Point 3 superseded by `2026-12-21-rebuild-in-react-and-swift.md`. The current app keeps to it until it is deleted. The order of points 1 and 2 superseded by `2026-12-21-old-code-guards-and-later-changes.md`: they wait until after the switch.
 
 Colin, Dec 17: "Yes, write it up." Adds to the stack decision and replaces none of it. Each is its own plan; a data-layer change gets a design and an independent review first.
 
