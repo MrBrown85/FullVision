@@ -7,10 +7,8 @@
  * shared/data.js writer the screen called before, with the same arguments,
  * and returns what the writer returns. data.js runs the Draft and Returned
  * rule on the write (shared/grade-state.js), and a screen reads the state a
- * piece is in from GradeState.stateOf. The other rules that go with the
- * actions (locks, the points
- * limit, the To Grade and To Return counts) move in behind them in later
- * PRs, with Return for Revision and Return N Graded.
+ * piece is in from GradeState.stateOf. The To Grade and To Return counts
+ * are here too, in GraderWork.
  *
  * Clearing is the same action with nothing in it: level 0, points null, a
  * null mark, a null status.
@@ -1306,7 +1304,6 @@ export const { Grader, GraderWork } = (function () {
     returnForRevision: returnForRevisionAction,
     cancelRevision: cancelRevisionAction,
   };
-
   return { Grader, GraderWork };
 })();
 

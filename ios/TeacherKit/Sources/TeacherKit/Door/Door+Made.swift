@@ -338,7 +338,7 @@ extension Door {
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
   public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
   public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
-  public func pointsProblem(_ undefined: Cell, points: Double) async throws -> String { try await ask("pointsProblem", , points) }
+  public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }

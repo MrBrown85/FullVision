@@ -38,7 +38,7 @@ function exportedNames() {
       names.add(m[1] || m[2] || m[3]);
   }
   const grader = appSource(ROOT + 'shared/grader.ts');
-  const exported = grader.slice(grader.lastIndexOf('\n  return {'));
+  const exported = grader.slice(grader.lastIndexOf('\n  const Grader = {'));
   for (const m of exported.matchAll(/^\s+([A-Za-z]\w*):/gm)) names.add('Grader.' + m[1]);
   return names;
 }

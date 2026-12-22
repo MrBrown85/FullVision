@@ -73,7 +73,8 @@ export function typeLevel(cell: Cell, level: LevelNumber | null): Saved {
 export const typePoints = (cell: Cell, points: number | null): Saved => remember(cell, () => setPoints(cell, points));
 
 /** Why typed points can't be saved, in words for the teacher. '' when they can. */
-export function pointsProblem({ classId, studentId, assessmentId }: Cell, points: number): string {
+export function pointsProblem(cell: Cell, points: number): string {
+  const { classId, studentId, assessmentId } = cell;
   const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) ?? 0;
   return refusedPointsText(points, total, numberOf(getPointsScore(classId, studentId, assessmentId)), '');
 }
