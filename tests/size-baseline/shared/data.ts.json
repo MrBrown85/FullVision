@@ -1,7 +1,6 @@
 {
-  "lines": 4440,
+  "lines": 4248,
   "functions": {
-    "_assessmentFromDetail": 65,
     "_callRpcWithAuthGuard": 87,
     "_doInitData": 116,
     "_gradebookCellsToScoreCache": 88,

@@ -1,10 +1,4 @@
 {
-  "data-from-server.ts": [
-    "_canonicalRosterRowsToStudents",
-    "_assessmentFromDetail",
-    "_pushHydratedScore",
-    "_scoreEntryFromCanonical"
-  ],
   "data-gradebook-from-server.ts": [
     "_hydrateAssessmentDetails",
     "_hydrateCanonicalDetails",

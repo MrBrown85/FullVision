@@ -558,7 +558,7 @@ interface FvGradebookCell {
 interface FvGradebookPayload {
   course?: { categories_version?: number | null } | null;
   categories?: FvCategoryRow[];
-  students?: import('../shared/data.ts').RosterRow[];
+  students?: import('../shared/data-from-server.ts').RosterRow[];
   assessments?: FvAssessmentRow[];
   modules?: {
     id: string;

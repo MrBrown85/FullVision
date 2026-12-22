@@ -87,10 +87,6 @@ declare var _onOutboxEvent: typeof import('../../../shared/data.ts')._onOutboxEv
 declare var _prunePendingCreates: typeof import('../../../shared/data.ts')._prunePendingCreates;
 declare var _registerLocalRows: typeof import('../../../shared/data.ts')._registerLocalRows;
 declare var _isMissingRpcError: typeof import('../../../shared/data.ts')._isMissingRpcError;
-declare var _canonicalRosterRowsToStudents: typeof import('../../../shared/data.ts')._canonicalRosterRowsToStudents;
-declare var _assessmentFromDetail: typeof import('../../../shared/data.ts')._assessmentFromDetail;
-declare var _pushHydratedScore: typeof import('../../../shared/data.ts')._pushHydratedScore;
-declare var _scoreEntryFromCanonical: typeof import('../../../shared/data.ts')._scoreEntryFromCanonical;
 declare var _gradebookCellsToScoreCache: typeof import('../../../shared/data.ts')._gradebookCellsToScoreCache;
 declare var _v2GradebookToCache: typeof import('../../../shared/data.ts')._v2GradebookToCache;
 declare var _loadError: typeof import('../../../shared/data.ts')._loadError;

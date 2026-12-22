@@ -68,6 +68,7 @@ const FILES = [
   'shared/data-resources-state.ts',
   'shared/data-local-copies.ts',
   'shared/data-course-list.ts',
+  'shared/data-from-server.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',
