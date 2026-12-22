@@ -65,6 +65,7 @@ size. No row comes from the live database, and it costs nothing.
 ```bash
 npm run local-db -- build        # 1,000 teachers, 4,000 classes, 112,000 students; about 9 GB, replaces the last one
 npm run local-db -- build 100    # a small one
+npm run local-db -- load         # the load test, below
 npm run local-db -- stop         # and start, and status
 ```
 
@@ -77,6 +78,36 @@ the folder `PG_BIN` names. To act as a teacher, set `request.jwt.claims` and the
 
 Every teacher has the same classes under other ids. There are no student pages, photos, quizzes or sign-in passwords.
 Its speed is this Mac's, not Supabase's.
+
+### The load test
+
+`npm run local-db -- load` does two things.
+
+1. **Calls every function the app may call, once,** as one teacher, and undoes it (`scripts/local-db/try-each.sql`). It
+   names the ones that read other teachers' rows one by one: quick today, slower with each teacher who joins.
+2. **Keeps 10, 40, then 100 teachers busy at once,** each going straight on to the next thing: one opening of a class to
+   every 20 marks (`scripts/local-db/load/`).
+
+Dec 22 2026, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing failed.
+
+| At once | Open a class: middle | Slowest 1 in 20 | Save a mark: middle | Slowest 1 in 20 | Marks a second |
+| ------- | -------------------- | --------------- | ------------------- | --------------- | -------------- |
+| 10      | 17 ms                | 31 ms           | 3 ms                | 7 ms            | 2,100          |
+| 40      | 22 ms                | 43 ms           | 12 ms               | 17 ms           | 2,900          |
+| 100     | 39 ms                | 63 ms           | 31 ms               | 46 ms           | 2,900          |
+
+- **One everyday read goes through every teacher's classes:** `list_teacher_courses`, asked each time FullVision opens.
+  The index on `course.teacher_id` leaves out archived classes, so it can't be used. It costs 0.2 ms at 4,000 classes and
+  grows with them. An index on the whole column fixes it (tried here and undone). Not made yet: it needs Colin's OK.
+  `clear_data` and `import_json_restore` do the same, but are rare.
+- **Deleting has the same gap in a few small tables:** no index leads from an assessment to its bulletins, a student to
+  their reminders, or an observation to its follow-ups.
+- **Room:** about 9 MB a teacher, with four classes of 28 and 30 assessments each. Around 70% is the history of marks
+  and returns, not the marks.
+- **82 functions refused the example values,** most because the made-up classes have no quizzes, bulletins, photos or
+  student pages. Those are not covered.
+- These are the database's own times, on this Mac. The network, sign-in and Supabase's server are not in them, so they
+  show which queries are slow, not how many teachers the live one can hold.
 
 ## Rebuild on this Mac
 

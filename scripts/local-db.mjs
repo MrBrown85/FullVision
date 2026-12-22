@@ -4,14 +4,15 @@
  * and nothing here can reach it. See docs/database-rebuild.md, "The local copy".
  *
  *   npm run local-db -- build [teachers]   a fresh one (1000 teachers unless told), replacing the last
+ *   npm run local-db -- load               teachers opening classes and entering marks, 10, 40 and 100 at once
  *   npm run local-db -- start | stop | status
  *
  * It lives in ~/FullVision-Database (FV_LOCAL_DB names another folder) and answers on 127.0.0.1:54417 only. Needs
  * PostgreSQL 17's own programs: Postgres.app's, or the folder PG_BIN names.
  */
 import { execFile, execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -96,6 +97,59 @@ async function build(count) {
   status();
 }
 
+/** Every function once, as one teacher, undone after: the ones that read other teachers' rows one by one. */
+function tryEach() {
+  psql('fullvision', '-f', file('try-each.sql'));
+  const [ran, ...wide] = psql(
+    'fullvision',
+    '-c',
+    `create temp table tried as select t.* from (select id from teacher order by id limit 1) x, local_db.try_each(x.id) t`,
+    '-c',
+    `select format('%s functions, %s ran', count(*), count(*) filter (where said = '')) from tried`,
+    '-c',
+    `select format('  %s read %s rows (%s)', fn, scanned, tables) from tried where scanned > 3000 order by scanned desc`,
+  ).split('\n');
+  console.log(
+    [ran, wide.length ? 'Reading past their own teacher:' : 'None reads past its own teacher.', ...wide].join('\n'),
+  );
+}
+
+const LOAD = [
+  { name: 'open a class', file: 'load/open-class.sql', share: 1 },
+  { name: 'save a mark', file: 'load/save-mark.sql', share: 20 },
+];
+const LOAD_SECONDS = 10;
+
+/** `teachers` at once, each going straight on to the next thing. */
+function busy(teachers, classes) {
+  const logs = mkdtempSync(join(tmpdir(), 'fv-load-'));
+  const scripts = LOAD.flatMap(work => ['-f', `${file(work.file)}@${work.share}`]);
+  const args = ['-n', '-c', teachers, '-j', 6, '-T', LOAD_SECONDS, '-D', `classes=${classes}`, '-l', ...scripts];
+  run('pgbench', [...args, url('fullvision')].map(String), { cwd: logs });
+  // Each line: who, which turn, how long in microseconds, which script.
+  const lines = readdirSync(logs).flatMap(name => readFileSync(join(logs, name), 'utf8').trim().split('\n'));
+  rmSync(logs, { recursive: true });
+  const done = lines.map(line => line.split(' '));
+  if (done.some(([, , took]) => took === 'failed')) throw new Error('Some work failed.');
+  for (const [i, work] of LOAD.entries()) {
+    const took = done.filter(line => Number(line[3]) === i).map(line => Number(line[2]) / 1000);
+    took.sort((a, b) => a - b);
+    const at = share => took[Math.floor(took.length * share)].toFixed(0).padStart(4);
+    const each = Math.round(took.length / LOAD_SECONDS);
+    console.log(
+      `${String(teachers).padStart(4)} at once, ${work.name}: middle${at(0.5)} ms, slowest 1 in 20${at(0.95)} ms, ${each} a second`,
+    );
+  }
+}
+
+function load() {
+  start();
+  tryEach();
+  psql('fullvision', '-f', file('load/busy.sql'));
+  const classes = psql('fullvision', '-c', 'select count(*) from local_db.busy');
+  for (const teachers of [10, 40, 100]) busy(teachers, classes);
+}
+
 function status() {
   if (!existsSync(data) || !running()) return console.log('Not running.');
   const sql = `select format('%s teachers, %s classes, %s students, %s marks, %s', (select count(*) from teacher),
@@ -109,7 +163,8 @@ function status() {
 const [command, count = '1000'] = process.argv.slice(2);
 if (!bin) throw new Error('No PostgreSQL 17 found. Install Postgres.app, or name its folder in PG_BIN.');
 if (command === 'build' && Number(count) >= 1) await build(Math.floor(Number(count)));
+else if (command === 'load') load();
 else if (command === 'start') (start(), status());
 else if (command === 'stop') run('pg_ctl', ['-D', data, '-m', 'fast', 'stop'], { stdio: 'inherit' });
 else if (command === 'status') status();
-else console.log('npm run local-db -- build [teachers] | start | stop | status');
+else console.log('npm run local-db -- build [teachers] | load | start | stop | status');
