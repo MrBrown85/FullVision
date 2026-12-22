@@ -37,7 +37,6 @@
     "_resMissing",
     "_RES_ENDPOINTS"
   ],
-  "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
   "data-local-copies.ts": [
     "_keepOrDefaultField",
     "_settingsRead",
@@ -238,6 +237,7 @@
     "_rpcOrNoop",
     "submitSupportReport"
   ],
+  "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
   "data-class-loading.ts": [
     "_classLoads",
     "isClassLoaded",

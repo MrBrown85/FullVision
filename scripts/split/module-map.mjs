@@ -172,6 +172,18 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
     s.globals.add(ref.identifier.name);
     if (!insideFunction(ref.identifier)) s.globalsAtLoad.add(ref.identifier.name);
   }
+  // `window.X` where X is one of the file's own names reads it too (the file adds to window.v2 as it loads).
+  walk.simple(ast, {
+    MemberExpression(m) {
+      if (m.object.type !== 'Identifier' || m.object.name !== 'window' || m.computed) return;
+      const s = at(m.start);
+      const name = m.property.name;
+      if (!s || !owner.has(name) || owner.get(name) === s.i || s.kind === 'bridge') return;
+      if (m.parent.type === 'AssignmentExpression' && m.parent.left === m) return s.writes.add(name);
+      if (!insideFunction(m)) s.atLoad.add(name);
+      (changedInPlace(m) ? s.changes : s.reads).add(name);
+    },
+  });
   // Which names are assigned anywhere after their declaration (a module can hand out a live `let`, but only it can set it).
   const assigned = new Set();
   for (const v of moduleScope.variables) if (v.references.some(r => r.isWrite() && !r.init)) assigned.add(v.name);
@@ -289,7 +301,7 @@ export function describeModule(rel, { withUsers = true, text } = {}) {
 /* The variables a statement reads as the file loads: those it names outside a function, and those read by any
    function it could call then, and by the functions those could call. A function declaration is always ready, so
    only variables set the order. More than is really read (not every function named is called), never less. */
-function ranAtLoad(s, byName) {
+export function ranAtLoad(s, byName) {
   const seen = new Set();
   const variables = new Set();
   const visit = names => {
@@ -367,8 +379,9 @@ function layers(need, parts) {
  * A plan checked against the module: { "part": ["name", "~text of a statement with no name", …] }. The part named
  * as the module itself is what stays. Returns each part's size, what each needs from the others, the pairs that need
  * each other, the changing variables one part sets and another holds, what must load first, and the problems: a
- * name in no part or in two, a new file over the limit, and a variable another part sets that has no setter on the
- * global table (the moved text could not set it).
+ * name in no part or in two, a new file over the limit, a variable another part sets that has no setter on the
+ * global table (the moved text could not set it), and a part that reads, as it loads, a name of a part listed after
+ * it (the plan's order is the load order).
  */
 export function checkPlan(module, plan) {
   const partOf = new Map();
@@ -418,6 +431,14 @@ export function checkPlan(module, plan) {
   const settable = new Set(module.settable);
   for (const [n, v] of Object.entries(setElsewhere))
     if (!settable.has(n)) problems.push(`${n} (${v.home}) is set by ${list(v.by).join(', ')} and has no setter`);
+  // The plan's order is the order the new files load in, the module last. A part cannot read, as it loads, a name of a
+  // part that loads after it.
+  const order = Object.keys(plan).filter(p => p !== own);
+  const loads = p => (p === own ? order.length : order.indexOf(p));
+  for (const [part, others] of Object.entries(early))
+    for (const [other, names] of Object.entries(others))
+      if (loads(other) > loads(part))
+        problems.push(`${part} loads before ${other} and reads ${list(names).join(', ')} as it loads`);
   const circles = [];
   for (const p of Object.keys(need))
     for (const o of Object.keys(need[p])) if (p < o && need[o] && need[o][p]) circles.push([p, o]);

@@ -10,7 +10,8 @@
 // `export`, and that is all.
 //   - The new file imports what its statements used through the module's imports. A name still in the module is read
 //     as a global, never imported: the new file loads first, and an import back would run the module before it. So a
-//     name the part needs from what is left must be on the global table, or the cut refuses.
+//     name the part needs from what is left must be on the global table, and not read as the new file loads, or the
+//     cut refuses.
 //   - The module imports the moved names it still reads. A name with a getter and setter on the global table is never
 //     imported (scripts/modules/rules.mjs): it is read and set by its bare name, as before.
 //   - Each moved name's line of the bridge, and its line in the global type declarations, moves with it.
@@ -28,7 +29,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as acorn from 'acorn';
 import { codeOf } from '../source-code.mjs';
-import { BRIDGES, describeModule, placeStatements } from './module-map.mjs';
+import { BRIDGES, describeModule, placeStatements, ranAtLoad } from './module-map.mjs';
 
 const LISTS = [
   'teacher/entry.js',
@@ -179,6 +180,11 @@ function cutOnce({ root, rel, text, plan, part, own, about }) {
       }
     }
   });
+  const byName = new Map(module.statements.flatMap(s => s.names.map(n => [n, s])));
+  for (const i of moved)
+    for (const n of ranAtLoad(module.statements[i], byName))
+      if (!movedNames.has(n))
+        refused.push(`${part} reads ${n} as it loads, and ${n} stays in a file that loads after it`);
   if (refused.length) throw new Error(refused.join('\n'));
 
   // Types: where each is declared after the cut, and who uses it from another file.
