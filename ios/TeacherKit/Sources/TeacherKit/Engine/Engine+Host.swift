@@ -16,6 +16,7 @@ extension Engine {
     installTimers()
     installCrypto()
     installHost()
+    installLive()
     let env: [String: String] = ["SUPABASE_URL": Server.url.absoluteString, "SUPABASE_KEY": Server.key]
     context.setObject(env, forKeyedSubscript: "__ENV" as NSString)
   }

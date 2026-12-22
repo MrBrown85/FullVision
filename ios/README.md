@@ -37,7 +37,7 @@ How a screen is built:
 
 ## The Teachers' Mac App
 
-The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs in, or opens in Demo Mode; live changes from other devices and the pages come next. It reads and saves only through the door (`docs/data-api.md`).
+The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs in, or opens in Demo Mode, and hears of changes made on other devices; the pages come next. It reads and saves only through the door (`docs/data-api.md`).
 
 - `TeacherKit/`: the engine above, and the door in Swift. `Door/Door+Made.swift` has every type, read and save, made from `data-api/`: run `node scripts/door-swift.mjs` after changing the door.
 - `TeacherDesk/`: the large screens, which the iPad will show too. `Desk` is the open app; `Frame/` is what is round every page. `Look/Look+Made.swift` has the web's colours, sizes and spacing: run `node scripts/tokens-swift.mjs` after changing `shared/tokens.css`.

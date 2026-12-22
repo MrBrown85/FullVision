@@ -24,6 +24,7 @@ public final class StandInServer: @unchecked Sendable {
   private var pauses: [String: Duration] = [:]
   private var isOffline = false
   private var tokens = 0
+  private var opened: [StandInLine] = []
 
   public init(folder: URL) throws {
     let served = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appending(path: "answers.json")))
@@ -37,7 +38,34 @@ public final class StandInServer: @unchecked Sendable {
 
   public var requests: [Request] { lock.withLock { asked } }
   public func count(_ name: String) -> Int { requests.count { $0.name == name } }
-  public func goOffline(_ gone: Bool = true) { lock.withLock { isOffline = gone } }
+  public func goOffline(_ gone: Bool = true) {
+    lock.withLock { isOffline = gone }
+    if gone { lines.forEach { $0.hangUp() } }
+  }
+  /// Every line opened for live changes, oldest first.
+  public var lines: [StandInLine] { lock.withLock { opened } }
+  @Sendable public func line(to address: URL) -> (any LiveLine)? {
+    lock.withLock {
+      let line = StandInLine(isUp: !isOffline)
+      opened.append(line)
+      return line
+    }
+  }
+  /// Another device gives the class's first tag mark `level`: the class's new version, not yet told to anyone.
+  public func markElsewhere(_ level: Int) -> Int {
+    lock.withLock {
+      var bundle = answers["get_class_bundle"] as? [String: Any] ?? [:]
+      var book = bundle["gradebook"] as? [String: Any] ?? [:]
+      var marks = book["tag_rows"] as? [[Any]] ?? []
+      let version = (bundle["version"] as? Int ?? 0) + 1
+      marks[0][3] = level
+      book["tag_rows"] = marks
+      bundle["gradebook"] = book
+      bundle["version"] = version
+      answers["get_class_bundle"] = bundle
+      return version
+    }
+  }
   public func answer(_ name: String, _ value: Any) { lock.withLock { answers[name] = value } }
   public func refuse(_ name: String, _ status: Int, _ body: String) {
     lock.withLock { refusals[name] = (status, body) }

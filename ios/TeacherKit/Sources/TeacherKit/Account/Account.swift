@@ -32,6 +32,7 @@ public final class Account: EngineHost {
   @ObservationIgnored private nonisolated let current = Locked<TeacherSession?>(nil)
   @ObservationIgnored private let keeper: any SessionKeeper
   @ObservationIgnored private let defaults: UserDefaults
+  @ObservationIgnored private nonisolated let newLine: @Sendable (URL) -> (any LiveLine)?
   @ObservationIgnored private let demoKey = "teacher-demo-mode"
   /// Signed in, and still signed in when the app is opened again.
   @ObservationIgnored private var isKept = false
@@ -44,8 +45,13 @@ public final class Account: EngineHost {
     self.init(keeper: keychain, server: server)
   }
 
-  public init(keeper: any SessionKeeper, defaults: UserDefaults = .standard, server: URLSession = .shared) {
+  /// `line` opens a line for live changes: a WebSocket, unless a test has its own.
+  public init(
+    keeper: any SessionKeeper, defaults: UserDefaults = .standard, server: URLSession = .shared,
+    line: (@Sendable (URL) -> (any LiveLine)?)? = nil
+  ) {
     self.keeper = keeper
+    newLine = line ?? { ServerLine($0, over: server) }
     self.defaults = defaults
     auth = Auth(server: server)
     if let saved = keeper.read() {
@@ -100,6 +106,8 @@ public final class Account: EngineHost {
 
   public nonisolated func refresh() async -> String? { await refreshed()?.json }
 
+  public nonisolated func line(to address: URL) -> (any LiveLine)? { newLine(address) }
+
   /// A new token for the session. Everyone who asks at once waits for the same one, since each can be had only once.
   private func refreshed() async -> TeacherSession? {
     guard case .signedIn(let session) = state else { return nil }
@@ -141,4 +149,11 @@ public final class Locked<T: Sendable>: @unchecked Sendable {
   public init(_ value: T) { self.value = value }
   public func get() -> T { lock.withLock { value } }
   public func set(_ new: T) { lock.withLock { value = new } }
+  /// Sets it, and answers what it was.
+  public func swap(_ new: T) -> T {
+    lock.withLock {
+      defer { value = new }
+      return value
+    }
+  }
 }

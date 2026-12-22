@@ -70,11 +70,15 @@ export function fakeHost(answers = {}) {
     changed: (from, to) => host.changes.push([from, to]),
     pictures: {}, // address → what fetch answers
     files: fakeFiles(),
+    live: { open: () => 0, say() {}, hangUp() {} }, // a line that never opens
     online: true,
     requests: [],
     signedIn: true,
     origin: () => 'https://example.supabase.co',
-    session: () => (host.signedIn ? JSON.stringify({ access_token: 'token', user: TEACHER }) : null),
+    session: () =>
+      host.signedIn
+        ? JSON.stringify({ access_token: 'token', expires_at: Date.now() / 1000 + 3600, user: TEACHER })
+        : null,
     refresh: done => done(host.session()),
     signOut: () => (host.signedIn = false),
     curriculum: () => JSON.stringify(newBankIndex(['SCI8'])),

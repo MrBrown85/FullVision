@@ -268,6 +268,46 @@ describe('signing in and out on the Mac', () => {
   });
 });
 
+describe('live changes on the Mac', () => {
+  /** The app's wire, with what was said down it. */
+  function wire(host) {
+    const said = [];
+    host.live = {
+      open(address, heard) {
+        said.push(address);
+        setTimeout(() => heard('open', ''), 0);
+        return 1;
+      },
+      say: (line, words) => void said.push(JSON.parse(words)),
+      hangUp() {},
+    };
+    return said;
+  }
+
+  it("listens to the open class alone, with the teacher's token, at the server's live address", async () => {
+    const host = serverWith(syntheticClass());
+    const said = wire(host);
+    const classId = await (await run({ host })).FullVisionDoor.openSignedIn();
+    await until(() => said.length > 1);
+    expect(said[0]).toMatch(/^wss:\/\/[^/]+\/realtime\/v1\/websocket\?apikey=[^&]+&vsn=/);
+    const [, , topic, event, payload] = said[1];
+    expect([topic, event]).toEqual(['realtime:course-sync-' + classId, 'phx_join']);
+    expect(payload.access_token).toBe(JSON.parse(host.session()).access_token);
+    expect(payload.config.postgres_changes).toEqual([
+      { event: '*', schema: 'public', table: 'course_sync_cursor', filter: 'course_id=eq.' + classId },
+    ]);
+  });
+
+  it('opens no line in Demo Mode', async () => {
+    const host = fakeHost();
+    host.signedIn = false;
+    const said = wire(host);
+    await (await run({ host })).FullVisionDoor.openDemo();
+    await settle(50);
+    expect(said).toEqual([]);
+  });
+});
+
 describe('Demo Mode', () => {
   it('takes every kind of mark, keeps them through a restart and sends nothing', async () => {
     const host = fakeHost();

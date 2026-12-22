@@ -21,7 +21,7 @@ struct OneMac {
 
   func desk(resources: Bundle? = nil) throws -> Desk {
     let resources = try resources ?? #require(Bundle(path: Self.pack.path))
-    let account = Account(keeper: keeper, defaults: defaults, server: server.connection)
+    let account = Account(keeper: keeper, defaults: defaults, server: server.connection, line: server.line)
     return Desk(account: account, store: store, demo: demo, resources: resources, connection: internet.heard())
   }
 
