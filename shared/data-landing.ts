@@ -76,7 +76,7 @@ export function _scheduleRecoveryProbe() {
   }, _RECOVERY_PROBE_INTERVAL_MS);
 }
 
-export async function _attemptRecoveryProbe() {
+export async function _attemptRecoveryProbe(ask = _attemptInitialBootstrap) {
   if (!_supabaseDegraded || _recoveryProbeInFlight) return;
   _recoveryProbeInFlight = true;
   try {
@@ -85,7 +85,7 @@ export async function _attemptRecoveryProbe() {
       _scheduleRecoveryProbe();
       return;
     }
-    const data = await _attemptInitialBootstrap(sb);
+    const data = await ask(sb);
     _exitDegradedMode(data);
     document.dispatchEvent(new Event('fv:reconnected')); // the open class came from its saved copy: check it
   } catch (e) {
@@ -96,15 +96,15 @@ export async function _attemptRecoveryProbe() {
   }
 }
 
-/* Manual retry — a click on the sync dot while sync is paused. Cancels the
-   pending timer and probes immediately. */
+/* Asked now, not at the next timed probe: a click on the paused sync dot, or the connection back. With
+   start-up's four tries, as a laptop just opened says it is online before anything answers. */
 export function retrySupabaseRecovery() {
   if (!_supabaseDegraded) return Promise.resolve();
   if (_recoveryProbeTimer) {
     clearTimeout(_recoveryProbeTimer);
     _recoveryProbeTimer = null;
   }
-  return _attemptRecoveryProbe();
+  return _attemptRecoveryProbe(_bootstrapWithRetry);
 }
 
 export function _exitDegradedMode(bootstrapData: import('../types/strict/L3-25').BootstrapData | null | undefined) {

@@ -156,6 +156,8 @@ final class Teacher {
     classes = (try? await engine.value([Course].self, Self.classList)) ?? []
     dot = (try? await engine.value(Dot.self, "getSyncDotState()")) ?? Dot()
     bulletinsOn = (try? await engine.value(Bool.self, "BuildFlags.on('bulletins')")) ?? false
+    // Opened the first time with no internet, the app had no classes to open one of.
+    if classID == nil, !classes.isEmpty { classID = try? await engine.value(String.self, "getActiveCourse()") }
     if let classID {
       toGrade = (try? await engine.value(Int.self, "GraderWork.classWorkCounts(\(Self.quote(classID))).tograde")) ?? 0
     }

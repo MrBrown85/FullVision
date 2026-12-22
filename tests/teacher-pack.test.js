@@ -116,6 +116,21 @@ describe('the teacher app engine', () => {
     expect(asked('get_class_bundle')).toBe(classAsked + 1);
   });
 
+  it('is back within seconds when the device says online before anything answers, as a laptop just opened does', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    host.online = false;
+    const { ctx } = await runPack({ host });
+    ctx.FullVisionTeacher.setOnline(false);
+    await openApp(ctx, cid);
+    ctx.FullVisionTeacher.setOnline(true);
+    await settle(300);
+    host.online = true;
+    for (let i = 0; i < 60 && ctx.isSupabaseDegraded(); i++) await settle(50);
+    expect(ctx.isSupabaseDegraded()).toBe(false);
+  });
+
   it('keeps a mark in Demo Mode through a restart and sends nothing', async () => {
     const storage = new Map();
     const host = demoHost();
