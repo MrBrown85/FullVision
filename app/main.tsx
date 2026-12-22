@@ -21,8 +21,14 @@ async function start(): Promise<void> {
   show(<RouterProvider router={router} />);
 }
 
-if (new URLSearchParams(location.search).get('demo') === '1') {
-  // A link straight into Demo Mode, as today's sign-in page has.
+// Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
+// Opening Google…. It is opened afresh instead.
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+
+if (location.pathname === SIGN_IN_PAGE && new URLSearchParams(location.search).get('demo') === '1') {
+  // A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it.
   startDemo(false);
   location.replace('/dashboard');
 } else {

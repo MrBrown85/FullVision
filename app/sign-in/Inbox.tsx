@@ -7,7 +7,11 @@ import type { View } from './useSignIn.ts';
 
 /** Check Your Inbox: after Create Account, or a sign-in refused because the address isn't confirmed yet. */
 export function Inbox(
-  props: Steps & { readonly email: string; readonly wasRefused: boolean; readonly show: (view: View) => void },
+  props: Steps & {
+    readonly email: string;
+    readonly wasRefused: boolean;
+    readonly show: (view: View, isMove: boolean) => void;
+  },
 ) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -30,10 +34,10 @@ export function Inbox(
       <p className={css['small']}>Nothing after a minute? Check your spam folder or send it again.</p>
       <Resend {...props} />
       <div className={css['links']}>
-        <button type="button" className={css['link']} onClick={() => props.show('signUp')}>
+        <button type="button" className={css['link']} onClick={() => props.show('signUp', true)}>
           Use a Different Email
         </button>
-        <button type="button" className={css['link']} onClick={() => props.show('signIn')}>
+        <button type="button" className={css['link']} onClick={() => props.show('signIn', true)}>
           Back to Sign In
         </button>
       </div>

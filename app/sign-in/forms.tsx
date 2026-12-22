@@ -17,6 +17,8 @@ interface Typed {
   readonly onEmail: (email: string) => void;
   readonly name: string;
   readonly onName: (name: string) => void;
+  /** The teacher was brought here, so the cursor goes to what they type next. */
+  readonly isMoved: boolean;
 }
 
 const MISMATCH: SignInStep = { to: 'here', problem: 'Passwords do not match.' };
@@ -52,15 +54,27 @@ function StepForm(props: {
   );
 }
 
-const EmailField = ({ email, onEmail }: Pick<Typed, 'email' | 'onEmail'>) => (
-  <Field label="Email" type="email" placeholder="you@school.ca" fills="email" text={email} onType={onEmail} />
+const EmailField = ({ email, onEmail, isFirst = false }: Pick<Typed, 'email' | 'onEmail'> & { isFirst?: boolean }) => (
+  <Field
+    isFirst={isFirst}
+    label="Email"
+    type="email"
+    placeholder="you@school.ca"
+    fills="email"
+    text={email}
+    onType={onEmail}
+  />
 );
 
-export function SignInForm({ email, onEmail, ...steps }: Steps & Typed) {
+export function SignInForm({ email, onEmail, isMoved, ...steps }: Steps & Typed) {
   const [password, setPassword] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const forgot = async () => {
     steps.say({});
-    steps.follow(await sendResetLink(email.trim()));
+    setIsSending(true);
+    const step = await sendResetLink(email.trim());
+    setIsSending(false);
+    steps.follow(step);
   };
   return (
     <>
@@ -75,13 +89,19 @@ export function SignInForm({ email, onEmail, ...steps }: Steps & Typed) {
           label="Password"
           type="password"
           placeholder="Password"
+          isFirst={isMoved && email !== ''}
           fills="current-password"
           text={password}
           onType={setPassword}
         />
       </StepForm>
       <div className={css['forgot']}>
-        <button type="button" className={css['link']} onClick={() => void forgot().catch(reportError)}>
+        <button
+          type="button"
+          className={css['link']}
+          disabled={isSending}
+          onClick={() => void forgot().catch(reportError)}
+        >
           Forgot password?
         </button>
       </div>
@@ -89,7 +109,7 @@ export function SignInForm({ email, onEmail, ...steps }: Steps & Typed) {
   );
 }
 
-export function SignUpForm({ email, onEmail, name, onName, ...steps }: Steps & Typed) {
+export function SignUpForm({ email, onEmail, name, onName, isMoved, ...steps }: Steps & Typed) {
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const take = async () =>
@@ -99,7 +119,7 @@ export function SignUpForm({ email, onEmail, name, onName, ...steps }: Steps & T
   return (
     <StepForm steps={steps} button="Create Account" busy="Creating account..." take={take}>
       <Field label="Display Name" placeholder="Ms. Brown" fills="name" text={name} onType={onName} />
-      <EmailField email={email} onEmail={onEmail} />
+      <EmailField isFirst={isMoved} email={email} onEmail={onEmail} />
       <NewPassword
         label="Password"
         placeholder={`At least ${SHORTEST} characters`}
@@ -120,6 +140,7 @@ export function NewPasswordForm(steps: Steps) {
     <StepForm steps={steps} button="Save New Password" busy="Saving..." take={take}>
       <h2 className={css['heading']}>Choose a New Password</h2>
       <NewPassword
+        isFirst
         label="New Password"
         placeholder={`At least ${SHORTEST} characters`}
         text={password}
@@ -131,6 +152,7 @@ export function NewPasswordForm(steps: Steps) {
 }
 
 function NewPassword(props: {
+  readonly isFirst?: boolean;
   readonly label: string;
   readonly placeholder: string;
   readonly text: string;

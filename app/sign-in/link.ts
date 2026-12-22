@@ -18,5 +18,7 @@ function kindOf(asks: URLSearchParams, type: string | null): SignInLink | null {
 /** The splash page's Create an Account opens Sign Up. */
 export const WANTS_SIGN_UP = location.hash === '#signup';
 
-/** Takes the link out of the address, so a reload doesn't try it again and its codes aren't kept in the history. */
-export const forgetLink = (): void => history.replaceState(null, '', location.pathname);
+/** Takes the link's codes out of the address and the history. A reload tries nothing again, but while the teacher is
+    still choosing a new password it comes back to that. */
+export const forgetLink = (isChoosingPassword: boolean): void =>
+  history.replaceState(null, '', location.pathname + (isChoosingPassword ? '?reset=1' : ''));

@@ -119,6 +119,7 @@ export {
   getReportingTerms,
   switchActiveCourse,
 } from '../shared/data-courses-terms.ts';
+export { _pageLocks } from '../shared/data-class-bundle.ts';
 export { hearData } from '../shared/data-heard.ts';
 export {
   inDemoMode,

@@ -17,6 +17,8 @@ export function useRosterPanel() {
   const isKeptOpen = useDoor(readRosterOpen);
   const page = useLocation({ select: location => location.pathname });
   const [openOver, setOpenOver] = useState<string | null>(null);
+  // Widened: the list stands beside the page again, and doesn't open by itself when the window is next narrow.
+  if (!isNarrow && openOver !== null) setOpenOver(null);
   const isOver = isNarrow && openOver === page;
 
   useEffect(() => {

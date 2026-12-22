@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   const failures = [];
   page.on('pageerror', e => failures.push(e.message));
   page.failures = failures;
-  await page.goto(NEW_APP + '/?demo=1');
+  await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(rows(page)).toHaveCount(27);
 });
 
@@ -65,6 +65,9 @@ test('opens the list over the page in a narrow window, and closes it again', asy
   await toggle.click();
   await page.mouse.click(700, 500);
   await expect(rows(page)).toHaveCount(0);
+  await toggle.click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(rows(page)).toHaveCount(27);
+  await page.setViewportSize({ width: 900, height: 700 }); // widened, it stood beside the page: it doesn't open by itself
+  await expect(rows(page)).toHaveCount(0);
 });

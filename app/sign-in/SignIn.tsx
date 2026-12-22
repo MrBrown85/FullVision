@@ -6,6 +6,7 @@ import { TryDemo } from './TryDemo.tsx';
 import { NewPasswordForm, SignInForm, SignUpForm } from './forms.tsx';
 import google from './google.svg';
 import { Inbox } from './Inbox.tsx';
+import { useTitle } from '../useTitle.ts';
 import css from './SignIn.module.css';
 import type { View } from './useSignIn.ts';
 import { useSignIn } from './useSignIn.ts';
@@ -13,17 +14,16 @@ import { useSignIn } from './useSignIn.ts';
 /** The sign-in page. */
 export function SignIn() {
   const page = useSignIn();
+  useTitle('Sign In — FullVision');
   // Kept here, so they are still typed after Check Your Inbox or the other tab.
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const steps = { follow: page.follow, say: page.say, askRestore: page.askRestore };
-  const typed = { email, onEmail: setEmail, name, onName: setName };
+  const typed = { email, onEmail: setEmail, name, onName: setName, isMoved: page.isMoved };
   return (
     <div className={css['page']}>
       <main className={css['card']}>
-        <img className={css['mark']} src="/favicon.svg" alt="" />
-        <h1 className={css['title']}>FullVision</h1>
-        <p className={css['subtitle']}>The Gradebook for Communicating Student Learning in BC</p>
+        <Name />
         {(page.view === 'signIn' || page.view === 'signUp') && (
           <Tabs selectedKey={page.view} onSelectionChange={key => page.show(key === 'signUp' ? 'signUp' : 'signIn')}>
             <TabList className={css['tabs'] ?? ''} aria-label="Sign in or sign up">
@@ -59,6 +59,16 @@ export function SignIn() {
       </main>
       {page.box}
     </div>
+  );
+}
+
+function Name() {
+  return (
+    <>
+      <img className={css['mark']} src="/favicon.svg" alt="" />
+      <h1 className={css['title']}>FullVision</h1>
+      <p className={css['subtitle']}>The Gradebook for Communicating Student Learning in BC</p>
+    </>
   );
 }
 

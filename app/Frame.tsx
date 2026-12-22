@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
-import { openClassId } from '../data-api/open.ts';
+import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
@@ -10,6 +10,7 @@ import { useRosterPanel } from './useRosterPanel.ts';
 /** What is round every page: the top bar and the student list. */
 export function Frame() {
   const classId = useDoor(openClassId);
+  const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
   return (
     <>
@@ -21,7 +22,9 @@ export function Frame() {
           </div>
         )}
         {list.isOver && <div className={css['behind']} onPointerDown={list.close} />}
-        <main className={css['page']}>{classId ? <Outlet /> : <NoClasses />}</main>
+        <main className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
+          {classId ? <Outlet /> : <NoClasses />}
+        </main>
       </div>
     </>
   );

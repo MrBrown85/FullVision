@@ -11,9 +11,9 @@ export function useLeaving(): {
   readonly resetDemo: () => void;
 } {
   const { box, ask } = useQuestion();
-  const leave = async (yes: string, go: (force: boolean) => Promise<string | null>) => {
+  const leave = async (title: string, yes: string, go: (force: boolean) => Promise<string | null>) => {
     const lost = await go(false);
-    if (lost && (await ask({ title: 'Unsaved Changes', message: lost, yes, isDanger: true }))) await go(true);
+    if (lost && (await ask({ title, message: lost, yes, isDanger: true }))) await go(true);
   };
   const reset = async () => {
     const message = 'All classes are deleted and the sample Science 8 class is restored. This cannot be undone.';
@@ -21,8 +21,9 @@ export function useLeaving(): {
   };
   return {
     box,
-    signOut: () => void leave('Sign Out Anyway', signOut).catch(reportError),
-    leaveDemo: address => void leave('Leave Demo Mode', force => leaveDemo(address, force)).catch(reportError),
+    signOut: () => void leave('Unsaved Changes', 'Sign Out Anyway', signOut).catch(reportError),
+    leaveDemo: address =>
+      void leave('Unsent Changes', 'Leave Demo Mode', force => leaveDemo(address, force)).catch(reportError),
     resetDemo: () => void reset().catch(reportError),
   };
 }

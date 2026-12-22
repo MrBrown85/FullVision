@@ -9,10 +9,7 @@ const FIRST_VIEW: Readonly<Record<SignInLink, View>> = { reset: 'newPassword', c
 
 const READING_MS = 1200;
 
-/** Which part of the sign-in page shows, what it says, and where each step leads. */
-export function useSignIn() {
-  const [view, setView] = useState<View>(LINK.kind ? FIRST_VIEW[LINK.kind] : WANTS_SIGN_UP ? 'signUp' : 'signIn');
-  const [said, setSaid] = useState<Pick<SignInStep, 'problem' | 'news'>>({});
+function useRestoreQuestion() {
   const { box, ask } = useQuestion();
   const askRestore: AskRestore = date =>
     ask({
@@ -22,11 +19,24 @@ export function useSignIn() {
       no: 'Continue Deletion',
       mustAnswer: true,
     });
+  return { box, askRestore };
+}
+
+/** Which part of the sign-in page shows, what it says, and where each step leads. */
+export function useSignIn() {
+  const [view, setView] = useState<View>(LINK.kind ? FIRST_VIEW[LINK.kind] : WANTS_SIGN_UP ? 'signUp' : 'signIn');
+  const [said, setSaid] = useState<Pick<SignInStep, 'problem' | 'news'>>({});
+  // Moved on by a step or a link, not by a tab: the cursor goes to what is typed next.
+  const [isMoved, setIsMoved] = useState(false);
+  const { box, askRestore } = useRestoreQuestion();
 
   /** Follows a step. True when the page is leaving, so its button stays busy. */
   const follow = (step: SignInStep): boolean => {
     setSaid(step);
-    if (step.to === 'inbox' || step.to === 'signIn') setView(step.to);
+    if (step.to === 'inbox' || step.to === 'signIn') {
+      setView(step.to);
+      setIsMoved(true);
+    }
     // A page of its own: the app starts fresh, and nothing typed here stays in memory.
     if (step.to === 'app') setTimeout(() => location.assign('/dashboard'), step.news ? READING_MS : 0);
     return step.to === 'app' || step.to === 'away';
@@ -34,8 +44,9 @@ export function useSignIn() {
 
   const onArrive = useEffectEvent(async () => {
     const step = await arrive(LINK.kind, LINK.hasFailed, askRestore);
-    if (LINK.kind) forgetLink();
-    follow(step);
+    if (LINK.kind) forgetLink(LINK.kind === 'reset' && step.to === 'here');
+    // Nothing to say: it must not wipe the answer to something the teacher did meanwhile.
+    if (step.to !== 'here' || step.problem) follow(step);
   });
   const hasArrived = useRef(false);
   useEffect(() => {
@@ -46,14 +57,16 @@ export function useSignIn() {
 
   return {
     view,
+    isMoved,
     said,
     box,
     askRestore,
     follow,
     say: setSaid,
-    show: (next: View) => {
+    show: (next: View, isMove = false) => {
       setSaid({});
       setView(next);
+      setIsMoved(isMove);
     },
   };
 }

@@ -31,6 +31,7 @@ async function signedIn(page, email) {
   await signUp(page, email);
   await button(page, 'Back to Sign In').click();
   await expect(page.getByLabel('Email')).toHaveValue(email);
+  await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await signIn(page);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await expect(roster(page)).not.toHaveCount(0);
@@ -107,6 +108,8 @@ test('a used link says so, and a good reset link sets a new password', async ({ 
 
   await signedIn(page, 'reset@example.com');
   await page.goto(SIGN_IN + '?reset=1');
+  await expect(page.getByLabel('New Password', { exact: true })).toBeFocused();
+  await page.reload(); // still to choose one: it must not go in with the old password kept
   await page.getByLabel('New Password', { exact: true }).fill('another1!');
   await page.getByLabel('Confirm New Password').fill('another1!');
   await button(page, 'Save New Password').click();
@@ -188,4 +191,49 @@ test('never says No Classes when the classes could not be read', async ({ browse
   await expect(page.getByRole('heading', { name: 'FullVision Didn’t Open' })).toBeVisible({ timeout: 20_000 });
   await expect(button(page, 'Try Again')).toBeVisible();
   await page.close();
+});
+
+test('a slow start does not wipe an answer, and Forgot password? sends one email a press', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { auth } = window._supabase;
+    const read = auth.getSession.bind(auth);
+    auth.getSession = () => new Promise(resolve => (window.__answerSession = () => resolve(read())));
+    window.__resets = 0;
+    auth.resetPasswordForEmail = () => {
+      window.__resets += 1;
+      return new Promise(resolve => (window.__answerReset = () => resolve({ error: null })));
+    };
+  });
+  await page.goto(SIGN_IN);
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await signIn(page, 'wrong password');
+  await expect(page.getByRole('alert')).toHaveText('Invalid login credentials');
+  await page.evaluate(async () => {
+    window.__answerSession();
+    await new Promise(resolve => setTimeout(resolve, 50));
+  });
+  await expect(page.getByRole('alert')).toHaveText('Invalid login credentials');
+
+  await button(page, 'Forgot password?').dblclick();
+  await page.evaluate(() => window.__answerReset());
+  await expect(page.getByRole('status')).toHaveText('Password reset email sent. Check your inbox.');
+  expect(await page.evaluate(() => window.__resets)).toBe(1);
+});
+
+test('only the sign-in page’s own link starts Demo Mode, which wipes the device', async ({ page }) => {
+  await signedIn(page, 'keeps@example.com');
+  await page.goto(NEW_APP + '/gradebook?demo=1');
+  await expect(roster(page)).not.toHaveCount(0);
+  await expect(button(page, 'Demo Mode')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
+});
+
+test('a page the browser kept in memory is opened afresh', async ({ page }) => {
+  await page.goto(SIGN_IN);
+  await page.evaluate(() => {
+    window.__kept = true;
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect.poll(() => page.evaluate(() => window.__kept).catch(() => true)).toBeUndefined();
+  await expect(button(page, 'Sign In')).toBeVisible();
 });

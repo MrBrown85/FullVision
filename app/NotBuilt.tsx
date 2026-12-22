@@ -2,10 +2,12 @@ import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './NotBuilt.module.css';
 import { todayAt } from './pages.ts';
+import { useTitle } from './useTitle.ts';
 
 /** Where a page will be. Until then it opens in today's FullVision, at the same class. */
 export function NotBuilt({ path, name }: { readonly path: string; readonly name: string }) {
   const classId = useDoor(openClassId);
+  useTitle(`FullVision — ${name}`);
   return (
     <section className={css['box']}>
       <h1 className={css['title']}>{name}</h1>

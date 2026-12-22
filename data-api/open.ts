@@ -3,6 +3,7 @@ import { may } from './access.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
+  _pageLocks,
   getActiveCourse,
   inDemoMode,
   initAllCourses,
@@ -50,6 +51,11 @@ export async function openDemo(): Promise<ClassId | null> {
   startDemoMode();
   return openFullVision();
 }
+
+/** Whether the page must take no changes: a class is on its way, or what shows is the copy saved on this device and the
+    server hasn't yet said that it is current and that the teacher is still signed in (docs/DECISIONS.md, "Start-up draws
+    the saved class list first"). */
+export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
 
 export const isDemo = (): boolean => inDemoMode();
 
