@@ -8,7 +8,7 @@
    (shared/grader.js) asks work() for each student, so every count (the dashboard, the gradebook, the
    Assignments page and the app icon) follows it.
 
-   The marking is the results screen's own reading of the quiz (QuizResults.model, from calc.js's
+   The marking is the results screen's own reading of the quiz (QuizModel.model, from calc.js's
    quizzes rules) over the quiz and tries this page has already loaded (QuizData.get,
    QuizTries.get). Nothing here is a rule of its own and nothing writes a score. Behind the quizCard
    build switch: with it off, work() answers null and every count is as it was. */
@@ -68,9 +68,8 @@ export const GraderQuiz = (function () {
   }
 
   function _readQuiz(cid: string, aid: string) {
-    const QR = window.QuizResults;
     // null until the quiz and its tries are read.
-    const m: ReturnType<typeof QuizResults.model> = QR ? QR.model(cid, aid) : null;
+    const m: ReturnType<typeof QuizModel.model> = window.QuizModel ? window.QuizModel.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
     const out: {
       waiting: Record<string, boolean>;

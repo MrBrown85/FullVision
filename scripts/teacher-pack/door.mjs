@@ -39,7 +39,7 @@ import {
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
 import { pointsProblem, typeLevel, typePoints, undoTyped } from '../../data-api/typed.ts';
-import { readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
+import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
@@ -47,6 +47,7 @@ globalThis.FullVisionDoor = {
   forgetClasses,
   isDemo,
   isLocked,
+  lookForQuizzes,
   onChange,
   openClass,
   openClassId,

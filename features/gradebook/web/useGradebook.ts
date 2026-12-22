@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
@@ -9,7 +9,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
-import { readWaiting } from '../../../data-api/waiting.ts';
+import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
 import { chips, NO_FILTERS, shownAssessments, shownStudents } from '../model/filters.ts';
@@ -82,6 +82,7 @@ function useOrder(classId: ClassId, students: readonly Student[], order: RowOrde
 /** Counted again once typing rests: it goes through every cell, and a score must show at once. */
 function useWaiting(classId: ClassId, students: readonly Student[], columns: readonly Assessment[]): Waiting {
   const rest = useRest();
+  useEffect(() => lookForQuizzes(classId), [classId]);
   return useMemo(() => {
     const [studentIds, columnIds] = [students.map(({ id }) => id), columns.map(({ id }) => id)];
     return readWaiting(classId, studentIds, columnIds);

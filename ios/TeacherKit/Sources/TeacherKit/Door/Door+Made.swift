@@ -333,6 +333,7 @@ extension Door {
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
+  public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
   public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }

@@ -2,8 +2,6 @@
 
 The list the rebuilt Gradebook is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22.
 
-**Open on the new page:** a quiz's answers waiting to be graded are not counted in To Grade, and Demo Mode's ten newest quizzes are missing. The quiz reading (`QuizResults.model`) still lives in the old page's code, where the door can't load it; it moves to `shared/` next.
-
 **A change to today's Gradebook adds or edits its line here in the same pull request.**
 
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/`, `u/` is `tests/`, and `gb-` stands for `gradebook-`. "None found" means a search found no test that holds it, so the new one is likely the first.

@@ -420,6 +420,8 @@ describe('typing in the Gradebook', () => {
     const work = door.readAssessments(classId).map(({ id }) => id);
     const { toGrade, toReturn, questions } = plain(door.readWaiting(classId, students, work));
     for (const count of [toGrade, toReturn, questions]) expect(count.total).toBeGreaterThan(0);
+    // A quiz with answers to grade counts, though it takes no other work.
+    expect(toGrade.assessments.some(id => id.startsWith('sci8-quiz-'))).toBe(true);
     const [studentId, assessmentId] = [toGrade.students[0], toGrade.assessments[0]];
     const alone = plain(door.readWaiting(classId, [studentId], work));
     expect(alone.toGrade.students).toEqual([studentId]);
@@ -490,12 +492,7 @@ describe('the student list beside every page', () => {
 });
 
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
-const SCREENS = [
-  'shared/seg-glide.ts',
-  'shared/loading-screen.ts',
-  'teacher/quiz-results-same.ts',
-  'teacher/quiz-results.ts',
-];
+const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts', 'teacher/quiz-results.ts'];
 
 it('starts the same data files as the iPhone app, in the same order', () => {
   const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');
