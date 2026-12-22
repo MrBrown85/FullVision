@@ -48,6 +48,7 @@ import '../shared/data-returned-read.ts';
 import '../shared/data-sync-status.ts';
 import '../shared/data-server-changes.ts';
 import '../shared/data-other-tabs.ts';
+import '../shared/data-local-to-server.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';

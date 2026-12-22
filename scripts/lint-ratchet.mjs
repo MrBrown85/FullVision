@@ -46,6 +46,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-sync-status.ts',
   'shared/data-server-changes.ts',
   'shared/data-other-tabs.ts',
+  'shared/data-local-to-server.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',

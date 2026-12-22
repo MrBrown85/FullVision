@@ -1,5 +1,4 @@
 {
-  "data-local-to-server.ts": ["_migrateCourseDataLocalToCanonical", "_moveCourseDataLocalToCanonical"],
   "data-pending-ids.ts": [
     "_idRekeys",
     "_applyIdRekeysToScores",
