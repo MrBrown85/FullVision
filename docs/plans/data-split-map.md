@@ -4,7 +4,7 @@
 
 Written Dec 22 2026 from the code, not from memory. `scripts/split/module-map.mjs` reads the file and every app file that uses it; `docs/plans/data-split-map.json` names the part each name still in the file goes to, in the order the parts move; `tests/data-split-map.test.js` fails when the two disagree.
 
-**Where it stands:** group A has moved (parts 1 to 6). The numbers below are the map as drawn, before any move.
+**Where it stands:** group A has moved (parts 1, 2, 3, 5 and 6; part 4 stays in `data.ts`, below). The numbers below are the map as drawn, before any move.
 
 ```bash
 node scripts/split/module-map.mjs shared/data.ts --parts docs/plans/data-split-map.json
@@ -15,7 +15,7 @@ node scripts/split/module-map.mjs shared/data.ts --parts docs/plans/data-split-m
 1. **The file has no page parts left.** The earlier splits (pull requests 2326 to 2341) took those out: assessments, rubrics, observations, quizzes and the rest are in 74 `shared/data-*.ts` files already. What is left is the engine every page runs on: the cache, opening a class, the save path, ids made on the device, and live changes.
 2. **So no page takes a part.** The build plan says "each page takes its part." Nothing here belongs to one page. This map orders the split by risk instead: what nothing leans on first, the save path and class loading last.
 3. **It is one knot.** 17 of the 23 parts lean on each other, directly or through others. They can still be separate files, because they only call each other after everything has loaded. Two statements in the whole file need another part as they load (the class list and the term rating's save, below).
-4. **It comes apart into 23 files, none over 377 lines,** inside the 400-line limit for a new file. About 219 lines stay in `data.ts` until the old pages go.
+4. **It comes apart into 23 files, none over 377 lines,** inside the 400-line limit for a new file. About 272 lines stay in `data.ts` until the old pages go.
 5. **The old cutting tool cannot do it.** `scripts/split/cut.mjs` reads classic scripts, and `data.ts` is now a TypeScript module. The new tool is `scripts/split/cut-module.mjs`. It came with the first group.
 6. **207 other files use these names** (99 desktop, 96 shared, 11 phone, and the new app's door). All but three read them from the global table, not through an import. No move changes what any of them reads.
 
@@ -23,14 +23,13 @@ node scripts/split/module-map.mjs shared/data.ts --parts docs/plans/data-split-m
 
 In the order they move. **Leans on** is the other parts of `data.ts` it calls or reads. **Read by** counts the files outside `data.ts` that use one of its names.
 
-### A. What Nothing Leans Back On (506 lines), Moved Dec 22 2026
+### A. What Nothing Leans Back On (453 lines), Moved Dec 22 2026
 
 | #   | New file                     | Lines | What it holds                                                                                                                                         | Leans on | Read by                        |
 | --- | ---------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------ |
 | 1   | `data-state.ts`              | 150   | The copy of every class in memory (`_cache`), the storage keys, who is signed in, whether the server is in use or in trouble, this tab's recent saves | Nothing  | 32 shared, 1 desktop           |
 | 2   | `data-server-baseline.ts`    | 113   | What the server last sent for each field, so a save sends only what changed (`_serverState`, `_rememberServerState`, `_keptText`)                     | Nothing  | 25 shared                      |
 | 3   | `data-lookups.ts`            | 115   | Finding an assessment, its rubric and a criterion by id; what a score's key means (`scoreKeyInfo`)                                                    | 1        | 20 desktop, 13 shared, 3 phone |
-| 4   | `data-class-day.ts`          | 53    | Today's date in the class's time zone (`courseToday`, `courseDayOf`)                                                                                  | 9        | 28 desktop, 14 shared, 1 phone |
 | 5   | `data-dibels.ts` (it exists) | 19    | The reading benchmark's three windows and four fields. The file is 120 lines and has room                                                             | Nothing  | 2 desktop, 2 shared            |
 | 6   | `data-resources-state.ts`    | 56    | Handouts and Links: its limits and what it remembers between reads                                                                                    | Nothing  | 1 shared                       |
 
@@ -73,11 +72,12 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 
 ### What Stays in data.ts
 
-About 219 lines, with the file's imports above them.
+About 272 lines, with the file's imports above them.
 
 - **Redrawing after a change** (`_invalidateAndRerender` and the press and focus checks beside it, 133 lines). Its first two lines tell the new app that data changed. The rest redraws the old desktop and phone pages, and goes when they do (Stage 15).
 - **Seven listeners added as the file loads**: the pointer and wheel listeners on the page, two for `fv:id-rekeyed`, two for the window's `load`, and one for the other tabs' returned grades. Other files listen for the same events (`fv:id-rekeyed` in two more shared files, `pointerdown` in 30), and listeners run in the order they were added. Moving one could change that order, so they stay where they are. The file's own comment at the student-work listener says the same.
 - **`GB` and `_mobileRerender`**, the old pages' handles (20 lines).
+- **Today's date in the class's time zone** (`courseToday`, `courseDayOf`, 53 lines; it was part 4). It asks `typeof COURSES` before it reads the class list. In another file that would be one more check for a name from another file, a count that may only fall (`scripts/debt-counts.mjs`). It can move when `COURSES` is imported and the check goes.
 - **`COURSES` and the line that fills it** (`COURSES = loadCourses()`), which reads five other parts as the file loads. Here it runs after all of them.
 - **`_studentWorkRekeyed`** (42 lines), which its listener calls. `data-student-work.ts` is over its limit and cannot take it.
 
@@ -87,32 +87,32 @@ Colin said yes to this order, and to doing all of it in Stage 3, on Dec 22 2026 
 
 One pull request for each group, one open at a time. Inside a pull request each part is its own commit with its own proof, so a part that goes wrong is one revert.
 
-| Pull request | Holds                                             | Extra review                                                               |
-| ------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1            | The cutting tool, its proof, and A, parts 1 to 6  | None                                                                       |
-| 2            | B, parts 8 to 13                                  | None                                                                       |
-| 3            | C, parts 15, 14, 16                               | None                                                                       |
-| 4            | D, parts 17, 18, 19, 21, 20, 22, 7: the save path | Fable reads it before it merges, as the build plan asks for the save queue |
-| 5            | E, part 23, opening a class                       | Fable reads it before it merges, as the build plan asks for class loading  |
+| Pull request | Holds                                              | Extra review                                                               |
+| ------------ | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1            | The cutting tool, its proof, and A (1, 2, 3, 5, 6) | None                                                                       |
+| 2            | B, parts 8 to 13                                   | None                                                                       |
+| 3            | C, parts 15, 14, 16                                | None                                                                       |
+| 4            | D, parts 17, 18, 19, 21, 20, 22, 7: the save path  | Fable reads it before it merges, as the build plan asks for the save queue |
+| 5            | E, part 23, opening a class                        | Fable reads it before it merges, as the build plan asks for class loading  |
 
 **The order is the load order.** The new files load in the order they moved, and `data.ts` loads last. A new file imports only from files that moved before it. A name still in `data.ts`, or in a part that moves later, it reads from the global table, where all of them are today. So no two files import each other, and nothing loads earlier than it did. That is why three pairs swapped places from the tables above (15 before 14, 21 before 20, 7 after 22), and why three small functions changed part: `_saveProblemChanged` to part 1, `_loadProblem` and `_savedCopyDescription` to part 13.
 
-The save path and class loading are where a slip costs a teacher's marks, so they move last, by which time the tool has moved 14 parts without trouble.
+The save path and class loading are where a slip costs a teacher's marks, so they move last, by which time the tool has moved 13 parts without trouble.
 
 **All five belong in Stage 3,** before the next page starts. Every later page runs on the same engine, and the build plan allows one split of this file at a time, so a split left for later holds up two page tracks.
 
 ## The Gradebook's Part
 
-The build plan says a page is done when "its part of `data.ts` is in its own file." The Gradebook has no part of its own. Through the door it reads twelve names from six parts:
+The build plan says a page is done when "its part of `data.ts` is in its own file." The Gradebook has no part of its own. Through the door it reads twelve names from five parts and what stays:
 
-| Part                        | Names the door reads                                                            |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| 3, `data-lookups.ts`        | `scoreKeyInfo`                                                                  |
-| 4, `data-class-day.ts`      | `courseToday`                                                                   |
-| 5, `data-dibels.ts`         | `DIBELS_PERIODS`                                                                |
-| 9, `data-course-list.ts`    | `getActiveCourse`, `isCourseArchived` (and `COURSES`, which stays in `data.ts`) |
-| 13, `data-sync-status.ts`   | `getSaveProblem`, `getSyncDotState`, `retryFromSyncDot`, `isSupabaseDegraded`   |
-| 23, `data-class-loading.ts` | `loadClass`, `initData`                                                         |
+| Part                        | Names the door reads                                                          |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| 3, `data-lookups.ts`        | `scoreKeyInfo`                                                                |
+| `data.ts`, what stays       | `courseToday`, `COURSES`                                                      |
+| 5, `data-dibels.ts`         | `DIBELS_PERIODS`                                                              |
+| 9, `data-course-list.ts`    | `getActiveCourse`, `isCourseArchived`                                         |
+| 13, `data-sync-status.ts`   | `getSaveProblem`, `getSyncDotState`, `retryFromSyncDot`, `isSupabaseDegraded` |
+| 23, `data-class-loading.ts` | `loadClass`, `initData`                                                       |
 
 Everything else it does (a score saved, a class opened) runs through the rest. So for the Gradebook that line of the plan is met when all five pull requests are in.
 
