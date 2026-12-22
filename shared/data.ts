@@ -4087,7 +4087,6 @@ export function saveCourses(obj: Record<string, FvCourse>) {
 }
 
 export let COURSES: Record<string, FvCourse> = loadCourses();
-if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 /* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in
    shared/data-courses-terms.js, which loads just after this file. What runs while this file loads stays here: COURSES, loadCourses, saveCourses, getActiveCourse, isCourseArchived. */
@@ -5300,13 +5299,14 @@ Object.defineProperties(window, {
   _studentsTodayScope: { get: () => _studentsTodayScope, set: value => (_studentsTodayScope = value) },
   _resMissing: { get: () => _resMissing, set: value => (_resMissing = value) },
 });
+// The class list's first save runs after the bridge: a save can reach other files, which read this file's names there.
+if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 // Handouts and Links (part) is in shared/data-resources.js.
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('fv:id-rekeyed', _resAssessmentRekeyed);
 }
 
-// Handouts and Links (part) is in shared/data-resources.js.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('load', function () {
     setTimeout(_resumeHandoutUploads, 0);
