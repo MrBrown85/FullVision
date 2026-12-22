@@ -137,6 +137,7 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
       imports: new Set(),
       globals: new Set(),
       atLoad: new Set(),
+      importsAtLoad: new Set(),
       globalsAtLoad: new Set(),
       typeofs: new Set(),
       start: st.start,
@@ -159,6 +160,7 @@ export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
       if (!s) continue;
       if (imported.has(v.name)) {
         s.imports.add(v.name);
+        if (!insideFunction(ref.identifier)) s.importsAtLoad.add(v.name);
         continue;
       }
       if (!owner.has(v.name) || owner.get(v.name) === s.i) continue;
@@ -296,6 +298,7 @@ export function describeModule(rel, { withUsers = true, text } = {}) {
       imports: list(s.imports),
       globals: list(s.globals),
       atLoad: list(s.atLoad),
+      importsAtLoad: list(s.importsAtLoad),
       globalsAtLoad: list(s.globalsAtLoad),
       typeofs: list(s.typeofs),
       text: s.names.length || s.kind === 'import' ? '' : a.text.slice(s.start, s.end),
@@ -445,14 +448,17 @@ export function checkPlan(module, plan) {
   const settable = new Set(module.settable);
   for (const [n, v] of Object.entries(setElsewhere))
     if (!settable.has(n)) problems.push(`${n} (${v.home}) is set by ${list(v.by).join(', ')} and has no setter`);
-  // The plan's order is the order the new files load in, the module last. A file's bridge is its last statement, and
-  // an import of it is ready only once it has run. So as a statement runs at load, every name it reaches in another
-  // file, itself or through the functions it could call, must be in a file that has finished loading: one listed
-  // before the statement's own.
+  // The plan's order is the order the new files load in, the module last. A file reads an earlier file's names by
+  // import and a later file's from the global table, which a file fills with its bridge: the last statement of a new
+  // file, and wherever it stands in the module. So as a statement runs at load, every name it reaches in another
+  // file, itself or through the functions it could call, must be ready: in a file listed before the statement's own,
+  // or, reached back from another file, in its own file with the bridge for that name already run.
   const order = Object.keys(plan).filter(p => p !== own);
   const loads = p => (p === own ? order.length : order.indexOf(p));
   const early2 = new Set();
+  const bridgedSoFar = new Set();
   module.statements.forEach((s, i) => {
+    if (s.kind === 'bridge' && placed[i] === own) for (const n of s.reads) bridgedSoFar.add(n);
     if (s.kind === 'import' || s.kind === 'bridge' || !s.atLoad.length) return;
     const home = placed[i];
     const seen = new Set();
@@ -461,10 +467,9 @@ export function checkPlan(module, plan) {
         const p = partOf.get(n);
         if (!p || seen.has(`${n} ${via}`)) continue;
         seen.add(`${n} ${via}`);
-        if (p !== via && loads(p) >= loads(home))
-          early2.add(
-            `${home} (line ${s.codeFrom}) reaches ${n} (${p}) from ${via} as it loads, before ${p} has loaded`,
-          );
+        const ready = p === via || loads(p) < loads(home) || (p === home && home === own && bridgedSoFar.has(n));
+        if (!ready)
+          early2.add(`${home} (line ${s.codeFrom}) reaches ${n} (${p}) from ${via} as it loads, before ${n} is ready`);
         const st = byName.get(n);
         if (st.kind === 'function') visit([...st.reads, ...st.writes, ...st.changes], p);
       }

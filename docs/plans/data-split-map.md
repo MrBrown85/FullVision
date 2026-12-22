@@ -33,7 +33,7 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 | 5   | `data-dibels.ts` (it exists) | 19    | The reading benchmark's three windows and four fields. The file is 120 lines and has room                                                             | Nothing  | 2 desktop, 2 shared            |
 | 6   | `data-resources-state.ts`    | 56    | Handouts and Links: its limits and what it remembers between reads                                                                                    | Nothing  | 1 shared                       |
 
-### B. Reading (1,473 lines)
+### B. Reading (1,473 lines), Moved Dec 22 2026
 
 | #   | New file                        | Lines | What it holds                                                                                                                               | Leans on                       | Read by                        |
 | --- | ------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ |
@@ -85,21 +85,20 @@ About 272 lines, with the file's imports above them.
 
 Colin said yes to this order, and to doing all of it in Stage 3, on Dec 22 2026 ("Split it all now").
 
-One pull request for each group, one open at a time. Inside a pull request each part is its own commit with its own proof, so a part that goes wrong is one revert.
+One pull request for each group, one open at a time; the first holds two groups. Inside a pull request each part is its own commit with its own proof, so a part that goes wrong is one revert.
 
-| Pull request | Holds                                              | Extra review                                                               |
-| ------------ | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1            | The cutting tool, its proof, and A (1, 2, 3, 5, 6) | None                                                                       |
-| 2            | B, parts 8 to 13                                   | None                                                                       |
-| 3            | C, parts 15, 14, 16                                | None                                                                       |
-| 4            | D, parts 17, 18, 19, 21, 20, 22, 7: the save path  | Fable reads it before it merges, as the build plan asks for the save queue |
-| 5            | E, part 23, opening a class                        | Fable reads it before it merges, as the build plan asks for class loading  |
+| Pull request | Holds                                                          | Extra review                                                               |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1            | The cutting tool, its proof, A (1, 2, 3, 5, 6) and B (8 to 13) | None                                                                       |
+| 2            | C, parts 15, 14, 16                                            | None                                                                       |
+| 3            | D, parts 17, 18, 19, 21, 20, 22, 7: the save path              | Fable reads it before it merges, as the build plan asks for the save queue |
+| 4            | E, part 23, opening a class                                    | Fable reads it before it merges, as the build plan asks for class loading  |
 
 **The order is the load order.** The new files load in the order they moved, and `data.ts` loads last. A new file imports only from files that moved before it. A name still in `data.ts`, or in a part that moves later, it reads from the global table, where all of them are today. So no two files import each other, and nothing loads earlier than it did. That is why three pairs swapped places from the tables above (15 before 14, 21 before 20, 7 after 22), and why three small functions changed part: `_saveProblemChanged` to part 1, `_loadProblem` and `_savedCopyDescription` to part 13.
 
 The save path and class loading are where a slip costs a teacher's marks, so they move last, by which time the tool has moved 13 parts without trouble.
 
-**All five belong in Stage 3,** before the next page starts. Every later page runs on the same engine, and the build plan allows one split of this file at a time, so a split left for later holds up two page tracks.
+**All four belong in Stage 3,** before the next page starts. Every later page runs on the same engine, and the build plan allows one split of this file at a time, so a split left for later holds up two page tracks.
 
 ## The Gradebook's Part
 
@@ -134,10 +133,12 @@ node scripts/split/cut-module.mjs --prove origin/main
 7. **The file lists gain a line,** right before `data.ts`: `teacher/entry.js`, `teacher-mobile/entry.js`, `data-api/layer.ts` (held to the phone's list by `tests/door.test.js`), `scripts/eval/app.mjs`, `scripts/lint-ratchet.mjs` and `docs/ARCHITECTURE.md`. `tests/helpers/data-files.js` finds a `shared/data-*.ts` file by its name.
 8. **Every other file's import of a moved name points at the new file,** and so does every `import('…').Name` of one.
 9. **The proof.** `--prove` reads every app file the branch changed, as it was on main and as it is now. Every top-level statement, bridged name and getter-and-setter those files held is in them now, as many times, node for node, with nothing new, and each file's statements keep their order. Imports and `export` are left to the type check and the lint. CI runs the proof on every pull request whose title starts with "Split:". Then the whole unit suite and the browser tests, with no test edited except where it names a file.
-10. **This map shrinks.** The part comes off `docs/plans/data-split-map.json` in the same commit. When only `data.ts` is on it, the split is done, and the list and its test go.
+10. **The load order is checked.** `node scripts/split/load-order.mjs shared/data.ts` follows every statement that runs as these files load, through every function it could call in whichever file, and lists each name reached before its file has put it on the global table. `tests/load-order.test.js` holds it on every pull request.
+11. **This map shrinks.** The part comes off `docs/plans/data-split-map.json` in the same commit. When only `data.ts` is on it, the split is done, and the list and its test go.
 
 ## What Could Go Wrong
 
+- **A statement that runs as `data.ts` loads can reach back into it.** Group B found one. On a device with no class list, `data.ts` saved one beside `COURSES`, about 600 lines above its bridge. The save calls functions that are now in other files, and those read `data.ts`'s names from the global table, which was not filled yet: the app would have stopped while opening. The save now runs right after the bridge (pull request 2918), and the load order check (step 10 above) fails on any statement like it.
 - **Two statements read another part as the file loads.** `COURSES = loadCourses()` reads parts 8, 9, 13, 17 and 23, so it stays in `data.ts`, which loads after all of them. The term rating's save adds itself to `window.v2`, so its file moves after the one that makes `v2`. The plan's check and the cutting tool both refuse any other: a part may not read, as it loads, a name from a file that loads after it.
 - **Nine pairs of parts need each other** (the script lists them). Each is one function calling another later, through the global table or an import of an earlier file.
 - **A test that spies on a function** with `vi.spyOn(globalThis, …)` sees calls from other files and not from the function's own file. After a move, calls that were in its own file are in another. The module rules found no test that relies on this (Dec 11 2026); the unit suite is the check.
