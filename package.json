@@ -16,6 +16,7 @@
     "dev:local": "node scripts/dev-local.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "local-db": "node scripts/local-db.mjs",
     "test:db": "node tests/db/run.mjs",
     "test:e2e": "npx playwright test",
     "test:e2e:headed": "npx playwright test --headed",
