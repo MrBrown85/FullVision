@@ -10,6 +10,7 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+import { QuizResultsSame } from '../teacher/quiz-results-same.ts';
 
 const LEVELS = 'sci8-quiz-light-review';
 const POINTS = 'sci8-quiz-points-check';

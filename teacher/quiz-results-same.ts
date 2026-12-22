@@ -27,5 +27,3 @@ export const QuizResultsSame = (function () {
 
   return { changed: changed, sameMarked: sameMarked };
 })();
-
-window.QuizResultsSame = QuizResultsSame; // bridge until the classic files that read it import it
