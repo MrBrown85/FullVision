@@ -76,15 +76,15 @@ The grader, Class Results, Add Observation and the student page open from here a
 | D3  | Designations show as small tags, with the full name, IEP and Modified on hover (Scores)                           | None found                                      |     |     |
 | D4  | Resting on a name for 0.4 s, or focusing it, opens a card: the grade, its change in a month, a line of the year   | `e/gb-name-tooltip`                             |     |     |
 | D5  | The card lists categories and up to five missing pieces, with what each would add if handed in                    | `e/gb-student-menu`                             |     |     |
-| D6  | A click or right-click opens the name's menu; a ⌘, Ctrl or Shift click opens the student page in a new tab        | `u/gb-student-menu`                             |     |     |
+| D6  | A click or right-click opens the name's menu; a ⌘, Ctrl or Shift click opens the student page in a new tab        | `u/gb-student-menu`                             | ✓   |     |
 | D7  | Menu: Open Student Page, Show Only This Student (or Show All Students), Add Observation                           | `u/gb-student-menu`, `e/gb-name-links`          |     |     |
-| D8  | Menu: Copy Missing Work List, with its count                                                                      | `u/gb-student-menu`                             |     |     |
-| D9  | Menu: Mark Missing on every blank cell, or a category's, or a month's, each with its count                        | `u/gb-student-menu`                             |     |     |
-| D10 | Menu: Excuse blank cells, Missing cells or both, or a category's or a month's                                     | `u/gb-student-menu`                             |     |     |
-| D11 | Menu: Clear every Missing, Excused or Late from the row                                                           | `u/gb-student-menu`                             |     |     |
-| D12 | Only columns on screen count. A cell with a score, mark, comment or status is not blank                           | `u/gb-student-menu`                             |     |     |
+| D8  | Menu: Copy Missing Work List, with its count                                                                      | `u/gb-student-menu`                             | ✓   |     |
+| D9  | Menu: Mark Missing on every blank cell, or a category's, or a month's, each with its count                        | `u/gb-student-menu`                             | ✓   |     |
+| D10 | Menu: Excuse blank cells, Missing cells or both, or a category's or a month's                                     | `u/gb-student-menu`                             | ✓   |     |
+| D11 | Menu: Clear every Missing, Excused or Late from the row                                                           | `u/gb-student-menu`                             | ✓   |     |
+| D12 | Only columns on screen count. A cell with a score, mark, comment or status is not blank                           | `u/gb-student-menu`                             | ✓   |     |
 | D13 | A student writing a quiz on a later day is not marked Missing by a fill                                           | `u/quiz-writes-later`                           |     |     |
-| D14 | Undo Last Marking, kept on the device, skips a cell changed since                                                 | `u/gb-student-menu`                             |     |     |
+| D14 | Undo Last Marking, kept on the device, skips a cell changed since                                                 | `u/gb-student-menu`                             | ✓   |     |
 
 ## Scores View
 
@@ -190,7 +190,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
 | K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   |     |
 | K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   |     |
-| K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           |     |     |
+| K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           | ✓   |     |
 | K6  | The click that closes a menu does nothing else                                                                         | `e/gb-menus`                                |     |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip                                                         | `e/gb-name-tooltip`                         |     |     |
 | K8  | A cell says its student, work, score in words, and its marks                                                           | `u/gb-competency-cell-names`                | ✓   |     |

@@ -3,10 +3,10 @@ import css from './UndoMessage.module.css';
 
 const SHOWN = 10_000;
 
-/** What was just done, with a button that takes it back. It goes by itself after ten seconds. Give each its own key. */
+/** What was just done, with a button that takes it back when it can be. It goes by itself after ten seconds. Give each its own key. */
 export function UndoMessage(props: {
   readonly words: string;
-  readonly onUndo: () => void;
+  readonly onUndo?: (() => void) | undefined;
   readonly onGone: () => void;
 }) {
   const gone = useEffectEvent(props.onGone);
@@ -17,9 +17,11 @@ export function UndoMessage(props: {
   return (
     <div role="alert" className={css['message']}>
       <span>{props.words}</span>
-      <button type="button" className={css['undo']} onClick={props.onUndo}>
-        Undo
-      </button>
+      {props.onUndo && (
+        <button type="button" className={css['undo']} onClick={props.onUndo}>
+          Undo
+        </button>
+      )}
     </div>
   );
 }

@@ -28,6 +28,10 @@ export function Gradebook({ classId, todayAt }: { readonly classId: ClassId; rea
     preview,
     order: page.order,
     onOrder: page.setOrder,
+    only: {
+      students: page.filters.students,
+      show: (students: readonly StudentId[]) => page.setFilters({ ...page.filters, students }),
+    },
     studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
   };
   return (

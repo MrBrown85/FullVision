@@ -67,13 +67,13 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   };
   const refuse = (words: string) => place && say({ words, place, isRefusal: true });
   const open = (at: Place) => {
-    if (at.column === NAME) box.current?.querySelector<HTMLElement>('[data-chosen] a')?.click();
-    else say({ words: NO_GRADER, place: at, isRefusal: false });
+    // On a name, Return opens its menu (useNameMenu.ts).
+    if (at.column !== NAME) say({ words: NO_GRADER, place: at, isRefusal: false });
   };
   useUndo(sheet.classId, show);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) =>
     pressed(event, place, sheet, { step: view.step, choose, type, letGo, open });
-  return { place, typing, tip, choose, type, show, actions: { endTyping, refuse }, onKeyDown };
+  return { place, typing, tip, choose, refocus, type, show, actions: { endTyping, refuse }, onKeyDown };
 }
 
 interface Presses {

@@ -51,6 +51,7 @@ export interface Assessment {
   readonly due: string;
   /** "Oct 10", with the year in another school year. */
   readonly assignedShort: string;
+  readonly dueShort: string;
   /** Done in pairs or groups, once they are set. */
   readonly together: Together | null;
   /** Its grade counts nowhere until it has a category. */
@@ -120,6 +121,7 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     assigned: textOf(piece['date']),
     due: textOf(piece['dueDate']),
     assignedShort: textOf(formatShortDate(textOf(piece['date']))),
+    dueShort: textOf(formatShortDate(textOf(piece['dueDate']))),
     together: togetherOf(piece),
     needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
     colour: textOf(sections.find(section => section['id'])?.['color']),

@@ -27,8 +27,8 @@
   background: var(--overlay-hover);
 }
 
-.row:hover > .name,
-.row:hover > [role='gridcell'] {
+.row:is(:hover, [data-held]) > .name,
+.row:is(:hover, [data-held]) > [role='gridcell'] {
   background: var(--active-light);
 }
 

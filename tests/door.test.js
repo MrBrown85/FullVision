@@ -510,6 +510,48 @@ describe('typing in the Gradebook', () => {
     expect(door.markBlankCells(classId, assessmentId, [scored], 'missing')).toBe(0);
   });
 
+  it('marks a student’s row by what its cells hold, and puts each cell back as it was', () => {
+    const [studentId] = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const work = door.readAssessments(classId).filter(({ scoring }) => scoring === 'points');
+    const [blank, missing, late, scored, unasked] = work.map(({ id }) => id);
+    const cell = assessmentId => ({ classId, studentId, assessmentId });
+    const status = assessmentId => door.readMark(cell(assessmentId)).status;
+    const all = () => [blank, missing, late, scored, unasked].map(status);
+    for (const { id } of work) {
+      door.setStatus(cell(id), null);
+      door.clearScore(cell(id));
+      door.setComment(cell(id), '');
+    }
+    door.setStatus(cell(missing), 'missing');
+    door.setStatus(cell(late), 'late');
+    door.setPoints(cell(scored), 3);
+    const asked = [blank, missing, late, scored];
+    const holding = (...kinds) => [...door.readRowCells(classId, studentId, asked, kinds)].sort();
+    expect([holding('blank'), holding('missing'), holding('late'), holding('excused')]).toEqual([
+      [blank],
+      [missing],
+      [late],
+      [],
+    ]);
+    expect(holding('blank', 'missing')).toEqual([blank, missing].sort());
+
+    expect(door.hasMarkedRow(classId, studentId)).toBe(false);
+    expect(door.markRowCells(classId, studentId, asked, ['blank', 'missing'], 'excused')).toBe(2);
+    expect(all()).toEqual(['excused', 'excused', 'late', null, null]);
+    expect(plain(door.undoLast(classId))).toEqual({ cell: null });
+    expect(all()).toEqual([null, 'missing', 'late', null, null]);
+    expect(door.hasMarkedRow(classId, studentId)).toBe(false);
+
+    door.markRowCells(classId, studentId, asked, ['missing'], null);
+    expect(status(missing)).toBe(null);
+    door.markRowCells(classId, studentId, asked, ['blank'], 'missing');
+    door.setStatus(cell(blank), 'late');
+    expect(door.canUndo(door.lastChange(classId))).toBe(false);
+    door.unmarkRowCells(classId, studentId);
+    expect([status(blank), status(missing)]).toEqual(['late', null]);
+    expect(door.markRowCells(classId, studentId, [scored], ['blank'], 'missing')).toBe(0);
+  });
+
   it('returns the drafts of the students asked about, and takes the grades back', () => {
     const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
     const work = door.readAssessments(classId).map(({ id }) => id);

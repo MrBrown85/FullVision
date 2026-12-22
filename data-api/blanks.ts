@@ -3,7 +3,9 @@ import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { blanksMarked, blanksStand, getSaveProblem, markBlanks, unmarkBlanks } from './layer.ts';
-import { remember } from './undo.ts';
+import { forget, remember } from './undo.ts';
+
+const keyOf = (classId: ClassId, assessmentId: AssessmentId) => `blanks ${classId} ${assessmentId}`;
 
 /** What a blank cell can be marked. */
 export type BlankStatus = 'missing' | 'excused';
@@ -21,6 +23,7 @@ export function markBlankCells(
   remember({
     classId,
     cell: null,
+    key: keyOf(classId, assessmentId),
     stands: () => may(classId, 'edit') && blanksStand(classId, assessmentId, marks),
     takeBack: () => unmarkBlanks(classId, assessmentId, marks),
   });
@@ -34,5 +37,7 @@ export const hasMarkedBlanks = kept((classId: ClassId, assessmentId: AssessmentI
 
 /** Takes off every mark given this way, except where the cell has changed since. */
 export function unmarkBlankCells(classId: ClassId, assessmentId: AssessmentId): void {
-  if (may(classId, 'edit')) unmarkBlanks(classId, assessmentId, blanksMarked(classId, assessmentId));
+  if (!may(classId, 'edit')) return;
+  unmarkBlanks(classId, assessmentId, blanksMarked(classId, assessmentId));
+  forget(keyOf(classId, assessmentId));
 }
