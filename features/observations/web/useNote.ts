@@ -3,6 +3,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassId, TagId } from '../../../data-api/ids.ts';
 import type { NewStarter, Starter } from '../../../data-api/observations.ts';
 import { addObservation, addStarter, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
+import { keepUnsaved } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -33,6 +34,7 @@ function useWords(key: string) {
     setWords({ text, caret });
     if (text) unsent.set(key, text);
     else unsent.delete(key);
+    keepUnsaved(`observation|${key}`, text !== '');
   };
   return { box, words, write, focus: () => box.current?.focus() };
 }
