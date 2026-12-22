@@ -38,3 +38,9 @@ if (!isTrial() && location.pathname === SIGN_IN_PAGE && new URLSearchParams(loca
     show(<Opening hasFailed />);
   });
 }
+
+// Keeps a copy of FullVision on this device, so it opens with no internet (app/worker.ts). Not while the page is opening:
+// the copy is several megabytes. A private window keeps nothing and the developers' server has none; both work online.
+addEventListener('load', () => {
+  navigator.serviceWorker?.register('/sw.js').catch(() => null);
+});

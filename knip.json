@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["app/main.tsx", "features/*/tests/**/*.test.{ts,tsx}", "scripts/teacher-pack/door.mjs"],
+  "entry": ["app/main.tsx", "app/worker.ts", "features/*/tests/**/*.test.{ts,tsx}", "scripts/teacher-pack/door.mjs"],
   "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
   "ignoreDependencies": [
     "@playwright/test",

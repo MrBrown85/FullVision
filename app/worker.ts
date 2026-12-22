@@ -1,0 +1,38 @@
+// The new app's service worker: the browser runs it beside the pages. It keeps this release's files, so FullVision opens
+// with no internet. The page itself comes from the server whenever that answers, so nobody is given an old release after
+// a new one is out. Workbox keeps the files: they are fetched as a release is installed, only the changed ones, and
+// checked against the build. scripts/new-app-worker.mjs builds this and gives it the list.
+import { clientsClaim } from 'workbox-core';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+
+declare const FILES: Parameters<typeof precacheAndRoute>[0];
+declare const PAGE: string;
+declare function skipWaiting(): Promise<void>;
+
+/** School Wi-Fi can be joined and still answer nothing. */
+const LONGEST_WAIT_MS = 3000;
+
+// A new release takes over at once. A page left open then reloads when nothing would be lost (shared/auto-update.ts).
+addEventListener('install', () => {
+  skipWaiting().catch(reportError);
+});
+clientsClaim();
+
+precacheAndRoute(FILES);
+cleanupOutdatedCaches();
+
+const savedPage = createHandlerBoundToURL(PAGE);
+registerRoute(
+  new NavigationRoute(async asked => {
+    try {
+      // oxlint-disable-next-line no-restricted-globals -- the page itself, not a teacher's data
+      const answer = await fetch(asked.request, { signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
+      // Every address has a page, so anything else is the host out of order.
+      if (answer.ok || answer.type === 'opaqueredirect') return answer;
+    } catch {
+      // No answer: the page kept here.
+    }
+    return savedPage(asked);
+  }),
+);

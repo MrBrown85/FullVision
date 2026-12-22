@@ -76,7 +76,7 @@ export function _autoUpdateIsDirtyField(el: {
 export function _autoUpdateEditing() {
   var doc = document;
   if (_autoUpdateIsField(doc.activeElement)) return true;
-  if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible')) return true;
+  if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible, [data-rac][role$="dialog"]')) return true;
   var rq = window.ReportQuestionnaire;
   if (rq && rq.tqNarrativeDirty) return true;
   var fields = doc.querySelectorAll('input, textarea');
