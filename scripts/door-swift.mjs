@@ -1,5 +1,5 @@
 // The door's types and calls in Swift, made from data-api/ itself, so the Mac and iPad app can't ask for something the
-// door doesn't have, or miss a change to what it gives (docs/data-api.md, "On the Mac"). tests/door-swift.test.js fails
+// door doesn't have, or miss a change to what it gives (docs/data-api.md, "On the Mac"). tests/made-swift.test.js fails
 // when the file is out of date.
 //
 //   node scripts/door-swift.mjs     writes ios/TeacherKit/Sources/TeacherKit/Door/Door+Made.swift
