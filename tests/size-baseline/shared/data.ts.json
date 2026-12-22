@@ -1,5 +1,5 @@
 {
-  "lines": 2199,
+  "lines": 1958,
   "functions": {
     "_callRpcWithAuthGuard": 87,
     "_doInitData": 116,

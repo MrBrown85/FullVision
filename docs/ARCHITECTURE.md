@@ -154,6 +154,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-local-to-server.ts`: moving a class made on this device to the server
 - `shared/data-id-kinds.ts`: which parameter of which server call holds which kind of id
 - `shared/data-pending-ids.ts`: ids made on the device that wait for their server id: the id map, the creates still waiting, which ids may be sent
+- `shared/data-rekey-rows.ts`: rewriting one id in each kind of saved copy
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

@@ -1,17 +1,4 @@
 {
-  "data-rekey-rows.ts": [
-    "_readFieldForRekey",
-    "_rekeyField",
-    "_rekeyWithdrawnRecords",
-    "_rekeyRowId",
-    "_rekeyObjectKey",
-    "_rekeyStatusKeys",
-    "_rekeyScoreEntries",
-    "_rekeyInnerKeys",
-    "_rekeyStudentRefs",
-    "_rekeyAssessmentRefs",
-    "_rekeyAssessmentReference"
-  ],
   "data-rekey.ts": ["_rekey"],
   "data-refused-writes.ts": [
     "_baselineUndo",

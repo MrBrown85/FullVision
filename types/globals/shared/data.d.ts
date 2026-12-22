@@ -24,9 +24,6 @@ declare var _dismissOverriddenScoreWrites: typeof import('../../../shared/data.t
 declare var _dismissOverriddenStatusWrites: typeof import('../../../shared/data.ts')._dismissOverriddenStatusWrites;
 declare var _writeRefusals: typeof import('../../../shared/data.ts')._writeRefusals;
 declare var _onWriteRefused: typeof import('../../../shared/data.ts')._onWriteRefused;
-declare var _rekeyField: typeof import('../../../shared/data.ts')._rekeyField;
-declare var _rekeyRowId: typeof import('../../../shared/data.ts')._rekeyRowId;
-declare var _rekeyObjectKey: typeof import('../../../shared/data.ts')._rekeyObjectKey;
 declare var _rekey: typeof import('../../../shared/data.ts')._rekey;
 declare var _onCreateLanded: typeof import('../../../shared/data.ts')._onCreateLanded;
 declare var _onCreateAbandoned: typeof import('../../../shared/data.ts')._onCreateAbandoned;
