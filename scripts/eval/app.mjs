@@ -84,6 +84,7 @@ const FILES = [
   'shared/data-server-errors.ts',
   'shared/data-server-calls.ts',
   'shared/data-term-rating-save.ts',
+  'shared/data-class-loading.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

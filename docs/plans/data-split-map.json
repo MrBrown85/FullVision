@@ -1,27 +1,4 @@
 {
-  "data-class-loading.ts": [
-    "_classLoads",
-    "isClassLoaded",
-    "loadClass",
-    "classesToPreload",
-    "_preloadRun",
-    "_preloadFull",
-    "preloadClasses",
-    "initData",
-    "_initClassData",
-    "_hasUnsentWrites",
-    "_hasLocalCopy",
-    "_doInitData",
-    "_loadError",
-    "_courseLoadFailed",
-    "_LOAD_RETRY_DELAYS_MS",
-    "_loadRetryTimer",
-    "_loadRetryCount",
-    "_scheduleLoadRetry",
-    "_clearLoadError",
-    "retryActiveCourseLoad",
-    "courseLoadFailed"
-  ],
   "data.ts": [
     "~'pointerdown'",
     "~'wheel'",

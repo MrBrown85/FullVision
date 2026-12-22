@@ -161,6 +161,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
 - `shared/data-server-calls.ts`: calling the server: the sign-in guard, the Demo Mode check, the save queue's door (_writeRpc, _rpcOrNoop), window.v2, Report a Problem
 - `shared/data-term-rating-save.ts`: v2.saveTermRating, the term rating's save
+- `shared/data-class-loading.ts`: opening a class: loadClass, initData, loading the other classes ahead of time, a load that fails and its retries
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

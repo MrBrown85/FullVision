@@ -48,6 +48,7 @@ import '../shared/data-created.ts';
 import '../shared/data-server-errors.ts';
 import '../shared/data-server-calls.ts';
 import '../shared/data-term-rating-save.ts';
+import '../shared/data-class-loading.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';
@@ -256,7 +257,8 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export { COURSES, courseToday, initData, loadClass } from '../shared/data.ts';
+export { COURSES, courseToday } from '../shared/data.ts';
+export { initData, loadClass } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';

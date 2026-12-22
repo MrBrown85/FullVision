@@ -11,7 +11,7 @@ import { MStudents } from './tab-students.ts';
 import { MSweep } from './sweep.ts';
 import { MTabBar } from './tab-bar.ts';
 import { MTabSlide } from './tab-slide.ts';
-import { courseLoadFailed } from '../shared/data.ts';
+import { courseLoadFailed } from '../shared/data-class-loading.ts';
 import { _classUnavailable, classStateScreen } from '../shared/class-state.ts';
 import {
   isEmailNotConfirmed,
