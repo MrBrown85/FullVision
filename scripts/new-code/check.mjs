@@ -39,12 +39,14 @@ function run(root, tool, args) {
    few files of teacher/ and s/, so all of it is read here under these stricter ones and its errors are left out. Every
    other line counts, whatever it names. */
 const CURRENT_APP = /^(shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
-async function types(root, config) {
+/* A page rule imports the door, which runs in a browser and is checked as such above. Only the rule's own lines count. */
+const PAST_THE_PAGE = /^(data-api|shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
+async function types(root, config, notMine = CURRENT_APP) {
   const { out, failed } = await run(root, 'tsc', ['-p', path.join(root, config), '--pretty', 'false']);
   if (!failed) return '';
   const errors = out.split('\n').filter(l => /error TS\d+/.test(l));
   if (!errors.length) return out;
-  return errors.filter(l => !CURRENT_APP.test(l)).join('\n');
+  return errors.filter(l => !notMine.test(l)).join('\n');
 }
 
 const report = async (...args) => {
@@ -74,7 +76,7 @@ export async function checkNewCode({ root: folder = REPO, fast = false } = {}) {
       ]);
   }
   if (has(/^features\/[^/]+\/model\/.*\.ts$/))
-    jobs['Page rules without a browser'] = () => types(root, 'tsconfig.model.json');
+    jobs['Page rules without a browser'] = () => types(root, 'tsconfig.model.json', PAST_THE_PAGE);
   if (has(/\.css$/))
     jobs.Styles = () =>
       report(root, 'stylelint', [

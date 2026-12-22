@@ -7,6 +7,10 @@ export type ClassId = Id<'class'>;
 export type StudentId = Id<'student'>;
 export type AssessmentId = Id<'assessment'>;
 export type CategoryId = Id<'category'>;
+export type CompetencyId = Id<'competency'>;
+/** A folder of competencies. */
+export type FolderId = Id<'folder'>;
+export type ModuleId = Id<'module'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
 
@@ -21,4 +25,7 @@ export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
+export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
+export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
+export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');

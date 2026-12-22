@@ -16,6 +16,8 @@ extension Door {
     public let outOf: Double?
     public let rows: [Row]
     public let categoryId: CategoryId?
+    public let moduleId: ModuleId?
+    public let competencyIds: [CompetencyId]
     public let assigned: String
     public let due: String
   }
@@ -76,7 +78,37 @@ extension Door {
     public let name: String
   }
 
+  public struct ClassCompetencies: Decodable, Hashable, Sendable {
+    public let folders: [Folder]
+    public let loose: [Competency]
+  }
+
   public struct ClassId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Competency: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CompetencyId
+    public let name: String
+  }
+
+  public struct CompetencyId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public struct Folder: Decodable, Hashable, Sendable, Identifiable {
+    public let id: FolderId
+    public let name: String
+    public let competencies: [Competency]
+  }
+
+  public struct FolderId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
       self.rawValue = rawValue
@@ -105,6 +137,18 @@ extension Door {
     public let status: Status?
     public let locked: Bool
     public let comment: String
+  }
+
+  public struct Module: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ModuleId
+    public let name: String
+  }
+
+  public struct ModuleId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
   }
 
   public struct Overall: Decodable, Hashable, Sendable {
@@ -202,6 +246,7 @@ extension Door {
     public let firstName: String
     public let lastName: String
     public let pronouns: String
+    public let number: String
     public let flagged: Bool
     public let initials: String
     public let colour: String
@@ -248,9 +293,11 @@ extension Door {
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
+  public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
+  public func readModules(_ classId: ClassId) async throws -> [Module] { try await ask("readModules", classId) }
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }

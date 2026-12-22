@@ -69,6 +69,8 @@ test('opens the list over the page in a narrow window, and closes it again', asy
   await page.setViewportSize({ width: 1280, height: 800 });
   // It stands beside the page now, so it doesn't open by itself when the window is narrow again.
   await expect.poll(async () => (await page.locator('main').boundingBox()).x).toBeGreaterThan(200);
+  // The layout changes first; the app hears of the new width as the next frame is drawn.
+  await page.evaluate(() => new Promise(drawn => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   await expect(rows(page)).toHaveCount(27);
   await page.setViewportSize({ width: 900, height: 700 });
   await expect(rows(page)).toHaveCount(0);

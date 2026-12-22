@@ -141,6 +141,7 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
+export { getGroupedSections, getSectionForTag } from '../shared/data-learning-map.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
@@ -153,7 +154,7 @@ export {
   isGradedSeparately,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
-export { getFlags } from '../shared/data-student-records.ts';
+export { getFlags, getModules } from '../shared/data-student-records.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
