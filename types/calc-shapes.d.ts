@@ -291,3 +291,49 @@ interface CalcGroupedRow {
   group: FvCompetencyGroup;
   sections: CalcSection[];
 }
+
+// A course's grade as getCourseLetterData gives it: the mean level, the % shown and its letter.
+interface CourseLetter {
+  Q: number | null;
+  R: number | null;
+  S: string | null;
+}
+// What a rubric criterion rolls up to (_criterionIndex).
+interface CriterionInfo {
+  tagIds: string[];
+  name: string;
+  rubricId?: string;
+}
+// What one piece of work measures now (_pieceIndex).
+interface PieceIndexEntry {
+  keys: string[];
+  fed: Record<string, boolean> | null;
+}
+// getCountedTagScores with what it was made from (_countedScoresCache).
+interface CountedScoresHit {
+  scores: CalcEntry[];
+  categories: FvCategory[];
+  counted: import('../shared/calc.ts').Score[];
+}
+// What a student counts for in a column (_columnValueCache), and the assessment it was read from.
+interface ColumnValueHit {
+  assessment: CalcAssessment;
+  value: ReturnType<typeof import('../shared/calc.ts')._countedInColumn>;
+}
+// shared/calc.ts's fourteen caches in the order _swapProfCaches puts them in and gives them back.
+type ProfCaches = [
+  Record<string, CalcEntry[]>,
+  Record<string, Record<string, CriterionInfo> | Record<string, string[]>>,
+  Record<string, number>,
+  Record<string, Record<string, number>>,
+  Record<string, Map<string, CalcAssessment>>,
+  Record<string, Map<string, CalcSection>>,
+  Record<string, null | number | (number | null)>,
+  Record<string, number | null>,
+  Record<string, CourseLetter>,
+  Record<string, Map<string, PieceIndexEntry>>,
+  Record<string, Map<string, number>>,
+  Record<string, CalcEntry[]>,
+  Record<string, CountedScoresHit>,
+  Record<string, ColumnValueHit>,
+];

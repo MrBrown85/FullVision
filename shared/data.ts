@@ -267,8 +267,8 @@ export const _pendingLocalCids = new Set();
 export var _localWrites: Record<string, LocalWriteRecord> = {}; // cid → { at: ms of last local edit, fields: { field: count } }
 export var _REFRESH_QUIET_MS = 2000;
 
-export function _markLocalWrite(field: string, cid: string) {
-  if (_GRADE_FIELDS.has(field)) bumpGradeData();
+export function _markLocalWrite(field: string, cid: string, onlyStudent?: string) {
+  if (_GRADE_FIELDS.has(field)) bumpGradeData(onlyStudent);
   if (!cid) return;
   var w = _localWrites[cid] || (_localWrites[cid] = { at: 0, fields: {} });
   w.at = Date.now();
@@ -1143,6 +1143,7 @@ export function _applyRemoteRekey(msg: RekeyMessage | null | undefined) {
     if (saved && typeof saved === 'object') {
       COURSES = saved;
       _cache.courses = COURSES;
+      bumpGradeData();
       tellData('data');
     }
     _pendingLocalCids.delete(msg.localId);
@@ -3832,6 +3833,7 @@ export function courseLoadFailed(cid: string) {
 
 export function _loadCourseFromLS(cid: string) {
   if (_noCopyToOpen(cid)) return; // kept in the cache with no usable copy: not drawn (data-class-bundle.js)
+  bumpGradeData();
   _cache.students[cid] = _readCopy('students', cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
   _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, [])) as FvAssessment[];
@@ -3938,12 +3940,9 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
 export function _readCopy<F>(part: string, cid: string | null, fallback: F, keep?: boolean) {
   return _safeParseLS(ClassCopies.key(part, cid), fallback, keep, () => ClassCopies.get(part, cid));
 }
-/**
- * And saved as above.
- *
- */
-export function _saveCopy(part: string, cid: string | null, text: string, kind?: string) {
-  if (_GRADE_PARTS.has(part)) bumpGradeData();
+/** And saved as above. `onlyStudent` when nothing but that student's own marks changed (bumpGradeData). */
+export function _saveCopy(part: string, cid: string | null, text: string, kind?: string, onlyStudent?: string) {
+  if (_GRADE_PARTS.has(part)) bumpGradeData(onlyStudent);
   tellData('data');
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
 }
@@ -3967,30 +3966,18 @@ export function _loadCoursesFromLS() {
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
-/* Fields that affect proficiency calculations */
-export const _PROF_FIELDS = [
-  'scores',
-  'categories',
-  'assessments',
-  'overrides',
-  'statuses',
-  'courseConfigs',
-  'learningMaps',
-  'rubrics',
-];
-
 /* Helper: write to cache + sync */
-export function _saveCourseField(field: string, cid: string, value: unknown) {
+export function _saveCourseField(field: string, cid: string, value: unknown, onlyStudent?: string) {
   (_cache as CacheByField)[field][cid] = value;
-  if (_GRADE_FIELDS.has(field)) bumpGradeData();
+  if (_GRADE_FIELDS.has(field)) bumpGradeData(onlyStudent);
   if (field === 'rubrics') _noteRubricsSet(cid);
   delete _returnedSets[cid]; // Draft and Returned: the returned set is built again
-  _markLocalWrite(field, cid);
+  _markLocalWrite(field, cid, onlyStudent);
   // Persist to localStorage (primary store in v2; remote writes happen through
   // the dispatcher functions at each save site, not via this field-save path).
   var dataKey = _DATA_KEYS[field];
   var lsOk = true;
-  if (dataKey) lsOk = _saveCopy(dataKey, cid, JSON.stringify(value));
+  if (dataKey) lsOk = _saveCopy(dataKey, cid, JSON.stringify(value), undefined, onlyStudent);
   _broadcastChange(cid, field);
   return lsOk;
 }

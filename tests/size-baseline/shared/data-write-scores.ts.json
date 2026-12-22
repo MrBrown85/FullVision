@@ -1,6 +1,6 @@
 {
   "functions": {
     "_persistScoreToCanonical": 106,
-    "_upsertScoreOne": 61
+    "_upsertScoreOne": 60
   }
 }

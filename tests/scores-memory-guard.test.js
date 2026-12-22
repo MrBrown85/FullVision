@@ -53,6 +53,10 @@ const ALLOWED = {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _saveCopy, which raises _scoresApart if it fails',
   },
+  'shared/data-write-scores.ts: _keepScores': {
+    how: 'callers',
+    why: 'the one-cell writers here and in data-report-notes.ts, which save the list with _saveCopy after it',
+  },
   'shared/data-report-notes.ts: _saveRubricCriterionNote': {
     how: 'saves',
     why: "a criterion's comment or Went Beyond: one-cell writer, saved with _saveCopy",

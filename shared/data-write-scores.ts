@@ -19,6 +19,14 @@ export function scoreTypeFor(assessment: Partial<FvAssessment> | null | undefine
   return assessment.type || 'formative';
 }
 
+/* Keep a class's scores after a change to one student's, and give back that student when the change can have moved no
+   one else's grade (bumpGradeData): the scores are the ones the class's grades were worked out from. */
+export function _keepScores(cid: string, sid: string, scores: Record<string, FvScoreEntry[]>) {
+  const same = _cache.scores[cid] === scores;
+  _cache.scores[cid] = scores;
+  return same ? sid : undefined;
+}
+
 export function _upsertScoreOne(
   cid: string,
   sid: string,
@@ -61,13 +69,12 @@ export function _upsertScoreOne(
     if (nextMod) entry.mod = nextMod;
     scores[sid].push(entry);
   }
-  _cache.scores[cid] = scores;
-  if (typeof clearProfCache === 'function') clearProfCache();
+  const only = _keepScores(cid, sid, scores);
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
   _gradeAfter(cid, gradesWere, scores);
   // A realtime refresh that started before this edit must not overwrite it.
-  _markLocalWrite('scores', cid);
+  _markLocalWrite('scores', cid, only);
 
   var refusals = _writeRefusals;
   if (_writesEnabled()) {

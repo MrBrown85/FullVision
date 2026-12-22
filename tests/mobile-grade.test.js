@@ -337,22 +337,6 @@ describe('MGrade.setScore', () => {
     expect(store.stu1[0].score).toBe(3);
   });
 
-  it('calls clearProfCache after scoring', () => {
-    let cacheClearedCount = 0;
-    mockDataLayer({
-      getScores: () => ({}),
-      saveScores: () => {},
-      getAssessments: () => [{ id: 'a1', type: 'summative', date: '2025-03-20' }],
-    });
-    const origClear = globalThis.clearProfCache;
-    globalThis.clearProfCache = () => {
-      cacheClearedCount++;
-    };
-    MGrade.setScore(CID, 'stu1', 'a1', 't1', 3);
-    expect(cacheClearedCount).toBeGreaterThan(0);
-    globalThis.clearProfCache = origClear;
-  });
-
   it('replaces previous score for same assessment+tag', () => {
     let store = {
       stu1: [{ id: 'old1', assessmentId: 'a1', tagId: 't1', score: 2, type: 'summative', date: '2025-03-20' }],

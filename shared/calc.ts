@@ -66,46 +66,6 @@ export type ChangeExample = { name: string; before: unknown; after: unknown };
 import { quizAnswerText } from './quiz-try-rules.ts';
 import type { AssessmentFields } from './constants.ts';
 
-// A course's grade as getCourseLetterData gives it: the mean level, the % shown and its letter.
-export interface CourseLetter {
-  Q: number | null;
-  R: number | null;
-  S: string | null;
-}
-// What a rubric criterion rolls up to (_criterionIndex).
-export interface CriterionInfo {
-  tagIds: string[];
-  name: string;
-  rubricId?: string;
-}
-// What one piece of work measures now (_pieceIndex).
-export interface PieceIndexEntry {
-  keys: string[];
-  fed: Record<string, boolean> | null;
-}
-// getCountedTagScores with what it was made from (_countedScoresCache).
-export interface CountedScoresHit {
-  scores: CalcEntry[];
-  categories: FvCategory[];
-  counted: Score[];
-}
-// The thirteen caches in the order _swapProfCaches puts them in and gives them back.
-export type ProfCaches = [
-  Record<string, CalcEntry[]>,
-  Record<string, Record<string, CriterionInfo> | Record<string, string[]>>,
-  Record<string, number>,
-  Record<string, Record<string, number>>,
-  Record<string, Map<string, CalcAssessment>>,
-  Record<string, Map<string, CalcSection>>,
-  Record<string, null | number | (number | null)>,
-  Record<string, number | null>,
-  Record<string, CourseLetter>,
-  Record<string, Map<string, PieceIndexEntry>>,
-  Record<string, Map<string, number>>,
-  Record<string, CalcEntry[]>,
-  Record<string, CountedScoresHit>,
-];
-
 export var _tagScoresCache: ProfCaches[0] = {};
 export var _criterionIndexCache: ProfCaches[1] = {};
 export var _tagProfCache: Record<string, number> = {};
@@ -119,6 +79,7 @@ export var _pieceIndexCache: ProfCaches[9] = {}; // cid → Map<assessmentId, { 
 export var _pieceRankCache: ProfCaches[10] = {}; // cid → Map<assessmentId, n>: the order same-date pieces count in
 export var _orderedEntriesCache: ProfCaches[11] = {}; // class, term, set and student → the student's score entries in counting order
 export var _countedScoresCache: ProfCaches[12] = {}; // class, term, set, student and competency → getCountedTagScores, with what it was made from
+export var _columnValueCache: ProfCaches[13] = {}; // class, term, set, student and column → columnCountedValue
 
 /* ── The score set and its reader ──────────────────────────────
    Every score, status, points score, Complete/Incomplete mark, Overall
@@ -458,7 +419,7 @@ export function readAsOfTerm<T>(cid: string, ordinal: number | string | null | u
 
 /**
  * Put a set of proficiency caches in and give back the set that was in, both in the order below. With no set,
- * thirteen empty caches go in: that is clearProfCache. teacher/calc-scale.js swaps a draft scale's empty caches in
+ * fourteen empty caches go in: that is clearProfCache. teacher/calc-scale.js swaps a draft scale's empty caches in
  * with it and the saved ones back after, so no file but this one sets a cache.
  **/
 export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
@@ -476,6 +437,7 @@ export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
     _pieceRankCache,
     _orderedEntriesCache,
     _countedScoresCache,
+    _columnValueCache,
   ];
   const next = caches || (was.map(() => ({})) as ProfCaches);
   // A set goes back in at the version it was filled at, so one filled before a change is thrown away at its next read.
@@ -494,25 +456,48 @@ export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
   _pieceRankCache = next[10];
   _orderedEntriesCache = next[11];
   _countedScoresCache = next[12];
+  _columnValueCache = next[13];
   return was;
 }
 
 /* The version of the grade data. Every change to what a grade is worked out from (the data layer's one write path,
-   shared/data.js) raises it through bumpGradeData; the first cache read after that throws every cache away. So no
-   screen needs to remember clearProfCache: a cache can only be read at the version it was filled at. */
+   shared/data.ts) raises it through bumpGradeData, and the next cache read forgets what the change can have moved. So
+   no screen needs to remember clearProfCache. A change that says no more can have moved any grade: every cache goes.
+   A save of one student's own marks names the student, and no grade reads another student's marks, so only theirs go.
+   Returned-only grades all go: that set can read one student's marks for another (_pointsScoreKeys, and whether any
+   draft waits in the class). */
 let _gradeDataVersion = 0;
 let _cachesAtVersion = 0;
 const _filledAt: WeakMap<object, number> = new WeakMap();
+let _anyGradeAt = 0; // the latest version that can have moved any grade
+const _studentAt = new Map<string, number>(); // student → the version of their latest change since then
+// IE turns to F the day a course ends, in the class's time zone, and every zone's day starts on a quarter hour: the
+// first save in a new one forgets every grade.
+let _quarterHour = 0;
 
-/** Say the grade data changed. Called by the data layer on every write, load and re-key of grade data. */
-export function bumpGradeData() {
+/** Say the grade data changed, by the data layer on every write, load and re-key of it. `onlyStudent`: nothing did but
+ * that student's own marks. */
+export function bumpGradeData(onlyStudent?: string) {
   _gradeDataVersion++;
+  const now = Math.floor(Date.now() / 900000);
+  if (onlyStudent && now === _quarterHour) return void _studentAt.set(onlyStudent, _gradeDataVersion);
+  _quarterHour = now;
+  _anyGradeAt = _gradeDataVersion;
+  _studentAt.clear();
 }
 
-/** Throw the caches away when the grade data has changed since they were filled. Runs at the head of every cache key. */
+/** Forget the grades that can have moved since the caches were filled. Runs at the head of every cache key. */
 function _freshCaches() {
   if (_cachesAtVersion === _gradeDataVersion) return;
-  _swapProfCaches();
+  if (_cachesAtVersion < _anyGradeAt) return void _swapProfCaches();
+  // Only some students' marks moved. A key names its student after a colon; an id that starts the same goes too.
+  const moved = [..._studentAt].filter(([, at]) => at > _cachesAtVersion).map(([sid]) => ':' + sid);
+  moved.push('#returned');
+  const byStudent = [_tagScoresCache, _tagProfCache, _assessmentOverallCache, _categoryAvgCache, _courseLetterCache];
+  [...byStudent, _orderedEntriesCache, _countedScoresCache, _columnValueCache].forEach(cache => {
+    for (const key in cache) if (moved.some(sid => key.includes(sid))) delete cache[key];
+  });
+  _cachesAtVersion = _gradeDataVersion;
 }
 
 /** Clear all proficiency caches now. The data layer's writes do this by version; kept for tests and the few callers outside it. */
@@ -1882,8 +1867,17 @@ export var COLUMN_STATUS_RULES: Record<string, Record<string, string>> = {
    (a level and the % the student's cell shows for it), or
    { earned, possible } for points work read as points. */
 export function columnCountedValue(cid: string, sid: string, col: CalcColumn) {
-  var a = col.assessment;
-  if (!a || isDibelsScored(a)) return null;
+  const a = col.assessment;
+  if (!a) return null;
+  const key = [_ck(cid), sid, a.id, col.measure || '', ...(col.tagIds || [])].join(':');
+  const hit = _columnValueCache[key];
+  if (hit && hit.assessment === a) return hit.value; // a copy of the assessment being edited is read on its own
+  const value = _countedInColumn(cid, sid, a, col);
+  _columnValueCache[key] = { assessment: a, value: value };
+  return value;
+}
+export function _countedInColumn(cid: string, sid: string, a: CalcAssessment, col: CalcColumn) {
+  if (isDibelsScored(a)) return null;
   var status = _scoreRead.status(cid, sid, a.id);
   if (isPointsScored(a)) {
     var pointsRule = COLUMN_STATUS_RULES.points[status];
