@@ -45,6 +45,8 @@ public final class Desk {
   @ObservationIgnored private var firstWord = Task {}
   /// Whose classes were last on screen.
   @ObservationIgnored var lastTeacher: String?
+  /// The looks taken at what the data layer holds, to tell one that comes back out of date.
+  @ObservationIgnored private var looks = Looks()
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
   /// `resources` holds door-pack.js, which the app's build makes (scripts/build-door-pack.mjs). `connection` says
@@ -181,11 +183,15 @@ public final class Desk {
     await changed()
   }
 
+  /// Reads what the data layer holds now. Looks overlap, since each change asks for one, and an older one can come
+  /// back last: on a busy Mac a look taken before the class had opened once came back after it, and closed it.
   private func changed() async {
+    let look = looks.start()
     let now = try? await door.openClassId()
     let choices = if let now { try? await door.readPicker(now) } else { [Door.ClassChoice]() }
     let state = try? await door.readSaving()
     let locked = try? await door.isLocked()
+    guard looks.take(look) else { return }
     if classId != now { classId = now }
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
