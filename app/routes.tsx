@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
+import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
@@ -28,4 +29,12 @@ const pages = PAGES.map(({ path, name }) =>
   }),
 );
 
-export const router = createRouter({ routeTree: root.addChildren([signIn, home, frame.addChildren(pages)]) });
+export const router = createRouter({
+  routeTree: root.addChildren([signIn, home, frame.addChildren(pages)]),
+  // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
+  // passed on here to be reported (shared/sentry-init.js).
+  defaultErrorComponent: () => (
+    <Failed title="This Page Didn’t Open">Something went wrong. Nothing you saved is lost.</Failed>
+  ),
+  defaultOnCatch: error => reportError(error),
+});
