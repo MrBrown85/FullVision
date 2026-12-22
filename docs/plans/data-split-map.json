@@ -1,28 +1,4 @@
 {
-  "data-pending-ids.ts": [
-    "_idRekeys",
-    "_applyIdRekeysToScores",
-    "_applyIdRekeysToStatuses",
-    "_IDMAP_KEY",
-    "_idmapRaw",
-    "_idmapCache",
-    "_idmap",
-    "_writeIdmap",
-    "_newEntryId",
-    "_pendingKey",
-    "_registerPendingCreate",
-    "_unregisterPendingCreate",
-    "_markPendingQueued",
-    "_pendingCreateFor",
-    "_pendingCreatesByEntry",
-    "_isPendingLocalId",
-    "_isSendableId",
-    "_blockedLocalIds",
-    "_resolveKnownId",
-    "_applyKnownRekeys",
-    "_rewriteQueuedIds",
-    "hasPendingLocalCid"
-  ],
   "data-rekey-rows.ts": [
     "_readFieldForRekey",
     "_rekeyField",

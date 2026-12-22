@@ -65,7 +65,7 @@ interface DataSectionOverride {
 }
 
 /** A create that waits in the save queue for its server id (the id map, fv-idmap-v1). */
-type PendingCreate = import('../shared/data.ts').PendingCreate;
+type PendingCreate = import('../shared/data-pending-ids.ts').PendingCreate;
 
 /** What a write's reply carries to _onFeedbackWriteEvent (shared/data-feedback-live.ts). */
 type FbData = Parameters<typeof import('../shared/data-feedback-live.ts')._onFeedbackWriteEvent>[3];
