@@ -19,11 +19,6 @@ declare var _hasUnsentWrites: typeof import('../../../shared/data.ts')._hasUnsen
 declare var _hasLocalCopy: typeof import('../../../shared/data.ts')._hasLocalCopy;
 declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
 declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
-declare var _onCreateLanded: typeof import('../../../shared/data.ts')._onCreateLanded;
-declare var _onCreateAbandoned: typeof import('../../../shared/data.ts')._onCreateAbandoned;
-declare var _onOutboxEvent: typeof import('../../../shared/data.ts')._onOutboxEvent;
-declare var _prunePendingCreates: typeof import('../../../shared/data.ts')._prunePendingCreates;
-declare var _registerLocalRows: typeof import('../../../shared/data.ts')._registerLocalRows;
 declare var _isMissingRpcError: typeof import('../../../shared/data.ts')._isMissingRpcError;
 declare var _loadError: typeof import('../../../shared/data.ts')._loadError;
 declare var _courseLoadFailed: typeof import('../../../shared/data.ts')._courseLoadFailed;

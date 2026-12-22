@@ -1,15 +1,4 @@
 {
-  "data-created.ts": [
-    "_serverIdFrom",
-    "_onCreateLanded",
-    "_sentDirect",
-    "_onCourseCreated",
-    "_onCreateAbandoned",
-    "_onOutboxEvent",
-    "_onRestoreLanded",
-    "_prunePendingCreates",
-    "_registerLocalRows"
-  ],
   "data-server-errors.ts": [
     "_isMissingRpcError",
     "_reportedMissingRpcs",
