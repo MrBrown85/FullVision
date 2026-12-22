@@ -55,6 +55,7 @@ function door(more: Partial<Reads> = {}): Reads {
         ? madeShown({ kind: 'points', text: '8', level: 3 })
         : madeShown({ kind: 'level', text: '3', level: 3, word: 'Proficient', late: studentId === zed.id }),
     readCellWaiting: () => QUIET,
+    readToReturn: () => null,
     readRowShown: () => ({ text: '3+', level: 3, word: 'Proficient +', mixed: false, wholePercent: '' }),
     readPointsShown: () => ({ points: '8', outOf: '10', percent: '80.0%', bonus: false }),
     ...more,
@@ -154,6 +155,20 @@ it('says when an assessment needs a category', () => {
   const loose = door({ readAssessments: () => [{ ...lab, needsCategory: true }] });
   expect(readSheet(CLASS, SCORES, loose).pieces[0]).toMatchObject({ needs: 'Needs a Category' });
   expect(readSheet(CLASS, SCORES, loose).pieces[0]?.needsTip).not.toBe('');
+});
+
+it('says how many grades wait to be returned on a piece, for the students on the page', () => {
+  const drafts = door({
+    readToReturn: (_, id, students) =>
+      id === lab.id ? { students: students.slice(0, 2), who: 'Young and Zed.', leftOut: '' } : null,
+  });
+  const { pieces } = readSheet(CLASS, SCORES, drafts);
+  expect(pieces.map(({ returns, returnsTip }) => [returns, returnsTip])).toContainEqual([
+    'Return 2 Graded',
+    'Young and Zed.',
+  ]);
+  expect(pieces.filter(({ returns }) => returns)).toHaveLength(1);
+  expect(readSheet(CLASS, SCORES, door()).pieces.every(({ returns }) => returns === '')).toBe(true);
 });
 
 it('offers the choice of rubric columns only to a class with a rubric', () => {

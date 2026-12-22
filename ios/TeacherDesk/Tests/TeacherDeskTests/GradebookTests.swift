@@ -162,7 +162,7 @@ struct GradebookTests {
     grid.onChoose = { model.place = $0 }
     #expect(cells[3].accessibilityPerformPress())
     #expect(model.place == Rules.Place(row: 0, column: 2))
-    grid.show(shown, place: model.place)
+    grid.show(shown, over: model.over)
     #expect((grid.cells.accessibilitySelectedCells() as? [GridElement]) == [cells[3]])
   }
 

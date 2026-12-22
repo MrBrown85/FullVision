@@ -1,0 +1,73 @@
+import Foundation
+import TeacherKit
+
+/// A question a menu asks first, and what Yes does.
+struct MenuQuestion {
+  let question: Rules.Question
+  let yes: @MainActor () async -> Void
+}
+
+/// A menu's lines, in the groups a thin line parts, and a note over them.
+struct MenuAsked: Equatable {
+  var groups: [[Rules.MenuLine]] = []
+  var note = ""
+
+  /// Without the lines for what the Mac does not have yet.
+  func without(_ id: String) -> MenuAsked {
+    MenuAsked(groups: groups.map { $0.filter { $0.id != id } }.filter { !$0.isEmpty }, note: note)
+  }
+}
+
+/// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
+extension GradebookModel {
+  /// The menu on a score, as the cell is now. The Mac has no Add Observation yet.
+  func cellMenu(at place: Rules.Place, _ desk: Desk) async -> MenuAsked {
+    guard let at = score(at: place, desk), let groups = try? await desk.door.rules.cellMenuAt(at.cell)
+    else { return MenuAsked() }
+    return MenuAsked(groups: groups).without(Rules.CellAction.observe.rawValue)
+  }
+
+  func choose(_ action: Rules.CellAction, at place: Rules.Place, _ desk: Desk) {
+    inTurn { [self] in
+      guard let at = score(at: place, desk), let chose = try? await desk.door.rules.cellChose(at.cell, action: action)
+      else { return }
+      if !chose.words.isEmpty { say(chose.words, at: place, isRefusal: true) }
+      if let told = chose.told { tell(told) }
+      guard chose.opensBox, let view = choices?.view,
+        let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil)
+      else { return }
+      await took(pressed, at, place, desk)
+    }
+  }
+
+  /// The work under a title, and the students on screen: what its menu acts on.
+  func work(under column: Int, _ desk: Desk) -> Rules.Work? {
+    guard let shown, let classId = desk.classId, shown.layout.columns.indices.contains(column) else { return nil }
+    let piece = shown.sheet.pieces[shown.layout.columns[column].piece]
+    return Rules.Work(classId: classId, assessmentId: piece.assessment.id, shown: shown.sheet.rows.map(\.student.id))
+  }
+
+  /// The menu on a title. The Mac has no Class Results yet.
+  func titleMenu(_ work: Rules.Work, _ desk: Desk) async -> MenuAsked {
+    guard let menu = try? await desk.door.rules.titleMenuAt(work) else { return MenuAsked() }
+    return MenuAsked(groups: menu.groups, note: menu.note).without(Rules.TitleAction.results.rawValue)
+  }
+
+  /// Return 3 Graded, under a title in Competencies. Its words name no one, so it asks first and says who.
+  func askReturn(_ work: Rules.Work, _ desk: Desk) {
+    inTurn { [self] in
+      guard let question = try? await desk.door.rules.returnAsked(work) else { return }
+      asked = MenuQuestion(question: question) { _ = try? await desk.door.rules.returnConfirmed(work) }
+    }
+  }
+
+  /// Does a line of a title's menu. Answers true for Edit Assessment Details, which the screen opens.
+  func choose(_ action: Rules.TitleAction, on work: Rules.Work, _ desk: Desk) async -> Bool {
+    guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return false }
+    if let told = chose.told { tell(told) }
+    if let question = chose.question {
+      asked = MenuQuestion(question: question) { try? await desk.door.rules.takeBackConfirmed(work) }
+    }
+    return chose.opens == .edit
+  }
+}

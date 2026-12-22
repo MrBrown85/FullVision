@@ -1,0 +1,143 @@
+import AppKit
+import TeacherKit
+
+extension GridKey {
+  /// The keys that move through the grid, by the names the page rules know them by (model/moves.ts).
+  static let moves: [UInt16: String] = [
+    123: "ArrowLeft", 124: "ArrowRight", 125: "ArrowDown", 126: "ArrowUp", 48: "Tab",
+  ]
+  /// The keys with a name of their own that are typed on a score (model/act.ts).
+  private static let named: [UInt16: String] = [
+    36: "Enter", 76: "Enter", 51: "Backspace", 117: "Delete", 53: "Escape",
+  ]
+
+  var isMove: Bool { Self.moves.values.contains(name) }
+
+  /// A key the grid takes: one that moves, one with a name, or a letter, digit or sign. Nil with ⌘, ⌃ or ⌥ held.
+  init?(_ event: NSEvent) {
+    guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return nil }
+    let shift = event.modifierFlags.contains(.shift)
+    if let name = Self.moves[event.keyCode] ?? Self.named[event.keyCode] {
+      self.init(name: name, shift: shift)
+    } else if let typed = event.charactersIgnoringModifiers, typed.count == 1,
+      typed.unicodeScalars.allSatisfy(\.isASCII),
+      typed >= " "
+    {
+      self.init(name: typed, shift: shift)
+    } else {
+      return nil
+    }
+  }
+}
+
+/// Typing in the grid: one key at a time, the box over a cell, the words beside it, and the menus.
+extension GridScroll {
+  func send(_ key: GridKey) {
+    isBusy = true
+    if key.isMove { onKey(key.name, key.shift) } else { onType(key.name) }
+  }
+
+  /// The page has answered the last key, and what it changed is on screen: the next key waiting has its turn. It goes to
+  /// the box if one has opened, as it would have had the box opened at once.
+  func settle() {
+    isBusy = false
+    while !isBusy, !waiting.isEmpty {
+      let key = waiting.removeFirst()
+      if let field { field.take(key) } else { send(key) }
+    }
+  }
+
+  /// Puts the box and the words where the page says they are.
+  func lay(_ over: GridOver) {
+    if over.box != field?.open {
+      let hadKeyboard = field.map { window?.firstResponder === $0.text.currentEditor() } ?? false
+      field?.removeFromSuperview()
+      field = nil
+      if let open = over.box, Int(open.place.row) < shown.layout.rows,
+        shown.layout.columns.indices.contains(Int(open.place.column))
+      {
+        let made = ScoreField(open, over: cells.box(Int(open.place.row), Int(open.place.column)))
+        made.onEnd = { [weak self] text, key in self?.boxEnded(text, key) }
+        made.percentOf = percentOf
+        cells.addSubview(made)
+        field = made
+        made.takeKeyboard()
+      } else if hadKeyboard {
+        window?.makeFirstResponder(self)
+      }
+    }
+    guard over.said != bubble?.said else { return }
+    bubble?.removeFromSuperview()
+    bubble = over.said.map(TipBubble.init)
+    if let bubble {
+      addSubview(bubble)
+      placeBubble()
+      bubble.fadeIn()
+      NSAccessibility.post(
+        element: window ?? self, notification: .announcementRequested,
+        userInfo: [.announcement: bubble.said.words, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+  }
+
+  /// The box is done with. A key that ended it gives the keyboard back to the grid, where the next keys wait their turn.
+  private func boxEnded(_ text: String, _ key: GridKey) {
+    isBusy = true
+    if !key.name.isEmpty { window?.makeFirstResponder(self) }
+    onBoxEnd(text, key)
+  }
+
+  /// Keeps the words by their cell as the sheet scrolls.
+  func placeBubble() {
+    guard let bubble else { return }
+    let (row, column) = (Int(bubble.said.place.row), Int(bubble.said.place.column))
+    let layout = shown.layout
+    let onSheet =
+      layout.columns.indices.contains(column)
+      ? cells.box(row, column)
+      : NSRect(x: layout.names, y: layout.head + CGFloat(row) * layout.row, width: 0, height: layout.row)
+    bubble.setFrameOrigin(bubble.origin(by: convert(onSheet, from: cells), in: bounds))
+  }
+
+  // MARK: Menus
+
+  /// A right-click, or a click with Control: the menu on a score in Scores, or on a title. False when there is none.
+  func askMenu(at inWindow: NSPoint) -> Bool {
+    switch hit(inWindow) {
+    case .score(let row, let column) where row < shown.layout.rows && shown.layout.isScores:
+      let place = Rules.Place(row: Double(row), column: Double(column))
+      window?.makeFirstResponder(self)
+      onChoose(place)
+      Task { [weak self] in
+        guard let self else { return }
+        let asked = await menus.cell(place)
+        popUp(asked, at: inWindow) { [weak self] id in
+          if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
+        }
+      }
+      return true
+    case .slanted(let x, let up):
+      askTitleMenu(x, up, at: inWindow)
+      return true
+    default:
+      return false
+    }
+  }
+
+  /// The menu on the slanted title at a point, once the page rules have said whose it is.
+  func askTitleMenu(_ x: CGFloat, _ up: CGFloat, at inWindow: NSPoint) {
+    Task { [weak self] in
+      guard let self, let column = await titleAt(x, up) else { return }
+      let asked = await menus.title(column)
+      popUp(asked, at: inWindow) { [weak self] id in
+        if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, column) }
+      }
+    }
+  }
+
+  private func popUp(_ asked: MenuAsked, at inWindow: NSPoint, chose: @escaping (String) -> Void) {
+    guard !asked.groups.isEmpty else { return }
+    let lines = LineMenu(chose: chose)
+    picker = lines
+    lines.menu(asked).popUp(positioning: nil, at: convert(inWindow, from: nil), in: self)
+  }
+}

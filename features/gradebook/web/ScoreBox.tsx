@@ -4,15 +4,14 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pointsTyped } from '../../../data-api/rowGrades.ts';
-import { pointsProblem, typeLevel, typePoints } from '../../../data-api/typed.ts';
 import type { Way } from '../model/moves.ts';
-import { boxStart, refusedWords, scoreTyped } from '../model/typing.ts';
+import { boxDone } from '../model/act.ts';
+import { boxStart } from '../model/typing.ts';
 import { useGrid } from './gridContext.ts';
 import css from './ScoreBox.module.css';
 
 interface Props {
   readonly cell: Cell;
-  readonly studentName: string;
   readonly assessment: Assessment;
   readonly shown: CellShown;
   readonly digit: string | null;
@@ -23,10 +22,7 @@ interface Props {
 /** Saves what the box holds, and answers with what to tell the teacher: '' when there is nothing to say. */
 function save(cell: Cell, box: HTMLInputElement, start: string, scoring: 'points' | 'levels'): string {
   // A number box reads a typo ("8..5") as blank. It isn't one, so the score stays.
-  const score = box.validity.badInput ? null : scoreTyped(box.value, start, scoring);
-  if (!score) return '';
-  if (score.scoring === 'levels') return refusedWords(typeLevel(cell, score.level));
-  return (score.points !== null && pointsProblem(cell, score.points)) || refusedWords(typePoints(cell, score.points));
+  return box.validity.badInput ? '' : boxDone(cell, box.value, start, scoring);
 }
 
 /** Where a key that saves goes on to. */
@@ -60,8 +56,7 @@ export function ScoreBox(props: Props) {
     isDone.current = true;
     const words = save(props.cell, box.current, start, scoring);
     grid.endTyping(way);
-    // Named, because Return has moved on to the next student by the time it is read.
-    if (words) grid.refuse(`${props.studentName}: ${words}`);
+    if (words) grid.refuse(words);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const way = wayOn(event);

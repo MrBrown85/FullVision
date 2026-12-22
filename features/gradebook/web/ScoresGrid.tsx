@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { readCellShown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
@@ -9,7 +8,6 @@ import { scoreColumns } from '../model/gridColumns.ts';
 import { EDGE, TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
-import { digitTyped } from '../model/typing.ts';
 import type { Show } from '../model/waiting.ts';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
@@ -23,7 +21,6 @@ import { Sheet } from './Sheet.tsx';
 import { TitleMenu } from './TitleMenu.tsx';
 import { Titles, titleUnder } from './Titles.tsx';
 import { useCellMenu } from './useCellMenu.ts';
-import type { ViewKeys } from './useGridKeys.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useGridSizes, useRowHeight } from './useGridSizes.ts';
 import type { Only, OnObserve } from './useNameMenu.ts';
@@ -59,9 +56,7 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const row = useRowHeight(false);
   const columns = useMemo(() => scoreColumns(assessments), [assessments]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
-  const typed: ViewKeys['typed'] = (key, student, { assessment }) =>
-    /^[0-9]$/.test(key) ? digitTyped(key, assessment, readCellShown(classId, student.id, assessment.id)) : null;
-  const keys = useGridKeys(box, sheet, { step: stepInScores, typed, opensNext: true });
+  const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, opensNext: true, offer });
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
   const titleMenu = useTitleMenu(sheet, offer, ask, results);

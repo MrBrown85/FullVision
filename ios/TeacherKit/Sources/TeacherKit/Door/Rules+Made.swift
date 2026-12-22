@@ -4,24 +4,66 @@
 /// What the door gives, by the name a rule knows it by.
 extension Rules {
   public typealias Assessment = Door.Assessment
+  public typealias AssessmentId = Door.AssessmentId
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
+  public typealias Cell = Door.Cell
   public typealias CellShown = Door.CellShown
   public typealias CellWaiting = Door.CellWaiting
+  public typealias ChangeId = Door.ChangeId
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias ModuleId = Door.ModuleId
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
+  public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
   public typealias Shown = Door.Shown
   public typealias Student = Door.Student
   public typealias StudentId = Door.StudentId
+  public typealias Undone = Door.Undone
 }
 
 extension Rules {
+  public struct Box: Decodable, Hashable, Sendable {
+    public let text: String
+    public let start: String
+    public let scoring: BoxScoring
+    public let selects: Bool
+    public let hasPercent: Bool
+    public let label: String
+  }
+
+  public struct BoxLeft: Decodable, Hashable, Sendable {
+    public let saves: Bool
+    public let place: Place?
+    public let opensNext: Bool
+  }
+
+  public enum BoxScoring: String, Codable, CaseIterable, Sendable {
+    case points
+    case levels
+  }
+
+  public enum CellAction: String, Codable, CaseIterable, Sendable {
+    case edit
+    case clear
+    case observe
+    case takeBack
+    case missing
+    case excused
+    case late
+  }
+
+  public struct CellChose: Decodable, Hashable, Sendable {
+    public let opensBox: Bool
+    public let observes: Bool
+    public let words: String
+    public let told: Told?
+  }
+
   public struct Choices: Codable, Hashable, Sendable {
     public let view: View
     public let order: RowOrder
@@ -94,6 +136,17 @@ extension Rules {
     }
   }
 
+  public struct MenuLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let off: String
+  }
+
+  public enum Opens: String, Codable, CaseIterable, Sendable {
+    case results
+    case edit
+  }
+
   public struct Place: Codable, Hashable, Sendable {
     public let row: Double
     public let column: Double
@@ -101,6 +154,22 @@ extension Rules {
       self.row = row
       self.column = column
     }
+  }
+
+  public struct Pressed: Decodable, Hashable, Sendable {
+    public let isTaken: Bool
+    public let box: Box?
+    public let words: String
+    public let isRefusal: Bool
+    public let goesDown: Bool
+    public let told: Told?
+  }
+
+  public struct Question: Decodable, Hashable, Sendable {
+    public let title: String
+    public let message: String
+    public let yes: String
+    public let isDanger: Bool
   }
 
   public enum RowOrder: String, Codable, CaseIterable, Sendable {
@@ -149,6 +218,8 @@ extension Rules {
     public let needsTip: String
     public let category: Category?
     public let badges: [String]
+    public let returns: String
+    public let returnsTip: String
     public let columns: [SheetColumn]
     public let width: Double
   }
@@ -215,6 +286,39 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public enum TitleAction: String, Codable, CaseIterable, Sendable {
+    case `return`
+    case results
+    case edit
+    case missing
+    case excused
+    case undoBlanks
+    case takeBack
+  }
+
+  public struct TitleChose: Decodable, Hashable, Sendable {
+    public let told: Told?
+    public let question: Question?
+    public let opens: Opens?
+  }
+
+  public struct TitleMenu: Decodable, Hashable, Sendable {
+    public let groups: [[MenuLine]]
+    public let average: String
+    public let note: String
+  }
+
+  public struct Told: Codable, Hashable, Sendable {
+    public let words: String
+    public let change: ChangeId?
+    public let takingBack: Cell?
+    public init(words: String, change: ChangeId?, takingBack: Cell?) {
+      self.words = words
+      self.change = change
+      self.takingBack = takingBack
+    }
+  }
+
   public enum View: String, Codable, CaseIterable, Sendable {
     case scores
     case competencies
@@ -225,6 +329,17 @@ extension Rules {
     case clearFilters
     case clearSearch
     case showAllStudents
+  }
+
+  public struct Work: Codable, Hashable, Sendable {
+    public let classId: ClassId
+    public let assessmentId: AssessmentId
+    public let shown: [StudentId]
+    public init(classId: ClassId, assessmentId: AssessmentId, shown: [StudentId]) {
+      self.classId = classId
+      self.assessmentId = assessmentId
+      self.shown = shown
+    }
   }
 
   public enum GradebookLabels {
@@ -253,9 +368,21 @@ extension Rules {
 
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
+  public func boxDone(_ cell: Cell, text: String, start: String, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, start, scoring) }
+  public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
+  public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
+  public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
+  public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
+  public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, columns: Double) async throws -> Double? { try await ask("titleAt", x, up, columns) }
+  public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
+  public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
+  public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
+  public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
 }

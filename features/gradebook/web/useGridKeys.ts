@@ -1,33 +1,25 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { useState } from 'react';
-import type { Saved } from '../../../data-api/marks.ts';
-import type { Student } from '../../../data-api/students.ts';
-import type { GridColumn } from '../model/gridColumns.ts';
+import type { Pressed } from '../model/act.ts';
+import { keyPressed } from '../model/act.ts';
+import type { View } from '../model/gridColumns.ts';
 import type { Place, Step } from '../model/moves.ts';
 import { firstPlace, moved, NAME } from '../model/moves.ts';
-import type { Typed } from '../model/typing.ts';
-import { refusedWords } from '../model/typing.ts';
+import { NO_GRADER } from '../model/typing.ts';
 import type { GridActions, Typing } from './gridContext.ts';
 import type { GridSheet } from './useChosen.ts';
 import { useChosen } from './useChosen.ts';
+import type { useOffer } from './useOffer.ts';
 import { useUndo } from './useUndo.ts';
 
-/** What a view's own keys do. */
-export interface ViewKeys {
+/** What a view's own keys do. What a key does to a score is the page rules' (model/act.ts). */
+interface ViewKeys {
+  readonly view: View;
   readonly step: Step;
-  /** What a key does to a score: opens its box, says why it can't, or saves at once. Null for nothing. */
-  readonly typed: (key: string, student: Student, column: GridColumn) => Typed | Save | null;
   /** Going on from a box opens the next one. */
   readonly opensNext: boolean;
+  readonly offer: ReturnType<typeof useOffer>;
 }
-
-interface Save {
-  readonly save: () => Saved | null;
-  readonly goesDown: boolean;
-}
-
-/** Return's words until the grader is built here. */
-const NO_GRADER = 'The grader isn’t in the new FullVision yet. Type a score here, or grade in today’s FullVision.';
 
 /** The chosen cell, what is being typed in it, and what is said beside it. The grid is one Tab stop: the box itself
     keeps the keyboard, and names the chosen cell to a screen reader. */
@@ -35,22 +27,20 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
   const [typing, setTyping] = useState<Typing | null>(null);
   const { place, tip, say, choose, refocus, show, letGo } = useChosen(box, sheet);
 
-  const typedAt = (at: Place, key: string) => {
+  const pressedAt = (at: Place, key: string | null): Pressed | null => {
     const [student, column] = [sheet.students[at.row], sheet.columns[at.column]];
-    return student && column ? view.typed(key, student, column) : null;
+    if (!student || !column) return null;
+    const cell = { classId: sheet.classId, studentId: student.id, assessmentId: column.assessment.id };
+    return keyPressed(view.view, cell, column.row?.rowId ?? null, key);
   };
   /** Types a key in a cell, or opens its box on the score for Edit Score. */
   const type = (at: Place, key: string | null): boolean => {
-    const typed = typedAt(at, key ?? '1');
-    if (!typed) return false;
-    if ('opensWith' in typed) setTyping({ digit: key });
-    else if ('tip' in typed) say({ words: typed.tip, place: at, isRefusal: false });
-    else {
-      const saved = typed.save();
-      if (saved?.saved && typed.goesDown) choose(moved(at, 'down', sheet.students.length, sheet.columns.length));
-      const words = saved && refusedWords(saved);
-      if (words) say({ words, place: at, isRefusal: true });
-    }
+    const pressed = pressedAt(at, key);
+    if (!pressed?.isTaken) return false;
+    if (pressed.box) setTyping({ digit: key });
+    if (pressed.goesDown) choose(moved(at, 'down', sheet.students.length, sheet.columns.length));
+    if (pressed.words) say({ words: pressed.words, place: at, isRefusal: pressed.isRefusal });
+    if (pressed.told) view.offer.give(pressed.told);
     return true;
   };
   const endTyping: GridActions['endTyping'] = went => {
@@ -60,8 +50,7 @@ export function useGridKeys(box: RefObject<HTMLElement | null>, sheet: GridSheet
     // A name takes no score, and the last row or column has none after it.
     if (next.column !== NAME && (next.row !== place.row || next.column !== place.column)) {
       choose(next);
-      const typed = view.opensNext ? typedAt(next, '1') : null;
-      if (typed && 'opensWith' in typed) return setTyping({ digit: null });
+      if (view.opensNext && pressedAt(next, null)?.box) return setTyping({ digit: null });
     }
     refocus();
   };

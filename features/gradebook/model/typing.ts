@@ -50,4 +50,8 @@ export function refusedWords(answer: Saved): string {
   return 'Not saved.';
 }
 
+/** Return's words on a score until the grader is built here. */
+export const NO_GRADER =
+  'The grader isn’t in the new FullVision yet. Type a score here, or grade in today’s FullVision.';
+
 export const clearedWords = (studentName: string): string => `Score cleared for ${studentName}`;

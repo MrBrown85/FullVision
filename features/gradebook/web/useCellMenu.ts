@@ -1,18 +1,17 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import type { Saved, Status } from '../../../data-api/marks.ts';
-import { readMark, setStatus } from '../../../data-api/marks.ts';
-import { isTakingBack, keepReturned, readReturned, takeBackSoon } from '../../../data-api/returns.ts';
+import type { Status } from '../../../data-api/marks.ts';
+import { readMark } from '../../../data-api/marks.ts';
+import { readReturned } from '../../../data-api/returns.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { RowCell } from '../../../data-api/typed.ts';
-import { clearScore, hasScore } from '../../../data-api/typed.ts';
+import { hasScore } from '../../../data-api/typed.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
-import { takingBackWords } from '../model/cellMenu.ts';
+import { cellChose } from '../model/menuActs.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
-import { clearedWords, refusedWords } from '../model/typing.ts';
 import { cellId } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
@@ -62,19 +61,7 @@ function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, c
   return { place, at: { x: event.clientX, y: event.clientY } };
 }
 
-/** Takes the grade back once the message has gone, so it can be kept. */
-function takeBack({ classId, assessmentId, studentId }: RowCell, offer: ReturnType<typeof useOffer>): void {
-  const [firstName = ''] = readReturned(classId, assessmentId, [studentId]).names;
-  takeBackSoon(classId, assessmentId, studentId);
-  offer.show({
-    key: `${assessmentId} ${studentId}`,
-    words: takingBackWords(firstName),
-    undo: keepReturned,
-    isOver: () => !isTakingBack(classId, assessmentId, studentId),
-  });
-}
-
-/** The menu on a score. What it clears it offers back. */
+/** The menu on a score. What a line does is the page rules' (model/menuActs.ts). */
 export function useCellMenu(
   sheet: GridSheet,
   keys: ReturnType<typeof useGridKeys>,
@@ -90,23 +77,15 @@ export function useCellMenu(
     keys.choose(asked.place);
     setOpened(openedAt(sheet, asked.place, asked.at));
   };
-  const say = (saved: Saved) => {
-    const words = refusedWords(saved);
-    if (words) keys.actions.refuse(words);
-  };
   const choose = (action: CellAction) => {
     if (!opened) return;
     setOpened(null);
-    if (action === 'edit') {
-      keys.type(opened.place, null);
-      return;
-    }
-    if (action === 'observe') return onObserve(opened.student, opened.assessment, keys.refocus);
-    if (action === 'takeBack') return takeBack(opened.cell, offer);
-    if (action !== 'clear') return say(setStatus(opened.cell, action === opened.status ? null : action));
-    const saved = clearScore(opened.cell);
-    say(saved);
-    if (saved.saved) offer.tell(clearedWords(opened.student.name));
+    const { classId, studentId, assessmentId } = opened.cell;
+    const chose = cellChose({ classId, studentId, assessmentId }, action);
+    if (chose.opensBox) keys.type(opened.place, null);
+    if (chose.observes) onObserve(opened.student, opened.assessment, keys.refocus);
+    if (chose.words) keys.actions.refuse(chose.words);
+    if (chose.told) offer.give(chose.told);
   };
   const close = () => setOpened(null);
   return { opened, open, choose, close };

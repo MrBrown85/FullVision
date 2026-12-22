@@ -5,4 +5,32 @@ import { sizesOf, titleAt } from '../../features/gradebook/model/gridSize.ts';
 import { stepped } from '../../features/gradebook/model/moves.ts';
 import { firstChoices, readSheet } from '../../features/gradebook/model/sheet.ts';
 
-globalThis.FullVisionRules = { firstChoices, readSheet, sizesOf, stepped, titleAt };
+import { boxDone, boxLeft, keyPressed, toldBack, toldStands } from '../../features/gradebook/model/act.ts';
+import {
+  cellChose,
+  cellMenuAt,
+  returnAsked,
+  returnConfirmed,
+  takeBackConfirmed,
+  titleChose,
+  titleMenuAt,
+} from '../../features/gradebook/model/menuActs.ts';
+globalThis.FullVisionRules = {
+  firstChoices,
+  readSheet,
+  sizesOf,
+  stepped,
+  titleAt,
+  keyPressed,
+  boxDone,
+  boxLeft,
+  toldStands,
+  toldBack,
+  cellMenuAt,
+  cellChose,
+  titleMenuAt,
+  titleChose,
+  takeBackConfirmed,
+  returnAsked,
+  returnConfirmed,
+};

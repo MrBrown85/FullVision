@@ -26,7 +26,7 @@ enum RowCell {
     if column.startsGroup {
       Ink.fill(NSRect(x: box.minX, y: box.minY, width: 3, height: box.height), Ink.colour(Look.border2))
     }
-    let hasTile = drawScore(row, mark, score, in: box)
+    let hasTile = !state.isTyping && drawScore(row, mark, score, in: box)
     // Points and Complete have no tile to outline, so the cell is.
     if mark.waiting.draft, !hasTile {
       Ink.dashes(round: box.insetBy(dx: 4, dy: 4), radius: 6, Ink.colour(Look.text3))

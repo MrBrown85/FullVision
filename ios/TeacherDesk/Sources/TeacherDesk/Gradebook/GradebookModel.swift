@@ -14,6 +14,16 @@ final class GradebookModel {
   /// What to say in place of the grid. Nil when there is something to put in it.
   private(set) var empty: Rules.EmptyPage?
   var place: Rules.Place?
+  /// The box a score is being typed in.
+  var box: OpenBox?
+  /// What is said beside a cell: what to press, or why a score wasn't saved.
+  var said: CellSaid?
+  /// What was just done, for as long as it can be taken back.
+  var told: Rules.Told?
+  /// What a menu asks before it goes on.
+  var asked: MenuQuestion?
+  /// There is a change to this class's scores that ⌘Z would take back.
+  private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.
   var room: CGFloat = 0
   var isShort = false
@@ -28,6 +38,8 @@ final class GradebookModel {
     let hasPicker: Bool
   }
   @ObservationIgnored private var pressing: Task<Void, Never>?
+  @ObservationIgnored var forgetting: Task<Void, Never>?
+  @ObservationIgnored var quieting: Task<Void, Never>?
 
   var sheet: Rules.Sheet? { shown?.sheet }
 
@@ -68,6 +80,9 @@ final class GradebookModel {
     read = Read(sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
     empty = sheet.empty
     await fit(desk)
+    // Undone another way, or changed since: there is nothing left to take back.
+    if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
+    hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
@@ -85,15 +100,22 @@ final class GradebookModel {
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
   /// the end of a row of Scores, with whether it was going back.
   func press(_ key: String, shift: Bool, _ desk: Desk, leaves: @escaping @MainActor (Bool) -> Void) {
-    let last = pressing
-    pressing = Task { [weak self] in
-      await last?.value
-      guard let self, let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
+    inTurn { [self] in
+      guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
       let step = try? await desk.door.rules.stepped(
         shown.layout.view, at: place, key: key, hasShift: shift, rows: Double(shown.layout.rows),
         columns: Double(shown.layout.columns.count))
-      if let next = step?.place { place = next }
+      if let next = step?.place { go(to: next) }
       if step?.leaves == true { leaves(shift) }
+    }
+  }
+
+  /// One thing at a time, in the order asked: a move and a score typed after it land in that order.
+  func inTurn(_ work: @escaping @MainActor () async -> Void) {
+    let last = pressing
+    pressing = Task {
+      await last?.value
+      await work()
     }
   }
 
