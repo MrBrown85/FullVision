@@ -24,7 +24,6 @@ declare var _dismissOverriddenScoreWrites: typeof import('../../../shared/data.t
 declare var _dismissOverriddenStatusWrites: typeof import('../../../shared/data.ts')._dismissOverriddenStatusWrites;
 declare var _writeRefusals: typeof import('../../../shared/data.ts')._writeRefusals;
 declare var _onWriteRefused: typeof import('../../../shared/data.ts')._onWriteRefused;
-declare var _rekey: typeof import('../../../shared/data.ts')._rekey;
 declare var _onCreateLanded: typeof import('../../../shared/data.ts')._onCreateLanded;
 declare var _onCreateAbandoned: typeof import('../../../shared/data.ts')._onCreateAbandoned;
 declare var _onOutboxEvent: typeof import('../../../shared/data.ts')._onOutboxEvent;

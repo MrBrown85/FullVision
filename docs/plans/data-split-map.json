@@ -1,5 +1,4 @@
 {
-  "data-rekey.ts": ["_rekey"],
   "data-refused-writes.ts": [
     "_baselineUndo",
     "_rejectedScoreWrites",
