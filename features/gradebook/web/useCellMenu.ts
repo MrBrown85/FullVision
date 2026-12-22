@@ -2,11 +2,13 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 import type { Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, setStatus } from '../../../data-api/marks.ts';
+import { isTakingBack, keepReturned, readReturned, takeBackSoon } from '../../../data-api/returns.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { RowCell } from '../../../data-api/typed.ts';
 import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { CellAction } from '../model/cellMenu.ts';
+import { takingBackWords } from '../model/cellMenu.ts';
 import type { Place } from '../model/moves.ts';
 import { NAME } from '../model/moves.ts';
 import { clearedWords, refusedWords } from '../model/typing.ts';
@@ -22,6 +24,7 @@ interface Opened {
   readonly student: Student;
   readonly status: Status | null;
   readonly hasScore: boolean;
+  readonly isReturned: boolean;
 }
 
 /** What the menu says about the cell at a place. Null on a name. */
@@ -29,7 +32,8 @@ function openedAt({ classId, students, columns }: GridSheet, place: Place, at: P
   const [student, column] = [students[place.row], columns[place.column]];
   if (!student || !column) return null;
   const cell = { classId, studentId: student.id, assessmentId: column.assessment.id, rowId: null };
-  return { at, place, cell, student, status: readMark(cell).status, hasScore: hasScore(cell) };
+  const isReturned = readReturned(classId, cell.assessmentId, [student.id]).students.length > 0;
+  return { at, place, cell, student, status: readMark(cell).status, hasScore: hasScore(cell), isReturned };
 }
 
 /** Under the middle of the chosen cell, for a menu opened from the keyboard. */
@@ -52,6 +56,18 @@ function askedFor(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, c
   if (!score) return null;
   const place = { row: Number(score.dataset['row']), column: Number(score.dataset['column']) };
   return { place, at: { x: event.clientX, y: event.clientY } };
+}
+
+/** Takes the grade back once the message has gone, so it can be kept. */
+function takeBack({ classId, assessmentId, studentId }: RowCell, offer: ReturnType<typeof useOffer>): void {
+  const [firstName = ''] = readReturned(classId, assessmentId, [studentId]).names;
+  takeBackSoon(classId, assessmentId, studentId);
+  offer.show({
+    key: `${assessmentId} ${studentId}`,
+    words: takingBackWords(firstName),
+    undo: keepReturned,
+    isOver: () => !isTakingBack(classId, assessmentId, studentId),
+  });
 }
 
 /** The menu on a score. What it clears it offers back. */
@@ -80,6 +96,7 @@ export function useCellMenu(
       keys.type(opened.place, null);
       return;
     }
+    if (action === 'takeBack') return takeBack(opened.cell, offer);
     if (action !== 'clear') return say(setStatus(opened.cell, action === opened.status ? null : action));
     const saved = clearScore(opened.cell);
     say(saved);

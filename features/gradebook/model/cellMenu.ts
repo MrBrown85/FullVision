@@ -1,7 +1,7 @@
 // The menu on a score: what it offers, and in what words.
 import type { Status } from '../../../data-api/marks.ts';
 
-export type CellAction = 'edit' | 'clear' | Status;
+export type CellAction = 'edit' | 'clear' | 'takeBack' | Status;
 
 interface Line {
   readonly id: CellAction;
@@ -16,11 +16,21 @@ const STATUSES = [
   { id: 'late', put: 'Mark Late', take: 'Undo Late' },
 ] as const;
 
-/** Its lines, in the groups a thin line parts. */
-export function cellMenu(status: Status | null, hasScore: boolean): readonly (readonly Line[])[] {
-  const clear = { id: 'clear', name: 'Clear Score' } as const;
-  return [
-    [{ id: 'edit', name: 'Edit Score' }, hasScore ? clear : { ...clear, off: 'There is no score to clear.' }],
-    STATUSES.map(({ id, put, take }) => ({ id, name: id === status ? take : put })),
-  ];
+/** What the cell has for the menu to act on. */
+interface About {
+  readonly status: Status | null;
+  readonly hasScore: boolean;
+  /** The student has been given the grade. */
+  readonly isReturned: boolean;
 }
+
+/** Its lines, in the groups a thin line parts. */
+export function cellMenu({ status, hasScore, isReturned }: About): readonly (readonly Line[])[] {
+  const clear: Line = { id: 'clear', name: 'Clear Score', ...(!hasScore && { off: 'There is no score to clear.' }) };
+  const statuses = STATUSES.map(({ id, put, take }): Line => ({ id, name: id === status ? take : put }));
+  const back: Line[] = isReturned ? [{ id: 'takeBack', name: 'Take Back' }] : [];
+  return [[{ id: 'edit' as const, name: 'Edit Score' }, clear], statuses, back].filter(group => group.length);
+}
+
+/** What is said while a grade can still be kept. */
+export const takingBackWords = (firstName: string): string => `Taking back from ${firstName}`;

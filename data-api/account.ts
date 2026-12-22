@@ -12,6 +12,7 @@ import {
   session,
 } from './layer.ts';
 import { openFullVision } from './open.ts';
+import { takeBackNow } from './returns.ts';
 
 let name: string | null = null;
 
@@ -42,6 +43,7 @@ export const readTeacherName = (): string | null => name;
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {
   if (inDemoMode()) return leaveDemo('/login.html', force);
+  takeBackNow();
   const unsent = numberOf((await session.signOut({ force }))?.unsent) ?? 0;
   if (!unsent) return null;
   return unsent === 1

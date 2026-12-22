@@ -586,6 +586,34 @@ describe('typing in the Gradebook', () => {
     expect(door.readReturned(classId, assessmentId, [first]).students).toEqual([]);
   });
 
+  it('takes one student’s grade back only when it is not kept, and at once when the teacher leaves', () => {
+    const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const work = door.readAssessments(classId).map(({ id }) => id);
+    const [assessmentId] = door.readWaiting(classId, ids, work).toReturn.assessments;
+    const { students } = door.readToReturn(classId, assessmentId, ids);
+    const [first, second] = students;
+    door.returnGrades(classId, assessmentId, students);
+    const returned = id => door.readReturned(classId, assessmentId, [id]).students.length === 1;
+    const isDraft = id => door.readToReturn(classId, assessmentId, ids)?.students.includes(id) ?? false;
+
+    door.takeBackSoon(classId, assessmentId, first);
+    expect(door.isTakingBack(classId, assessmentId, first)).toBe(true);
+    expect(returned(first)).toBe(false); // on its way: not offered twice
+    expect(isDraft(first)).toBe(false);
+    door.keepReturned();
+    expect(returned(first)).toBe(true);
+    door.takeBackNow(); // nothing is on its way
+    expect(returned(first)).toBe(true);
+
+    door.takeBackSoon(classId, assessmentId, first);
+    door.takeBackSoon(classId, assessmentId, second);
+    expect(isDraft(first)).toBe(true); // the second sent the first
+    expect(isDraft(second)).toBe(false);
+    door.takeBackNow();
+    expect(isDraft(second)).toBe(true);
+    expect(door.isTakingBack(classId, assessmentId, second)).toBe(false);
+  });
+
   it('marks work Complete or Incomplete, and shows points with their percent', () => {
     const done = on(a => a.scoring === 'complete');
     door.setStatus(done, null);

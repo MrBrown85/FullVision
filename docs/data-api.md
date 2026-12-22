@@ -14,7 +14,7 @@
 | `typed.ts`                                                 | A score typed into the grid or cleared, and why it can't be saved                                   |
 | `card.ts`                                                  | What the card on a student's name says                                                              |
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                      | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused |
-| `returns.ts`                                               | Returning a piece of work's grades, and taking them back                                            |
+| `returns.ts`                                               | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)        |
 | `marks.ts`                                                 | A student's mark on one assessment: reading and saving                                              |
 | `changes.ts`                                               | The one signal that something changed                                                               |
 | `saving.ts`                                                | What the sync dot shows                                                                             |

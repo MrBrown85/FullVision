@@ -1,6 +1,16 @@
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import type { CellAction } from '../model/cellMenu.ts';
 import { cellMenu } from '../model/cellMenu.ts';
 import type { useCellMenu } from './useCellMenu.ts';
+
+const ICONS = {
+  edit: 'edit',
+  clear: 'clear',
+  missing: 'missing',
+  excused: 'excused',
+  late: 'late',
+  takeBack: 'undo',
+} as const satisfies Record<CellAction, string>;
 
 /** The menu open on a score. */
 export function CellMenu({ menu }: { readonly menu: ReturnType<typeof useCellMenu> }) {
@@ -10,7 +20,7 @@ export function CellMenu({ menu }: { readonly menu: ReturnType<typeof useCellMen
     <PointMenu
       label={`Score for ${opened.student.name}`}
       at={opened.at}
-      groups={cellMenu(opened.status, opened.hasScore).map(group => group.map(line => ({ ...line, icon: line.id })))}
+      groups={cellMenu(opened).map(group => group.map(line => ({ ...line, icon: ICONS[line.id] })))}
       onChoose={menu.choose}
       onClose={menu.close}
     />

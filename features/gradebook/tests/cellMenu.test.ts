@@ -1,22 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { cellMenu } from '../model/cellMenu.ts';
+import { cellMenu, takingBackWords } from '../model/cellMenu.ts';
 
-const names = (...asked: Parameters<typeof cellMenu>) => cellMenu(...asked).map(group => group.map(({ name }) => name));
+type About = Parameters<typeof cellMenu>[0];
+const about = (more: Partial<About>): About => ({ status: null, hasScore: true, isReturned: false, ...more });
+const names = (more: Partial<About>) => cellMenu(about(more)).map(group => group.map(({ name }) => name));
 
 describe('the menu on a score', () => {
   it('offers to take off the status the work has', () => {
-    expect(names(null, true)).toEqual([
+    expect(names({})).toEqual([
       ['Edit Score', 'Clear Score'],
       ['Mark Missing', 'Excuse', 'Mark Late'],
     ]);
-    expect(names('missing', true)[1]).toEqual(['Undo Missing', 'Excuse', 'Mark Late']);
-    expect(names('excused', true)[1]).toEqual(['Mark Missing', 'Undo Excuse', 'Mark Late']);
-    expect(names('late', true)[1]).toEqual(['Mark Missing', 'Excuse', 'Undo Late']);
+    expect(names({ status: 'missing' })[1]).toEqual(['Undo Missing', 'Excuse', 'Mark Late']);
+    expect(names({ status: 'excused' })[1]).toEqual(['Mark Missing', 'Undo Excuse', 'Mark Late']);
+    expect(names({ status: 'late' })[1]).toEqual(['Mark Missing', 'Excuse', 'Undo Late']);
   });
 
   it('says why there is nothing to clear', () => {
-    const off = (hasScore: boolean) => cellMenu(null, hasScore)[0]?.find(({ id }) => id === 'clear')?.off;
+    const off = (hasScore: boolean) => cellMenu(about({ hasScore }))[0]?.find(({ id }) => id === 'clear')?.off;
     expect(off(false)).toBe('There is no score to clear.');
     expect(off(true)).toBeUndefined();
+  });
+
+  it('offers Take Back only on a grade the student has been given (F5)', () => {
+    expect(names({ isReturned: true })[2]).toEqual(['Take Back']);
+    expect(names({})).toHaveLength(2);
+    expect(takingBackWords('Cece')).toBe('Taking back from Cece');
   });
 });
