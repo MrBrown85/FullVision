@@ -256,6 +256,6 @@ extension Rules {
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
-  public func stepped(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
   public func titleAt(_ x: Double, up: Double, columns: Double) async throws -> Double? { try await ask("titleAt", x, up, columns) }
 }

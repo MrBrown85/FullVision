@@ -89,10 +89,8 @@ final class GradebookModel {
     pressing = Task { [weak self] in
       await last?.value
       guard let self, let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
-      // The first key lands on the first score, as the web's grid does when the keyboard comes to it.
-      guard let at = place else { return place = Rules.Place(row: 0, column: 0) }
       let step = try? await desk.door.rules.stepped(
-        shown.layout.view, at: at, key: key, hasShift: shift, rows: Double(shown.layout.rows),
+        shown.layout.view, at: place, key: key, hasShift: shift, rows: Double(shown.layout.rows),
         columns: Double(shown.layout.columns.count))
       if let next = step?.place { place = next }
       if step?.leaves == true { leaves(shift) }

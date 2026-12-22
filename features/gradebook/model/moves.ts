@@ -52,6 +52,10 @@ export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) => {
   return way && moved(at, way, rows, columns);
 };
 
+/** With no cell chosen yet, ↓ or → takes the first score. Any other key is not the grid's. */
+export const firstPlace = (key: string): Place | null =>
+  key === 'ArrowDown' || key === 'ArrowRight' ? { row: 0, column: 0 } : null;
+
 /** A step for a screen that asks from another engine: the Mac's. */
 export interface Stepped {
   /** Where the key goes. Null when it is no key for moving, or it leaves the grid. */
@@ -60,7 +64,15 @@ export interface Stepped {
   readonly leaves: boolean;
 }
 
-export function stepped(view: View, at: Place, key: string, hasShift: boolean, rows: number, columns: number): Stepped {
+export function stepped(
+  view: View,
+  at: Place | null,
+  key: string,
+  hasShift: boolean,
+  rows: number,
+  columns: number,
+): Stepped {
+  if (!at) return { place: firstPlace(key), leaves: key === 'Tab' };
   const next = (view === 'scores' ? stepInScores : stepInCompetencies)(at, key, hasShift, rows, columns);
   return next === 'out' ? { place: null, leaves: true } : { place: next, leaves: false };
 }

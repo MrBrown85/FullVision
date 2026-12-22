@@ -49,4 +49,8 @@ it('gives a step in either view as one answer, for a screen in another engine', 
     leaves: false,
   });
   expect(stepped('competencies', { row: 0, column: 4 }, 'a', false, 3, 5)).toEqual({ place: null, leaves: false });
+  // With no cell chosen, ↓ or → takes the first score, Tab goes on past the grid, and nothing else is the grid's.
+  expect(stepped('scores', null, 'ArrowRight', false, 3, 5)).toEqual({ place: { row: 0, column: 0 }, leaves: false });
+  expect(stepped('scores', null, 'ArrowUp', false, 3, 5)).toEqual({ place: null, leaves: false });
+  expect(stepped('competencies', null, 'Tab', true, 3, 5)).toEqual({ place: null, leaves: true });
 });
