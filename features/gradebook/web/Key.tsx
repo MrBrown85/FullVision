@@ -1,41 +1,45 @@
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
+import type { KeyEntry } from '../model/key.ts';
+import { keyEntries } from '../model/key.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './Key.module.css';
 import { Asked, Photos, Separate, ToGrade } from './marks.tsx';
 
-const LEVELS = ['Emerging', 'Developing', 'Proficient', 'Extending'];
+const swatch = (level: number) => <span className={css['swatch']} data-level={level} />;
 
-const Entry = ({ mark, children }: { readonly mark: ReactNode; readonly children: string }) => (
-  <span className={css['entry']}>
-    {mark}
-    {children}
-  </span>
-);
+const MARKS: Readonly<Record<KeyEntry['mark'], ReactNode>> = {
+  level1: swatch(1),
+  level2: swatch(2),
+  level3: swatch(3),
+  level4: swatch(4),
+  missing: <Missing />,
+  excused: <Excused />,
+  late: <Late />,
+  separate: <Separate />,
+  none: <span className={css['dash']}>—</span>,
+  draft: <span className={css['draft']} />,
+  toGrade: <ToGrade />,
+  photos: <Photos />,
+  asked: <Asked />,
+};
 
 /** One line under the grid: what the colours and marks mean, and only the marks this class can have. */
 export function Key(props: { readonly assessments: readonly Assessment[]; readonly waiting: Waiting }) {
-  const { toGrade, toReturn, questions } = props.waiting;
   return (
-    <div className={css['key']} role="group" aria-label="Key">
-      {LEVELS.map((name, i) => (
-        <Entry key={name} mark={<span className={css['swatch']} data-level={i + 1} />}>
-          {name}
-        </Entry>
+    <div className={css['key']} role="group" aria-label={LABELS.key}>
+      {keyEntries(props.assessments, props.waiting).map(({ mark, name }) => (
+        <Fragment key={mark}>
+          <span className={css['entry']}>
+            {MARKS[mark]}
+            {name}
+          </span>
+          {mark === 'level4' && <span className={css['gap']} />}
+        </Fragment>
       ))}
-      <span className={css['gap']} />
-      <Entry mark={<Missing />}>Missing</Entry>
-      <Entry mark={<Excused />}>Excused</Entry>
-      <Entry mark={<Late />}>Late</Entry>
-      {props.assessments.some(({ someSeparate }) => someSeparate) && (
-        <Entry mark={<Separate />}>Graded Separately</Entry>
-      )}
-      <Entry mark={<span className={css['dash']}>—</span>}>No Score</Entry>
-      {toReturn && <Entry mark={<span className={css['draft']} />}>Draft: graded, not returned</Entry>}
-      {toGrade && <Entry mark={<ToGrade />}>To Grade</Entry>}
-      {toGrade && <Entry mark={<Photos />}>Has photos</Entry>}
-      {questions && <Entry mark={<Asked />}>Question waiting</Entry>}
     </div>
   );
 }

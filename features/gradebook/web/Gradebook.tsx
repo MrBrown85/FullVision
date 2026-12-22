@@ -2,6 +2,9 @@ import { useState } from 'react';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
 import { NO_FILTERS } from '../model/filters.ts';
+import type { View } from '../model/gridColumns.ts';
+import { LABELS } from '../model/labels.ts';
+import { FIRST_CHOICES } from '../model/sheet.ts';
 import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
@@ -12,8 +15,6 @@ import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
 import { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
-
-export type View = 'scores' | 'competencies';
 
 /** An address in today's FullVision, for what isn't built here yet. */
 export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
@@ -30,7 +31,7 @@ export function Gradebook(props: {
   const { todayAt, ...given } = props;
   const { classId } = given;
   const page = useGradebook(classId);
-  const [view, setView] = useState<View>('scores');
+  const [view, setView] = useState<View>(FIRST_CHOICES.view);
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
     ...given,
@@ -86,15 +87,15 @@ function WayOut(props: {
     case 'addStudents':
       return (
         <a className={css['wayOut']} href={props.todayAt('/dashboard', { course: props.classId, manage: 'students' })}>
-          Add Students
+          {LABELS.addStudents}
         </a>
       );
     case 'clearFilters':
-      return button('Clear Filters', () => page.setFilters({ ...NO_FILTERS, students: page.filters.students }));
+      return button(LABELS.clearFilters, () => page.setFilters({ ...NO_FILTERS, students: page.filters.students }));
     case 'clearSearch':
-      return button('Clear Search', () => page.setSearch(''));
+      return button(LABELS.clearSearch, () => page.setSearch(''));
     case 'showAllStudents':
-      return button('Show All Students', () => page.setFilters({ ...page.filters, students: [] }));
+      return button(LABELS.showAllStudents, () => page.setFilters({ ...page.filters, students: [] }));
     case null:
     case undefined:
       return null;

@@ -33,6 +33,44 @@ export const fittedTitles = (longest: number, isShort: boolean): number =>
 /** The room along a slanted title's line. */
 export const titleRoom = (height: number): number => height * 1.414 - 40;
 
+/** What a screen measured in its own fonts, and the sizes the teacher kept. */
+export interface Measured {
+  /** The room the longest name needs, with its tags and its grade. */
+  readonly longestName: number;
+  /** The longest line of a slanted title. 0 in Competencies, whose headings are upright. */
+  readonly longestTitle: number;
+  readonly gridWidth: number;
+  /** The window is 700 px high or less. */
+  readonly isShort: boolean;
+  /** Competencies, whose rows are tall. */
+  readonly isTall: boolean;
+  /** What each edge was dragged to. Null: as wide, or as tall, as the class needs. */
+  readonly namesKept: number | null;
+  readonly titlesKept: number | null;
+}
+
+export interface Sizes {
+  readonly names: number;
+  /** The slanted titles' height, and the room along one's line. */
+  readonly titles: number;
+  readonly titleRoom: number;
+  readonly row: number;
+  readonly edge: number;
+}
+
+/** The grid's sizes from what was measured: an edge the teacher dragged stays where they left it. */
+export function sizesOf(measured: Measured): Sizes {
+  const { namesKept, titlesKept, isTall, isShort } = measured;
+  const titles = titlesKept ? titlesWithin(titlesKept) : fittedTitles(measured.longestTitle, isShort);
+  return {
+    names: namesKept ? namesWithin(namesKept) : fittedNames(measured.longestName, measured.gridWidth, isTall),
+    titles,
+    titleRoom: titleRoom(titles),
+    row: rowHeight(isTall, isShort),
+    edge: EDGE,
+  };
+}
+
 /** The column whose slanted title is at a point `x` from the first column's left edge and `up` from the titles' foot. */
 export function titleAt(x: number, up: number, columns: number): number | null {
   const column = Math.floor((x - up) / COLUMN);

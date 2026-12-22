@@ -6,7 +6,7 @@ import type { Count, Waiting } from '../../../data-api/waiting.ts';
 
 export type Show = 'all' | keyof Waiting;
 
-interface ShowChoice {
+export interface ShowChoice {
   readonly id: Show;
   readonly name: string;
   /** How many wait. Null on All. */

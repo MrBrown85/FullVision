@@ -7,6 +7,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Picker } from '../../../ui/Picker.tsx';
 import { competencyGroups } from '../model/gridColumns.ts';
 import { stepInCompetencies } from '../model/moves.ts';
+import { LABELS } from '../model/labels.ts';
 import { Corner } from './Corner.tsx';
 import { GridFrame } from './GridFrame.tsx';
 import { Headings } from './Headings.tsx';
@@ -21,8 +22,8 @@ import { useNameMenu } from './useNameMenu.ts';
 import { rowKeys } from './rowKeys.ts';
 
 const RUBRICS: readonly { readonly id: RubricColumns; readonly name: string }[] = [
-  { id: 'competencies', name: 'Rubrics by Competency' },
-  { id: 'criteria', name: 'Rubrics by Criterion' },
+  { id: 'competencies', name: LABELS.rubricsByCompetency },
+  { id: 'criteria', name: LABELS.rubricsByCriterion },
 ];
 
 interface Props extends ViewProps {
@@ -35,7 +36,7 @@ interface Props extends ViewProps {
 function RubricPicker({ classId }: { readonly classId: ClassId }) {
   const rubrics = useDoor(() => readRubricColumns(classId));
   const choose = (chosen: RubricColumns) => setRubricColumns(classId, chosen);
-  return <Picker label="Rubric columns" choices={RUBRICS} chosen={rubrics} isSmall onChoose={choose} />;
+  return <Picker label={LABELS.rubricColumns} choices={RUBRICS} chosen={rubrics} isSmall onChoose={choose} />;
 }
 
 /** The assessments on the page, each with its columns, and the students shown. */

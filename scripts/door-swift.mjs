@@ -1,19 +1,23 @@
-// The door's types and calls in Swift, made from data-api/ itself, so the Mac and iPad app can't ask for something the
-// door doesn't have, or miss a change to what it gives (docs/data-api.md, "On the Mac"). tests/made-swift.test.js fails
-// when the file is out of date.
+// The door's types and calls in Swift, and the page rules' beside them, made from data-api/ and features/*/model
+// themselves, so the Mac and iPad app can't ask for something that isn't there, or miss a change to what it gets
+// (docs/data-api.md, "On the Mac"). tests/made-swift.test.js fails when either file is out of date.
 //
-//   node scripts/door-swift.mjs     writes ios/TeacherKit/Sources/TeacherKit/Door/Door+Made.swift
+//   node scripts/door-swift.mjs     writes Door+Made.swift and Rules+Made.swift in ios/TeacherKit/…/Door/
 //
-// It reads what each file says, and works nothing out: a read or a save the door gives the Mac names the type of
+// It reads what each file says, and works nothing out: a read, a save or a rule given to the Mac names the type of
 // everything it takes and gives. It stops, and says where, at a type it has no Swift for.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite';
 
 const ROOT = resolve(import.meta.dirname, '..');
-export const MADE = 'ios/TeacherKit/Sources/TeacherKit/Door/Door+Made.swift';
+const FOLDER = 'ios/TeacherKit/Sources/TeacherKit/Door';
+export const MADE = `${FOLDER}/Door+Made.swift`;
+export const MADE_RULES = `${FOLDER}/Rules+Made.swift`;
+/** What the pack gives the app's engine by name: the door, and each page's rules. */
 const DOOR = 'scripts/teacher-pack/door.mjs';
+const RULES = 'scripts/teacher-pack/rules.mjs';
 /** The engine itself hears these (door.mjs, at its end). A screen in Swift has no use for them. */
 const ENGINE_ONLY = new Set(['onChange', 'dataVersion']);
 const PLAIN = { TSStringKeyword: 'String', TSNumberKeyword: 'Double', TSBooleanKeyword: 'Bool' };
@@ -22,17 +26,47 @@ const parse = (path, lang) => parseAst(readFileSync(resolve(ROOT, path), 'utf8')
 const capital = word => word[0].toUpperCase() + word.slice(1);
 /** 'not a possible mark' as a Swift name. */
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
+/** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
+const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
-/** What a file declares by name: its types, its lists (`const ORDERS = [...] as const`) and its functions. */
+/** A page's fixed words (features/<page>/model/labels.ts, `LABELS`), as constants: `Rules.GradebookLabels.newestFirst`. */
+function labelsSwift() {
+  return readdirSync(resolve(ROOT, 'features'))
+    .filter(page => existsSync(resolve(ROOT, 'features', page, 'model/labels.ts')))
+    .sort()
+    .flatMap(page => {
+      const labels = declared(`features/${page}/model/labels.ts`).words.get('LABELS') ?? [];
+      const lines = labels.map(
+        ({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`,
+      );
+      return ['', `  public enum ${capital(caseName(page))}Labels {`, ...lines, '  }'];
+    });
+}
+
+/** What a file declares by name: its types, its lists (`const ORDERS = [...] as const`), its labels (`const LABELS = {...} as const`) and its functions, and where
+    each name it imports comes from. */
 function declared(path) {
-  const found = { types: new Map(), lists: new Map(), functions: new Map() };
+  const found = {
+    path,
+    types: new Map(),
+    lists: new Map(),
+    functions: new Map(),
+    imports: new Map(),
+    words: new Map(),
+  };
   for (const statement of parse(path, 'ts')) {
+    if (statement.type === 'ImportDeclaration' && statement.source.value.startsWith('.')) {
+      const from = posix.join(posix.dirname(path), statement.source.value);
+      for (const { local, imported } of statement.specifiers)
+        found.imports.set(local.name, { path: from, name: imported?.name ?? local.name });
+    }
     const node = statement.declaration ?? statement;
     if (/^TS(Interface|TypeAlias)Declaration$/.test(node.type)) found.types.set(node.id.name, node);
     if (node.type === 'FunctionDeclaration') found.functions.set(node.id.name, node);
     for (const { id, init } of node.type === 'VariableDeclaration' ? node.declarations : []) {
       const value = init?.type === 'TSAsExpression' ? init.expression : init;
       if (value?.type === 'ArrayExpression') found.lists.set(id.name, value.elements);
+      if (value?.type === 'ObjectExpression') found.words.set(id.name, value.properties);
       // `kept(read)` is the read.
       const made = value?.type === 'CallExpression' && value.callee.name === 'kept' ? value.arguments[0] : value;
       if (made?.type === 'ArrowFunctionExpression') found.functions.set(id.name, made);
@@ -42,44 +76,70 @@ function declared(path) {
 }
 
 class Swift {
-  constructor(files) {
-    this.files = files;
+  constructor() {
+    this.files = new Map();
     this.made = new Map();
     this.taken = new Set();
+    /** The door's types a page rule names: Rules gives each its own name for it. */
+    this.borrowed = new Set();
+    this.isRules = false;
   }
 
   stop(why) {
     throw new Error(`${why} (scripts/door-swift.mjs)`);
   }
 
-  /** The words of `'a' | 'b'` or `(typeof LIST)[number]`, or null. */
-  words(type) {
+  file(path) {
+    if (!this.files.has(path)) this.files.set(path, declared(path));
+    return this.files.get(path);
+  }
+
+  /** The file that declares `name`, as `from` sees it: its own, or the one it imports it from. */
+  where(kind, name, from) {
+    if (from[kind].has(name)) return from;
+    const source = from.imports.get(name);
+    return source ? this.where(kind, source.name, this.file(source.path)) : null;
+  }
+
+  /** The words of `'a' | 'b'`, `'all' | keyof Waiting` or `(typeof LIST)[number]`, or null. */
+  words(type, from) {
     if (type.type === 'TSUnionType') {
-      const words = type.types.map(t => (t.type === 'TSLiteralType' ? t.literal.value : null));
+      const words = type.types.flatMap(t => {
+        if (t.type === 'TSLiteralType') return [t.literal.value];
+        return t.type === 'TSTypeOperator' && t.operator === 'keyof' ? this.keys(t.typeAnnotation, from) : [null];
+      });
       return words.every(w => typeof w === 'string') ? words : null;
     }
     const list = type.type === 'TSIndexedAccessType' && type.objectType.exprName?.name;
     if (!list) return null;
-    for (const { lists } of this.files) if (lists.has(list)) return lists.get(list).map(e => e.value);
-    return this.stop(`No list called ${list}`);
+    const file = this.where('lists', list, from);
+    return file ? file.lists.get(list).map(e => e.value) : this.stop(`No list called ${list}`);
+  }
+
+  /** The names of an interface's fields. */
+  keys(type, from) {
+    const name = type.typeName?.name;
+    const file = name && this.where('types', name, from);
+    const fields = file?.types.get(name).body?.body;
+    return fields ? fields.map(field => field.key.name) : this.stop(`No fields to name in keyof ${name}`);
   }
 
   /** The Swift for a type. `place` names it when it has no name of its own: a field's own list of words. */
-  type(node, place) {
+  type(node, place, from) {
     const plain = PLAIN[node.type];
     if (plain) return plain;
-    if (node.type === 'TSParenthesizedType') return this.type(node.typeAnnotation, place);
-    if (node.type === 'TSTypeOperator') return this.type(node.typeAnnotation, place);
-    if (node.type === 'TSArrayType') return `[${this.type(node.elementType, place)}]`;
+    if (node.type === 'TSParenthesizedType') return this.type(node.typeAnnotation, place, from);
+    if (node.type === 'TSTypeOperator') return this.type(node.typeAnnotation, place, from);
+    if (node.type === 'TSArrayType') return `[${this.type(node.elementType, place, from)}]`;
     if (node.type === 'TSLiteralType') return this.literal(node.literal.value, place);
-    if (node.type === 'TSTypeReference') return this.reference(node, place);
+    if (node.type === 'TSTypeReference') return this.reference(node, place, from);
     if (node.type === 'TSUnionType') {
       const some = node.types.filter(t => t.type !== 'TSNullKeyword');
       if (some.length < node.types.length) {
-        return this.type(some.length === 1 ? some[0] : { ...node, types: some }, place) + '?';
+        return this.type(some.length === 1 ? some[0] : { ...node, types: some }, place, from) + '?';
       }
       const kinds = new Set(
-        some.map(t => (t.type === 'TSLiteralType' || t.type === 'TSUnaryExpression' ? this.type(t, place) : '')),
+        some.map(t => (t.type === 'TSLiteralType' || t.type === 'TSUnaryExpression' ? this.type(t, place, from) : '')),
       );
       if (kinds.size === 1 && !kinds.has('')) return [...kinds][0];
     }
@@ -93,56 +153,64 @@ class Swift {
     return this.stop(`Name the words at ${place}`);
   }
 
-  reference({ typeName, typeArguments }, place) {
+  reference({ typeName, typeArguments }, place, from) {
     const inside = typeArguments?.params ?? [];
-    if (typeName.name === 'Readonly') return this.type(inside[0], place);
-    if (typeName.name === 'Promise') return this.type(inside[0], place);
-    if (typeName.name === 'Record') return `[${this.type(inside[0], place)}: ${this.type(inside[1], place)}]`;
-    return this.named(typeName.name);
+    if (typeName.name === 'Readonly') return this.type(inside[0], place, from);
+    if (typeName.name === 'Promise') return this.type(inside[0], place, from);
+    if (typeName.name === 'Record')
+      return `[${this.type(inside[0], place, from)}: ${this.type(inside[1], place, from)}]`;
+    return this.named(typeName.name, from);
   }
 
-  named(name) {
-    if (this.made.has(name)) return this.made.get(name).swift;
-    const node = this.files.map(f => f.types.get(name)).find(Boolean);
-    if (!node) this.stop(`No type called ${name}`);
+  named(given, from) {
+    const file = this.where('types', given, from);
+    if (!file) this.stop(`No type called ${given} in ${from.path}`);
+    // A name a file gave it as it imported it is not its name.
+    const name = file.types.has(given) ? given : [...from.imports].find(([local]) => local === given)[1].name;
+    const node = file.types.get(name) ?? this.where('types', name, file).types.get(name);
+    const had = this.made.get(name);
+    if (had && had.path !== file.path)
+      this.stop(`Two types are called ${name}, in ${had.path} and ${file.path}: Swift needs one name each`);
+    if (this.isRules && homeOf(file.path) === 'Door') this.borrowed.add(name);
+    if (had) return had.swift;
     const shape = node.typeAnnotation;
-    if (shape?.type === 'TSTypeReference' && shape.typeName.name === 'Id') return this.keep(name, { kind: 'id' });
-    const words = shape && this.words(shape);
-    if (words) return this.keep(name, { kind: 'words', words });
+    if (shape?.type === 'TSTypeReference' && shape.typeName.name === 'Id') return this.keep(name, file, { kind: 'id' });
+    const words = shape && this.words(shape, file);
+    if (words) return this.keep(name, file, { kind: 'words', words });
     const parts = shape?.type === 'TSUnionType' ? shape.types : [];
     if (!shape || parts.some(t => t.type === 'TSTypeLiteral')) {
-      this.keep(name, { kind: 'fields', fields: [] });
-      this.made.get(name).fields = shape ? this.either(parts, name) : this.fields(node, name);
+      this.keep(name, file, { kind: 'fields', fields: [] });
+      this.made.get(name).fields = shape ? this.either(parts, name, file) : this.fields(node, name, file);
       return name;
     }
     // Another name for a plain value.
-    this.made.set(name, { swift: this.type(shape, name) });
+    this.made.set(name, { path: file.path, swift: this.type(shape, name, file) });
     return this.made.get(name).swift;
   }
 
-  keep(name, what) {
-    this.made.set(name, { swift: name, ...what });
+  keep(name, file, what) {
+    this.made.set(name, { swift: name, path: file.path, home: homeOf(file.path), ...what });
     return name;
   }
 
-  fields(node, name) {
+  fields(node, name, from) {
     const above = node.extends.flatMap(({ expression }) => {
-      this.named(expression.name);
+      this.named(expression.name, from);
       return this.made.get(expression.name).fields;
     });
-    return [...above, ...node.body.body.map(field => this.field(field, name))];
+    return [...above, ...node.body.body.map(field => this.field(field, name, from))];
   }
 
-  field({ key, typeAnnotation }, name) {
-    const words = this.words(typeAnnotation.typeAnnotation);
+  field({ key, typeAnnotation }, name, from) {
+    const words = this.words(typeAnnotation.typeAnnotation, from);
     if (words) return { name: key.name, type: capital(key.name), words };
-    return { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`) };
+    return { name: key.name, type: this.type(typeAnnotation.typeAnnotation, `${name}.${key.name}`, from) };
   }
 
   /** `{ saved: true } | { saved: false; why }`: one shape, and what only some have may be missing. */
-  either(parts, name) {
+  either(parts, name, from) {
     const all = new Map();
-    for (const field of parts.flatMap(p => p.members.map(m => this.field(m, name)))) {
+    for (const field of parts.flatMap(p => p.members.map(m => this.field(m, name, from)))) {
       all.set(field.name, { ...field, times: (all.get(field.name)?.times ?? 0) + 1 });
     }
     return [...all.values()].map(f => (f.times < parts.length ? { ...f, type: `${f.type}?` } : f));
@@ -157,23 +225,34 @@ class Swift {
     for (const field of what.fields ?? []) this.markTaken(field.type);
   }
 
-  call(name) {
-    const node = this.files.map(f => f.functions.get(name)).find(Boolean);
-    if (!node) this.stop(`The door gives ${name}, which is not a function in data-api/`);
+  call(name, path) {
+    const from = this.file(path);
+    const node = from.functions.get(name);
+    if (!node) this.stop(`The pack gives ${name}, which is not a function in ${path}`);
     if (!node.returnType) this.stop(`${name} does not say what it gives`);
-    // One that may be left out is for the browser (openFullVision's sign-in check).
     if (node.params.some(p => p.type === 'ObjectPattern'))
       this.stop(`Give each argument of ${name} a name: Swift calls it by that`);
+    // One that may be left out is for the browser (openFullVision's sign-in check), or for a test (readSheet's door).
     const takes = node.params
-      .filter(p => !p.optional)
-      .map(p => ({ name: p.name, type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`) }));
+      .filter(p => !p.optional && p.type !== 'AssignmentPattern')
+      .map(p => ({ name: p.name, type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`, from) }));
     takes.forEach(t => this.markTaken(t.type));
     const back = node.returnType.typeAnnotation;
     const isNothing = /"TSVoidKeyword"/.test(JSON.stringify(back));
-    const gives = isNothing ? '' : ` -> ${this.type(back, name)}`;
+    const gives = isNothing ? '' : ` -> ${this.type(back, name, from)}`;
     const list = takes.map((t, i) => `${i === 0 ? '_ ' : ''}${t.name}: ${t.type}`).join(', ');
     const asked = [`"${name}"`, ...takes.map(t => t.name)].join(', ');
     return `  public func ${name}(${list}) async throws${gives} { try await ${isNothing ? 'tell' : 'ask'}(${asked}) }`;
+  }
+
+  /** Every call a pack file gives, in order of name. */
+  calls(pack, folder) {
+    const from = parse(pack, 'js').filter(s => s.type === 'ImportDeclaration' && s.source.value.includes(folder));
+    return from
+      .flatMap(s => s.specifiers.map(p => ({ name: p.imported.name, path: s.source.value.replace('../../', '') })))
+      .filter(({ name }) => !ENGINE_ONLY.has(name))
+      .sort((a, b) => (a.name < b.name ? -1 : 1))
+      .map(({ name, path }) => this.call(name, path));
   }
 
   write(name, { kind, words, fields }) {
@@ -186,6 +265,15 @@ class Swift {
     const traits = [isTaken ? 'Codable' : 'Decodable', 'Hashable', 'Sendable', ...(isListed ? ['Identifiable'] : [])];
     const own = fields.filter(f => f.words).flatMap(f => enumOf(f.type, f.words, '    '));
     return [`  public struct ${name}: ${traits.join(', ')} {`, ...own, ...stored(fields, isTaken), '  }'];
+  }
+
+  /** The types that live in `home`, each written out, in order of name. */
+  types(home) {
+    return [...this.made]
+      .filter(([, what]) => what.kind && what.home === home)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, what]) => this.write(name, what).join('\n'))
+      .join('\n\n');
   }
 }
 
@@ -203,29 +291,52 @@ function stored(fields, isMade) {
   return [...values, `    public init(${takes}) {`, ...fields.map(f => `      self.${f.name} = ${f.name}`), '    }'];
 }
 
-/** The whole file. */
-export function doorSwift() {
-  const door = parse(DOOR, 'js');
-  const from = door.filter(s => s.type === 'ImportDeclaration' && s.source.value.includes('/data-api/'));
-  const names = from.flatMap(s => s.specifiers.map(p => p.imported.name)).filter(n => !ENGINE_ONLY.has(n));
-  const paths = new Set(from.map(s => s.source.value.replace('../../', '')));
-  const swift = new Swift([...paths, 'data-api/ids.ts'].map(declared));
-  const calls = names.sort().map(name => swift.call(name));
-  const types = [...swift.made].filter(([, what]) => what.kind).sort(([a], [b]) => (a < b ? -1 : 1));
-  return [
+/** Both files, each whole. The door is read first, so a type a rule borrows from it is written there. */
+export function madeSwift() {
+  const swift = new Swift();
+  const doorCalls = swift.calls(DOOR, '/data-api/');
+  swift.isRules = true;
+  const ruleCalls = swift.calls(RULES, '/features/');
+  const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
+  const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
     '// swift-format-ignore-file',
     '',
     'extension Door {',
-    types.map(([name, what]) => swift.write(name, what).join('\n')).join('\n\n'),
+    swift.types('Door'),
     '}',
     '',
     '/// Every read and save, by the door’s own name. What each does is said there.',
     'extension Door {',
-    ...calls,
+    ...doorCalls,
     '}',
     '',
-  ].join('\n');
+  ];
+  const rules = [
+    '// Made from features/*/model by scripts/door-swift.mjs. Never edit it: change the rule, then run the script.',
+    '// swift-format-ignore-file',
+    '',
+    '/// What the door gives, by the name a rule knows it by.',
+    'extension Rules {',
+    ...borrowed,
+    '}',
+    '',
+    'extension Rules {',
+    swift.types('Rules'),
+    ...labelsSwift(),
+    '}',
+    '',
+    '/// Every rule a screen asks for, by its own name. What each does is said there.',
+    'extension Rules {',
+    ...ruleCalls,
+    '}',
+    '',
+  ];
+  return { door: door.join('\n'), rules: rules.join('\n') };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(resolve(ROOT, MADE), doorSwift());
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { door, rules } = madeSwift();
+  writeFileSync(resolve(ROOT, MADE), door);
+  writeFileSync(resolve(ROOT, MADE_RULES), rules);
+}

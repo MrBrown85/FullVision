@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
 import { FilterPanel } from './FilterPanel.tsx';
 import css from './SearchAndFilter.module.css';
+import { LABELS } from '../model/labels.ts';
 import type { useGradebook } from './useGradebook.ts';
 
 /** Search, with the Filter button at its right end and the panel it opens under it. */
@@ -64,8 +65,8 @@ function SearchField(props: {
         ref={input}
         type="text"
         className={css['input']}
-        placeholder="Search…"
-        aria-label="Search students"
+        placeholder={LABELS.search}
+        aria-label={LABELS.searchStudents}
         value={text}
         onChange={event => onType(event.target.value)}
         onKeyDown={event => {
@@ -73,7 +74,13 @@ function SearchField(props: {
         }}
       />
       {text && (
-        <button type="button" className={css['clear']} aria-label="Clear Search" title="Clear Search" onClick={clear}>
+        <button
+          type="button"
+          className={css['clear']}
+          aria-label={LABELS.clearSearch}
+          title={LABELS.clearSearch}
+          onClick={clear}
+        >
           ×
         </button>
       )}

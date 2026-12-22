@@ -1,8 +1,8 @@
 # SwiftLint for the iPhone and Mac apps: its default rules, with the house limits (docs/decisions, "Size limits for
 # new code": 400 lines a file, 50 a function) and the line length Apple's formatter wraps to (.swift-format).
 included: [FullVisionKit/Sources, TeacherKit, TeacherDesk, TeacherMac, StudentApp, StudentAppTests, StudentAPI/Sources, TeacherApp, TeacherShare, TeacherAppTests, TeacherAppUITests]
-# The two *+Made.swift files are made by scripts (door-swift.mjs, tokens-swift.mjs), so their length is not a person's to cut.
-excluded: [build, TeacherKit/.build, TeacherDesk/.build, TeacherKit/Sources/TeacherKit/Door/Door+Made.swift, TeacherDesk/Sources/TeacherDesk/Look/Look+Made.swift]
+# The *+Made.swift files are made by scripts (door-swift.mjs, tokens-swift.mjs), so their length is not a person's to cut.
+excluded: [build, TeacherKit/.build, TeacherDesk/.build, TeacherKit/Sources/TeacherKit/Door/Door+Made.swift, TeacherKit/Sources/TeacherKit/Door/Rules+Made.swift, TeacherDesk/Sources/TeacherDesk/Look/Look+Made.swift]
 file_length: { warning: 400, error: 400, ignore_comment_only_lines: false }
 function_body_length: { warning: 50, error: 50 }
 # A line that is only a sentence the student reads is left whole, so it can be found and read as written.

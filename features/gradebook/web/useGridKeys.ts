@@ -4,7 +4,7 @@ import type { Saved } from '../../../data-api/marks.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
 import type { Place, Step } from '../model/moves.ts';
-import { moved, NAME } from '../model/moves.ts';
+import { firstPlace, moved, NAME } from '../model/moves.ts';
 import type { Typed } from '../model/typing.ts';
 import { refusedWords } from '../model/typing.ts';
 import type { GridActions, Typing } from './gridContext.ts';
@@ -93,7 +93,8 @@ function pressed(event: KeyboardEvent<HTMLElement>, place: Place | null, sheet: 
     does();
   };
   if (!place) {
-    if (key === 'ArrowDown' || key === 'ArrowRight') act(() => press.choose({ row: 0, column: 0 }));
+    const first = firstPlace(key);
+    if (first) act(() => press.choose(first));
     return;
   }
   const next = press.step(place, key, shiftKey, sheet.students.length, sheet.columns.length);

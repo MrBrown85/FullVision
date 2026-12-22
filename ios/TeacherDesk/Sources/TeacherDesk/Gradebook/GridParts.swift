@@ -1,0 +1,88 @@
+import AppKit
+import TeacherKit
+
+/// One part of the grid, drawn by us. AppKit asks only for what has changed or has just scrolled into view.
+class GridPart: NSView {
+  var shown: GridShown
+  var marks = GridMarks()
+
+  init(_ shown: GridShown) {
+    self.shown = shown
+    super.init(frame: .zero)
+    clipsToBounds = true
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override var isFlipped: Bool { true }
+  override var isOpaque: Bool { true }
+}
+
+/// The whole sheet, which scrolls: the scores and the Class Averages, below and to the right of where the headings and
+/// the names stay. To a screen reader it is the table (GridAccess.swift).
+final class CellsPart: GridPart, NSViewToolTipOwner {
+  /// The rows and cells a screen reader moves through. Made when one first asks.
+  var access: GridAccess?
+  var label = ""
+  var onPress: (Rules.Place) -> Void = { _ in }
+
+  override func draw(_ dirty: NSRect) {
+    let layout = shown.layout
+    Ink.fill(dirty, Ink.colour(Look.surface))
+    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    context.saveGState()
+    defer { context.restoreGState() }
+    context.translateBy(x: layout.names, y: layout.head)
+    let inside = dirty.offsetBy(dx: -layout.names, dy: -layout.head)
+      .intersection(NSRect(x: 0, y: 0, width: layout.wide, height: layout.tall))
+    if !inside.isEmpty { GridCells.draw(shown, marks, dirty: inside) }
+  }
+
+  /// A score's box on the sheet.
+  func box(_ row: Int, _ column: Int) -> NSRect {
+    shown.layout.cell(row, column).offsetBy(dx: shown.layout.names, dy: shown.layout.head)
+  }
+
+  /// What a cell says when the pointer rests on it.
+  func view(
+    _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?
+  ) -> String {
+    let layout = shown.layout
+    guard let row = layout.row(at: point.y - layout.head), row < layout.rows,
+      let column = layout.column(at: point.x - layout.names)
+    else { return "" }
+    return shown.sheet.rows[row].scores[column].tip
+  }
+
+  /// A tip for each cell in view that has something to say.
+  func refreshTips() {
+    removeAllToolTips()
+    let (layout, seen) = (shown.layout, visibleRect.offsetBy(dx: -shown.layout.names, dy: -shown.layout.head))
+    for row in layout.rows(from: seen.minY, to: seen.maxY) where row < layout.rows {
+      for column in layout.columns(from: seen.minX, to: seen.maxX)
+      where !shown.sheet.rows[row].scores[column].tip.isEmpty {
+        addToolTip(box(row, column), owner: self, userData: nil)
+      }
+    }
+  }
+}
+
+/// The names, which stay at the left while the scores scroll under them.
+final class NamesPart: GridPart {
+  override func draw(_ dirty: NSRect) {
+    GridNames.draw(shown, marks, in: bounds, dirty: dirty.intersection(bounds))
+  }
+}
+
+/// The headings, which stay at the top: slanted titles in Scores, each assessment over its codes in Competencies.
+final class HeadsPart: GridPart {
+  override func draw(_ dirty: NSRect) {
+    let asked = dirty.intersection(bounds)
+    if shown.layout.isScores {
+      GridTitles.draw(shown, lit: marks.hoverColumn, in: bounds, dirty: asked)
+    } else {
+      GridHeadings.draw(shown, lit: marks.hoverColumn, in: bounds, dirty: asked)
+    }
+  }
+}

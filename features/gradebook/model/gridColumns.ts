@@ -3,6 +3,9 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import { COLUMN } from './gridSize.ts';
 
+/** The page's two views. */
+export type View = 'scores' | 'competencies';
+
 export interface GridColumn {
   readonly key: string;
   readonly assessment: Assessment;
