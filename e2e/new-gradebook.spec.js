@@ -120,6 +120,85 @@ test('undo takes scores back one at a time, and shows which (J1 J2 J7)', async (
   await expect(one).toHaveText(before[0]);
 });
 
+test('the menu on a score marks it Missing and takes that off, and keeps the score (F3)', async ({ page }) => {
+  const cell = cellAt(page, 0, await column(page, 'points'));
+  await cell.click();
+  await page.keyboard.press('7');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('7');
+  await page.keyboard.press('Enter');
+  await expect(cell).toHaveText('7');
+  const pick = async name => {
+    await cell.click({ button: 'right' });
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  };
+  await pick('Mark Missing');
+  await expect(cell).toHaveText('M');
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await expect(grid(page)).toBeFocused();
+  await page.keyboard.press('5');
+  await expect(page.getByText(/^Marked Missing\./)).toBeVisible();
+  await pick('Excuse');
+  await expect(cell).toHaveText('EXC');
+  await pick('Undo Excuse');
+  await expect(cell).toHaveText('7');
+  await pick('Mark Late');
+  await expect(cell).toHaveText(/7.*L/);
+  await pick('Undo Late');
+  await expect(cell).toHaveText('7');
+});
+
+test('Clear Score says so, and Undo or ⌘Z puts it back (F2)', async ({ page }) => {
+  const cell = cellAt(page, 0, await column(page, 'points'));
+  await cell.click();
+  await page.keyboard.press('7');
+  await page.keyboard.press('Enter');
+  const clear = async () => {
+    await cell.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Clear Score' }).click();
+    await expect(cell).toHaveText('—');
+  };
+  const message = page.getByRole('alert');
+  await clear();
+  await expect(message).toContainText('Score cleared for ');
+  await message.getByRole('button', { name: 'Undo' }).click();
+  await expect(cell).toHaveText('7');
+  await expect(message).toHaveCount(0);
+  await expect(grid(page)).toBeFocused();
+  await clear();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(cell).toHaveText('7');
+  await expect(message).toHaveCount(0);
+  await clear();
+  await cell.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Clear Score' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('the menu opens from the keyboard, and Edit Score opens the box on the score (F1)', async ({ page }) => {
+  const cell = cellAt(page, 1, await column(page, 'points'));
+  await cell.click();
+  await page.keyboard.press('6');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowUp');
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Shift+F10');
+  await expect(page.getByRole('menu', { name: /^Score for / })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(grid(page)).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Edit Score' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const input = cell.getByRole('spinbutton');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('6');
+  await input.fill('8');
+  await page.keyboard.press('Enter');
+  await expect(cell).toHaveText('8');
+});
+
 test('is one Tab stop the arrows move through, and says each cell (C1 K1 K3 K8)', async ({ page }) => {
   await cellAt(page, 0, 0).click();
   await expect(grid(page)).toBeFocused();

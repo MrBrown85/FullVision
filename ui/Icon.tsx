@@ -111,6 +111,52 @@ const DRAWINGS = {
       </>
     ),
   },
+  edit: { size: 14, on: 16, line: 1.5, shape: <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" /> },
+  clear: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" />
+      </>
+    ),
+  },
+  missing: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z" />
+        <path d="M9.5 1.5V5H13" />
+        <path d="M6.5 8.5l3 3M9.5 8.5l-3 3" />
+      </>
+    ),
+  },
+  excused: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M3.8 12.2l8.4-8.4" />
+      </>
+    ),
+  },
+  late: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.5V8l2.5 1.5" />
+      </>
+    ),
+  },
 } satisfies Record<string, Drawing>;
 
 export function Icon({ name }: { readonly name: keyof typeof DRAWINGS }) {

@@ -359,11 +359,13 @@ it("gives the Gradebook's Overall and averages, and follows a mark at once", asy
 });
 
 describe('typing in the Gradebook', () => {
-  let door, classId, on;
+  let door, classId, on, kept;
 
   beforeEach(async () => {
-    door = (await run({ host: fakeHost() })).FullVisionDoor;
+    const ctx = await run({ host: fakeHost() });
+    door = ctx.FullVisionDoor;
     classId = await door.openDemo();
+    kept = () => JSON.parse(ctx.localStorage.getItem(`gb-rubric-checks-${classId}`) ?? '{}');
     const studentId = door.readStudents(classId, 'lastName')[0].id;
     on = test => ({ classId, studentId, assessmentId: door.readAssessments(classId).find(test).id });
   });
@@ -406,6 +408,45 @@ describe('typing in the Gradebook', () => {
         3,
       ),
     ).toMatchObject({ saved: false });
+  });
+
+  it('clears a score and keeps its comment, and puts back that one alone', () => {
+    const [cell, other] = [on(a => a.scoring === 'points'), on(a => a.scoring === 'levels' && !a.onRubric)];
+    for (const c of [cell, other]) door.setStatus(c, null);
+    door.setPoints(cell, 3);
+    door.setComment(cell, 'Show your steps.');
+    expect(door.hasScore(cell)).toBe(true);
+    expect(door.clearScore(cell).saved).toBe(true);
+    expect(door.hasScore(cell)).toBe(false);
+    expect(door.readMark(cell)).toMatchObject({ points: null, comment: 'Show your steps.' });
+    door.typeLevel(other, 2);
+    expect(door.undoCell(cell)).toBe(true);
+    expect(door.readMark(cell)).toMatchObject({ points: 3, comment: 'Show your steps.' });
+    expect(Object.values(door.readMark(other).levels).every(({ level }) => level === 2)).toBe(true);
+    expect(door.undoCell(cell)).toBe(false);
+  });
+
+  it('clears a rubric with its ticks, and puts the ticks back', () => {
+    const everyone = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const [key] = Object.entries(kept()).find(([on, ticks]) => ticks.length > 0 && everyone.includes(on.split(':')[0]));
+    const [studentId, assessmentId] = key.split(':');
+    const [cell, ticks] = [{ classId, studentId, assessmentId }, kept()[key]];
+    const { levels } = door.readMark(cell);
+    expect(door.clearScore(cell).saved).toBe(true);
+    expect(door.hasScore(cell)).toBe(false);
+    expect(kept()[key] ?? []).toEqual([]);
+    expect(door.undoCell(cell)).toBe(true);
+    expect(door.readMark(cell).levels).toEqual(levels);
+    expect(kept()[key].toSorted()).toEqual(ticks.toSorted());
+  });
+
+  it('clears a kept score under Missing, and leaves the status on', () => {
+    const cell = on(a => a.scoring === 'points');
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    door.setStatus(cell, 'missing');
+    expect(door.clearScore(cell).saved).toBe(true);
+    expect(door.readMark(cell)).toMatchObject({ points: null, status: 'missing' });
   });
 
   it('says why points can not be saved', () => {

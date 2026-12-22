@@ -330,7 +330,9 @@ extension Door {
 /// Every read and save, by the door’s own name. What each does is said there.
 extension Door {
   public func accessTo(_ classId: ClassId) async throws -> Access { try await ask("accessTo", classId) }
+  public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
+  public func hasScore(_ cell: Cell) async throws -> Bool { try await ask("hasScore", cell) }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
@@ -387,5 +389,6 @@ extension Door {
   public func trySavingAgain() async throws { try await tell("trySavingAgain") }
   public func typeLevel(_ cell: Cell, level: Int?) async throws -> Saved { try await ask("typeLevel", cell, level) }
   public func typePoints(_ cell: Cell, points: Double?) async throws -> Saved { try await ask("typePoints", cell, points) }
+  public func undoCell(_ cell: Cell) async throws -> Bool { try await ask("undoCell", cell) }
   public func undoTyped(_ classId: ClassId) async throws -> Cell? { try await ask("undoTyped", classId) }
 }

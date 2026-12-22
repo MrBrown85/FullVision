@@ -148,7 +148,7 @@ export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
-export { getRubricById } from '../shared/data-rubrics.ts';
+export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
@@ -161,7 +161,7 @@ export {
 export { getFlags, getModules } from '../shared/data-student-records.ts';
 export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
-export { cellEntries, putCellBack } from '../shared/cell-copy.ts';
+export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export { cssColor, displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
 export {
