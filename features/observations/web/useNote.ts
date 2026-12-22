@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassId, TagId } from '../../../data-api/ids.ts';
-import type { NewStarter, Starter } from '../../../data-api/observations.ts';
-import { addObservation, addStarter, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
+import type { Added, NewStarter, Starter } from '../../../data-api/observations.ts';
+import { addStarter, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
 import { keepUnsaved } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
-import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Note } from '../model/note.ts';
 import { blankNote, refusedWords, toggled, withPicks, withStarter } from '../model/note.ts';
@@ -13,11 +12,14 @@ import type { Token, Typed } from '../model/shorthand.ts';
 import { finished, parsed, replaced } from '../model/shorthand.ts';
 import { holds, starterIn } from '../model/starters.ts';
 import type { Suggestion } from '../model/suggestions.ts';
+import { useWho } from './useWho.ts';
 
-/** Who, and what work, an observation is about. The teacher can't change either. */
+/** Who, and what work, an observation is about. The teacher can't change the work. */
 export interface About {
-  readonly student: Student;
+  readonly students: readonly Student[];
   readonly assessment: Pick<Assessment, 'id' | 'title'> | null;
+  /** They were a list to start from: the teacher can take some off and add others. */
+  readonly canChange?: boolean;
 }
 
 /** Words not added yet, by what they are about. They wait here while FullVision is open. */
@@ -51,6 +53,7 @@ function picksOf(
   classId: ClassId,
   { box, words, write }: ReturnType<typeof useWords>,
   change: (more: (note: Note) => Note) => void,
+  include: (students: readonly Student[]) => void,
 ) {
   const put = ({ text, caret }: Typed) => write(text, caret);
   /** Its sentence goes where the shorthand was, or at the caret. */
@@ -66,6 +69,7 @@ function picksOf(
   /** What was picked from the shorthand's list, which takes the shorthand's place. */
   const take = (line: Exclude<Suggestion, { does: 'edit' }>, at: Token) => {
     if (line.does === 'starter') return putStarter(line.starter, at);
+    if (line.does === 'student') include([line.student]);
     if (line.does === 'newTag') makeTag(line.name);
     if (line.does === 'tag') change(note => withPicks(note, { tags: [line.tag], type: null }));
     if (line.does === 'type') change(note => withPicks(note, { tags: [], type: line.type }));
@@ -76,59 +80,60 @@ function picksOf(
   return { putStarter, makeTag, take, set, toggleTag };
 }
 
-const isFlagged = (classId: ClassId, { id }: Student): boolean =>
-  readStudents(classId, 'lastName').some(student => student.id === id && student.flagged);
+/** Words begun wait by the student they are about, or, begun from a list, by the work. */
+const keyOf = (classId: ClassId, { students, assessment, canChange }: About): string =>
+  [classId, canChange ? 'list' : students[0]?.id, assessment?.id].join('|');
+
+/** What came of adding it: why it wasn't kept, and, after a concern, the students to offer to flag. */
+function useOutcome() {
+  const [problem, setProblem] = useState<{ readonly isBlank: boolean; readonly words: string } | null>(null);
+  const [toFlag, setToFlag] = useState<readonly Student[]>([]);
+  const refuse = (added: Added) => setProblem({ isBlank: added === 'no words', words: refusedWords(added) });
+  return { problem, refuse, forgive: () => setProblem(null), toFlag, setToFlag };
+}
 
 /** An observation being written, and adding it. */
-export function useNote(classId: ClassId, { student, assessment }: About, onDone: () => void) {
+export function useNote(classId: ClassId, about: About, onDone: () => void) {
+  const { students, assessment, canChange = false } = about;
   const blank = blankNote(assessment?.id ?? null);
   const [note, setNote] = useState(blank);
-  const [problem, setProblem] = useState<{ readonly isBlank: boolean; readonly words: string } | null>(null);
-  const [asksToFlag, setAsksToFlag] = useState(false);
-  const typing = useWords([classId, student.id, assessment?.id].join('|'));
+  const outcome = useOutcome();
+  const typing = useWords(keyOf(classId, about));
   const choices = useChoices(classId);
+  const who = useWho(classId, students, canChange);
   const { words, write } = typing;
   /** Answers whether what was typed finished a shorthand. */
   const type = (text: string, caret: number): boolean => {
-    setProblem(null);
-    const done = finished(text, caret, choices.tags);
+    outcome.forgive();
+    const done = finished(text, caret, choices.tags, who.named);
     if (done) setNote(withPicks(note, done));
+    if (done?.students.length) who.include(done.students);
     write(done?.typed.text ?? text, done ? done.typed.caret : null);
     return done !== null;
   };
   const add = () => {
-    const { text, ...picks } = parsed(words.text, choices.tags);
+    const { text, ...picks } = parsed(words.text, choices.tags, who.named);
     const full = withPicks(note, picks);
+    const whom = who.include(picks.students);
     const starterId = starterIn(text, full.sentence, choices.starters)?.id ?? null;
-    const added = addObservation(classId, { ...full, text, starterId, studentId: student.id });
-    const isKept = added === 'added' || added === 'no room';
-    const isToFlag = isKept && full.type === 'concern' && !isFlagged(classId, student);
-    setProblem({ isBlank: added === 'no words', words: refusedWords(added) });
+    const { added, left, flagless } = who.send(whom, { ...full, text, starterId });
+    const isKept = whom.length > 0 && !left.length;
+    const toFlag = full.type === 'concern' ? flagless : [];
+    outcome.refuse(added);
+    outcome.setToFlag(toFlag);
     write(isKept ? '' : text, isKept ? 0 : text.length);
     setNote(isKept ? blank : full);
-    setAsksToFlag(isToFlag);
-    if (added === 'added' && !isToFlag) onDone();
+    if (!whom.length) who.setIsPicking(true);
+    else if (added === 'added' && !toFlag.length) onDone();
   };
   const saveStarter = (starter: NewStarter) => {
-    if (!addStarter(starter)) return setProblem({ isBlank: false, words: refusedWords('no room') });
+    if (!addStarter(starter)) return outcome.refuse('no room');
     // The words in the box now count as written from it.
     if (holds(words.text, starter.text)) setNote({ ...note, sentence: starter.text });
   };
-  return {
-    ...typing,
-    ...choices,
-    ...picksOf(classId, typing, setNote),
-    note,
-    tagged: note.tagIds.flatMap(id => choices.tags.filter(tag => tag.id === id)),
-    student,
-    assessment,
-    problem,
-    asksToFlag,
-    type,
-    add,
-    saveStarter,
-    dontFlag: () => setAsksToFlag(false),
-  };
+  const tagged = note.tagIds.flatMap(id => choices.tags.filter(tag => tag.id === id));
+  const picks = picksOf(classId, typing, setNote, who.include);
+  return { ...typing, ...choices, ...picks, ...outcome, note, tagged, who, assessment, type, add, saveStarter };
 }
 
 export type Writing = ReturnType<typeof useNote>;

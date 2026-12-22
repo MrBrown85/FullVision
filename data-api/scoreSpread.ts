@@ -10,17 +10,17 @@ import { idsOf, readLevelCounts } from './results.ts';
 import { everyone } from './students.ts';
 
 /** A level, with the points it takes: "25–32", or "under 25". */
-export interface SpreadLevel extends LevelCount {
+interface SpreadLevel extends LevelCount {
   readonly points: string;
 }
 
-export interface LevelPart {
+interface LevelPart {
   readonly level: number;
   readonly count: number;
 }
 
 /** The students within a tenth of the total. */
-export interface Band {
+interface Band {
   /** "25–29". */
   readonly points: string;
   readonly students: readonly StudentId[];
@@ -29,7 +29,7 @@ export interface Band {
 }
 
 /** A place on the way from no points, 0, to all of them, 1. */
-export interface SpreadMark {
+interface SpreadMark {
   readonly at: number;
   readonly words: string;
 }

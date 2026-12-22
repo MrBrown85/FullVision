@@ -142,6 +142,15 @@
   --mark-2-tint: rgba(192, 122, 0, 0.1);
   --mark-3-tint: rgba(46, 125, 50, 0.1);
   --mark-4-tint: rgba(21, 101, 192, 0.12);
+  /* Class Results: a level's pale fill, and words dark enough to read on it. */
+  --mark-1-soft: var(--score-1-bg);
+  --mark-2-soft: #f3ecda;
+  --mark-3-soft: #dde9de;
+  --mark-4-soft: #daeaee;
+  --mark-1-words: var(--score-1-text);
+  --mark-2-words: #7a5a1e;
+  --mark-3-words: #365c3a;
+  --mark-4-words: #2a5868;
   --mark-late: #7a5a1e;
   --mark-separate: #545458;
   --mark-question: #f5b800;
@@ -398,6 +407,12 @@
     --mark-2: #dda854;
     --mark-3: #6bae70;
     --mark-4: #5aa0ae;
+    --mark-2-soft: rgba(221, 168, 84, 0.2);
+    --mark-3-soft: rgba(107, 174, 112, 0.2);
+    --mark-4-soft: rgba(90, 160, 174, 0.2);
+    --mark-2-words: #e5bc72;
+    --mark-3-words: #82c487;
+    --mark-4-words: #78b8c6;
     --mark-late: #e5bc72;
     --on-mark: #1d1d1f;
     --focus-banner-bg: rgba(10, 132, 255, 0.12);

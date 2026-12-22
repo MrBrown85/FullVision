@@ -6,6 +6,7 @@ import type { useTitleMenu } from './useTitleMenu.ts';
 
 const ICONS = {
   return: 'send',
+  results: 'results',
   edit: 'edit',
   missing: 'missing',
   excused: 'excused',
@@ -26,6 +27,7 @@ export function TitleMenu(props: {
       ...line,
       icon: ICONS[line.id],
       isStrong: line.id === 'return',
+      hint: line.id === 'results' && about.average ? `Avg ${about.average}` : undefined,
       href: line.id === 'edit' ? props.editPage(opened.assessment.id) : undefined,
     })),
   );

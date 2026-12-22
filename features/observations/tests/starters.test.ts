@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { holds, setsWords, starterFrom, starterIn, startersLike } from '../model/starters.ts';
-import { collaboration, madeStarter, student, TAGS } from './made.ts';
+import { collaboration, madeStarter, madeStudent, student, TAGS } from './made.ts';
 
 const strong = madeStarter('Strong collaboration', { context: 'small-group', tags: [collaboration] });
 const asked = madeStarter('Asked about astronomy');
@@ -24,7 +24,7 @@ it('counts a note as written from a starter only while its sentence is there', (
 });
 
 it('makes a starter anyone can use: no name, and no shorthand', () => {
-  const from = (text: string) => starterFrom(text, student, TAGS);
+  const from = (text: string) => starterFrom(text, [student], TAGS);
   expect(from('Zoë’s work showed care #respect !strength')).toMatchObject({
     text: 'Work showed care',
     type: 'strength',
@@ -32,4 +32,6 @@ it('makes a starter anyone can use: no name, and no shorthand', () => {
   });
   expect(from('today Zoë St. Pierre helped @Zoë, twice').text).toBe('Today helped, twice');
   expect(from('Zoëlle helped').text).toBe('Zoëlle helped');
+  const ana = madeStudent('Ana', 'Lee');
+  expect(starterFrom('Zoë and @ana led', [student], TAGS, [student, ana]).text).toBe('And led');
 });

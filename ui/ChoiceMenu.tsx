@@ -10,6 +10,8 @@ export function ChoiceMenu<Id extends string>(props: {
   readonly chosen: Id;
   readonly onChoose: (id: Id) => void;
   readonly placement: 'bottom start' | 'bottom end';
+  /** Beside a heading, in its size. */
+  readonly isLarge?: boolean;
   readonly children: ReactNode;
 }) {
   const choose = (key: unknown) => {
@@ -18,7 +20,7 @@ export function ChoiceMenu<Id extends string>(props: {
   };
   return (
     <MenuTrigger>
-      <Button className={css['button'] ?? ''} aria-label={props.label}>
+      <Button className={css['button'] ?? ''} data-large={props.isLarge} aria-label={props.label}>
         {props.children}
       </Button>
       <Popover className={css['menu'] ?? ''} placement={props.placement} offset={5}>

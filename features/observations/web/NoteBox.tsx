@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { useId, useLayoutEffect, useState } from 'react';
+import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { typeName } from '../model/kinds.ts';
 import type { Token } from '../model/shorthand.ts';
 import { tokenAt } from '../model/shorthand.ts';
@@ -16,6 +17,14 @@ type SuggestedLine = Line & { readonly does: Suggestion };
 function toLine(does: Suggestion): SuggestedLine {
   const line = (id: string, look: Line['look']) => ({ id, seek: '', look, does });
   switch (does.does) {
+    case 'student':
+      return line(
+        does.student.id,
+        <>
+          <StudentPicture {...does.student} isSmall />
+          {does.student.name}
+        </>,
+      );
     case 'tag':
       return line(
         does.tag.id,
@@ -39,7 +48,7 @@ function toLine(does: Suggestion): SuggestedLine {
 function useSuggested(writing: Writing, onEditStarters: () => void) {
   const [token, setToken] = useState<Token | null>(null);
   const [moved, setMoved] = useState<number | null>(null);
-  const offers = token && suggestedFor(token, writing.tags, writing.starters);
+  const offers = token && suggestedFor(token, writing.tags, writing.starters, writing.who.named);
   const lines = offers?.lines ?? [];
   const lit = moved ?? (offers?.isReady ? 0 : null);
   const see = (next: Token | null) => {

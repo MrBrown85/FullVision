@@ -5,11 +5,13 @@ import { NO_FILTERS } from '../model/filters.ts';
 import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
+import type { Results } from './gridContext.ts';
 import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import type { OnObserve } from './useNameMenu.ts';
 import { useGradebook } from './useGradebook.ts';
+import type { useOffer } from './useOffer.ts';
 
 export type View = 'scores' | 'competencies';
 
@@ -21,24 +23,24 @@ export function Gradebook(props: {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
   readonly onObserve: OnObserve;
+  /** What was just done, wherever on the page: it can be taken back. */
+  readonly offer: ReturnType<typeof useOffer>;
+  readonly results: Results;
 }) {
-  const { classId, todayAt } = props;
+  const { todayAt, ...given } = props;
+  const { classId } = given;
   const page = useGradebook(classId);
   const [view, setView] = useState<View>('scores');
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
-    classId,
+    ...given,
     students: page.students,
     assessments: page.assessments,
     waiting: page.waiting,
     preview,
     order: page.order,
     onOrder: page.setOrder,
-    only: {
-      students: page.filters.students,
-      show: (students: readonly StudentId[]) => page.setFilters({ ...page.filters, students }),
-    },
-    onObserve: props.onObserve,
+    only: page.only,
     studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
   };
   return (

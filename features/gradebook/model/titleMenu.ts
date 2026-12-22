@@ -1,5 +1,5 @@
 // The menu on an assessment's title: what it offers, and in what words. And the words of what it does.
-export type TitleAction = 'return' | 'edit' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
+export type TitleAction = 'return' | 'results' | 'edit' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
 
 interface Line {
   readonly id: TitleAction;
@@ -28,7 +28,11 @@ export function titleMenu({ toReturn, returned, hasMarkedBlanks }: About): reado
   if (hasMarkedBlanks) blanks.push({ id: 'undoBlanks', name: 'Undo Marking Blank Cells' });
   if (returned) blanks.push({ id: 'takeBack', name: 'Take Back Returned Work…' });
   const back: Line[] = toReturn ? [{ id: 'return', name: returnName(toReturn) }] : [];
-  return [back, [{ id: 'edit' as const, name: 'Edit Assessment Details' }], blanks].filter(group => group.length);
+  const work: Line[] = [
+    { id: 'results', name: 'View Class Results' },
+    { id: 'edit', name: 'Edit Assessment Details' },
+  ];
+  return [back, work, blanks].filter(group => group.length);
 }
 
 /** "3 blank cells marked Missing". */

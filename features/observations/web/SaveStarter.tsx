@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { NewStarter } from '../../../data-api/observations.ts';
 import { Answers, Box } from '../../../ui/Box.tsx';
 import { contextName, typeName } from '../model/kinds.ts';
-import { withPicks } from '../model/note.ts';
+import { forWhom, withPicks } from '../model/note.ts';
 import { starterFrom } from '../model/starters.ts';
 import { Dot } from './Options.tsx';
 import css from './SaveStarter.module.css';
@@ -10,9 +10,9 @@ import type { Writing } from './useNote.ts';
 
 /** Keeps the note as a sentence starter, with its type, context and tags. The note itself waits for Add. */
 export function SaveStarter({ writing, onClose }: { readonly writing: Writing; readonly onClose: () => void }) {
-  const { student, tags, note, words } = writing;
+  const { who, tags, note, words } = writing;
   const [from] = useState(() => {
-    const { text, ...picks } = starterFrom(words.text, student, tags);
+    const { text, ...picks } = starterFrom(words.text, who.students, tags, who.named);
     return { text, ...withPicks(note, picks) };
   });
   const [text, setText] = useState(from.text);
@@ -49,7 +49,7 @@ export function SaveStarter({ writing, onClose }: { readonly writing: Writing; r
         <p className={css['words']}>Leave out student names so it works for anyone.</p>
         <Sets starter={starter} tags={tags} />
         <p className={css['words']}>
-          Saves to My Sentence Starters for all your classes. Your observation for {student.shortName} isn’t added until
+          Saves to My Sentence Starters for all your classes. Your observation{forWhom(who.students)} isn’t added until
           you press Add.
         </p>
         <Answers yes="Save Starter" no="Cancel" onAnswer={answer} />

@@ -3,7 +3,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
 import { readNewestFirst } from '../../../data-api/gradebook.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -60,6 +60,11 @@ export function useGradebook(classId: ClassId) {
     show,
     showChoices: showChoices(waiting, show),
     onShow: (pressed: Show) => choices.setChosen(nextShow(show, pressed)),
+    /** The students the page is narrowed to by name, and the way to change it. */
+    only: {
+      students: filters.students,
+      show: (ids: readonly StudentId[]) => choices.setFilters({ ...filters, students: ids }),
+    },
     has,
     chips: chips(filters, has),
     empty: emptyPage(counts, search),

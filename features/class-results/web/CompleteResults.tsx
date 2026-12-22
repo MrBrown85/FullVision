@@ -1,0 +1,160 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import type { BlankStatus } from '../../../data-api/blanks.ts';
+import { markBlankCells } from '../../../data-api/blanks.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
+import type { Completion } from '../../../data-api/results.ts';
+import { readClassFigure, readCompletion } from '../../../data-api/results.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import { Excused, Missing } from '../../../ui/StatusMark.tsx';
+import { arcs } from '../model/ring.ts';
+import { completionWords } from '../model/words.ts';
+import { Band } from './Band.tsx';
+import type { BodyProps } from './body.ts';
+import { Compare } from './Compare.tsx';
+import css from './CompleteResults.module.css';
+import { Seen } from './Lists.tsx';
+import { useResults } from './resultsContext.ts';
+import { Ring } from './Ring.tsx';
+import { Column, Columns, Ruled, Section, TextButton } from './Section.tsx';
+import { ListButton, NameChips, ObserveButton, StudentList } from './StudentList.tsx';
+
+/** Work that is done or not: how much of the class has, and who hasn't. */
+export function CompleteResults({ assessment, onMarked }: BodyProps) {
+  const { classId, assessmentId } = useResults();
+  const completion = useDoor(() => readCompletion(classId, assessmentId));
+  const { complete } = completion;
+  const [showsNames, setShowsNames] = useState(false);
+  const mark = (status: BlankStatus) => {
+    const count = markBlankCells(classId, assessmentId, completion.unmarked, status);
+    if (count) onMarked(count, status);
+  };
+  return (
+    <>
+      <Band>
+        <Share {...completion} />
+        <Compare assessment={assessment} />
+      </Band>
+      <ToFollowUp {...completion} onMark={mark} />
+      {complete.length > 0 && (
+        <Ruled>
+          <Section
+            title="Complete"
+            count={complete.length}
+            aside={
+              <TextButton isOpen={showsNames} onPress={() => setShowsNames(!showsNames)}>
+                {showsNames ? 'Hide Names' : 'Show Names'}
+              </TextButton>
+            }
+          >
+            {showsNames && <NameChips ids={complete} />}
+          </Section>
+        </Ruled>
+      )}
+      <Ruled>
+        <Seen />
+      </Ruled>
+    </>
+  );
+}
+
+const Mark = ({ kind }: { readonly kind: 'done' | 'not' | 'blank' }) => (
+  <span className={css['mark']} data-kind={kind} aria-hidden="true">
+    {{ done: '✓', not: '✗', blank: '' }[kind]}
+  </span>
+);
+
+function Share(completion: Completion) {
+  const { classId, assessmentId } = useResults();
+  const { text, level } = useDoor(() => readClassFigure(classId, assessmentId));
+  const { complete, incomplete, unmarked, missing, excused } = completion;
+  const parts = [
+    { count: complete.length, colour: 'var(--mark-3)' },
+    { count: incomplete.length, colour: 'var(--mark-1)' },
+    { count: unmarked.length, colour: 'var(--text-3)' },
+    { count: missing.length, colour: 'var(--score-1-dark)' },
+    { count: excused.length, colour: 'var(--accent-purple)' },
+  ];
+  const slices = arcs(
+    parts.map(({ count }) => count),
+    52,
+    2,
+  );
+  return (
+    <div className={css['share']}>
+      <Ring size={132} words={completionWords(completion)} middle={text || '—'} level={level} name="Class Average">
+        <circle cx="66" cy="66" r="52" stroke="var(--divider-medium)" strokeWidth="16" />
+        {parts.map(({ colour }, at) => {
+          const arc = slices[at];
+          return (
+            arc && (
+              <circle
+                key={colour}
+                cx="66"
+                cy="66"
+                r="52"
+                stroke={colour}
+                strokeWidth="16"
+                strokeDasharray={arc.dashes}
+                strokeDashoffset={arc.offset}
+              />
+            )
+          );
+        })}
+      </Ring>
+      <div className={css['counts']}>
+        <Count mark={<Mark kind="done" />} name="Complete" of={complete} />
+        <Count mark={<Missing />} name="Missing" of={missing} />
+        <Count mark={<Mark kind="not" />} name="Incomplete" of={incomplete} />
+        <Count mark={<Excused />} name="Excused" of={excused} />
+        <Count mark={<Mark kind="blank" />} name="Unmarked" of={unmarked} />
+      </div>
+    </div>
+  );
+}
+
+const Count = (props: { readonly mark: ReactNode; readonly name: string; readonly of: readonly StudentId[] }) => (
+  <div className={css['count']}>
+    <span className={css['slot']}>{props.mark}</span>
+    <span>{props.name}</span>
+    <b>{props.of.length}</b>
+  </div>
+);
+
+/** A list for each way of not having done it, side by side. */
+function ToFollowUp(props: Completion & { readonly onMark: (status: BlankStatus) => void }) {
+  const { incomplete, unmarked, missing, excused, onMark } = props;
+  const gone = [...missing, ...excused];
+  const count = [incomplete, unmarked, gone].filter(list => list.length).length;
+  if (!count) return null;
+  return (
+    <Columns count={count}>
+      {incomplete.length > 0 && (
+        <Column>
+          <Section title="Incomplete" count={incomplete.length}>
+            <StudentList ids={incomplete} />
+            <ObserveButton ids={incomplete} name="Record an Observation" />
+          </Section>
+        </Column>
+      )}
+      {unmarked.length > 0 && (
+        <Column>
+          <Section title="Unmarked" count={unmarked.length}>
+            <StudentList ids={unmarked} />
+            <ListButton isMain onPress={() => onMark('missing')}>
+              Mark Missing
+            </ListButton>
+            <ListButton onPress={() => onMark('excused')}>Mark Excused</ListButton>
+          </Section>
+        </Column>
+      )}
+      {gone.length > 0 && (
+        <Column>
+          <Section title="Missing or Excused" count={gone.length}>
+            <StudentList ids={gone} beside={id => (missing.includes(id) ? <Missing /> : <Excused />)} />
+          </Section>
+        </Column>
+      )}
+    </Columns>
+  );
+}

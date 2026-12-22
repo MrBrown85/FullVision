@@ -14,6 +14,18 @@
   color: var(--text);
 }
 
+.button[data-large] {
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.button[data-large]:hover {
+  background: var(--overlay-hover);
+}
+
 .menu {
   min-width: 140px;
   padding: 4px;

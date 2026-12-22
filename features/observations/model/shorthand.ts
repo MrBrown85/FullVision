@@ -1,18 +1,19 @@
-// The shorthand in the note: #tag, !type and /starter. A tag or a type that names one thing becomes a pick, and leaves
-// the words.
+// The shorthand in the note: @student, #tag, !type and /starter. A student, a tag or a type that names one thing becomes
+// a pick, and leaves the words.
 import type { ObservationType, Tag } from '../../../data-api/observations.ts';
+import type { Student } from '../../../data-api/students.ts';
 import { TYPES } from './kinds.ts';
 import { folded } from './search.ts';
 
 export interface Token {
-  readonly sign: '#' | '!' | '/';
+  readonly sign: '@' | '#' | '!' | '/';
   /** What follows the sign, so far. */
   readonly sought: string;
   readonly start: number;
   readonly end: number;
 }
 
-const SIGNS = ['#', '!', '/'] as const;
+const SIGNS = ['@', '#', '!', '/'] as const;
 const MOST = 8;
 
 /** The shorthand the caret is at the end of. It starts a word: "and/or" has none. */
@@ -34,39 +35,58 @@ export function tagsLike(sought: string, tags: readonly Tag[]): readonly Tag[] {
   return tags.filter(tag => words(tag).some(word => folded(word).startsWith(start)));
 }
 
+/** The student of that very name, or those with a name that starts with it. With nothing sought, the first few. */
+export function studentsLike(sought: string, students: readonly Student[]): readonly Student[] {
+  const start = folded(sought);
+  if (!start) return students.slice(0, MOST);
+  const exact = students.filter(({ name, shortName, lastName }) =>
+    [shortName, name, shortName + lastName].some(each => folded(each) === start),
+  );
+  if (exact.length) return exact;
+  return students.filter(({ name, shortName, lastName }) =>
+    [shortName, lastName, name].some(each => folded(each).startsWith(start)),
+  );
+}
+
 export const typesLike = (sought: string): readonly ObservationType[] =>
   TYPES.map(({ id }) => id).filter(id => id.startsWith(folded(sought)));
 
 interface Picks {
+  readonly students: readonly Student[];
   readonly tags: readonly Tag[];
   readonly type: ObservationType | null;
 }
 
 /** The one thing a finished word names, or null: nothing, or more than one. */
-function namedBy(sign: string, sought: string, tags: readonly Tag[]): Picks | null {
+function namedBy(sign: string, sought: string, tags: readonly Tag[], students: readonly Student[]): Picks | null {
   // A number is not shorthand: "#1" and "!2" stay.
   if (!/^\p{L}/u.test(sought)) return null;
   const likely = sign === '#' ? tagsLike(sought, tags) : [];
   const types = sign === '!' ? typesLike(sought) : [];
-  const [tag] = likely;
-  const [type] = types;
-  if (likely.length + types.length !== 1) return null;
-  return { tags: tag ? [tag] : [], type: type ?? null };
+  const who = sign === '@' ? studentsLike(sought, students) : [];
+  if (who.length + likely.length + types.length !== 1) return null;
+  return { students: who, tags: likely, type: types[0] ?? null };
 }
 
-/** The words without their shorthand, and what it picked. */
-export function parsed(text: string, tags: readonly Tag[]): Picks & { readonly text: string } {
+/** The words without their shorthand, and what it picked. With no students to pick from, @name stays. */
+export function parsed(
+  text: string,
+  tags: readonly Tag[],
+  students: readonly Student[] = [],
+): Picks & { readonly text: string } {
   const picked: Tag[] = [];
+  const who: Student[] = [];
   let type: ObservationType | null = null;
-  const left = text.replace(/(^|\s)([#!])([^\s@#!/]+)/g, (all: string, before: string, sign: string, word: string) => {
+  const left = text.replace(/(^|\s)([@#!])([^\s@#!/]+)/g, (all: string, before: string, sign: string, word: string) => {
     const sought = word.replace(/[.,;:?)\]]+$/, '');
-    const named = namedBy(sign, sought, tags);
+    const named = namedBy(sign, sought, tags, students);
     if (!named) return all;
     picked.push(...named.tags.filter(tag => !picked.includes(tag)));
+    who.push(...named.students.filter(student => !who.includes(student)));
     type = named.type ?? type;
     return before + word.slice(sought.length);
   });
-  return { text: tidied(left), tags: picked, type };
+  return { text: tidied(left), students: who, tags: picked, type };
 }
 
 const tidied = (text: string): string =>
@@ -83,14 +103,19 @@ export interface Typed {
 }
 
 /** What a space has just finished: the pick, and the text without its word. Null when it names nothing, or two things. */
-export function finished(text: string, caret: number, tags: readonly Tag[]): (Picks & { typed: Typed }) | null {
+export function finished(
+  text: string,
+  caret: number,
+  tags: readonly Tag[],
+  students: readonly Student[] = [],
+): (Picks & { typed: Typed }) | null {
   if (!/\s/.test(text.charAt(caret - 1))) return null;
   const token = tokenAt(text, caret - 1);
   if (!token || token.sign === '/') return null;
-  const picks = parsed(text.slice(token.start, token.end), tags);
-  if (!picks.tags.length && !picks.type) return null;
+  const { text: _, ...picks } = parsed(text.slice(token.start, token.end), tags, students);
+  if (!picks.students.length && !picks.tags.length && !picks.type) return null;
   const typed = { text: text.slice(0, token.start) + text.slice(caret), caret: token.start };
-  return { tags: picks.tags, type: picks.type, typed };
+  return { ...picks, typed };
 }
 
 /** The text without a word a pick was made for, or with a sentence in its place. */

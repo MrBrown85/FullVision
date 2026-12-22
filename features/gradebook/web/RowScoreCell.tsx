@@ -6,8 +6,8 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import type { RowScore } from '../model/rowWords.ts';
 import { rowSpoken, rowTip } from '../model/rowWords.ts';
+import { Excused, Late, Missing } from '../../../ui/StatusMark.tsx';
 import type { CellProps } from './gridContext.ts';
-import { Excused, Late, Missing } from './marks.tsx';
 import css from './RowScoreCell.module.css';
 import { ScoreBox } from './ScoreBox.tsx';
 

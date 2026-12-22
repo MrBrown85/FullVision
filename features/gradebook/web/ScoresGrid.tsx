@@ -14,6 +14,7 @@ import type { Show } from '../model/waiting.ts';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
+import type { Results } from './gridContext.ts';
 import { GridFrame } from './GridFrame.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { ScoreAverage } from './ScoreAverage.tsx';
@@ -27,7 +28,7 @@ import { useGridKeys } from './useGridKeys.ts';
 import { useGridSizes, useRowHeight } from './useGridSizes.ts';
 import type { Only, OnObserve } from './useNameMenu.ts';
 import { useNameMenu } from './useNameMenu.ts';
-import { useOffer } from './useOffer.ts';
+import type { useOffer } from './useOffer.ts';
 import { useTitleMenu } from './useTitleMenu.ts';
 
 /** What either view is given. */
@@ -42,6 +43,8 @@ export interface ViewProps {
   readonly studentPage: (studentId: StudentId) => string;
   readonly only: Only;
   readonly onObserve: OnObserve;
+  readonly offer: ReturnType<typeof useOffer>;
+  readonly results: Results;
 }
 
 interface Props extends ViewProps {
@@ -49,7 +52,7 @@ interface Props extends ViewProps {
 }
 
 /** The sheet's sizes and columns, its keys, and the menus on its scores and titles. */
-function useScores({ classId, students, assessments, only, onObserve }: Props) {
+function useScores({ classId, students, assessments, only, onObserve, offer, results }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { names, titles } = useGridSizes(frame, classId, students, assessments);
@@ -59,17 +62,28 @@ function useScores({ classId, students, assessments, only, onObserve }: Props) {
   const typed: ViewKeys['typed'] = (key, student, { assessment }) =>
     /^[0-9]$/.test(key) ? digitTyped(key, assessment, readCellShown(classId, student.id, assessment.id)) : null;
   const keys = useGridKeys(box, sheet, { step: stepInScores, typed, opensNext: true });
-  const offer = useOffer(classId);
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
-  const titleMenu = useTitleMenu(sheet, offer, ask);
+  const titleMenu = useTitleMenu(sheet, offer, ask, results);
   const nameMenu = useNameMenu(sheet, keys, offer, only, onObserve);
-  return { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu, nameMenu };
+  return { frame, box, names, titles, sheet, keys, question, cellMenu, titleMenu, nameMenu };
 }
+
+/** Dragged, it makes the slanted titles longer or shorter. */
+const TitlesEdge = (props: { readonly titles: ReturnType<typeof useGridSizes>['titles']; readonly from: number }) => (
+  <EdgeHandle
+    {...props.titles}
+    {...TITLES}
+    way="down"
+    at={props.titles.size + EDGE}
+    from={props.from}
+    label="Titles Row Height"
+  />
+);
 
 /** Every student down the side, every assessment across the top, and the scores between. */
 export function ScoresGrid(props: Props) {
-  const { frame, box, names, titles, sheet, keys, offer, question, cellMenu, titleMenu, nameMenu } = useScores(props);
+  const { frame, box, names, titles, sheet, keys, question, cellMenu, titleMenu, nameMenu } = useScores(props);
   return (
     <GridFrame
       frame={frame}
@@ -102,19 +116,13 @@ export function ScoresGrid(props: Props) {
         held={titleMenu.opened?.column}
         onMenu={cellMenu.open}
         nameMenu={nameMenu}
+        results={props.results}
       />
       <CellMenu menu={cellMenu} />
       <TitleMenu menu={titleMenu} editPage={props.editPage} />
       {question}
-      <OfferMessage offer={offer} onBack={keys.show} />
-      <EdgeHandle
-        {...titles}
-        {...TITLES}
-        way="down"
-        at={titles.size + EDGE}
-        from={names.size}
-        label="Titles Row Height"
-      />
+      <OfferMessage offer={props.offer} onBack={keys.show} />
+      <TitlesEdge titles={titles} from={names.size} />
     </GridFrame>
   );
 }

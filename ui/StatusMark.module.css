@@ -1,0 +1,29 @@
+.missing,
+.excused {
+  display: inline-block;
+  padding: 1px var(--space-1);
+  border-radius: 4px;
+  background: var(--score-1-dark);
+  color: var(--on-mark);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.excused {
+  background: var(--accent-purple);
+}
+
+.late {
+  display: inline-block;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: 4px;
+  background: var(--mark-late);
+  color: var(--on-mark);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}

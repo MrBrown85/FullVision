@@ -23,7 +23,7 @@ export interface ReadingLevel {
   readonly name: string;
 }
 
-export interface Reader {
+interface Reader {
   readonly studentId: StudentId;
   /** "98 words · 97%". */
   readonly words: string;
@@ -55,7 +55,7 @@ export interface ReadingMove {
 }
 
 /** Since the window before. */
-export interface ReadingMoves {
+interface ReadingMoves {
   readonly up: number;
   readonly same: number;
   readonly down: readonly ReadingMove[];
