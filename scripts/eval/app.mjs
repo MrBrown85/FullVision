@@ -66,6 +66,7 @@ const FILES = [
   'shared/data-server-baseline.ts',
   'shared/data-lookups.ts',
   'shared/data-resources-state.ts',
+  'shared/data-local-copies.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

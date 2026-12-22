@@ -1,21 +1,4 @@
 {
-  "data-local-copies.ts": [
-    "_keepOrDefaultField",
-    "_settingsRead",
-    "_noteSettingsRead",
-    "_persistLoadedField",
-    "_loadCourseFromLS",
-    "_safeParseLS",
-    "_safeLSSet",
-    "_readCopy",
-    "_saveCopy",
-    "_storageSaved",
-    "_loadCoursesFromLS",
-    "_saveCourseField",
-    "_loadPersistedCourseFieldSnapshot",
-    "_canonicalCoursesToBlob",
-    "_coursesBeforeBoot"
-  ],
   "data-course-list.ts": ["loadCourses", "saveCourses", "getConfig", "getActiveCourse", "isCourseArchived"],
   "data-from-server.ts": [
     "_canonicalRosterRowsToStudents",

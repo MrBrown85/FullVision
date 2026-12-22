@@ -52,8 +52,6 @@ declare var _hasUnsentWrites: typeof import('../../../shared/data.ts')._hasUnsen
 declare var _hasLocalCopy: typeof import('../../../shared/data.ts')._hasLocalCopy;
 declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
 declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
-declare var _settingsRead: typeof import('../../../shared/data.ts')._settingsRead;
-declare var _persistLoadedField: typeof import('../../../shared/data.ts')._persistLoadedField;
 declare var _baselineUndo: typeof import('../../../shared/data.ts')._baselineUndo;
 declare var _dismissOverriddenScoreWrites: typeof import('../../../shared/data.ts')._dismissOverriddenScoreWrites;
 declare var _dismissOverriddenStatusWrites: typeof import('../../../shared/data.ts')._dismissOverriddenStatusWrites;
@@ -101,16 +99,6 @@ declare var _loadRetryTimer: typeof import('../../../shared/data.ts')._loadRetry
 declare var _loadRetryCount: typeof import('../../../shared/data.ts')._loadRetryCount;
 declare var retryActiveCourseLoad: typeof import('../../../shared/data.ts').retryActiveCourseLoad;
 declare var courseLoadFailed: typeof import('../../../shared/data.ts').courseLoadFailed;
-declare var _loadCourseFromLS: typeof import('../../../shared/data.ts')._loadCourseFromLS;
-declare var _safeParseLS: typeof import('../../../shared/data.ts')._safeParseLS;
-declare var _safeLSSet: typeof import('../../../shared/data.ts')._safeLSSet;
-declare var _readCopy: typeof import('../../../shared/data.ts')._readCopy;
-declare var _saveCopy: typeof import('../../../shared/data.ts')._saveCopy;
-declare var _loadCoursesFromLS: typeof import('../../../shared/data.ts')._loadCoursesFromLS;
-declare var _saveCourseField: typeof import('../../../shared/data.ts')._saveCourseField;
-declare var _loadPersistedCourseFieldSnapshot: typeof import('../../../shared/data.ts')._loadPersistedCourseFieldSnapshot;
-declare var _canonicalCoursesToBlob: typeof import('../../../shared/data.ts')._canonicalCoursesToBlob;
-declare var _coursesBeforeBoot: typeof import('../../../shared/data.ts')._coursesBeforeBoot;
 declare var loadCourses: typeof import('../../../shared/data.ts').loadCourses;
 declare var saveCourses: typeof import('../../../shared/data.ts').saveCourses;
 declare var COURSES: typeof import('../../../shared/data.ts').COURSES;
