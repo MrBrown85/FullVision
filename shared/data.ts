@@ -4426,21 +4426,6 @@ window.v2.saveTermRating = function (
 
 /* Term ratings and attendance (getTermRatings, upsertTermRating, getTermAttendance) are in shared/data-term-ratings.js, which loads just after this file. */
 
-/* ── DIBELS 8 benchmark scores ─────────────────────────────
-   Raw scores for one student on one DIBELS assessment, in up to three
-   windows (Beginning, Middle and End of Year): oral reading fluency words
-   read correctly and errors, and Maze correct and incorrect. Kept on
-   dibels_score (migrations/20261027_dibels_scores.sql) and here keyed
-   'sid:aid' like statuses. Accuracy, the adjusted Maze score and the
-   benchmark levels are worked out from these, never stored. */
-export var DIBELS_PERIODS = ['boy', 'moy', 'eoy'];
-export var _DIBELS_FIELDS = [
-  ['orfWrc', 'orf_wrc'],
-  ['orfErrors', 'orf_errors'],
-  ['mazeCorrect', 'maze_correct'],
-  ['mazeIncorrect', 'maze_incorrect'],
-];
-
 // DIBELS functions is in shared/data-dibels.js.
 
 /* The term rating save helpers (_termNumber, _termRatingPatch, HABIT_KEYS), the report setup and the teacher's card, dashboard and view settings are in shared/data-term-ratings.js. */
@@ -4662,8 +4647,6 @@ Object.assign(window, {
   RETURNED_NOT_LOADED,
   _reportMissingRpc,
   _outbox,
-  DIBELS_PERIODS,
-  _DIBELS_FIELDS,
   _studentWorkRekeyed,
   withStudentsToday,
   hasPendingLocalCid,

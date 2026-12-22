@@ -135,8 +135,6 @@ declare var _outboxConfigured: typeof import('../../../shared/data.ts')._outboxC
 declare var _outbox: typeof import('../../../shared/data.ts')._outbox;
 declare var _writeRpc: typeof import('../../../shared/data.ts')._writeRpc;
 declare var _rpcOrNoop: typeof import('../../../shared/data.ts')._rpcOrNoop;
-declare var DIBELS_PERIODS: typeof import('../../../shared/data.ts').DIBELS_PERIODS;
-declare var _DIBELS_FIELDS: typeof import('../../../shared/data.ts')._DIBELS_FIELDS;
 declare var _studentWorkRekeyed: typeof import('../../../shared/data.ts')._studentWorkRekeyed;
 declare var _firstVersionScope: typeof import('../../../shared/data.ts')._firstVersionScope;
 declare var _studentsTodayScope: typeof import('../../../shared/data.ts')._studentsTodayScope;

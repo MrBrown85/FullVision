@@ -383,9 +383,10 @@ function addToLists(root, rel, target, about, changed) {
     const full = path.join(root, f);
     if (!fs.existsSync(full)) continue;
     const lines = fs.readFileSync(full, 'utf8').split('\n');
+    const listed = name => l => /^(import '[^']+';|\s*'[^']+',)$/.test(l) && l.includes(`/${name}'`);
+    const at = lines.findIndex(listed(path.posix.basename(rel)));
+    if (at < 0 || lines.some(listed(path.posix.basename(target)))) continue;
     const name = path.posix.basename(rel);
-    const at = lines.findIndex(l => /^(import '[^']+';|\s*'[^']+',)$/.test(l) && l.includes(`/${name}'`));
-    if (at < 0 || lines.some(l => l.includes(`/${path.posix.basename(target)}'`))) continue;
     lines.splice(at, 0, lines[at].replace(`/${name}'`, `/${path.posix.basename(target)}'`));
     fs.writeFileSync(full, lines.join('\n'));
     changed.add(f);

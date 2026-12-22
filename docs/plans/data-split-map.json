@@ -1,5 +1,4 @@
 {
-  "data-dibels.ts": ["DIBELS_PERIODS", "_DIBELS_FIELDS"],
   "data-local-copies.ts": [
     "_keepOrDefaultField",
     "_settingsRead",

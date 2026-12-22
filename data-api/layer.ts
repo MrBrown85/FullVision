@@ -28,6 +28,8 @@ import '../shared/data-class-bundle.ts';
 import '../shared/saved-copy-cleanup.ts';
 import '../shared/data-state.ts';
 import '../shared/data-server-baseline.ts';
+import '../shared/data-lookups.ts';
+import '../shared/data-class-day.ts';
 import '../shared/data-resources-state.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
@@ -242,7 +244,6 @@ export {
   getActiveCourse,
   getSaveProblem,
   getSyncDotState,
-  DIBELS_PERIODS,
   initData,
   isCourseArchived,
   isSupabaseDegraded,
@@ -250,6 +251,7 @@ export {
   retryFromSyncDot,
 } from '../shared/data.ts';
 export { courseToday } from '../shared/data-class-day.ts';
+export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
