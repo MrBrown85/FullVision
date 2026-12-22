@@ -1,4 +1,12 @@
-import type { ComponentType, KeyboardEvent, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react';
+import type {
+  ComponentType,
+  DOMAttributes,
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent,
+  ReactNode,
+  RefObject,
+} from 'react';
 import { useMemo, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
@@ -9,11 +17,13 @@ import { AverageRow } from './AverageRow.tsx';
 import { CellTip } from './CellTip.tsx';
 import type { AverageProps, CellProps } from './gridContext.ts';
 import { GridContext } from './gridContext.ts';
+import { NameCard } from './NameCard.tsx';
 import { NameMenu } from './NameMenu.tsx';
 import css from './Sheet.module.css';
 import { cellId, StudentRow } from './StudentRow.tsx';
 import type { GridSheet } from './useChosen.ts';
 import type { useGridKeys } from './useGridKeys.ts';
+import { useNameCard } from './useNameCard.ts';
 import type { useNameMenu } from './useNameMenu.ts';
 import { useOnScreen } from './useOnScreen.ts';
 
@@ -36,15 +46,51 @@ interface Props extends GridSheet {
   readonly nameMenu: ReturnType<typeof useNameMenu>;
 }
 
-/** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
-export function Sheet(props: Props) {
-  const { students, columns, box, nameMenu } = props;
+/** What the pointer and the keys do on the sheet: the column they light, the cell they choose, and the card and the menu
+    on a name. */
+function useHands({ keys, students, nameMenu, onMenu, headingAt }: Props) {
   const [lit, setLit] = useState<number | null>(null);
-  const { place, choose, onKeyDown } = props.keys;
-  const onMenu: typeof nameMenu.open = event => {
-    props.onMenu?.(event);
+  const { place, choose, onKeyDown } = keys;
+  const card = useNameCard(students, place);
+  const openMenu: typeof nameMenu.open = event => {
+    card.close();
+    onMenu?.(event);
     nameMenu.open(event);
   };
+  const on: DOMAttributes<HTMLElement> = {
+    onKeyDown: event => {
+      openMenu(event);
+      onKeyDown(event);
+    },
+    onKeyUp: card.onKeyUp,
+    onContextMenu: openMenu,
+    onFocus: event => {
+      const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
+      if (byKeyboard && !place) choose({ row: 0, column: 0 });
+    },
+    onBlur: card.close,
+    onScroll: card.close,
+    onPointerOver: card.onPointerOver,
+    onPointerMove: event => setLit(columnUnder(event) ?? headingAt?.(event) ?? null),
+    onPointerLeave: () => {
+      setLit(null);
+      card.onPointerLeave();
+    },
+    onClick: event => {
+      card.close();
+      nameMenu.open(event);
+      const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
+      if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
+    },
+  };
+  return { lit, card, on };
+}
+
+/** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
+export function Sheet(props: Props) {
+  const { classId, students, columns, box, nameMenu } = props;
+  const { place } = props.keys;
+  const { lit, card, on } = useHands(props);
   return (
     <>
       <div
@@ -58,25 +104,11 @@ export function Sheet(props: Props) {
         aria-rowcount={students.length + 2}
         aria-colcount={columns.length + 1}
         aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
-        onKeyDown={event => {
-          onMenu(event);
-          onKeyDown(event);
-        }}
-        onContextMenu={onMenu}
-        onFocus={event => {
-          const byKeyboard = event.target === event.currentTarget && event.currentTarget.matches(':focus-visible');
-          if (byKeyboard && !place) choose({ row: 0, column: 0 });
-        }}
-        onPointerMove={event => setLit(columnUnder(event) ?? props.headingAt?.(event) ?? null)}
-        onPointerLeave={() => setLit(null)}
-        onClick={event => {
-          nameMenu.open(event);
-          const cell = event.target instanceof Element && event.target.closest<HTMLElement>('[data-row]');
-          if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
-        }}
+        {...on}
       >
         <Drawn {...props} lit={props.held ?? lit} />
       </div>
+      {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={nameMenu} studentPage={props.studentPage} />
     </>
   );
