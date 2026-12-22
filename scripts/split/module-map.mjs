@@ -298,24 +298,22 @@ export function describeModule(rel, { withUsers = true, text } = {}) {
   };
 }
 
-/* The variables a statement reads as the file loads: those it names outside a function, and those read by any
-   function it could call then, and by the functions those could call. A function declaration is always ready, so
-   only variables set the order. More than is really read (not every function named is called), never less. */
+/* The names a statement reads as the file loads: those it names outside a function, and those read by any function
+   it could call then, and by the functions those could call. In one file a function declaration is ready before any
+   code runs; from a file that loads later it is not, so functions count as well as variables. More than is really
+   read (not every function named is called), never less. */
 export function ranAtLoad(s, byName) {
   const seen = new Set();
-  const variables = new Set();
   const visit = names => {
     for (const n of names) {
-      if (seen.has(n)) continue;
+      if (seen.has(n) || !byName.has(n)) continue;
       seen.add(n);
       const st = byName.get(n);
-      if (!st) continue;
       if (st.kind === 'function') visit([...st.reads, ...st.writes, ...st.changes]);
-      else variables.add(n);
     }
   };
   visit(s.atLoad);
-  return variables;
+  return seen;
 }
 
 /* A named statement is in its name's part. A statement with no name (a listener added as the file loads) is placed
