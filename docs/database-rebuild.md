@@ -57,9 +57,30 @@ first error, printing the statement that failed:
    triggers, and row security on;
 5. views, then `50-table-extras.sql`, then grants.
 
+## The local copy
+
+A bigger rebuild that stays on this Mac, full of made-up classes, for load tests and for trying the app's functions at
+size. No row comes from the live database, and it costs nothing.
+
+```bash
+npm run local-db -- build        # 1,000 teachers, 4,000 classes, 112,000 students; about 9 GB, replaces the last one
+npm run local-db -- build 100    # a small one
+npm run local-db -- stop         # and start, and status
+```
+
+It lives in `~/FullVision-Database` and answers only on this computer, at
+`postgresql://postgres@127.0.0.1:54417/fullvision`. `scripts/local-db.mjs` proves the structure with `--check`, makes
+one teacher through the app's own write functions (`scripts/local-db/first-teacher.sql`), then copies that teacher with
+new ids (`copy-teacher.sql`) and checks every link between rows. It needs PostgreSQL 17's programs, from Postgres.app or
+the folder `PG_BIN` names. To act as a teacher, set `request.jwt.claims` and the role `authenticated`, as
+`first-teacher.sql` does.
+
+Every teacher has the same classes under other ids. There are no student pages, photos, quizzes or sign-in passwords.
+Its speed is this Mac's, not Supabase's.
+
 ## Rebuild on this Mac
 
-This Mac has no Postgres, `psql` or Docker. A local PostgreSQL 17 runs from
+The way without Postgres.app. A local PostgreSQL 17 runs from
 an npm package, in a folder outside the repo. Nothing is added to
 `package.json`.
 

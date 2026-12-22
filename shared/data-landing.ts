@@ -38,20 +38,19 @@ export async function _attemptInitialBootstrap(sb: FvSupabase) {
   };
 }
 
-/* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt
-   plus retries at 1s/2s/4s. On final failure, throws the last error. */
+/* _attemptInitialBootstrap, tried again after 1s, 2s and 4s. Offline it isn't:
+   the saved class opens at once, and coming back online asks again
+   (_revalidateActiveClass). On final failure, throws the last error. */
 export async function _bootstrapWithRetry(sb: FvSupabase) {
   var lastErr = null;
-  var attempts = 1 + _BOOTSTRAP_RETRY_DELAYS_MS.length;
-  for (var i = 0; i < attempts; i++) {
+  for (var i = 0; i <= _BOOTSTRAP_RETRY_DELAYS_MS.length; i++) {
     try {
       return await _attemptInitialBootstrap(sb);
     } catch (e) {
       lastErr = e;
+      if (navigator.onLine === false) break;
       if (i < _BOOTSTRAP_RETRY_DELAYS_MS.length) {
-        await new Promise(function (r) {
-          setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]);
-        });
+        await new Promise(r => setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]));
       }
     }
   }
@@ -77,7 +76,7 @@ export function _scheduleRecoveryProbe() {
   }, _RECOVERY_PROBE_INTERVAL_MS);
 }
 
-export async function _attemptRecoveryProbe() {
+export async function _attemptRecoveryProbe(ask = _attemptInitialBootstrap) {
   if (!_supabaseDegraded || _recoveryProbeInFlight) return;
   _recoveryProbeInFlight = true;
   try {
@@ -86,8 +85,9 @@ export async function _attemptRecoveryProbe() {
       _scheduleRecoveryProbe();
       return;
     }
-    const data = await _attemptInitialBootstrap(sb);
+    const data = await ask(sb);
     _exitDegradedMode(data);
+    document.dispatchEvent(new Event('fv:reconnected')); // the open class came from its saved copy: check it
   } catch (e) {
     console.warn('Supabase recovery probe failed; will retry:', e);
     _scheduleRecoveryProbe();
@@ -96,15 +96,15 @@ export async function _attemptRecoveryProbe() {
   }
 }
 
-/* Manual retry — a click on the sync dot while sync is paused. Cancels the
-   pending timer and probes immediately. */
+/* Asked now, not at the next timed probe: a click on the paused sync dot, or the connection back. With
+   start-up's four tries, as a laptop just opened says it is online before anything answers. */
 export function retrySupabaseRecovery() {
   if (!_supabaseDegraded) return Promise.resolve();
   if (_recoveryProbeTimer) {
     clearTimeout(_recoveryProbeTimer);
     _recoveryProbeTimer = null;
   }
-  return _attemptRecoveryProbe();
+  return _attemptRecoveryProbe(_bootstrapWithRetry);
 }
 
 export function _exitDegradedMode(bootstrapData: import('../types/strict/L3-25').BootstrapData | null | undefined) {

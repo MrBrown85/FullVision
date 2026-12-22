@@ -92,6 +92,45 @@ describe('the teacher app engine', () => {
     ]);
   });
 
+  it('opens the saved class at once with no connection, and asks for the class again once back online', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    const storage = new Map();
+    await openApp((await runPack({ storage, host })).ctx, cid);
+    const asked = name => host.requests.filter(r => r.path === '/rest/v1/rpc/' + name).length;
+
+    host.online = false;
+    const { ctx } = await runPack({ storage, host });
+    const before = asked('list_teacher_courses');
+    await openApp(ctx, cid);
+    expect(ctx.getStudents(cid)).toHaveLength(bundle.gradebook.students.length);
+    expect(asked('list_teacher_courses') - before).toBe(1); // no second, third and fourth try, 7 seconds in all
+    expect(ctx.isSupabaseDegraded()).toBe(true);
+
+    const classAsked = asked('get_class_bundle');
+    host.online = true;
+    ctx.FullVisionTeacher.setOnline(true);
+    for (let i = 0; i < 60 && asked('get_class_bundle') === classAsked; i++) await settle(50);
+    expect(ctx.isSupabaseDegraded()).toBe(false);
+    expect(asked('get_class_bundle')).toBe(classAsked + 1);
+  });
+
+  it('is back within seconds when the device says online before anything answers, as a laptop just opened does', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    host.online = false;
+    const { ctx } = await runPack({ host });
+    ctx.FullVisionTeacher.setOnline(false);
+    await openApp(ctx, cid);
+    ctx.FullVisionTeacher.setOnline(true);
+    await settle(300);
+    host.online = true;
+    for (let i = 0; i < 60 && ctx.isSupabaseDegraded(); i++) await settle(50);
+    expect(ctx.isSupabaseDegraded()).toBe(false);
+  });
+
   it('keeps a mark in Demo Mode through a restart and sends nothing', async () => {
     const storage = new Map();
     const host = demoHost();

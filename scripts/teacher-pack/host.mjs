@@ -158,13 +158,11 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     const now = session();
     authListeners.forEach(fn => fn(event, now));
   },
-  /** The phone's connection came or went: what the browser says with navigator.onLine and its online event. */
+  /** The phone's connection came or went: what the browser says with navigator.onLine and its online event, on which
+      a sync paused because the server couldn't be reached tries again (shared/data.ts, _revalidateActiveClass). */
   setOnline(online) {
     g.navigator.onLine = !!online;
     g.dispatchEvent(new g.Event(online ? 'online' : 'offline'));
-    // A sync paused because the server couldn't be reached tries again now, as a tap on the web's sync dot does
-    // (shared/data-landing.ts), rather than at its next timed try.
-    if (online && typeof g.retrySupabaseRecovery === 'function') g.retrySupabaseRecovery();
   },
 });
 

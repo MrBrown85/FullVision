@@ -65,7 +65,7 @@ final class BulletinsUITests: XCTestCase {
 
   @MainActor
   private func seenThenDeleted(_ app: XCUIApplication) throws {
-    app.buttons["Not Seen Yet"].tap()
+    whenReady(app.buttons["Not Seen Yet"]).tap()
     XCTAssertTrue(app.staticTexts["Not Seen Yet"].waitForExistence(timeout: 5))
     app.buttons["Done"].tap()
 
@@ -76,13 +76,18 @@ final class BulletinsUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts[words + " today"].firstMatch.waitForNonExistence(timeout: 10))
   }
 
-  /// Opens the ⋯ once the last menu has gone and nothing is over it.
+  /// Opens the ⋯.
   @MainActor
   private func openMenu(_ app: XCUIApplication) {
-    let button = menu(app)
+    whenReady(menu(app)).tap()
+  }
+
+  /// The button, once the last menu has gone and nothing is over it.
+  @MainActor
+  private func whenReady(_ button: XCUIElement) -> XCUIElement {
     let ready = NSPredicate(format: "isHittable == true")
     wait(for: [XCTNSPredicateExpectation(predicate: ready, object: button)], timeout: 10)
-    button.tap()
+    return button
   }
 
   /// The ⋯ on the bulletin this test wrote.

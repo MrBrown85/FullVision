@@ -49,6 +49,17 @@ struct StudentsTests {
     return teacher
   }
 
+  /// The app opened the first time with no internet has no class to open: one opens once there are classes.
+  @Test func classesThatArriveLaterOpenOne() async throws {
+    let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
+    let teacher = Teacher(account: Account(), store: store)
+    try await teacher.engine.start()
+    #expect(teacher.classID == nil)
+    _ = try await teacher.engine.call("FullVisionTeacher.startDemo()")
+    await teacher.read()
+    #expect(teacher.classID == "sci8")
+  }
+
   @Test(arguments: ["proficiency", "letter", "both"])
   func everyStudentShowsTheEnginesAnswers(style: String) async throws {
     let teacher = try await openDemo()
