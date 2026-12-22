@@ -1,7 +1,16 @@
-// Who is signed in, and signing out, in the browser.
+// Who is signed in, and signing out.
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import { inDemoMode, isSupabaseDegraded, leaveDemoMode, leaveDemoUnsentText, session } from './layer.ts';
+import {
+  _removeLocalKeys,
+  ClassCopies,
+  formatDeletionDeadline,
+  inDemoMode,
+  isSupabaseDegraded,
+  leaveDemoMode,
+  leaveDemoUnsentText,
+  session,
+} from './layer.ts';
 import { openFullVision } from './open.ts';
 
 let name: string | null = null;
@@ -44,4 +53,32 @@ export async function signOut(force: boolean): Promise<string | null> {
 export async function leaveDemo(address: string, force: boolean): Promise<string | null> {
   const unsent = numberOf((await leaveDemoMode(address, { force }))?.unsent) ?? 0;
   return unsent ? leaveDemoUnsentText(unsent) : null;
+}
+
+/** The day this teacher's account will be deleted, when they have asked for that. The Mac asks after signing in, as the
+    browser's sign-in does itself (shared/sign-in.ts, promptRestoreAccount). Throws when the account can't be read. */
+export async function readDeletionDay(): Promise<string | null> {
+  const user = (await session.client()?.auth.getSession())?.data.session?.user;
+  const asks = { p_email: user?.email ?? '', p_display_name: user?.user_metadata?.display_name || null };
+  const teacher = fieldsOf(await ask('bootstrap_teacher', asks));
+  const askedOn = textOf(teacher['deleted_at']);
+  return askedOn ? formatDeletionDeadline(askedOn) : null;
+}
+
+/** Keeps an account set to be deleted. */
+export async function restoreAccount(): Promise<void> {
+  await ask('restore_teacher', {});
+}
+
+async function ask(name: string, asks: object): Promise<unknown> {
+  const answer = await session.client()?.rpc(name, asks);
+  if (!answer || answer.error) throw answer?.error ?? new Error('There is no server to ask.');
+  return answer.data;
+}
+
+/** The server has ended this session: the classes saved on this device go, and changes waiting to be sent stay for this
+    teacher's next sign-in. The Mac's; the browser's session check does the same (shared/supabase.ts). */
+export function forgetClasses(): void {
+  ClassCopies.clear();
+  _removeLocalKeys(key => key.startsWith('gb-') || key.startsWith('gb_'));
 }

@@ -3952,16 +3952,16 @@ export function _storageSaved(key: string) {
   if (_storageFullKeys.delete(key)) _saveProblemChanged();
 }
 
-export function _loadCoursesFromLS() {
+export function _loadCoursesFromLS(isSignedIn?: boolean) {
   try {
     const stored = JSON.parse(ClassCopies.get('courses') as string);
     if (stored && Object.keys(stored).length > 0) return stored;
   } catch (e) {
     console.warn('Courses parse error:', e);
   }
-  // Demo Mode's class is in shared/seed-data.js, loaded only in Demo Mode:
-  // anywhere else nothing stored means no classes.
-  return typeof DEFAULT_COURSES !== 'undefined' ? structuredClone(DEFAULT_COURSES) : {};
+  // Demo Mode's class is in shared/seed-data.js, which the apps always hold:
+  // for a signed-in teacher nothing stored means no classes.
+  return !isSignedIn && typeof DEFAULT_COURSES !== 'undefined' ? structuredClone(DEFAULT_COURSES) : {};
 }
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.

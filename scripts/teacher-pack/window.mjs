@@ -72,6 +72,14 @@ g.structuredClone =
     for (const key of Object.keys(value)) out[key] = clone(value[key]);
     return out;
   };
+// What lasts only while a tab is open: here, while the app is. Signing out empties it (shared/supabase.ts, signOut).
+const notes = new Map();
+g.sessionStorage = g.sessionStorage || {
+  getItem: key => notes.get(String(key)) ?? null,
+  setItem: (key, value) => void notes.set(String(key), String(value)),
+  removeItem: key => void notes.delete(String(key)),
+  clear: () => notes.clear(),
+};
 // Runs `fn` as soon as the work in hand is done, as the browser's queueMicrotask does (data-api/changes.ts).
 g.queueMicrotask = g.queueMicrotask || (fn => void Promise.resolve().then(fn));
 // UTF-8 bytes of a string, as the browser's TextEncoder gives them: the data layer measures sizes with it.

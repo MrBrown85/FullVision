@@ -205,6 +205,69 @@ it('shows a class made in another tab under its new id', async () => {
   expect(names()).toContain(made);
 });
 
+describe('signing in and out on the Mac', () => {
+  const start = async options => (await run(options)).FullVisionDoor;
+
+  it('says the day an account will be deleted, and keeps it when asked', async () => {
+    const host = serverWith(syntheticClass());
+    const door = await start({ host });
+    expect(await door.readDeletionDay()).toBe(null);
+    host.answers.bootstrap_teacher = () => ({ id: 'x', deleted_at: '2026-12-01T18:00:00Z' });
+    expect(await door.readDeletionDay()).toBe('December 31, 2026');
+    await door.restoreAccount();
+    expect(host.requests.at(-1).path).toBe('/rest/v1/rpc/restore_teacher');
+  });
+
+  it('signs out with nothing left on the device, the photos waiting to be sent included', async () => {
+    const host = serverWith(syntheticClass());
+    const storage = new Map();
+    const door = await start({ host, storage });
+    await door.openSignedIn();
+    expect(door.readTeacherName()).toBe('teacher');
+    let areFilesGone = false;
+    host.files.clear = () => (areFilesGone = true);
+    expect(await door.signOut(false)).toBe(null);
+    expect(host.signedIn).toBe(false);
+    expect([...storage.keys()].filter(key => /^(gb|fv|sb)[-_]/.test(key))).toEqual([]);
+    expect(areFilesGone).toBe(true);
+  });
+
+  it('says what signing out would lose, and stays', async () => {
+    const host = serverWith(syntheticClass());
+    const ctx = await run({ host });
+    const door = ctx.FullVisionDoor;
+    const classId = await door.openSignedIn();
+    host.online = false;
+    ctx.FullVisionTeacher.setOnline(false);
+    const piece = door.readAssessments(classId)[0];
+    const cell = { classId, studentId: door.readStudents(classId, 'lastName')[0].id, assessmentId: piece.id };
+    door.setLevel(cell, piece.rows[0].id, { level: 1, plusMinus: 0 });
+    expect(await door.signOut(false)).toMatch(/^1 change hasn’t reached the server yet/);
+    expect(host.signedIn).toBe(true);
+    expect(await door.signOut(true)).toBe(null);
+  });
+
+  it('never shows a signed-in teacher the sample class as theirs, with no internet and nothing saved', async () => {
+    const host = serverWith(syntheticClass());
+    host.online = false;
+    const door = await start({ host });
+    await expect(door.openSignedIn()).rejects.toThrow('could not be read');
+    expect(door.openClassId()).toBe(null);
+  });
+
+  it('forgets the classes when the session ends, and keeps what waits to be sent', async () => {
+    const storage = new Map([
+      ['gb-courses', '{}'],
+      ['gb_wide', '1'],
+      ['fv-sync-queue', '[]'],
+    ]);
+    const door = await start({ host: serverWith(syntheticClass()), storage });
+    door.forgetClasses();
+    expect([...storage.keys()].filter(key => /^gb/.test(key))).toEqual([]);
+    expect(storage.has('fv-sync-queue')).toBe(true);
+  });
+});
+
 describe('Demo Mode', () => {
   it('takes every kind of mark, keeps them through a restart and sends nothing', async () => {
     const host = fakeHost();

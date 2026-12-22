@@ -11,7 +11,7 @@
 | `saving.ts`                                                | What the sync dot shows                                               |
 | `access.ts`                                                | What the person signed in may do in a class                           |
 | `ids.ts`, `check.ts`                                       | An id type for each kind of thing; checking what the data layer gives |
-| `signIn.ts`, `account.ts`                                  | Signing in, making an account, signing out (the web only)             |
+| `signIn.ts`, `account.ts`                                  | Signing in and making an account (the web only); signing out          |
 | `layer.ts`                                                 | The one file that imports `shared/`                                   |
 
 ## How It Works
@@ -20,7 +20,7 @@
 - **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
 - **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.
-- **Signing in** is the web's alone, so `door.mjs` leaves it out. The Mac app will sign in its own way, as the iPhone app does. Each step in `signIn.ts` answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`, as they do today, so nothing at the server changes. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
+- **Signing in** in `signIn.ts` is the web's alone, so `door.mjs` leaves it out. The Mac signs in as the iPhone app does ("On the Mac"). Each step answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`, as they do today, so nothing at the server changes. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
 - **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`. The answer is always yes today, and every save asks too. When classes can be shared, only `access.ts` changes.
 
 ## Adding to It
@@ -39,6 +39,9 @@ There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the da
 
 - say when the internet comes and goes (`FullVisionTeacher.setOnline`), and say so once as it starts;
 - say when its window is shown again, so the class is checked for news;
+- say when the teacher's token is renewed (`FullVisionTeacher.sessionChanged`), so saves that waited for one go;
 - pass on live changes from other devices. The iPhone app has none and reads again when it opens. A Mac app stays open all day, so it needs them (Stage 2).
+
+The app keeps the session, in the Keychain, and asks Supabase Auth itself (`TeacherKit`'s `Account` and `Auth`, which the iPhone app uses too). The door does the rest: `readDeletionDay` and `restoreAccount` after signing in, `openSignedIn`, and `signOut`, which first says what would be lost. When the server ends a session, `forgetClasses` removes the classes kept on the Mac, and unsent changes stay for that teacher's next sign-in. Every sign-in and sign-out gets a fresh engine. The old one is stopped first, so nothing still on its way is written. Demo Mode has a store of its own, so trying it never touches a teacher's classes or unsent changes.
 
 Swift asks the door through `Door` (`ios/TeacherKit/`). Its types and calls are made from `data-api/` by `node scripts/door-swift.mjs`, and a test fails when they are out of date. So a read or save given to the Mac must name the type of everything it takes and gives. `bash ios/test-mac.sh` runs the door in the Mac's own engine.

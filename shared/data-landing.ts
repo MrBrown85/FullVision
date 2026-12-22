@@ -493,7 +493,7 @@ export async function initAllCourses(
 
   // Fall back to localStorage when Supabase is unavailable or the RPC load failed.
   if (!_useSupabase || _cache.courses === null) {
-    _cache.courses = _loadCoursesFromLS();
+    _cache.courses = _loadCoursesFromLS(!!uid);
     _cache.config = _safeParseLS('gb-config', {});
   }
 

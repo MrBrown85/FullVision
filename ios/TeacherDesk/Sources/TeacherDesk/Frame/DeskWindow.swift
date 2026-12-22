@@ -1,7 +1,7 @@
 import SwiftUI
 import TeacherKit
 
-/// The app's window: opening, open, or not able to open.
+/// The app's window: signing in, opening, open, or not able to open.
 public struct DeskWindow: View {
   /// Room for the student list and every item of the top bar.
   nonisolated static let narrowest: CGFloat = 800
@@ -14,12 +14,14 @@ public struct DeskWindow: View {
   public var body: some View {
     Group {
       switch desk.phase {
+      case .signIn: SignInPage(steps: desk.steps)
       case .opening: ProgressView("Opening your gradebook…")
       case .open: Frame(isListOpen: desk.isListOpen)
       case .failed: DidNotOpen()
       }
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
+    .modifier(AccountQuestions())
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -38,7 +40,45 @@ private struct DidNotOpen: View {
       Text("Check your internet connection, then try again. Nothing you saved is lost.")
     } actions: {
       Button("Try Again") { Task { await desk.open() } }
+      Button(desk.isDemo ? "Leave Demo Mode" : "Sign Out") { Task { await desk.leave() } }.disabled(desk.isLeaving)
     }
+  }
+}
+
+/// What signing in or out has to ask.
+private struct AccountQuestions: ViewModifier {
+  @Environment(Desk.self) private var desk
+
+  func body(content: Content) -> some View {
+    @Bindable var desk = desk
+    let isRestoring = Binding {
+      desk.restoring != nil
+    } set: { _ in
+      // Only an answer closes it.
+    }
+    let isLeaving = Binding {
+      desk.leaving != nil
+    } set: {
+      if !$0 { desk.leaving = nil }
+    }
+    content
+      .alert("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
+        Button("Restore") { Task { await desk.answerRestore(true) } }
+        Button("Continue Deletion", role: .destructive) { Task { await desk.answerRestore(false) } }
+      } message: {
+        Text("Your account is scheduled for deletion on \($0). Restore it now?")
+      }
+      .alert(
+        desk.leaving?.isDemo == true ? "Unsent Changes" : "Unsaved Changes", isPresented: isLeaving,
+        presenting: desk.leaving
+      ) { leaving in
+        Button(leaving.isDemo ? "Leave Demo Mode" : "Sign Out Anyway", role: .destructive) {
+          Task { await desk.leave(for: leaving.card, isForced: true) }
+        }
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text($0.lost)
+      }
   }
 }
 
@@ -57,8 +97,8 @@ struct Frame: View {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Look.bgSecondary)
-        .disabled(desk.isLocked)
-        .toolbar { TopBar(isNarrow: isNarrow) }
+        .disabled(desk.isLocked || desk.isLeaving)
+        .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
     .onGeometryChange(for: Bool.self) {

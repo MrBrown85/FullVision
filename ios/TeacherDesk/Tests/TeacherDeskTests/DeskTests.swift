@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,20 +9,16 @@ import Testing
 /// The open app on Demo Mode's class, with the door as the app packs it (ios/test-mac.sh builds it first).
 @MainActor
 struct DeskTests {
-  private static let pack = URL(filePath: #filePath).appending(path: "../../../../build/door-pack").standardizedFileURL
-  private let store = Store(url: .temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
+  private let mac: OneMac
+
+  init() throws { mac = try OneMac() }
 
   private func opened() async throws -> (Desk, Door.ClassId) {
-    let desk = Desk(store: store, resources: try #require(Bundle(path: Self.pack.path)))
+    let desk = try mac.desk()
     await desk.open()
+    if desk.phase == .signIn { await desk.startDemo() }
     #expect(desk.phase == .open)
     return (desk, try #require(desk.classId))
-  }
-
-  /// Waits for what the one signal brings, up to five seconds.
-  private func until(_ isSo: () async throws -> Bool) async throws {
-    for _ in 0..<250 where try await !isSo() { try await Task.sleep(for: .milliseconds(20)) }
-    #expect(try await isSo())
   }
 
   @Test func opensOnTheSampleClassAndAgainWithWhatWasChosen() async throws {
@@ -75,17 +72,18 @@ struct DeskTests {
     #expect(try await desk.door.readMark(cell).comment != "Mine")
   }
 
-  @Test func aClassThatCannotOpenSaysSo() async {
-    let desk = Desk(store: store, resources: Bundle(for: NSString.self))
+  @Test func aClassThatCannotOpenSaysSo() async throws {
+    let desk = try mac.desk(resources: Bundle(for: NSString.self))
     await desk.open()
+    await desk.startDemo()
     #expect(desk.phase == .failed)
   }
 
   /// A page hidden behind the toolbar's » is a page a teacher can't find.
-  @Test(arguments: [DeskWindow.narrowest, PageSwitcher.room - 1, PageSwitcher.room]) func everyToolbarItemFits(
-    _ width: CGFloat
-  ) async throws {
-    let (desk, _) = try await opened()
+  @Test(arguments: [DeskWindow.narrowest, PageSwitcher.room - 1, PageSwitcher.room], [true, false])
+  func everyToolbarItemFits(_ width: CGFloat, isDemo: Bool) async throws {
+    let desk: Desk
+    if isDemo { (desk, _) = try await opened() } else { desk = try await mac.signedIn() }
     let window = NSWindow(
       contentRect: .zero, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
@@ -96,11 +94,11 @@ struct DeskTests {
     window.setContentSize(NSSize(width: width, height: 800))
     window.orderBack(nil)
     defer { window.close() }
-    try await until { (window.toolbar?.items.count ?? 0) >= 5 && desk.phase == .open }
+    try await until { (window.toolbar?.items.count ?? 0) >= 4 && desk.phase == .open }
     try await Task.sleep(for: .milliseconds(300))
     let toolbar = try #require(window.toolbar)
     let parts = toolbar.items.compactMap(\.view)
-    #expect(parts.count == 6)
+    #expect(parts.count == (isDemo ? 6 : 5))
     #expect(parts.allSatisfy { $0.frame.width > 0 && $0.convert($0.bounds, to: nil).maxX <= width })
   }
 }

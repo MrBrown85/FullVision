@@ -223,16 +223,19 @@ extension Door {
 /// Every read and save, by the door’s own name. What each does is said there.
 extension Door {
   public func accessTo(_ classId: ClassId) async throws -> Access { try await ask("accessTo", classId) }
+  public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func isDemo() async throws -> Bool { try await ask("isDemo") }
   public func isLocked() async throws -> Bool { try await ask("isLocked") }
   public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
   public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
   public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
+  public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
+  public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
@@ -244,9 +247,11 @@ extension Door {
   public func readRosterShows(_ classId: ClassId) async throws -> [RosterShow] { try await ask("readRosterShows", classId) }
   public func readSaving() async throws -> Saving { try await ask("readSaving") }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
+  public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }
   public func readTermShown(_ classId: ClassId) async throws -> Double? { try await ask("readTermShown", classId) }
   public func readTerms(_ classId: ClassId) async throws -> [Term] { try await ask("readTerms", classId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
+  public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func setComment(_ cell: Cell, comment: String) async throws -> Saved { try await ask("setComment", cell, comment) }
   public func setComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("setComplete", cell, complete) }
   public func setLevel(_ cell: Cell, rowId: RowId, level: Level?) async throws -> Saved { try await ask("setLevel", cell, rowId, level) }
@@ -256,5 +261,6 @@ extension Door {
   public func setRosterShow(_ classId: ClassId, show: RosterShow) async throws { try await tell("setRosterShow", classId, show) }
   public func setStatus(_ cell: Cell, status: Status?) async throws -> Saved { try await ask("setStatus", cell, status) }
   public func showTerm(_ classId: ClassId, term: Double?) async throws { try await tell("showTerm", classId, term) }
+  public func signOut(_ force: Bool) async throws -> String? { try await ask("signOut", force) }
   public func trySavingAgain() async throws { try await tell("trySavingAgain") }
 }

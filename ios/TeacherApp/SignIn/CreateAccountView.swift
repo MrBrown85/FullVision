@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// Create Account, then Check Your Inbox (shared/sign-in.ts, signUpOutcome and startCheckInbox): Resend Email once a
 /// minute, Use a Different Email, Back to Sign In.
@@ -71,22 +72,22 @@ struct CreateAccountView: View {
     (busy, problem) = (true, nil)
     defer { busy = false }
     do {
-      switch try await Auth.signUp(email: email.trimmed, password: password, name: name.trimmed) {
+      switch try await teacher.account.auth.signUp(email: email.trimmed, password: password, name: name.trimmed) {
       case .signedIn(let session): await teacher.signedIn(session)
       case .checkInbox: (inbox, waitUntil) = (true, .now.addingTimeInterval(60))
       case .exists: problem = "That email already has an account. Go back and sign in."
       }
-    } catch let refused as Auth.Problem {
-      problem = refused.message
-    } catch {}
+    } catch {
+      problem = error.message
+    }
   }
 
   private func resend() async {
     do {
-      try await Auth.resend(email: email.trimmed)
+      try await teacher.account.auth.resend(email: email.trimmed)
       (problem, waitUntil) = (nil, .now.addingTimeInterval(60))
-    } catch let refused as Auth.Problem {
-      problem = refused.message
-    } catch {}
+    } catch {
+      problem = error.message
+    }
   }
 }

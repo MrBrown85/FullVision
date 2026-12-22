@@ -42,9 +42,14 @@ function measure(value) {
 export function lookSwift(css = readFileSync(resolve(ROOT, 'shared/tokens.css'), 'utf8')) {
   const light = tokensIn(css.slice(css.indexOf(':root'), css.indexOf('@media')));
   const dark = tokensIn(css.slice(css.indexOf(DARK)));
+  /** `var(--bg)` is the value --bg has at night. */
+  const own = value => {
+    const other = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+    return other ? own(dark.get(other) ?? light.get(other) ?? '') : value;
+  };
   const lines = [...light].flatMap(([name, value]) => {
     const day = colour(value);
-    const night = colour(dark.get(name) ?? value);
+    const night = colour(own(dark.get(name) ?? value));
     if (day && night) return `  static let ${swiftName(name)} = colour(${day}, dark: ${night})`;
     const size = measure(value);
     return size ? `  static let ${swiftName(name)}: ${size[0]} = ${size[1]}` : [];

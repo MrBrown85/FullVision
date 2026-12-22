@@ -9,8 +9,26 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
   public init(service: String) { self.service = service }
 
   private var query: [CFString: Any] {
-    [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "session"]
+    let one: [CFString: Any] = [
+      kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "session",
+    ]
+    #if os(macOS)
+      return one.merging([kSecUseDataProtectionKeychain: isSigned]) { $1 }
+    #else
+      return one
+    #endif
   }
+
+  #if os(macOS)
+    /// Whether this Mac app may use the Keychain an iPhone has. One built without a developer's signature may not, and
+    /// uses the Mac's older one.
+    private var isSigned: Bool {
+      let asked: [CFString: Any] = [
+        kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecUseDataProtectionKeychain: true,
+      ]
+      return SecItemCopyMatching(asked as CFDictionary, nil) != errSecMissingEntitlement
+    }
+  #endif
 
   public func read() -> Value? {
     var found: CFTypeRef?
