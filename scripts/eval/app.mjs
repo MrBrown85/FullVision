@@ -62,6 +62,7 @@ const FILES = [
   'shared/data-landing.ts',
   'shared/data-class-bundle.ts',
   'shared/saved-copy-cleanup.ts',
+  'shared/data-state.ts',
   'shared/data.ts',
   'shared/data-rpc-wrappers.ts',
   'shared/data-learning-map.ts',

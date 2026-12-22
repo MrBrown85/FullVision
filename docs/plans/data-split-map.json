@@ -1,27 +1,4 @@
 {
-  "data-state.ts": [
-    "_cache",
-    "_DATA_KEYS",
-    "_GRADE_FIELDS",
-    "_GRADE_PARTS",
-    "_useSupabase",
-    "_teacherId",
-    "_initPromise",
-    "_storageFullKeys",
-    "_outboxRefused",
-    "_supabaseDegraded",
-    "_degradedReason",
-    "_recoveryProbeTimer",
-    "_recoveryProbeInFlight",
-    "_BOOTSTRAP_RETRY_DELAYS_MS",
-    "_RECOVERY_PROBE_INTERVAL_MS",
-    "_pendingLocalCids",
-    "_localWrites",
-    "_REFRESH_QUIET_MS",
-    "_markLocalWrite",
-    "_localWriteCount",
-    "_saveProblemChanged"
-  ],
   "data-server-baseline.ts": [
     "_SERVER_STATE_FIELDS",
     "_serverState",

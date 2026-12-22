@@ -1,24 +1,6 @@
 // What shared/data.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var _cache: typeof import('../../../shared/data.ts')._cache;
-declare var _DATA_KEYS: typeof import('../../../shared/data.ts')._DATA_KEYS;
-declare var _useSupabase: typeof import('../../../shared/data.ts')._useSupabase;
-declare var _teacherId: typeof import('../../../shared/data.ts')._teacherId;
-declare var _initPromise: typeof import('../../../shared/data.ts')._initPromise;
-declare var _storageFullKeys: typeof import('../../../shared/data.ts')._storageFullKeys;
-declare var _outboxRefused: typeof import('../../../shared/data.ts')._outboxRefused;
 declare var getSaveProblem: typeof import('../../../shared/data.ts').getSaveProblem;
-declare var _supabaseDegraded: typeof import('../../../shared/data.ts')._supabaseDegraded;
-declare var _degradedReason: typeof import('../../../shared/data.ts')._degradedReason;
-declare var _recoveryProbeTimer: typeof import('../../../shared/data.ts')._recoveryProbeTimer;
-declare var _recoveryProbeInFlight: typeof import('../../../shared/data.ts')._recoveryProbeInFlight;
-declare var _BOOTSTRAP_RETRY_DELAYS_MS: typeof import('../../../shared/data.ts')._BOOTSTRAP_RETRY_DELAYS_MS;
-declare var _RECOVERY_PROBE_INTERVAL_MS: typeof import('../../../shared/data.ts')._RECOVERY_PROBE_INTERVAL_MS;
-declare var _pendingLocalCids: typeof import('../../../shared/data.ts')._pendingLocalCids;
-declare var _localWrites: typeof import('../../../shared/data.ts')._localWrites;
-declare var _REFRESH_QUIET_MS: typeof import('../../../shared/data.ts')._REFRESH_QUIET_MS;
-declare var _markLocalWrite: typeof import('../../../shared/data.ts')._markLocalWrite;
-declare var _localWriteCount: typeof import('../../../shared/data.ts')._localWriteCount;
 declare var _syncStatus: typeof import('../../../shared/data.ts')._syncStatus;
 declare var _pendingSyncs: typeof import('../../../shared/data.ts')._pendingSyncs;
 declare var _lastSyncedAt: typeof import('../../../shared/data.ts')._lastSyncedAt;
