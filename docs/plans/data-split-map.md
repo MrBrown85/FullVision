@@ -44,7 +44,7 @@ In the order they move. **Leans on** is the other parts of `data.ts` it calls or
 | 12  | `data-returned-read.ts`         | 301   | Draft and Returned: what students have been shown (`getReturnedScores`), and Preview as Student's "today"                                   | 1, 3, 4                        | 10 shared, 1 desktop           |
 | 13  | `data-sync-status.ts`           | 292   | Saves under way, the sync dot's state, the save problem, the sign-in kept while a long form is open                                         | 1, 8, 9, 22, 23                | 37 shared, 3 desktop, 2 phone  |
 
-### C. Live Changes (636 lines)
+### C. Live Changes (636 lines), Moved Dec 22 2026
 
 | #   | New file                  | Lines | What it holds                                                                                                                                  | Leans on                            | Read by  |
 | --- | ------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------- |

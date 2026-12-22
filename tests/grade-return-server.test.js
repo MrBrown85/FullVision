@@ -371,7 +371,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // two is sent or changed whatever that copy says, so add it and move on.
     expect(found).toEqual({
       // the class move's replay; Demo Mode's switch and the two settings' own writer
-      'shared/data.ts': 1,
+      'shared/data-local-to-server.ts': 1,
       'shared/data-draft-returned.ts': 2,
       'shared/data-config-settings.ts': 1, // its definition
       'shared/data-courses-terms.ts': 1, // the report-terms save
