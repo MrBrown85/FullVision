@@ -4,7 +4,7 @@ import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import {
   classColumnAverage,
   classColumnAverageText,
@@ -61,12 +61,24 @@ function scaleOf(classId: ClassId): Parameters<typeof pointsToProf>[2] {
   return boundaries.length ? { boundaries } : {};
 }
 
+const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));
+
+/** The Class Average on one row of an assessment: a competency, or a rubric's criterion. '' when nobody counts. */
+export const readRowAverage = kept((classId: ClassId, assessmentId: AssessmentId, rowId: RowId): Shown => {
+  const piece = pieceOf(classId, assessmentId) ?? {};
+  const average: unknown = classColumnAverage(classId, everyone(classId), { assessment: piece, tagIds: [rowId] });
+  if (!average) return { text: '', level: 0 };
+  return {
+    text: textOf(classColumnAverageText(classId, piece, average)),
+    level: roundLevel(numberOf(fieldsOf(average)['avg'])),
+  };
+});
+
 /** The Class Average of one assessment: "3.1", "6/10", or "85%" for Complete/Incomplete work. '' when nobody counts. */
 export const readClassAverage = kept((classId: ClassId, assessmentId: AssessmentId): Shown => {
   const scoring = readAssessment(classId, assessmentId)?.scoring;
   const piece = pieceOf(classId, assessmentId) ?? {};
-  const students = readStudents(classId, 'lastName').map(({ id }) => ({ id }));
-  const average: unknown = scoring ? classColumnAverage(classId, students, { assessment: piece }) : null;
+  const average: unknown = scoring ? classColumnAverage(classId, everyone(classId), { assessment: piece }) : null;
   if (!average) return { text: '', level: 0 };
   const words = scoring === 'points' ? classPointsAverageText(piece, average) : null;
   const { avg, pct } = fieldsOf(average);

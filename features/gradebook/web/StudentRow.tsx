@@ -1,14 +1,13 @@
+import type { ComponentType } from 'react';
 import { memo } from 'react';
-import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { COLUMN } from '../model/gridSize.ts';
+import type { GridColumn } from '../model/gridColumns.ts';
 import { NAME } from '../model/moves.ts';
 import { Grade } from './Grade.tsx';
-import type { Typing } from './ScoreCell.tsx';
-import { ScoreCell } from './ScoreCell.tsx';
+import type { CellProps, Typing } from './gridContext.ts';
 import css from './StudentRow.module.css';
 
 export const cellId = (row: number, column: number): string => `score-${row}-${column}`;
@@ -17,12 +16,14 @@ interface Props {
   readonly classId: ClassId;
   readonly student: Student;
   readonly href: string;
-  readonly assessments: readonly Assessment[];
+  readonly Cell: ComponentType<CellProps>;
+  readonly columns: readonly GridColumn[];
   /** The columns to draw. */
-  readonly columns: readonly number[];
+  readonly drawn: readonly number[];
   readonly row: number;
   readonly top: number;
   readonly height: number;
+  readonly isTall: boolean;
   readonly names: number;
   /** The chosen column on this row, or null. */
   readonly chosen: number | null;
@@ -33,7 +34,7 @@ interface Props {
 }
 
 export const StudentRow = memo(function StudentRow(props: Props) {
-  const { classId, student, row } = props;
+  const { classId, student, row, Cell } = props;
   return (
     <div
       role="row"
@@ -43,22 +44,22 @@ export const StudentRow = memo(function StudentRow(props: Props) {
       data-alt={row % 2 === 1 || undefined}
     >
       <Name {...props} />
-      {props.columns.map(column => {
-        const assessment = props.assessments[column];
+      {props.drawn.map(at => {
+        const column = props.columns[at];
         return (
-          assessment && (
-            <ScoreCell
-              key={assessment.id}
-              id={cellId(row, column)}
+          column && (
+            <Cell
+              key={column.key}
+              id={cellId(row, at)}
               classId={classId}
               student={student}
-              assessment={assessment}
-              row={row}
               column={column}
-              left={props.names + column * COLUMN}
-              isChosen={column === props.chosen}
-              isLit={column === props.lit}
-              typing={column === props.chosen ? props.typing : null}
+              row={row}
+              at={at}
+              left={props.names + column.left}
+              isChosen={at === props.chosen}
+              isLit={at === props.lit}
+              typing={at === props.chosen ? props.typing : null}
             />
           )
         );
@@ -67,7 +68,7 @@ export const StudentRow = memo(function StudentRow(props: Props) {
   );
 });
 
-function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chosen' | 'waits' | 'href'>) {
+function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chosen' | 'waits' | 'href' | 'isTall'>) {
   const { classId, student, row } = props;
   const overall = useDoor(() => readOverall(classId, student.id));
   return (
@@ -89,7 +90,7 @@ function Name(props: Pick<Props, 'classId' | 'student' | 'row' | 'names' | 'chos
           </span>
         ))}
       </a>
-      <Grade {...overall} />
+      <Grade {...overall} isLarge={props.isTall} />
     </div>
   );
 }

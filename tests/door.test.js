@@ -367,7 +367,7 @@ describe('typing in the Gradebook', () => {
     classId = await door.openDemo();
     kept = () => JSON.parse(ctx.localStorage.getItem(`gb-rubric-checks-${classId}`) ?? '{}');
     const studentId = door.readStudents(classId, 'lastName')[0].id;
-    on = test => ({ classId, studentId, assessmentId: door.readAssessments(classId).find(test).id });
+    on = test => ({ classId, studentId, assessmentId: door.readAssessments(classId).find(test).id, rowId: null });
   });
 
   it('takes the last score back, one at a time, with the comment that was there', () => {
@@ -430,7 +430,7 @@ describe('typing in the Gradebook', () => {
     const everyone = door.readStudents(classId, 'lastName').map(({ id }) => id);
     const [key] = Object.entries(kept()).find(([on, ticks]) => ticks.length > 0 && everyone.includes(on.split(':')[0]));
     const [studentId, assessmentId] = key.split(':');
-    const [cell, ticks] = [{ classId, studentId, assessmentId }, kept()[key]];
+    const [cell, ticks] = [{ classId, studentId, assessmentId, rowId: null }, kept()[key]];
     const { levels } = door.readMark(cell);
     expect(door.clearScore(cell).saved).toBe(true);
     expect(door.hasScore(cell)).toBe(false);
@@ -447,6 +447,86 @@ describe('typing in the Gradebook', () => {
     door.setStatus(cell, 'missing');
     expect(door.clearScore(cell).saved).toBe(true);
     expect(door.readMark(cell)).toMatchObject({ points: null, status: 'missing' });
+  });
+
+  it('scores one competency at a time, with + or − where the level has it, and takes each back alone', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
+    const [first, second] = door
+      .readAssessments(classId)
+      .find(a => a.id === cell.assessmentId)
+      .rows.map(r => r.id);
+    const shown = row => door.readRowShown(classId, cell.studentId, cell.assessmentId, row);
+    door.setStatus(cell, null);
+    door.clearScore(cell);
+    expect(door.typePlusMinus(cell, first, 1)).toBe(null);
+    expect(door.typeRowLevel(cell, first, 4).saved).toBe(true);
+    expect(door.typePlusMinus(cell, first, 1)).toBe(null);
+    expect(door.typePlusMinus(cell, first, -1).saved).toBe(true);
+    expect(shown(first)).toMatchObject({ text: '4−', level: 4, mixed: false });
+    expect(shown(second)).toMatchObject({ text: '', level: 0 });
+    door.typePlusMinus(cell, first, -1);
+    expect(shown(first).text).toBe('4');
+
+    door.typeRowLevel(cell, second, 2);
+    expect(door.typeRowLevel(cell, first, null).saved).toBe(true);
+    expect(door.hasScore({ ...cell, rowId: first })).toBe(false);
+    expect(door.hasScore({ ...cell, rowId: second })).toBe(true);
+    expect(door.undoCell({ ...cell, rowId: first })).toBe(true);
+    expect([shown(first).text, shown(second).text]).toEqual(['4', '2']);
+    expect(door.typeRowLevel(cell, 'no-such-row', 3)).toMatchObject({ saved: false });
+  });
+
+  it('marks work Complete or Incomplete, and shows points with their percent', () => {
+    const done = on(a => a.scoring === 'complete');
+    door.setStatus(done, null);
+    door.typeComplete(done, false);
+    expect(door.readMark(done).complete).toBe(false);
+    door.typeComplete(done, null);
+    expect(door.hasScore(done)).toBe(false);
+    const cell = on(a => a.scoring === 'points' && a.outOf === 10);
+    door.setStatus(cell, null);
+    door.typePoints(cell, 8.5);
+    const shown = { points: '8.5', outOf: '10', percent: '85.0%', bonus: false };
+    expect(plain(door.readPointsShown(classId, cell.studentId, cell.assessmentId))).toEqual(shown);
+    expect(plain(door.pointsTyped(cell, '12'))).toMatchObject({ percent: '120.0%', bonus: true });
+    expect(door.pointsTyped(cell, '')).toBe(null);
+  });
+
+  it('gives each assessment its columns: competencies, criteria, or the one score it has', () => {
+    const all = door.readAssessments(classId);
+    const work = [all.find(a => a.onRubric), all.find(a => a.scoring === 'points' && a.competencyIds.length > 0)];
+    const columns = (rubrics, only = []) =>
+      door.readColumns(
+        classId,
+        work.map(a => a.id),
+        rubrics,
+        only,
+      );
+    const [criteria, points] = columns('criteria');
+    expect(criteria.map(({ takes, isCode }) => [takes, isCode])).toEqual(criteria.map(() => ['row', false]));
+    expect(criteria.map(({ rowId }) => rowId)).toEqual(work[0].rows.map(({ id }) => id));
+    expect(points).toHaveLength(1);
+    expect(points[0]).toMatchObject({ takes: 'piece', isCode: true });
+    const [competencies] = columns('competencies');
+    expect(competencies.every(({ takes, isCode, about }) => takes === 'nothing' && isCode && about)).toBe(true);
+    const only = columns('competencies', [competencies[0].rowId])[0];
+    expect(only.length).toBeGreaterThan(0);
+    expect(columns('competencies', ['no-such-competency'])).toEqual([[], []]);
+    // Remembered for each class.
+    expect(door.readRubricColumns(classId)).toBe('criteria');
+    door.setRubricColumns(classId, 'competencies');
+    expect(door.readRubricColumns(classId)).toBe('competencies');
+  });
+
+  it('averages one competency over the class', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric);
+    const row = door.readAssessments(classId).find(a => a.id === cell.assessmentId).rows[0].id;
+    for (const { id } of door.readStudents(classId, 'lastName')) {
+      door.setStatus({ ...cell, studentId: id }, null);
+      door.typeRowLevel({ ...cell, studentId: id }, row, 3);
+    }
+    expect(door.readRowAverage(classId, cell.assessmentId, row)).toMatchObject({ level: 3 });
+    expect(door.readRowAverage(classId, cell.assessmentId, row).text).toContain('3.0');
   });
 
   it('says why points can not be saved', () => {

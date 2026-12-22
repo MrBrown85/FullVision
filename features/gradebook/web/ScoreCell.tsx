@@ -1,40 +1,19 @@
 import { memo } from 'react';
-import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import { readCellShown } from '../../../data-api/grades.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
-import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { cellSpoken, cellTip } from '../model/cellWords.ts';
+import type { CellProps } from './gridContext.ts';
 import { Asked, Excused, Late, Missing, Photos, Revising, Separate, ToGrade } from './marks.tsx';
 import { ScoreBox } from './ScoreBox.tsx';
 import css from './ScoreCell.module.css';
 
-/** What is being typed into a cell, and where to go once it is done. */
-export interface Typing {
-  /** The digit that opened the box; null opens it on the score. */
-  readonly digit: string | null;
-}
-
-interface Props {
-  readonly classId: ClassId;
-  readonly student: Student;
-  readonly assessment: Assessment;
-  readonly row: number;
-  readonly column: number;
-  readonly left: number;
-  readonly id: string;
-  readonly isChosen: boolean;
-  /** The pointer is on its column. */
-  readonly isLit: boolean;
-  readonly typing: Typing | null;
-}
-
 /** One student's score on one assessment. It draws again only when that changes. */
-export const ScoreCell = memo(function ScoreCell(props: Props) {
-  const { classId, student, assessment } = props;
+export const ScoreCell = memo(function ScoreCell(props: CellProps) {
+  const { classId, student } = props;
+  const { assessment } = props.column;
   const cell = useDoor(() => readCellShown(classId, student.id, assessment.id));
   const waiting = useDoor(() => readCellWaiting(classId, student.id, assessment.id));
   return (
@@ -45,10 +24,10 @@ export const ScoreCell = memo(function ScoreCell(props: Props) {
       style={{ left: props.left }}
       title={cellTip(waiting) || undefined}
       aria-label={cellSpoken(student, assessment, cell, waiting)}
-      aria-colindex={props.column + 2}
+      aria-colindex={props.at + 2}
       aria-selected={props.isChosen}
       data-row={props.row}
-      data-column={props.column}
+      data-column={props.at}
       data-level={waiting.toGrade || cell.kind === 'status' ? 0 : cell.level}
       data-chosen={props.isChosen || undefined}
       data-lit={props.isLit || undefined}

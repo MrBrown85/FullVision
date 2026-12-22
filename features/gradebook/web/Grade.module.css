@@ -10,8 +10,17 @@
   line-height: 1.2;
 }
 
+.grade[data-large] {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .word {
   font-weight: 600;
+}
+
+.grade[data-large] .word {
+  font-size: 12px;
 }
 
 .grade [data-level='1'] {

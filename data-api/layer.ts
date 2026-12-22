@@ -109,7 +109,14 @@ import '../shared/grader-quiz.ts';
 import '../shared/rubric-checks.ts';
 import '../shared/rubric-scale.ts';
 
-export { assessmentCellValue, courseGradeMode, pieceTotal, pointsPossibleFor, setActiveTerm } from '../shared/calc.ts';
+export {
+  assessmentCellValue,
+  courseGradeMode,
+  getAssessmentWeight,
+  pieceTotal,
+  pointsPossibleFor,
+  setActiveTerm,
+} from '../shared/calc.ts';
 export { getActiveTerm, studentGradeSummary, studentRosterBadges, viewedReportTerm } from '../shared/calc.ts';
 export {
   classColumnAverage,
@@ -123,7 +130,19 @@ export {
   studentGradeBadges,
   studentOverallSortValue,
 } from '../shared/calc.ts';
+export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
+export {
+  categoryTintByIndex,
+  formatFactor,
+  formatPoints,
+  formatScoreLevel,
+  normalizeScoreMod,
+  parsePointsInput,
+  pointsPctHtml,
+  rubricCriterionColumns,
+  scoreLevelText,
+} from '../shared/constants.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
@@ -143,7 +162,7 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { getGroupedSections, getSectionForTag } from '../shared/data-learning-map.ts';
+export { getGroupedSections, getSectionForTag, getTagById } from '../shared/data-learning-map.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
@@ -163,7 +182,14 @@ export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
-export { cssColor, displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
+export {
+  _isUuid,
+  cssColor,
+  displayName,
+  displayNameFirst,
+  formatShortDate,
+  initials,
+} from '../shared/data-utilities.ts';
 export {
   COURSES,
   getActiveCourse,

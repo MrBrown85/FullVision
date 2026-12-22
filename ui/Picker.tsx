@@ -11,6 +11,8 @@ export function Picker<Id extends string>(props: {
   readonly choices: readonly Choice<Id>[];
   readonly chosen: Id;
   readonly onChoose: (id: Id) => void;
+  /** As wide as its longest choice, in smaller words. It fills its space without this. */
+  readonly isSmall?: boolean;
 }) {
   const choose = (value: string) => {
     const choice = props.choices.find(c => c.id === value);
@@ -19,6 +21,7 @@ export function Picker<Id extends string>(props: {
   return (
     <select
       className={css['picker']}
+      data-small={props.isSmall || undefined}
       aria-label={props.label}
       value={props.chosen}
       onChange={event => choose(event.target.value)}

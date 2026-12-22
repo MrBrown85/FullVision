@@ -1,5 +1,6 @@
 // How the teacher keeps their Gradebook, saved with their account and so the same on every device.
 import { numberOf } from './check.ts';
+import type { ClassId } from './ids.ts';
 import { getViewPref, saveViewPref } from './layer.ts';
 
 /** On until they turn it off. */
@@ -18,3 +19,12 @@ export const setNamesWidth = (width: number | null): void => saveViewPref('gb_na
 export const readTitlesHeight = (): number | null => readSize('gb_headerHeight');
 
 export const setTitlesHeight = (height: number | null): void => saveViewPref('gb_headerHeight', height);
+
+/** How the Competencies view shows work marked on a rubric: a column for each criterion, or for each competency. */
+export type RubricColumns = 'criteria' | 'competencies';
+
+export const readRubricColumns = (classId: ClassId): RubricColumns =>
+  getViewPref(`gb_rubricColumns_${classId}`) === 'competencies' ? 'competencies' : 'criteria';
+
+export const setRubricColumns = (classId: ClassId, columns: RubricColumns): void =>
+  saveViewPref(`gb_rubricColumns_${classId}`, columns);

@@ -29,7 +29,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | #   | What it does                                                                                       | Today's proof                                    | Web | Mac |
 | --- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
 | B1  | Class picker, without archived classes, unless the one open is archived                            | `u/picker-courses`                               |     |     |
-| B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           |     |     |
+| B2  | Scores and Competencies switch; the sort and filters hold across it                                | `e/pin-gb-sort-filter`                           | ✓   |     |
 | B3  | Search by first name, last name, shown name or student number                                      | `e/pin-gb-sort-filter`                           | ✓   |     |
 | B4  | Search keeps the focus and the text as typed; × or Escape clears it                                | `e/gb-search-focus`, `u/gb-search-class-average` | ✓   |     |
 | B5  | Class Average stays the whole class's during a search                                              | `u/gb-search-class-average`                      |     |     |
@@ -140,21 +140,21 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                                                 | Today's proof                                | Web | Mac |
 | --- | -------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- |
-| H1  | A column for each competency under its assessment's title, date, category, total and factor  | `e/gb-headers`, `u/gb-criterion-name-header` |     |     |
-| H2  | Rubrics by Criterion (at first) or Rubrics by Competency, remembered for each class          | `e/pin-gb-sort-filter`, `u/gradebook`        |     |     |
-| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment | `e/gb-headers`                               |     |     |
-| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap     | `e/gb-header-ican`                           |     |     |
-| H5  | A points column names the competencies it feeds, or says No Competency                       | `u/gb-points-column-competency`              |     |     |
-| H6  | Points cells show the score, the total and the %                                             | None found for the cell                      |     |     |
-| H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                  | `e/gb-rubric-competency-cells`               |     |     |
+| H1  | A column for each competency under its assessment's title, date, category, total and factor  | `e/gb-headers`, `u/gb-criterion-name-header` | ✓   |     |
+| H2  | Rubrics by Criterion (at first) or Rubrics by Competency, remembered for each class          | `e/pin-gb-sort-filter`, `u/gradebook`        | ✓   |     |
+| H3  | A long title takes two lines and shows whole on hover or focus; a click opens the assessment | `e/gb-headers`                               | ✓   |     |
+| H4  | A code's tip has its wording, its group and its I Can statements, on hover, focus or tap     | `e/gb-header-ican`                           | ✓   |     |
+| H5  | A points column names the competencies it feeds, or says No Competency                       | `u/gb-points-column-competency`              | ✓   |     |
+| H6  | Points cells show the score, the total and the %                                             | None found for the cell                      | ✓   |     |
+| H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                  | `e/gb-rubric-competency-cells`               | ✓   |     |
 | H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           |     |     |
-| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            |     |     |
-| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            |     |     |
-| H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            |     |     |
-| H12 | C or 1 marks Complete, I or X Incomplete, and moves down                                     | `u/pin-gb-writes`                            |     |     |
-| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score            | `u/pin-gb-writes`, `u/gradebook`             |     |     |
-| H14 | On work scored by a rubric's competency, typing says to press Return                         | `e/gb-keyboard`                              |     |     |
-| H15 | A score, its student's Overall and the Class Average change together                         | `e/gb-competencies-entry`                    |     |     |
+| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            | ✓   |     |
+| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            | ✓   |     |
+| H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            | ✓   |     |
+| H12 | C or 1 marks Complete, I or X Incomplete, and moves down                                     | `u/pin-gb-writes`                            | ✓   |     |
+| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score            | `u/pin-gb-writes`, `u/gradebook`             | ✓   |     |
+| H14 | On work scored by a rubric's competency, typing says to press Return                         | `e/gb-keyboard`                              | ✓   |     |
+| H15 | A score, its student's Overall and the Class Average change together                         | `e/gb-competencies-entry`                    | ✓   |     |
 
 ## Rules for Every Score
 

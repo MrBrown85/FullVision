@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
 import { NO_FILTERS } from '../model/filters.ts';
-import { Corner } from './Corner.tsx';
+import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
 import { Key } from './Key.tsx';
@@ -20,31 +20,36 @@ export function Gradebook({ classId, todayAt }: { readonly classId: ClassId; rea
   const page = useGradebook(classId);
   const [view, setView] = useState<View>('scores');
   const [preview, setPreview] = useState<Show>('all');
+  const grid = {
+    classId,
+    students: page.students,
+    assessments: page.assessments,
+    waiting: page.waiting,
+    preview,
+    order: page.order,
+    onOrder: page.setOrder,
+    studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
+  };
   return (
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
       <Toolbar classId={classId} page={page} view={view} onView={setView} onPreview={setPreview} todayAt={todayAt} />
-      {view === 'competencies' ? (
-        <EmptyPage text="Competencies isn’t in the new FullVision yet.">
-          <a className={css['wayOut']} href={todayAt('/gradebook', { course: classId, view: 'detailed' })}>
-            Open It in Today’s FullVision
-          </a>
-        </EmptyPage>
-      ) : page.empty ? (
+      {page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />
         </EmptyPage>
       ) : (
         <>
-          <ScoresGrid
-            classId={classId}
-            students={page.students}
-            assessments={page.assessments}
-            waiting={page.waiting}
-            preview={preview}
-            corner={<Corner order={page.order} onOrder={page.setOrder} />}
-            studentPage={id => todayAt('/student', { id, course: classId })}
-          />
+          {view === 'scores' ? (
+            <ScoresGrid {...grid} />
+          ) : (
+            <CompetenciesGrid
+              {...grid}
+              competencies={page.filters.competencies}
+              hasRubrics={page.everything.some(({ onRubric }) => onRubric)}
+              assessmentPage={id => todayAt('/assignments', { course: classId, open: id })}
+            />
+          )}
           <Key assessments={page.everything} waiting={page.waiting} />
         </>
       )}

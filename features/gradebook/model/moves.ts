@@ -31,6 +31,28 @@ export function moved({ row, column }: Place, way: Way, rows: number, columns: n
   };
 }
 
-/** Tab past a row's end, or Shift+Tab before its start, leaves the grid. */
-export const leaves = ({ column }: Place, key: string, hasShift: boolean, columns: number): boolean =>
-  key === 'Tab' && (hasShift ? column <= 0 : column >= columns - 1);
+/** Where a key goes from a cell: a place, or out of the grid. Null when it is no key for moving. */
+export type Step = (at: Place, key: string, hasShift: boolean, rows: number, columns: number) => Place | 'out' | null;
+
+/** In Scores, every key stops at the edges, and Tab past a row's end, or Shift+Tab before its start, leaves the grid. */
+export const stepInScores: Step = (at, key, hasShift, rows, columns) => {
+  const way = wayOf(key, hasShift);
+  const isPast = hasShift ? at.column <= 0 : at.column >= columns - 1;
+  if (key === 'Tab' && isPast) return 'out';
+  return way && moved(at, way, rows, columns);
+};
+
+/** In Competencies, → and Tab go on to the next row, and Shift+Tab back to the one before. */
+export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) => {
+  const way = wayOf(key, hasShift);
+  if (way === 'right' && at.column === columns - 1) return at.row === rows - 1 ? at : { row: at.row + 1, column: 0 };
+  if (key === 'Tab' && way === 'left' && at.column <= 0)
+    return at.row === 0 ? at : { row: at.row - 1, column: columns - 1 };
+  return way && moved(at, way, rows, columns);
+};
+
+/** Where a key goes from one heading to another. Null when it is no key for that, or there is no heading there. */
+export function headingAfter(at: number, key: string, count: number): number | null {
+  const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: count - 1 }[key];
+  return next === undefined || next < 0 || next >= count || next === at ? null : next;
+}

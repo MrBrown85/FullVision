@@ -1,0 +1,158 @@
+.cell {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-bottom: 0.5px solid var(--divider-medium);
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.1s,
+    opacity 150ms ease;
+}
+
+/* Where one assessment's columns end and the next one's begin. */
+.cell[data-starts] {
+  border-left: 3px solid var(--border-2);
+}
+
+.cell[data-lit] {
+  background: var(--active-light);
+  transition: none;
+}
+
+.cell[data-chosen] {
+  z-index: 1;
+  outline: 2px solid var(--active);
+  outline-offset: -1px;
+}
+
+/* Points and Complete have no tile to outline, so the cell is. */
+.cell[data-draft]:not(:has(.level))::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed var(--text-3);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.level {
+  --level: transparent;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background-color: var(--level);
+  color: var(--on-mark);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.level[data-badge='1'] {
+  --level: var(--mark-1);
+  --words: var(--score-1-text);
+}
+
+.level[data-badge='2'] {
+  --level: var(--mark-2);
+  --words: var(--score-2-text);
+}
+
+.level[data-badge='3'] {
+  --level: var(--mark-3);
+  --words: var(--score-3-text);
+}
+
+.level[data-badge='4'] {
+  --level: var(--mark-4);
+  --words: var(--score-4-text);
+}
+
+/* The criteria behind it disagree, and this is the lowest. */
+.level[data-mixed] {
+  --stripe: color-mix(in srgb, var(--on-fill) 32%, transparent);
+
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 3px,
+    var(--stripe) 3px,
+    var(--stripe) 6px
+  );
+}
+
+/* Graded and not returned: outlined in place of filled. */
+.cell[data-draft] .level {
+  border: 1.5px dashed var(--text-3);
+  background: none;
+}
+
+/* Its own colour, where there is a level. */
+.cell[data-draft] .level[data-badge] {
+  border-color: var(--level);
+  color: var(--words);
+}
+
+/* Late sits on the tile's corner. */
+.level > .late {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  line-height: 0;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.none {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  opacity: 0.5;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.score,
+.whole {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.outOf {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.percent {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.whole[data-mark] {
+  color: var(--mark-1);
+  font-size: var(--text-lg);
+}
+
+.whole[data-mark='✓'] {
+  color: var(--mark-3);
+}
