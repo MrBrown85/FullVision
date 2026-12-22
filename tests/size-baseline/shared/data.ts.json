@@ -1,5 +1,5 @@
 {
-  "lines": 3897,
+  "lines": 3561,
   "functions": {
     "_callRpcWithAuthGuard": 87,
     "_doInitData": 116,
@@ -8,7 +8,6 @@
     "_rekey": 179,
     "_subscribeCourseSyncCursor": 78,
     "_writeRpc": 52,
-    "readReturnedScores": 90,
     "window.v2.saveTermRating": 58
   }
 }

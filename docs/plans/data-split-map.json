@@ -1,23 +1,4 @@
 {
-  "data-returned-read.ts": [
-    "_returnedSets",
-    "_gradeReturnsLoadedFor",
-    "_gradeReturnsReadThisSession",
-    "_gradeReturnsStale",
-    "_movingClass",
-    "_serverStudentPage",
-    "START_HOLDING_WAIT_MS",
-    "RETURN_SETTINGS_ASK_MS",
-    "_gradeReturnsRefresh",
-    "_returnedHere",
-    "RETURNED_NOT_LOADED",
-    "getReturnedScores",
-    "getReturnedRubricCheckIds",
-    "_groupWriteDepth",
-    "_firstVersionScope",
-    "_studentsTodayScope",
-    "withStudentsToday"
-  ],
   "data-sync-status.ts": [
     "getSaveProblem",
     "_syncStatus",

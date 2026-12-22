@@ -147,6 +147,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-course-list.ts`: the class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived
 - `shared/data-from-server.ts`: the server's roster, assessment and score rows turned into the app's shapes
 - `shared/data-gradebook-from-server.ts`: a class's gradebook from the server, put into the cache
+- `shared/data-returned-read.ts`: draft and Returned: what students have been shown, and Preview as Student's today
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`
