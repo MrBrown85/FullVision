@@ -1,5 +1,4 @@
 {
-  "data-class-day.ts": ["courseDayOf", "courseToday"],
   "data-dibels.ts": ["DIBELS_PERIODS", "_DIBELS_FIELDS"],
   "data-resources-state.ts": [
     "RESOURCE_MAX_PAGES",

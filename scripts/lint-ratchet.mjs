@@ -37,6 +37,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-state.ts',
   'shared/data-server-baseline.ts',
   'shared/data-lookups.ts',
+  'shared/data-class-day.ts',
   'shared/data.ts',
   'shared/data-assessments.ts',
   'shared/data-categories.ts',
