@@ -62,7 +62,7 @@ function tellOne(listener: (news: News) => void, news: News): void {
 export const noteChoice = (): void => note({ data: true });
 
 /** A read kept until the data changes, so a screen gets the same object back while nothing has. */
-export function kept<A extends readonly string[], T>(read: (...ids: A) => T): (...ids: A) => T {
+export function kept<A extends readonly (string | readonly string[])[], T>(read: (...ids: A) => T): (...ids: A) => T {
   const answers = new Map<string, { readonly answer: T }>();
   let at = version;
   return (...ids) => {
@@ -70,7 +70,7 @@ export function kept<A extends readonly string[], T>(read: (...ids: A) => T): (.
       answers.clear();
       at = version;
     }
-    const key = ids.join('|');
+    const key = ids.map(String).join('|');
     const had = answers.get(key);
     if (had) return had.answer;
     const answer = read(...ids);

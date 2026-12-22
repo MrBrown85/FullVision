@@ -3,8 +3,11 @@
  * every Overall and every Class Average must say the same thing in the same colour, in all three grading styles. It goes
  * when the old page does.
  */
+import { runInThisContext } from 'node:vm';
 import './setup.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { appScript } from './helpers/app-source.js';
+import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { click, mount, unmount } from './helpers/gradebook-dom.js';
 import { readAssessments, readCategories } from '../data-api/assessments.ts';
 import { readCompetencies, readModules } from '../data-api/competencies.ts';
@@ -12,6 +15,9 @@ import { showTerm } from '../data-api/classes.ts';
 import { readCellShown, readGrade } from '../data-api/grades.ts';
 import { readClassAverage, readClassOverall, readOverall } from '../data-api/overall.ts';
 import { readStudents } from '../data-api/students.ts';
+import { readCellWaiting, readWaiting } from '../data-api/waiting.ts';
+import { cellSpoken, cellTip } from '../features/gradebook/model/cellWords.ts';
+import { titleLine } from '../features/gradebook/model/columnTitle.ts';
 import { chips, NO_FILTERS, shownAssessments, shownStudents } from '../features/gradebook/model/filters.ts';
 import {
   FIRST_ORDER,
@@ -21,6 +27,7 @@ import {
   overallTip,
   studentButton,
 } from '../features/gradebook/model/rowOrder.ts';
+import { nextShow, onlyWaiting, showChoices, showNow } from '../features/gradebook/model/waiting.ts';
 
 const day = n => '2026-10-' + String(n).padStart(2, '0');
 const work = (id, scoreMode, more) => ({ id, title: 'Work ' + id, scoreMode, tagIds: ['T1'], date: day(10), ...more });
@@ -281,4 +288,98 @@ it('shows IE in place of the letter for the report on screen, and the grade agai
   expect(readGrade(cid, 's0').text).toMatch(/IE$/);
   showTerm(cid, null);
   expect(readGrade(cid, 's0').text).toBe(usual);
+});
+
+/* Demo Mode's Science 8 with its student page on: drafts, photos to grade, writing, pairs and a question waiting. */
+describe('a class whose students have a page', () => {
+  const cid = 'sci8';
+  const wasDemo = window.isDemoMode;
+  beforeAll(() => runInThisContext(appScript('shared/seed-data.js'), { filename: 'shared/seed-data.js' }));
+  const open = () => {
+    mount(
+      () => {
+        window.isDemoMode = () => true;
+        Object.keys(COURSES).forEach(id => _clearCourseLocalState(id));
+        CURRICULUM_INDEX = newBankIndex(['SCI8']);
+        seedIfNeeded();
+        const on = { student_page_enabled: true, return_grades: 'on_return', reflect_on_feedback: true };
+        saveCourseConfig(cid, { ...getCourseConfig(cid), ...on });
+        const work = JSON.parse(localStorage.getItem('gb-student-work-' + cid));
+        localStorage.setItem(
+          'gb-student-work-' + cid,
+          JSON.stringify({ ...work, course: { ...work.course, send_work: true } }),
+        );
+      },
+      { course: cid },
+    );
+    // The sample's grades are all returned: a new one is a draft.
+    const piece = readAssessments(cid).find(a => a.scoring === 'points');
+    Grader.setPoints(cid, readStudents(cid, 'lastName')[0].id, piece.id, 1);
+    PageGradebook.render();
+  };
+  afterEach(() => (window.isDemoMode = wasDemo));
+
+  it('says the same of every cell, aloud and when pointed at', () => {
+    open();
+    const students = new Map(readStudents(cid, 'lastName').map(s => [s.id, s]));
+    const pieces = new Map(readAssessments(cid).map(a => [a.id, a]));
+    const seen = { draft: 0, toGrade: 0, photos: 0, asked: 0, cameIn: 0 };
+    for (const cell of document.querySelectorAll('.gb-scores-cell')) {
+      const { sid, aid } = cell.dataset;
+      const waiting = readCellWaiting(cid, sid, aid);
+      expect(cellTip(waiting)).toBe(cell.getAttribute('title') || '');
+      expect(cellSpoken(students.get(sid), pieces.get(aid), readCellShown(cid, sid, aid), waiting)).toBe(
+        cell.getAttribute('aria-label'),
+      );
+      seen.draft += waiting.draft;
+      seen.toGrade += waiting.toGrade;
+      seen.photos += Boolean(waiting.cameIn?.photos);
+      seen.asked += waiting.asked !== null;
+      seen.cameIn += waiting.cameIn !== null;
+    }
+    expect(Object.entries(seen).filter(([, n]) => !n)).toEqual([]);
+  });
+
+  it('counts the same under Show, and leaves the same rows and columns', () => {
+    open();
+    const students = readStudents(cid, 'lastName');
+    const newestFirst = document.querySelector('.gb-newest-first').getAttribute('aria-pressed') === 'true';
+    const pieces = shownAssessments(readAssessments(cid), NO_FILTERS, newestFirst);
+    const waiting = readWaiting(
+      cid,
+      students.map(s => s.id),
+      pieces.map(a => a.id),
+    );
+    const options = () => [...document.querySelectorAll('.atb-show [data-show]')];
+    let show = 'all';
+    const same = () => {
+      expect(showChoices(waiting, show).map(({ name, count }) => name + (count ?? ''))).toEqual(
+        options().map(el => said(el.querySelector('.atb-lab')) + said(el.querySelector('.atb-badge'))),
+      );
+      expect(showChoices(waiting, show).map(({ tip }) => tip)).toEqual(options().map(el => el.title));
+      const left = onlyWaiting(waiting, show, students, pieces);
+      expect(left.students.map(s => s.id)).toEqual(rowsNow());
+      expect(left.assessments.map(a => a.id)).toEqual(columnsNow());
+    };
+    same();
+    expect(options().map(el => el.dataset.show)).toEqual(['all', 'tograde', 'toreturn', 'questions']);
+    for (const [id, old] of [
+      ['toGrade', 'tograde'],
+      ['toReturn', 'toreturn'],
+      ['questions', 'questions'],
+      ['questions', 'questions'],
+    ]) {
+      press(`[data-show="${old}"]`);
+      show = showNow(waiting, nextShow(show, id));
+      same();
+    }
+  });
+});
+
+it('writes the same second line under every title', () => {
+  const cid = 'c-titles';
+  mount(() => seed(cid, 'proficiency'), { course: cid });
+  const pieces = new Map(readAssessments(cid).map(a => [a.id, a]));
+  const drawn = [...document.querySelectorAll('.gb-scores-assess-meta')].map(said);
+  expect(columnsNow().map(id => titleLine(pieces.get(id)))).toEqual(drawn);
 });

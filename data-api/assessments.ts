@@ -1,8 +1,10 @@
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import {
+  assessmentNeedsCategory,
+  formatShortDate,
   getAssignedAssessments,
   getCategories,
   getRubricById,
@@ -24,6 +26,8 @@ interface Row {
   readonly name: string;
 }
 
+type Together = 'pair' | 'group';
+
 export interface Assessment {
   readonly id: AssessmentId;
   readonly title: string;
@@ -39,6 +43,14 @@ export interface Assessment {
   /** Days as YYYY-MM-DD, '' when not set. */
   readonly assigned: string;
   readonly due: string;
+  /** "Oct 10", with the year in another school year. */
+  readonly assignedShort: string;
+  /** Done in pairs or groups, once they are set. */
+  readonly together: Together | null;
+  /** Its grade counts nowhere until it has a category. */
+  readonly needsCategory: boolean;
+  /** Its first competency's colour, '' with none. */
+  readonly colour: string;
 }
 
 export interface Category {
@@ -64,14 +76,19 @@ function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): rea
   });
 }
 
-function competenciesOf(classId: ClassId, tagIds: unknown): readonly CompetencyId[] {
-  const ids = listOf(tagIds).map(id => fieldsOf(getSectionForTag(classId, textOf(id)))['id']);
-  return [...new Set(ids.filter(Boolean).map(toCompetencyId))];
+function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
+  const kind = oneOf(piece['collaboration'], ['pair', 'group']);
+  const lists = { pair: piece['pairs'], group: piece['groups'] };
+  return kind && listOf(lists[kind]).length ? kind : null;
 }
+
+const sectionsOf = (classId: ClassId, piece: Readonly<Record<string, unknown>>) =>
+  listOf(piece['tagIds']).map(id => fieldsOf(getSectionForTag(classId, textOf(id))));
 
 function toAssessment(classId: ClassId, value: unknown): Assessment {
   const piece = fieldsOf(value);
   const scoring = scoringOf(piece);
+  const sections = sectionsOf(classId, piece);
   return {
     id: toAssessmentId(piece['id']),
     title: textOf(piece['title']),
@@ -80,9 +97,13 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     rows: scoring === 'levels' ? rowsOf(classId, piece) : [],
     categoryId: piece['categoryId'] ? toCategoryId(piece['categoryId']) : null,
     moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
-    competencyIds: competenciesOf(classId, piece['tagIds']),
+    competencyIds: [...new Set(sections.flatMap(({ id }) => (id ? [toCompetencyId(id)] : [])))],
     assigned: textOf(piece['date']),
     due: textOf(piece['dueDate']),
+    assignedShort: textOf(formatShortDate(textOf(piece['date']))),
+    together: togetherOf(piece),
+    needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
+    colour: textOf(sections.find(section => section['id'])?.['color']),
   };
 }
 

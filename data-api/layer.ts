@@ -124,7 +124,7 @@ export {
 export { _AVATAR_COLORS, PROF_CODES } from '../shared/constants.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
-export { getCategories } from '../shared/data-categories.ts';
+export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseDisplayName,
   getPickerCourses,
@@ -144,6 +144,8 @@ export {
 export { getGroupedSections, getSectionForTag } from '../shared/data-learning-map.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
+export { getReturnSettings } from '../shared/data-draft-returned.ts';
+export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { getStudents } from '../shared/data-roster.ts';
@@ -155,9 +157,10 @@ export {
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getModules } from '../shared/data-student-records.ts';
+export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
-export { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
+export { displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
 export {
   COURSES,
   getActiveCourse,
@@ -169,7 +172,9 @@ export {
   retryFromSyncDot,
 } from '../shared/data.ts';
 export { scoreKeyInfo } from '../shared/data.ts';
-export { Grader } from '../shared/grader.ts';
+export { Grader, GraderWork } from '../shared/grader.ts';
+export { WritingWork } from '../shared/writing-work.ts';
+export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
 export { session } from '../shared/session-calls.ts';

@@ -1,16 +1,10 @@
 // Grades as the class shows them. All of it comes from shared/calc.ts, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import {
-  assessmentCellValue,
-  getAssignedAssessments,
-  isGradedSeparately,
-  levelWord,
-  studentGradeSummary,
-  viewedReportTerm,
-} from './layer.ts';
+import { assessmentCellValue, isGradedSeparately, levelWord, studentGradeSummary, viewedReportTerm } from './layer.ts';
+import { pieceOf } from './piece.ts';
 
 /** A grade's words, and the level from 0 to 4 its colour comes from (0: none). */
 export interface Shown {
@@ -62,9 +56,9 @@ const NOTHING: CellShown = {
 
 /** What the Gradebook shows for one student on one assessment. */
 export const readCellShown = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
-  const piece = listOf(getAssignedAssessments(classId)).find(a => fieldsOf(a)['id'] === assessmentId);
+  const piece = pieceOf(classId, assessmentId);
   if (!piece) return NOTHING;
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, fieldsOf(piece)));
+  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
   const kind = oneOf(cell['kind'], KINDS) ?? 'none';
   const text = textOf(cell['text']);
   const level = numberOf(cell['level']) ?? 0;
@@ -78,6 +72,6 @@ export const readCellShown = kept((classId: ClassId, studentId: StudentId, asses
     late: cell['late'] === true,
     outOf: numberOf(cell['outOf']),
     outOfRange: cell['outOfRange'] === true,
-    separate: Boolean(isGradedSeparately(fieldsOf(piece), studentId)),
+    separate: Boolean(isGradedSeparately(piece, studentId)),
   };
 });

@@ -20,6 +20,10 @@ extension Door {
     public let competencyIds: [CompetencyId]
     public let assigned: String
     public let due: String
+    public let assignedShort: String
+    public let together: Together?
+    public let needsCategory: Bool
+    public let colour: String
   }
 
   public struct AssessmentId: DoorId {
@@ -27,6 +31,18 @@ extension Door {
     public init(rawValue: String) {
       self.rawValue = rawValue
     }
+  }
+
+  public struct CameIn: Decodable, Hashable, Sendable {
+    public enum How: String, Codable, CaseIterable, Sendable {
+      case paper
+      case teacher
+      case student
+    }
+    public let how: How
+    public let day: String
+    public let photos: Double
+    public let what: String
   }
 
   public struct Category: Decodable, Hashable, Sendable, Identifiable {
@@ -73,6 +89,14 @@ extension Door {
     public let separate: Bool
   }
 
+  public struct CellWaiting: Decodable, Hashable, Sendable {
+    public let draft: Bool
+    public let toGrade: Bool
+    public let revising: Bool
+    public let asked: String?
+    public let cameIn: CameIn?
+  }
+
   public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
     public let id: ClassId
     public let name: String
@@ -100,6 +124,12 @@ extension Door {
     public init(rawValue: String) {
       self.rawValue = rawValue
     }
+  }
+
+  public struct Count: Decodable, Hashable, Sendable {
+    public let total: Double
+    public let students: [StudentId]
+    public let assessments: [AssessmentId]
   }
 
   public struct Folder: Decodable, Hashable, Sendable, Identifiable {
@@ -274,6 +304,17 @@ extension Door {
     public let starts: String
     public let ends: String
   }
+
+  public enum Together: String, Codable, CaseIterable, Sendable {
+    case pair
+    case group
+  }
+
+  public struct Waiting: Decodable, Hashable, Sendable {
+    public let toGrade: Count?
+    public let toReturn: Count?
+    public let questions: Count?
+  }
 }
 
 /// Every read and save, by the door’s own name. What each does is said there.
@@ -290,6 +331,7 @@ extension Door {
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
+  public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
@@ -311,6 +353,7 @@ extension Door {
   public func readTeacherName() async throws -> String? { try await ask("readTeacherName") }
   public func readTermShown(_ classId: ClassId) async throws -> Double? { try await ask("readTermShown", classId) }
   public func readTerms(_ classId: ClassId) async throws -> [Term] { try await ask("readTerms", classId) }
+  public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func setComment(_ cell: Cell, comment: String) async throws -> Saved { try await ask("setComment", cell, comment) }

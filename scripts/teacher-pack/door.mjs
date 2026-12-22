@@ -30,6 +30,7 @@ import {
 } from '../../data-api/roster.ts';
 import { readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents } from '../../data-api/students.ts';
+import { readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
@@ -46,6 +47,7 @@ globalThis.FullVisionDoor = {
   readAssessments,
   readCategories,
   readCellShown,
+  readCellWaiting,
   readClass,
   readClassAverage,
   readClassOverall,
@@ -67,6 +69,7 @@ globalThis.FullVisionDoor = {
   readTeacherName,
   readTerms,
   readTermShown,
+  readWaiting,
   resetDemo,
   restoreAccount,
   setComment,
