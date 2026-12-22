@@ -72,7 +72,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | #   | What it does                                                                                                      | Today's proof                                   | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --- | --- |
 | D1  | The Overall beside each name follows the grading style: the level and its word, the letter and %, or both stacked | `e/gb-scores-grade-setting`, `u/gb-views-agree` |     |     |
-| D2  | IE or No Letter Grade shows in its place; that text shortens, the name never does                                 | `e/gb-basis-keeps-name`                         |     |     |
+| D2  | A name is never cut to make room for the grade; the grade shortens first                                          | `e/gb-basis-keeps-name`                         |     |     |
 | D3  | Designations show as small tags, with the full name, IEP and Modified on hover (Scores)                           | None found                                      |     |     |
 | D4  | Resting on a name for 0.4 s, or focusing it, opens a card: the grade, its change in a month, a line of the year   | `e/gb-name-tooltip`                             |     |     |
 | D5  | The card lists categories and up to five missing pieces, with what each would add if handed in                    | `e/gb-student-menu`                             |     |     |
@@ -252,6 +252,7 @@ Nothing a teacher can reach is on this list.
 - Sorts with no button: `coverage`, `grade`, `grp-`, `sec-` and `avg-`.
 - The locked look on Mark Missing and Excuse. Since December 16 they are never locked.
 - The scroll shadows (`gb-scroll-wrap`). Nothing draws the element they need.
+- IE and No Letter Grade in place of a grade. The Gradebook always shows the year so far (November 3), and only a report's term has either, so they never appear. The one test that shows them sets a term by hand.
 - **A bug:** a double-click on a rubric column's title opens the grader, then leaves the column lit after it closes, until the next click.
 
 ## Not Decided: Five Questions for Colin
