@@ -174,6 +174,13 @@ describe('Persistence degraded recovery (P6.1)', () => {
       expect(err).toBeDefined();
       expect(client.state.bootstrapAttempts).toBe(4);
     });
+
+    it('tries once and stops when the device is offline', async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+      var client = makeBootstrapClient({ bootstrapFailUntilAttempt: 99 });
+      await expect(_bootstrapWithRetry(client)).rejects.toBeDefined();
+      expect(client.state.bootstrapAttempts).toBe(1);
+    });
   });
 
   describe('_enterDegradedMode + state', () => {

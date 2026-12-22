@@ -42,6 +42,8 @@ final class Teacher {
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
   @ObservationIgnored private let connection = NWPathMonitor()
+  /// Whether the phone is online, once it has said. An engine started after that is told as it opens.
+  @ObservationIgnored private var online: Bool?
 
   var isDemo: Bool { account.state == .demo }
   var className: String { classes.first { $0.id == classID }?.name ?? "" }
@@ -54,7 +56,10 @@ final class Teacher {
     phase = account.state == .signedOut ? .signIn : .opening
     connection.pathUpdateHandler = { [weak self] path in
       let online = path.status == .satisfied
-      Task { @MainActor in try? await self?.engine.call("FullVisionTeacher.setOnline(\(online))") }
+      Task { @MainActor in
+        self?.online = online
+        _ = try? await self?.engine.call("FullVisionTeacher.setOnline(\(online))")
+      }
     }
     connection.start(queue: .main)
   }
@@ -93,6 +98,8 @@ final class Teacher {
     phase = .opening
     do {
       try await engine.start()
+      // Without setOnline's event: nothing waiting is sent before the classes are open.
+      if let online { _ = try await engine.call("navigator.onLine = \(online)") }
       classID = try await engine.value(String.self, "FullVisionTeacher.open()")
       await read()
       phase = .open
@@ -151,6 +158,8 @@ final class Teacher {
     classes = (try? await engine.value([Course].self, Self.classList)) ?? []
     dot = (try? await engine.value(Dot.self, "getSyncDotState()")) ?? Dot()
     bulletinsOn = (try? await engine.value(Bool.self, "BuildFlags.on('bulletins')")) ?? false
+    // Opened the first time with no internet, the app had no classes to open one of.
+    if classID == nil, !classes.isEmpty { classID = try? await engine.value(String.self, "getActiveCourse()") }
     if let classID {
       toGrade = (try? await engine.value(Int.self, "GraderWork.classWorkCounts(\(Self.quote(classID))).tograde")) ?? 0
     }
