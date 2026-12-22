@@ -134,7 +134,7 @@ struct GradebookTypingTests {
     #expect(try await page.score(1, column).level == 4)
     #expect(try await page.score(2, column).level == 2)
     // The box is over the fourth student's cell, and that cell shows no score under it.
-    #expect(grid.field?.frame == grid.cells.box(3, column).insetBy(dx: -1, dy: 0))
+    #expect(grid.field?.frame == grid.cells.box(3, column))
     #expect(grid.marks.typing == Rules.Place(row: 3, column: Double(column)))
     // A cell chosen from the keyboard is brought on screen.
     #expect(grid.contentView.bounds.minX == 0)

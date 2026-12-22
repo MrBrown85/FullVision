@@ -7,9 +7,9 @@ struct GridKey: Equatable {
   var shift = false
 }
 
-/// The box a score is typed in, over its cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
-/// was, and clicking away saves (web/ScoreBox.tsx). In Scores it is a white box with a blue ring; in Competencies a
-/// line to type points on, with what they come to as a % under it.
+/// Where a score is typed, over its cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
+/// was, and clicking away saves (web/ScoreBox.tsx). In Scores the number is typed straight into the cell, as a score
+/// is set there, with no box round it; in Competencies on a line, with what the points come to as a % under it.
 final class ScoreField: NSView, NSTextFieldDelegate {
   let open: OpenBox
   let text = NSTextField()
@@ -32,8 +32,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   init(_ open: OpenBox, over cell: NSRect) {
     self.open = open
     isUntouched = open.box.selects
-    // The ring reaches a point past the cell's sides.
-    super.init(frame: cell.insetBy(dx: -1, dy: 0))
+    super.init(frame: cell)
     let hasPercent = open.box.hasPercent
     text.stringValue = open.box.text
     text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
@@ -54,9 +53,9 @@ final class ScoreField: NSView, NSTextFieldDelegate {
 
   override var isFlipped: Bool { true }
 
-  /// The white box in Scores: the cell less four points a side, 24 high.
+  /// Where the number is typed in Scores: the cell less four points a side, 24 high.
   private var box: NSRect {
-    NSRect(x: 5, y: (bounds.height - 24) / 2, width: bounds.width - 10, height: 24)
+    NSRect(x: 4, y: (bounds.height - 24) / 2, width: bounds.width - 8, height: 24)
   }
 
   private func place() {
@@ -70,18 +69,12 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     text.frame = NSRect(x: bounds.midX - 24, y: top, width: 48, height: high)
   }
 
+  /// In Scores there is nothing to draw: the cell and its outline show through.
   override func draw(_ dirty: NSRect) {
-    guard !open.box.hasPercent else {
-      Ink.fill(NSRect(x: text.frame.minX, y: text.frame.maxY, width: 48, height: 1.5), Ink.colour(Look.active))
-      if let percent {
-        Ink.centre(percent, in: NSRect(x: 0, y: text.frame.maxY + 1.5 + 2, width: bounds.width, height: 12))
-      }
-      return
-    }
-    for (grown, colour) in [(5.0, Look.activeLight), (2.0, Look.active), (0.0, Look.surface)] {
-      Ink.colour(colour).setFill()
-      let radius = Look.radiusXs + grown
-      NSBezierPath(roundedRect: box.insetBy(dx: -grown, dy: -grown), xRadius: radius, yRadius: radius).fill()
+    guard open.box.hasPercent else { return }
+    Ink.fill(NSRect(x: text.frame.minX, y: text.frame.maxY, width: 48, height: 1.5), Ink.colour(Look.active))
+    if let percent {
+      Ink.centre(percent, in: NSRect(x: 0, y: text.frame.maxY + 1.5 + 2, width: bounds.width, height: 12))
     }
   }
 
