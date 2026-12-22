@@ -14,10 +14,10 @@ const DOORWAY = 'shared/class-copies.ts';
    it here, count it and say why it cannot be a copy's. */
 const BY_HAND = {
   // The data layer's own reader and writer. A copy comes to them through the doorway (_readCopy, _saveCopy).
-  'shared/data.ts: _safeParseLS': [1, 'its callers are read as uses themselves'],
-  'shared/data.ts: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
-  'shared/data.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
-  'shared/data.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
+  'shared/data-local-copies.ts: _safeParseLS': [1, 'its callers are read as uses themselves'],
+  'shared/data-local-copies.ts: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
+  'shared/data-local-copies.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
+  'shared/data-local-copies.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
   'shared/data-utilities.ts: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
   'shared/data-courses-terms.ts: _clearCourseLocalState': [
     1,

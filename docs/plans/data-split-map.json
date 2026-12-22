@@ -1,159 +1,4 @@
 {
-  "data-state.ts": [
-    "_cache",
-    "_DATA_KEYS",
-    "_GRADE_FIELDS",
-    "_GRADE_PARTS",
-    "_useSupabase",
-    "_teacherId",
-    "_initPromise",
-    "_storageFullKeys",
-    "_outboxRefused",
-    "_supabaseDegraded",
-    "_degradedReason",
-    "_recoveryProbeTimer",
-    "_recoveryProbeInFlight",
-    "_BOOTSTRAP_RETRY_DELAYS_MS",
-    "_RECOVERY_PROBE_INTERVAL_MS",
-    "_pendingLocalCids",
-    "_localWrites",
-    "_REFRESH_QUIET_MS",
-    "_markLocalWrite",
-    "_localWriteCount"
-  ],
-  "data-server-baseline.ts": [
-    "_SERVER_STATE_FIELDS",
-    "_serverState",
-    "_cloneValue",
-    "_rememberServerState",
-    "_hasServerState",
-    "_serverStateOr",
-    "_forgetServerState",
-    "_keptText",
-    "_scoresApart",
-    "_keepText",
-    "_keptValue"
-  ],
-  "data-lookups.ts": [
-    "_assessmentById",
-    "_rubricForAssessment",
-    "_rubricCriterionById",
-    "_noteOnlyScoreKey",
-    "_rubricCriterionTagIds",
-    "scoreKeyInfo",
-    "_rubricKeyedScores",
-    "_rubricsRev",
-    "_noteRubricsSet"
-  ],
-  "data-class-day.ts": ["courseDayOf", "courseToday"],
-  "data-dibels.ts": ["DIBELS_PERIODS", "_DIBELS_FIELDS"],
-  "data-resources-state.ts": [
-    "RESOURCE_MAX_PAGES",
-    "RESOURCE_TITLE_MAX",
-    "RESOURCE_URL_MAX",
-    "_HANDOUT_UPLOADS_KEY",
-    "_RES_REFRESH_MS",
-    "_resMemo",
-    "_resReadAt",
-    "_resReading",
-    "_resMissing",
-    "_RES_ENDPOINTS"
-  ],
-  "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
-  "data-local-copies.ts": [
-    "_keepOrDefaultField",
-    "_settingsRead",
-    "_noteSettingsRead",
-    "_persistLoadedField",
-    "_loadCourseFromLS",
-    "_safeParseLS",
-    "_safeLSSet",
-    "_readCopy",
-    "_saveCopy",
-    "_storageSaved",
-    "_loadCoursesFromLS",
-    "_saveCourseField",
-    "_loadPersistedCourseFieldSnapshot",
-    "_canonicalCoursesToBlob",
-    "_coursesBeforeBoot"
-  ],
-  "data-course-list.ts": [
-    "loadCourses",
-    "saveCourses",
-    "COURSES",
-    "~saveCourses(COURSES)",
-    "getConfig",
-    "getActiveCourse",
-    "isCourseArchived"
-  ],
-  "data-from-server.ts": [
-    "_canonicalRosterRowsToStudents",
-    "_assessmentFromDetail",
-    "_pushHydratedScore",
-    "_scoreEntryFromCanonical"
-  ],
-  "data-gradebook-from-server.ts": [
-    "_hydrateAssessmentDetails",
-    "_hydrateCanonicalDetails",
-    "_gradebookCellsToScoreCache",
-    "_v2GradebookToCache"
-  ],
-  "data-returned-read.ts": [
-    "_returnedSets",
-    "_gradeReturnsLoadedFor",
-    "_gradeReturnsReadThisSession",
-    "_gradeReturnsStale",
-    "_movingClass",
-    "_serverStudentPage",
-    "START_HOLDING_WAIT_MS",
-    "RETURN_SETTINGS_ASK_MS",
-    "_gradeReturnsRefresh",
-    "_returnedHere",
-    "RETURNED_NOT_LOADED",
-    "getReturnedScores",
-    "getReturnedRubricCheckIds",
-    "_groupWriteDepth",
-    "_firstVersionScope",
-    "_studentsTodayScope",
-    "withStudentsToday"
-  ],
-  "data-sync-status.ts": [
-    "getSaveProblem",
-    "_saveProblemChanged",
-    "_syncStatus",
-    "_pendingSyncs",
-    "_lastSyncedAt",
-    "_longFormAuthContext",
-    "_longFormSessionExpired",
-    "getSyncStatus",
-    "getLastSyncedAt",
-    "getLongFormAuthContext",
-    "isLongFormAuthContextActive",
-    "setLongFormAuthContext",
-    "clearLongFormAuthContext",
-    "markLongFormSessionExpired",
-    "consumeLongFormSessionExpired",
-    "waitForPendingSyncs",
-    "_markLoadSynced",
-    "_trackPendingSync",
-    "_trackWriteSync",
-    "_withTimeout",
-    "getSyncDotState",
-    "_photoQueueDotState",
-    "_workUploadDotState",
-    "_updateSyncIndicator",
-    "retryFromSyncDot",
-    "isSupabaseDegraded"
-  ],
-  "data-other-tabs.ts": [
-    "_crossTabChannel",
-    "_crossTabAlerted",
-    "_initCrossTab",
-    "_broadcastChange",
-    "_broadcastRekey",
-    "_applyingRemoteRekey",
-    "_applyRemoteRekey"
-  ],
   "data-server-changes.ts": [
     "_courseSyncChannel",
     "_courseSyncCourseId",
@@ -178,6 +23,15 @@
     "_visibilityBound",
     "_initVisibilityRefresh",
     "_revalidateActiveClass"
+  ],
+  "data-other-tabs.ts": [
+    "_crossTabChannel",
+    "_crossTabAlerted",
+    "_initCrossTab",
+    "_broadcastChange",
+    "_broadcastRekey",
+    "_applyingRemoteRekey",
+    "_applyRemoteRekey"
   ],
   "data-local-to-server.ts": ["_migrateCourseDataLocalToCanonical", "_moveCourseDataLocalToCanonical"],
   "data-pending-ids.ts": [
@@ -222,17 +76,6 @@
     "_rekeyAssessmentReference"
   ],
   "data-rekey.ts": ["_rekey"],
-  "data-created.ts": [
-    "_serverIdFrom",
-    "_onCreateLanded",
-    "_sentDirect",
-    "_onCourseCreated",
-    "_onCreateAbandoned",
-    "_onOutboxEvent",
-    "_onRestoreLanded",
-    "_prunePendingCreates",
-    "_registerLocalRows"
-  ],
   "data-refused-writes.ts": [
     "_baselineUndo",
     "_rejectedScoreWrites",
@@ -246,6 +89,17 @@
     "_revertBaselineRow",
     "_writeRefusals",
     "_onWriteRefused"
+  ],
+  "data-created.ts": [
+    "_serverIdFrom",
+    "_onCreateLanded",
+    "_sentDirect",
+    "_onCourseCreated",
+    "_onCreateAbandoned",
+    "_onOutboxEvent",
+    "_onRestoreLanded",
+    "_prunePendingCreates",
+    "_registerLocalRows"
   ],
   "data-server-calls.ts": [
     "_isMissingRpcError",
@@ -267,6 +121,7 @@
     "_rpcOrNoop",
     "submitSupportReport"
   ],
+  "data-term-rating-save.ts": ["~window.v2.saveTermRating"],
   "data-class-loading.ts": [
     "_classLoads",
     "isClassLoaded",
@@ -287,8 +142,6 @@
     "_loadRetryCount",
     "_scheduleLoadRetry",
     "_clearLoadError",
-    "_loadProblem",
-    "_savedCopyDescription",
     "retryActiveCourseLoad",
     "courseLoadFailed"
   ],
@@ -308,6 +161,10 @@
     "_rerenderDeferred",
     "_invalidateAndRerender",
     "_mobileRerender",
-    "GB"
+    "GB",
+    "COURSES",
+    "~saveCourses(COURSES)",
+    "courseDayOf",
+    "courseToday"
   ]
 }

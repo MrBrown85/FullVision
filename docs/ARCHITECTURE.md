@@ -139,6 +139,16 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-landing.ts`: the first class-list load, `initAllCourses`
 - `shared/data-class-bundle.ts`: loading a class, saved copies, page locks
 - `shared/saved-copy-cleanup.ts`: removes old saved copies when storage is full
+- `shared/data-state.ts`: the data layer's shared state: the cache, the flags and the small tables every other part reads
+- `shared/data-server-baseline.ts`: what the server last sent for each field, so a save sends only what changed
+- `shared/data-lookups.ts`: finding an assessment, its rubric and a criterion by id, and what a score's key means
+- `shared/data-resources-state.ts`: handouts and Links: its limits and what it remembers between reads
+- `shared/data-local-copies.ts`: reading and writing the copies kept on the device
+- `shared/data-course-list.ts`: the class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived
+- `shared/data-from-server.ts`: the server's roster, assessment and score rows turned into the app's shapes
+- `shared/data-gradebook-from-server.ts`: a class's gradebook from the server, put into the cache
+- `shared/data-returned-read.ts`: draft and Returned: what students have been shown, and Preview as Student's today
+- `shared/data-sync-status.ts`: saves under way, the sync dot's state, the save problem, and the sign-in kept while a long form is open
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`

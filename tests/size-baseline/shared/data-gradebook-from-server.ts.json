@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "_gradebookCellsToScoreCache": 88,
+    "_gradebookCellsToScoreCache > forEach callback 2": 75,
+    "_gradebookCellsToScoreCache > forEach callback 2 > forEach callback 1": 72,
+    "_hydrateAssessmentDetails": 103,
+    "_hydrateAssessmentDetails > forEach callback 2": 63,
+    "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
+    "_v2GradebookToCache": 117
+  }
+}

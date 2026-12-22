@@ -26,6 +26,16 @@ import '../shared/data-write-scores.ts';
 import '../shared/data-landing.ts';
 import '../shared/data-class-bundle.ts';
 import '../shared/saved-copy-cleanup.ts';
+import '../shared/data-state.ts';
+import '../shared/data-server-baseline.ts';
+import '../shared/data-lookups.ts';
+import '../shared/data-resources-state.ts';
+import '../shared/data-local-copies.ts';
+import '../shared/data-course-list.ts';
+import '../shared/data-from-server.ts';
+import '../shared/data-gradebook-from-server.ts';
+import '../shared/data-returned-read.ts';
+import '../shared/data-sync-status.ts';
 import '../shared/data.ts';
 import '../shared/data-rpc-wrappers.ts';
 import '../shared/data-learning-map.ts';
@@ -234,19 +244,11 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export {
-  COURSES,
-  getActiveCourse,
-  getSaveProblem,
-  getSyncDotState,
-  DIBELS_PERIODS,
-  initData,
-  isCourseArchived,
-  isSupabaseDegraded,
-  loadClass,
-  retryFromSyncDot,
-} from '../shared/data.ts';
-export { courseToday, scoreKeyInfo } from '../shared/data.ts';
+export { COURSES, courseToday, initData, loadClass } from '../shared/data.ts';
+export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
+export { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
+export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
+export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
 export { QuizPiece } from '../shared/quiz-piece.ts';

@@ -11,6 +11,21 @@ interface DibelsRow {
   [field: string]: unknown;
 }
 
+/* ── DIBELS 8 benchmark scores ─────────────────────────────
+   Raw scores for one student on one DIBELS assessment, in up to three
+   windows (Beginning, Middle and End of Year): oral reading fluency words
+   read correctly and errors, and Maze correct and incorrect. Kept on
+   dibels_score (migrations/20261027_dibels_scores.sql) and here keyed
+   'sid:aid' like statuses. Accuracy, the adjusted Maze score and the
+   benchmark levels are worked out from these, never stored. */
+export var DIBELS_PERIODS = ['boy', 'moy', 'eoy'];
+export var _DIBELS_FIELDS = [
+  ['orfWrc', 'orf_wrc'],
+  ['orfErrors', 'orf_errors'],
+  ['mazeCorrect', 'maze_correct'],
+  ['mazeIncorrect', 'maze_incorrect'],
+];
+
 export function _dibelsCount(v: unknown) {
   if (v === '' || v == null) return null;
   var n = Math.floor(Number(v));
@@ -106,7 +121,7 @@ export async function loadDibelsScores(cid: string) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { loadDibelsScores });
+Object.assign(window, { DIBELS_PERIODS, _DIBELS_FIELDS, loadDibelsScores });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).

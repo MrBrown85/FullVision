@@ -4,6 +4,7 @@
 //   node scripts/split/module-map.mjs shared/data.ts                 a summary
 //   node scripts/split/module-map.mjs shared/data.ts --json          everything, as JSON
 //   node scripts/split/module-map.mjs shared/data.ts --parts FILE    check a plan: FILE is { "part": ["name", …] }
+//   node scripts/split/module-map.mjs shared/data.ts --at REF …      read the module as it was at a commit
 //                                                                    ("~some text" places the statement with no
 //                                                                    name that holds that text)
 //
@@ -114,8 +115,7 @@ function isBridge(st) {
   return /^(assign|defineProperties)$/.test(e.callee.property.name) && e.arguments[0]?.name === 'window';
 }
 
-export function analyzeModule(rel) {
-  const text = fs.readFileSync(rel, 'utf8');
+export function analyzeModule(rel, text = fs.readFileSync(rel, 'utf8')) {
   const ast = parse(rel, text);
   setParents(ast, null);
   const lines = text.split('\n');
@@ -137,7 +137,9 @@ export function analyzeModule(rel) {
       imports: new Set(),
       globals: new Set(),
       atLoad: new Set(),
+      importsAtLoad: new Set(),
       globalsAtLoad: new Set(),
+      typeofs: new Set(),
       start: st.start,
       end: st.end,
     });
@@ -158,6 +160,7 @@ export function analyzeModule(rel) {
       if (!s) continue;
       if (imported.has(v.name)) {
         s.imports.add(v.name);
+        if (!insideFunction(ref.identifier)) s.importsAtLoad.add(v.name);
         continue;
       }
       if (!owner.has(v.name) || owner.get(v.name) === s.i) continue;
@@ -173,6 +176,27 @@ export function analyzeModule(rel) {
     s.globals.add(ref.identifier.name);
     if (!insideFunction(ref.identifier)) s.globalsAtLoad.add(ref.identifier.name);
   }
+  // `window.X` where X is one of the file's own names reads it too (the file adds to window.v2 as it loads).
+  walk.simple(ast, {
+    MemberExpression(m) {
+      if (m.object.type !== 'Identifier' || m.object.name !== 'window' || m.computed) return;
+      const s = at(m.start);
+      const name = m.property.name;
+      if (!s || !owner.has(name) || owner.get(name) === s.i || s.kind === 'bridge') return;
+      if (m.parent.type === 'AssignmentExpression' && m.parent.left === m) return s.writes.add(name);
+      if (!insideFunction(m)) s.atLoad.add(name);
+      (changedInPlace(m) ? s.changes : s.reads).add(name);
+    },
+  });
+  // `typeof X` of one of the file's own names: moved apart from X it becomes a check for another file's name, which
+  // the debt count does not let rise (scripts/debt-counts.mjs, loadChecks).
+  walk.simple(ast, {
+    UnaryExpression(u) {
+      if (u.operator !== 'typeof' || u.argument.type !== 'Identifier') return;
+      const s = at(u.start);
+      if (s && owner.has(u.argument.name) && owner.get(u.argument.name) !== s.i) s.typeofs.add(u.argument.name);
+    },
+  });
   // Which names are assigned anywhere after their declaration (a module can hand out a live `let`, but only it can set it).
   const assigned = new Set();
   for (const v of moduleScope.variables) if (v.references.some(r => r.isWrite() && !r.init)) assigned.add(v.name);
@@ -250,9 +274,9 @@ export function usersOf(rel, names) {
 const area = f => f.split('/')[0];
 const list = set => [...set].sort();
 
-/** Everything the script knows about the module, as plain data. `withUsers: false` skips reading every other app file. */
-export function describeModule(rel, { withUsers = true } = {}) {
-  const a = analyzeModule(rel);
+/** Everything the script knows about the module, as plain data. `withUsers: false` skips reading every other app file; `text` is the module's text when it is not the file's. */
+export function describeModule(rel, { withUsers = true, text } = {}) {
+  const a = analyzeModule(rel, text);
   const { users, skipped, fileCount } = withUsers
     ? usersOf(rel, new Set(a.owner.keys()))
     : { users: new Map(), skipped: [], fileCount: 0 };
@@ -264,6 +288,7 @@ export function describeModule(rel, { withUsers = true } = {}) {
     statements: a.statements.map(s => ({
       from: s.from,
       to: s.to,
+      codeFrom: s.codeFrom,
       kind: s.kind,
       exported: s.exported,
       names: s.names,
@@ -273,7 +298,9 @@ export function describeModule(rel, { withUsers = true } = {}) {
       imports: list(s.imports),
       globals: list(s.globals),
       atLoad: list(s.atLoad),
+      importsAtLoad: list(s.importsAtLoad),
       globalsAtLoad: list(s.globalsAtLoad),
+      typeofs: list(s.typeofs),
       text: s.names.length || s.kind === 'import' ? '' : a.text.slice(s.start, s.end),
     })),
     assigned: list(a.assigned).filter(n => a.owner.has(n)),
@@ -286,24 +313,22 @@ export function describeModule(rel, { withUsers = true } = {}) {
   };
 }
 
-/* The variables a statement reads as the file loads: those it names outside a function, and those read by any
-   function it could call then, and by the functions those could call. A function declaration is always ready, so
-   only variables set the order. More than is really read (not every function named is called), never less. */
-function ranAtLoad(s, byName) {
+/* The names a statement reads as the file loads: those it names outside a function, and those read by any function
+   it could call then, and by the functions those could call. In one file a function declaration is ready before any
+   code runs; from a file that loads later it is not, so functions count as well as variables. More than is really
+   read (not every function named is called), never less. */
+export function ranAtLoad(s, byName) {
   const seen = new Set();
-  const variables = new Set();
   const visit = names => {
     for (const n of names) {
-      if (seen.has(n)) continue;
+      if (seen.has(n) || !byName.has(n)) continue;
       seen.add(n);
       const st = byName.get(n);
-      if (!st) continue;
       if (st.kind === 'function') visit([...st.reads, ...st.writes, ...st.changes]);
-      else variables.add(n);
     }
   };
   visit(s.atLoad);
-  return variables;
+  return seen;
 }
 
 /* A named statement is in its name's part. A statement with no name (a listener added as the file loads) is placed
@@ -317,8 +342,15 @@ function partFor(s, partOf, last) {
   return first ? partOf.get(first) : last;
 }
 
-const BRIDGES = '(bridges)';
+export const BRIDGES = '(bridges)';
 const FILE_LIMIT = 400; // scripts/size-limits.mjs: a new file's limit
+
+/** The part each statement of the module goes to under the plan, in the statements' order ('' for an import). */
+export function placeStatements(module, plan) {
+  const partOf = new Map(Object.entries(plan).flatMap(([part, names]) => names.map(n => [n, part])));
+  let last = '(top)';
+  return module.statements.map(s => (s.kind === 'import' ? '' : (last = partFor(s, partOf, last))));
+}
 
 /* Parts in dependency order. Parts that need each other, directly or through others, are one group. */
 function layers(need, parts) {
@@ -360,8 +392,10 @@ function layers(need, parts) {
  * A plan checked against the module: { "part": ["name", "~text of a statement with no name", …] }. The part named
  * as the module itself is what stays. Returns each part's size, what each needs from the others, the pairs that need
  * each other, the changing variables one part sets and another holds, what must load first, and the problems: a
- * name in no part or in two, a new file over the limit, and a variable another part sets that has no setter on the
- * global table (the moved text could not set it).
+ * name in no part or in two, a new file over the limit, a variable another part sets that has no setter on the
+ * global table (the moved text could not set it), a statement that reaches, as its file loads, a name in a file
+ * that has not finished loading (the plan's order is the load order), and a `typeof` check that a move would turn into a check for another
+ * file's name.
  */
 export function checkPlan(module, plan) {
   const partOf = new Map();
@@ -385,11 +419,10 @@ export function checkPlan(module, plan) {
   const early = {};
   const setElsewhere = {};
   const loose = [];
-  let last = '(top)';
+  const placed = placeStatements(module, plan);
   for (const s of module.statements) {
     if (s.kind === 'import') continue;
-    const part = partFor(s, partOf, last);
-    last = part;
+    const part = placed[module.statements.indexOf(s)];
     sizes[part] = (sizes[part] || 0) + s.to - s.from + 1;
     if (s.kind === 'bridge') continue;
     if (!s.names.length) loose.push({ from: s.from, to: s.to, part });
@@ -405,6 +438,9 @@ export function checkPlan(module, plan) {
       const other = partOf.get(n);
       if (other && other !== part) (setElsewhere[n] ??= { home: other, by: new Set() }).by.add(part);
     }
+    for (const n of s.typeofs)
+      if (partOf.get(n) && partOf.get(n) !== part)
+        problems.push(`${part} checks typeof ${n}, which is in ${partOf.get(n)}: apart, that is one more load check`);
   }
   const own = module.file.split('/').pop();
   for (const [part, lines] of Object.entries(sizes))
@@ -412,6 +448,35 @@ export function checkPlan(module, plan) {
   const settable = new Set(module.settable);
   for (const [n, v] of Object.entries(setElsewhere))
     if (!settable.has(n)) problems.push(`${n} (${v.home}) is set by ${list(v.by).join(', ')} and has no setter`);
+  // The plan's order is the order the new files load in, the module last. A file reads an earlier file's names by
+  // import and a later file's from the global table, which a file fills with its bridge: the last statement of a new
+  // file, and wherever it stands in the module. So as a statement runs at load, every name it reaches in another
+  // file, itself or through the functions it could call, must be ready: in a file listed before the statement's own,
+  // or, reached back from another file, in its own file with the bridge for that name already run.
+  const order = Object.keys(plan).filter(p => p !== own);
+  const loads = p => (p === own ? order.length : order.indexOf(p));
+  const early2 = new Set();
+  const bridgedSoFar = new Set();
+  module.statements.forEach((s, i) => {
+    if (s.kind === 'bridge' && placed[i] === own) for (const n of s.reads) bridgedSoFar.add(n);
+    if (s.kind === 'import' || s.kind === 'bridge' || !s.atLoad.length) return;
+    const home = placed[i];
+    const seen = new Set();
+    const visit = (names, via) => {
+      for (const n of names) {
+        const p = partOf.get(n);
+        if (!p || seen.has(`${n} ${via}`)) continue;
+        seen.add(`${n} ${via}`);
+        const ready = p === via || loads(p) < loads(home) || (p === home && home === own && bridgedSoFar.has(n));
+        if (!ready)
+          early2.add(`${home} (line ${s.codeFrom}) reaches ${n} (${p}) from ${via} as it loads, before ${n} is ready`);
+        const st = byName.get(n);
+        if (st.kind === 'function') visit([...st.reads, ...st.writes, ...st.changes], p);
+      }
+    };
+    visit(s.atLoad, home);
+  });
+  problems.push(...early2);
   const circles = [];
   for (const p of Object.keys(need))
     for (const o of Object.keys(need[p])) if (p < o && need[o] && need[o][p]) circles.push([p, o]);
@@ -445,12 +510,17 @@ function printPlan(r) {
 
 function main() {
   const args = process.argv.slice(2);
-  const rel = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--parts');
+  const rel = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--parts' && args[i - 1] !== '--at');
   if (!rel) {
     console.error('usage: node scripts/split/module-map.mjs <module> [--json] [--parts FILE]');
     process.exit(2);
   }
-  const module = describeModule(rel);
+  const atRef = args.indexOf('--at');
+  const text =
+    atRef >= 0
+      ? execFileSync('git', ['show', `${args[atRef + 1]}:${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26 })
+      : undefined;
+  const module = describeModule(rel, { text });
   const partsAt = args.indexOf('--parts');
   if (partsAt >= 0) {
     const report = checkPlan(module, JSON.parse(fs.readFileSync(args[partsAt + 1], 'utf8')));
