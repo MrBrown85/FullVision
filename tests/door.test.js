@@ -87,11 +87,13 @@ describe('a signed-in teacher', () => {
     return ctx;
   }
 
-  it('gives a read back unchanged until something changes, then tells once', async () => {
-    const first = door.readStudents(classId, 'lastName');
-    expect(door.readStudents(classId, 'lastName')).toBe(first);
-    door.setLevel(cell, row, { level: 1, plusMinus: 0 });
-    expect(door.readStudents(classId, 'lastName')).not.toBe(first);
+  it('gives a read back unchanged until its own answer changes, then tells once', async () => {
+    const students = door.readStudents(classId, 'lastName');
+    const mark = door.readMark(cell);
+    expect(door.readMark(cell)).toBe(mark);
+    door.setLevel(cell, row, { level: mark.levels[row].level === 1 ? 2 : 1, plusMinus: 0 });
+    expect(door.readMark(cell)).not.toBe(mark);
+    expect(door.readStudents(classId, 'lastName')).toBe(students);
     expect(news).toEqual([]);
     await Promise.resolve();
     expect(news.filter(n => n.data)).toHaveLength(1);
@@ -354,6 +356,82 @@ it("gives the Gradebook's Overall and averages, and follows a mark at once", asy
   expect(sortsBy).toBeGreaterThan(0);
   expect(door.readClassOverall(classId).level).toBeGreaterThan(0);
   expect(plain(door.readClassAverage(classId, 'no-such-piece'))).toEqual({ text: '', level: 0 });
+});
+
+describe('typing in the Gradebook', () => {
+  let door, classId, on;
+
+  beforeEach(async () => {
+    door = (await run({ host: fakeHost() })).FullVisionDoor;
+    classId = await door.openDemo();
+    const studentId = door.readStudents(classId, 'lastName')[0].id;
+    on = test => ({ classId, studentId, assessmentId: door.readAssessments(classId).find(test).id });
+  });
+
+  it('takes the last score back, one at a time, with the comment that was there', () => {
+    const cell = on(a => a.scoring === 'points');
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    door.setComment(cell, 'Show your steps.');
+    expect(door.typePoints(cell, 4).saved).toBe(true);
+    expect(door.typePoints(cell, null).saved).toBe(true);
+    expect(plain(door.undoTyped(classId))).toEqual(cell);
+    expect(door.readMark(cell).points).toBe(4);
+    door.undoTyped(classId);
+    expect(door.readMark(cell)).toMatchObject({ points: 3, comment: 'Show your steps.' });
+    expect(door.undoTyped(classId)).toBe(null);
+  });
+
+  it('leaves a cell alone that has changed since, and puts no score back under Missing', () => {
+    const cell = on(a => a.scoring === 'points');
+    door.setStatus(cell, null);
+    door.typePoints(cell, 4);
+    door.setPoints(cell, 5);
+    expect(door.undoTyped(classId)).toBe(null);
+    expect(door.readMark(cell).points).toBe(5);
+    door.typePoints(cell, null);
+    door.setStatus(cell, 'missing');
+    door.undoTyped(classId);
+    expect(door.readMark(cell).points).toBe(null);
+  });
+
+  it('gives a level to every competency of the work, and refuses one on a rubric', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric);
+    door.setStatus(cell, null);
+    expect(door.typeLevel(cell, 3).saved).toBe(true);
+    expect(Object.values(door.readMark(cell).levels).every(({ level }) => level === 3)).toBe(true);
+    expect(
+      door.typeLevel(
+        on(a => a.onRubric),
+        3,
+      ),
+    ).toMatchObject({ saved: false });
+  });
+
+  it('says why points can not be saved', () => {
+    const cell = on(a => a.scoring === 'points' && a.outOf === 10);
+    expect(door.pointsProblem(cell, 20)).toBe('');
+    expect(door.pointsProblem(cell, 21)).toContain('extra credit stops at 20');
+    expect(door.pointsProblem(cell, -1)).toContain('below 0');
+  });
+
+  it('counts the work waiting, over the students and assessments shown', () => {
+    const students = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const work = door.readAssessments(classId).map(({ id }) => id);
+    const { toGrade, toReturn, questions } = plain(door.readWaiting(classId, students, work));
+    for (const count of [toGrade, toReturn, questions]) expect(count.total).toBeGreaterThan(0);
+    const [studentId, assessmentId] = [toGrade.students[0], toGrade.assessments[0]];
+    const alone = plain(door.readWaiting(classId, [studentId], work));
+    expect(alone.toGrade.students).toEqual([studentId]);
+    const waits = work.some(id => door.readCellWaiting(classId, studentId, id).toGrade);
+    expect([waits, Boolean(assessmentId)]).toEqual([true, true]);
+  });
+
+  it('keeps how the teacher set the grid', () => {
+    const was = door.readNewestFirst();
+    door.setNewestFirst(!was);
+    expect(door.readNewestFirst()).toBe(!was);
+  });
 });
 
 describe('the student list beside every page', () => {

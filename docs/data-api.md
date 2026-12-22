@@ -2,23 +2,26 @@
 
 `data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`).
 
-| File                                                       | Holds                                                                 |
-| ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| `open.ts`                                                  | Starting, opening a class, Demo Mode                                  |
-| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts` | Reads                                                                 |
-| `competencies.ts`                                          | The competencies in their folders, and the modules                    |
-| `overall.ts`                                               | The Gradebook's Overall column and Class Average row                  |
-| `marks.ts`                                                 | A student's mark on one assessment: reading and saving                |
-| `changes.ts`                                               | The one signal that something changed                                 |
-| `saving.ts`                                                | What the sync dot shows                                               |
-| `access.ts`                                                | What the person signed in may do in a class                           |
-| `ids.ts`, `check.ts`                                       | An id type for each kind of thing; checking what the data layer gives |
-| `signIn.ts`, `account.ts`                                  | Signing in and making an account (the web only); signing out          |
-| `layer.ts`                                                 | The one file that imports `shared/`                                   |
+| File                                                       | Holds                                                                  |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `open.ts`                                                  | Starting, opening a class, Demo Mode                                   |
+| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts` | Reads                                                                  |
+| `competencies.ts`                                          | The competencies in their folders, and the modules                     |
+| `overall.ts`                                               | The Gradebook's Overall column and Class Average row                   |
+| `waiting.ts`                                               | Work to grade, grades to return and questions: a class's, and a cell's |
+| `gradebook.ts`                                             | How the teacher keeps the grid: newest first, and its two edges        |
+| `typed.ts`                                                 | A score typed into the grid, why it can't be saved, and undo           |
+| `marks.ts`                                                 | A student's mark on one assessment: reading and saving                 |
+| `changes.ts`                                               | The one signal that something changed                                  |
+| `saving.ts`                                                | What the sync dot shows                                                |
+| `access.ts`                                                | What the person signed in may do in a class                            |
+| `ids.ts`, `check.ts`                                       | An id type for each kind of thing; checking what the data layer gives  |
+| `signIn.ts`, `account.ts`                                  | Signing in and making an account (the web only); signing out           |
+| `layer.ts`                                                 | The one file that imports `shared/`                                    |
 
 ## How It Works
 
-- **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until something changes, so React can compare them. A component reads with `useDoor(() => readStudents(classId, 'lastName'))` (`useDoor.ts`).
+- **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until its own answer changes, whatever else does, so React can compare them. A component reads with `useDoor(() => readStudents(classId, 'lastName'))` (`useDoor.ts`). A count over a whole class waits for typing to rest (`useRest`), so a score shows at once.
 - **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
 - **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.

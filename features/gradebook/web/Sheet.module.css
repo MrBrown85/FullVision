@@ -1,0 +1,24 @@
+.box {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.sheet {
+  position: relative;
+  display: grid;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+/* Under the names, down to the foot of the grid, with the line beside them. */
+.names {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  grid-area: 1 / 1;
+  border-right: 2px solid var(--border);
+  background: var(--bg);
+}

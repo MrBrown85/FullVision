@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
-import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
+import { kindsWaiting, nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 import { madeAssessment, madeStudent } from './made.ts';
 
 const [mia, teddy] = [madeStudent('mia'), madeStudent('teddy')];
@@ -47,4 +47,9 @@ it('leaves only the students and assessments waiting', () => {
     students: [mia, teddy],
     assessments: [lab, quiz],
   });
+});
+
+it('names the kinds of work one student has waiting', () => {
+  expect(kindsWaiting(WAITING, toStudentId('mia'))).toEqual(['toGrade']);
+  expect(kindsWaiting(WAITING, toStudentId('sam'))).toEqual([]);
 });

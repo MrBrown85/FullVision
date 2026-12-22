@@ -54,10 +54,14 @@ export interface CellWaiting {
   readonly cameIn: CameIn | null;
 }
 
-const holdsGrades = (classId: ClassId): boolean => {
+const holdsGrades = kept((classId: ClassId): boolean => {
   const settings = getReturnSettings(classId);
   return settings.student_page && Boolean(GradeState.holds(settings));
-};
+});
+const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
+  Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
+);
+const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
 
 interface Question {
   readonly studentId: StudentId;
@@ -136,18 +140,14 @@ function cameIn(classId: ClassId, studentId: StudentId, assessmentId: Assessment
 
 export const readCellWaiting = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellWaiting => {
-    const sent = GraderWork.workOn(classId, pieceOf(classId, assessmentId))
-      ? cameIn(classId, studentId, assessmentId)
-      : null;
+    const sent = takesWork(classId, assessmentId) ? cameIn(classId, studentId, assessmentId) : null;
     const question = readQuestions(classId)?.find(
       each => each.studentId === studentId && each.assessmentId === assessmentId,
     );
     return {
       draft: holdsGrades(classId) && Boolean(GraderWork.draftsIn(classId, assessmentId, [studentId]).length),
       toGrade: sent !== null && GraderWork.workStateOf(classId, assessmentId, studentId) === 'tograde',
-      revising:
-        Boolean(GraderWork.revisionsOnInClass(classId)) &&
-        GraderWork.revisionStateOf(classId, studentId, assessmentId) === 'revising',
+      revising: takesRevisions(classId) && GraderWork.revisionStateOf(classId, studentId, assessmentId) === 'revising',
       asked: question ? question.asked : null,
       cameIn: sent,
     };

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 interface Drawing {
   readonly size: number;
+  /** The square it is drawn on, when not its own size. */
+  readonly on?: number;
   readonly line: number;
   readonly shape: ReactNode;
 }
@@ -62,16 +64,63 @@ const DRAWINGS = {
       </>
     ),
   },
+  search: {
+    size: 14,
+    on: 24,
+    line: 2.4,
+    shape: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </>
+    ),
+  },
+  filter: { size: 14, on: 24, line: 2.2, shape: <path d="M4 6h16M7 12h10M10 18h4" /> },
+  close: { size: 11, on: 24, line: 3, shape: <path d="M6 6l12 12M18 6L6 18" /> },
+  next: { size: 12, on: 24, line: 2.8, shape: <path d="M9 18l6-6-6-6" /> },
+  tray: {
+    size: 13,
+    on: 24,
+    line: 2.4,
+    shape: (
+      <>
+        <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+        <path d="M6 5h12l3 8v6H3v-6z" />
+      </>
+    ),
+  },
+  camera: {
+    size: 11,
+    on: 24,
+    line: 2.4,
+    shape: (
+      <>
+        <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+        <circle cx="12" cy="13" r="3.5" />
+      </>
+    ),
+  },
+  revise: {
+    size: 11,
+    on: 24,
+    line: 2.6,
+    shape: (
+      <>
+        <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+        <path d="M4 3v5h5" />
+      </>
+    ),
+  },
 } satisfies Record<string, Drawing>;
 
 export function Icon({ name }: { readonly name: keyof typeof DRAWINGS }) {
-  const { size, line, shape } = DRAWINGS[name];
+  const { size, on = size, line, shape }: Drawing = DRAWINGS[name];
   return (
     <svg
       aria-hidden="true"
       width={size}
       height={size}
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${on} ${on}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={line}

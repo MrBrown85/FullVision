@@ -121,7 +121,7 @@ export {
   studentGradeBadges,
   studentOverallSortValue,
 } from '../shared/calc.ts';
-export { _AVATAR_COLORS, PROF_CODES } from '../shared/constants.ts';
+export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
@@ -159,8 +159,9 @@ export {
 export { getFlags, getModules } from '../shared/data-student-records.ts';
 export { getStudentSubmission } from '../shared/data-student-work.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+export { cellEntries, putCellBack } from '../shared/cell-copy.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
-export { displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
+export { cssColor, displayName, displayNameFirst, formatShortDate, initials } from '../shared/data-utilities.ts';
 export {
   COURSES,
   getActiveCourse,
@@ -171,7 +172,8 @@ export {
   isSupabaseDegraded,
   retryFromSyncDot,
 } from '../shared/data.ts';
-export { scoreKeyInfo } from '../shared/data.ts';
+export { courseToday, scoreKeyInfo } from '../shared/data.ts';
+export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
 export { WritingWork } from '../shared/writing-work.ts';
 export { GradeState } from '../shared/grade-state.ts';

@@ -29,7 +29,7 @@ export interface Cell {
   readonly assessmentId: AssessmentId;
 }
 
-type LevelNumber = 1 | 2 | 3 | 4;
+export type LevelNumber = 1 | 2 | 3 | 4;
 
 /** Emerging 1 to Extending 4, with + (1) or − (-1). */
 export interface Level {
@@ -93,7 +93,7 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
 export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
 
 /** Why this cell can't take a save, or null. `scoring` is the kind of mark being given; a status fits any. */
-function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
+export function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
   if (!may(cell.classId, 'edit')) return 'not allowed';
   const piece = readAssessment(cell.classId, cell.assessmentId);
   const student = readStudents(cell.classId, 'lastName').some(s => s.id === cell.studentId);
@@ -102,7 +102,7 @@ function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
 }
 
 /** Saves unless there is a reason not to. The grader answers false when the work is locked, or the device is full. */
-function save(cell: Cell, why: Refusal | null, write: () => unknown): Saved {
+export function save(cell: Cell, why: Refusal | null, write: () => unknown): Saved {
   if (why) return { saved: false, why };
   if (write() !== false) return { saved: true };
   const locked = isScoreLocked(cell.classId, cell.studentId, cell.assessmentId);

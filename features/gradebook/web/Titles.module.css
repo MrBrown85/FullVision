@@ -1,0 +1,91 @@
+.titles {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  grid-area: 1 / 1;
+  align-self: start;
+  box-sizing: content-box;
+  border-bottom: 2px solid var(--border);
+  background: var(--bg);
+}
+
+.title {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48px;
+}
+
+/* Everything on a title leans with it, from its foot. */
+.fill,
+.title::after {
+  position: absolute;
+  inset: 0;
+  transform: skewX(-45deg);
+  transform-origin: bottom right;
+  pointer-events: none;
+}
+
+.fill {
+  bottom: 4px;
+  background: var(--surface);
+  opacity: 0.07;
+}
+
+.title[data-points] .fill {
+  opacity: 0.85;
+}
+
+.title[data-lit] .fill {
+  opacity: 0.25;
+}
+
+.title::after {
+  content: '';
+  left: auto;
+  width: 0;
+  border-right: 1px solid var(--divider-subtle);
+}
+
+.title[data-lit]::after {
+  border-right-color: var(--active);
+}
+
+.label {
+  position: absolute;
+  bottom: 4px;
+  left: 43px;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.15;
+  transform: rotate(-45deg);
+  transform-origin: bottom left;
+}
+
+.name,
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.line {
+  color: var(--text-3);
+}
+
+.needs {
+  color: var(--score-2-text);
+  font-weight: 600;
+}
+
+.stripe {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--border);
+}

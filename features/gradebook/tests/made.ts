@@ -14,6 +14,7 @@ export const madeStudent = (id: string, more: Partial<Student> = {}): Student =>
   flagged: false,
   initials: '',
   colour: '',
+  designations: [],
   ...more,
 });
 
@@ -23,6 +24,7 @@ export const madeAssessment = (id: string, more: Partial<Assessment> = {}): Asse
   scoring: 'levels',
   outOf: null,
   rows: [],
+  onRubric: false,
   categoryId: null,
   moduleId: null,
   competencyIds: [],
@@ -32,5 +34,6 @@ export const madeAssessment = (id: string, more: Partial<Assessment> = {}): Asse
   together: null,
   needsCategory: false,
   colour: '',
+  someSeparate: false,
   ...more,
 });

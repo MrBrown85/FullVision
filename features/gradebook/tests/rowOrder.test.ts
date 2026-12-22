@@ -1,14 +1,11 @@
 import { expect, it } from 'vitest';
 import type { Student } from '../../../data-api/students.ts';
-import { toStudentId } from '../../../data-api/ids.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { FIRST_ORDER, inOrder, nextNameOrder, nextOverallOrder, overallTip, studentButton } from '../model/rowOrder.ts';
+import { madeStudent } from './made.ts';
 
-function student(firstName: string, lastName: string): Student {
-  const name = `${firstName} ${lastName}`;
-  const rest = { pronouns: '', number: '', flagged: false, initials: '', colour: '' };
-  return { id: toStudentId(name), name, shortName: firstName, firstName, lastName, ...rest };
-}
+const student = (firstName: string, lastName: string): Student =>
+  madeStudent(`${firstName} ${lastName}`, { firstName, lastName });
 const CLASS = [student('Zoe', 'Adams'), student('Ann', 'Élie'), student('Bo', 'Zed'), student('Al', 'Adams')];
 const GRADES: Readonly<Record<string, number | null>> = {
   'Zoe Adams': 2,

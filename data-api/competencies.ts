@@ -3,7 +3,7 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, CompetencyId, FolderId, ModuleId } from './ids.ts';
 import { toCompetencyId, toFolderId, toModuleId } from './ids.ts';
-import { getGroupedSections, getModules } from './layer.ts';
+import { cssColor, getGroupedSections, getModules } from './layer.ts';
 
 interface Competency {
   readonly id: CompetencyId;
@@ -27,6 +27,7 @@ export interface ClassCompetencies {
 export interface Module {
   readonly id: ModuleId;
   readonly name: string;
+  readonly colour: string;
 }
 
 function toCompetency(row: unknown): Competency {
@@ -50,7 +51,7 @@ export const readCompetencies = kept((classId: ClassId): ClassCompetencies => {
 
 export const readModules = kept((classId: ClassId): readonly Module[] =>
   listOf(getModules(classId)).map(row => {
-    const { id, name } = fieldsOf(row);
-    return { id: toModuleId(id), name: textOf(name) };
+    const { id, name, color } = fieldsOf(row);
+    return { id: toModuleId(id), name: textOf(name), colour: cssColor(color) };
   }),
 );

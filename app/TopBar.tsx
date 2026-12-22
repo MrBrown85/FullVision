@@ -10,20 +10,26 @@ import { PAGES, todayAt } from './pages.ts';
 import css from './TopBar.module.css';
 import { useLeaving } from './useLeaving.ts';
 
-export function TopBar(props: { readonly isListOpen: boolean; readonly onToggleList: () => void }) {
+export function TopBar(props: {
+  /** Null on a page without the student list. */
+  readonly isListOpen: boolean | null;
+  readonly onToggleList: () => void;
+}) {
   const leaving = useLeaving();
   return (
     <nav className={css['bar']} aria-label="Main navigation">
-      <button
-        type="button"
-        className={css['sidebarButton']}
-        title="Toggle Sidebar"
-        aria-label="Toggle Sidebar"
-        aria-expanded={props.isListOpen}
-        onClick={props.onToggleList}
-      >
-        <Icon name="sidebar" />
-      </button>
+      {props.isListOpen !== null && (
+        <button
+          type="button"
+          className={css['sidebarButton']}
+          title="Toggle Sidebar"
+          aria-label="Toggle Sidebar"
+          aria-expanded={props.isListOpen}
+          onClick={props.onToggleList}
+        >
+          <Icon name="sidebar" />
+        </button>
+      )}
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
       {isTrial() && <NewVersion />}
       <div className={css['tabs']}>

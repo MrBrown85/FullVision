@@ -1,5 +1,6 @@
 // The toolbar's Show: what is waiting for the teacher, one kind at a time.
 import type { Assessment } from '../../../data-api/assessments.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Count, Waiting } from '../../../data-api/waiting.ts';
 
@@ -44,6 +45,10 @@ export const showNow = (waiting: Waiting, chosen: Show): Show => (countOf(waitin
 
 /** A second press on a choice lets it go. */
 export const nextShow = (now: Show, pressed: Show): Show => (now === pressed ? 'all' : pressed);
+
+/** The kinds one student has waiting. */
+export const kindsWaiting = (waiting: Waiting, studentId: StudentId): readonly Show[] =>
+  KINDS.map(({ id }) => id).filter(id => waiting[id]?.students.includes(studentId));
 
 /** All, and each kind with something waiting. None when nothing is. */
 export function showChoices(waiting: Waiting, now: Show): readonly ShowChoice[] {

@@ -4,6 +4,7 @@ import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId }
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import {
   assessmentNeedsCategory,
+  cssColor,
   formatShortDate,
   getAssignedAssessments,
   getCategories,
@@ -36,6 +37,8 @@ export interface Assessment {
   readonly outOf: number | null;
   /** For levels. Points and Complete work have one mark for the whole piece. */
   readonly rows: readonly Row[];
+  /** Marked on its rubric, row by row: it takes no typed score. */
+  readonly onRubric: boolean;
   readonly categoryId: CategoryId | null;
   readonly moduleId: ModuleId | null;
   /** The competencies it is linked to. */
@@ -51,11 +54,14 @@ export interface Assessment {
   readonly needsCategory: boolean;
   /** Its first competency's colour, '' with none. */
   readonly colour: string;
+  /** Someone in a pair or group is graded on their own. */
+  readonly someSeparate: boolean;
 }
 
 export interface Category {
   readonly id: CategoryId;
   readonly name: string;
+  readonly colour: string;
   /** Its share of the grade, as a percent. */
   readonly weight: number;
 }
@@ -95,6 +101,7 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     scoring,
     outOf: scoring === 'points' ? numberOf(pieceTotal(piece)) : null,
     rows: scoring === 'levels' ? rowsOf(classId, piece) : [],
+    onRubric: scoring === 'levels' && Boolean(piece['rubricId'] || piece['rubric_id']),
     categoryId: piece['categoryId'] ? toCategoryId(piece['categoryId']) : null,
     moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
     competencyIds: [...new Set(sections.flatMap(({ id }) => (id ? [toCompetencyId(id)] : [])))],
@@ -104,6 +111,7 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     together: togetherOf(piece),
     needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
     colour: textOf(sections.find(section => section['id'])?.['color']),
+    someSeparate: listOf(piece['gradedSeparately']).length > 0,
   };
 }
 
@@ -128,6 +136,7 @@ export const readCategories = kept((classId: ClassId): readonly Category[] =>
     return {
       id: toCategoryId(category['id']),
       name: textOf(category['name']),
+      colour: cssColor(category['color']),
       weight: numberOf(category['weight']) ?? 0,
     };
   }),

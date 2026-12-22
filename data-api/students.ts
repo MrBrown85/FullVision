@@ -4,6 +4,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import {
   _AVATAR_COLORS,
+  designationInfo,
   displayName,
   displayNameFirst,
   getFlags,
@@ -11,6 +12,13 @@ import {
   initials,
   sortStudents,
 } from './layer.ts';
+
+/** A Ministry designation or a support flag. */
+interface Designation {
+  readonly code: string;
+  /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
+  readonly words: string;
+}
 
 export interface Student {
   readonly id: StudentId;
@@ -26,6 +34,7 @@ export interface Student {
   /** The letters and the colour of their picture: the same two on every screen. */
   readonly initials: string;
   readonly colour: string;
+  readonly designations: readonly Designation[];
 }
 
 export type StudentOrder = 'lastName' | 'firstName' | 'proficiency' | 'gradeLow' | 'missing' | 'flagged';
@@ -35,6 +44,15 @@ function colourOf(studentId: StudentId): string {
   let sum = 0;
   for (let i = 0; i < studentId.length; i += 1) sum = ((sum << 5) - sum + studentId.charCodeAt(i)) | 0;
   return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
+}
+
+function toDesignations(codes: unknown): readonly Designation[] {
+  return listOf(codes).flatMap(value => {
+    const code = textOf(value);
+    const { name, iep, modified } = fieldsOf(designationInfo(code));
+    const words = [`${code} — ${textOf(name)}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, words }] : [];
+  });
 }
 
 function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Student {
@@ -54,6 +72,7 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
     flagged: Boolean(flags[id]),
     initials: textOf(initials(names)),
     colour: colourOf(id),
+    designations: toDesignations(student['designations']),
   };
 }
 

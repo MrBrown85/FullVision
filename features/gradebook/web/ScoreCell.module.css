@@ -1,0 +1,176 @@
+.cell {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 100%;
+  border-top: 1px solid var(--divider-subtle);
+  border-left: 1px solid var(--divider-subtle);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.1s,
+    opacity 150ms ease;
+}
+
+.cell[data-level='1'] {
+  background: var(--mark-1-tint);
+  color: var(--mark-1);
+}
+
+.cell[data-level='2'] {
+  background: var(--mark-2-tint);
+  color: var(--mark-2);
+}
+
+.cell[data-level='3'] {
+  background: var(--mark-3-tint);
+  color: var(--mark-3);
+}
+
+.cell[data-level='4'] {
+  background: var(--mark-4-tint);
+  color: var(--mark-4);
+}
+
+.cell[data-mark] {
+  background: none;
+  color: var(--mark-1);
+}
+
+.cell[data-mark='✓'] {
+  color: var(--mark-3);
+}
+
+/* Graded and not returned: the level's colour as a dashed line, and no tint. */
+.cell[data-draft] {
+  background: none;
+}
+
+.cell[data-draft]::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed currentColor;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* A row lights up under the pointer (StudentRow.module.css), and so does the column. */
+.cell[data-lit] {
+  background: var(--active-light);
+  transition: none;
+}
+
+.cell:hover {
+  z-index: 1;
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.cell[data-chosen] {
+  z-index: 1;
+  outline: 2px solid var(--active);
+  outline-offset: -1px;
+}
+
+.cell[data-warning] {
+  outline: 2px solid var(--late);
+  outline-offset: -2px;
+}
+
+.cell[data-warning]::after {
+  content: '\26A0';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  color: var(--late);
+  font-size: 12px;
+}
+
+.none {
+  font-weight: 600;
+}
+
+/* The level over its percent, so both fit the column. */
+.both {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.both small {
+  font-size: var(--text-xs);
+}
+
+/* L and S sit in the corner and take no width, so every column stays as wide as its title. */
+.after {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  display: flex;
+  gap: 2px;
+}
+
+.after > * {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  line-height: 14px;
+}
+
+.photos,
+.revising,
+.asked {
+  position: absolute;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.photos {
+  top: 3px;
+  right: 3px;
+}
+
+.cell[data-warning] .photos {
+  right: 16px;
+}
+
+.asked {
+  top: 4px;
+  left: 4px;
+}
+
+.revising {
+  bottom: 3px;
+  left: 3px;
+}
+
+.cell[data-draft] .photos,
+.cell[data-draft] .revising {
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.cell[data-draft] .photos {
+  top: 2px;
+  right: 2px;
+}
+
+.cell[data-draft] .revising {
+  bottom: 2px;
+  left: 2px;
+}
+
+.photos svg {
+  width: 10px;
+  height: 10px;
+}

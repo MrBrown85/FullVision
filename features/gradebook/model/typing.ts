@@ -1,0 +1,52 @@
+// Typing a score straight into a cell of the Scores view.
+import type { Assessment } from '../../../data-api/assessments.ts';
+import type { CellShown } from '../../../data-api/grades.ts';
+import type { Saved } from '../../../data-api/marks.ts';
+
+/** A digit opens the cell's box with it, or the cell says what to do. */
+export type Typed = { readonly opensWith: string } | { readonly tip: string };
+
+export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cell: CellShown): Typed {
+  if (cell.kind === 'status') {
+    const status = cell.text === 'M' ? 'Marked Missing' : 'Excused';
+    return { tip: `${status}. Take it off in the cell menu to score this work.` };
+  }
+  if (scoring === 'complete')
+    return { tip: 'Complete or Incomplete work is marked in the grader. Press Return to open it.' };
+  if (scoring === 'dibels') return { tip: 'Press Return to enter the scores.' };
+  if (onRubric) return { tip: 'Scored on the rubric. Press Return to open it.' };
+  if (scoring === 'points' || /[1-4]/.test(digit)) return { opensWith: digit };
+  return { tip: 'Type a level from 1 to 4.' };
+}
+
+/** What the box holds before anything is typed: the points, or the nearest whole level. */
+export function boxStart({ kind, text, level }: CellShown): string {
+  if (kind === 'points') return text;
+  return kind === 'level' && level ? String(level) : '';
+}
+
+const LEVELS = [1, 2, 3, 4] as const;
+type Score =
+  | { readonly scoring: 'points'; readonly points: number | null }
+  | { readonly scoring: 'levels'; readonly level: (typeof LEVELS)[number] | null };
+
+/** The score to save, a blank box clearing it. Null saves nothing: the box is as it was, or holds a typo. A level goes to
+    every competency, so an unchanged one written back would flatten what each had. */
+export function scoreTyped(text: string, start: string, scoring: 'points' | 'levels'): Score | null {
+  const typed = text.trim();
+  if (typed === start) return null;
+  const number = typed ? Number(typed.replace(',', '.')) : null;
+  if (Number.isNaN(number)) return null;
+  if (scoring === 'points') return { scoring, points: number === null ? null : Math.round(number * 100) / 100 };
+  if (number === null) return { scoring, level: null };
+  const level = LEVELS.find(each => each === number);
+  return level ? { scoring, level } : null;
+}
+
+/** What to say when a typed score wasn't saved. A device with no room left shows on the sync dot alone. */
+export function refusedWords(answer: Saved): string {
+  if (answer.saved || answer.why === 'no room') return '';
+  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
+  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to score this work.';
+  return 'Not saved.';
+}

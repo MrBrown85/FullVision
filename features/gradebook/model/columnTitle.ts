@@ -8,3 +8,8 @@ export const titleLine = ({ assignedShort, scoring, outOf, together }: Assessmen
   [assignedShort, scoring === 'points' && `Out of ${outOf || 100}`, together && TOGETHER[together]]
     .filter(Boolean)
     .join(' · ');
+
+/** After the second line, in its own colour: the work's grade counts nowhere until it has a category. */
+export const NEEDS_CATEGORY = 'Needs a Category';
+export const NEEDS_CATEGORY_TIP =
+  'This class has categories, so this work needs one. Edit the assignment to choose one.';
