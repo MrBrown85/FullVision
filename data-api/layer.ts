@@ -139,7 +139,7 @@ export {
   formatScoreLevel,
   normalizeScoreMod,
   parsePointsInput,
-  pointsPctText,
+  pointsPctHtml,
   rubricCriterionColumns,
   scoreLevelText,
 } from '../shared/constants.ts';

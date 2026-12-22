@@ -500,15 +500,10 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
    calc.js prints a %: on paper, a half rounding up (57.5% is 58%). Returns
    HTML; empty when there is no score. */
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
-  const text = pointsPctText(v, max, digits);
-  return v != null && text && v > max ? text + '<span class="gb-pts-bonus">bonus</span>' : text;
-}
-
-/** That % alone: "85.9%", or "86%" with no `digits`. '' for no score. */
-export function pointsPctText(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
-  const pct = (v / max) * 100;
-  return (digits ? oneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
+  var pct = (v / max) * 100;
+  var html = (digits ? oneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
+  return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 
 /* A points score as people write it: 33.5, 8, 12.25 — never 33.50 or 8.00. */

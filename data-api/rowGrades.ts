@@ -9,7 +9,7 @@ import {
   getPointsScore,
   getScores,
   parsePointsInput,
-  pointsPctText,
+  pointsPctHtml,
   pointsPossibleFor,
   rubricCriteriaForTag,
   scoreLevelText,
@@ -31,6 +31,11 @@ export interface RowShown {
 
 type Fields = Readonly<Record<string, unknown>>;
 
+/** "85.9%", or "86%" with no digits. The shared formatter ends extra credit with its "bonus" tag, which a screen draws
+    itself. */
+const percentOf = (points: number | null, outOf: number, digits: 0 | 1): string =>
+  textOf(pointsPctHtml(points, outOf, digits)).split('<')[0] ?? '';
+
 function entryOf(classId: ClassId, studentId: StudentId, piece: Fields, rowId: RowId): Fields {
   if (listOf(rubricCriteriaForTag(classId, piece, rowId)).length)
     return fieldsOf(competencyLevelFromCriteria(classId, studentId, piece, rowId));
@@ -47,7 +52,7 @@ export const readRowShown = kept(
       level,
       word: textOf(scoreLevelText(level, entry['mod'])),
       mixed: entry['mixed'] === true,
-      wholePercent: entry['whole'] === true ? pointsPctText(numberOf(entry['average']), 4, false) : '',
+      wholePercent: entry['whole'] === true ? percentOf(numberOf(entry['average']), 4, 0) : '',
     };
   },
 );
@@ -68,7 +73,7 @@ function pointsShown({ classId, studentId, assessmentId }: Cell, points: number 
   return {
     points: formatPoints(points),
     outOf: formatPoints(total),
-    percent: textOf(pointsPctText(points, total, 1)),
+    percent: percentOf(points, total, 1),
     bonus: points > total,
   };
 }
