@@ -2610,7 +2610,6 @@ export function courseLoadFailed(cid: string) {
 }
 
 export let COURSES: Record<string, FvCourse> = loadCourses();
-if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 // Draft and Returned (S0-F2) (part) is in shared/data-draft-returned.js.
 if (typeof window !== 'undefined' && 'addEventListener' in window) ClassCopies.onOtherTab(_gradeReturnsElsewhere);
@@ -3239,13 +3238,14 @@ Object.defineProperties(window, {
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
   _rpcOrNoop: { get: () => _rpcOrNoop, set: value => (_rpcOrNoop = value), configurable: true },
 });
+// The class list's first save runs after the bridge: a save can reach other files, which read this file's names there.
+if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 // Handouts and Links (part) is in shared/data-resources.js.
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('fv:id-rekeyed', _resAssessmentRekeyed);
 }
 
-// Handouts and Links (part) is in shared/data-resources.js.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('load', function () {
     setTimeout(_resumeHandoutUploads, 0);
