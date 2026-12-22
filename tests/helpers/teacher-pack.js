@@ -14,7 +14,7 @@ import { pinClock } from './student-math.js';
 import { GOLDEN } from './golden-grades.js';
 import { newBankIndex } from './bc-bank-fixture.js';
 
-let packed = null;
+const packs = new Map();
 
 /* The app's side of the pack's network (scripts/teacher-pack/supabase.mjs): a teacher signed in as TEACHER, answers
    from `answers` (RPC name → function(args) → body), every request kept in `requests`. Offline, nothing answers. `files` is what
@@ -100,8 +100,16 @@ export function fakeHost(answers = {}) {
   return host;
 }
 
-export async function runPack({ now, storage = new Map(), host = fakeHost(), env = true } = {}) {
-  packed = packed || (await packTeacherPack());
+/** `pack` makes the text to run: the iPhone app's, or the door's (scripts/build-door-pack.mjs). */
+export async function runPack({
+  now,
+  storage = new Map(),
+  host = fakeHost(),
+  env = true,
+  pack = packTeacherPack,
+} = {}) {
+  if (!packs.has(pack)) packs.set(pack, await pack());
+  const packed = packs.get(pack);
   const quiet = () => {};
   const ctx = vm.createContext({
     console: { log: quiet, info: quiet, warn: quiet, error: quiet, debug: quiet },

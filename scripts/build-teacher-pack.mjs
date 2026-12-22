@@ -45,7 +45,7 @@ export function packedFiles(root = ROOT) {
 
 /** The packed file's text and its fingerprint. */
 export async function packTeacherPack() {
-  const files = [
+  const packed = await pack([
     'scripts/teacher-pack/window.mjs',
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
@@ -90,7 +90,13 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/add-work.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
-  ];
+  ]);
+  const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
+  return { ...packed, text: packed.text + mark };
+}
+
+/** `files`, run in that order, as one file's text, with the fingerprint and the source files behind it. */
+export async function pack(files) {
   let sources = [];
   const out = await build({
     root: ROOT,
@@ -119,10 +125,7 @@ export async function packTeacherPack() {
   const hash = createHash('sha256');
   for (const id of sources) hash.update(relative(ROOT, id) + '\0' + readFileSync(id, 'utf8') + '\0');
   const fingerprint = hash.digest('hex').slice(0, 16);
-  const text =
-    '// Built by scripts/build-teacher-pack.mjs. Never edited, never committed.\n' +
-    code +
-    `\nglobalThis.FullVisionTeacher.fingerprint = '${fingerprint}';\n`;
+  const text = '// Built by scripts/build-teacher-pack.mjs. Never edited, never committed.\n' + code;
   return { text, fingerprint, sources: sources.map(id => relative(ROOT, id)) };
 }
 

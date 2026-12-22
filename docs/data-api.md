@@ -1,0 +1,44 @@
+# The Door
+
+`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`).
+
+| File                                                       | Holds                                                                 |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| `open.ts`                                                  | Starting, opening a class, Demo Mode                                  |
+| `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts` | Reads                                                                 |
+| `marks.ts`                                                 | A student's mark on one assessment: reading and saving                |
+| `changes.ts`                                               | The one signal that something changed                                 |
+| `saving.ts`                                                | What the sync dot shows                                               |
+| `access.ts`                                                | What the person signed in may do in a class                           |
+| `ids.ts`, `check.ts`                                       | An id type for each kind of thing; checking what the data layer gives |
+| `layer.ts`                                                 | The one file that imports `shared/`                                   |
+
+## How It Works
+
+- **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until something changes, so React can compare them.
+- **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
+- **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
+- **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.
+- **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`. The answer is always yes today, and every save asks too. When classes can be shared, only `access.ts` changes.
+
+## Adding to It
+
+The door grows with each page, because the rules fail unused code. A page adds what it reads and saves, in the file for that subject:
+
+1. Export the `shared/` function from `layer.ts`.
+2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
+3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, and to `tests/door.test.js`.
+
+The teacher's own choices (`getViewPref`, `getDashboardPrefs`) are saved past the places that call `tellData`. The first page to read one adds the call where `gb-config` is saved.
+
+Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
+
+## On the Mac
+
+There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the data layer touches of one, and `host.mjs` for the network and sign-in. The app has to:
+
+- say when the internet comes and goes (`FullVisionTeacher.setOnline`), and say so once as it starts;
+- say when its window is shown again, so the class is checked for news;
+- pass on live changes from other devices. The iPhone app has none and reads again when it opens. A Mac app stays open all day, so it needs them (Stage 2).
+
+`bash ios/DoorProof/run.sh` runs the door in the Mac's own engine.

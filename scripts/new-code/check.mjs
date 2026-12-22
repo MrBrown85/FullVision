@@ -35,14 +35,16 @@ function run(root, tool, args) {
   });
 }
 
-/* shared/ is checked by the old, looser settings (npm run typecheck). Imported here, it is read under these stricter
-   ones, so its errors are left out. Every other line counts, whatever it names. */
+/* The current app is checked by the old, looser settings (npm run typecheck). data-api/ imports shared/, which imports a
+   few files of teacher/ and s/, so all of it is read here under these stricter ones and its errors are left out. Every
+   other line counts, whatever it names. */
+const CURRENT_APP = /^(shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 async function types(root, config) {
   const { out, failed } = await run(root, 'tsc', ['-p', path.join(root, config), '--pretty', 'false']);
   if (!failed) return '';
   const errors = out.split('\n').filter(l => /error TS\d+/.test(l));
   if (!errors.length) return out;
-  return errors.filter(l => !/^shared\/\S+\(\d+,\d+\)/.test(l)).join('\n');
+  return errors.filter(l => !CURRENT_APP.test(l)).join('\n');
 }
 
 const report = async (...args) => {
