@@ -5,7 +5,7 @@ import { NEW_APP } from './new-app.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores by competency' });
 const chosen = page => page.getByRole('gridcell', { selected: true });
-const codes = page => grid(page).getByRole('columnheader').getByRole('button');
+const codes = page => grid(page).getByRole('columnheader').locator('button[data-column]');
 const cellAt = (page, row, at) => page.locator(`[data-row="${row}"][data-column="${at}"]`);
 const names = page => grid(page).getByRole('rowheader');
 const averages = page => page.getByRole('row', { name: /^Class Average/ });

@@ -6,8 +6,9 @@ import { hasScore, typeComplete, typePlusMinus, typePoints, typeRowLevel } from 
 import type { Column } from '../../../data-api/columns.ts';
 import type { Scoring } from '../../../data-api/assessments.ts';
 import { rowTyped } from '../model/rowTyping.ts';
-import type { useCleared } from './useCleared.ts';
+import { clearedWords } from '../model/typing.ts';
 import type { ViewKeys } from './useGridKeys.ts';
+import type { useOffer } from './useOffer.ts';
 
 function clear(cell: RowCell, { rowId }: Column, scoring: Scoring): Saved {
   if (scoring === 'points') return typePoints(cell, null);
@@ -16,7 +17,7 @@ function clear(cell: RowCell, { rowId }: Column, scoring: Scoring): Saved {
 
 /** What the keys do in the Competencies view: a level or a mark saves at once and goes down, and + and − stay. */
 export const rowKeys =
-  (classId: ClassId, tellCleared: ReturnType<typeof useCleared>['tell']): ViewKeys['typed'] =>
+  (classId: ClassId, offer: ReturnType<typeof useOffer>): ViewKeys['typed'] =>
   (key, student, { assessment, row }) => {
     if (!row) return null;
     const typed = rowTyped(key, assessment, row, readCellShown(classId, student.id, assessment.id));
@@ -33,7 +34,7 @@ export const rowKeys =
     const save = () => {
       if (!hasScore(cell)) return null;
       const saved = clear(cell, row, assessment.scoring);
-      if (saved.saved) tellCleared({ cell, studentName: student.name });
+      if (saved.saved) offer.tell(clearedWords(student.name));
       return saved;
     };
     return { save, goesDown: false };

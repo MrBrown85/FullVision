@@ -11,6 +11,7 @@ import {
 } from '../../data-api/account.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
+import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -28,6 +29,7 @@ import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../data-api/overall.ts';
+import { readReturned, readToReturn, returnGrades, takeBackGrades } from '../../data-api/returns.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -51,20 +53,23 @@ import {
   typePlusMinus,
   typePoints,
   typeRowLevel,
-  undoCell,
-  undoTyped,
 } from '../../data-api/typed.ts';
+import { canUndo, lastChange, undoChange, undoLast } from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
+  canUndo,
   clearScore,
   dataVersion,
   forgetClasses,
+  hasMarkedBlanks,
   hasScore,
   isDemo,
   isLocked,
+  lastChange,
   lookForQuizzes,
+  markBlankCells,
   onChange,
   openClass,
   openClassId,
@@ -91,6 +96,7 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
+  readReturned,
   readRoster,
   readRosterBadges,
   readRosterOpen,
@@ -106,9 +112,11 @@ globalThis.FullVisionDoor = {
   readTerms,
   readTermShown,
   readTitlesHeight,
+  readToReturn,
   readWaiting,
   resetDemo,
   restoreAccount,
+  returnGrades,
   setComment,
   setComplete,
   setLevel,
@@ -123,14 +131,16 @@ globalThis.FullVisionDoor = {
   setTitlesHeight,
   showTerm,
   signOut,
+  takeBackGrades,
   trySavingAgain,
   typeComplete,
   typeLevel,
   typePlusMinus,
   typePoints,
   typeRowLevel,
-  undoCell,
-  undoTyped,
+  undoChange,
+  undoLast,
+  unmarkBlankCells,
 };
 
 onChange(news => {

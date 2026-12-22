@@ -1,7 +1,9 @@
 import type { RefObject } from 'react';
 import { useState } from 'react';
-import type { AssessmentId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import type { RowCell } from '../../../data-api/typed.ts';
+import type { Undone } from '../../../data-api/undo.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
 import { EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
@@ -27,13 +29,6 @@ interface Chosen {
   readonly key: string | null;
 }
 
-/** A score an undo put back. */
-interface Back {
-  readonly studentId: StudentId;
-  readonly assessmentId: AssessmentId;
-  readonly rowId: RowId | null;
-}
-
 function placeOf({ students, columns }: GridSheet, chosen: Chosen | null): Place | null {
   const row = students.findIndex(({ id }) => id === chosen?.studentId);
   if (row < 0 || !chosen) return null;
@@ -43,7 +38,7 @@ function placeOf({ students, columns }: GridSheet, chosen: Chosen | null): Place
 }
 
 /** Its own column, or its assessment's first when it was typed in the other view. */
-function columnOf({ columns }: GridSheet, { assessmentId, rowId }: Back): GridColumn | undefined {
+function columnOf({ columns }: GridSheet, { assessmentId, rowId }: RowCell): GridColumn | undefined {
   const own = columns.filter(({ assessment }) => assessment.id === assessmentId);
   return own.find(({ row }) => row !== null && row.rowId === rowId) ?? own[0];
 }
@@ -69,9 +64,9 @@ export function useChosen(box: RefObject<HTMLElement | null>, sheet: GridSheet) 
     if (box.current) reveal(box.current, at, sheet);
   };
   const refocus = () => box.current?.focus({ preventScroll: true });
-  /** An undo chooses the cell it put back, if it is on screen, so the teacher sees what changed. */
-  const show = (back: Back) => {
-    const at = placeOf(sheet, { studentId: back.studentId, key: columnOf(sheet, back)?.key ?? '' });
+  /** An undo chooses the cell it put back, if it was one and is on screen, so the teacher sees what changed. */
+  const show = ({ cell }: Undone) => {
+    const at = cell && placeOf(sheet, { studentId: cell.studentId, key: columnOf(sheet, cell)?.key ?? '' });
     if (at) choose(at);
     refocus();
   };

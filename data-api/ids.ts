@@ -13,6 +13,8 @@ export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
+/** Something done to the scores that can be taken back. */
+export type ChangeId = Id<'change'>;
 
 const isId = <K extends string>(value: unknown): value is Id<K> => typeof value === 'string' && value !== '';
 
@@ -29,3 +31,4 @@ export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'com
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
+export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');

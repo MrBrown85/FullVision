@@ -55,7 +55,8 @@ export interface CellWaiting {
   readonly cameIn: CameIn | null;
 }
 
-const holdsGrades = kept((classId: ClassId): boolean => {
+/** Whether students see a grade only once it is returned. */
+export const holdsGrades = kept((classId: ClassId): boolean => {
   const settings = getReturnSettings(classId);
   return settings.student_page && Boolean(GradeState.holds(settings));
 });

@@ -123,6 +123,28 @@ const DRAWINGS = {
       </>
     ),
   },
+  send: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M14.5 1.5L7 9" />
+        <path d="M14.5 1.5l-4.5 13-3-5.5-5.5-3z" />
+      </>
+    ),
+  },
+  undo: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M5.5 3L2.5 6l3 3" />
+        <path d="M2.5 6h7a4 4 0 0 1 0 8H7" />
+      </>
+    ),
+  },
   missing: {
     size: 14,
     on: 16,

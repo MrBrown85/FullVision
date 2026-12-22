@@ -1,8 +1,10 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Category } from '../../../data-api/assessments.ts';
+import { readCategories } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
-import type { AssessmentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import { NEEDS_CATEGORY, NEEDS_CATEGORY_TIP } from '../model/columnTitle.ts';
 import type { Group, GridColumn } from '../model/gridColumns.ts';
 import { EDGE } from '../model/gridSize.ts';
@@ -10,6 +12,7 @@ import { headingAfter } from '../model/moves.ts';
 import type { About } from './HeadingTip.tsx';
 import { HeadingTip } from './HeadingTip.tsx';
 import css from './Headings.module.css';
+import { ReturnButton } from './ReturnButton.tsx';
 
 /** Shows what a heading stands for in full, under it. Null puts it away. */
 type OnAbout = (on: HTMLElement | null, about?: About) => void;
@@ -28,8 +31,10 @@ function useHeight(of: RefObject<HTMLElement | null>, onHeight: (height: number)
 }
 
 interface Props {
+  readonly classId: ClassId;
+  /** The students shown, whose grades a heading returns. */
+  readonly students: readonly StudentId[];
   readonly groups: readonly Group[];
-  readonly categories: readonly Category[];
   readonly names: number;
   readonly lit: number | null;
   /** The corner beside them holds one more line. */
@@ -43,6 +48,7 @@ interface Props {
 export function Headings(props: Props) {
   const { groups, names, lit } = props;
   const head = useRef<HTMLDivElement>(null);
+  const categories = useDoor(() => readCategories(props.classId));
   const [tip, setTip] = useState<{ readonly on: HTMLElement; readonly about: About } | null>(null);
   const [stop, setStop] = useState(0);
   useHeight(head, props.onHeight);
@@ -70,8 +76,10 @@ export function Headings(props: Props) {
       {groups.map(group => (
         <GroupHeading
           key={group.assessment.id}
+          classId={props.classId}
+          students={props.students}
           group={group}
-          category={props.categories.find(({ id }) => id === group.assessment.categoryId)}
+          category={categories.find(({ id }) => id === group.assessment.categoryId)}
           href={props.assessmentPage(group.assessment.id)}
           first={columns.findIndex(({ key }) => key === group.columns[0]?.key)}
           lit={lit}
@@ -85,7 +93,7 @@ export function Headings(props: Props) {
   );
 }
 
-interface GroupProps {
+interface GroupProps extends Pick<Props, 'classId' | 'students'> {
   readonly group: Group;
   readonly category: Category | undefined;
   readonly href: string;
@@ -101,9 +109,10 @@ interface GroupProps {
 const GroupHeading = memo(function GroupHeading(props: GroupProps) {
   const { group, first, onAbout } = props;
   const { assessment, columns, width } = group;
+  const link = useRef<HTMLAnchorElement>(null);
   const about = { code: '', words: assessment.title, folder: '', iCan: [] };
   // Only a title that is cut short needs saying in full.
-  const showTitle = (link: HTMLElement) => link.scrollHeight > link.clientHeight + 1 && onAbout(link, about);
+  const showTitle = (on: HTMLElement) => on.scrollHeight > on.clientHeight + 1 && onAbout(on, about);
   return (
     <div
       role="columnheader"
@@ -114,6 +123,7 @@ const GroupHeading = memo(function GroupHeading(props: GroupProps) {
     >
       <div className={css['title']}>
         <a
+          ref={link}
           href={props.href}
           className={css['link']}
           onPointerEnter={event => showTitle(event.currentTarget)}
@@ -124,6 +134,12 @@ const GroupHeading = memo(function GroupHeading(props: GroupProps) {
           {assessment.title}
         </a>
         <Details group={group} category={props.category} />
+        <ReturnButton
+          classId={props.classId}
+          assessmentId={assessment.id}
+          students={props.students}
+          onReturned={() => link.current?.focus({ preventScroll: true })}
+        />
         <div className={css['stripe']} style={{ background: assessment.colour || 'var(--border)' }} />
       </div>
       <div className={css['codes']}>

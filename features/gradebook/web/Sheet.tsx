@@ -28,6 +28,8 @@ interface Props extends GridSheet {
   readonly head: (columns: readonly number[], lit: number | null) => ReactNode;
   /** The column of a heading the pointer is on, where that isn't the one it is drawn over. */
   readonly headingAt?: (event: PointerEvent) => number | null;
+  /** The column whose menu is open: it stays lit. */
+  readonly held?: number | null | undefined;
   readonly onMenu?: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -64,7 +66,7 @@ export function Sheet(props: Props) {
         if (cell) choose({ row: Number(cell.dataset['row']), column: Number(cell.dataset['column']) });
       }}
     >
-      <Drawn {...props} lit={lit} />
+      <Drawn {...props} lit={props.held ?? lit} />
     </div>
   );
 }

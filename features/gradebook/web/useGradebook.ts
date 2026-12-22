@@ -81,6 +81,8 @@ function useOrder(classId: ClassId, students: readonly Student[], order: RowOrde
 
 /** Counted again once typing rests: it goes through every cell, and a score must show at once. */
 function useWaiting(classId: ClassId, students: readonly Student[], columns: readonly Assessment[]): Waiting {
+  // React's compiler would leave `rest` out, because nothing below reads it, and never count again.
+  'use no memo';
   const rest = useRest();
   useEffect(() => lookForQuizzes(classId), [classId]);
   return useMemo(() => {

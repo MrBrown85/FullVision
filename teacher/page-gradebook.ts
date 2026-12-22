@@ -1,5 +1,6 @@
 // @ts-check
 /* ── page-gradebook.js — Gradebook (spreadsheet) page module ── */
+import { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 import { ClassResults } from './class-results.ts';
 import { ObsCapture } from '../shared/obs-capture.ts';
 import { PageAssignments } from './page-assignments.ts';
@@ -3250,31 +3251,11 @@ export const PageGradebook = (function () {
     });
   }
 
-  /* The cells Mark Blank Cells Missing / Excused set in one column, kept on
-     this device so Undo Marking Blank Cells can take them off again. */
-  function _bulkStatusUndo(cid: string, aid: string) {
-    try {
-      return (JSON.parse(localStorage.getItem('gb_bulkStatus_' + cid + '_' + aid) || 'null') ||
-        []) as GradebookStatusMark[];
-    } catch (e) {
-      return [];
-    }
-  }
-  function _saveBulkStatusUndo(cid: string, aid: string, list: GradebookStatusMark[]) {
-    try {
-      if (list.length) localStorage.setItem('gb_bulkStatus_' + cid + '_' + aid, JSON.stringify(list));
-      else localStorage.removeItem('gb_bulkStatus_' + cid + '_' + aid);
-    } catch (e) {}
-  }
-
   /* One use of Mark Blank Cells Missing / Excused, for its Undo toast and
      Cmd+Z: true while every cell it marked still holds that status. */
   function _bulkStatusStillSet(undo: GradebookBulkUndo) {
     if (undo.still) return undo.still(); // a use of the name's menu
-    var st = getAssignmentStatuses(undo.cid);
-    return undo.statuses.every(function (u) {
-      return st[u.sid + ':' + undo.aid] === u.status;
-    });
+    return blanksStand(undo.cid, undo.aid, undo.statuses);
   }
 
   /* Takes off the statuses one use set, where a cell still holds it, and
@@ -3283,21 +3264,7 @@ export const PageGradebook = (function () {
     if (undo.back) return undo.back();
     var i = _undoStack.indexOf(undo);
     if (i >= 0) _undoStack.splice(i, 1);
-    var st = getAssignmentStatuses(undo.cid);
-    undo.statuses.forEach(function (u) {
-      var key = u.sid + ':' + undo.aid;
-      if (st[key] === u.status) delete st[key];
-    });
-    Grader.undoMarkBlankCells(undo.cid, undo.aid, st);
-    _saveBulkStatusUndo(
-      undo.cid,
-      undo.aid,
-      _bulkStatusUndo(undo.cid, undo.aid).filter(function (u) {
-        return !undo.statuses.some(function (x) {
-          return x.sid === u.sid && x.status === u.status;
-        });
-      }),
-    );
+    unmarkBlanks(undo.cid, undo.aid, undo.statuses);
     if (state._bulkToast === undo) {
       state._bulkToast = null;
       if (typeof dismissUndoToast === 'function') dismissUndoToast();
@@ -3311,24 +3278,8 @@ export const PageGradebook = (function () {
      nothing in the column (no score, no mark, no status) becomes NS
      (counted as 0) or EXC, with an Undo toast and Cmd+Z. */
   function _markBlankCells(aid: string, next: string, sids: string[]) {
-    var assess = getAssessments(state.activeCourse).find(function (a: FvAssessment) {
-      return a.id === aid;
-    });
-    if (!assess) return;
-    var statuses = getAssignmentStatuses(state.activeCourse);
-    var undo = _bulkStatusUndo(state.activeCourse, aid);
-    var marked = [] as GradebookStatusMark[];
-    (sids || []).forEach(function (sid: string) {
-      var cell = assessmentCellValue(state.activeCourse, sid, assess);
-      if (cell.kind === 'none' && !cell.status && canFillBlank(state.activeCourse, sid, aid, next)) {
-        statuses[sid + ':' + aid] = next;
-        undo.push({ sid: sid, status: next });
-        marked.push({ sid: sid, status: next });
-      }
-    });
+    var marked = markBlanks(state.activeCourse, aid, sids || [], next as 'NS' | 'EXC');
     if (!marked.length) return;
-    Grader.markBlankCells(state.activeCourse, aid, statuses);
-    _saveBulkStatusUndo(state.activeCourse, aid, undo);
     render();
     // Undo from the toast or Cmd+Z takes off just these.
     var use = { cid: state.activeCourse, aid: aid, statuses: marked } as GradebookBulkUndo;
@@ -3393,7 +3344,7 @@ export const PageGradebook = (function () {
       '<div class="gb-ctx-divider"></div>' +
       _ctxItem('markUngradedNS', LINE_ICONS.missing, 'Mark Blank Cells Missing') +
       _ctxItem('markUngradedEXC', LINE_ICONS.excused, 'Mark Blank Cells Excused') +
-      (_bulkStatusUndo(state.activeCourse, aid).length
+      (blanksMarked(state.activeCourse, aid).length
         ? _ctxItem('undoBulkStatus', LINE_ICONS.undo, 'Undo Marking Blank Cells')
         : '') +
       gradebookTakeBackHtml(state.activeCourse, aid, _rowIds() as string[], true) +
@@ -3439,13 +3390,7 @@ export const PageGradebook = (function () {
       } else if (action === 'undoBulkStatus') {
         // Takes off only the NS / EXC the bulk items set, and only where the
         // cell still holds that status.
-        var st = getAssignmentStatuses(state.activeCourse);
-        _bulkStatusUndo(state.activeCourse, aid).forEach(function (u) {
-          var key = u.sid + ':' + aid;
-          if (st[key] === u.status) delete st[key];
-        });
-        Grader.undoMarkBlankCells(state.activeCourse, aid, st);
-        _saveBulkStatusUndo(state.activeCourse, aid, []);
+        unmarkBlanks(state.activeCourse, aid, blanksMarked(state.activeCourse, aid));
         render();
       } else if (action === 'deleteAssess') {
         // P7.8: replace native confirm with the in-app dialog so the dialog

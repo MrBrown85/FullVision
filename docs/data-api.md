@@ -11,7 +11,9 @@
 | `waiting.ts`                                               | Work to grade, grades to return and questions: a class's, and a cell's   |
 | `columns.ts`, `rowGrades.ts`                               | The Competencies view's columns, and what each of its cells shows        |
 | `gradebook.ts`                                             | How the teacher keeps the grid: newest first, rubrics, and its two edges |
-| `typed.ts`                                                 | A score typed into the grid or cleared, why it can't be saved, and undo  |
+| `typed.ts`                                                 | A score typed into the grid or cleared, and why it can't be saved        |
+| `undo.ts`, `blanks.ts`                                     | Taking back the last change; marking blank cells Missing or Excused      |
+| `returns.ts`                                               | Returning a piece of work's grades, and taking them back                 |
 | `marks.ts`                                                 | A student's mark on one assessment: reading and saving                   |
 | `changes.ts`                                               | The one signal that something changed                                    |
 | `saving.ts`                                                | What the sync dot shows                                                  |

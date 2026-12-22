@@ -377,11 +377,11 @@ describe('typing in the Gradebook', () => {
     door.setComment(cell, 'Show your steps.');
     expect(door.typePoints(cell, 4).saved).toBe(true);
     expect(door.typePoints(cell, null).saved).toBe(true);
-    expect(plain(door.undoTyped(classId))).toEqual(cell);
+    expect(plain(door.undoLast(classId))).toEqual({ cell });
     expect(door.readMark(cell).points).toBe(4);
-    door.undoTyped(classId);
+    door.undoLast(classId);
     expect(door.readMark(cell)).toMatchObject({ points: 3, comment: 'Show your steps.' });
-    expect(door.undoTyped(classId)).toBe(null);
+    expect(door.undoLast(classId)).toBe(null);
   });
 
   it('leaves a cell alone that has changed since, and puts no score back under Missing', () => {
@@ -389,11 +389,11 @@ describe('typing in the Gradebook', () => {
     door.setStatus(cell, null);
     door.typePoints(cell, 4);
     door.setPoints(cell, 5);
-    expect(door.undoTyped(classId)).toBe(null);
+    expect(door.undoLast(classId)).toBe(null);
     expect(door.readMark(cell).points).toBe(5);
     door.typePoints(cell, null);
     door.setStatus(cell, 'missing');
-    door.undoTyped(classId);
+    door.undoLast(classId);
     expect(door.readMark(cell).points).toBe(null);
   });
 
@@ -419,11 +419,14 @@ describe('typing in the Gradebook', () => {
     expect(door.clearScore(cell).saved).toBe(true);
     expect(door.hasScore(cell)).toBe(false);
     expect(door.readMark(cell)).toMatchObject({ points: null, comment: 'Show your steps.' });
+    const cleared = door.lastChange(classId);
     door.typeLevel(other, 2);
-    expect(door.undoCell(cell)).toBe(true);
+    expect(door.canUndo(cleared)).toBe(true);
+    expect(plain(door.undoChange(cleared))).toEqual({ cell });
     expect(door.readMark(cell)).toMatchObject({ points: 3, comment: 'Show your steps.' });
     expect(Object.values(door.readMark(other).levels).every(({ level }) => level === 2)).toBe(true);
-    expect(door.undoCell(cell)).toBe(false);
+    expect(door.canUndo(cleared)).toBe(false);
+    expect(door.undoChange(cleared)).toBe(null);
   });
 
   it('clears a rubric with its ticks, and puts the ticks back', () => {
@@ -435,7 +438,7 @@ describe('typing in the Gradebook', () => {
     expect(door.clearScore(cell).saved).toBe(true);
     expect(door.hasScore(cell)).toBe(false);
     expect(kept()[key] ?? []).toEqual([]);
-    expect(door.undoCell(cell)).toBe(true);
+    door.undoLast(classId);
     expect(door.readMark(cell).levels).toEqual(levels);
     expect(kept()[key].toSorted()).toEqual(ticks.toSorted());
   });
@@ -471,9 +474,60 @@ describe('typing in the Gradebook', () => {
     expect(door.typeRowLevel(cell, first, null).saved).toBe(true);
     expect(door.hasScore({ ...cell, rowId: first })).toBe(false);
     expect(door.hasScore({ ...cell, rowId: second })).toBe(true);
-    expect(door.undoCell({ ...cell, rowId: first })).toBe(true);
+    expect(plain(door.undoLast(classId))).toEqual({ cell: { ...cell, rowId: first } });
     expect([shown(first).text, shown(second).text]).toEqual(['4', '2']);
     expect(door.typeRowLevel(cell, 'no-such-row', 3)).toMatchObject({ saved: false });
+  });
+
+  it('marks only the blank cells it was asked about, and takes off only the ones that have not changed', () => {
+    const { assessmentId } = on(a => a.scoring === 'points');
+    const cell = studentId => ({ classId, studentId, assessmentId });
+    const status = studentId => door.readMark(cell(studentId)).status;
+    const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const [scored, late, first, second, unasked] = ids;
+    for (const id of ids) {
+      door.setStatus(cell(id), null);
+      door.clearScore(cell(id));
+      door.setComment(cell(id), '');
+    }
+    door.setPoints(cell(scored), 3);
+    door.setStatus(cell(late), 'late');
+    const asked = [scored, late, first, second];
+    expect(door.hasMarkedBlanks(classId, assessmentId)).toBe(false);
+    expect(door.markBlankCells(classId, assessmentId, asked, 'missing')).toBe(2);
+    expect([scored, late, first, second, unasked].map(status)).toEqual([null, 'late', 'missing', 'missing', null]);
+    expect(plain(door.undoLast(classId))).toEqual({ cell: null });
+    expect([first, second].map(status)).toEqual([null, null]);
+
+    door.markBlankCells(classId, assessmentId, asked, 'excused');
+    const marked = door.lastChange(classId);
+    door.setStatus(cell(first), 'late');
+    expect(door.canUndo(marked)).toBe(false);
+    expect(door.hasMarkedBlanks(classId, assessmentId)).toBe(true);
+    door.unmarkBlankCells(classId, assessmentId);
+    expect([first, second].map(status)).toEqual(['late', null]);
+    expect(door.hasMarkedBlanks(classId, assessmentId)).toBe(false);
+    expect(door.markBlankCells(classId, assessmentId, [scored], 'missing')).toBe(0);
+  });
+
+  it('returns the drafts of the students asked about, and takes the grades back', () => {
+    const ids = door.readStudents(classId, 'lastName').map(({ id }) => id);
+    const work = door.readAssessments(classId).map(({ id }) => id);
+    const { toReturn } = door.readWaiting(classId, ids, work);
+    const [assessmentId] = toReturn.assessments;
+    const waiting = () => door.readToReturn(classId, assessmentId, ids);
+    const { students, who } = waiting();
+    expect(who).toContain('can’t see');
+    expect(door.returnGrades(classId, assessmentId, students)).toBe(true);
+    expect(waiting()).toBe(null);
+    expect(door.returnGrades(classId, assessmentId, students)).toBe(false);
+    const [first] = students;
+    const returned = door.readReturned(classId, assessmentId, [first]);
+    expect(returned.students).toEqual([first]);
+    expect(returned.names).toHaveLength(1);
+    door.takeBackGrades(classId, assessmentId, [first]);
+    expect(waiting().students).toContain(first);
+    expect(door.readReturned(classId, assessmentId, [first]).students).toEqual([]);
   });
 
   it('marks work Complete or Incomplete, and shows points with their percent', () => {

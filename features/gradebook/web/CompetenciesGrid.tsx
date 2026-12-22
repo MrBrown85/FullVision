@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { readCategories } from '../../../data-api/assessments.ts';
 import { readColumns } from '../../../data-api/columns.ts';
 import type { RubricColumns } from '../../../data-api/gradebook.ts';
 import { readRubricColumns, setRubricColumns } from '../../../data-api/gradebook.ts';
@@ -8,17 +7,17 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Picker } from '../../../ui/Picker.tsx';
 import { competencyGroups } from '../model/gridColumns.ts';
 import { stepInCompetencies } from '../model/moves.ts';
-import { ClearedMessage } from './ClearedMessage.tsx';
 import { Corner } from './Corner.tsx';
 import { GridFrame } from './GridFrame.tsx';
 import { Headings } from './Headings.tsx';
+import { OfferMessage } from './OfferMessage.tsx';
 import { RowAverage } from './RowAverage.tsx';
 import { RowScoreCell } from './RowScoreCell.tsx';
 import type { ViewProps } from './ScoresGrid.tsx';
 import { Sheet } from './Sheet.tsx';
-import { useCleared } from './useCleared.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import { useNamesEdge, useRowHeight } from './useGridSizes.ts';
+import { useOffer } from './useOffer.ts';
 import { rowKeys } from './rowKeys.ts';
 
 const RUBRICS: readonly { readonly id: RubricColumns; readonly name: string }[] = [
@@ -39,15 +38,17 @@ function RubricPicker({ classId }: { readonly classId: ClassId }) {
   return <Picker label="Rubric columns" choices={RUBRICS} chosen={rubrics} isSmall onChoose={choose} />;
 }
 
-/** The assessments on the page, each with its columns. */
-function useGroups({ classId, assessments, competencies }: Props) {
+/** The assessments on the page, each with its columns, and the students shown. */
+function useGroups({ classId, students, assessments, competencies }: Props) {
   const rubrics = useDoor(() => readRubricColumns(classId));
   const ids = useMemo(() => assessments.map(({ id }) => id), [assessments]);
   const rows = useDoor(() => readColumns(classId, ids, rubrics, competencies));
-  return useMemo(() => {
+  const shown = useMemo(() => students.map(({ id }) => id), [students]);
+  const made = useMemo(() => {
     const groups = competencyGroups(assessments, rows);
     return { groups, columns: groups.flatMap(group => group.columns) };
   }, [assessments, rows]);
+  return { ...made, shown };
 }
 
 /** Every student down the side, and under each assessment a column for every competency, or criterion, it is marked on. */
@@ -58,12 +59,11 @@ export function CompetenciesGrid(props: Props) {
   const [height, setHeight] = useState(0);
   const names = useNamesEdge(frame, classId, students, true);
   const row = useRowHeight(true);
-  const categories = useDoor(() => readCategories(classId));
-  const { groups, columns } = useGroups(props);
+  const { groups, columns, shown } = useGroups(props);
   const sheet = { classId, students, columns, names: names.size, titles: height, row, isTall: true };
-  const cleared = useCleared();
-  const typed = rowKeys(classId, cleared.tell);
-  const keys = useGridKeys(box, sheet, { step: stepInCompetencies, typed, opensNext: false });
+  const offer = useOffer(classId);
+  const view = { step: stepInCompetencies, typed: rowKeys(classId, offer), opensNext: false };
+  const keys = useGridKeys(box, sheet, view);
   return (
     <GridFrame
       frame={frame}
@@ -87,8 +87,9 @@ export function CompetenciesGrid(props: Props) {
         Average={RowAverage}
         head={(_, lit) => (
           <Headings
+            classId={classId}
+            students={shown}
             groups={groups}
-            categories={categories}
             names={names.size}
             lit={lit}
             hasPicker={props.hasRubrics}
@@ -97,7 +98,7 @@ export function CompetenciesGrid(props: Props) {
           />
         )}
       />
-      <ClearedMessage cleared={cleared} onBack={keys.show} />
+      <OfferMessage offer={offer} onBack={keys.show} />
     </GridFrame>
   );
 }

@@ -124,16 +124,16 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                             | Today's proof                              | Web | Mac |
 | --- | ------------------------------------------------------------------------ | ------------------------------------------ | --- | --- |
-| G1  | A click on a slanted title acts on the column it leans along             | `e/gb-scores-average`                      |     |     |
-| G2  | The column stays lit while its menu is open                              | None found                                 |     |     |
-| G3  | Return N Graded, naming who is waiting, in one click                     | `u/gb-draft-cells`                         |     |     |
+| G1  | A click on a slanted title acts on the column it leans along             | `e/gb-scores-average`                      | ✓   |     |
+| G2  | The column stays lit while its menu is open                              | None found                                 | ✓   |     |
+| G3  | Return N Graded, naming who is waiting, in one click                     | `u/gb-draft-cells`                         | ✓   |     |
 | G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    |     |     |
 | G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          |     |     |
-| G6  | Edit Assessment Details                                                  | None found                                 |     |     |
+| G6  | Edit Assessment Details                                                  | None found                                 | ✓   |     |
 | G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   |     |     |
-| G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           |     |     |
-| G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    |     |     |
-| G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              |     |     |
+| G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   |     |
+| G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    | ✓   |     |
+| G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              | ✓   |     |
 | G11 | Delete Assessment asks first and moves it to Recently Deleted, with Undo | `e/pin-gb-edits-reload`, `u/pin-gb-writes` |     |     |
 
 ## Competencies View
@@ -147,7 +147,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | H5  | A points column names the competencies it feeds, or says No Competency                       | `u/gb-points-column-competency`              | ✓   |     |
 | H6  | Points cells show the score, the total and the %                                             | None found for the cell                      | ✓   |     |
 | H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                  | `e/gb-rubric-competency-cells`               | ✓   |     |
-| H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           |     |     |
+| H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           | ✓   |     |
 | H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            | ✓   |     |
 | H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            | ✓   |     |
 | H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            | ✓   |     |
