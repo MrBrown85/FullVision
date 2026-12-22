@@ -15,7 +15,7 @@
 
 ## How It Works
 
-- **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until something changes, so React can compare them.
+- **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until something changes, so React can compare them. A component reads with `useDoor(() => readStudents(classId, 'lastName'))` (`useDoor.ts`).
 - **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
 - **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.
@@ -28,8 +28,6 @@ The door grows with each page, because the rules fail unused code. A page adds w
 1. Export the `shared/` function from `layer.ts`.
 2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
 3. Add it to `scripts/teacher-pack/door.mjs` for the Mac, and to `tests/door.test.js`.
-
-The teacher's own choices (`getViewPref`, `getDashboardPrefs`) are saved past the places that call `tellData`. The first page to read one adds the call where `gb-config` is saved.
 
 Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
 

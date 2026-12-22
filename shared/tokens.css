@@ -84,6 +84,7 @@
   /* The Demo Mode pill: amber, dark text. */
   --demo-pill-bg: #ffe2b8;
   --demo-pill-text: #5c3600;
+  --on-fill: #ffffff; /* words on a filled button or a student's picture, light or dark */
   --priority: #ff3b30;
   --priority-light: rgba(255, 59, 48, 0.08);
 

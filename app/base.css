@@ -1,0 +1,55 @@
+:root {
+  --bar-h: 52px;
+  --control-h: 32px;
+  --sidebar-w: 240px;
+}
+
+@media (max-width: 1200px) {
+  :root {
+    --sidebar-w: 180px;
+  }
+}
+
+/* The list opens over the page at this width, so it has the room for whole names. */
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-w: min(280px, calc(100vw - 48px));
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font: var(--text-md) / 1.5 var(--font-base);
+  color: var(--text);
+  background: var(--bg);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}

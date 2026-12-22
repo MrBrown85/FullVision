@@ -1,0 +1,68 @@
+// The new web app's frame (app/, docs/data-api.md): the top bar and the student list, in Demo Mode, on its own server
+// (playwright.config.js). Every student's grade here is the door's.
+import { expect, test } from '@playwright/test';
+import { NEW_APP } from './new-app.js';
+
+const rows = page => page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem');
+
+test.beforeEach(async ({ page }) => {
+  const failures = [];
+  page.on('pageerror', e => failures.push(e.message));
+  page.failures = failures;
+  await page.goto(NEW_APP + '/?demo=1');
+  await expect(rows(page)).toHaveCount(27);
+});
+
+test.afterEach(({ page }) => expect(page.failures).toEqual([]));
+
+test('opens Demo Mode with its class, and finds a student', async ({ page }) => {
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('status').getByRole('button')).toHaveAccessibleName('All changes saved');
+  await expect(rows(page).first()).toContainText('Cece Adeyemi');
+  await page.getByLabel('Search students').fill('kaur');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText('EXT');
+});
+
+test('keeps the order, what shows and a closed list through a reload', async ({ page }) => {
+  await page.getByRole('button', { name: /Sort: Last Name/ }).click();
+  await page.getByRole('menuitemradio', { name: 'First Name' }).click();
+  await expect(rows(page).first()).toContainText('Aiden');
+  await page.getByRole('button', { name: 'Grades beside each name: Proficiency' }).click();
+  await page.getByRole('menuitemradio', { name: 'None' }).click();
+  await expect(rows(page).first()).not.toContainText(/EXT|PRF|DEV|EMG/);
+  await page.reload();
+  await expect(rows(page).first()).toContainText('Aiden');
+  await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Gradebook' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test('moves between pages, and Reset Demo Data puts the class back', async ({ page }) => {
+  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await expect(page).toHaveURL(/\/gradebook/);
+  await expect(page.getByRole('heading', { name: 'Gradebook' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.getByRole('button', { name: 'Demo Mode' }).click();
+  await page.getByRole('button', { name: 'Reset Demo Data' }).click();
+  await expect(rows(page)).toHaveCount(27);
+});
+
+test('opens the list over the page in a narrow window, and closes it again', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect(rows(page)).toHaveCount(0);
+  const toggle = page.getByRole('button', { name: 'Toggle Sidebar' });
+  await toggle.click();
+  await expect(rows(page)).toHaveCount(27);
+  await page.keyboard.press('Escape');
+  await expect(rows(page)).toHaveCount(0);
+  await toggle.click();
+  await page.mouse.click(700, 500);
+  await expect(rows(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(rows(page)).toHaveCount(27);
+});

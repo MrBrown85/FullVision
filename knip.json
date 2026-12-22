@@ -4,7 +4,6 @@
   "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
   "ignoreDependencies": [
     "@playwright/test",
-    "@types/react",
     "acorn",
     "acorn-walk",
     "ajv",
@@ -17,7 +16,6 @@
     "oxlint",
     "oxlint-tsgolint",
     "prettier",
-    "react",
     "stylelint",
     "typescript",
     "vite",
@@ -33,5 +31,8 @@
     "netlify.toml": ["unlisted", "unresolved", "binaries"],
     "*.{js,mjs}": ["unlisted", "unresolved", "binaries"],
     ".github/**": ["unlisted", "unresolved", "binaries"]
+  },
+  "vite": {
+    "config": ["vite.app.config.mjs"]
   }
 }

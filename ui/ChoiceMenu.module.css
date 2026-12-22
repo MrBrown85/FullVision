@@ -1,0 +1,54 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 2px 0;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.button:hover {
+  color: var(--text);
+}
+
+.menu {
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.list {
+  outline: none;
+}
+
+.choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  outline: none;
+  font-size: var(--text-sm);
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.choice[data-focused] {
+  background: var(--overlay-hover);
+}
+
+.choice[data-selected] {
+  font-weight: 600;
+}
+
+.choice[data-selected]::after {
+  content: '\2713';
+  color: var(--active);
+}

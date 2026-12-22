@@ -2813,9 +2813,8 @@ export function _onCreateLanded(
 /* What an upsert_rubric sent straight to the server (no outbox) sent, for the read-back of its new rows. */
 export var _sentDirect: Record<string, unknown> = {};
 
-// _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
-
-/* create_course landed: the class moves to its server id and everything the
+/* _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
+   create_course landed: the class moves to its server id and everything the
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
    no longer holds the local row, so the record keeps a copy. */
 export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
@@ -3903,6 +3902,7 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
     if (write) write();
     else localStorage.setItem(key, value);
     _storageSaved(key);
+    if (key === 'gb-config') tellData('data'); // the teacher's own choices are saved from several places
     _keepText(key, value);
     return true;
   }
