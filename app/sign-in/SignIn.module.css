@@ -72,6 +72,11 @@
   background: var(--divider-subtle);
 }
 
+/* One tab is no choice: while the new app is tried there is no Sign Up. It still names the form below it. */
+.tabs:not(:has(:nth-child(2))) {
+  display: none;
+}
+
 .tab {
   flex: 1;
   padding: 8px 0;

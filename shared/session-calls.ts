@@ -19,6 +19,7 @@ export interface SessionClient {
   rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
   readonly auth: {
     getSession(): Promise<{ data: { session: Session | null } }>;
+    signOut(asks: { scope: 'local' }): Promise<unknown>;
     updateUser(change: { password: string }): Promise<{ error: Error | null }>;
     resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<{ error: Error | null }>;
     onAuthStateChange(hear: (event: string, session: Session | null) => void): {

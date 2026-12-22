@@ -1,0 +1,12 @@
+# The new web app's own site, app.fullvision.ca, while it is built (docs/plans/new-app-address.md). Today's site is the
+# netlify.toml at the top of the repository, and neither reads the other's: this project's "Package directory" is app.
+# Every header and address rule is in scripts/new-app-site.mjs, which the build writes into dist-app/.
+[build]
+  command = "npx vite build --config vite.app.config.mjs"
+  publish = "dist-app"
+  # As today's site: only its production branch deploys, and nothing else spends a build.
+  ignore = "if [ \"$CONTEXT\" = \"production\" ]; then exit 1; else exit 0; fi"
+
+[build.environment]
+  # Open to FullVision's owner alone (data-api/trial.ts).
+  FV_TRIAL = "1"

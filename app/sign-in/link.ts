@@ -1,4 +1,5 @@
 import type { SignInLink } from '../../data-api/signIn.ts';
+import { isTrial } from '../../data-api/trial.ts';
 
 /** The link that opened this page, and whether the server says it can't be used. Read as the app loads: the server's
     client takes the address apart soon after. */
@@ -16,7 +17,7 @@ function kindOf(asks: URLSearchParams, type: string | null): SignInLink | null {
 }
 
 /** The splash page's Create an Account opens Sign Up. */
-export const WANTS_SIGN_UP = location.hash === '#signup';
+export const WANTS_SIGN_UP = location.hash === '#signup' && !isTrial();
 
 /** Takes the link's codes out of the address and the history. A reload tries nothing again, but while the teacher is
     still choosing a new password it comes back to that. */

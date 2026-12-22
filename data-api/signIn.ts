@@ -1,6 +1,7 @@
 // Signing in, in the browser. The Mac and iPad app keeps its own session and has its own sign-in screen. The steps are
 // today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
 import { fieldsOf, textOf } from './check.ts';
+import { isTrial, mayTry } from './trial.ts';
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
@@ -45,8 +46,21 @@ function client() {
   return found;
 }
 
+const TURNED_AWAY: SignInStep = {
+  to: 'signIn',
+  problem: "The new FullVision isn't open to everyone yet. Your classes are at fullvision.ca, as always.",
+};
+
+/** While the new app is tried, anyone else is signed out again, before an account is opened for them. */
+async function isTurnedAway(): Promise<boolean> {
+  if (await mayTry()) return false;
+  await client().auth.signOut({ scope: 'local' });
+  return true;
+}
+
 /** Into the app, after the question about restoring an account set to be deleted. Throws when it won't open. */
 async function goIn(user: object | null | undefined, askRestore: AskRestore): Promise<SignInStep> {
+  if (await isTurnedAway()) return TURNED_AWAY;
   let news = '';
   const isIn = await promptRestoreAccount(user, words => (news = words), askRestore);
   return { to: isIn ? 'app' : 'signIn', news };
@@ -67,6 +81,7 @@ export async function createAccount(
   account: { readonly name: string; readonly email: string; readonly password: string },
   ask: AskRestore,
 ): Promise<SignInStep> {
+  if (isTrial()) return TURNED_AWAY;
   try {
     const made = await session.signUp(account.email, account.password, account.name);
     const outcome = signUpOutcome(made);
@@ -145,8 +160,8 @@ export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: A
   if (hasFailed) return failed;
   const user = await signedInUser();
   if (!user) return failed;
-  if (link === 'reset') return { to: 'here' };
   try {
+    if (link === 'reset') return (await isTurnedAway()) ? TURNED_AWAY : { to: 'here' };
     return await goIn(link === 'google' ? await ensureDisplayName(user) : user, ask);
   } catch {
     return { to: 'signIn', problem: ACCOUNT_OPEN_FAILED };

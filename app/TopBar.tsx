@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { isDemo } from '../data-api/open.ts';
 import { readSaving, trySavingAgain } from '../data-api/saving.ts';
+import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { AccountMenu } from './AccountMenu.tsx';
@@ -24,6 +25,7 @@ export function TopBar(props: { readonly isListOpen: boolean; readonly onToggleL
         <Icon name="sidebar" />
       </button>
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
+      {isTrial() && <NewVersion />}
       <div className={css['tabs']}>
         {PAGES.map(({ path, name }) => (
           <Link key={path} to={path} className={css['tab']}>
@@ -39,6 +41,16 @@ export function TopBar(props: { readonly isListOpen: boolean; readonly onToggleL
       <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
       {leaving.box}
     </nav>
+  );
+}
+
+/** Which FullVision this is, and the way back to the other. Both have the same classes and marks. */
+function NewVersion() {
+  return (
+    <p className={css['version']}>
+      <span className={css['wide']}>New Version · </span>
+      <a href={todayAt('/dashboard')}>Go to Today’s</a>
+    </p>
   );
 }
 
