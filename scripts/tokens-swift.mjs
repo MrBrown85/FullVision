@@ -1,5 +1,5 @@
 // The house colours, type sizes, corners, spacing and motion in Swift, made from shared/tokens.css, so the Mac app and the
-// web take them from one place (docs/design.md). tests/tokens-swift.test.js fails when the file is out of date.
+// web take them from one place (docs/design.md). tests/made-swift.test.js fails when the file is out of date.
 //
 //   node scripts/tokens-swift.mjs     writes ios/TeacherDesk/Sources/TeacherDesk/Look/Look+Made.swift
 //

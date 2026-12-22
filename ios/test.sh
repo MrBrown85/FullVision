@@ -2,7 +2,11 @@
 # Builds the iPhone apps and runs their tests in the simulator. A name picks the simulator: bash ios/test.sh "iPhone 17"
 set -euo pipefail
 cd "$(dirname "$0")"
-[ -d /Applications/Xcode.app ] && export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+# The simulator is Xcode's: the Command Line Tools alone do not have it.
+case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
+  *Xcode*) ;;
+  *) [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ;;
+esac
 NAME="${1:-iPhone 17}"
 # A CI Mac that has just started can take minutes to list its simulators (Dec 20 2026).
 for _ in $(seq 30); do
