@@ -1,4 +1,5 @@
 {
+  "data-id-kinds.ts": ["_ID_PARAM_KINDS", "_P_ID_KINDS", "_LEARNING_MAP_KINDS", "_paramKind"],
   "data-pending-ids.ts": [
     "_idRekeys",
     "_applyIdRekeysToScores",
@@ -17,10 +18,6 @@
     "_pendingCreatesByEntry",
     "_isPendingLocalId",
     "_isSendableId",
-    "_ID_PARAM_KINDS",
-    "_P_ID_KINDS",
-    "_LEARNING_MAP_KINDS",
-    "_paramKind",
     "_blockedLocalIds",
     "_resolveKnownId",
     "_applyKnownRekeys",
@@ -66,16 +63,18 @@
     "_prunePendingCreates",
     "_registerLocalRows"
   ],
-  "data-server-calls.ts": [
+  "data-server-errors.ts": [
     "_isMissingRpcError",
-    "v2",
+    "_reportedMissingRpcs",
+    "_reportMissingRpc",
     "_isSessionExpiredRpcError",
     "_handledSessionExpiredError",
     "_buildLongFormRetryKey",
-    "_queueLongFormSessionRetry",
+    "_queueLongFormSessionRetry"
+  ],
+  "data-server-calls.ts": [
+    "v2",
     "_callRpcWithAuthGuard",
-    "_reportedMissingRpcs",
-    "_reportMissingRpc",
     "_isReadRpc",
     "_writesEnabled",
     "_isDemoSession",
