@@ -8,12 +8,12 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP } from '../model/columnTitle.ts';
 import type { Group, GridColumn } from '../model/gridColumns.ts';
 import { EDGE } from '../model/gridSize.ts';
-import { headingAfter } from '../model/moves.ts';
 import type { About } from './HeadingTip.tsx';
 import { HeadingTip } from './HeadingTip.tsx';
 import css from './Headings.module.css';
 import { isMenuKey } from './menuPoint.ts';
 import { ReturnButton } from './ReturnButton.tsx';
+import { useStop } from './useStop.ts';
 
 /** Shows what a heading stands for in full, under it. Null puts it away. */
 type OnAbout = (on: HTMLElement | null, about?: About) => void;
@@ -29,20 +29,6 @@ function useHeight(of: RefObject<HTMLElement | null>, onHeight: (height: number)
     watch.observe(element);
     return () => watch.disconnect();
   }, [of, onHeight]);
-}
-
-/** The codes are one Tab stop: the arrows go on along them. */
-function useCodeStop(head: RefObject<HTMLElement | null>, count: number) {
-  const [stop, setStop] = useState(0);
-  const onArrow = (event: KeyboardEvent) => {
-    const isCode = event.target instanceof HTMLElement && event.target.dataset['column'] !== undefined;
-    const next = isCode ? headingAfter(stop, event.key, count) : null;
-    if (next === null) return;
-    event.preventDefault();
-    setStop(next);
-    head.current?.querySelector<HTMLElement>(`[data-column='${next}']`)?.focus({ focusVisible: true });
-  };
-  return { stop, setStop, onArrow };
 }
 
 interface Props {
@@ -63,12 +49,11 @@ interface Props {
     are as tall as the tallest needs, and the grid starts below that. */
 export function Headings(props: Props) {
   const { groups, names, lit } = props;
-  const head = useRef<HTMLDivElement>(null);
   const categories = useDoor(() => readCategories(props.classId));
   const [tip, setTip] = useState<{ readonly on: HTMLElement; readonly about: About } | null>(null);
-  useHeight(head, props.onHeight);
   const columns = groups.flatMap(group => group.columns);
-  const { stop, setStop, onArrow } = useCodeStop(head, columns.length);
+  const { row, stop, onStop, onArrow } = useStop('column', columns.length);
+  useHeight(row, props.onHeight);
   const onAbout: OnAbout = (on, about) => setTip(on && about ? { on, about } : null);
   const openMenu = (event: MouseEvent | KeyboardEvent) => {
     setTip(null);
@@ -77,11 +62,12 @@ export function Headings(props: Props) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (isMenuKey(event)) return openMenu(event);
     if (event.key === 'Escape') setTip(null);
-    else onArrow(event);
+    // The arrows go along the codes, and not from a title or its Return button.
+    else if (event.target instanceof HTMLElement && event.target.dataset['column']) onArrow(event);
   };
   return (
     <div
-      ref={head}
+      ref={row}
       role="row"
       aria-rowindex={1}
       className={css['headings']}
@@ -100,8 +86,8 @@ export function Headings(props: Props) {
           href={props.assessmentPage(group.assessment.id)}
           first={columns.findIndex(({ key }) => key === group.columns[0]?.key)}
           lit={lit}
-          stop={Math.min(stop, columns.length - 1)}
-          onStop={setStop}
+          stop={stop}
+          onStop={onStop}
           onAbout={onAbout}
         />
       ))}

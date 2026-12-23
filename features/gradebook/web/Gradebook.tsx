@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
-import { NO_FILTERS } from '../model/filters.ts';
+import { cleared } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
 import { LABELS } from '../model/labels.ts';
 import { FIRST_CHOICES } from '../model/sheet.ts';
@@ -95,7 +95,7 @@ function WayOut(props: {
         </a>
       );
     case 'clearFilters':
-      return button(LABELS.clearFilters, () => page.setFilters({ ...NO_FILTERS, students: page.filters.students }));
+      return button(LABELS.clearFilters, () => page.setFilters(cleared(page.filters)));
     case 'clearSearch':
       return button(LABELS.clearSearch, () => page.setSearch(''));
     case 'showAllStudents':
