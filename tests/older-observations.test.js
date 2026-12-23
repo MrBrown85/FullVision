@@ -110,13 +110,28 @@ it('asks again only for a class with older ones to come, from the page after wha
   expect(window.v2.getObservations.mock.calls[0][1].page).toBe(3);
 });
 
-it('can’t tell from a copy saved before this was kept, so that class is downloaded in full once', async () => {
+it('takes a copy saved before this was kept as one that may owe some, until it has asked and been answered', async () => {
   load({ total: 30 });
   const meta = JSON.parse(ClassCopies.get('bundle-meta', CID));
   delete meta.olderFrom;
   ClassCopies.set('bundle-meta', CID, JSON.stringify(meta));
-  delete _classVersion[CID];
+  const isMarked = () => 'olderFrom' in JSON.parse(ClassCopies.get('bundle-meta', CID));
   reopen();
-  expect(_classVersion[CID]).toBeUndefined(); // so the server can't answer "not modified"
-  expect(readMayHaveOlder(CID)).toBe(true);
+  expect(_classVersion[CID]).toBe(7); // the server may answer "not modified", as for any other copy
+  expect(await older()).toBe(true);
+  expect(window.v2.getObservations).not.toHaveBeenCalled(); // reading never asks
+
+  askForOlder(CID);
+  expect(await older()).toBe(true);
+  expect(isMarked()).toBe(false);
+  expect(window.v2.getObservations).toHaveBeenCalledTimes(1);
+
+  reopen();
+  answer = came([]);
+  askForOlder(CID);
+  expect(await older()).toBe(false);
+  expect(isMarked()).toBe(true);
+  reopen();
+  askForOlder(CID);
+  expect(window.v2.getObservations).toHaveBeenCalledTimes(2);
 });

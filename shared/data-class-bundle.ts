@@ -369,7 +369,7 @@ export function _loadSavedCopy(cid: string) {
   var meta = _classMeta(cid) || {};
   _loadCourseFromLS(cid);
   _cache.categories[cid] = _readCopy('categories', cid, []);
-  if (meta.dirty || meta.settings !== _SAVED_SETTINGS || meta.olderFrom === undefined) return;
+  if (meta.dirty || meta.settings !== _SAVED_SETTINGS) return;
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
     if ((_cache as CacheByField)[field][cid] !== undefined)
       _rememberServerState(field, cid, (_cache as CacheByField)[field][cid]);

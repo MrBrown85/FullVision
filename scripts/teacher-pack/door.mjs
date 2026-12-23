@@ -14,6 +14,7 @@ import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
+import { askForOlder } from '../../data-api/classObservations.ts';
 import { findCopies } from '../../data-api/copies.ts';
 import { readResultRows } from '../../data-api/resultRows.ts';
 import {
@@ -116,6 +117,7 @@ globalThis.FullVisionDoor = {
   addObservation,
   addStarter,
   addTag,
+  askForOlder,
   canUndo,
   clearScore,
   countToGrade,

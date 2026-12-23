@@ -3,16 +3,14 @@
    ones are fetched after the class is on screen and added to what is there, so one written in the meantime is kept.
    Until they are in, the class's saved record says they are owed (gb-bundle-meta, `olderFrom`): how many the bundle
    brought, or null when that was all. The number on this device can't say: a student who left takes theirs away, and
-   notes are added and deleted. */
-import { _classMeta, _saveClassMeta } from './data-class-bundle.ts';
-import { _persistLoadedField } from './data-local-copies.ts';
+   notes are added and deleted.
+   data-class-bundle.ts loads this file, so what is used of it and of the files it loads is called by its global name. */
 import {
   _fetchObservationPages,
   _OBSERVATION_PAGE,
   _observationsPayloadToBlob,
   getQuickObs,
 } from './data-observations.ts';
-import { _refreshMustSkip } from './data-server-changes.ts';
 
 /** What a class opens with, the newest. */
 const NEWEST = 500;
@@ -25,7 +23,7 @@ function note(cid: string, olderFrom: number | null) {
 }
 
 /** How many of the class's notes came with it, when older ones are still owed. Null when none are. A copy saved before
- * this was kept can't say, so one with notes in it may owe some (_loadSavedCopy has that class downloaded in full). */
+ * this was kept can't say, so one with notes in it may owe some, until a page asks (askForOlder, data-api). */
 export function olderOwedFrom(cid: string): number | null {
   if (cid in owedHere) return owedHere[cid];
   const meta = _classMeta(cid);

@@ -166,10 +166,13 @@ export function readOlderComing(classId: ClassId): boolean {
 export const readMayHaveOlder = (classId: ClassId): boolean =>
   readOlderComing(classId) || olderOwedFrom(classId) !== null;
 
-/** Asks again for the older ones that never came. */
+/** Asks for the older ones, if any may be owed. A page that lists them asks once each time it opens, when its class is
+ * `here`, and again on Try Again. Reading never asks. */
 export function askForOlder(classId: ClassId): void {
   const from = olderOwedFrom(classId);
-  if (from !== null) _loadOlderObservations(classId, from);
+  if (from === null) return;
+  _loadOlderObservations(classId, from);
+  noteChoice(); // nothing else says that they are on their way
 }
 
 /** Today, where the class is: "2026-10-16". */
