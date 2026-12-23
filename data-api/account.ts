@@ -11,6 +11,7 @@ import {
   leaveDemoMode,
   leaveDemoUnsentText,
   session,
+  v2Queue,
 } from './layer.ts';
 import { openFullVision } from './open.ts';
 import { takeBackNow } from './returns.ts';
@@ -35,8 +36,12 @@ export async function openSignedIn(): Promise<ClassId | null> {
   return opened;
 }
 
+/** The browser's saved session says who, with no connection too. The Mac's says only the id, and its client answers at
+    once. */
 async function savedAccount(): Promise<Account | null> {
   try {
+    const saved = v2Queue.savedUser();
+    if (fieldsOf(saved)['email']) return accountOf(saved);
     return accountOf((await session.client()?.auth.getSession())?.data.session?.user);
   } catch {
     return { name: 'User', email: '', newEmail: '' };

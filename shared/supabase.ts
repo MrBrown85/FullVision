@@ -286,7 +286,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
      or the whole series may take: supabase-js retries a token refresh on its
      own for up to about 25 s with no network, and the page waits on this. */
   const _AUTH_RETRY_WAITS_MS = [500, 1000, 2000];
-  const _AUTH_CHECK_MS = 4000;
+  const _authCheckMs = () => (navigator.onLine === false ? 1000 : 4000);
   const _AUTH_TOTAL_MS = 8000;
   // Resolves with the call's result, or { timedOut: true } after ms.
   type TimedOut = { timedOut: true; data?: undefined; error?: undefined };
@@ -618,7 +618,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         const started = Date.now();
         let saved: Within<ReturnType<FvSupabaseAuth['getSession']>> | null = null; // what getSession said; null when it could not tell
         try {
-          const read = await _within(sb.auth.getSession(), _AUTH_CHECK_MS);
+          const read = await _within(sb.auth.getSession(), _authCheckMs());
           if (!read.timedOut && read.data) saved = read;
         } catch (e) {
           /* the server's answer below decides */
@@ -628,7 +628,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         for (let attempt = 0; ; attempt++) {
           let passing = null;
           try {
-            const res = await _within(sb.auth.getUser(), _AUTH_CHECK_MS);
+            const res = await _within(sb.auth.getUser(), _authCheckMs());
             if (res.timedOut) throw new Error('The session check timed out');
             const { data, error } = res;
             if (!error && data && data.user) {
@@ -657,7 +657,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         // as does a read that times out. The first read's answer stands;
         // only one that could not tell is read again.
         try {
-          const res = saved || (await _within(sb.auth.getSession(), _AUTH_CHECK_MS));
+          const res = saved || (await _within(sb.auth.getSession(), _authCheckMs()));
           if (!res.timedOut && res.data && !res.data.session && !res.error) {
             _dropHeldWrites();
             window.location.href = '/login.html';
