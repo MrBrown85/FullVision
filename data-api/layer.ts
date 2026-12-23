@@ -305,7 +305,7 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export { COURSES, courseToday } from '../shared/data.ts';
+export { COURSES, courseDayOf, courseToday } from '../shared/data.ts';
 export { initData, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
