@@ -4,14 +4,9 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import {
-  isPrivate,
-  readClassObservations,
-  readMayHaveOlder,
-  readObservationsState,
-  readToday,
-} from '../data-api/classObservations.ts';
+import { isPrivate, readClassObservations, readMayHaveOlder, readToday } from '../data-api/classObservations.ts';
 import { onChange } from '../data-api/changes.ts';
+import { readClassState } from '../data-api/classes.ts';
 import { followed } from '../data-api/useUncovered.ts';
 import { addObservation, readObservationsOn } from '../data-api/observations.ts';
 
@@ -117,7 +112,8 @@ it('knows when older ones may be missing, and hears when they are in (E1)', asyn
 });
 
 it('says a class whose load failed has not loaded (E6)', () => {
-  expect(readObservationsState(cid)).toBe('here');
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }); // offline, its copy stands
+  expect(readClassState(cid)).toBe('here');
   _loadError[cid] = { at: 0, message: 'offline' };
-  expect(readObservationsState(cid)).toBe('failed');
+  expect(readClassState(cid)).toBe('failed');
 });

@@ -236,6 +236,14 @@ extension Door {
     }
   }
 
+  public enum ClassState: String, Codable, CaseIterable, Sendable {
+    case coming
+    case here
+    case unchecked
+    case offline
+    case failed
+  }
+
   public struct Column: Decodable, Hashable, Sendable {
     public enum Takes: String, Codable, CaseIterable, Sendable {
       case piece
@@ -1017,6 +1025,7 @@ extension Door {
   public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
   public func readClassGrade(_ classId: ClassId) async throws -> ClassGrade { try await ask("readClassGrade", classId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
+  public func readClassState(_ classId: ClassId) async throws -> ClassState { try await ask("readClassState", classId) }
   public func readClassesIn(_ first: ClassId) async throws { try await tell("readClassesIn", first) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }

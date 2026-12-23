@@ -1,7 +1,7 @@
 // A class's quiz answers, read at once for a count. A piece this device has marked "no quiz" isn't asked again here:
 // GraderQuiz's slow round does that.
-// TEMPORARY until 2027-03-31: goes when GraderQuiz can read them all and say whether they came, which is a pull request
-// of its own, because teachers use that code today.
+// TEMPORARY until 2027-03-31: the Quizzes branch deletes this file and has data-api/work.ts call its loadEveryQuiz
+// (data-api/quizLoads.ts), which answers the same: false when any of them didn't come.
 import type { AssessmentId, ClassId } from './ids.ts';
 import { readAssessments } from './assessments.ts';
 import {

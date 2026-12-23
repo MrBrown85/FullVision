@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
+import type { ClassState } from '../../../data-api/classes.ts';
 import type { MissingLate } from '../../../data-api/glance.ts';
 import { toAssessmentId, toClassId, toStudentId } from '../../../data-api/ids.ts';
 import type { WorkLoad, WorkSummary } from '../../../data-api/work.ts';
+import type { readStudents } from '../../../data-api/students.ts';
 import type { CardNote } from '../model/dashboard.ts';
 import { readDashboard } from '../model/dashboard.ts';
 
@@ -18,12 +20,19 @@ const NONE: WorkSummary = {
 const START = { assessmentId: toAssessmentId('lab'), studentIds: [toStudentId('s1')] };
 const NOBODY: MissingLate = { missing: 0, late: 0, students: [], assessments: [] };
 
-const page = (
-  has: { work?: Partial<WorkSummary> | null; load?: WorkLoad; marked?: Partial<MissingLate>; grade?: string } = {},
-) =>
+interface Has {
+  readonly work?: Partial<WorkSummary> | null;
+  readonly load?: WorkLoad;
+  readonly marked?: Partial<MissingLate>;
+  readonly grade?: string;
+  readonly state?: ClassState;
+  readonly students?: ReturnType<typeof readStudents>;
+}
+const page = (has: Has = {}) =>
   readDashboard(toClassId('eng'), {
     readClassProblem: () => '',
-    readStudents: () => [],
+    readClassState: () => has.state ?? 'here',
+    readStudents: () => has.students ?? [],
     readClassGrade: () => ({ text: has.grade ?? '', level: has.grade ? 3 : 0, word: has.grade ? 'Proficient' : '' }),
     readWorkSummary: () => (has.work === null ? null : { ...NONE, ...has.work }),
     readWorkLoad: () => has.load ?? 'ready',
@@ -84,5 +93,44 @@ it('gives the class’s grade with its word, or says there are no scores (C2 A17
   expect(page({ grade: '3.1' }).average).toMatchObject({ value: '3.1', word: 'Proficient', level: 3, notes: [] });
   expect(page().average).toMatchObject({ value: '—', word: '' });
   expect(line(page().average.notes)).toBe('No scores yet.');
-  expect(page().hasStudents).toBe(false);
+  expect(page()).toMatchObject({ problem: '', hasNoStudents: true });
+});
+
+const ANA = {
+  id: toStudentId('ana'),
+  name: 'Ana Ruiz',
+  shortName: 'Ana',
+  firstName: 'Ana',
+  lastName: 'Ruiz',
+  pronouns: '',
+  number: '',
+  flagged: false,
+  initials: 'AR',
+  colour: '',
+  designations: [],
+};
+const lines = (has: Has) => {
+  const { average, toGrade: work, missingLate } = page({ students: [ANA], ...has });
+  return [average, work, missingLate].map(card => `${card?.value} ${line(card?.notes)}`);
+};
+
+it.each(['here', 'offline'] as const)('says there is none in a class that is %s (A17)', state => {
+  expect(lines({ state })).toEqual([
+    '— No scores yet.',
+    '0 All Caught Up · 27 Returned This Week',
+    '0 Nothing is missing or late.',
+  ]);
+  expect(page({ state })).toMatchObject({ problem: '', hasNoStudents: true });
+});
+
+it.each([
+  ['coming', 'Checking for updates…'],
+  ['unchecked', 'Checking for updates…'],
+  ['failed', 'This class could not be loaded.'],
+] as const)('never says there is none in a class that is %s, and shows what there is', (state, words) => {
+  expect(lines({ state })).toEqual([`— ${words}`, `— ${words}`, `— ${words}`]);
+  expect(page({ state })).toMatchObject({ problem: words, hasNoStudents: false });
+  expect(page({ state, students: [ANA] })).toMatchObject({ problem: '', hasNoStudents: false });
+  const some = { grade: '3.1', work: { toGrade: 2 }, marked: { late: 1 } };
+  expect(lines({ state, ...some })).toEqual(['3.1 ', '2 0 Not Returned', '1 All Late']);
 });

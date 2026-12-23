@@ -285,7 +285,7 @@ extension Rules {
 
   public struct Dashboard: Decodable, Hashable, Sendable {
     public let problem: String
-    public let hasStudents: Bool
+    public let hasNoStudents: Bool
     public let average: AverageCard
     public let toGrade: ToGradeCard?
     public let missingLate: MissingLateCard
@@ -1306,6 +1306,8 @@ extension Rules {
     public static let howToAdd = "Add them one at a time, or from a class list."
     public static let notLoaded = "The work didn’t load"
     public static let someNotLoaded = "Some quiz answers didn’t load."
+    public static let checking = "Checking for updates…"
+    public static let classFailed = "This class could not be loaded."
     public static let loading = "Loading the work…"
     public static let elsewhere = "The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
   }
@@ -1451,6 +1453,7 @@ extension Rules {
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
     public static let tryAgain = "Try Again"
+    public static let checking = "Checking for updates…"
   }
 
   public enum ReportLabels {

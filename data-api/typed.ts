@@ -15,7 +15,7 @@ import {
 } from './layer.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
-import { changedIn, entriesOf, type Held, holdNow, putBack, ticksOf } from './held.ts';
+import { changedIn, entriesOf, type Held, holdNow, isAs, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
 import { isSame } from './same.ts';
 import { canGoOn, dropChange, lastChange, remember } from './undo.ts';
@@ -32,24 +32,24 @@ function remembered(
   rowId: RowId | null,
   isHeld: () => boolean,
   was = holdNow(cell),
+  isAgain = false,
 ): Saved {
   const { classId, studentId, assessmentId } = cell;
   const saved = write();
   if (!saved.saved) return saved;
   const left = holdNow(cell, was.students);
   const changed = changedIn(was, left);
-  if (!changed.length) return saved; // there is nothing to take back
-  const isAs = (then: Held): boolean =>
-    !changedIn(then, holdNow(cell, was.students)).some(part => changed.includes(part));
+  // Nothing to take back, unless this is done again: then it is still the step to undo next.
+  if (!changed.length && !isAgain) return saved;
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
-    stands: () => !refusal(cell) && isAs(left),
+    stands: () => !refusal(cell) && isAs(cell, left, changed),
     isHeld,
     takeBack: () => {
-      putBack(cell, was, changed);
+      putBack(cell, was, left, changed);
       const back = holdNow(cell, was.students);
-      return () => isAs(back) && remembered(cell, write, rowId, isHeld).saved;
+      return () => isAs(cell, back, changed) && remembered(cell, write, rowId, isHeld, holdNow(cell), true).saved;
     },
   });
   return saved;

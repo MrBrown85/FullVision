@@ -245,7 +245,9 @@ export {
   switchActiveCourse,
   updateCourse,
 } from '../shared/data-courses-terms.ts';
-export { _pageLocks } from '../shared/data-class-bundle.ts';
+export { _classBundleEnabled, _classFresh, _pageLocks, ensureClassFresh } from '../shared/data-class-bundle.ts';
+export { _refreshState } from '../shared/data-server-changes.ts';
+export { _useSupabase } from '../shared/data-state.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';
 export { hearData, tellData } from '../shared/data-heard.ts';
 export {
@@ -285,6 +287,9 @@ export { _safeLSSet, _safeParseLS, _saveScoresOnce } from '../shared/data-local-
 export { getStudents } from '../shared/data-roster.ts';
 export {
   _groupWrite,
+  _holdsGroupCopy,
+  _syncGroupFrom,
+  backToGroupGradeSource,
   collabGroupLabel,
   getAssignmentStatus,
   getAssignmentStatuses,
@@ -292,6 +297,7 @@ export {
   getPointsScore,
   groupGradingUnits,
   isGradedSeparately,
+  isGroupWithheld,
   isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';

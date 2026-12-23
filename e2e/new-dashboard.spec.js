@@ -181,20 +181,24 @@ test('the class menu is there only while the student list is shut, and an archiv
   await expect(picker(page).getByRole('option')).toHaveText(['A · Zoology', 'D · English 12', 'New Class']);
   const [menu, settings] = [picker(page), page.getByRole('link', { name: 'Class Settings' })];
   expect((await menu.boundingBox()).y).toBe((await settings.boundingBox()).y);
-  // The class that was open stays whole until the other has loaded.
+  await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
+  // The class that was open stays whole, in the list too, until the other has loaded.
   await page.evaluate(() => {
     window.__seen = [];
     new MutationObserver(() => {
       const main = document.querySelector('main');
-      window.__seen.push([main.inert, main.textContent.includes('77.5%')]);
-    }).observe(document.querySelector('main'), { attributes: true, childList: true, subtree: true });
+      const list = document.querySelector('aside');
+      const hasOld = main.textContent.includes('77.5%') && main.textContent.includes('All Late');
+      window.__seen.push([main.inert, hasOld && list.textContent.includes('Ava'), list.querySelector('select').value]);
+    }).observe(document.body, { attributes: true, childList: true, subtree: true });
   });
-  await picker(page).selectOption('New Class');
+  await roster(page).getByLabel('Select course').selectOption('New Class');
   await expect(page.getByText('No students yet')).toBeVisible();
   const seen = await page.evaluate(() => window.__seen);
   const waits = seen.filter(([isWaiting]) => isWaiting);
   expect(waits.length).toBeGreaterThan(0);
-  expect(waits.every(([, hasOld]) => hasOld)).toBe(true);
+  expect(waits.every(([, hasOld, chosen]) => hasOld && chosen === 'eng')).toBe(true);
+  await expect(roster(page).getByLabel('Select course')).toHaveValue('new');
 });
 
 test('a class with no students says so in every part, and how to add some (A17)', async ({ page }) => {

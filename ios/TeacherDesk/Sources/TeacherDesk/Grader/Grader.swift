@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import TeacherKit
 
@@ -50,6 +50,10 @@ final class Grader: Identifiable {
   private var flipped: Set<Door.RowId> = []
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
+  /// The window it is in. Another can have a box of its own, as Settings does.
+  @ObservationIgnored weak var window: NSWindow?
+  /// The box being typed in, as AppKit has it.
+  var editor: NSTextView? { window?.firstResponder as? NSTextView }
 
   let desk: Desk
   /// Undo and Redo go back no further than this: the change before it would go unseen.

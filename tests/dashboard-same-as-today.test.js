@@ -6,7 +6,7 @@
 import { runInThisContext } from 'node:vm';
 import './setup.js';
 import * as fc from 'fast-check';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { appSource } from './helpers/app-source.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -120,6 +120,34 @@ it('counts To Grade as the Gradebook does (C7)', () => {
   const work = getAssignedAssessments(CID).map(({ id }) => id);
   noteChoice();
   expect(readWorkSummary(CID).toGrade).toBe(readWaiting(CID, ids(), work).toGrade.total);
+});
+
+it('never starts grading on a quiz, which the Grader doesn’t open (C10)', () => {
+  const { assessmentId: newest } = readWorkSummary(CID).start;
+  const waiting = Object.fromEntries(GraderWork.workCounts(CID, newest).ids.tograde.map(sid => [sid, true]));
+  const quiz = {
+    ...{ waiting, assessing: {}, sids: Object.keys(waiting), sent: 1 },
+    ...{ toAssess: 0, at: '', from: '' },
+  };
+  const { work } = GraderQuiz;
+  const asQuiz = vi
+    .spyOn(GraderQuiz, 'work')
+    .mockImplementation((cid, aid) => (aid === newest ? quiz : work(cid, aid)));
+  noteChoice();
+  expect(GraderWork.workCounts(CID, newest).tograde).toBeGreaterThan(0);
+  const { start } = readWorkSummary(CID);
+  asQuiz.mockRestore();
+  expect(start.assessmentId).not.toBe(newest);
+});
+
+it('counts questions only with Reflect on Feedback on (C8)', () => {
+  const counted = isOn => {
+    saveCourseConfig(CID, { ...getCourseConfig(CID), reflect_on_feedback: isOn });
+    noteChoice();
+    return readWorkSummary(CID).questions;
+  };
+  expect(counted(true)).toBeGreaterThan(0);
+  expect(counted(false)).toBe(0);
 });
 
 it('counts a cell as Missing only once it is marked so, whatever its due day (C11)', () => {

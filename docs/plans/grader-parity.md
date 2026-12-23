@@ -10,7 +10,7 @@ Every line, and the facts in the questions, had a second reading against the cod
 
 A class **holds grades** when its students have their page and Return Grades is When I Return Them. The other choice is As Soon As I Save.
 
-Add Work, Print, the quiz's own card and the Assignments page's class list get lists of their own.
+Add Work for the Class is in `add-work-parity.md`. Print, the quiz's own card and the Assignments page's class list get lists of their own.
 
 ## Opening and Closing
 
@@ -24,13 +24,13 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 | A6  | The work side shows when the piece takes student work, and when work is in after that was turned off                                       | `u/gr-work-pane`, `e/gr-work-pane`                                                 |     |     |
 | A7  | There is no work side on a reading benchmark, or where no work is taken and none is in. A draft has none either, unless work is already in | `u/gr-work-pane` (not the benchmark)                                               |     |     |
 | A8  | It asks for the newest hand-ins as it opens                                                                                                | None found                                                                         |     |     |
-| A9  | It steps through the students the page gave it, in that order; with none given, the class by last name                                     | `e/group-grader`, `u/work-wall` (not by last name)                                 | ✓   |     |
+| A9  | It steps through the students the page gave it, in that order; with none given, the class by last name                                     | `e/group-grader`, `u/work-wall` (not by last name)                                 | ✓   | ✓   |
 | A10 | Opening one closes any other                                                                                                               | None found                                                                         |     |     |
 | A11 | The keyboard goes to the Grader, and the page behind doesn't scroll                                                                        | `u/assignments-scroll-focus` (not the page behind)                                 | ✓   | ✓   |
 | A12 | Done closes it                                                                                                                             | `e/gradebook-grader-dialog`, `e/dashboard-to-grade-starts`                         | ✓   | ✓   |
 | A13 | A press on the dimmed page closes it                                                                                                       | None found                                                                         | ✓   |     |
 | A14 | Closing saves a box still being typed in. _Needs Colin's review_                                                                           | `e/gr-step-right-student`                                                          | ✓   | ✓   |
-| A15 | Closing leaves the page as it was, the same cards open, showing what was graded                                                            | `e/work-wall`                                                                      | ✓   |     |
+| A15 | Closing leaves the page as it was, the same cards open, showing what was graded                                                            | `e/work-wall`                                                                      | ✓   | ✓   |
 | A16 | From the Gradebook, it closes on the cell of the student it ended on, selected                                                             | `u/gradebook-focus-stays-on-cell`, `u/gr-merged` (after moving to another student) | ✓   | ✓   |
 | A17 | It closes by itself if its assessment or its student is deleted                                                                            | None found                                                                         |     | ✓   |
 | A18 | Questions, the Print box and the Return for Revision sheet open above it, and closing them comes back to it                                | None found                                                                         |     |     |

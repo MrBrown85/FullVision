@@ -1,11 +1,6 @@
 import { useMemo, useState } from 'react';
-import {
-  readClassObservations,
-  readObservationsState,
-  readMayHaveOlder,
-  readToday,
-} from '../../../data-api/classObservations.ts';
-import { readTerms } from '../../../data-api/classes.ts';
+import { readClassObservations, readMayHaveOlder, readToday } from '../../../data-api/classObservations.ts';
+import { readClassState, readTerms } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -15,7 +10,7 @@ import { feedOf, STEP } from '../model/feed.ts';
 
 /** The class's notes, how many of them show, and whose private words do. Both start over when the page is left. */
 export function useFeed(classId: ClassId) {
-  const state = useDoor(() => readObservationsState(classId));
+  const state = useDoor(() => readClassState(classId));
   const mayHaveOlder = useDoor(() => readMayHaveOlder(classId));
   const notes = useDoor(() => readClassObservations(classId));
   const students = useDoor(() => readStudents(classId, 'lastName'));
