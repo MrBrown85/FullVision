@@ -60,6 +60,7 @@ beforeEach(() => {
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   vi.stubGlobal('getActiveCourse', () => CID);
+  vi.stubGlobal('Element', win.Element);
   grade('s0', 5);
   Grader.returnGrades(CID, QUIZ, ['s0']);
   openCard(0);

@@ -14,6 +14,7 @@
    that are new (Confirm) and the ones that moved (Update), and draws the words. Nothing here works out a grade.
    Text reaches the HTML only through esc. Dark until the quizCard build switch is on. */
 import { esc } from '../shared/html.ts';
+import { returnKeeps } from './take-back-ui.ts';
 
 export const QuizCardUpdate = (function () {
   'use strict';
@@ -283,7 +284,7 @@ export const QuizCardUpdate = (function () {
         const plan = after.split.update;
         const done = G.Grader.confirmQuiz(m.cid, m.aid, plan);
         const waiting = _drafts(m);
-        if (waiting.length && n) G.Grader.returnGrades(m.cid, m.aid, waiting);
+        if (waiting.length && n) returnKeeps(m.aid, G.Grader.returnGrades(m.cid, m.aid, waiting).enrollment_ids);
         const said =
           (n ? _unit(m)[1] : 'Marks') +
           ' updated for ' +
