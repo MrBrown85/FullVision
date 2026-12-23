@@ -1853,12 +1853,10 @@ export interface StudentAppState {
     var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
     var sel = title ? ((el as HTMLElement).id ? '#' + (el as HTMLElement).id : '.sp-page-title') : '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var form = el.getAttribute('data-form-id');
-      sel =
-        '[data-act="' +
-        String(el.getAttribute('data-act')).replace(/["\\]/g, '') +
-        '"]' +
-        (form ? '[data-form-id="' + String(form).replace(/["\\]/g, '') + '"]' : '');
+      ['data-act', 'data-form-id', 'data-piece'].forEach(function (k) {
+        var v = (el as HTMLElement).getAttribute(k);
+        if (v) sel += '[' + k + '="' + v.replace(/["\\]/g, '') + '"]';
+      });
     }
     var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     paint();
@@ -2572,6 +2570,7 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).formSent = formSent;
   (StudentPage as StudentPageFull).formMessage = formMessage;
   (StudentPage as StudentPageFull).formSessionOver = formSessionOver;
+  (StudentPage as StudentPageFull).repaintPage = repaintPage;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
   (StudentPage as StudentPageFull).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };

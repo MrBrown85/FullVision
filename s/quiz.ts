@@ -592,7 +592,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         // An answer after the first draw: the cards are drawn again where the student is.
         if (mineList.items)
           SP.whenFree(function () {
-            if (S && S.screen === 'assignments' && S.page && S.page.student.id === student) paint();
+            if (S && S.screen === 'assignments' && S.page && S.page.student.id === student) SP.repaintPage();
           });
       },
       function () {
@@ -675,7 +675,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       back[p.id] = got;
       // The cards are drawn again where the student is, now with View Quiz.
       SP.whenFree(function () {
-        if (S && S.screen === 'assignments' && (S.demo || (S.page && S.page.student.id === student))) paint();
+        if (S && S.screen === 'assignments' && (S.demo || (S.page && S.page.student.id === student))) SP.repaintPage();
       });
     });
   }

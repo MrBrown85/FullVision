@@ -251,6 +251,7 @@ interface StudentPageExtras {
   formSent: (form: { student: string; id: string }, res: StudentRouteReply) => Promise<void>;
   formMessage: (route: string, res: StudentRouteReply) => string;
   formSessionOver: (route: string, res: StudentRouteReply) => boolean;
+  repaintPage: () => void;
   sessionRefused: (res: StudentRouteReply) => void;
   /** Assignments and My Learning read again when the student looks back (s/page-reread.ts calls these). */
   reread: { rows: () => void; forms: () => void; formsAt: () => number };

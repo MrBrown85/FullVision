@@ -301,11 +301,12 @@ test.describe('a real card: a late answer and an open sheet', () => {
   });
 
   // Sign Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
+  // The quizzes' and recordings' lists draw the page again too, so they are held as well.
   test('the focus stays on Sign Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
     let release;
     const held = new Promise(r => (release = r));
-    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
+    await serve(page, school(), { answer: async body => (/list|forms/.test(body.route) ? (await held, null) : null) });
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
     await page.keyboard.press('Enter');
