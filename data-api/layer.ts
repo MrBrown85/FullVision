@@ -224,6 +224,7 @@ export {
   switchActiveCourse,
 } from '../shared/data-courses-terms.ts';
 export { _pageLocks } from '../shared/data-class-bundle.ts';
+export { submitSupportReport } from '../shared/data-server-calls.ts';
 export { hearData } from '../shared/data-heard.ts';
 export {
   inDemoMode,
