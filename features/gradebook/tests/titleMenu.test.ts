@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from '../model/titleMenu.ts';
+import { blanksWords, printName, returnName, returnTitle, takeBackQuestion, titleMenu } from '../model/titleMenu.ts';
 
 const names = (about: Partial<Parameters<typeof titleMenu>[0]>) =>
-  titleMenu({ toReturn: 0, returned: 0, hasMarkedBlanks: false, ...about }).map(group => group.map(({ name }) => name));
+  titleMenu({ toReturn: 0, returned: 0, hasMarkedBlanks: false, prints: '', ...about }).map(group =>
+    group.map(({ name }) => name),
+  );
 
 describe('the menu on a title', () => {
   it('offers Return, Undo and Take Back only when there is something to act on (G3 G5 G9 G10)', () => {
@@ -15,6 +17,13 @@ describe('the menu on a title', () => {
       'Undo Marking Blank Cells',
       'Take Back Returned Work…',
     ]);
+  });
+
+  it('offers to print after Edit, in the words of what prints, and not for a benchmark (G7)', () => {
+    const last = (['levels', 'points', 'complete', 'dibels'] as const).map(scoring =>
+      names({ prints: printName(scoring) })[0]?.at(-1),
+    );
+    expect(last).toEqual(['Print Rubrics', 'Print Scores', 'Print Scores', 'Edit Assessment Details']);
   });
 
   it('counts in the right words', () => {

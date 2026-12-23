@@ -32,10 +32,13 @@ export type WritingKept = {
   waiting?: boolean;
   saved_at?: string;
 };
+export type PinnedComment = { id: string; start: number; end: number; text: string };
+export type WritingSaved = { result: string; rev?: number; given?: boolean; comments?: PinnedComment[] };
 export type WritingLiveRow = { comments: unknown[]; rev: number; waiting: boolean };
 export var _WRITING_SAVE_WAIT_MS = 1500; // a signed-in save answered as queued after this long
 export var _writingStore: Record<string, { raw: string | null; value: Record<string, WritingKept> }> = {}; // cid → { raw, value }: Demo Mode's stored comments as last read
 export var _writingLive: Record<string, WritingLiveRow> = {}; // submission id → { comments, rev, waiting } as the server last gave them
+export const _writingRead: Record<string, PinnedComment[]> = {}; // submission id → its comments as first read, before any save here
 
 export function _writingStored(cid: string) {
   if (!cid || !_isDemoSession()) return {};
@@ -92,6 +95,7 @@ export function getWritingComments(cid: string, sub: WritingCommentSub) {
   return WritingWork.load(cid, sub).then(function (got) {
     if (!got) return null;
     var held = _writingLive[String(sub.id)];
+    if (!held) _writingRead[String(sub.id)] = (got.comments || []) as PinnedComment[];
     return _writingRow(held || { comments: got.comments, rev: got.rev, waiting: got.waiting });
   });
 }
@@ -107,6 +111,7 @@ export function peekWritingComments(cid: string, subId: string | number | null |
    last read; `key` an idempotency key made once per save and sent again on a retry; `chars` the writing's length.
    A Promise, never rejected, of:
      { result: 'saved', rev, given }      given: the student already has them (a class that does not hold grades);
+                                          with comments when another device's joined them (_writingBoth);
      { result: 'changed', rev, comments } another save came first; nothing written;
      { result: 'invalid' }                a list the rule refuses, or no key;
      { result: 'failed' }                 signed in: the save could not be queued, or the server refused it. */
@@ -120,7 +125,7 @@ export function saveWritingComments(
 ) {
   var checked = WritingRule.checkComments(list, chars);
   if (!cid || !sub || !sub.id || checked.error || !_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
-  if (!_isDemoSession()) return _saveWritingCommentsLive(cid, sub, checked.list, baseRev, key);
+  if (!_isDemoSession()) return _saveWritingCommentsLive(cid, sub, checked.list!, baseRev, key);
   var store = _studentWorkCopy(_writingStored(cid));
   var idem = (store.$idem = _plainObject(store.$idem) ? store.$idem : {});
   if (idem[key]) return Promise.resolve(_studentWorkCopy(idem[key]));
@@ -144,13 +149,31 @@ export function saveWritingComments(
   return Promise.resolve(answer);
 }
 
+/* Another device saved first: its list, with what was written here since `was`. A comment whose words changed on both
+   is kept twice. Null when nothing was written here (a comment only deleted), or the list has no room for it. */
+export function _writingBoth(theirs: PinnedComment[], was: PinnedComment[], mine: PinnedComment[]) {
+  const both = theirs.slice();
+  mine.forEach(function (c) {
+    const before = was.find(x => x.id === c.id);
+    const at = theirs.findIndex(x => x.id === c.id);
+    const there = theirs[at];
+    if ((before && before.text === c.text) || (there && there.text === c.text)) return;
+    if (!there) both.push(c);
+    else if (before && before.text === there.text) both[at] = c;
+    else both.push(Object.assign({}, c, { id: _newEntryId() }));
+  });
+  const wrote = both.some((c, i) => c !== theirs[i]);
+  return (wrote && WritingRule.checkComments(both, Infinity).list) || null;
+}
+
 export function _saveWritingCommentsLive(
   cid: string,
   sub: WritingCommentSub,
-  list: unknown[] | undefined,
+  list: PinnedComment[],
   baseRev: number | null | undefined,
   key: string,
-) {
+  was?: PinnedComment[],
+): Promise<WritingSaved> {
   var id = String(sub.id);
   if (!_isUuid(id) || !_isUuid(sub.assessment_id) || !_isUuid(sub.enrollment_id)) {
     return Promise.resolve({ result: 'failed' });
@@ -167,14 +190,14 @@ export function _saveWritingCommentsLive(
   );
   if (sent && sent.refused) return Promise.resolve({ result: 'failed' });
   _trackPendingSync(Promise.resolve(sent));
+  const held = was || (_writingLive[id] ? (_writingLive[id].comments as PinnedComment[]) : _writingRead[id]) || [];
   var before = baseRev == null ? (_writingLive[id] || {}).rev || 0 : baseRev;
   // Shown at once, as the queued save will make it: the screen and To Return read this until the answer comes.
   _writingLive[id] = { comments: _studentWorkCopy(list), rev: before + 1, waiting: _markupHeld(cid) };
-  var late = new Promise<null>(function (resolve) {
-    setTimeout(resolve, _WRITING_SAVE_WAIT_MS, null);
-  });
-  return Promise.race([Promise.resolve(sent), late]).then(function (res) {
-    if (!res) return { result: 'saved', rev: before + 1, given: !_markupHeld(cid) };
+  const queued = { result: 'saved', rev: before + 1, given: !_markupHeld(cid) };
+  const late = new Promise<WritingSaved>(resolve => setTimeout(resolve, _WRITING_SAVE_WAIT_MS, queued));
+  // Read however late it comes: a save queued offline can find another device's there first.
+  const answer = Promise.resolve(sent).then(function (res): WritingSaved | Promise<WritingSaved> {
     var data = res.error ? null : _rpcObject(res.data);
     if (data && data.result === 'saved') {
       var given = data.given_rev != null && data.given_rev === data.rev;
@@ -182,12 +205,16 @@ export function _saveWritingCommentsLive(
       return { result: 'saved', rev: data.rev, given: given };
     }
     if (data && data.result === 'changed') {
-      var theirs = Array.isArray(data.comments) ? data.comments : [];
+      const theirs: PinnedComment[] = Array.isArray(data.comments) ? data.comments : [];
+      const both = data.rev === baseRev ? null : _writingBoth(theirs, held, list);
+      const again = both && _saveWritingCommentsLive(cid, sub, both, data.rev, _newEntryId(), held);
+      if (again) return again.then(r => ({ comments: _studentWorkCopy(both), ...r }));
       _writingLive[id] = { comments: _studentWorkCopy(theirs), rev: data.rev || 0, waiting: false };
       return { result: 'changed', rev: data.rev || 0, comments: _studentWorkCopy(theirs) };
     }
     return { result: 'failed' };
   });
+  return Promise.race([answer, late]);
 }
 
 /* Whether one of the student's submissions of `aid` has comments not yet given: what To Return counts beside

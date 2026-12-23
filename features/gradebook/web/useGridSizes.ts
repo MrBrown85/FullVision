@@ -9,7 +9,7 @@ import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { NEEDS_CATEGORY, titleLine } from '../model/columnTitle.ts';
 import { fittedNames, fittedTitles, namesWithin, readingWidth, rowHeight, titlesWithin } from '../model/gridSize.ts';
-import { textWidth, useFontsReady } from './textWidth.ts';
+import { textWidth, useFontsIn } from './textWidth.ts';
 
 const short = matchMedia('(max-height: 700px)');
 const watchShort = (tell: () => void) => {
@@ -86,7 +86,7 @@ export function useNamesEdge(
 ): Edge {
   const width = useWidth(grid);
   // Asked for its answer: the names are measured again once their fonts are in.
-  useFontsReady();
+  useFontsIn();
   const longest = useDoor(() => Math.max(0, ...students.map(student => rowWidth(classId, student, isTall))));
   return useEdge(useDoor(readNamesWidth), fittedNames(longest, width, isTall), namesWithin, setNamesWidth);
 }
@@ -99,7 +99,7 @@ export function useGridSizes(
   assessments: readonly Assessment[],
 ) {
   const isShort = useShort();
-  const areFontsIn = useFontsReady();
+  const fontsIn = useFontsIn();
   const names = useNamesEdge(grid, classId, students, false);
   const longestTitle = useMemo(() => {
     const lines = assessments.flatMap(piece => [
@@ -107,10 +107,11 @@ export function useGridSizes(
       textWidth(`${piece.title} ▾`, 600, 12),
       textWidth(titleLine(piece) + (piece.needsCategory ? ` · ${NEEDS_CATEGORY}` : ''), 400, 12),
     ]);
-    return areFontsIn || lines.length ? Math.max(0, ...lines) : 0;
-  }, [assessments, areFontsIn]);
+    return fontsIn || lines.length ? Math.max(0, ...lines) : 0;
+  }, [assessments, fontsIn]);
   const titles = useEdge(useDoor(readTitlesHeight), fittedTitles(longestTitle, isShort), titlesWithin, setTitlesHeight);
-  // A reading benchmark's long words, as its cells draw them.
-  const reading = readingWidth(Math.max(...LONG_READINGS.map(word => textWidth(word, 600, 13))));
+  // A reading benchmark's long words, as its cells draw them. Asked, so they are measured again once the fonts are in:
+  // worked out in the drawing, React's compiler would keep the first answer.
+  const reading = useDoor(() => readingWidth(Math.max(...LONG_READINGS.map(word => textWidth(word, 600, 13)))));
   return { names, titles, reading };
 }

@@ -173,10 +173,18 @@ export function leftChanged(root) {
   return { files, stamp: hash.digest('hex') };
 }
 
+/** The folder a shell command worked in: where its last `cd` went. Sessions side by side share one `cwd`, so each names
+ * its own worktree in the command. */
+export function folderOf(command, cwd) {
+  const moves = [...String(command || '').matchAll(/(?:^|[;&|(\n])\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/g)];
+  const folder = moves.reduce((at, [, double, single, bare]) => path.resolve(at, double ?? single ?? bare), cwd);
+  return existsSync(folder) ? folder : cwd;
+}
+
 /** After a shell command: check what it left changed, unless that state was checked already. */
 function shellHook() {
   const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
-  const root = repoRoot(path.join(input.cwd || process.cwd(), 'x'));
+  const root = repoRoot(path.join(folderOf(input.tool_input?.command, input.cwd || process.cwd()), 'x'));
   if (!root) return;
   const { files, stamp } = leftChanged(root);
   const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: root, encoding: 'utf8' }).trim();

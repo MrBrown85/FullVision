@@ -1,5 +1,5 @@
 /**
- * The quiz overrides' grade math (G2 of docs/plans/quizzes-plan.md;
+ * The quiz overrides' grade math (docs/decisions/2026-12-05-quiz-grading-math.md;
  * migrations 2026120501 and 2026120502; shared/calc.ts quizSuggestions):
  * one golden case per new rule, each worked out by hand on one ten-point quiz.
  *

@@ -25,7 +25,12 @@ async function pdfPages(page) {
 
 test('prints as many pages as it says, and opens the way the class was last printed (M1 M2 M4 M7 M9)', async ({
   page,
+  browserName,
 }) => {
+  /** Playwright makes a PDF in Chromium alone, so the paper itself is not checked in Safari's or Firefox's engine. */
+  const comesOut = async (pages, paper) => {
+    if (browserName === 'chromium') expect(await pdfPages(page)).toEqual(Array(pages).fill(paper));
+  };
   await page.goto(`${NEW_APP}/login.html?demo=1`);
   await page.goto(`${NEW_APP}/gradebook`);
   const [letter, legal] = ['612 792', '612 1008'];
@@ -34,19 +39,19 @@ test('prints as many pages as it says, and opens the way the class was last prin
   await expect(box(page)).toContainText('27 students · 51 columns');
   await expect(box(page)).toContainText('Page 1 of 4');
   await expect(box(page).getByRole('button', { name: 'Print 4 Pages' })).toBeEnabled();
-  expect(await pdfPages(page)).toEqual(Array(4).fill(letter));
+  await comesOut(4, letter);
 
   await toggle(page, 'Sheet', 'Blank Attendance').click();
   await expect(box(page).getByLabel('Term')).toBeDisabled();
   await expect(box(page).getByRole('button', { name: 'Print 1 Page' })).toBeEnabled();
-  expect(await pdfPages(page)).toEqual([letter]);
+  await comesOut(1, letter);
 
   await toggle(page, 'Sheet', 'Blank Gradebook').click();
   await toggle(page, 'Paper', 'Legal').click();
   await expect(box(page)).toContainText('change it to Legal');
   await box(page).getByLabel('Show As').selectOption('Name Only');
   await expect(box(page).getByRole('button', { name: 'Print 3 Pages on Legal' })).toBeEnabled();
-  expect(await pdfPages(page)).toEqual(Array(3).fill(legal));
+  await comesOut(3, legal);
 
   await page.keyboard.press('Escape');
   await expect(box(page)).toBeHidden();
