@@ -10,6 +10,7 @@ import { expect, it, vi } from 'vitest';
 import { click, fire, key, mount, unmount } from './helpers/gradebook-dom.js';
 import { readColumns } from '../data-api/columns.ts';
 import { readCellShown } from '../data-api/grades.ts';
+import { hasScore } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
 import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
 import { cellChose, cellMenuAt, titleChose, titleMenuAt } from '../features/gradebook/model/menuActs.ts';
@@ -260,15 +261,17 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, class
   // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
   // nothing is saved. The new rules say to take the status off.
   if (isScoreLocked(classId, sid, aid) && (does === 'key' || digit === null)) return true;
-  // An empty cell cleared: today's page can take a student's partner out of the pair's grade over it.
-  const isPoints = pieceOf(classId, aid).scoreMode === 'points';
-  const clears = isPoints ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
-  if (does === 'key' && clears && !readCellShown(classId, sid, aid).lines?.length) return true;
   if (does === 'type') {
     // The score the box opened on, typed again: it is saved now (Colin, Dec 22), and today's page takes it as unchanged.
     const start = boxStart(readCellShown(classId, sid, aid));
     return (digit !== null || text !== null) && inNumberBox(text ?? digit).value === start;
   }
+  if (does !== 'key') return false;
+  // An empty cell cleared: today's page can take a student's partner out of the pair's grade over it.
+  const { rowId, takes } = columnOf(classId, aid, row);
+  const isPoints = pieceOf(classId, aid).scoreMode === 'points';
+  const clears = isPoints ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
+  return clears && !hasScore({ classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId });
 }
 
 /* An entry with neither a score nor a comment is the same as none, as both undos have it. */

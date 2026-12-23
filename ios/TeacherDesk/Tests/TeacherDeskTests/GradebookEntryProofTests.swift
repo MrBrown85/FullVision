@@ -184,7 +184,7 @@ struct GradebookEntryProofTests {
     let was = try await page.saved(1, points).points
     try await page.press("Enter")
     #expect(try await page.saved(1, points).points == was)
-    #expect(page.model.said?.words.hasSuffix("Not saved. Take off Missing or Excused to score this work.") == true)
+    #expect(page.model.said?.words.hasSuffix("Not saved. Take off Missing or Excused to change this score.") == true)
   }
 
   // I6: a bulk mark passes by a cell with a score, and one with only a comment.
