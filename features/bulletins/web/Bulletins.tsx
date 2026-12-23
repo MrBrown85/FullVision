@@ -25,6 +25,11 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
         <header className={css['head']}>
           <h1 className={css['title']}>{LABELS.bulletins}</h1>
           {state === 'here' && <WhoCanRead page={page} todayAt={todayAt} />}
+          {page.mayViewAsStudent && (
+            <a className={css['view']} href={todayAt('/bulletins')}>
+              {LABELS.viewAsStudent}
+            </a>
+          )}
         </header>
         {state !== 'missing' && (
           <a className={css['write']} href={todayAt('/bulletins', { write: '1' })}>
@@ -46,7 +51,7 @@ export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; rea
   );
 }
 
-/** Beside the title: only what keeps students from reading, and the way to see what they see. */
+/** Beside the title: only what keeps students from reading. */
 function WhoCanRead({ page, todayAt }: { readonly page: BulletinsPage; readonly todayAt: TodayAt }) {
   const settings = todayAt('/dashboard', { manage: 'student-page' });
   if (!page.isPageOn)
@@ -57,17 +62,10 @@ function WhoCanRead({ page, todayAt }: { readonly page: BulletinsPage; readonly 
     );
   const { withoutCard, paused } = page.readers;
   return (
-    <>
-      <p className={css['note']}>
-        {withoutCard && <a href={settings}>{withoutCard}</a>}
-        {withoutCard && paused && ' · '}
-        {paused}
-      </p>
-      {page.hasStudents && (
-        <a className={css['view']} href={todayAt('/bulletins')}>
-          {LABELS.viewAsStudent}
-        </a>
-      )}
-    </>
+    <p className={css['note']}>
+      {withoutCard && <a href={settings}>{withoutCard}</a>}
+      {withoutCard && paused && ' · '}
+      {paused}
+    </p>
   );
 }

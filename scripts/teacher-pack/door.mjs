@@ -14,14 +14,7 @@ import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
-import {
-  followBulletins,
-  leaveBulletins,
-  readBulletins,
-  readBulletinsState,
-  readReaders,
-  refreshBulletins,
-} from '../../data-api/bulletins.ts';
+import { followBulletins, leaveBulletins, refreshBulletins } from '../../data-api/bulletins.ts';
 import { findCopies } from '../../data-api/copies.ts';
 import { readResultRows } from '../../data-api/resultRows.ts';
 import {
@@ -158,8 +151,6 @@ globalThis.FullVisionDoor = {
   readAssessments,
   readBelow,
   readBenchmark,
-  readBulletins,
-  readBulletinsState,
   readCategories,
   readCellShown,
   readCellWaiting,
@@ -189,7 +180,6 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
-  readReaders,
   readResultRows,
   readReturned,
   readRoster,

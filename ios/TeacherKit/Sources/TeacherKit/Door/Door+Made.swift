@@ -77,7 +77,7 @@ extension Door {
     case excused
   }
 
-  public struct Bulletin: Codable, Hashable, Sendable, Identifiable {
+  public struct Bulletin: Decodable, Hashable, Sendable, Identifiable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
       case announcement
       case reminder
@@ -87,47 +87,28 @@ extension Door {
       case waiting
       case stalled
     }
-    public var id: BulletinId
-    public var kind: Kind
-    public var words: String
-    public var link: BulletinLink?
-    public var files: [BulletinFile]
-    public var isPinned: Bool
-    public var pinnedUntil: String
-    public var posted: String
-    public var state: State
-    public var seen: BulletinSeen?
-    public var reactions: String
-    public var work: BulletinWork?
-    public init(id: BulletinId, kind: Kind, words: String, link: BulletinLink?, files: [BulletinFile], isPinned: Bool, pinnedUntil: String, posted: String, state: State, seen: BulletinSeen?, reactions: String, work: BulletinWork?) {
-      self.id = id
-      self.kind = kind
-      self.words = words
-      self.link = link
-      self.files = files
-      self.isPinned = isPinned
-      self.pinnedUntil = pinnedUntil
-      self.posted = posted
-      self.state = state
-      self.seen = seen
-      self.reactions = reactions
-      self.work = work
-    }
+    public let id: BulletinId
+    public let kind: Kind
+    public let words: String
+    public let link: BulletinLink?
+    public let files: [BulletinFile]
+    public let isPinned: Bool
+    public let pinnedUntil: String
+    public let posted: String
+    public let state: State
+    public let seen: BulletinSeen?
+    public let reactions: String
+    public let work: BulletinWork?
   }
 
-  public struct BulletinFile: Codable, Hashable, Sendable {
+  public struct BulletinFile: Decodable, Hashable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
       case pdf
       case photo
     }
-    public var kind: Kind
-    public var name: String
-    public var pages: Double
-    public init(kind: Kind, name: String, pages: Double) {
-      self.kind = kind
-      self.name = name
-      self.pages = pages
-    }
+    public let kind: Kind
+    public let name: String
+    public let pages: Double
   }
 
   public struct BulletinId: DoorId {
@@ -137,35 +118,21 @@ extension Door {
     }
   }
 
-  public struct BulletinLink: Codable, Hashable, Sendable {
-    public var href: String
-    public var site: String
-    public var name: String
-    public init(href: String, site: String, name: String) {
-      self.href = href
-      self.site = site
-      self.name = name
-    }
+  public struct BulletinLink: Decodable, Hashable, Sendable {
+    public let href: String
+    public let site: String
+    public let name: String
   }
 
-  public struct BulletinSeen: Codable, Hashable, Sendable {
-    public var words: String
-    public var notSeen: String
-    public var percent: Double
-    public init(words: String, notSeen: String, percent: Double) {
-      self.words = words
-      self.notSeen = notSeen
-      self.percent = percent
-    }
+  public struct BulletinSeen: Decodable, Hashable, Sendable {
+    public let words: String
+    public let notSeen: String
+    public let percent: Double
   }
 
-  public struct BulletinWork: Codable, Hashable, Sendable, Identifiable {
-    public var id: AssessmentId
-    public var title: String
-    public init(id: AssessmentId, title: String) {
-      self.id = id
-      self.title = title
-    }
+  public struct BulletinWork: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let title: String
   }
 
   public enum BulletinsState: String, Codable, CaseIterable, Sendable {
@@ -618,21 +585,6 @@ extension Door {
     public let correct: Double
   }
 
-  public struct Readers: Codable, Hashable, Sendable {
-    public var isPageOn: Bool
-    public var hasStudents: Bool
-    public var withoutCard: Double
-    public var paused: Double
-    public var pausedNames: [String]
-    public init(isPageOn: Bool, hasStudents: Bool, withoutCard: Double, paused: Double, pausedNames: [String]) {
-      self.isPageOn = isPageOn
-      self.hasStudents = hasStudents
-      self.withoutCard = withoutCard
-      self.paused = paused
-      self.pausedNames = pausedNames
-    }
-  }
-
   public struct ReadingCount: Decodable, Hashable, Sendable {
     public let level: Double
     public let name: String
@@ -1029,8 +981,6 @@ extension Door {
   public func readAssessments(_ classId: ClassId) async throws -> [Assessment] { try await ask("readAssessments", classId) }
   public func readBelow(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [Below] { try await ask("readBelow", classId, assessmentId) }
   public func readBenchmark(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Benchmark { try await ask("readBenchmark", classId, assessmentId) }
-  public func readBulletins(_ classId: ClassId) async throws -> [Bulletin] { try await ask("readBulletins", classId) }
-  public func readBulletinsState(_ classId: ClassId) async throws -> BulletinsState { try await ask("readBulletinsState", classId) }
   public func readCategories(_ classId: ClassId) async throws -> [Category] { try await ask("readCategories", classId) }
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
@@ -1060,7 +1010,6 @@ extension Door {
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
-  public func readReaders(_ classId: ClassId) async throws -> Readers { try await ask("readReaders", classId) }
   public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }

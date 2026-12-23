@@ -44,15 +44,16 @@ interface ReadersSaid {
 
 export interface BulletinsPage {
   readonly state: BulletinsState;
-  /** Whether the class's Student Page is on. */
+  /** Whether the class's Student Page is on, for the notice above the bulletins. */
   readonly isPageOn: boolean;
-  readonly hasStudents: boolean;
+  /** Whether to offer View as Student, in every `state` (`Readers`). */
+  readonly mayViewAsStudent: boolean;
   readonly readers: ReadersSaid;
   readonly feed: BulletinFeed;
 }
 
 const EMPTY: Readonly<Record<BulletinsState, NoBulletins | null>> = {
-  here: { title: 'Nothing posted yet.', hint: 'Write the first bulletin above.' },
+  here: { title: 'Nothing Posted Yet', hint: 'Write the first bulletin above.' },
   coming: null,
   failed: { title: 'Bulletins Didn’t Load', hint: 'Try again in a moment.' },
   missing: { title: 'Bulletins are not available yet.', hint: '' },
@@ -130,11 +131,11 @@ export function readersWords(readers: Readers): ReadersSaid {
 
 const pageOn = kept((classId: ClassId, today: string): BulletinsPage => {
   const [state, readers] = [readBulletinsState(classId), readReaders(classId)];
-  const { isPageOn, hasStudents } = readers;
+  const { isPageOn, mayViewAsStudent } = readers;
   return {
     state,
     isPageOn,
-    hasStudents,
+    mayViewAsStudent,
     readers: readersWords(readers),
     feed: feedOf(state, readBulletins(classId), today),
   };

@@ -8,6 +8,11 @@ extension Rules {
   public typealias AssessmentId = Door.AssessmentId
   public typealias BlankStatus = Door.BlankStatus
   public typealias Bulletin = Door.Bulletin
+  public typealias BulletinFile = Door.BulletinFile
+  public typealias BulletinId = Door.BulletinId
+  public typealias BulletinLink = Door.BulletinLink
+  public typealias BulletinSeen = Door.BulletinSeen
+  public typealias BulletinWork = Door.BulletinWork
   public typealias BulletinsState = Door.BulletinsState
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -31,7 +36,6 @@ extension Rules {
   public typealias ObservationType = Door.ObservationType
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
-  public typealias Readers = Door.Readers
   public typealias ReadingMove = Door.ReadingMove
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
@@ -141,7 +145,7 @@ extension Rules {
   public struct BulletinsPage: Decodable, Hashable, Sendable {
     public let state: BulletinsState
     public let isPageOn: Bool
-    public let hasStudents: Bool
+    public let mayViewAsStudent: Bool
     public let readers: ReadersSaid
     public let feed: BulletinFeed
   }
@@ -1033,7 +1037,7 @@ extension Rules {
     public static let classSettings = "Class Settings →"
     public static let write = "Write a Bulletin in Today’s FullVision"
     public static let viewAsStudent = "Find View as Student in Today’s FullVision"
-    public static let change = "Edit or See Who in Today’s FullVision"
+    public static let change = "Open in Today’s FullVision"
     public static let delete = "Delete in Today’s FullVision"
     public static let openFile = "Opens in Today’s FullVision"
     public static let linkAsks = "Students are asked before it opens"
@@ -1215,7 +1219,6 @@ extension Rules {
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
-  public func feedOf(_ state: BulletinsState, bulletins: [Bulletin], today: String) async throws -> BulletinFeed { try await ask("feedOf", state, bulletins, today) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
@@ -1234,7 +1237,6 @@ extension Rules {
   public func readBulletinsPage(_ classId: ClassId) async throws -> BulletinsPage { try await ask("readBulletinsPage", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
-  public func readersWords(_ readers: Readers) async throws -> ReadersSaid { try await ask("readersWords", readers) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }

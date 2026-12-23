@@ -17,6 +17,7 @@ globalThis.CustomEvent = page.CustomEvent;
 globalThis.reportError = error => {
   throw error;
 };
+globalThis.PreviewStudent ??= {}; // today's View as Student is offered only when its preview has loaded
 await import('../teacher/bulletin-edit-files.ts');
 const { PageBulletins } = await import('../teacher/page-bulletins.ts');
 const { followBulletins, leaveBulletins, readBulletins, readBulletinsState, readReaders, refreshBulletins } =
@@ -99,10 +100,11 @@ async function today() {
     else if (each.matches('article')) sections.at(-1).cards.push(cardToday(each));
   }
   const head = plain(document.querySelector('.bulletin-sub')?.textContent ?? '');
+  const viewAsStudent = !!document.querySelector('.bulletin-view-as');
   PageBulletins.destroy();
   refreshBulletins(cid);
   await settle();
-  return { head, sections };
+  return { head, viewAsStudent, sections };
 }
 
 function cardToday(card) {
@@ -123,10 +125,12 @@ function cardToday(card) {
 
 /** The same, from the door and the page's rules. */
 function rebuilt() {
-  const { isPageOn, readers, feed } = readBulletinsPage(cid);
+  const { state, isPageOn, mayViewAsStudent, readers, feed } = readBulletinsPage(cid);
   const off = 'Students cannot see Bulletins until the Student Page is turned on. Class Settings →';
+  const notes = isPageOn ? [readers.withoutCard, readers.paused].filter(Boolean).join(' · ') : off;
   return {
-    head: isPageOn ? [readers.withoutCard, readers.paused].filter(Boolean).join(' · ') : off,
+    head: state === 'here' ? notes : '',
+    viewAsStudent: mayViewAsStudent,
     sections: feed.sections.map(({ name, cards }) => ({ name, cards: cards.map(cardRebuilt) })),
   };
 }
@@ -240,6 +244,42 @@ describe('the same bulletins, in the same places, with the same words and counts
     ]);
   });
 
+  it('View as Student by the class’s own setting, beside the notice and before the list is in', async () => {
+    const NONE = { message: 'Could not find the function', code: 'PGRST202' };
+    const refused = error => () => ({ data: null, error });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const seen = [];
+    for (const [isSettingOn, reply] of [
+      [true, () => answer([])],
+      [true, () => answer([], { page_on: false })], // turned off on another device: today's page shows both
+      [false, () => answer([])], // turned off here, and the save has not gone
+      [false, () => answer([], { page_on: false })],
+      [true, () => new Promise(() => {})],
+      [true, refused({ message: 'offline', code: '504' })],
+      [true, refused(NONE)],
+    ]) {
+      cid = newClass();
+      if (!isSettingOn) serverSaysStudentPageOn(cid, false);
+      server.fake.on('list_bulletins', reply);
+      const shown = await today();
+      expect(rebuilt()).toEqual(shown);
+      seen.push([readBulletinsPage(cid).state, shown.head.slice(0, 15), shown.viewAsStudent]);
+    }
+    expect(seen).toEqual([
+      ['here', '', true],
+      ['here', 'Students cannot', true],
+      ['here', '', false],
+      ['here', 'Students cannot', false],
+      ['coming', '', true],
+      ['failed', '', true],
+      ['missing', '', true],
+    ]);
+    cid = newClass();
+    saveStudents(cid, []);
+    expect((await today()).viewAsStudent).toBe(false);
+    expect(rebuilt().viewAsStudent).toBe(false);
+  });
+
   it('in Demo Mode, where the counts are made on the device and a paused or cardless student is in none of them (T8 X8)', async () => {
     const { isDemoMode } = window;
     window.isDemoMode = () => true;
@@ -310,6 +350,7 @@ describe('the door', () => {
     expect(await says(cid, refused)).toBe('here'); // what was read still stands
     const [second, third] = [newClass(), newClass()];
     expect(await says(second, refused)).toBe('failed');
+    expect(readBulletinsPage(second).state).toBe('failed');
     const none = { message: 'Could not find the function', code: 'PGRST202' };
     expect(await says(third, () => ({ data: null, error: none }))).toBe('missing');
   });
@@ -388,6 +429,19 @@ describe('the door', () => {
     await settle();
     expect(changes).toBe(1);
     expect(readersWords(readReaders(cid)).paused).toBe('Ana Test Not Counted (Page Paused)');
+  });
+
+  it('takes View as Student away as soon as Student Page is turned off here, before the server says so', async () => {
+    serverHas([]);
+    refreshBulletins(cid);
+    await settle();
+    expect(readBulletinsPage(cid)).toMatchObject({ isPageOn: true, mayViewAsStudent: true });
+    let changes = 0;
+    reset.push(onChange(({ data }) => (changes += Number(data))));
+    saveReturnSettings(cid, { student_page_enabled: false });
+    expect(readBulletinsPage(cid)).toMatchObject({ isPageOn: true, mayViewAsStudent: false });
+    await settle();
+    expect(changes).toBeGreaterThan(0);
   });
 
   it('never says a class the server doesn’t have yet could not be read: it was not asked', async () => {

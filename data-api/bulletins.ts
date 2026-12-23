@@ -13,6 +13,7 @@ import {
   getAssessments,
   getBulletins,
   getBulletinsMeta,
+  getReturnSettings,
   getStudentPageOptions,
   getTodayStr,
   loadStudentPageOptions,
@@ -71,9 +72,11 @@ export interface Bulletin {
 
 /** Who can read a class's bulletins. */
 export interface Readers {
-  /** Whether the class's Student Page is on. */
+  /** Whether the class's Student Page is on, as the last answer about its bulletins said. */
   readonly isPageOn: boolean;
-  readonly hasStudents: boolean;
+  /** By the class's own setting, and only with a student to view it as. It can differ from `isPageOn` for a while, after
+   * the page is turned off with no internet or on another device: today's page has the same two sources. */
+  readonly mayViewAsStudent: boolean;
   readonly withoutCard: number;
   readonly paused: number;
   readonly pausedNames: readonly string[];
@@ -145,7 +148,8 @@ export const readReaders = kept((classId: ClassId): Readers => {
   const pausedNames = Object.keys(options)
     .filter(isPaused)
     .flatMap(id => names.get(id) ?? []);
-  return { isPageOn, hasStudents: names.size > 0, withoutCard, paused, pausedNames };
+  const mayViewAsStudent = getReturnSettings(classId).student_page && names.size > 0;
+  return { isPageOn, mayViewAsStudent, withoutCard, paused, pausedNames };
 });
 
 /** Today by this device's clock, as the times on a bulletin are: "2026-11-17". */
