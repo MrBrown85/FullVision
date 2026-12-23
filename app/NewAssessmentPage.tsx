@@ -1,5 +1,5 @@
 import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ClassId, CompetencyId } from '../data-api/ids.ts';
 import { toClassId, toCompetencyId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
@@ -41,9 +41,15 @@ export function NewAssessmentPage() {
 function ForClass({ classId, linked }: { readonly classId: ClassId; readonly linked: readonly CompetencyId[] }) {
   const router = useRouter();
   const form = useNewAssessment(classId, linked);
+  const isCreated = useRef(false);
   useBlocker({
     // Help opening beside the form is a move too, to the same page.
-    shouldBlockFn: async ({ current, next }) => next.pathname !== current.pathname && !(await form.mayLeave()),
+    shouldBlockFn: async ({ current, next, action }) => {
+      if (next.pathname === current.pathname) return false;
+      if (!(await form.mayLeave())) return true;
+      if (next.pathname === '/gradebook' && action !== 'PUSH') noteReturn(isCreated.current);
+      return false;
+    },
     enableBeforeUnload: false,
   });
   // Back in the Gradebook, the keyboard is on the button that opened this.
@@ -54,8 +60,8 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
     },
     [],
   );
-  const leave = (isCreated: boolean) => {
-    noteReturn(isCreated);
+  const leave = (isMade: boolean) => {
+    isCreated.current = isMade;
     if (router.history.canGoBack()) router.history.back();
     else router.navigate({ to: '/gradebook', replace: true }).catch(reportError);
   };
@@ -63,9 +69,9 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
     <NewAssessment
       form={form}
       onLeave={leave}
-      fullForm={todayAt('/assignments', { course: classId, new: '1' })}
+      fullForm={todayAt('/assignments', { course: form.classId, new: '1' })}
       onOut={event => goOut(event, form.mayLeave)}
-      categoriesPage={todayAt('/dashboard', { course: classId, manage: 'grading' })}
+      categoriesPage={todayAt('/dashboard', { course: form.classId, manage: 'grading' })}
     />
   );
 }

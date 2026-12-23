@@ -258,6 +258,7 @@ test('comes back to the Gradebook as it was, with the new column in view', async
   await openDemo(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(NEW_APP + '/gradebook');
+  await button(page, 'Newest First').click(); // now the new column is the last of many
   await page.getByRole('tab', { name: 'Competencies' }).click();
   await page.getByRole('textbox', { name: /search/i }).fill('a');
   const isAsLeft = async () => {
@@ -273,9 +274,13 @@ test('comes back to the Gradebook as it was, with the new column in view', async
   await create(page).click();
   await isAsLeft();
   await expect(column(page, 'Pond Life Study').first()).toBeInViewport({ ratio: 1 });
-  await page.getByRole('tab', { name: 'Scores' }).click();
-  // Any other way here starts afresh (A7).
+  // Any other way here starts afresh (A7), after a Cancel thought better of too.
+  await plus(page).click();
+  await title(page).fill('Half a Quiz');
+  await button(page, 'Cancel').click();
+  await button(discard(page), 'Keep Editing').click();
   await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click();
+  await button(discard(page), 'Discard').click();
   await page.getByRole('navigation').getByRole('link', { name: 'Gradebook' }).click();
   await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
 });

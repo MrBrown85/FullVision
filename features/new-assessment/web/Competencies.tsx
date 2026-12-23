@@ -33,19 +33,21 @@ export function Competencies({ form }: { readonly form: Form }) {
   return (
     <div className={css['card']} data-part="competencies">
       <h2 className={css['name']}>{LABELS.competencies}</h2>
-      <div className={own['chosen']}>
-        <Chips form={form} onRemove={isFixed ? null : remove} />
-        {!isFixed && (
-          <button ref={choose} type="button" className={own['choose']} aria-describedby={note} onClick={open}>
-            {LABELS.chooseCompetencies}
-          </button>
-        )}
+      <div>
+        <div className={own['chosen']}>
+          <Chips form={form} onRemove={isFixed ? null : remove} />
+          {!isFixed && (
+            <button ref={choose} type="button" className={own['choose']} aria-describedby={note} onClick={open}>
+              {LABELS.chooseCompetencies}
+            </button>
+          )}
+        </div>
+        <Note
+          id={note}
+          problem={form.problemAt('competencies')}
+          hint={isFixed ? LABELS.fromRubric : isNone && LABELS.countsTowardNone}
+        />
       </div>
-      <Note
-        id={note}
-        problem={form.problemAt('competencies')}
-        hint={isFixed ? LABELS.fromRubric : isNone && LABELS.countsTowardNone}
-      />
       {isChoosing && (
         <ChooseCompetencies
           classId={classId}
