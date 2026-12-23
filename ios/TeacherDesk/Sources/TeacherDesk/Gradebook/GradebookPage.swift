@@ -81,6 +81,7 @@ struct GradebookPage: View {
         .focused($isSearching)
         .onExitCommand { model.search = "" }
         .accessibilityLabel(Labels.searchStudents)
+        .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
       if let sheet = model.sheet, !sheet.shows.isEmpty {
         ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
       }
@@ -95,6 +96,19 @@ struct GradebookPage: View {
     .padding(.vertical, 10)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+
+  /// The × in the search box. The keyboard stays in the box.
+  private var clearSearch: some View {
+    Button {
+      model.search = ""
+      isSearching = true
+    } label: {
+      Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
+    }
+    .buttonStyle(.plain)
+    .help(Labels.clearSearch)
+    .accessibilityLabel(Labels.clearSearch)
   }
 
   private var grid: some View {
