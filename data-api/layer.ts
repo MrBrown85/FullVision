@@ -229,7 +229,7 @@ export {
   switchActiveCourse,
   updateCourse,
 } from '../shared/data-courses-terms.ts';
-export { _pageLocks } from '../shared/data-class-bundle.ts';
+export { _classFresh, _pageLocks } from '../shared/data-class-bundle.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';
 export { hearData, tellData } from '../shared/data-heard.ts';
 export {
@@ -268,7 +268,7 @@ export { getReturnSettings } from '../shared/data-draft-returned.ts';
 export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
-export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
+export { _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
@@ -294,6 +294,7 @@ export {
   displayNameFirst,
   formatShortDate,
   initials,
+  parseLocalDate,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';

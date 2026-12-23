@@ -7,7 +7,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
   keepLastStudent,
   readComments,
@@ -15,19 +15,19 @@ import {
   readReports,
   readReportShown,
   readSupports,
-  showReport,
 } from '../data-api/reportComments.ts';
 import { readRoster } from '../data-api/roster.ts';
 
 for (const file of ['teacher/report-one-head.ts', 'teacher/page-reports.ts'])
   runInThisContext(appSource(file), { filename: file });
 
-const CID = 'made-up';
 const SHELL =
   '<html><body><div id="page-layout"><div id="sidebar-mount"></div><button id="sidebar-toggle"></button><div id="main"></div></div></body></html>';
 const old = {};
 
 beforeAll(() => {
+  // The deadlines above pass, or not, by this day.
+  vi.useFakeTimers({ now: new Date('2026-12-23T19:00:00Z'), toFake: ['Date'] });
   old.document = globalThis.document;
   old.annotate = window.setSidebarAnnotator;
   const { document, window: made } = parseHTML(SHELL);
@@ -49,6 +49,7 @@ beforeAll(() => {
   window.removeEventListener ??= () => {};
 });
 afterAll(() => {
+  vi.useRealTimers();
   globalThis.document = old.document;
 });
 
@@ -66,7 +67,13 @@ const SAID = [
   'If a < b then b > a, &amp; no tags.',
   '<script>alert(1)</script>',
   'x'.repeat(1032),
+  '<P>Capital <B>letters</B>.</P><P> </P><BR><BR><P>A long way down.</P>',
+  'Ana works hard. The IE stands until December 10. Keep going.',
+  'Hand it in by [date]. Then “rest.” Well done… The IE ends December 1!',
+  'The IE stands until [date].',
 ];
+/** Passed, still to come, after the school year, no day at all, and none picked. */
+const DEADLINES = ['2026-12-10', '2027-01-15', '2027-08-01', '2026-13-45', null];
 /** Its Term 2 has no report. */
 const SCHOOL = REPORTING_TERM_PRESETS.schools.find(({ id }) => id === 'earlmarriott').terms;
 const TERMS = {
@@ -79,7 +86,9 @@ const TERMS = {
   school: SCHOOL.map(({ label, starts_on, ends_on }, i) => ({ ordinal: i + 1, label, starts_on, ends_on })),
 };
 
+/** A new class each time, and new students: today's page keeps what it has drawn, and saves as it draws. */
 function makeClass(seed, terms) {
+  const CID = `made-${terms}-${seed}`;
   const next = chance(seed);
   const pick = list => list[Math.floor(next() * list.length)];
   COURSES[CID] = {
@@ -89,7 +98,7 @@ function makeClass(seed, terms) {
     gradeLevel: '12',
   };
   _cache.students[CID] = Array.from({ length: 6 }, (_, i) => ({
-    id: `s${i}`,
+    id: `${CID}-s${i}`,
     firstName: pick(['Ana', 'Ben', 'Cy', 'Dee']),
     lastName: pick(['Reyes', 'Singh', 'Wong']),
     pronouns: pick(['', 'she/her', 'they/them']),
@@ -114,6 +123,7 @@ function makeClass(seed, terms) {
               {
                 narrative: said.trim() ? `${said} [${id} ${n}]` : said,
                 approvedAt: isApproved ? `2026-1${pick([0, 1, 2])}-0${n}T19:00:00Z` : null,
+                ieDeadline: pick(DEADLINES),
                 draftMeta: { note: `Never shown [${id} ${n}]` },
               },
             ];
@@ -122,6 +132,7 @@ function makeClass(seed, terms) {
     ]),
   );
   clearProfCache();
+  return CID;
 }
 
 const find = selector => document.querySelector(selector);
@@ -136,7 +147,7 @@ function typedIn(box) {
 }
 
 /** What today's page draws for each student in one report. */
-function drawToday(report) {
+function drawToday(CID, report) {
   let annotate;
   window.setSidebarAnnotator = value => (annotate = value ?? annotate);
   find('#report-period').value = `Report ${report}`;
@@ -167,12 +178,12 @@ function drawToday(report) {
 }
 
 /** The same, from what the door says. */
-function readNew(report) {
+function readNew(CID, report) {
   const comments = readComments(CID, report);
   const nameOf = number => readReports(CID).find(each => each.number === number)?.name ?? `Report ${number}`;
   return readRoster(CID).map(({ id, pronouns }) => {
     const comment = comments.find(({ studentId }) => studentId === id);
-    const isWritten = comment.text.trim() !== '';
+    const { isWritten } = comment;
     const names = comment.earlier.map(each => nameOf(each.report));
     return {
       id,
@@ -183,7 +194,7 @@ function readNew(report) {
       facts: [pronouns, ...readSupports(CID, id), 'Student Dashboard ›'].filter(Boolean).join(' · '),
       text: comment.text,
       approved: comment.isApproved ? `Approved ${comment.approvedOn}` : '',
-      canCopy: isWritten,
+      canCopy: comment.text.trim() !== '',
       tabs: names.length ? ['This Report', ...names] : [],
       earlier: comment.earlier.map(({ text }, i) => ({
         label: `${names[i]} · read only`,
@@ -193,17 +204,16 @@ function readNew(report) {
   });
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  showReport(CID, null);
-});
+beforeEach(() => localStorage.clear());
 
 const CLASSES = Object.keys(TERMS).flatMap(terms => [11, 22, 33, 44].map(seed => [terms, seed]));
 
 it.each(CLASSES)(
   'terms %s, class %i: the same comments, states and order (A16 B1-B4 D1 D2 D9 D14 K26 K28)',
   (terms, seed) => {
-    makeClass(seed, terms);
+    const CID = makeClass(seed, terms);
+    // First, and all of it: today's page saves some of what it draws.
+    const read = readReports(CID).map(({ number }) => readNew(CID, number));
     PageReports.init({ course: CID, tab: 'questionnaire' });
     try {
       const picker = find('#report-period');
@@ -211,10 +221,7 @@ it.each(CLASSES)(
         [...picker.options].map(option => [option.value, option.textContent]),
       );
       expect(`Report ${readReportShown(CID)}`).toBe(picker.value);
-      for (const { number } of readReports(CID)) {
-        const today = drawToday(number);
-        expect(readNew(number)).toEqual(today);
-      }
+      expect(read).toEqual(readReports(CID).map(({ number }) => drawToday(CID, number)));
     } finally {
       PageReports.destroy();
     }
@@ -223,7 +230,7 @@ it.each(CLASSES)(
 
 it('no student is given another’s words, nor any a draft’s notes', () => {
   for (const [terms, seed] of CLASSES) {
-    makeClass(seed, terms);
+    const CID = makeClass(seed, terms);
     for (const { number } of readReports(CID)) {
       for (const comment of readComments(CID, number)) {
         for (const { report, text } of [{ report: number, text: comment.text }, ...comment.earlier]) {
@@ -235,10 +242,73 @@ it('no student is given another’s words, nor any a draft’s notes', () => {
   }
 });
 
-it('opens on the student today’s page was left on, and the other way about (A19)', () => {
-  makeClass(11, 'own');
-  PageReports._helpers.tqRemember(CID, 's4');
-  expect(readLastStudent(CID)).toBe('s4');
-  keepLastStudent(CID, 's2');
-  expect(PageReports._helpers.tqRemember(CID)).toBe('s2');
+it('opens on the student today’s page was left on, until another is opened here (A19)', () => {
+  const CID = makeClass(11, 'own');
+  PageReports._helpers.tqRemember(CID, 'left-on');
+  expect(readLastStudent(CID)).toBe('left-on');
+  keepLastStudent(CID, 'opened-here');
+  expect(readLastStudent(CID)).toBe('opened-here');
+});
+
+it('leaves out a draft’s passed deadline, puts in a picked one, and changes no approved comment (N39)', () => {
+  const CID = makeClass(11, 'own');
+  const [{ id }] = getStudents(CID);
+  const shown = (narrative, ieDeadline, approvedAt = null) => {
+    saveTermRatings(CID, { [id]: { 'term-2': { narrative, ieDeadline, approvedAt } } });
+    const { text } = readComments(CID, 2).find(({ studentId }) => studentId === id);
+    PageReports.init({ course: CID, tab: 'questionnaire', student: id });
+    const row = drawToday(CID, 2).find(each => each.id === id);
+    PageReports.destroy();
+    expect(text).toBe(row.text);
+    return text;
+  };
+  const passed = 'Ana works hard. The IE stands until December 10. Keep going.';
+  expect(shown(passed, '2026-12-10')).toBe('Ana works hard. Keep going.');
+  expect(shown(passed, '2026-12-10', '2026-12-01T19:00:00Z')).toBe(passed);
+  expect(shown('Hand it in by [date]. Keep going.', null)).toBe('Keep going.');
+  expect(shown('Hand it in by [date]. Keep going.', '2027-01-15')).toBe('Hand it in by January 15. Keep going.');
+  expect(shown('Come December 10. An IE is open.', '2026-12-10')).toBe('Come December 10. An IE is open.');
+  expect(shown('The IE stands until [date].', null)).toBe('');
+  expect(shown('The IE of December 18.', '2026-12-01')).toBe('The IE of December 18.');
+});
+
+it('warns of every draft that today’s page would write again for new pronouns (F19)', () => {
+  window.isDemoMode = () => true;
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
+  seedIfNeeded();
+  const SETS = ['he/him', 'she/her', 'they/them', 'xe/xem', ''];
+  const [students, scores] = [getStudents('sci8').slice(0, 5), _cache.scores.sci8];
+  let [changed, warned, kept] = [0, 0, 0];
+  const change = (was, now) => {
+    // New students each time: today's page remembers the pronouns it last drew.
+    const named = id => `${id} ${was} ${now}`;
+    const enrol = pronouns =>
+      saveStudents(
+        'sci8',
+        students.map(each => ({ ...each, id: named(each.id), pronouns })),
+      );
+    _cache.scores.sci8 = Object.fromEntries(Object.entries(scores).map(([id, all]) => [named(id), all]));
+    clearProfCache();
+    enrol(was);
+    const drafts = getStudents('sci8').map(student => {
+      const context = CommentBank.context(CommentBank.facts('sci8', student, 'term-2'), {});
+      const rows = ReportQuestionnaire.rowsFromDraft(CommentBank.draft(context, { seed: 1 }));
+      return [student.id, { 'term-2': { narrative: rows.map(({ text }) => text).join(' '), approvedAt: null } }];
+    });
+    saveTermRatings('sci8', Object.fromEntries(drafts));
+    enrol(now);
+    const read = readComments('sci8', 2);
+    PageReports.init({ course: 'sci8', tab: 'questionnaire' });
+    for (const { id, text } of drawToday('sci8', 2)) {
+      const comment = read.find(({ studentId }) => studentId === id);
+      if (text !== comment.text) {
+        changed++;
+        expect(comment, `${was} to ${now}: ${comment.text}`).toMatchObject({ mayHaveOldPronouns: true });
+      } else comment.mayHaveOldPronouns ? warned++ : kept++;
+    }
+    PageReports.destroy();
+  };
+  for (const was of SETS.slice(0, 3)) for (const now of SETS) change(was, now);
+  expect(changed).toBeGreaterThan(20);
+  expect(kept).toBeGreaterThan(warned);
 });

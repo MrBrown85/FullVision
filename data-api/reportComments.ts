@@ -1,13 +1,12 @@
 // The comments saved for a class's reports, to read. A comment belongs to a class, a student and a report's number, and
 // only this file knows how it is kept: nothing else says whose words these are, or whether the teacher has approved them.
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { NotesState } from './classObservations.ts';
-import { readObservationsState, readToday } from './classObservations.ts';
+import { readToday } from './classObservations.ts';
 import { readTerms } from './classes.ts';
+import { mayHaveOldPronouns, plainText, withDeadline } from './commentShown.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
-  _safeLSSet,
   courseGradeMode,
   designationInfo,
   getReportingTerms,
@@ -17,6 +16,8 @@ import {
   getViewPref,
   reportingTermReportNames,
 } from './layer.ts';
+import type { ClassState } from './open.ts';
+import { openClassId, readClassState } from './open.ts';
 import { readStudents } from './students.ts';
 
 /** Report N goes home at the end of the class's term N. */
@@ -26,21 +27,28 @@ export interface Report {
   readonly name: string;
 }
 
+/** One in a report before this one. */
 interface EarlierComment {
   readonly report: number;
   readonly text: string;
+  readonly isApproved: boolean;
 }
 
+/** Null is not known: the class has not loaded, and this device's copy has nothing of it. Never that there is none. */
 export interface StudentComment {
   readonly studentId: StudentId;
-  /** As plain text. '' when none was written; null when nobody can say, as the class has not loaded. */
+  /** Whether there is a comment. One can be written and have no text to show: its one sentence held a passed deadline. */
+  readonly isWritten: boolean | null;
+  /** Plain text, as today's page shows it. Draw it as text, never as HTML. */
   readonly text: string | null;
   /** Not approved is a draft: no family may read it. */
-  readonly isApproved: boolean;
+  readonly isApproved: boolean | null;
   /** "Dec 9", '' when it isn't approved. */
   readonly approvedOn: string;
+  /** A draft that may say "he" of a student who is now "they". Today's page would write it again with the new ones. */
+  readonly mayHaveOldPronouns: boolean;
   /** The student's comments in the reports before this one, the newest first. */
-  readonly earlier: readonly EarlierComment[];
+  readonly earlier: readonly EarlierComment[] | null;
 }
 
 const SIX = [1, 2, 3, 4, 5, 6].map(number => ({ number, name: `Report ${number}` }));
@@ -65,8 +73,12 @@ function reportNow(classId: ClassId): number {
 }
 
 let picked: { readonly classId: ClassId; readonly report: number } | null = null;
+// Another class opened: this one opens on now's report again.
+onChange(() => {
+  if (picked && picked.classId !== openClassId()) picked = null;
+});
 
-/** The report Write Comments is on: the one picked on this visit, else now's. */
+/** The report Write Comments is on: the one picked since the class opened, else now's. */
 export function readReportShown(classId: ClassId): number {
   const report = picked?.classId === classId ? picked.report : null;
   return readReports(classId).find(({ number }) => number === report)?.number ?? reportNow(classId);
@@ -78,52 +90,53 @@ export function showReport(classId: ClassId, report: number | null): void {
   noteChoice();
 }
 
-/** Comments were saved as HTML once. A new line for each block, no tags. */
-function plainText(saved: string): string {
-  if (!/<\/?(p|div|br|ul|ol|li|b|i|u|strong|em|span)\b[^>]*>/i.test(saved)) return saved;
-  return saved
-    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
-    .replace(/&amp;/g, '&')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
 function dayOf(moment: unknown): string {
   const at = new Date(textOf(moment));
   return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-const readKept = kept((classId: ClassId, report: string, state: NotesState): readonly StudentComment[] => {
+/** One report's comment as it was saved, but for its HTML. */
+function readRow(saved: unknown) {
+  const row = fieldsOf(saved);
+  return { row, words: plainText(textOf(row['narrative'])), isApproved: Boolean(row['approvedAt']) };
+}
+
+/** `today`: a deadline passes at midnight, with nothing saved. */
+const readKept = kept((classId: ClassId, report: string, state: ClassState, _today: string) => {
   const all = fieldsOf(getTermRatings(classId));
-  return readStudents(classId, 'lastName').map(({ id }) => {
+  return readStudents(classId, 'lastName').map(({ id, pronouns }): StudentComment => {
     const own = fieldsOf(all[id]);
-    const textIn = (term: string) => plainText(textOf(fieldsOf(own[term])['narrative']));
-    const { approvedAt } = fieldsOf(own[`term-${report}`]);
-    const text = textIn(`term-${report}`);
+    const { row, words, isApproved } = readRow(own[`term-${report}`]);
+    const isWritten = words.trim() !== '';
+    const text = isApproved ? words : withDeadline(classId, words, textOf(row['ieDeadline']));
+    const written = Object.values(fieldsOf(fieldsOf(row['draftMeta'])['pronouns'])).map(textOf);
+    const isKnown = isWritten || state === 'here';
+    const earlier = readEarlier(own, Number(report));
     return {
       studentId: id,
-      text: text.trim() || state === 'here' ? text : null,
-      isApproved: Boolean(approvedAt),
-      approvedOn: approvedAt ? dayOf(approvedAt) : '',
-      earlier: Object.keys(own)
-        .map(term => ({ report: numberOf(/^term-(\d+)$/.exec(term)?.[1]) ?? Infinity, text: textIn(term) }))
-        .filter(comment => comment.report < Number(report) && comment.text.trim())
-        .sort((a, b) => b.report - a.report),
+      isWritten: isKnown ? isWritten : null,
+      text: isKnown ? text : null,
+      isApproved: isKnown ? isApproved : null,
+      approvedOn: isKnown && isApproved ? dayOf(row['approvedAt']) : '',
+      mayHaveOldPronouns: !isApproved && mayHaveOldPronouns(text, pronouns, written),
+      earlier: earlier.length || state === 'here' ? earlier : null,
     };
   });
 });
 
+/** As they were saved, a passed deadline too: today's page changes nothing in these. */
+const readEarlier = (own: Readonly<Record<string, unknown>>, report: number): readonly EarlierComment[] =>
+  Object.keys(own)
+    .map(term => {
+      const { words, isApproved } = readRow(own[term]);
+      return { report: numberOf(/^term-(\d+)$/.exec(term)?.[1]) ?? Infinity, text: words, isApproved };
+    })
+    .filter(comment => comment.report < report && comment.text.trim())
+    .sort((a, b) => b.report - a.report);
+
 /** One for each student in the class, by last name. */
 export const readComments = (classId: ClassId, report: number): readonly StudentComment[] =>
-  readKept(classId, String(report), readObservationsState(classId));
+  readKept(classId, String(report), readClassState(classId), readToday(classId));
 
 /** Two or more courses taught as one class. How each is reported waits on the owner
  * (docs/plans/per-course-reporting-plan.md), and until then Reporting opens in today's FullVision. */
@@ -138,11 +151,14 @@ export const readSupports = kept((classId: ClassId, studentId: StudentId): reado
   return [...(codes.includes('ELL') ? (['ELL'] as const) : []), ...(hasPlan ? (['IEP'] as const) : [])];
 });
 
-const lastKey = (classId: ClassId) => `gb-tq-student-${classId}`;
+/** Kept while FullVision is open. Not saved: the data layer's own save makes room on a full device by dropping a class's
+    copy, which is no price to pay for this. */
+const lastIn = new Map<ClassId, StudentId>();
 
-/** The student whose comment was last open in this class on this device, '' for none. Signing out forgets it. */
-export const readLastStudent = (classId: ClassId): string => textOf(getViewPref(lastKey(classId)));
+/** The student whose comment was last open in this class, here or, on this device, in today's page. '' for none. */
+export const readLastStudent = (classId: ClassId): string =>
+  lastIn.get(classId) ?? textOf(getViewPref(`gb-tq-student-${classId}`));
 
 export function keepLastStudent(classId: ClassId, studentId: StudentId): void {
-  _safeLSSet(lastKey(classId), studentId);
+  lastIn.set(classId, studentId);
 }

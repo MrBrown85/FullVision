@@ -4,8 +4,9 @@
  * which report and which classes the new Write Comments is for.
  */
 import './setup.js';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { onChange } from '../data-api/changes.ts';
+import { openClassId } from '../data-api/open.ts';
 import { readComments, readHasCourses, readReportShown, showReport } from '../data-api/reportComments.ts';
 import { readTermShown } from '../data-api/classes.ts';
 
@@ -13,7 +14,9 @@ const cid = 'commented';
 const other = 'commented-too';
 
 beforeEach(() => {
+  vi.useFakeTimers();
   localStorage.clear();
+  setActiveCourse(cid);
   for (const id of [cid, other]) {
     COURSES[id] = { id, name: 'Commented', timezone: 'America/Vancouver' };
     saveStudents(id, [
@@ -23,29 +26,65 @@ beforeEach(() => {
     saveTermRatings(id, { ana: { 'term-1': { narrative: `Ana in ${id}.` } } });
   }
 });
-afterEach(() => {
+afterEach(async () => {
   showReport(cid, null);
   for (const id of [cid, other]) {
     delete _loadError[id];
+    delete _classFresh[id];
     delete COURSES[id];
   }
+  await vi.runOnlyPendingTimersAsync();
+  vi.useRealTimers();
 });
 
 const textsIn = (classId, report) => readComments(classId, report).map(({ text }) => text);
 
-it('never says a comment was not written when the class did not load', () => {
-  expect(textsIn(cid, 1)).toEqual([`Ana in ${cid}.`, '']);
+const NOT_KNOWN = { isWritten: null, text: null, isApproved: null, approvedOn: '', earlier: null };
+const NONE = { isWritten: false, text: '', isApproved: false, approvedOn: '', earlier: [] };
+/** Ana's in report 1 is on this device. Nothing else is, and `rest` is what may be said of that. */
+function expectRest(rest) {
+  expect(readComments(cid, 1)[0]).toMatchObject({ isWritten: true, text: `Ana in ${cid}.`, isApproved: false });
+  expect(readComments(cid, 1)[1]).toMatchObject(rest);
+  expect(readComments(cid, 2)[1]).toMatchObject(rest);
+}
+
+it('says nothing of a comment that did not load, not even that there is none', () => {
+  expectRest(NONE);
   _loadError[cid] = { at: 0, message: 'offline' };
-  expect(textsIn(cid, 1)).toEqual([`Ana in ${cid}.`, null]);
-  expect(textsIn(cid, 2)).toEqual([null, null]);
+  expectRest(NOT_KNOWN);
   delete _loadError[cid];
-  expect(textsIn(cid, 2)).toEqual(['', '']);
+  expectRest(NONE);
+});
+
+it('says nothing of one still loading: another class opening, or this copy not checked, lock or no lock', () => {
+  setPageLock('switching', true);
+  expectRest(NOT_KNOWN);
+  setPageLock('switching', false);
+  expectRest(NONE);
+  _classFresh[cid] = false; // the lock lets go after 3 seconds, answered or not
+  expectRest(NOT_KNOWN);
+});
+
+it('tells the screens once the server answers, though the answer changes nothing', async () => {
+  _classFresh[cid] = false;
+  expectRest(NOT_KNOWN);
+  await vi.advanceTimersByTimeAsync(2000);
+  let told = 0;
+  const stop = onChange(() => told++);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(told).toBe(0);
+  _classFresh[cid] = true;
+  await vi.advanceTimersByTimeAsync(1000);
+  stop();
+  expect(told).toBe(1);
+  expectRest(NONE);
 });
 
 it('keeps each class’s comments and each report’s apart', () => {
   expect(textsIn(other, 1)[0]).toBe(`Ana in ${other}.`);
   expect(textsIn(cid, 1)[0]).toBe(`Ana in ${cid}.`);
   expect(textsIn(cid, 2)[0]).toBe('');
+  expect(readComments(cid, 2)[0].earlier).toEqual([{ report: 1, text: `Ana in ${cid}.`, isApproved: false }]);
 });
 
 it('stays on the report picked in that class alone, tells every screen, and leaves the grades’ term as it is (B5)', async () => {
@@ -83,4 +122,68 @@ it('says which classes are two or more courses', () => {
     return readHasCourses(cid);
   };
   expect([0, 1, 2, 3].map(taught)).toEqual([false, false, true, true]);
+});
+
+it('opens on now’s report again once another class has been opened', async () => {
+  const three = [1, 2, 3].map(ordinal => ({ ordinal, label: '', starts_on: '2099-01-01', ends_on: '2099-02-01' }));
+  saveCourseConfig(cid, { reportingTerms: three });
+  showReport(cid, 3);
+  await Promise.resolve();
+  expect(readReportShown(cid)).toBe(3);
+  setActiveCourse(other);
+  expect(openClassId()).toBe(other);
+  await Promise.resolve();
+  setActiveCourse(cid);
+  await Promise.resolve();
+  expect(readReportShown(cid)).toBe(1);
+});
+
+it('counts a term’s first day and its last, by the class’s clock', () => {
+  const term = (ordinal, starts_on, ends_on) => ({ ordinal, label: '', starts_on, ends_on });
+  // Overlapping, so that only the term that holds today can be the answer.
+  saveCourseConfig(cid, {
+    reportingTerms: [
+      term(1, '2026-09-08', '2026-11-27'),
+      term(2, '2026-11-28', '2027-02-26'),
+      term(3, '2026-11-20', '2026-11-21'),
+    ],
+  });
+  const on = moment => {
+    vi.setSystemTime(new Date(moment));
+    return readReportShown(cid);
+  };
+  expect(on('2026-11-27T20:00:00Z')).toBe(1);
+  expect(on('2026-11-28T05:00:00Z')).toBe(1); // the evening of the 27th in BC
+  expect(on('2026-11-28T20:00:00Z')).toBe(2);
+  expect(on('2027-02-26T20:00:00Z')).toBe(2);
+});
+
+it('dates an approval by the day here, not in UTC', () => {
+  const approvedAt = '2026-12-10T04:00:00.000Z'; // the evening of the 9th in BC
+  saveTermRatings(cid, { ana: { 'term-1': { narrative: 'Done.', approvedAt } } });
+  expect(readComments(cid, 1)[0]).toMatchObject({ isApproved: true, approvedOn: 'Dec 9' });
+});
+
+it('gives students by last name', () => {
+  saveStudents(cid, [
+    { id: 'zoe', firstName: 'Zoe', lastName: 'Adams' },
+    { id: 'ana', firstName: 'Ana', lastName: 'Ruiz' },
+  ]);
+  expect(readComments(cid, 1).map(({ studentId }) => studentId)).toEqual(['zoe', 'ana']);
+});
+
+it('says a comment is written though today’s page leaves all of it out', () => {
+  saveTermRatings(cid, { ana: { 'term-1': { narrative: 'The IE stands until [date].' } } });
+  expect(readComments(cid, 1)[0]).toMatchObject({ isWritten: true, text: '' });
+});
+
+it('leaves an earlier comment as it was saved, and says whether it was approved', () => {
+  const narrative = 'The IE stands until [date].';
+  saveTermRatings(cid, {
+    ana: { 'term-1': { narrative }, 'term-2': { narrative: 'B.', approvedAt: '2026-12-01T20:00:00Z' } },
+  });
+  expect(readComments(cid, 3)[0].earlier).toEqual([
+    { report: 2, text: 'B.', isApproved: true },
+    { report: 1, text: narrative, isApproved: false },
+  ]);
 });
