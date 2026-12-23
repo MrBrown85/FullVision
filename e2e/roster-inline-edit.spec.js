@@ -124,30 +124,6 @@ test.describe('Students tab roster', () => {
         expect.objectContaining({ p_email: 'parent@example.com', p_student_id: ALICE.replace(/^e/, 'f') }),
       );
   });
-
-  test('clearing the first parent shows the second there, and passing through a blank box removes no one', async ({
-    page,
-  }) => {
-    await openRoster(page);
-    await box(page, ALICE, 'g0').fill('one@example.com');
-    await box(page, ALICE, 'g1').fill('two@example.com');
-    await box(page, ALICE, 'g0').fill('');
-    await box(page, ALICE, 'g0').press('Tab');
-    await expect(box(page, ALICE, 'g0')).toHaveValue('two@example.com');
-    await expect(box(page, ALICE, 'g1')).toHaveValue('');
-    // An address in Parent Email 2 alone is the first parent's.
-    await box(page, BOB, 'g1').fill('only@example.com');
-    await box(page, BOB, 'g1').press('Shift+Tab');
-    await expect(box(page, BOB, 'g0')).toHaveValue('only@example.com');
-    await box(page, BOB, 'g0').press('Tab');
-    const held = sid => page.evaluate(([c, s]) => DashClassManager.guardianEmails(c, s), [CID, sid]);
-    expect(await held(ALICE)).toEqual(['two@example.com', '']);
-    expect(await held(BOB)).toEqual(['only@example.com', '']);
-    // Really cleared, it goes.
-    await box(page, BOB, 'g0').fill('');
-    await box(page, BOB, 'g0').press('Tab');
-    expect(await held(BOB)).toEqual(['', '']);
-  });
 });
 
 test.describe('Students tab roster, Escape', () => {

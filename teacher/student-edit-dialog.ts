@@ -192,7 +192,7 @@ export const StudentEditDialog = (function () {
         overlay._guardianEmails = emails;
         ['edit-g0', 'edit-g1'].forEach(function (id, i) {
           var inp = overlay.querySelector('#' + id) as HTMLInputElement | null;
-          if (inp && !inp.value) inp.value = emails[i];
+          if (inp && !inp.value && document.activeElement !== inp) inp.value = emails[i];
         });
       });
     }
