@@ -1,6 +1,6 @@
 import Testing
 
-@testable import TeacherApp
+@testable import TeacherReports
 
 /// A crash report's words carry nothing personal: the cases tests/sentry-scrub.test.js gives the web page's scrubbing.
 struct ScrubTests {

@@ -40,6 +40,19 @@ struct DoorTests {
     #expect(answer.why == .notFound)
   }
 
+  @Test func theDataLayersReportsReachTheApp() async throws {
+    let (words, tell) = AsyncStream.makeStream(of: String.self)
+    let engine = Engine(
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      failed: { tell.yield($0) })
+    try await engine.start()
+    _ = try await engine.call("window.Sentry.captureMessage('Missing RPC: x', 'error')")
+    _ = try await engine.call("setTimeout(() => { throw new Error('thrown') }, 0)")
+    var heard = words.makeAsyncIterator()
+    #expect(await heard.next() == "Missing RPC: x")
+    #expect(await heard.next() == "Error: thrown")
+  }
+
   /// Every read, on Demo Mode's class: each answer is the shape Door+Made.swift says.
   @Test func everyReadIsUnderstood() async throws {
     let door = try await Pack.open(Pack.freshStore(), host: nil)

@@ -9,7 +9,8 @@ let package = Package(
   products: [.library(name: "TeacherDesk", targets: ["TeacherDesk"])],
   dependencies: [.package(path: "../TeacherKit")],
   targets: [
-    .target(name: "TeacherDesk", dependencies: ["TeacherKit"]),
+    .target(
+      name: "TeacherDesk", dependencies: ["TeacherKit", .product(name: "TeacherReports", package: "TeacherKit")]),
     .testTarget(
       name: "TeacherDeskTests",
       dependencies: ["TeacherDesk", .product(name: "TeacherKitTesting", package: "TeacherKit")]),
