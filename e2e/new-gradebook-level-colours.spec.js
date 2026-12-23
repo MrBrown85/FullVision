@@ -37,7 +37,8 @@ for (const colorScheme of ['light', 'dark'])
       expect(low.filter(({ isTile }) => isTile)).toEqual([]);
     });
 
-    test('every level colour is 4.5:1 or better with what it is drawn on (C14)', async ({ page }) => {
+    // A row or column lit by the pointer is not in it: C14 is not done until it is.
+    test('at rest, every level colour is 4.5:1 or better with what it is drawn on (part of C14)', async ({ page }) => {
       const words = { skip: SIGNS };
       expect([...(await lowPairs(page, 'Competencies', words)), ...(await lowPairs(page, 'Scores', words))]).toEqual(
         [],
