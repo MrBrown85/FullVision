@@ -991,6 +991,7 @@ extension Rules {
 
   public struct WorkCard: Codable, Hashable, Sendable, Identifiable {
     public var id: AssessmentId
+    public var key: String
     public var title: String
     public var isDraft: Bool
     public var isOpen: Bool
@@ -998,8 +999,9 @@ extension Rules {
     public var dates: String
     public var counts: [WorkChip]
     public var body: String
-    public init(id: AssessmentId, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String) {
+    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String) {
       self.id = id
+      self.key = key
       self.title = title
       self.isDraft = isDraft
       self.isOpen = isOpen

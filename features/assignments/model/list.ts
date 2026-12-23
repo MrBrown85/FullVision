@@ -8,13 +8,14 @@ import {
   readStudentsHavePage,
   shortDay,
 } from '../../../data-api/classAssignments.ts';
-import { kept } from '../../../data-api/changes.ts';
+import { kept, rowKeyOf } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import type { Module } from '../../../data-api/competencies.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import { assessmentIdNow } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
 
 /** The class as it is now. */
@@ -64,6 +65,8 @@ export interface WorkChip {
 
 export interface WorkCard {
   readonly id: AssessmentId;
+  /** The card's own name in the list, which stays when the server names new work (`rowKeyOf`). */
+  readonly key: string;
   readonly title: string;
   readonly isDraft: boolean;
   readonly isOpen: boolean;
@@ -192,9 +195,10 @@ function bodyOf({ isDraft, description, assigned }: Assignment, today: string): 
 }
 
 function toCard(work: Assignment, listed: WorkListed, asked: WorkAsked): WorkCard {
-  const isOpen = asked.open.includes(work.id);
+  const isOpen = asked.open.some(id => assessmentIdNow(id) === work.id);
   return {
     id: work.id,
+    key: rowKeyOf(work.id),
     title: work.title,
     isDraft: work.isDraft,
     isOpen,
@@ -251,7 +255,7 @@ export function listOf(listed: WorkListed, asked: WorkAsked): WorkList {
 
 /** A card's header pressed: it opens, or closes. */
 export function pressCard(asked: WorkAsked, id: AssessmentId): WorkAsked {
-  const others = asked.open.filter(each => each !== id);
+  const others = asked.open.filter(each => assessmentIdNow(each) !== id);
   return { ...asked, open: others.length < asked.open.length ? others : [...others, id] };
 }
 
@@ -260,7 +264,10 @@ export function pressCard(asked: WorkAsked, id: AssessmentId): WorkAsked {
 export function pressFolder(asked: WorkAsked, folder: WorkFolder): WorkAsked {
   const { key, isOpen, cards } = folder;
   const isUngroupedShown = key === UNGROUPED ? !isOpen : asked.isUngroupedShown;
-  return { open: asked.open.filter(id => !isOpen || !cards.some(card => card.id === id)), isUngroupedShown };
+  return {
+    open: asked.open.filter(id => !isOpen || !cards.some(card => card.id === assessmentIdNow(id))),
+    isUngroupedShown,
+  };
 }
 
 const listNow = kept(

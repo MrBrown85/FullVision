@@ -7,8 +7,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { keepFolderClosed, readAssignments } from '../data-api/classAssignments.ts';
 import { readClassState } from '../data-api/classes.ts';
 import { openClassId } from '../data-api/open.ts';
-import { NOTHING_ASKED, readWorkList } from '../features/assignments/model/list.ts';
+import { NOTHING_ASKED, pressCard, pressFolder, readWorkList } from '../features/assignments/model/list.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
+import { _rekey } from '../shared/data-rekey.ts';
 import { U, seedClass, clearClass, signIn } from './helpers/pin-save-paths.js';
 
 const [FIRST, SECOND] = [U(1), U(2)];
@@ -53,6 +54,19 @@ it('says a class that could not be opened did not load, and shows the copy kept 
   setActiveCourse(FIRST);
   expect(page()).toEqual({ cid: FIRST, empty: null, titles: ['Tide Pools', 'Rock Cycle'] });
   delete _loadError[FIRST];
+});
+
+it('keeps a card just made open once the server has named it', () => {
+  saveModules(FIRST, [{ id: U(61), name: 'Unit 1', color: '#6366f1' }]);
+  saveAssessments(FIRST, [{ ...work(1, 'Tide Pools'), id: 'amade1', moduleId: U(61) }]);
+  const asked = pressCard(NOTHING_ASKED, 'amade1');
+  const unit = () => readWorkList(FIRST, asked).folders[0];
+  expect(unit().cards).toMatchObject([{ id: 'amade1', isOpen: true }]);
+  _rekey(FIRST, 'assessment', 'amade1', U(39));
+  expect(unit().cards).toMatchObject([{ id: U(39), isOpen: true }]);
+  // A press on it, or on its folder, then closes it.
+  expect(pressCard(asked, U(39)).open).toEqual([]);
+  expect(pressFolder(asked, unit()).open).toEqual([]);
 });
 
 it('sends a folder the teacher closes though this device had it closed: another may have opened it since (F9)', () => {
