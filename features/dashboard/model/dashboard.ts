@@ -45,6 +45,8 @@ export interface MissingLateCard extends Card {
 export interface Dashboard {
   /** Said in place of the cards: why the class could not be opened, or that it is still being read. '' with cards to show. */
   readonly problem: string;
+  /** More of why, in a sentence. '' when there is none. */
+  readonly problemText: string;
   /** Known to have none, not only none so far. */
   readonly hasNoStudents: boolean;
   readonly average: AverageCard;
@@ -141,10 +143,12 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   const work = door.readWorkSummary(classId);
   const state = door.readClassState(classId);
   const unsure = UNSURE[state];
-  const unsureTitle = state === 'failed' ? LABELS.classFailedTitle : unsure;
+  const problemText = door.readClassProblem(classId);
+  const unsureTitle = problemText || state === 'failed' ? LABELS.classFailedTitle : unsure;
   const isEmpty = !door.readStudents(classId, 'lastName').length;
   return {
-    problem: door.readClassProblem(classId) || (isEmpty ? unsureTitle : ''),
+    problem: isEmpty || problemText ? unsureTitle : '',
+    problemText,
     hasNoStudents: isEmpty && !unsure,
     average: averageCard(door.readClassGrade(classId), unsure),
     toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),

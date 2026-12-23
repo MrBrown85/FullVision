@@ -1156,11 +1156,13 @@ describe('the work students sent', () => {
     Object.assign(host.answers, host.parts);
     await openOn(host, storage);
     host.online = false;
-    const { look, setOnline } = await openOn(host, storage);
+    const { door, look, setOnline } = await openOn(host, storage);
+    expect(door.canLook()).toBe(false);
     expect((await look())[0]).toBe('failed');
     host.online = true;
     setOnline(true);
     await settle(100); // for the sign-in to be checked again
+    expect(door.canLook()).toBe(true);
     expect(await look()).toEqual(['ready', 1]);
   });
 

@@ -983,6 +983,7 @@ extension Door {
   public func addStarter(_ starter: NewStarter) async throws -> StarterId? { try await ask("addStarter", starter) }
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
   public func beginUndo() async throws -> Double { try await ask("beginUndo") }
+  public func canLook() async throws -> Bool { try await ask("canLook") }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
   public func canUndoSince(_ classId: ClassId, since: Double) async throws -> Bool { try await ask("canUndoSince", classId, since) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }

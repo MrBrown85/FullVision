@@ -204,8 +204,83 @@ test('the class menu is there only while the student list is shut, and an archiv
   const seen = await page.evaluate(() => window.__seen);
   const waits = seen.filter(([isWaiting]) => isWaiting);
   expect(waits.length).toBeGreaterThan(0);
-  expect(waits.every(([, hasOld, chosen]) => hasOld && chosen === 'eng')).toBe(true);
+  expect(waits.every(([, hasOld, chosen]) => hasOld && chosen === 'new')).toBe(true);
   await expect(roster(page).getByLabel('Select course')).toHaveValue('new');
+});
+
+test('while a class is on its way its list does nothing to the one before, and another can be picked (A8)', async ({
+  page,
+}) => {
+  const art = { ...ENGLISH, id: 'art', name: 'Art 9' };
+  await openWith(page, [ENGLISH, NEW, art]);
+  await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+  await page.route(TODAY + '/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
+  const [list, main] = [roster(page), page.locator('main')];
+  const pick = name => list.getByLabel('Select course').selectOption(name);
+  // The next class to be opened waits for the test. Those after it don't.
+  const holdNext = () =>
+    page.evaluate(() => {
+      const { ready } = window.v2Queue;
+      window.v2Queue.ready = () => {
+        window.v2Queue.ready = ready;
+        return new Promise(done => (window.__arrive = done));
+      };
+    });
+  const kept = () => page.evaluate(() => JSON.stringify(window.getDashboardPrefs().view ?? {}));
+  const was = await kept();
+  await holdNext();
+  await pick('New Class');
+  await expect(main).toHaveAttribute('inert');
+  const press = async part => {
+    const box = await part.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  // What would choose another order, or other grades, if the menu opened.
+  for (const name of [/^Sort:/, /^Grades beside/]) {
+    await press(list.getByRole('button', { name, includeHidden: true }));
+    for (const key of ['ArrowDown', 'ArrowDown', 'Enter']) await page.keyboard.press(key);
+  }
+  expect(await kept()).toBe(was);
+  await press(list.getByText('Adams'));
+  await list.getByLabel('Search students').focus();
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement.closest('aside'))).toBe(false);
+  }
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  expect(await kept()).toBe(was);
+  // Back to the one before: the late one changes nothing. The page stays locked until it answers, as today's does.
+  await pick('English 12');
+  const isEnglish = async () => {
+    await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+    await expect(list.getByRole('link')).toHaveCount(3);
+    await expect(list.getByLabel('Select course')).toHaveValue('eng');
+  };
+  await isEnglish();
+  await expect(main).toHaveAttribute('inert');
+  const order = async name => {
+    await list.getByRole('button', { name: /^Sort:/ }).click();
+    await page.getByRole('menuitemradio', { name }).click();
+    await expect(list.getByRole('button', { name: `Sort: ${name}` })).toBeVisible();
+  };
+  await order('Flagged First');
+  await page.evaluate(() => window.__arrive());
+  await expect(main).not.toHaveAttribute('inert');
+  await isEnglish();
+  // And on to another.
+  await holdNext();
+  await pick('New Class');
+  await pick('Art 9');
+  await page.evaluate(() => window.__arrive());
+  await expect(page.getByRole('link', { name: 'Class Settings' })).toHaveAttribute('href', /class=art$/);
+  await order('First Name');
+  expect(JSON.parse(await kept())).toMatchObject({
+    'gb-roster-sort-eng': 'flagged',
+    'gb-roster-sort-art': 'firstName',
+  });
+  await list.getByRole('link').first().click();
+  await expect(page).toHaveURL(/student\?id=ava&course=art$/);
 });
 
 test('a class with nothing to show stays as it was until the next has loaded (A8)', async ({ page }) => {

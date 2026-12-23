@@ -139,6 +139,7 @@ globalThis.FullVisionDoor = {
   addStarter,
   addTag,
   beginUndo,
+  canLook,
   canUndo,
   canUndoSince,
   clearScore,
