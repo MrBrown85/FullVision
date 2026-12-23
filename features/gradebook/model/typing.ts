@@ -29,12 +29,15 @@ type Score =
   | { readonly scoring: 'points'; readonly points: number | null }
   | { readonly scoring: 'levels'; readonly level: (typeof LEVELS)[number] | null };
 
+/** The number in the box, before any rounding: the limits are checked on this. */
+export const numberTyped = (text: string): number => Number(text.trim().replace(',', '.'));
+
 /** The score to save, a blank box clearing it. Null saves nothing: the box is as it was, or holds a typo. A level goes to
     every competency, so an unchanged one written back would flatten what each had. */
 export function scoreTyped(text: string, start: string, scoring: 'points' | 'levels'): Score | null {
   const typed = text.trim();
   if (typed === start) return null;
-  const number = typed ? Number(typed.replace(',', '.')) : null;
+  const number = typed ? numberTyped(typed) : null;
   if (Number.isNaN(number)) return null;
   if (scoring === 'points') return { scoring, points: number === null ? null : Math.round(number * 100) / 100 };
   if (number === null) return { scoring, level: null };

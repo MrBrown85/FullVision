@@ -43,7 +43,6 @@ const piece = fc.record({
   marks: fc.array(mark, { minLength: 3, maxLength: 3 }),
 });
 
-// To the hundredth: past it, today's page checks the limits before rounding and the new rules after.
 const typed = fc.oneof(
   fc.constantFrom(
     '',
@@ -63,9 +62,11 @@ const typed = fc.oneof(
     '.5',
     '3.125',
     '-1',
+    '-0.001',
+    '20.004',
   ),
   fc.integer({ min: -1, max: 70 }).map(String),
-  fc.double({ min: -1, max: 70, noNaN: true }).map(n => String(Number(n.toFixed(2)))),
+  fc.double({ min: -1, max: 70, noNaN: true }).map(String),
   fc.string({ maxLength: 4 }),
 );
 const at = { student: fc.constantFrom(0, 0, 1, 2), piece: fc.nat(1) };
@@ -97,7 +98,7 @@ const madeUp = fc.record({
   steps: fc.array(step, { minLength: 3, maxLength: 10, size: 'max' }),
 });
 
-function seed(cid, { gradingSystem, pieces }) {
+function seed(cid, { gradingSystem, pieces, config = {} }) {
   COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem };
   _cache.learningMaps[cid] = {
     subjects: [{ id: 'SUB', name: 'Science' }],
@@ -122,7 +123,7 @@ function seed(cid, { gradingSystem, pieces }) {
   }));
   _cache.assessments[cid] = work;
   _cache.statuses[cid] = {};
-  _cache.courseConfigs[cid] = {};
+  _cache.courseConfigs[cid] = { ...config };
   _cache.scores[cid] = Object.fromEntries(
     STUDENTS.map((sid, s) => [
       sid,
@@ -139,7 +140,7 @@ function seed(cid, { gradingSystem, pieces }) {
           tagId,
           score: scoreMode === 'complete' ? Number(score > 1) : score,
           mod: isLevel ? normalizeScoreMod(score, mod) : 0,
-          date,
+          date: date || '2026-10-01', // work with no date keeps the day it was scored
           note: k ? '' : note,
         }));
       }),
@@ -245,9 +246,7 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
   if (does === 'undo')
     return (
       // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
-      before.some(({ line }) => line === 'undoBlanks') ||
-      // ⌘Z on one row's level once the work is Missing or Excused: the new rules take off the other rows' levels too.
-      before.some(b => b.does === 'key' && isScoreLocked(classId, STUDENTS[b.student], b.aid))
+      before.some(({ line }) => line === 'undoBlanks')
     );
   // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
   // nothing is saved. The new rules say to take the status off.
@@ -262,14 +261,13 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
   return ['0', 'Backspace', 'Delete'].includes(pressed) && !hasScore(cell);
 }
 
-/* An entry with neither a score nor a comment is the same as none, as both undos have it. The day of a score on work with
-   no date is left out: typed in Competencies, today's page keeps the day it had and the new rules make it today. */
+/* An entry with neither a score nor a comment is the same as none, as both undos have it. */
 const saved = cid => ({
   scores: STUDENTS.map(sid =>
     (getScores(cid)[sid] || [])
       .filter(e => isScoreEntered(pieceOf(cid, e.assessmentId), e) || e.note)
       .map(({ assessmentId, tagId, score, mod = 0, date, type, note }) =>
-        JSON.stringify([assessmentId, tagId, score, mod, pieceOf(cid, assessmentId).date && date, type, note]),
+        JSON.stringify([assessmentId, tagId, score, mod, date, type, note]),
       )
       .sort(),
   ),
@@ -280,11 +278,22 @@ const saved = cid => ({
 // Edit Score on rubric or Complete/Incomplete work opens the grader, which saves nothing by opening.
 PageAssignments.openGrader = () => {};
 let classes = 0;
-const same = fc.property(madeUp, made => {
+/** One made-up class on each side, for `work` to mark. */
+function inBoth(made, work) {
   const [old, rebuilt] = ['old' + classes, 'new' + classes++];
   mount(() => [old, rebuilt].forEach(cid => seed(cid, made)), { course: old });
   vi.stubGlobal('Event', document.defaultView.Event);
   try {
+    work(old, rebuilt);
+  } finally {
+    dismissSyncToast();
+    vi.unstubAllGlobals();
+    unmount();
+    [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
+  }
+}
+const same = fc.property(madeUp, made =>
+  inBoth(made, (old, rebuilt) => {
     expect(saved(rebuilt)).toEqual(saved(old));
     const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
     for (const [i, { does, student, ...more }] of steps.entries()) {
@@ -302,13 +311,8 @@ const same = fc.property(madeUp, made => {
       const marks = hasScore ? (shown.late ? 'L' : '') + (shown.separate ? 'S' : '') : '';
       expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
     }
-  } finally {
-    dismissSyncToast();
-    vi.unstubAllGlobals();
-    unmount();
-    [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
-  }
-});
+  }),
+);
 
 it(
   `leaves the same scores as today's page after ${RUNS} made-up runs of marking`,
@@ -317,3 +321,48 @@ it(
     await fc.assert(same, { numRuns: RUNS });
   },
 );
+
+/* Runs that once lost or changed a mark, each on work whose two competencies are both at 2. */
+const TWO = { score: 2, mod: 0, note: '', status: null };
+const work = more => ({
+  kind: 'proficiency',
+  tagIds: ['T1', 'T2'],
+  date: '2026-10-01',
+  marks: [TWO, TWO, TWO],
+  ...more,
+});
+const FIRST = { sid: 's0', aid: 'a0', row: 0, text: null };
+/** Works `steps` on both sides, then gives what `read` finds on today's page and by the new rules. */
+function afterBoth(pieces, steps, read, config) {
+  let found;
+  inBoth({ gradingSystem: 'proficiency', pieces, config }, (old, rebuilt) => {
+    for (const { does, ...where } of steps) {
+      onOldPage(does, { ...FIRST, ...where });
+      byNewRules(does, { ...FIRST, ...where }, rebuilt);
+    }
+    found = [read(old), read(rebuilt)];
+  });
+  return found;
+}
+const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]);
+
+it('⌘Z on one competency leaves the other one’s level when the work is Missing by then', () => {
+  const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
+  expect(afterBoth([work()], steps, levels)).toEqual([[['T2', 2]], [['T2', 2]]]);
+});
+
+it('a level typed in Competencies on work with no date keeps the day the score had', () => {
+  const later = work({ date: '2026-11-05', marks: [{ ...TWO, score: 4 }, TWO, TWO] });
+  const read = cid => [getScores(cid).s0[0].score, getScores(cid).s0[0].date, getOverallProficiency(cid, 's0')];
+  const found = afterBoth([work({ date: '' }), later], [{ does: 'key', key: '1' }], read, { calcMethod: 'mostRecent' });
+  expect(found).toEqual([
+    [1, '2026-10-01', 4],
+    [1, '2026-10-01', 4],
+  ]);
+});
+
+it.each(['-0.001', '20.004'])('%s typed for work out of 10 is past the limit, however it rounds', text => {
+  const outOf10 = work({ kind: 'points', maxPoints: 10 });
+  const read = cid => getPointsScore(cid, 's0', 'a0');
+  expect(afterBoth([outOf10], [{ does: 'type', digit: '2', text }], read)).toEqual([2, 2]);
+});

@@ -26,12 +26,14 @@ export function clearCell(cid: string, sid: string, aid: string) {
   return saved;
 }
 
-/** Puts `entries` in place of what the cell holds, and `ticks` back on, and saves it. Missing or Excused work takes no
- * score (isScoreLocked), so an undo puts none back under the status. */
+/** Puts `entries` in place of what the cell holds, and `ticks` back on, and saves it. With a `rowId`, only that row's:
+ * the other rows stay as they are. Missing or Excused work takes no score (isScoreLocked), so an undo puts none back
+ * under the status. */
 export function putCellBack(
   cid: string,
   sid: string,
   aid: string,
+  rowId: string | null,
   entries: readonly unknown[],
   ticks: readonly string[],
 ) {
@@ -39,9 +41,10 @@ export function putCellBack(
   const was = { ...scores };
   const piece = getAssessments(cid).find((a: FvAssessment) => a.id === aid);
   const isShut = isScoreLocked(cid, sid, aid);
+  const isPutBack = (entry: FvScoreEntry) => entry.assessmentId === aid && (rowId === null || entry.tagId === rowId);
   scores[sid] = (scores[sid] || [])
-    .filter(entry => entry.assessmentId !== aid)
-    .concat((entries as FvScoreEntry[]).filter(entry => !(isShut && isScoreEntered(piece, entry))));
+    .filter(entry => !isPutBack(entry))
+    .concat((entries as FvScoreEntry[]).filter(entry => isPutBack(entry) && !(isShut && isScoreEntered(piece, entry))));
   Grader.undoCell(cid, sid, aid, was, scores);
   const on = getRubricCheckIds(cid, sid, aid);
   ticks.filter(id => !on.includes(id)).forEach(id => Grader.setTick(cid, sid, aid, id, true));
