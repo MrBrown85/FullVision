@@ -8,10 +8,10 @@ const print = (more: Parameters<typeof choicesOf>[0] = {}, given = madeClass()) 
 const fact = (sheet: ReturnType<typeof print>, name: string) => sheet.facts.find(f => f.name === name)?.value;
 
 it('says what the pages hold (M1 M10)', () => {
-  expect(print().summary).toBe('3 students · 3 columns');
-  expect(print({ sheet: 'blank' }).summary).toBe('3 students · Blank Gradebook · 3 columns');
-  expect(print({ sheet: 'attendance' }).summary).toBe('3 students · 16 school days');
-  expect(print({}, madeClass({ work: [] })).summary).toBe('3 students · Blank Grid · 11 columns');
+  expect(print().summary).toBe('3 Students · 3 Columns');
+  expect(print({ sheet: 'blank' }).summary).toBe('3 Students · Blank Gradebook · 3 Columns');
+  expect(print({ sheet: 'attendance' }).summary).toBe('3 Students · 16 School Days');
+  expect(print({}, madeClass({ work: [] })).summary).toBe('3 Students · Blank Grid · 11 Columns');
   expect(print({}, madeClass({ students: [] })).summary).toBe('No students to print.');
 });
 

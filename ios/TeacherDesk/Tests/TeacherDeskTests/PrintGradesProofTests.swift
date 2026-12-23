@@ -124,7 +124,7 @@ extension PrintGradesProofTests {
     print.choices?.students = .name
     print.choices?.sheet = .blank
     await print.read(desk)
-    #expect(print.box?.summary.contains("\(filtered.count) columns") == true && print.box?.summary != all.summary)
+    #expect(print.box?.summary.contains("\(filtered.count) Columns") == true && print.box?.summary != all.summary)
 
     let again = PrintGradesModel(page.classId, shown: nil)
     await again.read(desk)

@@ -53,12 +53,12 @@ export function factsOf(about: About): readonly Fact[] {
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
-/** "27 students · 51 columns". */
+/** "27 Students · 51 Columns". */
 export function summaryOf({ given, choices, columns, across }: About): string {
   if (!given.students.length) return 'No students to print.';
   const kind = columns.length ? { blank: 'Blank Gradebook', grades: '', attendance: '' }[choices.sheet] : BLANK_GRID;
-  const wide = counted(across, choices.sheet === 'attendance' ? 'school day' : 'column');
-  return [counted(given.students.length, 'student'), kind, wide].filter(Boolean).join(' · ');
+  const wide = counted(across, choices.sheet === 'attendance' ? 'School Day' : 'Column');
+  return [counted(given.students.length, 'Student'), kind, wide].filter(Boolean).join(' · ');
 }
 
 /** "Print 4 Pages", or "Print 4 Pages on Legal". */

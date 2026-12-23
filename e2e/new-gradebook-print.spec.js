@@ -36,7 +36,7 @@ test('prints as many pages as it says, and opens the way the class was last prin
   const [letter, legal] = ['612 792', '612 1008'];
 
   await openPrintGrades(page);
-  await expect(box(page)).toContainText('27 students · 51 columns');
+  await expect(box(page)).toContainText('27 Students · 51 Columns');
   await expect(box(page)).toContainText('Page 1 of 4');
   await expect(box(page).getByRole('button', { name: 'Print 4 Pages' })).toBeEnabled();
   await comesOut(4, letter);
@@ -77,7 +77,7 @@ test('prints what the filters leave, names the file, and puts the page’s title
 
   await openPrintGrades(page);
   await box(page).getByLabel('Assessments').selectOption('Shown in the Gradebook');
-  await expect(box(page)).not.toContainText('51 columns');
+  await expect(box(page)).not.toContainText('51 Columns');
   await box(page).getByLabel('Term').selectOption({ index: 1 });
   await box(page)
     .getByRole('button', { name: /^Print \d+ Page/ })
