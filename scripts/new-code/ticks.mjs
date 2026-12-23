@@ -6,16 +6,11 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { provenTitles } from './proofs.mjs';
 
 const LISTS = 'docs/plans';
 const OWED = `${LISTS}/ticks-owed.json`;
 const KIND = { Web: 'web', Mac: 'Swift' };
-
-/* A title starts its line, as Prettier leaves it. A test that is skipped, or expected to fail, proves nothing: only these. */
-const WEB_TITLE =
-  /^\s*(?:(?:test|it|describe)(?:\.describe)?(?:\.each\(.*\))?|\]\))\(\s*(['"`])(?<title>(?:\\.|(?!\1).)*)\1/gm;
-/* A Swift test is titled in its @Test("…"), or in the comment on the lines right above it. */
-const SWIFT_TITLE = /(?<title>(?:^[ \t]*\/\/.*\n)*^[ \t]*@Test\b(?:\(\s*"(?:\\.|[^"\\])*")?)/gm;
 
 const pageOf = file => path.basename(file, '-parity.md');
 const cells = row => row.split(/(?<!\\)\|/).map(cell => cell.trim());
@@ -77,9 +72,9 @@ export function tickProblems(root, before = owedOnMain(root)) {
       for (const test of tests) {
         if ((owner.get(test) ?? file) !== file) out.push(`${file}: ${test} is ${owner.get(test)}'s already.`);
         owner.set(test, file);
-        const [column, titles] = test.endsWith('.swift') ? ['Mac', SWIFT_TITLE] : ['Web', WEB_TITLE];
-        for (const { groups } of fs.readFileSync(path.join(root, test), 'utf8').matchAll(titles))
-          for (const line of namedIn(groups.title, pageOf(file), pages)) named.add(`${column} ${line}`);
+        const column = test.endsWith('.swift') ? 'Mac' : 'Web';
+        for (const title of provenTitles(test, fs.readFileSync(path.join(root, test), 'utf8')))
+          for (const line of namedIn(title, pageOf(file), pages)) named.add(`${column} ${line}`);
       }
     }
   }
