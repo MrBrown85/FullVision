@@ -20,7 +20,7 @@ struct TopBar: ToolbarContent {
       Menu {
         Section(desk.teacherName ?? "Demo Mode") {
           SettingsLink { Text("Settings…") }
-          Link("Report a Problem", destination: Today.reportAProblem)
+          ReportAProblem(desk: desk)
           DownloadAllMyData()
           if desk.isDemo { ResetDemo() }
           Button("Sign Out", role: .destructive) { Task { await desk.leave() } }

@@ -24,7 +24,7 @@ struct SettingsProofTests {
   // D3: Settings is in it. Demo Mode's has Reset Demo Data as well.
   @Test func theAccountMenuIsHeadedByTheTeachersName() async throws {
     let desk = try await mac.signedIn()
-    let all = ["Settings…", "Report a Problem", "Download All My Data", "Sign Out"]
+    let all = ["Settings…", "Report a Problem…", "Download All My Data", "Sign Out"]
     #expect(try await lines(desk) == ["Ms. Test"] + all)
 
     mac.server.teacher(["user_metadata": [String: String]()])
@@ -37,28 +37,11 @@ struct SettingsProofTests {
     #expect(try await lines(demo) == ["Demo Mode"] + all.dropLast() + ["Reset Demo Data…", "Sign Out"])
   }
 
-  /// The lines of the menu at the right of the toolbar. SwiftUI writes them as it opens.
+  /// The lines of the account menu.
   private func lines(_ desk: Desk) async throws -> [String] {
-    let window = NSWindow(
-      contentRect: .zero, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.toolbarStyle = .unified
-    let screen = NSHostingController(rootView: DeskWindow(desk: desk))
-    screen.sizingOptions = []
-    window.contentViewController = screen
-    window.setContentSize(NSSize(width: 1440, height: 800))
-    window.orderBack(nil)
-    defer { window.close() }
-    var button: NSPopUpButton?
-    try await until {
-      button = window.toolbar?.items.last?.view?.all(NSPopUpButton.self).first
-      return button != nil
-    }
-    let menu = try #require(button?.menu)
-    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
-    _ = menu.delegate?.perform(willShow, with: button?.cell, with: menu)
-    try await until { menu.items.count > 1 }
-    return menu.items.map(\.title).filter { !$0.isEmpty }
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    defer { page.close() }
+    return try await page.menu().lines
   }
 
   // D3: in Demo Mode there is no account to change.

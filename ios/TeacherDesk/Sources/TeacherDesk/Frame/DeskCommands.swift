@@ -38,7 +38,7 @@ public struct DeskCommands: Commands {
     }
     CommandGroup(replacing: .help) {
       Link("FullVision Help", destination: Today.help)
-      Link("Report a Problem", destination: Today.reportAProblem)
+      ReportAProblem(desk: desk).disabled(desk.phase != .open)
     }
   }
 

@@ -3,9 +3,10 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { isDemo } from '../../../data-api/open.ts';
 import { keepUnsaved } from '../../../data-api/saving.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
-import { LABELS } from '../../../ui/labels.ts';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { browserWords } from '../model/browser.ts';
-import { attachedWords, canSend, LONGEST, report, wholeReport, WORDS } from '../model/report.ts';
+import { LABELS } from '../model/labels.ts';
+import { attachedWords, canSend, LONGEST, report, wholeReport } from '../model/report.ts';
 import css from './Report.module.css';
 
 /** The code in the name of the script this page runs, which each release changes. A developer's copy has none. */
@@ -31,7 +32,7 @@ export function Report({ page, onClose }: { readonly page: string; readonly onCl
         <Dialog className={css['inside'] ?? ''}>
           <header className={css['head']}>
             <Heading slot="title" className={css['title'] ?? ''}>
-              {WORDS.title}
+              {LABELS.title}
             </Heading>
             <CloseButton label="Close" onClose={onClose} />
           </header>
@@ -43,7 +44,7 @@ export function Report({ page, onClose }: { readonly page: string; readonly onCl
             <footer className={css['foot']}>
               {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- Send had the keyboard, and is gone */}
               <button type="button" className={css['main']} autoFocus onClick={onClose}>
-                {WORDS.done}
+                {LABELS.done}
               </button>
             </footer>
           ) : (
@@ -74,7 +75,7 @@ function Writing(props: {
   return (
     <>
       <label className={css['label']} htmlFor={id}>
-        {WORDS.describe}
+        {LABELS.describe}
       </label>
       <textarea
         id={id}
@@ -89,13 +90,13 @@ function Writing(props: {
         onChange={event => props.onType(event.target.value)}
       />
       <p id={`${id}-hint`} className={css['small']}>
-        {WORDS.noNames}
+        {LABELS.noNames}
       </p>
       <p className={css['small']}>{attachedWords(attached)}</p>
       <footer className={css['foot']}>
-        {isDemo() && <p className={css['small']}>{WORDS.demo}</p>}
+        {isDemo() && <p className={css['small']}>{LABELS.demo}</p>}
         <button type="button" className={css['cancel']} onClick={props.onCancel}>
-          {LABELS.cancel}
+          {SHARED.cancel}
         </button>
         {isDemo() ? (
           <Copy text={wholeReport(typed, attached)} />
@@ -120,7 +121,7 @@ function Send(props: { readonly isReady: boolean; readonly isSending: boolean; r
         if (!isSending) onSend().catch(reportError);
       }}
     >
-      {isSending ? WORDS.sending : WORDS.send}
+      {isSending ? LABELS.sending : LABELS.send}
     </button>
   );
 }
@@ -133,7 +134,7 @@ function Copy({ text }: { readonly text: string }) {
   };
   return (
     <button type="button" className={css['main']} onClick={() => void copy().catch(reportError)}>
-      {copied === text ? WORDS.copied : WORDS.copy}
+      {copied === text ? LABELS.copied : LABELS.copy}
     </button>
   );
 }

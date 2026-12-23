@@ -102,6 +102,7 @@ struct Frame: View {
     }
     .toolbar(removing: .title)
     .overlay(alignment: .bottom) { MakingLine() }
+    .sheet(isPresented: Bindable(desk).isReporting) { ReportSheet() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {
