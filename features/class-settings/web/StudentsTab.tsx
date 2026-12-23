@@ -6,7 +6,7 @@ import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { useSideways } from '../../../ui/WideTable.tsx';
 import type { Places } from '../model/students.ts';
 import { studentTable } from '../model/students.ts';
-import { AddStudents } from './AddStudents.tsx';
+import { AddButtons, AddStudents } from './AddStudents.tsx';
 import css from './StudentsTab.module.css';
 import { StudentsTable } from './StudentsTable.tsx';
 import type { Looking, TabProps } from './TabProps.ts';
@@ -25,7 +25,7 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
     onLook({ ...looking, ...to });
     setPlaces(null);
   };
-  if (!students.length) return <AddStudents today={canChange ? today : null} />;
+  if (!students.length && canChange) return <AddStudents today={today} />;
   return (
     <div className={css['tab']}>
       <div className={css['bar']}>
@@ -34,17 +34,7 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
         </div>
         {sideways.more.any && <span className={css['note']}>Scroll sideways for more columns.</span>}
         {table.note && <span className={css['note']}>{table.note}</span>}
-        {/* TEMPORARY until 2027-06-30: Import Roster's screens and Add Student's form take the links' places. */}
-        {canChange && (
-          <>
-            <a className={css['import']} href={today}>
-              Import Roster
-            </a>
-            <a className={css['add']} href={today}>
-              Add Student
-            </a>
-          </>
-        )}
+        {canChange && <AddButtons today={today} />}
       </div>
       <StudentsTable
         {...{ classId: of.id, rows: table.rows, sideways, canChange }}

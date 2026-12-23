@@ -52,7 +52,9 @@ export function StudentsTable({ classId, rows, find, canChange, ...table }: Prop
           <Ell classId={classId} row={row} />
         </WideRow>
       ))}
-      {!rows.length && <p className={css['none']}>No students match “{find}”.</p>}
+      {!rows.length && (
+        <p className={css['none']}>{find ? `No students match “${find}”.` : 'No students in this class yet.'}</p>
+      )}
       <datalist id={PRONOUN_LIST}>
         {readStudentChoices().pronouns.map(pronouns => (
           <option key={pronouns}>{pronouns}</option>
