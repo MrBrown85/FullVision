@@ -41,35 +41,18 @@ struct GraderCard: View {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       ForEach(card.codes, id: \.self) { Chip(words: $0) }
       if let checklist = card.checklist {
-        Button {
-          grader.fold(card)
-        } label: {
-          HStack(spacing: Look.space1) {
-            Image(systemName: "checkmark.square")
-            Text(checklist.text)
-            Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(grader.isOpen(card) ? 0 : -90))
-          }
-          .font(.system(size: Look.textSm, weight: .medium))
-          .foregroundStyle(Look.text2)
-          .padding(.horizontal, Look.space2)
-          .frame(minHeight: 24)
-          .contentShape(.rect)
+        HStack(spacing: Look.space1) {
+          Image(systemName: "checkmark.square")
+          Text(checklist.text)
+          Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(grader.isOpen(card) ? 0 : -90))
         }
-        .buttonStyle(.plain)
+        .font(.system(size: Look.textSm, weight: .medium))
+        .foregroundStyle(Look.text2)
+        .padding(.horizontal, Look.space2)
+        .frame(minHeight: 24)
+        .accessibilityHidden(true)
+        .overlay { FoldButton(name: checklist.spoken, isOpen: grader.isOpen(card)) { grader.fold(card) } }
         .help(Rules.GraderLabels.checklist)
-        // Said as open or closed, in the Mac's own words.
-        .accessibilityRepresentation {
-          DisclosureGroup(
-            isExpanded: Binding {
-              grader.isOpen(card)
-            } set: { _ in
-              grader.fold(card)
-            }
-          ) {
-          } label: {
-            Text(checklist.spoken)
-          }
-        }
       }
       Spacer(minLength: 0)
       if card.isNotScored {

@@ -94,6 +94,32 @@ extension GraderTests {
     try await until { page.grid.model.chosen == .score(try page.at(row, "sci8a21")) }
   }
 
+  @Test("P1 P2 A16: a pair stays open when the one it was opened on keeps their own grade, which no press changes")
+  func staysOnAPair() async throws {
+    let page = try await GraderInWindow(
+      mac,
+      setUp: """
+        saveScores('sci8', { ...getScores('sci8'),
+          st3: getScores('sci8').st3.filter(s => s.assessmentId !== 'sci8a5') }),
+        saveAssessments('sci8', getAssessments('sci8').map(a =>
+          a.id === 'sci8a5' ? { ...a, collaboration: 'pair', pairs: [['st3', 'st4']] } : a))
+        """)
+    defer { page.close() }
+    let rows = page.grid.shown.sheet.rows.map(\.student.id.rawValue)
+    let (sam, liam) = (try #require(rows.firstIndex(of: "st3")), try #require(rows.firstIndex(of: "st4")))
+    let own = try await page.saved(liam, "sci8a5").levels
+    let grader = try await page.open(liam, "sci8a5")
+    let name = grader.shown.bar.name
+    let cards = grader.shown.cards.map(\.rowId)
+    try page.press("1", "ArrowDown", "1")
+    try await until { try await page.saved(sam, "sci8a5").levels[cards[1]]?.level == 1 }
+    #expect(try await page.saved(sam, "sci8a5").levels[cards[0]]?.level == 1)
+    #expect(try await page.saved(liam, "sci8a5").levels == own && !own.isEmpty && grader.shown.bar.name == name)
+    try page.press("Escape")
+    try await page.isClosed()
+    try await until { page.grid.model.chosen == .score(try page.at(sam, "sci8a5")) }
+  }
+
   @Test("T5 B14: a rubric's own six levels are drawn and picked by 1 to 6, on work that needs a category")
   func gradesOnSixLevels() async throws {
     let page = try await GraderInWindow(
@@ -201,9 +227,9 @@ extension GraderTests {
     let checklist = try #require(card.checklist).spoken
     #expect(page.spoken.hasKeyboard == [card.name])
     #expect(page.spoken.isOpen(checklist) == true)
-    grader.fold(card)
+    try page.spoken.press(checklist)
     try await page.settle()
-    #expect(page.spoken.isOpen(checklist) == false)
+    #expect(page.spoken.isOpen(checklist) == false && !grader.isOpen(card))
   }
 
   static let sixLevels = """

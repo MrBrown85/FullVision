@@ -61,7 +61,10 @@ final class Grader: Identifiable {
   var rules: Rules { desk.door.rules }
 
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
-    guard let shown = try? await desk.door.rules.readGrader(place) else { return nil }
+    let rules = desk.door.rules
+    guard let place = try? await rules.openOn(place, studentId: place.studentId),
+      let shown = try? await rules.readGrader(place)
+    else { return nil }
     guard let since = try? await desk.door.beginUndo() else { return nil }
     Task { try? await desk.door.lookForQuizzes(place.classId) }
     return Grader(place, shown, since: since, desk)
@@ -79,6 +82,11 @@ final class Grader: Identifiable {
   func read() async {
     inTurn { [self] in if typed == nil { await load(place) } }
     await turnsTaken()
+  }
+
+  /// The page for a student: their pair's or group's while they are in it, and that one's from then on, whoever leaves it.
+  func open(on student: Door.StudentId) async {
+    if let next = try? await rules.openOn(place, studentId: student) { await load(next) }
   }
 
   func load(_ next: Rules.GraderPlace) async {

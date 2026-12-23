@@ -61,9 +61,7 @@ extension Grader {
     inTurn { [self] in
       defer { stepping -= 1 }
       guard let student = shown.bar[keyPath: way].studentId else { return }
-      var next = place
-      next.studentId = student
-      await load(next)
+      await open(on: student)
     }
   }
 
@@ -88,16 +86,14 @@ extension Grader {
 
   /// Undo on what is said.
   func takeBack(_ change: Door.ChangeId) {
-    told = nil
     inTurn { [self] in await show(try? await desk.door.undoChange(change)) }
   }
 
   private func show(_ undone: Door.Undone??) async {
-    var next = place
-    if let cell = undone??.cell, cell.assessmentId == place.assessmentId, cell.studentId != shown.cell.studentId {
-      next.studentId = cell.studentId
-    }
-    await load(next)
+    // There may have been nothing left to take back: then only the page is read again.
+    guard let undone = undone ?? nil else { return await load(place) }
+    told = nil
+    await open(on: undone.cell?.studentId ?? place.studentId)
   }
 
   func tell(_ said: Rules.GraderTold?) {

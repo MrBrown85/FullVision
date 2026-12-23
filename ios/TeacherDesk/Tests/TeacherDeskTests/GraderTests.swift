@@ -160,4 +160,25 @@ struct GraderTests {
     try page.click(level.spoken)
     try await until { try await page.saved(0, Self.rubric) != was }
   }
+
+  @Test("A key held down gives no grade: not a level, nor Return through the class. The arrows still go on")
+  func holdsAKey() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let was = try await page.saved(0, Self.rubric)
+    let grader = try await page.open(0, Self.rubric)
+    let level = try #require(grader.shown.cards.first?.levels.first { !$0.isChosen })
+    try page.press([String(Int(level.key)), "+", "Enter", "ArrowRight"], isHeld: true)
+    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
+    #expect(try await page.saved(0, Self.rubric) == was)
+    grader.close()
+    try await page.isClosed()
+    try await page.open(0, Self.points)
+    try page.press("7", "Enter")
+    try page.press(["Enter", "Enter", "Enter"], isHeld: true)
+    try await until { try page.grader?.shown.cell == page.at(1, Self.points).cell }
+    try await page.settle()
+    #expect(try page.grader?.shown.cell == page.at(1, Self.points).cell)
+    #expect(try await page.saved(0, Self.points).points == 7)
+  }
 }

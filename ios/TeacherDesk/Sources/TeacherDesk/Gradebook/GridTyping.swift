@@ -18,12 +18,12 @@ extension GridKey {
     guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return nil }
     let shift = event.modifierFlags.contains(.shift)
     if let name = Self.moves[event.keyCode] ?? Self.named[event.keyCode] {
-      self.init(name: name, shift: shift)
+      self.init(name: name, shift: shift, isHeld: event.isARepeat)
     } else if let typed = event.charactersIgnoringModifiers, typed.count == 1,
       typed.unicodeScalars.allSatisfy(\.isASCII),
       typed >= " "
     {
-      self.init(name: typed, shift: shift)
+      self.init(name: typed, shift: shift, isHeld: event.isARepeat)
     } else {
       return nil
     }

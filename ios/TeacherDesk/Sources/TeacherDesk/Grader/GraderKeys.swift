@@ -4,13 +4,15 @@ import TeacherKit
 
 extension Grader {
   /// Does what a key does here (model/keys.ts). False when it does nothing: it goes on to where the keyboard is.
-  func press(_ key: GridKey, isHeld: Bool = false) async -> Bool {
+  func press(_ key: GridKey, hasModifier: Bool = false) async -> Bool {
     let (cell, card) = (shown.cell, shown.cards.first { focus == .card($0.rowId) })
     let isTyped = typed.map { $0.text != saved(in: $0.box) } ?? false
     let does = try? await rules.graderKeyDoes(
-      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: isHeld)
+      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier,
+      isHeld: key.isHeld)
     switch does?.does {
     case .nothing, nil: return false
+    case .taken: break
     case .previous: step(\.previous)
     case .next, .saveNext: step(\.next)
     case .cardAbove: move(-1)
@@ -194,9 +196,9 @@ struct GraderKeys: NSViewRepresentable {
         }
       case .key(let event):
         // Of those held with ⌘, ⌃ or ⌥, the page has a use for Return alone.
-        let key = GridKey(event) ?? (event.isReturn ? GridKey(name: "Enter") : nil)
-        let isHeld = !event.modifierFlags.isDisjoint(with: [.command, .control, .option])
-        if let key, await grader.press(key, isHeld: isHeld) { return }
+        let key = GridKey(event) ?? (event.isReturn ? GridKey(name: "Enter", isHeld: event.isARepeat) : nil)
+        let hasModifier = !event.modifierFlags.isDisjoint(with: [.command, .control, .option])
+        if let key, await grader.press(key, hasModifier: hasModifier) { return }
         if event.isReturn, grader.focus == .box(.comment) {
           editor?.insertNewlineIgnoringFieldEditor(nil)
         } else {
