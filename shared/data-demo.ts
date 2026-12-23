@@ -2,6 +2,7 @@
 /* Demo Mode's data code: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.ts';
+import { CURRICULUM_INDEX } from './data-curriculum-index.ts';
 
 /* seed-data.js, fetched once, in Demo Mode only, by its own import() (a module; a literal path, so a build that
    follows imports finds it). It holds the demo class (DEFAULT_COURSES), read when the classes are, and
@@ -37,6 +38,7 @@ export const loadSeedIfNeeded = function () {
   var bank = loadCurriculumIndex().catch(function () {});
   if (typeof seedIfNeeded === 'function') {
     return bank.then(function () {
+      _clearDemoMadeWithoutBank();
       seedIfNeeded();
       _applyDemoStudentPageAndDrafts();
     });
@@ -45,10 +47,31 @@ export const loadSeedIfNeeded = function () {
   if (localStorage.getItem('gb-data-wiped') === '1') return Promise.resolve();
   // Lazy-load the script, then seed
   return Promise.all([_loadSeedScript(), bank]).then(function () {
-    if (typeof seedIfNeeded === 'function') seedIfNeeded();
+    if (typeof seedIfNeeded === 'function') {
+      _clearDemoMadeWithoutBank();
+      seedIfNeeded();
+    }
     _applyDemoStudentPageAndDrafts();
   });
 };
+
+/* The sample class made without the curriculum bank has the built-in map: six competencies, and no quizzes. Safari makes
+   one when the page is left while the bank is on its way: it fails the request, and runs what waits on it. Once the bank
+   is here its work is cleared, and seedIfNeeded makes it whole. Section QAP is only in the built-in map, and _version
+   goes past 1 when a visitor changes the competencies: theirs stays. */
+function _clearDemoMadeWithoutBank() {
+  var cid = DEMO_STUDENT_CLASS;
+  var course = COURSES[cid];
+  if (!course || !CURRICULUM_INDEX || !CURRICULUM_INDEX.SCI8) return;
+  var map = getLearningMap(cid);
+  if (map._version !== 1 || !map.sections.some((sec: FvSection) => sec.id === 'QAP')) return;
+  var config = getConfig();
+  _clearCourseLocalState(cid);
+  COURSES[cid] = course;
+  saveCourses(COURSES);
+  saveConfig(config); // the class that was open
+  localStorage.removeItem(DEMO_STUDENT_KEY);
+}
 
 /* The sample drafts (seedDemoDrafts, Maya's and Liv's Light Refraction Lab)
    are made only while Send Work is on, and seedIfNeeded runs before the
