@@ -53,8 +53,9 @@ textarea.box {
   line-height: 1.4;
 }
 
+/* The red alone is too faint to read this small on a dark card. */
 .problem {
-  color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 80%, var(--text));
   font-weight: 500;
 }
 

@@ -1,6 +1,7 @@
 // Making an assessment in the rebuilt web app (features/new-assessment/), from the Gradebook's + and back. Each test
 // names the lines of docs/plans/assignments-parity.md it holds. What is stored is held to today's form by
 // tests/new-assessment-same-as-today.test.js.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP } from './new-app.js';
@@ -73,6 +74,9 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
   await stop(/^Max Points is a number above 0/, part(page, 'Max Points'));
   await scoring(page, 'Competencies').click();
   await stop(/^Choose at least one competency/, button(page, '+ Choose Competencies'));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
   expect(await works(page)).toHaveLength(before);
 });
 

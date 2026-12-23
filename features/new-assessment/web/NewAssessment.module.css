@@ -101,11 +101,9 @@
 }
 
 .problem {
+  composes: problem from './Part.module.css';
   flex: 1 1 100%;
   order: -1;
-  color: var(--danger);
-  font-size: var(--text-sm);
-  font-weight: 500;
 }
 
 .cancel {
