@@ -159,7 +159,7 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 
 `.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
 
-`scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in the checkout. Fix its errors before moving on.
+`scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in any worktree. Fix its errors before moving on.
 
 All of them let the work through if the script itself fails: CI checks it again. Change each with its test.
 
