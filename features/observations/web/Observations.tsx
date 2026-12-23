@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
@@ -33,9 +33,11 @@ export function Observations(props: {
     cards.current?.querySelectorAll('article')[limit]?.focus();
   };
   const by = useFilterBy(page, filter);
+  /** Resting on Open Concerns: the cards it would hide fade (ObservationCard.module.css). */
+  const [isPreviewing, setIsPreviewing] = useState(false);
   return (
     <div className={css['page']}>
-      <div ref={cards} className={css['column']}>
+      <div ref={cards} className={css['column']} data-preview={isPreviewing || undefined}>
         <h1 className={css['title']}>{LABELS.observations}</h1>
         <div className={css['bar']}>
           <button type="button" className={css['add']} onClick={event => props.onAdd(event.currentTarget)}>
@@ -45,7 +47,7 @@ export function Observations(props: {
             {LABELS.searchAndEdit}
           </a>
         </div>
-        <FindBar page={page} filter={filter} />
+        <FindBar page={page} filter={filter} onPreview={setIsPreviewing} />
         {feed.empty && <Nothing {...feed.empty} />}
         {feed.days.map(day => (
           <DayOf key={day.day} day={day} by={by} onToggle={page.toggle} />

@@ -26,7 +26,7 @@ export function ObservationCard({ card, onToggle, by }: Props) {
   const { name, type, privacy, isCovered } = card;
   const filterBy = type && `${LABELS.filterBy} ${typeName(type)}`;
   return (
-    <article className={css['card']} aria-label={name} tabIndex={-1}>
+    <article className={css['card']} aria-label={name} tabIndex={-1} data-open={card.isOpenConcern || undefined}>
       {by && type && filterBy ? (
         <button
           type="button"

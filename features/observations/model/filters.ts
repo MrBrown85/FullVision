@@ -11,7 +11,7 @@ import { contextName, typeName } from './kinds.ts';
 export type DateChoice = 'week' | 'term' | 'custom';
 
 export interface Filters {
-  /** As typed: a space counts. */
+  /** As typed. A space at either end does not count. */
   readonly search: string;
   /** Show: only the Concerns with no Resolved follow-up. */
   readonly openConcerns: boolean;
@@ -117,7 +117,7 @@ export function passing(
   { terms, today, seekOf }: Sought,
 ): readonly ClassObservation[] {
   const range = dateRange(filters, terms, today);
-  const sought = filters.search.toLowerCase();
+  const sought = filters.search.trim().toLowerCase();
   return notes.filter(
     note =>
       passes(filters.students, [note.studentId]) &&

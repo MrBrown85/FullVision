@@ -10,7 +10,9 @@
  *  - every private note's words are showing in the new page, because today's page hides none of them;
  *  - a note with no date of its own is written while the UTC day is the class's day, because today's page files such a
  *    note under the UTC day;
- *  - Shift is never held on a name while nobody is picked (see `chooseMore`).
+ *  - Shift is never held on a name while nobody is picked (see `chooseMore`);
+ *  - today's page is given a search without the spaces at its ends, which the new page ignores and today's counts;
+ *  - with nothing matching, only that each page says so is compared: the new page's words are its own.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -110,7 +112,9 @@ function madeNotes(roll) {
       context: CONTEXTS[roll(CONTEXTS.length)],
       created: at.toISOString(),
     };
-    if (!isUndated) note.date = localDay(at);
+    // One dated note in eight was written up later: it is about a day up to twenty days before.
+    const observed = roll(8) ? at : new Date(2026, 10, 18 - daysBack - 1 - roll(20), 12);
+    if (!isUndated) note.date = localDay(observed);
     if (type === 'concern' && roll(2)) note.followUps = [{ date: localDay(at), kind: 'resolved', text: '' }];
     if (type === 'concern' && roll(3) === 0) note.followUps = [{ date: localDay(at), kind: 'called_home', text: '' }];
     if (roll(6) === 0) note.assignmentContext = roll(2) ? { assessmentTitle: 'Titration Lab' } : { assessmentId: 'a1' };
@@ -193,7 +197,7 @@ function row(group, value) {
 const todays = {
   search(text) {
     const box = doc.getElementById('obs-search-input');
-    box.value = text;
+    box.value = text.trim();
     box.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
     vi.advanceTimersByTime(200);
   },
@@ -231,7 +235,7 @@ function todaysShows() {
       notes: [...group.querySelectorAll('.obs-card')].map(card => card.dataset.sid + '|' + card.dataset.obid),
     })),
     more: words('.obs-feed-more span')[0] ?? '',
-    empty: words('.obs-empty-title, .obs-empty-sub'),
+    isEmpty: !!doc.querySelector('.obs-empty-title'),
     chips: words('#obs-chips .atb-chip-label'),
     concerns: Number(doc.querySelector('[data-show="concerns"] [data-n]').textContent),
     isFilterBlue: doc.querySelector('.atb-filter-btn').classList.contains('has-filters'),
@@ -260,7 +264,7 @@ function newShows(filters, limit, uncovered = everyKey()) {
   return {
     days: feed.days.map(day => ({ name: day.name, count: day.count, notes: day.cards.map(card => card.key) })),
     more: feed.more,
-    empty: feed.empty ? [feed.empty.title, feed.empty.hint] : [],
+    isEmpty: !!feed.empty,
     chips: chips(filters, class_.students).map(chip => chip.text),
     concerns: feed.concerns,
     isFilterBlue: hasFilters(filters),
@@ -346,7 +350,7 @@ afterEach(() => {
 });
 
 describe.each(Object.keys(TERMS))('a class with %s', termsName => {
-  it.each([11, 23, 37])(
+  it.each([7, 23, 37])(
     'shows the notes today’s page shows, in its order, under its days, after 120 random choices from seed %i ' +
       '(B9 B10 D2 D5 D6 D8 D10 D16 D17 D18 D19 D20 D22 D23 D24 D26 E3 E5 E7)',
     seed => {
@@ -359,7 +363,7 @@ describe.each(Object.keys(TERMS))('a class with %s', termsName => {
         mine = choose(roll, mine);
         const shows = newShows(mine.filters, mine.limit);
         expect(shows, 'after choice ' + step + ': ' + JSON.stringify(mine.filters)).toEqual(todaysShows());
-        seen.empty += shows.empty.length ? 1 : 0;
+        seen.empty += shows.isEmpty ? 1 : 0;
         seen.more += shows.more ? 1 : 0;
         seen.some += shows.days.length && hasFilters(mine.filters) ? 1 : 0;
       }
@@ -398,11 +402,29 @@ describe('unlike today’s page', () => {
     const search = { ...NO_FILTERS, search: 'home visit' };
     const hidden = newShows(search, STEP, NOBODY_SHOWN);
     expect(hidden).toEqual(newShows({ ...NO_FILTERS, search: 'zzz' }, STEP, NOBODY_SHOWN));
-    expect(hidden.empty).toEqual(['No matching observations', 'Try adjusting your filters']);
+    expect(hidden.isEmpty).toBe(true);
     expect(keysOf(newShows(search, STEP, new Set(['ana|private'])))).toEqual(['ana|private']);
     // What the covered card itself shows can be searched: the name and the tag.
     for (const shown of ['ruiz', 'respect'])
       expect(keysOf(newShows({ ...NO_FILTERS, search: shown }, STEP, NOBODY_SHOWN))).toEqual(['ana|private']);
+  });
+
+  it('takes no notice of a space at either end of a search, and has its own words for nothing matching (D2 E7)', () => {
+    openTodaysPage([], { ana: [note('lab', { text: 'Tidied the lab' })] });
+    doc.getElementById('obs-search-input').value = 'lab ';
+    doc.getElementById('obs-search-input').dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(keysOf(todaysShows())).toEqual([]); // today's counts the space
+    expect(words('.obs-empty-title, .obs-empty-sub')).toEqual([
+      'No matching observations',
+      'Try adjusting your filters',
+    ]);
+    expect(keysOf(newShows({ ...NO_FILTERS, search: 'lab ' }, STEP))).toEqual(['ana|lab']);
+    const none = feedOf(noticed(), { limit: STEP, uncovered: NOBODY_SHOWN, filters: { ...NO_FILTERS, search: 'zzz' } });
+    expect(none.empty).toMatchObject({
+      title: 'No Matching Observations',
+      hint: 'Try adjusting your search or filters.',
+    });
   });
 
   it('files a note with no date of its own under the class’s day, and filters it by that day; today’s uses the UTC day (D17 D19 E4)', () => {

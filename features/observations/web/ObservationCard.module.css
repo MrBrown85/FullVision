@@ -7,6 +7,13 @@
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  transition: opacity var(--duration-micro) ease 120ms;
+}
+
+/* While the pointer or the keyboard rests on Open Concerns, the cards that are not open concerns fade. The wait keeps
+   the feed still as the pointer crosses the bar. */
+[data-preview] .card:not([data-open]) {
+  opacity: 0.35;
 }
 
 /* A fixed width, so the names line up. */

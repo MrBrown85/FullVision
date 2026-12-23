@@ -1,5 +1,6 @@
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
+import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Observations } from '../features/observations/web/Observations.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
@@ -18,6 +19,9 @@ export function ObservationsPage() {
 function ClassObservations({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const [students, setStudents] = usePicking();
+  const everyone = useDoor(() => readStudents(classId, 'lastName'));
+  /** A new note starts with the students picked in the class list. */
+  const picked = everyone.filter(({ id }) => students.includes(id));
   return (
     <>
       <Observations
@@ -25,7 +29,7 @@ function ClassObservations({ classId }: { readonly classId: ClassId }) {
         todayPage={todayAt('/observations', { course: classId })}
         students={students}
         onStudents={setStudents}
-        onAdd={opener => observe({ students: [], assessment: null, canChange: true }, () => opener.focus())}
+        onAdd={opener => observe({ students: picked, assessment: null, canChange: true }, () => opener.focus())}
       />
       {box}
     </>

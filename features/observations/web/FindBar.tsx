@@ -8,11 +8,20 @@ import css from './FindBar.module.css';
 import { FindPanel } from './FindPanel.tsx';
 import type { useFeed } from './useFeed.ts';
 
+/** A chip with what its press does, for the pointer and for a screen reader. */
+const withWords = <C extends { readonly text: string }>(chip: C) => ({
+  ...chip,
+  tip: LABELS.removeFilter,
+  label: `${LABELS.removeFilter}: ${chip.text}`,
+});
+
 /** One row over the feed: Search with Filter at its end, Show, then a chip for each filter that is on. */
 export function FindBar(props: {
   readonly page: ReturnType<typeof useFeed>;
   /** The Filter button, which takes the keyboard when a filter's own control has gone. */
   readonly filter: RefObject<HTMLButtonElement | null>;
+  /** The pointer or the keyboard rests on Open Concerns while it is off, or has left it. */
+  readonly onPreview: (isResting: boolean) => void;
 }) {
   const { page, filter } = props;
   const { filters, setFilters } = page;
@@ -42,13 +51,10 @@ export function FindBar(props: {
         chosen={isOnConcerns ? 'concerns' : 'all'}
         // All does nothing when it is on. Open Concerns, pressed again, lets go.
         onChoose={id => (id === 'concerns' || isOnConcerns) && setFilters({ ...filters, openConcerns: !isOnConcerns })}
+        onRest={id => props.onPreview(id === 'concerns')}
       />
       <FilterChips
-        chips={page.chips.map(chip => ({
-          ...chip,
-          tip: LABELS.removeFilter,
-          label: `${LABELS.removeFilter}: ${chip.text}`,
-        }))}
+        chips={page.chips.map(withWords)}
         onRemove={({ without }) => {
           setFilters(without);
           filter.current?.focus();

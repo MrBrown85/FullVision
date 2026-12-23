@@ -139,9 +139,12 @@ test.describe('search', () => {
       await search(page).fill(typed);
       await expect(cards(page), typed).toHaveCount(found.length);
     }
+    // A space at either end does not count.
+    await search(page).fill(' bench ');
+    await expect(cards(page)).toHaveCount(1);
     await search(page).fill('nothing like this');
-    await expect(page.getByText('No matching observations')).toBeVisible();
-    await expect(page.getByText('Try adjusting your filters')).toBeVisible();
+    await expect(page.getByText('No Matching Observations')).toBeVisible();
+    await expect(page.getByText('Try adjusting your search or filters.')).toBeVisible();
     await button(page, 'Clear Search').click();
     await expect(cards(page)).toHaveCount(NOTES.length);
   });
@@ -161,7 +164,7 @@ test.describe('search', () => {
   }) => {
     await openWith(page);
     await search(page).fill('left early');
-    await expect(page.getByText('No matching observations')).toBeVisible();
+    await expect(page.getByText('No Matching Observations')).toBeVisible();
     expect(await page.content()).not.toContain('Left early twice');
     // What the covered card shows is searched: its tag.
     await search(page).fill('respect');
@@ -200,7 +203,7 @@ test.describe('Show', () => {
     const badge = show(page, /^Open Concerns/).locator('[data-look="amber"]');
     await expect(badge).toHaveText('2');
     await search(page).fill('nothing like this');
-    await expect(page.getByText('No matching observations')).toBeVisible();
+    await expect(page.getByText('No Matching Observations')).toBeVisible();
     await expect(badge).toHaveText('2');
     const { width } = await box(badge);
 
@@ -208,6 +211,34 @@ test.describe('Show', () => {
     await expect(badge).toBeHidden();
     expect((await box(badge)).width).toBeGreaterThan(0);
     expect((await box(badge)).width).toBe(width);
+  });
+  test('resting on Open Concerns, or reaching it by keyboard, fades the cards that are not open concerns (D9)', async ({
+    page,
+  }) => {
+    await openWith(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // the fade is still eased
+    const faded = () =>
+      cards(page).evaluateAll(all => all.filter(each => getComputedStyle(each).opacity !== '1').length);
+    const open = card(page, 'Whole class'); // the open concern of the 9th
+    expect(
+      await cards(page)
+        .first()
+        .evaluate(each => getComputedStyle(each).transitionDuration),
+    ).toBe('0.15s');
+    await show(page, /^Open Concerns/).hover();
+    await expect.poll(faded).toBe(NOTES.length - 2);
+    await expect(cards(page).first()).toHaveCSS('opacity', '0.35');
+    await expect(open).toHaveCSS('opacity', '1');
+    await page.mouse.move(600, 500);
+    await expect.poll(faded).toBe(0);
+    await search(page).focus();
+    await page.keyboard.press('Tab'); // Filter
+    await page.keyboard.press('Tab'); // All
+    await page.keyboard.press('Tab'); // Open Concerns
+    await expect(show(page, /^Open Concerns/)).toBeFocused();
+    await expect.poll(faded).toBe(NOTES.length - 2);
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(faded).toBe(0);
   });
 });
 
@@ -501,6 +532,43 @@ test.describe('the cards and the class list', () => {
     await expect(chips(page)).toHaveText([names[1]]);
     const picked = await row(names[1]).evaluate(each => getComputedStyle(each).backgroundColor);
     expect(picked).not.toBe(await row(names[0]).evaluate(each => getComputedStyle(each).backgroundColor));
+  });
+});
+
+test.describe('picked students and observed days', () => {
+  test('+ Add Observation starts with the students picked in the class list, and with nobody when none is (B9)', async ({
+    page,
+  }) => {
+    const names = await openWith(page);
+    const noteBox = page.getByRole('dialog', { name: 'Add Observation' });
+    await button(page, '+ Add Observation').click();
+    for (const name of names.slice(0, 3)) await expect(noteBox.getByText(name, { exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await roster(page).getByRole('link', { name: names[1] }).click();
+    await roster(page)
+      .getByRole('link', { name: names[2] })
+      .click({ modifiers: ['Shift'] });
+    await button(page, '+ Add Observation').click();
+    for (const name of names.slice(1, 3)) await expect(noteBox.getByText(name, { exact: true })).toBeVisible();
+    await expect(noteBox.getByText(names[0], { exact: true })).toHaveCount(0);
+  });
+
+  test('a note written up later sits under the day it was observed, and the dates go by that day (D17 D19 E4)', async ({
+    page,
+  }) => {
+    const made = { who: 0, dims: [], context: null, sentiment: 'strength', created: at(0) };
+    await openWith(page, [
+      { ...made, id: 'late', text: 'Written up late', date: '2026-11-03' },
+      { ...made, id: 'now', text: 'Written this morning', date: '2026-11-18' },
+    ]);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Today', 'Tuesday, Nov 3']);
+    await filter(page).click();
+    await date(page, 'This Week').click();
+    await expect(cards(page)).toHaveText([/Written this morning/]);
+    await date(page, 'Custom Dates').click();
+    await panel(page).getByLabel('From').fill('2026-11-03');
+    await panel(page).getByLabel('To').fill('2026-11-03');
+    await expect(cards(page)).toHaveText([/Written up late/]);
   });
 });
 

@@ -76,8 +76,10 @@ describe('search', () => {
     expect(found([madeNote({ text: 'Ends in an', tags: [resilience] })], { search: 'an ana' })).toEqual([]);
   });
 
-  it('counts a space as typed, as today’s does (D2)', () => {
-    expect(found(notes, { search: 'lab ' })).toEqual([]);
+  it('takes no notice of a space at either end, and keeps the ones between words (D2)', () => {
+    expect(found(notes, { search: ' lab ' })).toEqual(found(notes, { search: 'lab' }));
+    expect(found(notes, { search: '   ' })).toEqual(found(notes, {}));
+    expect(found([madeNote({ text: 'In a small group' })], { search: 'small  group' })).toEqual([]);
   });
 
   it('never finds a private note by its hidden words, and does once they show (D2 F5 F6)', () => {
@@ -136,8 +138,8 @@ describe('what is left', () => {
 
   it('says there are none that match, not none at all (E7)', () => {
     expect(feed(notes, { types: ['growth'] }).empty).toEqual({
-      title: 'No matching observations',
-      hint: 'Try adjusting your filters',
+      title: 'No Matching Observations',
+      hint: 'Try adjusting your search or filters.',
       canTryAgain: false,
     });
     expect(feed([], { types: ['growth'] }).empty?.title).toBe('No Observations Yet');

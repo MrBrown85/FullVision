@@ -41,6 +41,8 @@ export interface Card {
   readonly others: string;
   readonly time: string;
   readonly type: ObservationType | null;
+  /** A Concern with no Resolved follow-up. */
+  readonly isOpenConcern: boolean;
   /** Why it never leaves the teacher. '' when it can. */
   readonly privacy: '' | 'Private' | 'From a reflection. Not used in reports.';
   /** Its words must wait for Show. `text` is '' then, so no screen can say them. */
@@ -89,7 +91,11 @@ const NONE: Empty = {
   canTryAgain: false,
 };
 const EMPTY = { failed: FAILED, here: NONE, coming: null };
-const NO_MATCH: Empty = { title: 'No matching observations', hint: 'Try adjusting your filters', canTryAgain: false };
+const NO_MATCH: Empty = {
+  title: 'No Matching Observations',
+  hint: 'Try adjusting your search or filters.',
+  canTryAgain: false,
+};
 
 const longDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
 
@@ -147,6 +153,7 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Aske
       others: othersWords([...others].map(each => names.get(each) ?? '')),
       time,
       type,
+      isOpenConcern: note.isOpenConcern,
       privacy: privacyOf(note),
       ...coverOf(note, uncovered),
       context: context ? contextName(context) : '',
