@@ -5,7 +5,7 @@ export const LABELS = {
   classSettings: 'Class Settings →',
   write: 'Write a Bulletin in Today’s FullVision',
   viewAsStudent: 'Find View as Student in Today’s FullVision',
-  change: 'Edit or See Who in Today’s FullVision',
+  change: 'Open in Today’s FullVision',
   delete: 'Delete in Today’s FullVision',
   openFile: 'Opens in Today’s FullVision',
   linkAsks: 'Students are asked before it opens',

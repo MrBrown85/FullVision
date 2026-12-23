@@ -49,14 +49,14 @@ it('names the days as a list does, and says the day with the time (S2 T2)', () =
 it('says none are posted only when it knows (M9 M10 M11)', () => {
   const words = (['here', 'coming', 'failed', 'missing'] as const).map(state => feedOf(state, [], TODAY).empty);
   expect(words.map(each => each && `${each.title} ${each.hint}`.trim())).toEqual([
-    'Nothing posted yet. Write the first bulletin above.',
+    'Nothing Posted Yet Write the first bulletin above.',
     null,
     'Bulletins Didn’t Load Try again in a moment.',
     'Bulletins are not available yet.',
   ]);
 });
 
-it('counts a file’s pages (T4)', () => {
+it('counts a file’s pages', () => {
   const files = [1, 12].map(pages => ({ kind: 'pdf' as const, name: 'Reading', pages }));
   expect(only({ files }).files?.map(({ pages }) => pages)).toEqual(['1 Page', '12 Pages']);
 });
@@ -68,7 +68,7 @@ it('says why no student has one', () => {
 
 it('names one or two paused students, and counts more, or ones it has no names for (N2 N3)', () => {
   const said = (paused: number, pausedNames: string[], withoutCard = 0) =>
-    readersWords({ isPageOn: true, hasStudents: true, withoutCard, paused, pausedNames });
+    readersWords({ isPageOn: true, mayViewAsStudent: true, withoutCard, paused, pausedNames });
   expect(said(2, ['Ana Ruiz', 'Ben Lee'], 4)).toEqual({
     withoutCard: '4 Have No Card Yet',
     paused: 'Ana Ruiz and Ben Lee Not Counted (Page Paused)',
