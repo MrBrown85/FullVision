@@ -15,7 +15,11 @@ export interface Dropped {
 const PLACED = 'application/x-fullvision-placed';
 const WAITING = 'application/x-fullvision-waiting';
 
+/** The row the file held now came from: a browser tells what is dragged only once it is dropped. */
+let from: Element | null = null;
+
 export const drag = (event: ReactDragEvent, fileId: string, isPlaced: boolean): void => {
+  from = event.currentTarget.closest('[data-student]');
   event.dataTransfer.effectAllowed = 'move';
   event.dataTransfer.setData(isPlaced ? PLACED : WAITING, fileId);
 };
@@ -32,6 +36,7 @@ function overAt(event: DragEvent): Over | null {
   const studentId = row?.dataset['student'] ? toStudentId(row.dataset['student']) : null;
   if (types.includes('Files')) return { studentId, isMove: false };
   const isMove = types.includes(PLACED);
+  if (isMove && row === from) return null;
   return studentId && (isMove || types.includes(WAITING)) ? { studentId, isMove } : null;
 }
 

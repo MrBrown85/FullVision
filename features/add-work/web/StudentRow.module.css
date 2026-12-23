@@ -12,12 +12,12 @@
   background: var(--active-light);
 }
 
+/* Whole, never cut: two students can share the start of a name. */
 .name {
-  overflow: hidden;
+  min-width: 0;
   font-size: var(--text-base);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .work {
@@ -102,4 +102,15 @@
 .in {
   color: var(--text-3);
   font-size: var(--text-sm);
+}
+
+/* High Contrast draws no shadows. */
+@media (forced-colors: active) {
+  .row {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .file {
+    border: 1px solid CanvasText;
+  }
 }

@@ -3,6 +3,7 @@ import { toStudentId } from '../../../data-api/ids.ts';
 import { returnPressed, studentsFor } from '../model/find.ts';
 
 const students = ['Zoé Fern', 'Maple Stone', 'Ash Stone', 'Maple Stone'].map((name, at) => ({
+  key: `s${at}`,
   studentId: toStudentId(`s${at}`),
   name,
 }));

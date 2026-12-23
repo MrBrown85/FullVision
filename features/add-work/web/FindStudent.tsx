@@ -26,7 +26,8 @@ export function FindStudent(props: {
     const stops = [...(finder.current?.querySelectorAll<HTMLElement>('input, button') ?? [])];
     stops[Math.max(0, stops.findIndex(stop => stop === event.currentTarget) + step)]?.focus();
   };
-  const press = () => {
+  const press = (event: KeyboardEvent) => {
+    event.preventDefault(); // or the same press goes on to the button the keyboard moves to
     const { studentId, said: why } = returnPressed(students, typed);
     setSaid(why);
     if (studentId) onChoose(studentId);
@@ -46,7 +47,7 @@ export function FindStudent(props: {
           setTyped(event.target.value);
           setSaid('');
         }}
-        onKeyDown={event => (event.key === 'Enter' ? press() : onKey(event))}
+        onKeyDown={event => (event.key === 'Enter' ? press(event) : onKey(event))}
       />
       <Fits students={fit} onKey={onKey} onChoose={onChoose} />
       <p className={css['said']} role="status">
@@ -70,8 +71,8 @@ function Fits(props: {
   if (!props.students.length) return <p className={css['none']}>{LABELS.noStudent}</p>;
   return (
     <ul className={css['list']} aria-label={LABELS.students}>
-      {props.students.map(({ studentId, name }) => (
-        <li key={studentId}>
+      {props.students.map(({ key, studentId, name }) => (
+        <li key={key}>
           <button
             type="button"
             className={css['student']}

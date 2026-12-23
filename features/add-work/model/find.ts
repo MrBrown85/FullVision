@@ -5,6 +5,8 @@ import { namedWords } from './match.ts';
 
 /** A student to choose. */
 export interface StudentChoice {
+  /** Stays when the server names a new student. */
+  readonly key: string;
   readonly studentId: StudentId;
   readonly name: string;
 }

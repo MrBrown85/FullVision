@@ -2,7 +2,7 @@
 import type { FileMatch } from '../../../data-api/addWork.ts';
 import { MOST_PAGES } from '../../../data-api/addWork.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { toStudentId } from '../../../data-api/ids.ts';
+import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
 
 /** A file once it is read. */
 export interface ReadFile {
@@ -59,7 +59,8 @@ export const filesGiven = (pile: Pile, studentId: StudentId): Pile => ({
 });
 
 /** A file put on a student is theirs, whatever it is called. One that can't be used, or doesn't fit, isn't kept. */
-export function fileReadFor(pile: Pile, file: ReadFile, studentId: StudentId): Pile {
+export function fileReadFor(pile: Pile, file: ReadFile, givenTo: StudentId): Pile {
+  const studentId = studentIdNow(givenTo); // the server may have named them while it was read
   if (file.refusal) return noted(pile, studentId, file.refusal);
   if (!hasRoom(pile, studentId, file.pages)) return noted(pile, studentId, TOO_MANY);
   return { ...pile, files: [...pile.files, { ...file, studentId, match: null, note: '' }] };

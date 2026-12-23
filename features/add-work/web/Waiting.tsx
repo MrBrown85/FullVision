@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
@@ -105,6 +106,9 @@ function Item(props: {
   );
 }
 
+/** Return held down is one press: it places one file, not each the keyboard moves on to. */
+const onePress = (event: KeyboardEvent) => event.repeat && event.key === 'Enter' && event.preventDefault();
+
 function Acts(props: {
   readonly file: WaitingFile;
   readonly onFind: () => void;
@@ -116,18 +120,24 @@ function Acts(props: {
     <>
       {ask && <p className={css['ask']}>{ask}</p>}
       <div className={css['acts']} data-acts>
-        {offers.map(({ studentId, words }) => (
+        {offers.map(({ key, studentId, words }) => (
           <button
-            key={studentId}
+            key={key}
             type="button"
             className={css['act']}
             data-main={ask !== ''}
+            onKeyDown={onePress}
             onClick={() => props.onPlace(studentId)}
           >
             {words}
           </button>
         ))}
-        <button type="button" className={css['act']} onClick={isRefused ? props.onDismiss : props.onFind}>
+        <button
+          type="button"
+          className={css['act']}
+          onKeyDown={onePress}
+          onClick={isRefused ? props.onDismiss : props.onFind}
+        >
           {isRefused ? LABELS.dismiss : offers.length ? LABELS.someoneElse : LABELS.chooseStudent}
           {!isRefused && !offers.length && <Icon name="chevron" />}
         </button>

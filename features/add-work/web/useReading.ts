@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { PagesMade } from '../../../data-api/addWork.ts';
 import { makePages } from '../../../data-api/addWork.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { toStudentId } from '../../../data-api/ids.ts';
 import type { BeingRead } from '../model/page.ts';
 
 /** A file to read. */
@@ -47,18 +46,12 @@ export function useReading(onRead: (job: Job, made: PagesMade) => void) {
     return () => {
       isLeft = true;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a student's new id is no reason to read the file again
-  }, [job?.id]);
+  }, [job]);
   return {
     reading: beingRead(queue),
     add: (files: readonly File[], studentId: StudentId | null) => {
       const jobs = files.map(file => ({ id: crypto.randomUUID(), file, studentId }));
       setQueue(was => ({ ...was, jobs: [...was.jobs, ...jobs] }));
-    },
-    /** A new student's id is now the server's. */
-    rename: (from: string, to: string) => {
-      const now = (each: Job): Job => (each.studentId === from ? { ...each, studentId: toStudentId(to) } : each);
-      setQueue(was => ({ ...was, jobs: was.jobs.map(now) }));
     },
   };
 }

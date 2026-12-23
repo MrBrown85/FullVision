@@ -36,6 +36,12 @@
   text-decoration: underline;
 }
 
+@media (forced-colors: active) {
+  .button[data-link] {
+    border: 1px solid ButtonBorder;
+  }
+}
+
 /* The words shorten; an icon keeps its size. */
 .button svg {
   flex: none;

@@ -3,10 +3,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { matchIn } from '../model/match.ts';
 import type { Offered } from '../model/taken.ts';
 import { takeFiles } from '../model/taken.ts';
-import { certain, CLASS, LAB, maple, match } from './made.ts';
+import { ash, certain, CLASS, LAB, maple, match } from './made.ts';
 
 vi.mock('../model/match.ts', () => ({ matchIn: vi.fn() }));
-beforeEach(() => void vi.mocked(matchIn).mockReturnValue(match()));
+beforeEach(() => void vi.mocked(matchIn).mockReturnValue(match({ doubt: 'no_name' })));
 
 const jpg = (path: string): Offered => ({ path, type: 'image/jpeg' });
 const pdf = (path: string): Offered => ({ path, type: 'application/pdf' });
@@ -35,11 +35,21 @@ it('takes the first 300 as they came, and says there were more (F7)', () => {
   expect(said).toBe('Only the first 300 files were read. Add the rest after these.');
 });
 
-it('takes one PDF named for nobody certain as a scan of the pile, and reads none of it', () => {
+it('takes one PDF with no student’s name for a scan of the pile, and reads none of it', () => {
   expect(take([pdf('Period 2.pdf')])).toEqual({ places: [], said: '', isScan: true });
   expect(take([pdf('Period 2.pdf')], true).isScan).toBe(false);
   expect(take([pdf('a.pdf'), pdf('b.pdf')]).isScan).toBe(false);
   expect(take([jpg('a.jpg')]).isScan).toBe(false);
-  vi.mocked(matchIn).mockReturnValue(certain(maple));
-  expect(take([pdf('Maple.pdf')])).toEqual({ places: [0], said: '', isScan: false });
+  vi.mocked(matchIn).mockReturnValue(match({ doubt: 'unknown' }));
+  expect(take([pdf('Cedar.pdf')]).isScan).toBe(true);
+  const named = [
+    certain(maple),
+    match({ kind: 'close', studentIds: [maple], doubt: 'date' }),
+    match({ kind: 'many', studentIds: [maple, ash] }),
+    match({ doubt: 'not_listed' }),
+  ];
+  for (const found of named) {
+    vi.mocked(matchIn).mockReturnValue(found);
+    expect(take([pdf('Maple.pdf')])).toEqual({ places: [0], said: '', isScan: false });
+  }
 });

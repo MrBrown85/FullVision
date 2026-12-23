@@ -126,3 +126,9 @@
   background: var(--active-fill);
   color: var(--on-fill);
 }
+
+@media (forced-colors: active) {
+  .item {
+    border: 1px solid CanvasText;
+  }
+}

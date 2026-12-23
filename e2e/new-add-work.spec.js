@@ -20,18 +20,25 @@ async function choose(page, opener, files) {
   await opener.click();
   await (await chooser).setFiles(files);
 }
+async function twoPages(browser) {
+  const paper = await browser.newPage();
+  await paper.setContent('<p>One</p><p style="break-before: page">Two</p>');
+  const pdf = await paper.pdf();
+  await paper.close();
+  return pdf;
+}
 /** Drops files on it, as a drag from the computer would. The page must stop the browser from opening them. */
-async function drop(onto, names) {
+async function drop(onto, names, type = 'image/jpeg', bytes = readFileSync(PHOTO)) {
   const isStopped = await onto.evaluate(
-    (element, [photo, all]) => {
-      const bytes = Uint8Array.from(atob(photo), each => each.charCodeAt(0));
+    (element, [data, all, type]) => {
+      const bytes = Uint8Array.from(atob(data), each => each.charCodeAt(0));
       const dataTransfer = new DataTransfer();
-      for (const name of all) dataTransfer.items.add(new File([bytes], name, { type: 'image/jpeg' }));
-      const send = type =>
-        !element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+      for (const name of all) dataTransfer.items.add(new File([bytes], name, { type }));
+      const send = what =>
+        !element.dispatchEvent(new DragEvent(what, { bubbles: true, cancelable: true, dataTransfer }));
       return [send('dragover'), send('drop')];
     },
-    [readFileSync(PHOTO).toString('base64'), names],
+    [bytes.toString('base64'), names, type],
   );
   expect(isStopped).toEqual([true, true]);
 }
@@ -60,7 +67,8 @@ test.describe('in Demo Mode', () => {
     await choose(page, button(page, 'Choose Files…'), [photo(`${first}.jpg`), photo('IMG_4471.jpg')]);
     await expect(row(page, first).getByText(`${first}.jpg`)).toBeVisible();
     await expect(waits(page, 'IMG_4471.jpg')).toContainText('No name in the file name.');
-    await expect(waits(page, 'IMG_4471.jpg').locator('img')).toHaveJSProperty('complete', true);
+    const picture = waits(page, 'IMG_4471.jpg').locator('img');
+    await expect.poll(() => picture.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByText('1 ready to add · 1 file waiting')).toBeVisible();
 
     await button(waits(page, 'IMG_4471.jpg'), 'Choose a Student').click();
@@ -93,6 +101,23 @@ test.describe('in Demo Mode', () => {
     await expect(button(row(page, near), /^Choose files for /)).toBeFocused();
   });
 
+  test('a long student name shows whole, in the table and in the list', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await drop(page.getByRole('heading', { level: 1 }), ['IMG_4471.jpg']);
+    await button(page, 'Choose a Student').click();
+    const list = page.getByRole('list', { name: 'Students', exact: true }).getByRole('button');
+    for (const name of [page.getByRole('rowheader').first(), list.first()]) {
+      const cut = await name.evaluate(box => {
+        box.textContent = 'Maximiliana-Alexandrina Featherstonehaugh-Montgomery';
+        const words = document.createRange();
+        words.selectNodeContents(box);
+        const [inner, outer] = [words.getBoundingClientRect(), box.getBoundingClientRect()];
+        return inner.right > outer.right + 1 || inner.bottom > outer.bottom + 1;
+      });
+      expect(cut).toBe(false);
+    }
+  });
+
   test('files dropped off every student are matched, and none opens in the browser (F3 F4)', async ({ page }) => {
     const [first] = await page.getByRole('rowheader').allTextContents();
     await drop(page.getByRole('heading', { level: 1 }), [`${first}.jpg`]);
@@ -104,10 +129,7 @@ test.describe('in Demo Mode', () => {
     page,
     browser,
   }) => {
-    const paper = await browser.newPage();
-    await paper.setContent('<p>One</p><p style="break-before: page">Two</p>');
-    const pdf = await paper.pdf();
-    await paper.close();
+    const pdf = await twoPages(browser);
     const [first] = await page.getByRole('rowheader').allTextContents();
     await choose(page, button(page, 'Choose Files…'), [
       { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
@@ -127,14 +149,105 @@ test.describe('in Demo Mode', () => {
     await expect(waits(page, `${first}.pdf`)).toContainText("The PDF reader couldn't load. Check the connection");
   });
 
-  test('one PDF named for nobody is the scan: it isn’t read, and today’s app can split it', async ({ page }) => {
-    await choose(page, button(page, 'Choose Files…'), [photo('Period 2.pdf', 'application/pdf')]);
-    await expect(page.getByText('That looks like a scan of the whole pile.')).toBeVisible();
+  test('one PDF named for nobody may be the scan: it isn’t read, today’s app can split it, and a row takes it', async ({
+    page,
+    browser,
+  }) => {
+    const pdf = await twoPages(browser);
+    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
+    await expect(page.getByText('That file name doesn’t match one student.')).toBeVisible();
     await expect(waiting(page).locator('[data-file]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Split a Scan in Today’s FullVision' })).toHaveAttribute(
       'href',
       /\/assignments\?course=sci8/,
     );
+    await drop(rows(page).first(), ['Period 2.pdf'], 'application/pdf', pdf);
+    await expect(rows(page).first()).toContainText('Period 2.pdf');
+    await expect(rows(page).first()).toContainText('2 Pages');
+  });
+
+  test('Return places the one file it was pressed for, however long it is held', async ({ page }) => {
+    const [first, , third] = await page.getByRole('rowheader').allTextContents();
+    // One letter short, so it asks "Is this …?" and its first button is a yes.
+    const close = `${third.replace('nn', 'n')}.jpg`;
+    await choose(page, button(page, 'Choose Files…'), [photo('1.jpg'), photo(close), photo(`2 ${close}`)]);
+    await expect(waiting(page).getByRole('button', { name: /^Yes, / })).toHaveCount(2);
+    await button(waits(page, '1.jpg'), 'Choose a Student').click();
+    await page.getByRole('textbox', { name: 'Type to find a student' }).fill(first);
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter'); // held: the key repeats
+    await page.keyboard.up('Enter');
+    await expect(row(page, first).getByText('1.jpg')).toBeVisible();
+    await expect(waiting(page).locator('[data-file]')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Yes, / }).first()).toBeFocused();
+  });
+
+  test('a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place', async ({
+    page,
+  }) => {
+    const [ID, LAB_ID] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000001${n}`);
+    const named = (kind, from, to) => page.evaluate(ids => window._rekey('sci8', ...ids), [kind, from, to]);
+    const them = rows(page).first();
+    const old = await them.getAttribute('data-student');
+    let answer;
+    const asked = new Promise(done => {
+      void page.route('**/vendor/pdfjs/**', route => {
+        answer ??= () => route.abort();
+        done();
+      });
+    });
+    await drop(them, ['essay.pdf'], 'application/pdf', Buffer.from('%PDF-1.4'));
+    await asked;
+    await them.getByRole('button').first().focus();
+    await named('student', old, ID);
+    await expect(them).toHaveAttribute('data-student', ID);
+    await expect(them).toContainText('Reading…');
+    await expect(them.getByRole('button').first()).toBeFocused();
+    await answer();
+    await expect(them.getByRole('alert')).toContainText("The PDF reader couldn't load.");
+
+    // Back to a page whose address has the assessment's first id.
+    await named('assessment', 'sci8a1', LAB_ID);
+    await expect(them).toBeVisible();
+    await button(page, 'Account menu').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/settings/);
+    await page.goBack();
+    await expect(them).toHaveAttribute('data-student', ID);
+  });
+
+  test('a new release waits while a file is on the page', async ({ page }) => {
+    const held = () => page.evaluate(() => [...window._autoUpdate.held]);
+    await drop(rows(page).first(), ['a.jpg']);
+    await expect(rows(page).first()).toContainText('a.jpg');
+    expect(await held()).toEqual(['add work']);
+    await button(page, 'Take this file off: a.jpg').click();
+    await expect.poll(held).toEqual([]);
+  });
+
+  test('a file held over its own row has nowhere to go, and over another says who gets it', async ({ page }) => {
+    await drop(rows(page).first(), ['a.jpg']);
+    await page.getByText('a.jpg').hover();
+    await page.mouse.down();
+    const over = async at => {
+      const box = await rows(page).nth(at).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    };
+    await over(1);
+    await expect(page.getByText(/^Drop to Move to /)).toHaveCount(1);
+    await over(0);
+    await expect(page.getByText(/^Drop to Move to /)).toHaveCount(0);
+    await page.mouse.up();
+    await expect(rows(page).first()).toContainText('a.jpg');
+  });
+
+  test('files dropped on one student go on in the order of their names', async ({ page }) => {
+    await drop(rows(page).first(), ['Page 10.jpg', 'Page 2.jpg']);
+    await expect(
+      rows(page)
+        .first()
+        .getByText(/^Page \d+\.jpg$/),
+    ).toHaveText(['Page 2.jpg', 'Page 10.jpg']);
   });
 
   test('an assessment that isn’t there says so, not that there are no students', async ({ page }) => {
@@ -164,9 +277,13 @@ test('a class that didn’t load is not called one with no students, and Try Aga
   await page.goto(`${NEW_APP}/add-work?class=${cid}&assessment=${aid}`);
   await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
   await expect(page.getByText('No Students Yet')).toHaveCount(0);
+  const { firstName, lastName } = TEST_STUDENTS[0];
+  await drop(page.getByRole('alert'), [`${firstName} ${lastName}.jpg`]);
   await page.evaluate(() => (window.__e2eFailReads = false));
   await button(page, 'Try Again').click();
   await expect(rows(page)).toHaveCount(1);
+  // Dropped while there was no class to match it to.
+  await expect(page.locator('[data-file]')).toHaveCount(0);
   // This server has no answer yet for what is in, so nobody is said to have nothing.
   await expect(page.getByRole('alert')).toContainText('What’s already in didn’t load.');
   await expect(page.getByText('Nothing in')).toHaveCount(0);

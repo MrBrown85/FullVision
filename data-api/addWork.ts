@@ -121,8 +121,8 @@ export interface FileMatch {
 const MONTH =
   '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const DAY = '(?:(?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?|20\\d\\d)';
-const GAP = '[\\s._,-]*';
-/** "May 12", "3 June", "Mar-3-2026". Not "May (1)", which a browser calls a second copy. */
+const GAP = '[\\s._,-]*(?:of[\\s._,-]+)?';
+/** "May 12", "4th of June", "Mar-3-2026". Not "May (1)", which a browser calls a second copy. */
 const DATE = new RegExp(`(?<![a-z])(?:(?<!\\d)${DAY}${GAP}${MONTH}(?![a-z])|${MONTH}${GAP}${DAY}(?![a-z\\d]))`, 'gi');
 const withoutDates = (fileName: string): string => fileName.replace(/([a-z])([A-Z])/g, '$1 $2').replace(DATE, ' ');
 

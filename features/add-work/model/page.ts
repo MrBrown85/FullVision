@@ -2,10 +2,13 @@
 import type { Receiver, WorkIn } from '../../../data-api/addWork.ts';
 import { readReceivers, readWorkInState } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
+import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { studentIdNow } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { StudentChoice } from './find.ts';
 import { LABELS } from './labels.ts';
 import { whyWords } from './match.ts';
 import type { Pile, PileFile } from './pile.ts';
@@ -26,9 +29,7 @@ interface PlacedFile {
   readonly pages: string;
 }
 
-export interface WorkRow {
-  readonly studentId: StudentId;
-  readonly name: string;
+export interface WorkRow extends StudentChoice {
   readonly shortName: string;
   readonly files: readonly PlacedFile[];
   readonly isReading: boolean;
@@ -46,6 +47,7 @@ export interface WorkRow {
 
 /** A student to press for a waiting file: "Yes, Mateo". */
 interface FileOffer {
+  readonly key: string;
   readonly studentId: StudentId;
   readonly words: string;
 }
@@ -89,7 +91,7 @@ const plural = (count: number, one: string): string => `${count} ${one}${count =
 const NONE: NobodyHere = { title: 'No Students Yet', hint: 'Add students to the class first.', canTryAgain: false };
 const NOT_TAKEN: NobodyHere = {
   title: 'Work Can’t Be Added Here',
-  hint: 'It may be a draft, a reading benchmark, or graded only in groups.',
+  hint: 'This assessment may be a draft, a reading benchmark, or graded only in groups.',
   canTryAgain: false,
 };
 const WAITS: Readonly<Record<Exclude<ClassState, 'here' | 'offline'>, NobodyHere>> = {
@@ -123,20 +125,22 @@ const placed = ({ id, name, pages }: PileFile): PlacedFile => ({
   pages: pages ? plural(pages, 'Page') : '',
 });
 
+const offerTo = (studentId: StudentId, words: string): FileOffer => ({ key: rowKeyOf(studentId), studentId, words });
+
 function waitingFile(file: PileFile, byId: ReadonlyMap<StudentId, Receiver>): WaitingFile {
   const { match, note, refusal } = file;
   const fit = refusal ? [] : (match?.studentIds ?? []).flatMap(id => byId.get(id) ?? []);
   const [first] = fit;
   // One student, and not placed: there was no room there, so it isn't offered there again.
   const isAsked = first !== undefined && match?.kind === 'close';
-  const offers = match?.kind === 'many' ? fit.map(({ studentId, name }) => ({ studentId, words: name })) : [];
+  const offers = match?.kind === 'many' ? fit.map(({ studentId, name }) => offerTo(studentId, name)) : [];
   return {
     ...placed(file),
     isRefused: refusal !== '',
     why: refusal || (match ? whyWords(match) : 'Choose where it goes.'),
     note,
     ask: isAsked ? `Is this ${first.shortName}?` : '',
-    offers: isAsked ? [{ studentId: first.studentId, words: `Yes, ${first.shortName}` }] : offers,
+    offers: isAsked ? [offerTo(first.studentId, `Yes, ${first.shortName}`)] : offers,
   };
 }
 
@@ -145,6 +149,7 @@ function rowOf(receiver: Receiver, pile: Pile, isReading: boolean, isWorkKnown: 
   const files = pile.files.filter(file => file.studentId === studentId).map(placed);
   const isEmpty = !files.length && !isReading;
   return {
+    key: rowKeyOf(studentId),
     studentId,
     name,
     shortName,
@@ -172,7 +177,8 @@ export function readAddWork(classId: ClassId, assessmentId: AssessmentId, pile: 
   const byId = new Map(receivers.map(receiver => [receiver.studentId, receiver]));
   const workState = readWorkInState(classId);
   const isWorkKnown = workState === 'here';
-  const rows = receivers.map(each => rowOf(each, pile, reading.studentIds.includes(each.studentId), isWorkKnown));
+  const beingRead = new Set(reading.studentIds.map(studentIdNow));
+  const rows = receivers.map(each => rowOf(each, pile, beingRead.has(each.studentId), isWorkKnown));
   // A student who has left the page gives their files back.
   const waiting = pile.files.filter(({ studentId }) => !studentId || !byId.has(studentId));
   const usable = waiting.filter(({ refusal }) => !refusal).length;

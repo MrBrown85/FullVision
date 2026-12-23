@@ -291,6 +291,7 @@ extension Rules {
   }
 
   public struct FileOffer: Decodable, Hashable, Sendable {
+    public let key: String
     public let studentId: StudentId
     public let words: String
   }
@@ -942,9 +943,11 @@ extension Rules {
   }
 
   public struct StudentChoice: Codable, Hashable, Sendable {
+    public var key: String
     public var studentId: StudentId
     public var name: String
-    public init(studentId: StudentId, name: String) {
+    public init(key: String, studentId: StudentId, name: String) {
+      self.key = key
       self.studentId = studentId
       self.name = name
     }
@@ -1111,6 +1114,7 @@ extension Rules {
   }
 
   public struct WorkRow: Decodable, Hashable, Sendable {
+    public let key: String
     public let studentId: StudentId
     public let name: String
     public let shortName: String
@@ -1147,7 +1151,7 @@ extension Rules {
     public static let chooseFiles = "Choose Files…"
     public static let chooseFolder = "Choose a Folder…"
     public static let splitScan = "Split a Scan in Today’s FullVision"
-    public static let isScan = "That looks like a scan of the whole pile. This page can’t split one yet."
+    public static let isScan = "That file name doesn’t match one student. If it’s a scan of the whole pile, split it in Today’s FullVision. If it’s one student’s work, drop it on their row."
     public static let dragHint = "Drag each onto a student, or choose one."
     public static let noneWaiting = "Files that don’t match a student wait here."
     public static let namesStay = "File names are read on this computer to find each student."
@@ -1340,7 +1344,7 @@ extension Rules {
   public func fileMoved(_ pile: Pile, fileId: String, studentId: StudentId) async throws -> Pile { try await ask("fileMoved", pile, fileId, studentId) }
   public func fileOff(_ pile: Pile, fileId: String) async throws -> Pile { try await ask("fileOff", pile, fileId) }
   public func fileRead(_ pile: Pile, file: ReadFile, match: FileMatch) async throws -> Pile { try await ask("fileRead", pile, file, match) }
-  public func fileReadFor(_ pile: Pile, file: ReadFile, studentId: StudentId) async throws -> Pile { try await ask("fileReadFor", pile, file, studentId) }
+  public func fileReadFor(_ pile: Pile, file: ReadFile, givenTo: StudentId) async throws -> Pile { try await ask("fileReadFor", pile, file, givenTo) }
   public func filesGiven(_ pile: Pile, studentId: StudentId) async throws -> Pile { try await ask("filesGiven", pile, studentId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }

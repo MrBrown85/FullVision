@@ -42,7 +42,7 @@ export function StudentRow(props: RowProps) {
           <Placed
             key={file.id}
             file={file}
-            studentId={row.studentId}
+            rowKey={row.key}
             students={props.students}
             picture={props.pictures.get(file.id)}
             onMove={studentId => props.onMove(file.id, studentId)}
@@ -76,13 +76,17 @@ export function StudentRow(props: RowProps) {
 /** A file on a student, to drag to another, move by a menu or take off. */
 function Placed(props: {
   readonly file: WorkRow['files'][number];
-  readonly studentId: StudentId;
+  readonly rowKey: string;
   readonly students: readonly StudentChoice[];
   readonly picture: Blob | undefined;
   readonly onMove: (studentId: StudentId) => void;
   readonly onTakeOff: () => void;
 }) {
   const { id, name, pages } = props.file;
+  const move = (key: string) => {
+    const to = props.students.find(student => student.key === key);
+    if (to) props.onMove(to.studentId);
+  };
   return (
     <div className={css['file']} data-placed={id} draggable onDragStart={event => drag(event, id, true)}>
       <span className={css['picture']}>
@@ -95,9 +99,9 @@ function Placed(props: {
       <span className={css['move']}>
         <ChoiceMenu
           label={`${LABELS.moveTo} ${name}`}
-          choices={props.students.map(student => ({ id: student.studentId, name: student.name }))}
-          chosen={props.studentId}
-          onChoose={props.onMove}
+          choices={props.students.map(student => ({ id: student.key, name: student.name }))}
+          chosen={props.rowKey}
+          onChoose={move}
           placement="bottom start"
           isLink
         >

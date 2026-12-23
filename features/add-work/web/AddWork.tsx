@@ -101,7 +101,7 @@ function Rows(props: {
       </div>
       {page.rows.map(row => (
         <StudentRow
-          key={row.studentId}
+          key={row.key}
           row={row}
           students={page.rows}
           pictures={files.pictures}

@@ -188,6 +188,7 @@ it('takes each short and long month for a date, and no name that only starts lik
   expect([doubt('Mar', 'Mar 3.pdf'), doubt('Apr', 'Apr. 12.pdf'), doubt('June', '3 June.pdf')]).toEqual(
     Array(3).fill('date'),
   );
+  expect([doubt('May', '4th of May.pdf'), doubt('May', 'May of 2026.pdf')]).toEqual(['date', 'date']);
   expect([doubt('April', 'april_1st.jpg'), doubt('Jan', '12Jan.jpg')]).toEqual(['date', 'date']);
   expect([doubt('Marcha', 'Marcha 3.pdf'), doubt('June', 'June Brook 3.pdf'), doubt('May', 'May 45.pdf')]).toEqual([
     null,

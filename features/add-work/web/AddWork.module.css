@@ -214,3 +214,13 @@
     --add-work-columns: minmax(0, 1fr);
   }
 }
+
+@media (forced-colors: active) {
+  .head {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .foot {
+    border-top: 1px solid CanvasText;
+  }
+}

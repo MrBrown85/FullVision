@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-import { lookForWorkIn } from '../../../data-api/addWork.ts';
+import { useEffect, useState } from 'react';
+import { compareFileNames, lookForWorkIn } from '../../../data-api/addWork.ts';
 import { dataVersion, onChange } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { isLocked } from '../../../data-api/open.ts';
 import { isOffline } from '../../../data-api/saving.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
 import { LABELS } from '../model/labels.ts';
 import { matchIn } from '../model/match.ts';
 import type { BeingRead } from '../model/page.ts';
@@ -20,7 +20,7 @@ export function usePile(classId: ClassId, assessmentId: AssessmentId) {
   const [pile, setPile] = useState<Pile>(NO_FILES);
   const [pictures, setPictures] = useState<ReadonlyMap<string, Blob>>(new Map());
   const [said, setSaid] = useState('');
-  const { reading, add, rename } = useReading(({ id, file, studentId }, { pages, picture, refusal }) => {
+  const { reading, add } = useReading(({ id, file, studentId }, { pages, picture, refusal }) => {
     const read = { id, name: file.name, pages, refusal };
     // Matched only now, against the class as it is.
     const match = matchIn(classId, assessmentId, file.name);
@@ -28,13 +28,15 @@ export function usePile(classId: ClassId, assessmentId: AssessmentId) {
     if (picture) setPictures(was => new Map(was).set(id, picture));
   });
   const page = usePage(classId, assessmentId, pile, reading);
+  useUnsaved('add work', pile.files.length + reading.all + reading.studentIds.length > 0);
 
   const give = (files: readonly Dropped[], studentId: StudentId | null) => {
-    if (!files.length) return;
+    // With no students on the page there is nobody to match a file to.
+    if (!files.length || page.nobody) return;
     if (studentId) {
       setPile(was => filesGiven(was, studentId));
       add(
-        files.map(({ file }) => file),
+        [...files].sort((a, b) => compareFileNames(a.file.name, b.file.name)).map(({ file }) => file),
         studentId,
       );
       return;
@@ -53,11 +55,10 @@ export function usePile(classId: ClassId, assessmentId: AssessmentId) {
   };
   const move = (fileId: string, studentId: StudentId) => setPile(was => fileMoved(was, fileId, studentId));
 
-  const follow = useEffectEvent((from: string, to: string) => {
-    setPile(was => studentNamed(was, from, to));
-    rename(from, to);
-  });
-  useEffect(() => onChange(({ moved }) => moved.forEach(({ from, to }) => follow(from, to))), []);
+  useEffect(
+    () => onChange(({ moved }) => moved.forEach(({ from, to }) => setPile(was => studentNamed(was, from, to)))),
+    [],
+  );
   return { page, pictures, said, give, move, takeOff };
 }
 

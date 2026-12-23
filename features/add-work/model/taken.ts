@@ -16,7 +16,7 @@ export interface Taken {
   readonly places: readonly number[];
   /** What was left out. '' for nothing. */
   readonly said: string;
-  /** One PDF that is no one student's for certain: the pile itself, to be split and never given to a student. */
+  /** One PDF with no student's name: it may be the pile itself, to be split and never given to a student. */
   readonly isScan: boolean;
 }
 
@@ -55,8 +55,8 @@ export function takeFiles(
   const said = leftOutWords(seen.length - read.length, read.length > MOST_FILES);
   const [only] = read;
   if (only && read.length === 1 && !isBusy && isPdf(only)) {
-    const isScan = matchIn(classId, assessmentId, nameOf(only.path)).kind !== 'one';
-    if (isScan) return { places: [], said, isScan };
+    const { doubt } = matchIn(classId, assessmentId, nameOf(only.path));
+    if (doubt === 'no_name' || doubt === 'unknown') return { places: [], said, isScan: true };
   }
   const inOrder = read.slice(0, MOST_FILES).sort((a, b) => compareFileNames(nameOf(a.path), nameOf(b.path)));
   return { places: inOrder.map(({ place }) => place), said, isScan: false };
