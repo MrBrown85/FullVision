@@ -11,6 +11,8 @@ extension GridScroll {
     case returns(piece: Int, column: Int)
     /// On the slanted titles, which lean over the columns to their right.
     case slanted(x: CGFloat, up: CGFloat)
+    /// On an assessment's title or a code under it, in Competencies.
+    case heading(column: Int)
     case nothing
   }
 
@@ -28,7 +30,7 @@ extension GridScroll {
       guard let column = layout.column(at: onHeads.x) else { return .nothing }
       let piece = layout.columns[column].piece
       let isOnReturn = GridHeadings.returnBox(shown, at: piece)?.contains(onHeads) == true
-      return isOnReturn ? .returns(piece: piece, column: column) : .nothing
+      return isOnReturn ? .returns(piece: piece, column: column) : .heading(column: column)
     }
     let onCells = cells.convert(inWindow, from: nil)
     guard cells.visibleRect.contains(onCells), let row = layout.row(at: onCells.y - layout.head),
@@ -50,7 +52,7 @@ extension GridScroll {
       (marked.hoverRow, marked.hoverColumn) = (row < shown.layout.rows ? row : nil, column)
     case .name(let row, let isOnName): (marked.hoverRow, marked.onName) = (row, isOnName ? .words : .cell)
     case .slanted(let x, let up): return lightTitle(x, up)
-    case .nothing: break
+    case .heading, .nothing: break
     }
     moves += 1
     mark(marked)

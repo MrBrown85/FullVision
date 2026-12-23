@@ -156,8 +156,16 @@ extension GradebookModel {
     }
   }
 
-  /// Chooses the cell an undo put back, if it was one and is on screen: its own column, or its assessment's first when
-  /// it was typed in the other view (as web/useChosen.ts does).
+  /// ⌘⇧Z: does again what the last ⌘Z took back.
+  func redo(_ desk: Desk) {
+    inTurn { [self] in
+      guard let classId = desk.classId, box == nil else { return }
+      if let redone = try? await desk.door.redoLast(classId) { show(redone) }
+    }
+  }
+
+  /// Chooses the cell an undo or a redo changed, if it was one and is on screen: its own column, or its assessment's
+  /// first when it was typed in the other view (as web/useChosen.ts does).
   private func show(_ undone: Door.Undone) {
     guard let cell = undone.cell, let shown,
       let row = shown.sheet.rows.firstIndex(where: { $0.student.id == cell.studentId })
