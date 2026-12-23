@@ -51,7 +51,7 @@ export function scoreTyped(text: string, isTyped: boolean, scoring: 'points' | '
 export function refusedWords(answer: Saved): string {
   if (answer.saved || answer.why === 'no room') return '';
   if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
-  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to score this work.';
+  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
   return 'Not saved.';
 }
 

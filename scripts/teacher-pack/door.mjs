@@ -42,7 +42,15 @@ import {
   setTitlesHeight,
 } from '../../data-api/gradebook.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
-import { readMark, setComment, setComplete, setLevel, setPoints, setStatus } from '../../data-api/marks.ts';
+import {
+  pointsProblem,
+  readMark,
+  setComment,
+  setComplete,
+  setLevel,
+  setPoints,
+  setStatus,
+} from '../../data-api/marks.ts';
 import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
 import {
   addObservation,
@@ -82,7 +90,6 @@ import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
   hasScore,
-  pointsProblem,
   typeComplete,
   typeLevel,
   typePlusMinus,

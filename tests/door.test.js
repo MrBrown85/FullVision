@@ -419,6 +419,47 @@ describe('typing in the Gradebook', () => {
     expect(door.readMark(cell).points).toBe(null);
   });
 
+  it('keeps both scores when undo is asked for under Missing, and undoes once it is off', () => {
+    const cell = on(a => a.scoring === 'points');
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    door.typePoints(cell, 4);
+    door.setStatus(cell, 'missing');
+    expect(door.undoLast(classId)).toBe(null);
+    door.setStatus(cell, null);
+    expect(door.readMark(cell).points).toBe(4);
+    door.undoLast(classId);
+    expect(door.readMark(cell).points).toBe(3);
+  });
+
+  it('passes over an edit that changed nothing, which leaves Redo as it was', () => {
+    const cell = on(a => a.scoring === 'points');
+    const points = () => door.readMark(cell).points;
+    door.setStatus(cell, null);
+    door.setPoints(cell, 3);
+    door.typePoints(cell, 4);
+    expect(door.typePoints(cell, 4).saved).toBe(true);
+    door.undoLast(classId);
+    expect(points()).toBe(3);
+    door.typePoints(cell, 3);
+    door.redoLast(classId);
+    expect(points()).toBe(4);
+  });
+
+  it('keeps the comment when a score is typed away', () => {
+    for (const [scoring, give, clear] of [
+      ['points', c => door.setPoints(c, 3), c => door.typePoints(c, null)],
+      ['complete', c => door.setComplete(c, true), c => door.typeComplete(c, null)],
+    ]) {
+      const cell = on(a => a.scoring === scoring);
+      door.setStatus(cell, null);
+      give(cell);
+      door.setComment(cell, 'Show your steps.');
+      expect(clear(cell).saved).toBe(true);
+      expect(door.readMark(cell)).toMatchObject({ points: null, complete: null, comment: 'Show your steps.' });
+    }
+  });
+
   it('takes back a level on one competency though another on the work has changed since (J3)', () => {
     const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
     const [first, second] = door
@@ -528,13 +569,16 @@ describe('typing in the Gradebook', () => {
     expect(kept()[key] ?? []).toEqual([]);
   });
 
-  it('clears a kept score under Missing, and leaves the status on', () => {
+  it('will not clear a kept score under Missing or Excused', () => {
     const cell = on(a => a.scoring === 'points');
     door.setStatus(cell, null);
     door.setPoints(cell, 3);
     door.setStatus(cell, 'missing');
-    expect(door.clearScore(cell).saved).toBe(true);
-    expect(door.readMark(cell)).toMatchObject({ points: null, status: 'missing' });
+    for (const clear of [door.clearScore, c => door.typePoints(c, null)]) {
+      expect(plain(clear(cell))).toEqual({ saved: false, why: 'locked' });
+    }
+    door.setStatus(cell, null);
+    expect(door.readMark(cell).points).toBe(3);
   });
 
   it('scores one competency at a time, with + or − where the level has it, and takes each back alone', () => {

@@ -1,10 +1,7 @@
 /**
- * An undo puts no score back under Missing or Excused (Nov 3 bug sweep,
- * review of the missing-lock fix). Score a level, clear it, mark the work
- * Missing, undo: the level stays off, so the cell's M has nothing hidden
- * under it for getTagScores to count. Desktop gradebook and phone.
+ * The phone's undo on Missing or Excused work puts no score back under the status, and loses none: it waits until the
+ * status is off. The Gradebook's is in gradebook-odd-marks.test.js.
  */
-import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 
 const CID = 'course-undo';
@@ -22,7 +19,7 @@ beforeEach(() => {
 const level = () => ((getScores(CID).s1 || []).find(e => e.assessmentId === 'a1' && e.tagId === 't1') || {}).score;
 
 describe('the phone undo on Missing work', () => {
-  it('score, clear, Missing, undo: no level comes back', () => {
+  it('score, clear, Missing, undo: no level comes back until Missing is off', () => {
     MGrade.setScore(CID, 's1', 'a1', 't1', 3);
     MGrade.setScore(CID, 's1', 'a1', 't1', 3); // tapping the level again clears it
     expect(level()).toBe(0);
@@ -31,6 +28,20 @@ describe('the phone undo on Missing work', () => {
     expect(level() || 0).toBe(0);
     clearProfCache();
     expect(getTagScores(CID, 's1', 't1')).toEqual([]);
+    setAssignmentStatus(CID, 's1', 'a1', null);
+    MGrade.undoLastScore();
+    expect(level()).toBe(3);
+  });
+
+  it('keeps the new level, and the one before it', () => {
+    MGrade.setScore(CID, 's1', 'a1', 't1', 3);
+    MGrade.setScore(CID, 's1', 'a1', 't1', 4);
+    setAssignmentStatus(CID, 's1', 'a1', 'NS');
+    MGrade.undoLastScore();
+    expect(level()).toBe(4);
+    setAssignmentStatus(CID, 's1', 'a1', null);
+    MGrade.undoLastScore();
+    expect(level()).toBe(3);
   });
 
   it('still puts the level back when the work has no status', () => {
@@ -38,13 +49,5 @@ describe('the phone undo on Missing work', () => {
     MGrade.setScore(CID, 's1', 'a1', 't1', 3);
     MGrade.undoLastScore();
     expect(level()).toBe(3);
-  });
-});
-
-describe('the gradebook Cmd+Z on Missing work', () => {
-  it('skips an entry with a score when the cell is locked', () => {
-    const src = appSource('teacher/page-gradebook.ts');
-    expect(src).toContain('var undoLocked = isScoreLocked(undo.cid, undo.sid, undo.aid);');
-    expect(src).toContain('if (prevEntry && undoLocked && isScoreEntered(undoAssess, prevEntry)) prevEntry = null;');
   });
 });

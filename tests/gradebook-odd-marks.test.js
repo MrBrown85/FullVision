@@ -248,12 +248,15 @@ function byNewRules(does, { sid, aid, row, digit, text, key: pressed, line }, cl
 
 const pieceOf = (cid, aid) => _cache.assessments[cid].find(a => a.id === aid);
 /** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
-function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, before) {
+function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId, before) {
   if (does === 'undo')
     return (
       // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
-      before.some(({ line }) => line === 'undoBlanks')
+      // ⌘Z after an edit that changed nothing: today's page spends it on that (Colin, Dec 22: it is skipped).
+      before.some(each => each.line === 'undoBlanks' || each.isIdle)
     );
+  // Clear Score on Missing or Excused work: today's page clears the score kept under it (Colin, Dec 22: refused).
+  if (does === 'cell' && line === 'clear') return isScoreLocked(classId, sid, aid);
   if (does === 'elsewhere') return pieceOf(classId, aid).scoreMode !== 'proficiency';
   // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
   // nothing is saved. The new rules say to take the status off.
@@ -264,13 +267,11 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
     return (digit !== null || text !== null) && inNumberBox(text ?? digit).value === start;
   }
   if (does !== 'key') return false;
-  // An empty cell cleared: today's page counts a step to undo.
+  // An empty cell cleared: today's page can take a student's partner out of the pair's grade over it.
   const { rowId, takes } = columnOf(classId, aid, row);
-  const { value, badInput } = inNumberBox(text ?? pressed);
-  const points = formatPoints(getPointsScore(classId, sid, aid) ?? NaN);
-  if (pieceOf(classId, aid).scoreMode === 'points' && !badInput && !value && !points) return true;
-  const cell = { classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId };
-  return ['0', 'Backspace', 'Delete'].includes(pressed) && !hasScore(cell);
+  const isPoints = pieceOf(classId, aid).scoreMode === 'points';
+  const clears = isPoints ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
+  return clears && !hasScore({ classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId });
 }
 
 /* An entry with neither a score nor a comment is the same as none, as both undos have it. */
@@ -315,9 +316,11 @@ const same = fc.property(madeUp, made =>
         [old, rebuilt].forEach(cid => giveElsewhere(cid, where));
         show('detailed'); // today's page draws it on the way back to Scores
       }
+      const was = JSON.stringify(saved(old));
       onOldPage(does, where);
       byNewRules(does, where, rebuilt);
       expect(saved(rebuilt), does).toEqual(saved(old));
+      steps[i].isIdle = JSON.stringify(saved(old)) === was;
     }
     show('scores');
     for (const el of document.querySelectorAll('.gb-scores-cell')) {
@@ -362,9 +365,14 @@ function afterBoth(pieces, steps, read, config) {
 }
 const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]);
 
-it('⌘Z on one competency leaves the other one’s level when the work is Missing by then', () => {
+it('⌘Z leaves both levels when the work is Missing by then', () => {
   const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
-  expect(afterBoth([work()], steps, levels)).toEqual([[['T2', 2]], [['T2', 2]]]);
+  expect(afterBoth([work()], steps, levels)).toEqual(
+    Array(2).fill([
+      ['T1', 3],
+      ['T2', 2],
+    ]),
+  );
 });
 
 it('⌘Z takes back one competency’s level though another on the work has changed since (J3)', () => {

@@ -9,18 +9,11 @@ import type { CellShown } from '../../../data-api/grades.ts';
 import { readCellShown } from '../../../data-api/grades.ts';
 import type { ChangeId, RowId } from '../../../data-api/ids.ts';
 import type { Cell, Saved } from '../../../data-api/marks.ts';
+import { pointsProblem } from '../../../data-api/marks.ts';
 import { isTakingBack, keepReturned } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { RowCell } from '../../../data-api/typed.ts';
-import {
-  hasScore,
-  pointsProblem,
-  typeComplete,
-  typeLevel,
-  typePlusMinus,
-  typePoints,
-  typeRowLevel,
-} from '../../../data-api/typed.ts';
+import { hasScore, typeComplete, typeLevel, typePlusMinus, typePoints, typeRowLevel } from '../../../data-api/typed.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { canUndo, lastChange, undoChange } from '../../../data-api/undo.ts';
 import type { View } from './gridColumns.ts';

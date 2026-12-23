@@ -174,16 +174,16 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 ## Undo
 
-| #   | What it does                                                                                                  | Today's proof                          | Web | Mac |
-| --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
-| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment | `u/gradebook`, `e/pin-gb-edits-reload` |     |     |
-| J2  | It still works after leaving the page and coming back, until the app reloads                                  | None found                             | ✓   | ✓   |
-| J3  | It never undoes an edit whose own score has changed since. Another competency's change does not stop it       | `u/gradebook`                          | ✓   | ✓   |
-| J4  | It never undoes another class's edit                                                                          | `u/gradebook`                          | ✓   | ✓   |
-| J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          | ✓   | ✓   |
-| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   | ✓   |
-| J7  | In a text box ⌘Z and ⌘⇧Z are the box's own                                                                    | None found                             | ✓   | ✓   |
-| J8  | ⌘⇧Z, Ctrl+Shift+Z or Ctrl+Y puts back what Undo took, one at a time, until a new edit. Never over newer work  | None: new                              | ✓   | ✓   |
+| #   | What it does                                                                                                       | Today's proof                          | Web | Mac |
+| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- |
+| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment      | `u/gradebook`, `e/pin-gb-edits-reload` |     |     |
+| J2  | It still works after leaving the page and coming back, until the app reloads                                       | None found                             | ✓   | ✓   |
+| J3  | It never undoes an edit whose own score has changed since. Another competency's change does not stop it            | `u/gradebook`                          | ✓   | ✓   |
+| J4  | It never undoes another class's edit                                                                               | `u/gradebook`                          | ✓   | ✓   |
+| J5  | It puts back comments and rubric ticks with the score. On Missing or Excused work it waits until the status is off | `u/gb-clear-score-undo-ticks`          | ✓   | ✓   |
+| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                             | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   | ✓   |
+| J7  | In a text box ⌘Z and ⌘⇧Z are the box's own                                                                         | None found                             | ✓   | ✓   |
+| J8  | ⌘⇧Z, Ctrl+Shift+Z or Ctrl+Y puts back what Undo took, one at a time, until a new edit. Never over newer work       | None: new                              | ✓   | ✓   |
 
 ## Keyboard and Screen Reader
 

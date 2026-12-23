@@ -7,15 +7,12 @@ import {
   cellEntries,
   clearCell,
   courseToday,
-  getPointsScore,
   getRubricCheckIds,
   Grader,
   isLinkedGroupMember,
   isScoreEntered,
   normalizeScoreMod,
-  pointsPossibleFor,
   putCellBack,
-  refusedPointsText,
   scoreTagIds,
   scoreTypeFor,
 } from './layer.ts';
@@ -55,15 +52,19 @@ function stateOf(cell: Cell, rowId: RowId | null): string {
     that row alone. */
 function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {
   const { classId, studentId, assessmentId } = cell;
-  const [before, ticks] = [entriesOf(cell), ticksOf(cell)];
+  // Missing or Excused work keeps the score it had until the status is off.
+  if (!refusal(cell) && readMark(cell).locked) return { saved: false, why: 'locked' };
+  const [before, ticks, was] = [entriesOf(cell), ticksOf(cell), stateOf(cell, rowId)];
   const saved = write();
   if (!saved.saved) return saved;
   const left = stateOf(cell, rowId);
   const ticksOff = ticks.filter(tick => !ticksOf(cell).includes(tick));
+  if (left === was && !ticksOff.length) return saved; // nothing changed, so there is nothing to take back
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
     stands: () => !refusal(cell) && stateOf(cell, rowId) === left,
+    isHeld: () => readMark(cell).locked,
     takeBack: () => {
       putCellBack(classId, studentId, assessmentId, rowId, before, ticksOff);
       const back = stateOf(cell, rowId);
@@ -122,12 +123,6 @@ export function typePlusMinus(cell: Cell, rowId: RowId, sign: 1 | -1): Saved | n
   return undoably(cell, () => save(cell, rowRefusal(cell, rowId), write), rowId);
 }
 
-/** Complete, Incomplete, or null to clear it. */
-export const typeComplete = (cell: Cell, complete: boolean | null): Saved =>
-  undoably(cell, () => setComplete(cell, complete));
-
-export const typePoints = (cell: Cell, points: number | null): Saved => undoably(cell, () => setPoints(cell, points));
-
 /** Whether there is a score to clear, or a rubric's ticks. On one row, only that row's score. */
 export function hasScore(cell: RowCell): boolean {
   const piece = pieceOf(cell.classId, cell.assessmentId) ?? {};
@@ -138,13 +133,14 @@ export function hasScore(cell: RowCell): boolean {
   return scored.length > 0 || ticksOf(cell).length > 0;
 }
 
-/** Takes off the score, and a rubric's ticks with it. The comments stay, and so does Missing, Excused or Late. */
+/** Takes off the score, and a rubric's ticks with it. The comments stay, and so does Late. The score kept under Missing
+    or Excused is not cleared. */
 export const clearScore = (cell: Cell): Saved =>
   undoably(cell, () => save(cell, refusal(cell), () => clearCell(cell.classId, cell.studentId, cell.assessmentId)));
 
-/** Why typed points can't be saved, in words for the teacher. '' when they can. */
-export function pointsProblem(cell: Cell, points: number): string {
-  const { classId, studentId, assessmentId } = cell;
-  const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) ?? 0;
-  return refusedPointsText(points, total, numberOf(getPointsScore(classId, studentId, assessmentId)), '');
-}
+/** Complete, Incomplete, or null to clear it. */
+export const typeComplete = (cell: Cell, complete: boolean | null): Saved =>
+  undoably(cell, () => setComplete(cell, complete));
+
+/** Points, or null to clear them. */
+export const typePoints = (cell: Cell, points: number | null): Saved => undoably(cell, () => setPoints(cell, points));

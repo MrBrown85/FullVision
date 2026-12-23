@@ -355,7 +355,7 @@ test('⌘Z never takes back another class’s edit (J4)', async ({ page }) => {
   await expect(back).toHaveText(was, { useInnerText: true });
 });
 
-test('⌘Z puts back the comments and rubric ticks, and no score under Missing (J5)', async ({ page }) => {
+test('⌘Z puts back the comments and rubric ticks, and waits while the work is Missing (J5)', async ({ page }) => {
   const [who, quick] = ['Cece Adeyemi', 'Forces & Motion Quick Check'];
   const scores = await kept(page, 'scores-sci8');
   scores.st1.find(entry => entry.assessmentId === 'sci8a17').note = 'Label your diagram';
@@ -385,10 +385,14 @@ test('⌘Z puts back the comments and rubric ticks, and no score under Missing (
   await expect.poll(() => saved('sci8a17')).toEqual(commented);
 
   await type(page, cell, commented.scores[0][1] === 1 ? '2' : '1');
+  const typed = await saved('sci8a17');
   await pick(page, cell, 'Mark Missing');
   await undo(page);
   await expect(cell).toHaveText('M');
-  expect((await saved('sci8a17')).scores.filter(([, score]) => score > 0)).toEqual([]);
+  expect(await saved('sci8a17')).toEqual(typed);
+  await pick(page, cell, 'Undo Missing');
+  await undo(page);
+  await expect.poll(() => saved('sci8a17')).toEqual(commented);
 });
 
 const QUICK = 'Forces & Motion Quick Check';
@@ -445,4 +449,30 @@ test('⌘⇧Z and Ctrl+Y put back what Undo took away, until something new is ty
   await redo();
   await expect(other).toHaveText('7');
   await expect(cell).toHaveText('2');
+});
+
+test('no key changes a score the teacher isn’t looking at, or by one (E13 J1)', async ({ page }) => {
+  await open(page);
+  const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
+  await type(page, cell, '3');
+  await cell.click();
+  await page.keyboard.type('4');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(cell).toHaveText('4');
+
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await item(page, 'Print Grades').click();
+  const dialog = page.getByRole('dialog', { name: 'Print Grades' });
+  await expect(dialog).toBeVisible();
+  await undo(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(cell).toHaveText('4');
+  await cell.click();
+  await undo(page);
+  await expect(cell).toHaveText('3');
 });
