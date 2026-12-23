@@ -41,10 +41,9 @@ export function Toolbar(props: {
 }) {
   const { classId, page } = props;
   const classes = useDoor(() => readPicker(classId));
-  const bar = useRef<HTMLDivElement>(null);
-  const toFilter = () => bar.current?.querySelector<HTMLElement>('button[aria-label="Filter"]')?.focus();
+  const filter = useRef<HTMLButtonElement>(null);
   return (
-    <div ref={bar} className={css['bar']}>
+    <div className={css['bar']}>
       <div className={css['class']}>
         <Picker
           label="Select course"
@@ -56,9 +55,9 @@ export function Toolbar(props: {
         />
       </div>
       <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
-      <SearchAndFilter page={page} />
+      <SearchAndFilter page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
-      <Chips page={page} onGone={toFilter} />
+      <Chips page={page} onGone={() => filter.current?.focus()} />
       <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
         {LABELS.newAssessment}
       </a>

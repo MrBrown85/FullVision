@@ -217,11 +217,14 @@ export interface BoxLeft {
   readonly opensNext: boolean;
 }
 
+/** Going on from a box opens the next one in Scores alone. */
+export const opensNext = (view: View): boolean => view === 'scores';
+
 /** Return saves and goes down, Tab goes across, Escape leaves the score, and '' is a click somewhere else, which saves. */
 export function boxLeft(view: View, at: Place, key: string, hasShift: boolean, rows: number, columns: number): BoxLeft {
   const way = boxWay(key, hasShift);
   const place = way && boxNext(at, way, rows, columns);
-  return { saves: key !== 'Escape', place, opensNext: place !== null && view === 'scores' };
+  return { saves: key !== 'Escape', place, opensNext: place !== null && opensNext(view) };
 }
 
 /** Whether what was told can still be taken back. */

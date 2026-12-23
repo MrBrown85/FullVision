@@ -273,10 +273,11 @@ test('in Competencies each title ends where its columns end (C12)', async ({ pag
 test('the key says the levels and the marks, and the rest only where the class uses them (C13)', async ({ page }) => {
   const key = page.getByRole('group', { name: 'Key' });
   const always = ['Emerging', 'Developing', 'Proficient', 'Extending', 'Missing', 'Excused', 'Late', 'No Score'];
-  const rest = ['Draft: graded, not returned', 'To Grade', 'Has photos', 'Question waiting'];
+  const rest = ['Draft: graded, not returned', 'To Grade', 'Has photos', 'Returned for revision', 'Question waiting'];
   for (const view of ['Scores', 'Competencies']) {
     await show(page, view);
     for (const words of [...always, ...rest]) await expect(key.getByText(words)).toBeVisible();
+    await expect(key).toContainText(rest.join(''));
     const [above, box] = [await grid(page).boundingBox(), await key.boundingBox()];
     expect(box.y).toBeGreaterThanOrEqual(above.y + above.height);
   }

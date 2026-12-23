@@ -63,7 +63,8 @@ export const holdsGrades = kept((classId: ClassId): boolean => {
 const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
   Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
 );
-const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
+/** Whether work can be sent back for another try. */
+export const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
 
 interface Question {
   readonly studentId: StudentId;

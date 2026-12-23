@@ -43,6 +43,7 @@ function door(more: Partial<Reads> = {}): Reads {
           : [madeColumn('whole', { takes: 'piece', name: 'No Competency', isCode: false })],
       ),
     readWaiting: () => NOTHING_WAITS,
+    takesRevisions: () => false,
     readOverall: (_, id) => {
       const level = OVERALL[id] ?? 0;
       return { grades: [{ text: String(level), level: Math.round(level) }], word: '', sortsBy: level };

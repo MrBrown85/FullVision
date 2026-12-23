@@ -1,7 +1,7 @@
 // The grid's columns, left to right, and where each one is.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Column } from '../../../data-api/columns.ts';
-import { COLUMN } from './gridSize.ts';
+import { COLUMN, READING } from './gridSize.ts';
 
 /** The page's two views. */
 export type View = 'scores' | 'competencies';
@@ -28,16 +28,14 @@ export interface Group {
 }
 
 /** Scores: one column each. */
-export const scoreColumns = (assessments: readonly Assessment[]): readonly GridColumn[] =>
-  assessments.map((assessment, i) => ({
-    key: assessment.id,
-    assessment,
-    row: null,
-    left: i * COLUMN,
-    width: COLUMN,
-    startsGroup: false,
-    isAlt: false,
-  }));
+export function scoreColumns(assessments: readonly Assessment[]): readonly GridColumn[] {
+  let end = 0;
+  return assessments.map(assessment => {
+    const [left, width] = [end, assessment.scoring === 'dibels' ? READING : COLUMN];
+    end += width;
+    return { key: assessment.id, assessment, row: null, left, width, startsGroup: false, isAlt: false };
+  });
+}
 
 /** A code's width, and a criterion's, whose name is longer. */
 const CODE = 54;
