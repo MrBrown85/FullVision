@@ -18,7 +18,7 @@ import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus 
 import { changedIn, entriesOf, type Held, holdNow, putBack, ticksOf } from './held.ts';
 import { pieceOf } from './piece.ts';
 import { isSame } from './same.ts';
-import { dropChange, lastChange, remember } from './undo.ts';
+import { canGoOn, dropChange, lastChange, remember } from './undo.ts';
 
 /** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
 export interface RowCell extends Cell {
@@ -72,10 +72,11 @@ export const typeStatus = (cell: Cell, status: Status | null): Saved =>
 /** The comment last saved: what its cell held before it was begun, and as that save left it. */
 let typing: { readonly change: ChangeId; readonly cell: Cell; readonly was: Held; readonly left: Held } | null = null;
 
-/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between. */
+/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between,
+    and the Grader has not been opened between. */
 export function typeComment(cell: Cell, comment: string): Saved {
   const last = lastChange(cell.classId);
-  const isOn = typing?.change === last && isSame(typing?.cell, cell);
+  const isOn = last !== null && typing?.change === last && canGoOn(last) && isSame(typing.cell, cell);
   const begun =
     isOn && typing && !changedIn(typing.left, holdNow(cell, typing.was.students)).length ? typing.was : null;
   const was = begun ?? holdNow(cell);

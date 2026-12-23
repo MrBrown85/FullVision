@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
-import type { ChangeId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { ChangeId, StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
-import { lastChange, redoLast, undoChange, undoLast } from '../../../data-api/undo.ts';
+import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { GraderShown } from '../model/grader.ts';
@@ -18,23 +18,6 @@ function useShown(place: GraderPlace): GraderShown | null {
   const version = useDoor(dataVersion);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` says when to read again
   return useMemo(() => readGrader(place), [version, place]);
-}
-
-/** ⌘Z and ⇧⌘Z, for what was done since the Grader opened: a change behind it would go unseen. */
-function useUndoKeys(classId: ClassId) {
-  const [before] = useState(() => lastChange(classId));
-  const undone = useRef(0);
-  const undo = (): Undone | null => {
-    const cell = lastChange(classId) === before ? null : undoLast(classId);
-    if (cell) undone.current += 1;
-    return cell;
-  };
-  const redo = (): Undone | null => {
-    const cell = undone.current > 0 ? redoLast(classId) : null;
-    if (cell) undone.current -= 1;
-    return cell;
-  };
-  return { undo, redo };
 }
 
 export interface GraderProps {
@@ -54,7 +37,8 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
   const place = useMemo(() => ({ ...opened, studentId }), [opened, studentId]);
   const shown = useShown(place);
   const { tell } = telling;
-  const keys = useUndoKeys(opened.classId);
+  // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
+  const [since] = useState(beginUndo);
   const typed = useTyped(tell);
   useEffect(() => lookForQuizzes(opened.classId), [opened.classId]);
 
@@ -75,8 +59,8 @@ export function useGrader({ place: opened, telling, onStudent, onClose }: Grader
     if (undone.cell) goTo(undone.cell.studentId);
   };
   const undoOne = (change: ChangeId) => showUndone(undoChange(change));
-  const undo = () => showUndone(keys.undo());
-  const redo = () => showUndone(keys.redo());
+  const undo = () => showUndone(undoSince(opened.classId, since));
+  const redo = () => showUndone(redoSince(opened.classId, since));
   // Its assessment or its student is gone.
   const isGone = shown === null;
   const closeGone = useEffectEvent(close);

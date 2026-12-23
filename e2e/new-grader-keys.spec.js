@@ -54,6 +54,27 @@ test('⌘Z, ⇧⌘Z and Ctrl+Y take back and do again one change, wherever the k
   expect(await scores(page, CECE)).toEqual([4, 3, 3]);
 });
 
+test('⌘Z in a comment changed again takes back only the new words, then nothing behind the Grader (U5)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, CECE, POINTS);
+  await status(page, 'Late').click();
+  await page.keyboard.press('Escape');
+  await openGrader(page, CECE, RUBRIC);
+  await comment(page).fill('First');
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await openGrader(page, CECE, RUBRIC);
+  await comment(page).fill('First and second');
+  await card(page, FIRST).focus();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(comment(page)).toHaveValue('First');
+  }
+  expect((await saved(page, CECE, RUBRIC)).note).toBe('First');
+  expect((await saved(page, CECE, POINTS)).status).toBe('LATE');
+});
+
 test('after it closes, ⌘Z on the Gradebook reaches what was done in it and before it (U5)', async ({ page }) => {
   await openGradebook(page);
   await openGrader(page, CECE, RUBRIC);
