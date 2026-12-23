@@ -1,0 +1,206 @@
+# The Account and the Whole App, Everything It Does
+
+What a teacher can reach today that is about their account or all of FullVision, not one class. The rebuilt frame is held to it, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22. Nothing is built from it until Colin has marked it.
+
+**A change to any of this in today's app adds or edits its line here in the same pull request.**
+
+**Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
+
+**Today's desktop app has no Settings page.** It has an account menu, a Help panel and the sign-in page. The page tabs, the student list and the sync dot are the frame's own and are not listed. Archiving, deleting, backing up and restoring a class belong to Class Settings.
+
+## The Account Menu
+
+| #   | What it does                                                                                                                          | Today's proof                                | Web | Mac | Where                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
+| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   |     | `ui` `_populateDockUser`         |
+| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   |     |     | `ui` `_populateDockUser`         |
+| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` |     |     | `ui` `renderDock`                |
+| A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   |     |     | `ui` (after `_populateDockUser`) |
+| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               |     |     | `ui` `openHelpFromMenu`          |
+
+## Sign Out
+
+| #   | What it does                                                                                  | Today's proof             | Web | Mac | Where                              |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------- | --- | --- | ---------------------------------- |
+| B1  | Sign Out goes to the sign-in page                                                             | `e/regression-smoke`      | ✓   | ✓   | `supabase` `signOut`               |
+| B2  | The classes kept on this device, and the sign-in, are removed                                 | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `_clearDeviceData`      |
+| B3  | So are printed report copies and photos of student work still waiting                         | `u/signout-offline-queue` |     |     | `supabase` `signOut`               |
+| B4  | Changes not yet saved stop it: it says how many would be lost, with Sign Out Anyway or Cancel | `u/signout-offline-queue` | ✓   | ✓   | `ui` `signOut`                     |
+| B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` |     | ✓   | `supabase` `signOut`               |
+| B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` |     |     | `supabase` `_onSignedOutElsewhere` |
+| B7  | A delete that could still be undone is sent first                                             | `u/signout-offline-queue` |     |     | `supabase` `signOut`               |
+| B8  | A teacher is never signed out for being idle                                                  | `u/signout-offline-queue` |     |     | `supabase`                         |
+
+## Signing In and Making an Account
+
+| #   | What it does                                                                                           | Today's proof                           | Web | Mac | Where                            |
+| --- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | --- | --- | -------------------------------- |
+| C1  | Sign In with an email and a password; a wrong one says so                                              | `e/regression-smoke` (the sign-in only) | ✓   | ✓   | `login` `handleSignIn`           |
+| C2  | Someone already signed in goes straight to their classes                                               | None found                              | ✓   | ✓   | `login` (on opening)             |
+| C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   |     | `login` `handleGoogle`           |
+| C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  |     |     | `sign-in` `ensureDisplayName`    |
+| C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   |     | `login` `confirmLinkFailed`      |
+| C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 |     | ✓   | `login` `handleSignUp`           |
+| C7  | Two passwords that differ are refused                                                                  | None found                              | ✓   | ✓   | `login` `handleSignUp`           |
+| C8  | An email that already has an account goes to Sign In and says so                                       | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
+| C9  | Check Your Inbox follows, with Resend Email (once a minute), Use a Different Email and Back to Sign In | `e/signup-confirmation`                 | ✓   |     | `sign-in` `startCheckInbox`      |
+| C10 | The link in the email opens FullVision signed in                                                       | `e/signup-confirmation`                 |     |     | `login` `isConfirmLink`          |
+| C11 | A used or expired link says so                                                                         | `e/signup-confirmation`                 | ✓   |     | `login` `confirmLinkFailed`      |
+| C12 | Signing in before confirming the email goes to Check Your Inbox                                        | None found                              |     | ✓   | `login` `handleSignIn`           |
+| C13 | Forgot password? emails a link, and asks for the email first if it is blank                            | `u/password-reset` (the link only)      |     | ✓   | `login` `handleForgot`           |
+| C14 | That link opens Choose a New Password, then FullVision; a used link says so                            | `u/password-reset`                      | ✓   |     | `login` `startPasswordReset`     |
+| C15 | An account that won't open says so, and gives Colin's email                                            | `e/account-open-failed`                 | ✓   | ✓   | `sign-in` `promptRestoreAccount` |
+| C16 | The sign-in page links to the Privacy Policy                                                           | None found                              |     |     | `login.html`                     |
+
+## The Account Itself
+
+| #   | What it does                                                                                                                      | Today's proof          | Web | Mac | Where                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- | ------------------------------------ |
+| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     |     |     | `ui` `renderDock`, `privacy.html`    |
+| D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
+
+Nothing in today's app changes a display name, an email or a password for someone who is signed in. A name is set at Sign Up; a password changes only through Forgot password?. The menu doesn't show the email.
+
+## Download All My Data
+
+| #   | What it does                                                                                                                 | Today's proof                                | Web | Mac | Where                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | ---------------------- |
+| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     |     |     | `export` `run`         |
+| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     |     |     | `export` `rows`        |
+| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     |     |     | `export` `gridSheet`   |
+| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               |     |     | `export` `rows`        |
+| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               |     |     | `export` `rows`        |
+| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               |     |     | `export` `rows`        |
+| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        |     |     | `export` `rows`        |
+| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               |     |     | `export` `PHOTOS_NOTE` |
+| E9  | Archived classes are left out, and nothing in the file says so                                                               | `u/export-all` (left out)                    |     |     | `export` `classIds`    |
+| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) |     |     | `export` `status`      |
+
+## Report a Problem
+
+| #   | What it does                                                                                                    | Today's proof                  | Web | Mac | Where                                      |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------ | --- | --- | ------------------------------------------ |
+| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             |     |     | `ui` `openReportProblem`, `_reportFromUrl` |
+| F2  | One box, Describe the Problem, with "Do not include student names."                                             | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
+| F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                   | `e/report-problem`, `u/report` |     |     | `ui` `_reportAttachedText`                 |
+| F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
+| F5  | With no internet it says the report is kept on this device, and sends it later                                  | None found                     |     |     | `ui`, `shared/data-server-calls.ts`        |
+| F6  | In Demo Mode, Copy Text takes the place of Send                                                                 | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
+| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             |     |     | `ui` `openReportProblem`                   |
+
+## Help
+
+| #   | What it does                                                                                           | Today's proof                          | Web | Mac | Where                                    |
+| --- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- | ---------------------------------------- |
+| G1  | Help opens a panel beside the page, which narrows; in a small window it opens over the page            | `e/help-panel`                         |     |     | `ui` `_helpSync`                         |
+| G2  | It lists the articles for the page the teacher is on, then Getting Started                             | `e/help-panel`                         |     |     | `ui` `_helpHomeHTML`                     |
+| G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         |     |     | `ui` `_helpHomeHTML`                     |
+| G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         |     |     | `ui` `_helpRenderArticle`                |
+| G5  | A video opens large over the page                                                                      | `e/help-panel`                         |     |     | `teacher/help-video.ts`                  |
+| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         |     |     | `ui` `_helpBoxHTML`                      |
+| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` |     |     | `ui` `openKeyboardShortcuts`             |
+| G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         |     |     | `ui` `setHelpOpen`                       |
+| G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         |     |     | `ui` `_helpRenderBody`                   |
+| G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     |     |     | `help/articles/where-your-data-lives.md` |
+
+## Demo Mode
+
+| #   | What it does                                                                                                  | Today's proof                          | Web | Mac | Where                                         |
+| --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- | --------------------------------------------- |
+| H1  | Try Demo Mode on the sign-in page opens the sample Science 8 class                                            | `e/pin-gradebook-sort-filter`          | ✓   | ✓   | `login` `enterDemoMode`                       |
+| H2  | If that would erase classes on this device, it asks first                                                     | None found                             |     |     | `sign-in` `startDemoMode`                     |
+| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               |     |     | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
+| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     |     |     | `ui` `demoPillHTML`                           |
+| H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                            | `e/demo-mode-pill`                     |     | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
+| H6  | Leaving with changes not yet saved asks first                                                                 | `e/demo-mode-pill`                     |     |     | `ui` `leaveDemoMode`                          |
+| H7  | Reset Demo Data, there and in the account menu, asks first                                                    | `e/demo-mode-pill`, `u/demo-mode-pill` | ✓   |     | `ui` `resetDemoData`                          |
+| H8  | Reset removes every class and brings the sample class back                                                    | `e/demo-mode-pill` (phone)             |     | ✓   | `shared/data-demo.ts` `resetDemoData`         |
+| H9  | Demo Mode sends nothing to an account                                                                         | `u/demo-mode-no-server-calls`          |     |     | `supabase` `isDemoMode`                       |
+
+## App Icon Count
+
+| #   | What it does                                                                                             | Today's proof                       | Web | Mac | Where                |
+| --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
+| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `row`        |
+| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `toGrade`    |
+| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `flipped`    |
+| I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) |     |     | `badge` `connect`    |
+| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `signingOut` |
+
+## The Whole App
+
+| #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
+| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  |     |     | `shared/tokens.css`              |
+| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` |     |     | `shared/data-config-settings.ts` |
+| J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     |     | `shared/device.js`               |
+| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        |     |     | `ui` `refreshSyncStatusUI`       |
+| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    |     |     | `shared/app-old.ts`              |
+| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      |     |     | `ui` `queueSessionExpiredRetry`  |
+
+## The Phone, Where It Differs
+
+These are today's phone page's differences. They need no Web or Mac tick.
+
+| #   | What it does                                                                                           | Today's proof                                              | Where                              |
+| --- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------- |
+| K1  | It has a sheet called Settings, from ⋯, in place of the account menu. It shows the name and the email  | None found (that it opens: `e/mobile-settings-after-sync`) | `teacher-mobile/settings-sheet.ts` |
+| K2  | It says when it was Last Synced                                                                        | `e/mobile-settings-after-sync`                             | `teacher-mobile/settings-sheet.ts` |
+| K3  | Help opens the help site in a new tab; there is no panel                                               | `e/help-panel`                                             | `teacher-mobile/settings-sheet.ts` |
+| K4  | Switch to Desktop opens the desktop app and is remembered. No button leads back; signing out clears it | `u/device-routing` (that it is remembered)                 | `teacher-mobile/shell.ts`          |
+| K5  | There is no Report a Problem and no Download All My Data                                               | None found                                                 | `teacher-mobile/settings-sheet.ts` |
+| K6  | Reset Demo Data is only behind the Demo button, and asks inside its sheet                              | `e/demo-mode-pill`                                         | `teacher-mobile/shell.ts`          |
+
+## Not Carried Over
+
+- **Saying a sent report came from the "Help site".** The rebuilt web and Mac menus open today's form in today's app, which writes that as the page. A form of their own would name the right page.
+- **The code that asks the server to delete an account** (`softDeleteTeacher`). No button has used it since Delete Account was removed in October.
+- **The owner's page, `/health`.** It is Colin's own, and no menu leads to it.
+
+## Already in the Rebuilt App
+
+Only these are ticked above. `w/` is the web's `e2e/new-sign-in.spec.js`, and `m/` is the Mac's `SignInTests.swift`.
+
+| Lines    | Web                                                                           | Mac                                                                |
+| -------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| A1       | `w/` opens a signed-in teacher's own class, with their name                   |                                                                    |
+| B1, B2   | `w/` makes an account, signs in, and signs out of everything                  | `m/signingOutLeavesNothingOnTheMac`                                |
+| B4       | `w/` opens a signed-in teacher's own class … and asks before losing a save    | `m/signingOutWithAMarkNotSentAsksFirst`                            |
+| B5       |                                                                               | `m/signingOutLeavesNothingOnTheMac`                                |
+| C1       | `w/` makes an account …; `w/` says what is wrong                              | `m/aWrongPasswordSaysSoAndSignsNobodyIn`, and the test for C2      |
+| C2       | `w/` makes an account …                                                       | `m/opensTheTeachersOwnClassesAndAgainWithNoInternet`               |
+| C3, C5   | `w/` Continue with Google comes back signed in, or says it did not finish     |                                                                    |
+| C6       |                                                                               | `m/creatingAnAccountChecksThePasswordAndEndsThreeWays`             |
+| C7, C8   | `w/` says what is wrong                                                       | the same test                                                      |
+| C9       | `w/` says what is wrong; `w/` sends the confirmation email again              |                                                                    |
+| C11, C14 | `w/` a used link says so, and a good reset link sets a new password           |                                                                    |
+| C12      |                                                                               | `m/anAddressNotConfirmedGoesToCheckYourInbox`                      |
+| C13      |                                                                               | `m/forgotPasswordNeedsTheAddressFirst`                             |
+| C15, D2  | `w/` asks about an account set to be deleted, and says when one will not open | `m/anAccountThatCannotBeOpened…`, `m/anAccountSetToBeDeletedAsks…` |
+| H1       | `w/` Demo Mode from the sign-in page, and out of it to make an account        | `m/demoModeIsKeptApartAndGoesWhenLeft`                             |
+| H5       |                                                                               | the same test                                                      |
+| H7       | `e/frame` moves between pages, and Reset Demo Data puts the class back        |                                                                    |
+| H8       |                                                                               | `DeskTests.swift`, `resettingDemoModeBringsTheClassBack`           |
+
+**Built, but its test holds only part of the line, so not ticked:** A1 on the Mac (the name, not the menu showing it); C6 on the web (not the length of the password); C9 on the Mac (not its two links); C13 on the web (not the blank email); H5 on the web (Create an Account only); H8 on the web (it resets a class nobody had changed).
+
+**Built, with no test found:** the Privacy Policy link, the Demo Mode button's words and the question before leaving it with unsaved changes (both); the question before Reset Demo Data (Mac). Report a Problem and Help are in both menus as links to today's app and the help site, not as the form and the panel listed above.
+
+## Download All My Data: Does Today's App Have It?
+
+**Yes.** It is in the desktop account menu, in Demo Mode too (`teacher/export-all.ts`). It saves one Excel file with up to 14 kinds of sheet, plus one gradebook sheet for each class: lines E1 to E10. `e2e/download-all-my-data.spec.js` downloads the file and reads it back, and `tests/export-all.test.js` checks the sheets. It is for reading and keeping; it can't be loaded back in. The rebuilt web and Mac apps don't have it.
+
+**One gap to know about:** the decision of 2026-11-06 says "an Excel workbook of every class", but archived classes are left out, and the file mentions only deleted ones.
+
+## Not Decided: Questions for Colin
+
+1. **Archived classes in Download All My Data.** They are left out today, without a word. Suggested: put them in, marked Archived.
+2. **A Settings page, or just the menu?** The build plan says Settings; today's desktop has only the account menu. Suggested: keep the menu, and add a page only if question 3 gives it something to hold.
+3. **Changing a name, an email or a password while signed in.** None can be changed today. Suggested: Display Name and Password, and leave Email out.
+4. **Deleting an account.** Today a teacher writes to Colin. This deletes data, so it needs his review whatever he picks. Suggested: keep it by email.
+5. **The Help panel.** Today it opens beside the page; the rebuilt apps link to the help site. Suggested: the panel on the web, the help site on the Mac.
+
+## The Size of It
+
+- **Lines in the list:** 84, of which 6 are the phone's.
+- **Today's code:** roughly 5,400 lines. Thirteen files that do only this hold 3,953 (Download All My Data is 1,308 of them); the rest, about 1,450, is parts of `teacher/ui.ts` and `shared/supabase.ts`. The styles in `teacher/styles.css` and the help articles are not counted.
