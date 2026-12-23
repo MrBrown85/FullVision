@@ -10,6 +10,10 @@ import { syntheticClass } from './eval-fixture.js';
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
+/** For the two tests that grade a whole class over again after every undo: 5 s on a Mac, and GitHub's shared machines
+    have taken four times that. */
+const LONG = 60_000;
+
 const SIX = {
   id: 'six',
   name: 'Six-Point Guide',
@@ -239,28 +243,32 @@ function seen(at) {
 }
 
 describe('Undo and Redo', () => {
-  it('take back each of these saves whole, a group’s for every member, and do each again', async () => {
-    const at = await openIn('both');
-    const door = at.ctx.FullVisionDoor;
-    let undone = 0;
-    const each = Object.entries(rebuilt(at)).map(([name, press]) => [
-      name,
-      (...args) => {
-        const before = seen(at);
-        press(...args);
-        const after = seen(at);
-        if (JSON.stringify(after) === JSON.stringify(before)) return;
-        undone += 1;
-        const what = `${name} ${args.join(' ')}`;
-        expect(door.undoLast(at.cid), what).not.toBe(null);
-        expect(seen(at), `${what}, undone`).toEqual(before);
-        expect(door.redoLast(at.cid), what).not.toBe(null);
-        expect(seen(at), `${what}, done again`).toEqual(after);
-      },
-    ]);
-    giveMarks(at, Object.fromEntries(each));
-    expect(undone).toBeGreaterThan(40);
-  });
+  it(
+    'take back each of these saves whole, a group’s for every member, and do each again',
+    async () => {
+      const at = await openIn('both');
+      const door = at.ctx.FullVisionDoor;
+      let undone = 0;
+      const each = Object.entries(rebuilt(at)).map(([name, press]) => [
+        name,
+        (...args) => {
+          const before = seen(at);
+          press(...args);
+          const after = seen(at);
+          if (JSON.stringify(after) === JSON.stringify(before)) return;
+          undone += 1;
+          const what = `${name} ${args.join(' ')}`;
+          expect(door.undoLast(at.cid), what).not.toBe(null);
+          expect(seen(at), `${what}, undone`).toEqual(before);
+          expect(door.redoLast(at.cid), what).not.toBe(null);
+          expect(seen(at), `${what}, done again`).toEqual(after);
+        },
+      ]);
+      giveMarks(at, Object.fromEntries(each));
+      expect(undone).toBeGreaterThan(40);
+    },
+    LONG,
+  );
 
   it('take the zeros Missing wrote off with it, and leave a cell alone that has changed since', async () => {
     const at = await openIn('proficiency');
@@ -347,29 +355,33 @@ describe('Undo in a group', () => {
     expect(whole(at, id), `${what}, undone again`).toEqual(before);
   };
 
-  it('leaves every member, and who is graded separately, exactly as they were', async () => {
-    const at = await openIn('proficiency');
-    const rules = at.ctx.FullVisionRules;
-    const give = rebuilt(at);
-    const lab = groupPiece(at, 'team-lab', RUBRIC_WORK);
-    const quiz = groupPiece(at, 'team-quiz', POINTS_WORK);
-    const box = at.ctx.getRubricById(at.cid, 'rub_sci8_lab').criteria[1].checks[0].id;
-    const cell = (studentId, assessmentId) => ({ classId: at.cid, studentId, assessmentId });
-    for (const name of ['shown', 'blank', 'same', 'other', 'apart', 'lined']) {
-      const [sid, taker] = [lab[name], quiz[name]];
-      undoes(at, 'team-lab', () => give.level(sid, 'team-lab', LAB, 3), `${name}: a level`);
-      undoes(at, 'team-lab', () => give.tick(sid, 'team-lab', 'crit_sci8_lab_data', box, true), `${name}: a tick`);
-      undoes(at, 'team-lab', () => give.comment(sid, 'team-lab', 'Better.'), `${name}: a comment`);
-      undoes(at, 'team-quiz', () => give.points(taker, 'team-quiz', '7'), `${name}: points`);
-      for (const [id, who] of [
-        ['team-lab', sid],
-        ['team-quiz', taker],
-      ])
-        for (const status of ['missing', 'excused', 'late'])
-          undoes(at, id, () => rules.statusPicked(cell(who, id), status), `${name}: ${status} on ${id}`);
-    }
-    undoes(at, 'team-lab', () => rules.statusPicked(cell(lab.missing, 'team-lab'), 'missing'), 'Missing taken off');
-  });
+  it(
+    'leaves every member, and who is graded separately, exactly as they were',
+    async () => {
+      const at = await openIn('proficiency');
+      const rules = at.ctx.FullVisionRules;
+      const give = rebuilt(at);
+      const lab = groupPiece(at, 'team-lab', RUBRIC_WORK);
+      const quiz = groupPiece(at, 'team-quiz', POINTS_WORK);
+      const box = at.ctx.getRubricById(at.cid, 'rub_sci8_lab').criteria[1].checks[0].id;
+      const cell = (studentId, assessmentId) => ({ classId: at.cid, studentId, assessmentId });
+      for (const name of ['shown', 'blank', 'same', 'other', 'apart', 'lined']) {
+        const [sid, taker] = [lab[name], quiz[name]];
+        undoes(at, 'team-lab', () => give.level(sid, 'team-lab', LAB, 3), `${name}: a level`);
+        undoes(at, 'team-lab', () => give.tick(sid, 'team-lab', 'crit_sci8_lab_data', box, true), `${name}: a tick`);
+        undoes(at, 'team-lab', () => give.comment(sid, 'team-lab', 'Better.'), `${name}: a comment`);
+        undoes(at, 'team-quiz', () => give.points(taker, 'team-quiz', '7'), `${name}: points`);
+        for (const [id, who] of [
+          ['team-lab', sid],
+          ['team-quiz', taker],
+        ])
+          for (const status of ['missing', 'excused', 'late'])
+            undoes(at, id, () => rules.statusPicked(cell(who, id), status), `${name}: ${status} on ${id}`);
+      }
+      undoes(at, 'team-lab', () => rules.statusPicked(cell(lab.missing, 'team-lab'), 'missing'), 'Missing taken off');
+    },
+    LONG,
+  );
 
   it('takes back nothing once another member’s grade has changed', async () => {
     const at = await openIn('proficiency');
