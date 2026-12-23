@@ -28,9 +28,6 @@ interface Props {
   /** The class menu: only while the student list, which has one, is shut. */
   readonly hasPicker: boolean;
   readonly ways: Ways;
-  /** Opens a page of this app without loading it again. `card` is `lastCard` when they come back. */
-  readonly onOpen: (href: string, card: string) => void;
-  readonly lastCard: string | undefined;
   readonly onGrade: (start: GradingStart, card: HTMLElement) => void;
 }
 
@@ -72,21 +69,15 @@ function Toolbar({ classId, hasPicker, ways }: Props) {
   );
 }
 
-function Cards({ classId, ways, page, onOpen, onGrade, lastCard }: Props & { readonly page: Page }) {
+function Cards({ classId, ways, page, onGrade }: Props & { readonly page: Page }) {
   const { average, toGrade, missingLate } = page;
   const { students, assessments } = missingLate;
   const missingWay = students.length ? ways.narrowedTo(students, assessments) : ways.gradebook;
-  const opens = (title: string, href: string) => ({
-    title,
-    href,
-    onPress: () => onOpen(href, title),
-    takesFocus: lastCard === title,
-  });
   return (
     <section className={css['cards']} aria-label={LABELS.glance}>
-      <Card {...opens(LABELS.classAverage, ways.gradebook)} says={average} />
+      <Card title={LABELS.classAverage} says={average} href={ways.gradebook} />
       {toGrade && <WorkCard classId={classId} says={toGrade} href={ways.toGrade} onGrade={onGrade} />}
-      <Card {...opens(LABELS.missingAndLate, missingWay)} says={missingLate} />
+      <Card title={LABELS.missingAndLate} says={missingLate} href={missingWay} />
     </section>
   );
 }
@@ -102,29 +93,42 @@ function WorkCard(props: {
   // Try Again stays while it reads, and the card it brings takes its place.
   const [isAgain, setIsAgain] = useState(false);
   const isReading = load === 'reading';
-  if (load === 'ready')
+  const again = (isAgain || !isReading) && (
+    <button
+      type="button"
+      className={css['again']}
+      aria-disabled={isReading}
+      onClick={() => {
+        if (isReading) return;
+        setIsAgain(true);
+        lookForWork(props.classId).catch(reportError);
+      }}
+    >
+      {LABELS.tryAgain}
+    </button>
+  );
+  if (load === 'reading' || load === 'failed')
     return (
-      <Card
-        title={LABELS.toGrade}
-        says={props.says}
-        href={props.href}
-        onPress={start && (card => props.onGrade(start, card))}
-        takesFocus={isAgain}
-      />
+      <CardText title={LABELS.toGrade} text={isReading ? LABELS.loading : LABELS.notLoaded}>
+        {again}
+      </CardText>
     );
-  const readAgain = () => {
-    if (isReading) return;
-    setIsAgain(true);
-    lookForWork(props.classId).catch(reportError);
-  };
   return (
-    <CardText title={LABELS.toGrade} text={isReading ? LABELS.loading : LABELS.notLoaded}>
-      {(isAgain || !isReading) && (
-        <button type="button" className={css['again']} aria-disabled={isReading} onClick={readAgain}>
-          {LABELS.tryAgain}
-        </button>
+    // Drawn again when the last answers come, so the keyboard goes from Try Again to it.
+    <Card
+      key={load}
+      title={LABELS.toGrade}
+      says={props.says}
+      href={props.href}
+      onPress={start && (card => props.onGrade(start, card))}
+      takesFocus={isAgain}
+    >
+      {load === 'partial' && (
+        <p className={css['some']} role="status">
+          {LABELS.someNotLoaded} {again}
+        </p>
       )}
-    </CardText>
+    </Card>
   );
 }
 

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { LABELS } from '../model/labels.ts';
 
 /** Said in a sentence. */
-const SAID = ['noStudents', 'howToAdd', 'notLoaded', 'loading', 'elsewhere'];
+const SAID = ['noStudents', 'howToAdd', 'notLoaded', 'someNotLoaded', 'loading', 'elsewhere'];
 
 it('writes every label in Title Case, and what it says in plain sentences', () => {
   for (const [name, words] of Object.entries(LABELS)) {

@@ -12,6 +12,7 @@ export const LABELS = {
   noStudents: 'No students yet',
   howToAdd: 'Add them one at a time, or from a class list.',
   notLoaded: 'The work didn’t load',
+  someNotLoaded: 'Some quiz answers didn’t load.',
   loading: 'Loading the work…',
   elsewhere:
     'The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',

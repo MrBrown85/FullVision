@@ -136,6 +136,11 @@ test('Missing and Late opens the Gradebook on only what is marked so (C11 C12 C1
   await isNarrowed();
   await page.goBack();
   await expect(link).toBeFocused();
+  // Once: a reload starts afresh.
+  await page.reload();
+  await expect(link).toBeVisible();
+  await expect(link).not.toBeFocused();
+  await link.focus();
   await page.keyboard.press('Enter');
   await isNarrowed();
   // Clear Filters unticks the panel, and leaves what the link asked for.
@@ -293,6 +298,35 @@ test('signed in: says the work didn’t load, never All Caught Up, and tries aga
   await context.setOffline(false);
   await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned/);
   expect(await page.evaluate(id => window.getActiveCourse() === id, CID)).toBe(true);
+});
+
+test('one quiz that never loads leaves the count so far, says so, and can be tried again (C9)', async ({ page }) => {
+  const seed = workSeed(2);
+  const piece = { ...seed.assessments[0], id: 'cccccccc-0000-4000-8000-0000000000aa', title: 'Exit Quiz' };
+  await server(page, { ...seed, assessments: [...seed.assessments, piece] }, 0);
+  await page.addInitScript(id => {
+    const ask = window._supabase.rpc;
+    window._supabase.rpc = async (name, params) => {
+      if (name === 'list_course_feedback') return { data: { markup: [], reflections: [] }, error: null };
+      if (name === 'list_quiz')
+        return params.p_assessment_id === id && !window.__works
+          ? { data: null, error: { message: 'Failed to fetch' } }
+          : { data: { quiz: null, questions: [] }, error: null };
+      const answer = await ask(name, params);
+      if (name === 'list_course_submissions_since')
+        answer.data.assessments.find(each => each.id === id).students_send = 'nothing';
+      return answer;
+    };
+  }, piece.id);
+  await page.goto(NEW_APP + '/dashboard');
+  await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned · Oldest \d+ Days$/);
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
+  await expect(cards(page).getByRole('status')).toHaveText('Some quiz answers didn’t load. Try Again');
+  await page.evaluate(() => (window.__works = true));
+  await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(cards(page).getByRole('status')).toHaveCount(0);
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade, /);
+  await expect(card(page, 'To Grade')).toBeFocused();
 });
 
 for (const scheme of ['light', 'dark'])

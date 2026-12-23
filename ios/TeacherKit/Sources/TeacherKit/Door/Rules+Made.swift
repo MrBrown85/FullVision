@@ -1304,6 +1304,7 @@ extension Rules {
     public static let noStudents = "No students yet"
     public static let howToAdd = "Add them one at a time, or from a class list."
     public static let notLoaded = "The work didn’t load"
+    public static let someNotLoaded = "Some quiz answers didn’t load."
     public static let loading = "Loading the work…"
     public static let elsewhere = "The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
   }

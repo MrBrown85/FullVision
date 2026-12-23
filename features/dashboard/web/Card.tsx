@@ -6,36 +6,52 @@ import css from './Card.module.css';
 
 type Says = AverageCard | MissingLateCard | NonNullable<Dashboard['toGrade']>;
 
+/** The card the teacher left the page by, until they are back. */
+let leftBy = '';
+
+/** Puts the keyboard on a card that is drawn where the teacher already was. */
+function useFocus(title: string, isWanted = false) {
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const isBack = leftBy === title;
+    if (isBack) leftBy = '';
+    // Not from anything they have gone on to.
+    if ((isWanted || isBack) && document.activeElement === document.body) link.current?.focus({ preventScroll: true });
+  }, [isWanted, title]);
+  return link;
+}
+
 /** A number that opens its page. A plain press goes to `onPress`, where there is one; ⌘ or a middle click opens the link
     in a tab of its own. */
 export function Card(props: {
   readonly title: string;
   readonly says: Says;
   readonly href: string;
-  readonly onPress: ((card: HTMLElement) => void) | null;
-  /** The teacher was on it before it was drawn: back from its page, or from Try Again. */
-  readonly takesFocus: boolean;
+  readonly onPress?: ((card: HTMLElement) => void) | null;
+  /** Try Again, which the teacher was on, has given way to it. */
+  readonly takesFocus?: boolean;
+  /** Said under it, in the same box. */
+  readonly children?: ReactNode;
 }) {
-  const { says, onPress, takesFocus } = props;
-  const link = useRef<HTMLAnchorElement>(null);
-  useEffect(() => {
-    // Not from anything they have gone on to.
-    if (takesFocus && document.activeElement === document.body) link.current?.focus({ preventScroll: true });
-  }, [takesFocus]);
-  return (
+  const { title, says, onPress, takesFocus, children } = props;
+  const link = useFocus(title, takesFocus);
+  const card = (
     <a
       ref={link}
-      className={css['link']}
+      className={css[children ? 'lines' : 'link']}
       href={props.href}
       aria-label={says.spoken || undefined}
       onClick={event => {
-        if (!onPress || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        onPress(event.currentTarget);
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!onPress) leftBy = title;
+        else {
+          event.preventDefault();
+          onPress(event.currentTarget);
+        }
       }}
     >
       <span className={css['title']}>
-        {props.title}
+        {title}
         <Icon name="next" />
       </span>
       <span className={css['value']}>
@@ -48,6 +64,13 @@ export function Card(props: {
       </span>
       {says.notes.length > 0 && <Notes notes={says.notes} />}
     </a>
+  );
+  if (!children) return card;
+  return (
+    <div className={css['inside']}>
+      {card}
+      {children}
+    </div>
   );
 }
 

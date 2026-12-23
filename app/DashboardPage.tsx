@@ -14,13 +14,6 @@ import { ListOpen } from './useRosterPanel.ts';
 import { useGrading } from './useGrading.tsx';
 import { useTitle } from './useTitle.ts';
 
-declare module '@tanstack/react-router' {
-  interface HistoryState {
-    /** The card the teacher left the Dashboard by. */
-    lastCard?: string;
-  }
-}
-
 /** The Dashboard of the open class. */
 export function DashboardPage() {
   const classId = useShownClass();
@@ -76,8 +69,6 @@ const waysFrom = (course: ClassId): Ways => ({
 
 /** The Dashboard, with the Grader over it. */
 function ClassDashboard({ classId }: { readonly classId: ClassId }) {
-  const navigate = useNavigate();
-  const lastCard = useLocation({ select: ({ state }) => state.lastCard });
   const { box, grade } = useGrading(classId, useTold());
   return (
     <>
@@ -85,12 +76,6 @@ function ClassDashboard({ classId }: { readonly classId: ClassId }) {
         classId={classId}
         hasPicker={!use(ListOpen)}
         ways={waysFrom(classId)}
-        lastCard={lastCard}
-        onOpen={(href, card) => {
-          navigate({ to: '.', search: true, state: old => ({ ...old, lastCard: card }), replace: true })
-            .then(() => navigate({ href }))
-            .catch(reportError);
-        }}
         onGrade={({ assessmentId, studentIds }, card) => {
           const byId = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
           grade({

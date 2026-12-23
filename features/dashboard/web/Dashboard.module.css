@@ -70,6 +70,12 @@
   line-height: 20px;
 }
 
+.some {
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
 .again[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;

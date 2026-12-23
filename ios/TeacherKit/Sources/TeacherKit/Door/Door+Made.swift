@@ -905,6 +905,7 @@ extension Door {
   public enum WorkLoad: String, Codable, CaseIterable, Sendable {
     case reading
     case failed
+    case partial
     case ready
   }
 

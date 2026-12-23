@@ -29,7 +29,7 @@ export interface AverageCard extends Card {
 }
 
 interface ToGradeCard extends Card {
-  /** The number is shown only when `ready`: before that it may leave work out. */
+  /** The number is shown when `ready`, and when `partial` with a warning beside it: it may leave quiz answers out. */
   readonly load: WorkLoad;
   readonly start: GradingStart | null;
 }
@@ -62,9 +62,9 @@ function averageCard({ text, level, word }: ClassGrade): AverageCard {
 /** A week is long enough to say so. */
 const OLD = 7;
 
-function workNotes(work: WorkSummary): readonly CardNote[] {
+function workNotes(work: WorkSummary, isWhole: boolean): readonly CardNote[] {
   const { toGrade, groups, revised, notReturned, questions, oldestDays } = work;
-  if (!toGrade && !notReturned && !questions)
+  if (isWhole && !toGrade && !notReturned && !questions)
     return [say('All Caught Up'), counted(work.returnedThisWeek, 'Returned This Week')];
   return [
     // Only when it is all group work: the number then says how many groups.
@@ -84,8 +84,13 @@ function spoken(counts: string, notes: readonly CardNote[], does: string): strin
 
 function toGradeCard(work: WorkSummary, load: WorkLoad): ToGradeCard {
   const { toGrade, start } = work;
-  const notes = workNotes(work);
-  const says = spoken(`${toGrade} to grade`, notes, start ? 'start grading' : 'open Assignments');
+  const isWhole = load !== 'partial';
+  const notes = workNotes(work, isWhole);
+  const says = spoken(
+    `${toGrade} to grade${isWhole ? '' : ' so far'}`,
+    notes,
+    start ? 'start grading' : 'open Assignments',
+  );
   return { load, value: String(toGrade), notes, spoken: says, start };
 }
 
