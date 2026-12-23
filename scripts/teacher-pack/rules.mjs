@@ -20,6 +20,8 @@ import {
 import { nameChose, nameMenuAt } from '../../features/gradebook/model/nameActs.ts';
 import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
+import { blockChoices, blockChosen, longestBlock, otherBlock } from '../../features/class-settings/model/blocks.ts';
+import { classTabs } from '../../features/class-settings/model/tabs.ts';
 import { says, studentBoxes, studentTable } from '../../features/class-settings/model/students.ts';
 import { classBadge, classHeader, classLine } from '../../features/class-settings/model/words.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
@@ -64,6 +66,11 @@ globalThis.FullVisionRules = {
   exportFile,
   averageCardAt,
   resultsAt,
+  classTabs,
+  blockChoices,
+  blockChosen,
+  longestBlock,
+  otherBlock,
   classBadge,
   classHeader,
   classLine,

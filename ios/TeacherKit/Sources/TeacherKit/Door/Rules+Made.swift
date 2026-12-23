@@ -95,6 +95,11 @@ extension Rules {
     public let move: ReadingMove?
   }
 
+  public struct BlockChoice: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+  }
+
   public struct Box: Decodable, Hashable, Sendable {
     public let text: String
     public let scoring: BoxScoring
@@ -195,6 +200,11 @@ extension Rules {
     public let isThis: Bool
     public let text: String
     public let fill: Double
+  }
+
+  public struct ClassTab: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
   }
 
   public struct CompletionPart: Decodable, Hashable, Sendable {
@@ -1222,6 +1232,8 @@ extension Rules {
 /// Every rule a screen asks for, by its own name. What each does is said there.
 extension Rules {
   public func averageCardAt(_ classId: ClassId, assessmentId: AssessmentId) async throws -> AverageCardShown? { try await ask("averageCardAt", classId, assessmentId) }
+  public func blockChoices() async throws -> [BlockChoice] { try await ask("blockChoices") }
+  public func blockChosen(_ block: String, typedBeside: String) async throws -> String { try await ask("blockChosen", block, typedBeside) }
   public func boxDone(_ cell: Cell, text: String, isTyped: Bool, scoring: BoxScoring) async throws -> String { try await ask("boxDone", cell, text, isTyped, scoring) }
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
@@ -1231,6 +1243,7 @@ extension Rules {
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func classTabs() async throws -> [ClassTab] { try await ask("classTabs") }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
@@ -1241,6 +1254,7 @@ extension Rules {
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
+  public func longestBlock() async throws -> Double { try await ask("longestBlock") }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
@@ -1249,6 +1263,7 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func otherBlock(_ block: String) async throws -> String { try await ask("otherBlock", block) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }

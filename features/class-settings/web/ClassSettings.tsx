@@ -11,7 +11,7 @@ import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { TabId } from '../model/tabs.ts';
-import { TABS, tabOf } from '../model/tabs.ts';
+import { classTabs, tabOf } from '../model/tabs.ts';
 import { classHeader } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
@@ -117,7 +117,7 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
   return (
     <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))} data-wide={tab === 'students' || undefined}>
       <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
-        {TABS.map(({ id, name }) => (
+        {classTabs().map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
             {name}
           </Tab>
@@ -127,7 +127,7 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
         {Built ? (
           <Built {...given} />
         ) : (
-          <Card title={TABS.find(({ id }) => id === tab)?.name ?? ''}>
+          <Card title={classTabs().find(({ id }) => id === tab)?.name ?? ''}>
             <p>{LABELS.notBuilt}</p>
             <a className={css['link']} href={given.today}>
               {LABELS.openInToday}

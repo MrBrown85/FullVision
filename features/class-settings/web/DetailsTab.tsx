@@ -4,7 +4,7 @@ import { saveClassDetail } from '../../../data-api/classDetails.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { blockChosen, BLOCKS, LONGEST_BLOCK, otherBlock } from '../model/blocks.ts';
+import { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './DetailsTab.module.css';
 import type { TabProps } from './TabProps.ts';
@@ -46,7 +46,7 @@ export function DetailsTab({ of, today }: TabProps) {
           <Segments
             label={LABELS.block}
             kind="toggles"
-            segments={BLOCKS}
+            segments={blockChoices()}
             chosen={blockChosen(of.block, otherOne.text)}
             onChoose={block => saveClassDetail(of.id, 'block', block)}
             isOff={!may(of.id, 'manage')}
@@ -55,7 +55,7 @@ export function DetailsTab({ of, today }: TabProps) {
         <Field
           label={LABELS.otherBlock}
           placeholder={LABELS.otherBlockExample}
-          maxLength={LONGEST_BLOCK}
+          maxLength={longestBlock()}
           isOptional
           {...otherOne}
         />
