@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
 import { readChoosable } from '../../../data-api/newAssessment.ts';
+import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Box, Foot } from '../../../ui/Box.tsx';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import type { ChoosingFolder } from '../model/choosing.ts';
-import { chosenWords, foldersShown, withTicked } from '../model/choosing.ts';
+import { chosenWords, foldersShown } from '../model/choosing.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ChooseCompetencies.module.css';
+
+type Toggle = (folder: Parameters<typeof toggleFolder>[0]) => void;
 
 /** Ticks the class's competencies in a window. Done keeps the ticks; Cancel and Escape leave them as they were. */
 export function ChooseCompetencies(props: {
@@ -19,46 +23,44 @@ export function ChooseCompetencies(props: {
 }) {
   const all = useDoor(() => readChoosable(props.classId));
   const inFolders = useDoor(() => readCompetencies(props.classId));
-  const [chosen, setChosen] = useState(props.chosen);
+  const [ticked, setChosen] = useState(props.chosen);
+  const chosen = ticked.filter(id => all.some(competency => competency.id === id));
   const [search, setSearch] = useState('');
   const folders = foldersShown(inFolders, all, search);
-  const toggle = (ids: readonly CompetencyId[]) => setChosen(withTicked(chosen, ids));
-  const first = search.trim() && folders[0]?.shown[0];
+  const toggle: Toggle = folder => setChosen(toggleFolder(folder, chosen));
+  const first = search.trim() && folders[0]?.competencies[0];
+  const head = (
+    <>
+      <span role="status" className={css['count']}>
+        {chosenWords(chosen.length)}
+      </span>
+      <Find text={search} onType={setSearch} onEnter={() => first && toggle({ competencies: [first] })} />
+    </>
+  );
   return (
-    <ModalOverlay
-      className={css['behind'] ?? ''}
-      isOpen
-      isKeyboardDismissDisabled={search !== ''}
-      onOpenChange={props.onCancel}
+    <Box
+      wide={720}
+      title={LABELS.chooseTitle}
+      keepsClicks
+      mustAnswer={search !== ''} // Escape clears the search first
+      head={head}
+      onClose={props.onCancel}
     >
-      <Modal className={css['box'] ?? ''}>
-        <Dialog className={css['inside'] ?? ''}>
-          <header className={css['head']}>
-            <Heading slot="title" className={css['title'] ?? ''}>
-              {LABELS.chooseTitle}
-            </Heading>
-            <span role="status" className={css['count']}>
-              {chosenWords(chosen.length)}
-            </span>
-            <Find text={search} onType={setSearch} onEnter={() => first && toggle([first.id])} />
-          </header>
-          <div className={css['list']}>
-            {folders.map(folder => (
-              <Folder key={folder.id ?? ''} folder={folder} chosen={chosen} onToggle={toggle} />
-            ))}
-            {!folders.length && <p className={css['none']}>{LABELS.noMatch}</p>}
-          </div>
-          <footer className={css['foot']}>
-            <button type="button" className={css['cancel']} onClick={props.onCancel}>
-              Cancel
-            </button>
-            <button type="button" className={css['done']} onClick={() => props.onDone(chosen)}>
-              {LABELS.done}
-            </button>
-          </footer>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <div className={css['list']}>
+        {folders.map(folder => (
+          <Folder key={folder.id ?? ''} folder={folder} chosen={chosen} onToggle={toggle} />
+        ))}
+        {!folders.length && <p className={css['none']}>{LABELS.noMatch}</p>}
+      </div>
+      <Foot>
+        <button type="button" className={css['cancel']} onClick={props.onCancel}>
+          {SHARED.cancel}
+        </button>
+        <button type="button" className={css['done']} onClick={() => props.onDone(chosen)}>
+          {LABELS.done}
+        </button>
+      </Foot>
+    </Box>
   );
 }
 
@@ -90,12 +92,11 @@ function Find(props: { readonly text: string; readonly onType: (text: string) =>
 function Folder(props: {
   readonly folder: ChoosingFolder;
   readonly chosen: readonly CompetencyId[];
-  readonly onToggle: (ids: readonly CompetencyId[]) => void;
+  readonly onToggle: Toggle;
 }) {
   const { chosen, onToggle } = props;
-  const { name, shown } = props.folder;
-  const ids = shown.map(({ id }) => id);
-  const on = ids.filter(id => chosen.includes(id)).length;
+  const { name, competencies } = props.folder;
+  const tick = folderTick(props.folder, chosen);
   return (
     <fieldset className={css['folder']}>
       <legend className={css['folderName']}>
@@ -103,17 +104,17 @@ function Folder(props: {
           <input
             type="checkbox"
             ref={box => {
-              if (box) box.indeterminate = on > 0 && on < ids.length;
+              if (box) box.indeterminate = tick === 'some';
             }}
-            checked={on === ids.length}
-            onChange={() => onToggle(ids)}
+            checked={tick === 'all'}
+            onChange={() => onToggle(props.folder)}
           />
           {name}
         </label>
       </legend>
-      {shown.map(({ id, code, name: short, wording, colour }) => (
+      {competencies.map(({ id, code, name: short, wording, colour }) => (
         <label key={id} className={css['competency']} style={{ borderLeftColor: colour }}>
-          <input type="checkbox" checked={chosen.includes(id)} onChange={() => onToggle([id])} />
+          <input type="checkbox" checked={chosen.includes(id)} onChange={() => onToggle({ competencies: [{ id }] })} />
           <b>{code}</b>
           <span>
             {short} {wording !== short && <span className={css['wording']}>{wording}</span>}

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Answers, Box } from './Box.tsx';
+import { Answers, Box, Foot } from './Box.tsx';
 
 const noop = () => {};
 
@@ -20,6 +20,14 @@ export const Danger: Story = {
     role: 'alertdialog',
     title: 'Reset Demo Data',
     children: <Answers yes="Reset" no="Cancel" isDanger first="no" onAnswer={noop} />,
+  },
+};
+export const Wide: Story = {
+  args: {
+    wide: 520,
+    title: 'Report a Problem',
+    head: <button type="button">Close</button>,
+    children: <Foot>Send</Foot>,
   },
 };
 export const LongTitle: Story = { args: { title: 'Return Grades for Ecosystems Field Study and Lab Report' } };

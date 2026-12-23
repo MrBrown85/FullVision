@@ -3,15 +3,8 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
 import { toCategoryId, toCompetencyId, toFolderId, toModuleId, toStudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
-import {
-  chips,
-  folderTick,
-  NO_FILTERS,
-  shownAssessments,
-  shownStudents,
-  toggled,
-  toggleFolder,
-} from '../model/filters.ts';
+import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
+import { chips, NO_FILTERS, shownAssessments, shownStudents, toggled } from '../model/filters.ts';
 import { madeAssessment, madeStudent } from './made.ts';
 
 const student = (id: string, name: string, firstName: string, lastName: string, number: string): Student =>

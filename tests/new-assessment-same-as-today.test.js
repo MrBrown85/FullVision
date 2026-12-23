@@ -18,9 +18,9 @@ import {
   tick,
   U,
 } from './helpers/pin-save-paths.js';
-import { readRubrics } from '../data-api/newAssessment.ts';
 import { readGrade } from '../data-api/grades.ts';
-import { draftCreated, firstDraft, withAssigned, withRubric } from '../features/new-assessment/model/draft.ts';
+import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
+import { openForm, withDraft } from '../features/new-assessment/model/form.ts';
 
 const CID = U(1);
 const STUDENTS = ['Ava', 'Ben', 'Cy'].map((firstName, i) => ({ id: U(11 + i), firstName, lastName: 'Lee' }));
@@ -31,15 +31,30 @@ const UNIT = U(65);
 const [SCORED, PLAIN] = [U(71), U(72)];
 const OLD = U(31);
 
-const criterion = (id, linkedTagIds) => ({
+const criterion = (id, tagIds) => ({
   id,
   name: 'Idea ' + id,
-  linkedTagIds,
+  tagIds,
   levels: { 4: 'a', 3: 'b', 2: 'c', 1: 'd' },
 });
 const tag = (id, label) => ({ id, code: label, label, text: 'I can ' + label });
 
-function seed(style, last = {}) {
+/** The class's competencies, each in the folder given. */
+const inFolders = ([q, p, l], competencyGroups = []) => ({
+  subjects: [],
+  sections: [
+    { id: SEC_Q, name: 'Question', groupId: q, tags: [tag(Q1, 'Q1')] },
+    { id: SEC_P, name: 'Plan', groupId: p, tags: [tag(P1, 'P1'), tag(P2, 'P2')] },
+    { id: SEC_L, name: 'Listen', groupId: l, tags: [tag(L1, 'L1')] },
+  ],
+  competencyGroups,
+  _customized: true,
+  _version: 1,
+  _flatVersion: 2,
+});
+
+/** `last` is the work the class already has, and `more` is anything else of its own. */
+function seed(style, last = {}, more = {}) {
   const old = {
     id: OLD,
     title: 'Lab',
@@ -51,17 +66,7 @@ function seed(style, last = {}) {
   };
   seedClass(CID, {
     students: STUDENTS,
-    learningMaps: {
-      subjects: [],
-      sections: [
-        { id: SEC_Q, name: 'Question', tags: [tag(Q1, 'Q1')] },
-        { id: SEC_P, name: 'Plan', tags: [tag(P1, 'P1'), tag(P2, 'P2')] },
-        { id: SEC_L, name: 'Listen', tags: [tag(L1, 'L1')] },
-      ],
-      _customized: true,
-      _version: 1,
-      _flatVersion: 2,
-    },
+    learningMaps: inFolders([null, null, null]),
     categories: [
       { id: TESTS, name: 'Tests', weight: 60 },
       { id: TASKS, name: 'Tasks', weight: 40 },
@@ -78,6 +83,7 @@ function seed(style, last = {}) {
         [{ id: U(81 + i), assessmentId: OLD, tagId: Q1, score: i + 1, date: '2026-09-10' }],
       ]),
     ),
+    ...more,
   });
   COURSES[CID].gradingSystem = style;
   _rememberServerState('assessments', CID, [structuredClone(old)]);
@@ -106,7 +112,11 @@ function byToday(choices) {
   if (choices.categoryId) put('af-category', choices.categoryId, 'change');
   if (choices.moduleId) put('af-module', choices.moduleId, 'change');
   for (const id of choices.competencyIds ?? []) tick(document.querySelector(`.af-tag-cb[value="${TAG_OF[id]}"]`), true);
-  if (choices.rubric) put('af-rubric', choices.rubric, 'change');
+  if (choices.rubric) {
+    put('af-rubric', choices.rubric, 'change');
+    // linkedom's :checked reads the attribute, and the page ticks a rubric's competencies by the property.
+    for (const box of document.querySelectorAll('.af-tag-cb')) box.toggleAttribute('checked', !!box.checked);
+  }
   if (choices.scoring) {
     const mode = TODAY_MODE[choices.scoring] ?? choices.scoring;
     click(document.querySelector(`[data-action="setScoreMode"][data-mode="${mode}"]`));
@@ -117,21 +127,18 @@ function byToday(choices) {
 
 /** The new form, by the rules its page calls for the same presses. */
 function byNew({ rubric, assigned, ...rest }) {
-  let draft = firstDraft(CID, []);
-  if (assigned !== undefined) draft = withAssigned(draft, assigned);
-  if (rest.competencyIds) draft = { ...draft, competencyIds: rest.competencyIds };
-  if (rubric)
-    draft = withRubric(
-      draft,
-      readRubrics(CID).find(({ id }) => id === rubric),
-    );
-  draft = { ...draft, ...rest, competencyIds: draft.competencyIds };
-  return draftCreated(CID, draft);
+  let form = openForm(CID, []);
+  const change = changes => (form = withDraft(form, { ...form.draft, ...changes }));
+  if (assigned !== undefined) change(withAssigned(form.draft, assigned));
+  if (rest.competencyIds) change({ competencyIds: rest.competencyIds });
+  if (rubric) change({ scoring: 'rubric', rubricId: rubric });
+  change({ ...rest, competencyIds: form.draft.competencyIds });
+  return draftCreated(CID, form.draft);
 }
 
 /** The Assignments page on the class, with today's form open. */
-function openToday(style, last) {
-  openAssignments(() => seed(style, last), CID, {});
+function openToday(style, last, more) {
+  openAssignments(() => seed(style, last, more), CID, {});
   vi.stubGlobal('CustomEvent', document.defaultView.CustomEvent);
   click(document.querySelector('[data-action="showNewForm"]'));
 }
@@ -174,8 +181,8 @@ afterEach(() => {
 });
 
 /** The class with the choices made on one form: what is stored, what was sent, and the grades. */
-async function outcome(style, last, make) {
-  openToday(style, last);
+async function outcome(style, last, more, make) {
+  openToday(style, last, more);
   await settle();
   session.since();
   make();
@@ -195,6 +202,7 @@ async function outcome(style, last, make) {
 
 const day = '2026-10-05';
 const base = { title: '  Cell Lab  ', categoryId: TASKS };
+const FOLDERS = inFolders([U(56), U(56), null], [{ id: U(56), name: 'Inquiry', sortOrder: 0 }]);
 const CASES = {
   'only a title and a category': [base],
   'a description, a module and its own dates': [
@@ -213,18 +221,33 @@ const CASES = {
   'the scoring of the last work: points': [base, { scoreMode: 'points', maxPoints: 20 }],
   'the scoring of the last work: complete': [base, { scoreMode: 'complete', maxPoints: 1 }],
   'the scoring of the last work: a rubric': [base, { rubricId: PLAIN }],
+  'a class with no categories': [{ title: 'Cell Lab' }, undefined, { categories: [] }],
+  'a category that counts for nothing': [
+    base,
+    undefined,
+    {
+      categories: [
+        { id: TESTS, name: 'Tests', weight: 100 },
+        { id: TASKS, name: 'Tasks', weight: 0 },
+      ],
+    },
+  ],
+  'competencies in folders': [{ ...base, competencyIds: [SEC_Q, SEC_P, SEC_L] }, undefined, { learningMaps: FOLDERS }],
 };
 
 describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
-  it.each(Object.entries(CASES))('stores, sends and grades %s as today’s form does', async (_name, [choices, last]) => {
-    // With other work, the form stays on the scoring that had: the point of those cases.
-    const chosen = last ? choices : { scoring: 'rubric', ...choices };
-    const today = await outcome(style, last, () => byToday(chosen));
-    const now = await outcome(style, last, () => expect(byNew(chosen)).toBeNull());
-    expect(today.made).toHaveLength(1);
-    expect(today.sent.map(([name]) => name)).toEqual(['create_assessment']);
-    expect(now).toEqual(today);
-  });
+  it.each(Object.entries(CASES))(
+    'stores, sends and grades %s as today’s form does',
+    async (_name, [choices, last, more]) => {
+      // With other work, the form stays on the scoring that had: the point of those cases.
+      const chosen = last ? choices : { scoring: 'rubric', ...choices };
+      const today = await outcome(style, last, more, () => byToday(chosen));
+      const now = await outcome(style, last, more, () => expect(byNew(chosen)).toBeNull());
+      expect(today.made).toHaveLength(1);
+      expect(today.sent.map(([name]) => name)).toEqual(['create_assessment']);
+      expect(now).toEqual(today);
+    },
+  );
 });
 
 it.each([
@@ -235,7 +258,7 @@ it.each([
   ['complete', { scoreMode: 'complete', maxPoints: 1 }],
 ])('starts as today’s form does, after %s', (_name, last) => {
   openToday('both', last);
-  const draft = firstDraft(CID, []);
+  const { draft } = openForm(CID, []);
   expect({
     title: draft.title,
     assigned: draft.assigned,
@@ -261,4 +284,26 @@ it.each([
     ticked: [...document.querySelectorAll('.af-tag-cb:checked')].map(box => box.value),
     isAsLast: !!field('af-score-last'),
   });
+});
+
+it('makes one, however often it is asked with the same form', async () => {
+  openToday('both');
+  await settle();
+  session.since();
+  const draft = { ...openForm(CID, []).draft, title: 'Quiz', categoryId: TASKS, scoring: 'complete' };
+  expect([draftCreated(CID, draft), draftCreated(CID, draft)]).toEqual([null, null]);
+  await settle();
+  expect(draftCreated(CID, draft)).toBeNull(); // its id is the server's now
+  await settle();
+  expect(getAssessments(CID).filter(({ title }) => title === 'Quiz')).toHaveLength(1);
+  expect(session.since().filter(([name]) => name === 'create_assessment')).toHaveLength(1);
+});
+
+it('starts on the day it is opened, though nothing in the class has changed since yesterday', () => {
+  openToday('both');
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T20:00:00Z') });
+  expect(openForm(CID, []).draft).toMatchObject({ assigned: '2026-12-23', due: '2026-12-30' });
+  vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
+  expect(openForm(CID, []).draft).toMatchObject({ assigned: '2026-12-24', due: '2026-12-31' });
+  vi.useRealTimers();
 });

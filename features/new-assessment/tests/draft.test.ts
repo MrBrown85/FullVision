@@ -3,7 +3,7 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import { toCategoryId, toClassId, toCompetencyId, toRubricId } from '../../../data-api/ids.ts';
 import type { FormStart, Rubric } from '../../../data-api/newAssessment.ts';
-import { createAssessment, readChoosable, readFormStart } from '../../../data-api/newAssessment.ts';
+import { createAssessment, readChoosable, readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import {
   countsTowardNone,
   discardMessage,
@@ -15,22 +15,22 @@ import {
   seenFrom,
   stopOf,
   withAssigned,
-  withMoved,
-  withRubric,
 } from '../model/draft.ts';
 
 vi.mock('../../../data-api/assessments.ts', () => ({ readCategories: vi.fn() }));
 vi.mock('../../../data-api/classes.ts', () => ({ readClass: vi.fn() }));
 vi.mock('../../../data-api/newAssessment.ts', () => ({
   createAssessment: vi.fn(),
+  newAssessmentId: () => 'new',
   readChoosable: vi.fn(),
   readFormStart: vi.fn(),
+  readToday: vi.fn(),
 }));
 
 const CLASS = toClassId('sci8');
 const plan = toCompetencyId('plan');
 const ask = toCompetencyId('ask');
-const START: FormStart = { today: '2026-10-28', scoring: null, lastRubricId: null, studentsSee: true };
+const START: FormStart = { scoring: null, lastRubricId: null, studentsSee: true };
 const scored: Rubric = { id: toRubricId('lab'), name: 'Lab', criteria: 2, competencyIds: [ask] };
 const effort: Rubric = { id: toRubricId('effort'), name: 'Effort', criteria: 1, competencyIds: null };
 const start = () => firstDraft(CLASS, []);
@@ -38,6 +38,7 @@ const start = () => firstDraft(CLASS, []);
 beforeEach(() => {
   vi.mocked(createAssessment).mockReset().mockReturnValue('created');
   vi.mocked(readFormStart).mockReturnValue(START);
+  vi.mocked(readToday).mockReturnValue('2026-10-28');
   vi.mocked(readCategories).mockReturnValue([
     { id: toCategoryId('tests'), name: 'Tests', colour: '', pill: { fill: '', words: '' }, weight: 100 },
   ]);
@@ -70,22 +71,18 @@ it('moves the due date with Date Assigned until the teacher sets their own (K15,
 });
 
 it('says the day students first see it, while the Student Page is on', () => {
-  const on = (assigned: string) => seenFrom({ ...start(), assigned }, START);
+  const on = (assigned: string) => seenFrom(CLASS, { ...start(), assigned });
   expect(on('2026-10-29')).toMatch(/^Students first see it on October 29, 2026\.$/);
   for (const day of ['2026-10-28', '2026-10-01', '']) expect(on(day)).toBe('Students see it as soon as you create it.');
-  expect(seenFrom(start(), { ...START, studentsSee: false })).toBe('');
+  vi.mocked(readFormStart).mockReturnValue({ ...START, studentsSee: false });
+  expect(seenFrom(CLASS, start())).toBe('');
 });
 
-it('takes the competencies a rubric scores, and only those (K37, T19)', () => {
-  const ticked = { ...start(), competencyIds: [plan] };
-  const ruled = withRubric(ticked, scored);
-  expect(ruled.competencyIds).toEqual([ask]);
+it('fixes the competencies only while a rubric that scores some is what it is scored on (K37)', () => {
+  const ruled = { ...start(), rubricId: scored.id };
   expect(isFromRubric(ruled, [scored])).toBe(true);
   expect(isFromRubric({ ...ruled, scoring: 'points' }, [scored])).toBe(false);
-  expect(withRubric(ruled, null)).toMatchObject({ rubricId: null, competencyIds: [ask] });
-  const free = withRubric(ticked, effort);
-  expect(free.competencyIds).toEqual([plan]);
-  expect(isFromRubric(free, [effort])).toBe(false);
+  expect(isFromRubric({ ...ruled, rubricId: effort.id }, [scored, effort])).toBe(false);
 });
 
 it('says when it counts toward no proficiency, except in a class on letters (K38)', () => {
@@ -112,8 +109,8 @@ it('creates it from what was filled in, or says why not', () => {
   const draft = { ...start(), title: 'Lab', categoryId: toCategoryId('tests'), points: '12.5' };
   expect(draftCreated(CLASS, draft)).toBeNull();
   expect(createAssessment).toHaveBeenCalledWith(CLASS, expect.objectContaining({ title: 'Lab', outOf: 12.5 }));
-  vi.mocked(createAssessment).mockReturnValue('not found');
-  expect(draftCreated(CLASS, draft)?.words).toMatch(/no longer in this class/);
+  vi.mocked(createAssessment).mockReturnValue('module');
+  expect(draftCreated(CLASS, draft)?.at).toBe('module');
   vi.mocked(createAssessment).mockReturnValue('not allowed');
   expect(draftCreated(CLASS, draft)?.words).toMatch(/can’t add/);
 });
@@ -125,14 +122,4 @@ it('knows when something would be lost, and names it (M8)', () => {
     expect(isFilledIn({ ...start(), ...change }, start())).toBe(true);
   expect(discardMessage({ ...start(), title: ' Lab ' })).toBe('Lab hasn’t been created.');
   expect(discardMessage(start())).toBe('This assessment hasn’t been created.');
-});
-
-it('takes the server’s id for a category, rubric or competency just made', () => {
-  const draft = { ...withRubric(start(), scored), categoryId: toCategoryId('c1') };
-  const moved = withMoved(draft, [
-    { from: 'c1', to: 'real' },
-    { from: 'lab', to: 'lab2' },
-    { from: 'ask', to: 'ask2' },
-  ]);
-  expect(moved).toMatchObject({ categoryId: 'real', moduleId: null, rubricId: 'lab2', competencyIds: ['ask2'] });
 });

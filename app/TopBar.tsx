@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { Ref } from 'react';
+import type { MouseEvent, Ref } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
@@ -38,7 +38,7 @@ export function TopBar(props: {
         </button>
       )}
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
-      {isTrial() && <NewVersion />}
+      {isTrial() && <NewVersion onGo={leaving.goToToday} />}
       <div className={css['tabs']}>
         {PAGES.map(({ path, name }) => (
           <Link key={path} to={path} className={css['tab']}>
@@ -75,11 +75,13 @@ function Offline() {
 }
 
 /** Which FullVision this is, and the way back to the other. Both have the same classes and marks. */
-function NewVersion() {
+function NewVersion({ onGo }: { readonly onGo: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
     <p className={css['version']}>
       <span className={css['wide']}>New Version · </span>
-      <a href={todayAt('/dashboard')}>Go to Today’s</a>
+      <a href={todayAt('/dashboard')} onClick={onGo}>
+        Go to Today’s
+      </a>
     </p>
   );
 }

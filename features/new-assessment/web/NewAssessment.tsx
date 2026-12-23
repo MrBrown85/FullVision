@@ -1,7 +1,11 @@
+import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { readClass } from '../../../data-api/classes.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
 import { isLocked } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
+import { goneWords } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
 import { Competencies } from './Competencies.tsx';
 import { Details } from './Details.tsx';
@@ -13,69 +17,98 @@ import type { Form } from './useNewAssessment.tsx';
 export function NewAssessment(props: {
   readonly form: Form;
   /** Back to where the teacher came from. The page asks first when something would be lost. */
-  readonly onLeave: () => void;
+  readonly onLeave: (isCreated: boolean) => void;
   /** The same form in today's FullVision, which has the rest of its options. */
   readonly fullForm: string;
   readonly categoriesPage: string;
+  /** A press on a link to today's FullVision. */
+  readonly onOut: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { form, onLeave } = props;
   const page = useRef<HTMLElement>(null);
-  const className = useDoor(() => readClass(form.classId))?.name;
+  const isOpen = !form.shut;
   const create = () => {
-    if (form.create()) onLeave();
+    if (isOpen && form.create()) onLeave(true);
   };
+  const leave = () => onLeave(false);
   useFirstField(page);
-  useFormKeys(page, create, onLeave);
+  useFormKeys(page, create, leave);
+  const out = (href: string, words: string) => (
+    <a className={css['link']} href={href} onClick={props.onOut}>
+      {words}
+    </a>
+  );
   return (
     <section ref={page} className={css['page']} aria-labelledby="new-assessment">
       <div className={css['scroll']}>
         <div className={css['form']}>
-          <header className={css['head']}>
-            <h1 id="new-assessment" className={css['title']}>
-              {LABELS.newAssessment}
-            </h1>
-            <p className={css['class']}>{className}</p>
-          </header>
-          <Details form={form} categoriesPage={props.categoriesPage} />
-          <Competencies form={form} />
-          <Scoring form={form} />
+          <Head classId={form.classId} />
+          {isOpen ? (
+            <>
+              <Details form={form} addCategories={out(props.categoriesPage, LABELS.addCategories)} />
+              <Competencies form={form} />
+              <Scoring form={form} />
+            </>
+          ) : (
+            <p>{form.shut}</p>
+          )}
         </div>
       </div>
-      <Foot form={form} fullForm={props.fullForm} onLeave={onLeave} onCreate={create} />
+      <Foot
+        form={form}
+        fullForm={isOpen && out(props.fullForm, LABELS.moreOptions)}
+        onLeave={leave}
+        onCreate={isOpen && create}
+      />
       {form.box}
     </section>
+  );
+}
+
+function Head({ classId }: { readonly classId: ClassId }) {
+  const className = useDoor(() => readClass(classId))?.name;
+  return (
+    <header className={css['head']}>
+      <h1 id="new-assessment" className={css['title']}>
+        {LABELS.newAssessment}
+      </h1>
+      <p className={css['class']}>{className}</p>
+    </header>
   );
 }
 
 /** Always in view, whatever is scrolled. */
 function Foot(props: {
   readonly form: Form;
-  readonly fullForm: string;
+  readonly fullForm: ReactNode;
   readonly onLeave: () => void;
-  readonly onCreate: () => void;
+  readonly onCreate: (() => void) | false;
 }) {
-  const { form } = props;
+  const { form, fullForm, onCreate } = props;
   const problem = form.problemAt('form');
   return (
     <footer className={css['foot']}>
       <div className={css['form']}>
-        <p className={css['more']}>
-          <a className={css['link']} href={props.fullForm} onClick={form.leaveBy}>
-            {LABELS.moreOptions}
-          </a>
-          <span>{LABELS.startsAgain}</span>
+        <p role="status" className={css['gone']}>
+          {goneWords(form.gone)}
         </p>
         {problem && (
           <p role="alert" className={css['problem']}>
             {problem}
           </p>
         )}
+        <p className={css['more']}>
+          {fullForm}
+          {fullForm && <span>{LABELS.startsAgain}</span>}
+        </p>
         <button type="button" className={css['cancel']} onClick={props.onLeave}>
-          Cancel
+          {SHARED.cancel}
         </button>
-        <button type="button" className={css['create']} onClick={props.onCreate}>
-          {LABELS.create}
-        </button>
+        {onCreate && (
+          <button type="button" className={css['create']} onClick={onCreate}>
+            {LABELS.create}
+          </button>
+        )}
       </div>
     </footer>
   );

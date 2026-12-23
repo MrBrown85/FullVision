@@ -1,7 +1,4 @@
 .part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -43,19 +40,26 @@ textarea.box {
   color: var(--text-3);
 }
 
-.part[data-wrong] :is(.box, select) {
-  border-color: var(--danger);
+.part [aria-invalid='true'] {
+  border-color: var(--score-1-text);
 }
 
-.problem,
-.hint {
+/* As light as the dates beside them. */
+.part select {
+  font-weight: 400;
+}
+
+.note {
   font-size: var(--text-xs);
   line-height: 1.4;
 }
 
-/* The red alone is too faint to read this small on a dark card. */
+.note > :not(:empty) {
+  margin-top: var(--space-1);
+}
+
 .problem {
-  color: color-mix(in srgb, var(--danger) 80%, var(--text));
+  color: var(--score-1-text);
   font-weight: 500;
 }
 

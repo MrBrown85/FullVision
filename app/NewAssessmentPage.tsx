@@ -5,6 +5,9 @@ import { toClassId, toCompetencyId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
+import { Failed } from './Failed.tsx';
+import { noteReturn } from './gradebookLeft.ts';
+import { goOut } from './goOut.ts';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
 
@@ -15,13 +18,19 @@ export function NewAssessmentPage() {
     const open = openClassId();
     return !course || course === open ? open : null;
   });
+  const [isShut, setIsShut] = useState(false);
   useTitle('FullVision — New Assessment');
   useEffect(() => {
     if (classId || !course) return;
     openClass(toClassId(course))
-      .catch(reportError)
-      .finally(() => setClassId(openClassId()));
+      .then(isOpen => (isOpen ? setClassId(openClassId()) : setIsShut(true)))
+      .catch((error: unknown) => {
+        setIsShut(true);
+        reportError(error);
+      });
   }, [classId, course]);
+  if (isShut)
+    return <Failed title="This Class Can’t Be Opened">It was deleted, or it isn’t one of your classes.</Failed>;
   return (
     classId && (
       <ForClass classId={classId} linked={(competencies ?? '').split(',').filter(Boolean).map(toCompetencyId)} />
@@ -45,7 +54,8 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
     },
     [],
   );
-  const leave = () => {
+  const leave = (isCreated: boolean) => {
+    noteReturn(isCreated);
     if (router.history.canGoBack()) router.history.back();
     else router.navigate({ to: '/gradebook', replace: true }).catch(reportError);
   };
@@ -54,6 +64,7 @@ function ForClass({ classId, linked }: { readonly classId: ClassId; readonly lin
       form={form}
       onLeave={leave}
       fullForm={todayAt('/assignments', { course: classId, new: '1' })}
+      onOut={event => goOut(event, form.mayLeave)}
       categoriesPage={todayAt('/dashboard', { course: classId, manage: 'grading' })}
     />
   );

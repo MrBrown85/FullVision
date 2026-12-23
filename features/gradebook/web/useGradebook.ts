@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
 import { readClassProblem } from '../../../data-api/classes.ts';
@@ -14,27 +14,40 @@ import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
 import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
+import type { View } from '../model/gridColumns.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
+import type { Choices } from '../model/sheet.ts';
 import { FIRST_CHOICES, showYear } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 import { readLink, useLink } from './useLink.ts';
 
-/** What the teacher has chosen to look at. It lasts while the page is open on one class. */
-function useChoices(classId: ClassId) {
-  const [order, setOrder] = useState<RowOrder>(FIRST_CHOICES.order);
-  const [search, setSearch] = useState(FIRST_CHOICES.search);
-  const [filters, setFilters] = useState<Filters>(() => linkedFilters(readLink(), classId, readCompetencies(classId)));
-  const [chosen, setChosen] = useState<Show>(FIRST_CHOICES.show);
+/** What the teacher has chosen to look at. It lasts while the page is open on one class, and `onChoices` keeps it for
+    coming back. */
+function useChoices(classId: ClassId, start: Choices | null, onChoices: (choices: Choices) => void) {
+  const [choices, setChoices] = useState<Choices>(
+    () => start ?? { ...FIRST_CHOICES, filters: linkedFilters(readLink(), classId, readCompetencies(classId)) },
+  );
+  const { filters } = choices;
   useLink(classId, filters.students);
-  return { order, setOrder, search, setSearch, filters, setFilters, chosen, setChosen };
+  const keep = useEffectEvent(onChoices);
+  useEffect(() => keep(choices), [choices]);
+  const set = (change: Partial<Choices>) => setChoices(now => ({ ...now, ...change }));
+  return {
+    ...choices,
+    setView: (view: View) => set({ view }),
+    setOrder: (order: RowOrder) => set({ order }),
+    setSearch: (search: string) => set({ search }),
+    setFilters: (changed: Filters) => set({ filters: changed }),
+    setShow: (show: Show) => set({ show }),
+  };
 }
 
 /** The rows and columns on screen, and what the toolbar and the empty page say of them. */
-export function useGradebook(classId: ClassId) {
-  const choices = useChoices(classId);
+export function useGradebook(classId: ClassId, start: Choices | null, onChoices: (choices: Choices) => void) {
+  const choices = useChoices(classId, start, onChoices);
   useEffect(() => showYear(classId), [classId]);
   const { order, search, filters } = choices;
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
@@ -47,7 +60,7 @@ export function useGradebook(classId: ClassId) {
   const found = useMemo(() => shownStudents(everyone, search, filters.students), [everyone, search, filters.students]);
   const columns = useMemo(() => shownAssessments(everything, filters, newestFirst), [everything, filters, newestFirst]);
   const waiting = useWaiting(classId, found, columns);
-  const show = showNow(waiting, choices.chosen);
+  const show = showNow(waiting, choices.show);
   const shown = useMemo(() => onlyWaiting(waiting, show, found, columns), [waiting, show, found, columns]);
   const students = useOrder(classId, shown.students, order);
   const has = { categories, modules, competencies };
@@ -67,7 +80,7 @@ export function useGradebook(classId: ClassId) {
     waiting,
     show,
     showChoices: showChoices(waiting, show),
-    onShow: (pressed: Show) => choices.setChosen(nextShow(show, pressed)),
+    onShow: (pressed: Show) => choices.setShow(nextShow(show, pressed)),
     /** The students the page is narrowed to by name, and the way to change it. */
     only: {
       students: filters.students,

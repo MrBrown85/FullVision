@@ -20,12 +20,12 @@ extension Rules {
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias FolderId = Door.FolderId
-  public typealias FormStart = Door.FormStart
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
+  public typealias Moved = Door.Moved
   public typealias NewScoring = Door.NewScoring
   public typealias NewStarter = Door.NewStarter
   public typealias ObservationContext = Door.ObservationContext
@@ -57,7 +57,8 @@ extension Rules {
 }
 
 extension Rules {
-  public struct AssessmentDraft: Codable, Hashable, Sendable {
+  public struct AssessmentDraft: Codable, Hashable, Sendable, Identifiable {
+    public var id: AssessmentId
     public var title: String
     public var description: String
     public var categoryId: CategoryId?
@@ -70,7 +71,8 @@ extension Rules {
     public var points: String
     public var rubricId: RubricId?
     public var competencyIds: [CompetencyId]
-    public init(title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, followed: String, scoring: NewScoring, isAsLast: Bool, points: String, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, followed: String, scoring: NewScoring, isAsLast: Bool, points: String, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+      self.id = id
       self.title = title
       self.description = description
       self.categoryId = categoryId
@@ -83,6 +85,23 @@ extension Rules {
       self.points = points
       self.rubricId = rubricId
       self.competencyIds = competencyIds
+    }
+  }
+
+  public struct AssessmentForm: Codable, Hashable, Sendable {
+    public var classId: ClassId
+    public var linked: [CompetencyId]
+    public var first: AssessmentDraft
+    public var draft: AssessmentDraft
+    public var offers: [ClassOffer]
+    public var gone: [String]
+    public init(classId: ClassId, linked: [CompetencyId], first: AssessmentDraft, draft: AssessmentDraft, offers: [ClassOffer], gone: [String]) {
+      self.classId = classId
+      self.linked = linked
+      self.first = first
+      self.draft = draft
+      self.offers = offers
+      self.gone = gone
     }
   }
 
@@ -223,7 +242,7 @@ extension Rules {
   public struct ChoosingFolder: Decodable, Hashable, Sendable, Identifiable {
     public let id: FolderId?
     public let name: String
-    public let shown: [Choosable]
+    public let competencies: [Choosable]
   }
 
   public struct ClassLine: Decodable, Hashable, Sendable {
@@ -232,6 +251,15 @@ extension Rules {
     public let isThis: Bool
     public let text: String
     public let fill: Double
+  }
+
+  public struct ClassOffer: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public init(id: String, name: String) {
+      self.id = id
+      self.name = name
+    }
   }
 
   public struct CompletionPart: Decodable, Hashable, Sendable {
@@ -876,7 +904,9 @@ extension Rules {
     public enum At: String, Codable, CaseIterable, Sendable {
       case title
       case category
+      case module
       case points
+      case rubric
       case competencies
       case form
     }
@@ -1163,6 +1193,7 @@ extension Rules {
     public static let maxPoints = "Max Points"
     public static let commonPoints = "Common Maximums"
     public static let eachCompetency = "Each competency you choose is scored Emerging to Extending, with + and −."
+    public static let notAllowed = "You can’t add assessments to this class."
     public static let moreOptions = "More Options in Today’s FullVision"
     public static let startsAgain = "What you typed here doesn’t go with it."
     public static let create = "Create Assessment"
@@ -1182,7 +1213,6 @@ extension Rules {
     public static let tags = "Tags"
     public static let addTag = "Add Tag"
     public static let newTag = "New custom tag"
-    public static let remove = "Remove"
     public static let context = "Context"
     public static let assessment = "Assessment"
     public static let competency = "Competency"
@@ -1216,6 +1246,7 @@ extension Rules {
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
+    public static let remove = "Remove"
     public static let missing = "Missing"
     public static let excused = "Excused"
     public static let late = "Late"
@@ -1245,9 +1276,9 @@ extension Rules {
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
-  public func firstDraft(_ classId: ClassId, linked: [CompetencyId]) async throws -> AssessmentDraft { try await ask("firstDraft", classId, linked) }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
-  public func foldersShown(_ competencies: ClassCompetencies, choosable: [Choosable], search: String) async throws -> [ChoosingFolder] { try await ask("foldersShown", competencies, choosable, search) }
+  public func foldersShown(_ inClass: ClassCompetencies, choosable: [Choosable], search: String) async throws -> [ChoosingFolder] { try await ask("foldersShown", inClass, choosable, search) }
+  public func goneWords(_ gone: [String]) async throws -> String { try await ask("goneWords", gone) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func isDueEarly(_ draft: AssessmentDraft) async throws -> Bool { try await ask("isDueEarly", draft) }
@@ -1263,6 +1294,7 @@ extension Rules {
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
+  public func openForm(_ classId: ClassId, linked: [CompetencyId]) async throws -> AssessmentForm { try await ask("openForm", classId, linked) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func pointsFrom(_ text: String) async throws -> Double? { try await ask("pointsFrom", text) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
@@ -1273,7 +1305,7 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
-  public func seenFrom(_ draft: AssessmentDraft, start: FormStart) async throws -> String { try await ask("seenFrom", draft, start) }
+  public func seenFrom(_ classId: ClassId, draft: AssessmentDraft) async throws -> String { try await ask("seenFrom", classId, draft) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
@@ -1286,7 +1318,7 @@ extension Rules {
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
   public func withAssigned(_ draft: AssessmentDraft, assigned: String) async throws -> AssessmentDraft { try await ask("withAssigned", draft, assigned) }
+  public func withDraft(_ form: AssessmentForm, draft: AssessmentDraft) async throws -> AssessmentForm { try await ask("withDraft", form, draft) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
-  public func withRubric(_ draft: AssessmentDraft, rubric: Rubric?) async throws -> AssessmentDraft { try await ask("withRubric", draft, rubric) }
-  public func withTicked(_ chosen: [CompetencyId], ids: [CompetencyId]) async throws -> [CompetencyId] { try await ask("withTicked", chosen, ids) }
+  public func withNews(_ form: AssessmentForm, moves: [Moved]) async throws -> AssessmentForm { try await ask("withNews", form, moves) }
 }

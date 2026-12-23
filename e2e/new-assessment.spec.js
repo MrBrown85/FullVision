@@ -23,6 +23,7 @@ const picker = page => page.getByRole('dialog', { name: 'Choose Competencies' })
 const discard = page => page.getByRole('alertdialog', { name: 'Discard This Assessment?' });
 const column = (page, work) => page.getByRole('columnheader').filter({ hasText: work });
 const works = page => page.evaluate(() => JSON.parse(localStorage.getItem('gb-assessments-sci8')));
+const chips = page => page.getByRole('button', { name: /^Remove / });
 const madeNow = async page => (await works(page)).at(-1);
 
 async function openForm(page) {
@@ -62,6 +63,7 @@ test('says what is missing, one at a time, with the keyboard on it (K4 K6 K22 K2
     await create(page).click();
     await expect(page.getByRole('alert')).toHaveText(words);
     await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleDescription(words);
   };
   await stop('Title is required', title(page));
   await page.keyboard.type('L');
@@ -91,9 +93,16 @@ test('the dates start today and a week on, and say when students first see it (K
   await expect(due).toHaveValue('2031-02-04');
   await expect(page.getByText('Students first see it on January 28, 2031.')).toBeVisible();
   await due.fill('2031-01-27');
-  await expect(page.getByText('The due date is before the date assigned.')).toBeVisible();
+  await expect(due).toHaveAccessibleDescription('The due date is before the date assigned.');
+  await expect(page.getByRole('status').getByText('The due date is before the date assigned.')).toBeVisible();
   await assigned.fill('2031-01-20');
   await expect(due).toHaveValue('2031-01-27');
+  await due.fill('2031-01-19');
+  await title(page).fill('Early Work');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await create(page).click();
+  await expect(column(page, 'Early Work')).toBeVisible();
+  expect(await madeNow(page)).toMatchObject({ dateAssigned: '2031-01-20', dueDate: '2031-01-19' });
 });
 
 test('each scoring shows only what it needs, and keeps it for a return (K17 K18 K19 K20 K21 T20)', async ({ page }) => {
@@ -133,10 +142,10 @@ test('a rubric brings its own competencies, which only it can change (K37 T6 T19
   await expect(part(page, 'Rubric').locator('option:checked')).toHaveText(/^Experimental Design Rubric/);
   await expect(button(page, 'Use It Again')).toHaveCount(0);
   await expect(button(page, '+ Choose Competencies')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  await expect(chips(page)).toHaveCount(0);
   await part(page, 'Rubric').selectOption('No Rubric');
   await expect(fixed).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Remove / })).not.toHaveCount(0);
+  await expect(chips(page)).not.toHaveCount(0);
 });
 
 test('competencies are chosen in a window, by folder, search or key (K31 K32 K35 K38)', async ({ page }) => {
@@ -162,21 +171,24 @@ test('competencies are chosen in a window, by folder, search or key (K31 K32 K35
   await button(picker(page), 'Done').click();
   await expect(picker(page)).toHaveCount(0);
   await expect(open).toBeFocused();
-  const chips = page.getByRole('button', { name: /^Remove / });
-  await expect(chips).toHaveCount(6);
+  await expect(chips(page)).toHaveCount(6);
   await expect(page.getByText(/None chosen yet/)).toHaveCount(0);
-  await button(page, 'Remove QP2').click();
-  await expect(chips).toHaveCount(5);
+  await page.getByRole('button', { name: /^Remove QP2/ }).click();
+  await expect(chips(page)).toHaveCount(5);
   await open.click();
   await box('Planning and Conducting').click();
   await page.keyboard.press('Escape');
   await expect(picker(page)).toHaveCount(0);
-  await expect(chips).toHaveCount(5);
+  await expect(chips(page)).toHaveCount(5);
   await expect(heading(page)).toBeVisible();
 });
 
 test('nothing typed leaves at once; otherwise every way out asks first (M1 M8 M10)', async ({ page, browserName }) => {
-  await openForm(page);
+  await openDemo(page);
+  // The link to today's FullVision is on the new app's own site alone.
+  await page.addInitScript(() => Object.defineProperty(window, '__ENV', { value: { TRIAL: true }, writable: false }));
+  await page.goto(NEW_APP + '/gradebook');
+  await plus(page).click();
   await button(page, 'Cancel').click();
   await expect(page).toHaveURL(/\/gradebook$/);
   await expect(plus(page)).toBeFocused();
@@ -196,6 +208,11 @@ test('nothing typed leaves at once; otherwise every way out asks first (M1 M8 M1
     await expect(discard(page)).toHaveCount(0);
     await expect(title(page)).toHaveValue('Half a Quiz');
   }
+  await page.getByRole('link', { name: 'Go to Today’s' }).click();
+  const leaving = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
+  await expect(leaving).toContainText('it will be lost');
+  await button(leaving, 'Cancel').click();
+  await expect(title(page)).toHaveValue('Half a Quiz');
   // Help stays on this page, so it asks nothing.
   await page.getByRole('navigation').getByRole('button', { name: 'Help' }).click();
   await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible();
@@ -212,6 +229,64 @@ test('nothing typed leaves at once; otherwise every way out asks first (M1 M8 M1
   expect(pathname + search).toBe('/assignments?course=sci8&new=1');
 });
 
+test('what leaves the class is taken off the form, by name, and the form still makes it', async ({ page }) => {
+  await openForm(page);
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await button(page, '+ Choose Competencies').click();
+  await picker(page).getByRole('checkbox', { name: /^QP1/ }).click();
+  await picker(page).getByRole('checkbox', { name: /^QP2/ }).click();
+  await button(picker(page), 'Done').click();
+  await expect(chips(page)).toHaveCount(2);
+  // As another tab, or another device, would.
+  await page.evaluate(() => {
+    const map = window.getLearningMap('sci8');
+    const kept = map.sections.filter(section => section.tags[0].code !== 'QP1');
+    window.saveLearningMap('sci8', { ...map, sections: kept });
+    window.saveModules('sci8', []);
+  });
+  await expect(chips(page)).toHaveCount(1);
+  await expect(page.getByText(/^No longer in this class, so taken off here: QP1 /)).toBeVisible();
+  // With no modules there is only No Module to choose (K13).
+  await expect(part(page, 'Module').locator('option')).toHaveText(['No Module']);
+  await create(page).click();
+  await expect(column(page, 'Pond Life Study')).toBeVisible();
+  expect((await madeNow(page)).tagIds).toHaveLength(1);
+});
+
+test('comes back to the Gradebook as it was, with the new column in view', async ({ page }) => {
+  await openDemo(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(NEW_APP + '/gradebook');
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await page.getByRole('textbox', { name: /search/i }).fill('a');
+  const isAsLeft = async () => {
+    await expect(page.getByRole('tab', { name: 'Competencies' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('a');
+  };
+  await plus(page).click();
+  await button(page, 'Cancel').click();
+  await isAsLeft();
+  await plus(page).click();
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await create(page).click();
+  await isAsLeft();
+  await expect(column(page, 'Pond Life Study').first()).toBeInViewport({ ratio: 1 });
+  await page.getByRole('tab', { name: 'Scores' }).click();
+  // Any other way here starts afresh (A7).
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Gradebook' }).click();
+  await expect(page.getByRole('textbox', { name: /search/i })).toHaveValue('');
+});
+
+test('a link to a class that can’t be opened says so', async ({ page }) => {
+  await openDemo(page);
+  await page.goto(NEW_APP + '/assignments/new?course=nobodys');
+  await expect(page.getByRole('heading', { name: 'This Class Can’t Be Opened' })).toBeVisible();
+  await expect(title(page)).toHaveCount(0);
+});
+
 test('a link can open it with competencies ticked, and Create then goes to the Gradebook (A4 M2)', async ({ page }) => {
   await openDemo(page);
   const ids = await page.evaluate(() =>
@@ -220,7 +295,7 @@ test('a link can open it with competencies ticked, and Create then goes to the G
       .map(({ id }) => id),
   );
   await page.goto(`${NEW_APP}/assignments/new?course=sci8&competencies=${ids.join(',')},gone`);
-  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(2);
+  await expect(chips(page)).toHaveCount(2);
   await title(page).fill('Linked Work');
   await part(page, 'Category').selectOption('Labs & Investigations');
   await page.keyboard.press('ControlOrMeta+Enter');

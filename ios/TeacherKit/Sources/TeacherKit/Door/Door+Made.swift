@@ -260,7 +260,10 @@ extension Door {
   public enum Created: String, Codable, CaseIterable, Sendable {
     case created
     case notAllowed = "not allowed"
-    case notFound = "not found"
+    case category
+    case module
+    case rubric
+    case competencies
   }
 
   public struct Designation: Codable, Hashable, Sendable {
@@ -295,17 +298,10 @@ extension Door {
     }
   }
 
-  public struct FormStart: Codable, Hashable, Sendable {
-    public var today: String
-    public var scoring: NewScoring?
-    public var lastRubricId: RubricId?
-    public var studentsSee: Bool
-    public init(today: String, scoring: NewScoring?, lastRubricId: RubricId?, studentsSee: Bool) {
-      self.today = today
-      self.scoring = scoring
-      self.lastRubricId = lastRubricId
-      self.studentsSee = studentsSee
-    }
+  public struct FormStart: Decodable, Hashable, Sendable {
+    public let scoring: NewScoring?
+    public let lastRubricId: RubricId?
+    public let studentsSee: Bool
   }
 
   public struct GradeMove: Decodable, Hashable, Sendable {
@@ -425,7 +421,17 @@ extension Door {
     }
   }
 
-  public struct NewAssessment: Codable, Hashable, Sendable {
+  public struct Moved: Codable, Hashable, Sendable {
+    public var from: String
+    public var to: String
+    public init(from: String, to: String) {
+      self.from = from
+      self.to = to
+    }
+  }
+
+  public struct NewAssessment: Codable, Hashable, Sendable, Identifiable {
+    public var id: AssessmentId
     public var title: String
     public var description: String
     public var categoryId: CategoryId?
@@ -436,7 +442,8 @@ extension Door {
     public var outOf: Double?
     public var rubricId: RubricId?
     public var competencyIds: [CompetencyId]
-    public init(title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, outOf: Double?, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, outOf: Double?, rubricId: RubricId?, competencyIds: [CompetencyId]) {
+      self.id = id
       self.title = title
       self.description = description
       self.categoryId = categoryId

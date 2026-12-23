@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
-import { useEffectEvent, useLayoutEffect } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
+import type { AssessmentId } from '../../../data-api/ids.ts';
 import { EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
 import type { GridSheet } from './useChosen.ts';
@@ -27,4 +28,27 @@ export function useStaysInView(box: RefObject<HTMLElement | null>, sheet: GridSh
     resized.observe(element);
     return () => resized.disconnect();
   }, [box]);
+}
+
+/** An assessment just made is in view as the page opens, wherever the sort puts it, with its title, which leans `lean`
+    past its column. */
+export function useShowsNew(
+  box: RefObject<HTMLElement | null>,
+  sheet: GridSheet,
+  newest: AssessmentId | null,
+  lean: number,
+): void {
+  const show = useEffectEvent(() => {
+    const column = sheet.columns.find(({ assessment }) => assessment.id === newest);
+    const element = box.current;
+    if (!column || !element) return;
+    const { left, width } = column;
+    const across = scrolledTo({ left, width: width + lean }, element.scrollLeft, element.clientWidth - sheet.names);
+    element.scrollTo({ left: across, behavior: 'instant' });
+  });
+  useEffect(() => {
+    // The next frame has the sizes as measured.
+    const frame = requestAnimationFrame(show);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 }

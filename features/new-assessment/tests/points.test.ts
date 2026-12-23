@@ -11,7 +11,8 @@ it.each([
   ['-5', null],
   ['', null],
   ['ten', null],
-  ['1e3', null],
+  ['1e2', 100],
+  ['Infinity', null],
 ])('reads Max Points of "%s" as %s (K21)', (text, points) => {
   expect(pointsFrom(text)).toBe(points);
 });

@@ -3,9 +3,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Category } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies, Module } from '../../../data-api/competencies.ts';
 import type { FolderId } from '../../../data-api/ids.ts';
+import { folderTick, toggleFolder } from '../../../data-api/ticks.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Filters } from '../model/filters.ts';
-import { cleared, folderTick, hasFilters, toggled, toggleFolder } from '../model/filters.ts';
+import { cleared, hasFilters, toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './FilterPanel.module.css';
 

@@ -3,9 +3,8 @@ import { useState } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Show } from '../model/waiting.ts';
 import { cleared } from '../model/filters.ts';
-import type { View } from '../model/gridColumns.ts';
 import { LABELS } from '../model/labels.ts';
-import { FIRST_CHOICES } from '../model/sheet.ts';
+import type { Choices } from '../model/sheet.ts';
 import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
@@ -25,6 +24,9 @@ interface Props {
   readonly todayAt: TodayAt;
   /** The link to the page that makes an assessment. */
   readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
+  /** The choices it was left with, when the teacher is coming back to it, and whether they just made an assessment. */
+  readonly back: { readonly choices: Choices | null; readonly hasNew: boolean };
+  readonly onChoices: (choices: Choices) => void;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
@@ -36,8 +38,8 @@ interface Props {
 /** The Gradebook, on one class. */
 export function Gradebook(props: Props) {
   const { classId, todayAt } = props;
-  const page = useGradebook(classId);
-  const [view, setView] = useState<View>(FIRST_CHOICES.view);
+  const page = useGradebook(classId, props.back.choices, props.onChoices);
+  const { view } = page;
   const [preview, setPreview] = useState<Show>('all');
   const grid = {
     ...props,
@@ -45,6 +47,7 @@ export function Gradebook(props: Props) {
     assessments: page.assessments,
     waiting: page.waiting,
     preview: view === 'scores' ? preview : 'all',
+    newest: props.back.hasNew ? (page.everything.at(-1)?.id ?? null) : null,
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
@@ -54,7 +57,7 @@ export function Gradebook(props: Props) {
   return (
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
-      <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
+      <Toolbar {...props} page={page} onPreview={setPreview} />
       {page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />

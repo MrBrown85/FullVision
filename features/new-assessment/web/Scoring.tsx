@@ -4,7 +4,6 @@ import type { RubricId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { withRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import { pointsFrom } from '../model/points.ts';
 import css from './NewAssessment.module.css';
@@ -49,7 +48,7 @@ function RubricChoice({ form }: { readonly form: Form }) {
   const rubrics = useDoor(() => readRubrics(classId));
   const { lastRubricId } = useDoor(() => readFormStart(classId));
   const last = rubrics.find(({ id }) => id === lastRubricId);
-  const choose = (id: RubricId | '') => change(withRubric(draft, rubrics.find(rubric => rubric.id === id) ?? null));
+  const choose = (id: RubricId | '') => change({ rubricId: id || null });
   const again = last && !draft.rubricId && (
     <p className={part['hint']}>
       {LABELS.lastUsed} <b>{last.name}</b>{' '}
@@ -60,19 +59,27 @@ function RubricChoice({ form }: { readonly form: Form }) {
   );
   return (
     <div className={own['settings']}>
-      <Part name={LABELS.rubric} hint={!rubrics.length && LABELS.noRubrics}>
-        <Picker<RubricId | ''>
-          label={LABELS.rubric}
-          choices={[
-            { id: '', name: LABELS.noRubric },
-            ...rubrics.map(({ id, name, criteria }) => ({
-              id,
-              name: `${name} (${criteria} ${criteria === 1 ? 'criterion' : 'criteria'})`,
-            })),
-          ]}
-          chosen={draft.rubricId ?? ''}
-          onChoose={choose}
-        />
+      <Part
+        name={LABELS.rubric}
+        at="rubric"
+        problem={form.problemAt('rubric')}
+        hint={!rubrics.length && LABELS.noRubrics}
+      >
+        {said => (
+          <Picker<RubricId | ''>
+            {...said}
+            label={LABELS.rubric}
+            choices={[
+              { id: '', name: LABELS.noRubric },
+              ...rubrics.map(({ id, name, criteria }) => ({
+                id,
+                name: `${name} (${criteria} ${criteria === 1 ? 'criterion' : 'criteria'})`,
+              })),
+            ]}
+            chosen={draft.rubricId ?? ''}
+            onChoose={choose}
+          />
+        )}
       </Part>
       {again}
     </div>
@@ -83,18 +90,19 @@ const COMMON = ['10', '25', '50', '100'].map(id => ({ id, name: id }));
 
 function Points({ form }: { readonly form: Form }) {
   const { points } = form.draft;
-  const problem = form.problemAt('points');
   return (
     <div className={own['settings']}>
-      <Part name={LABELS.maxPoints} at="points" problem={problem}>
-        <input
-          className={part['box']}
-          type="text"
-          inputMode="decimal"
-          aria-invalid={!!problem}
-          value={points}
-          onChange={event => form.change({ points: event.target.value })}
-        />
+      <Part name={LABELS.maxPoints} at="points" problem={form.problemAt('points')}>
+        {said => (
+          <input
+            {...said}
+            className={part['box']}
+            type="text"
+            inputMode="decimal"
+            value={points}
+            onChange={event => form.change({ points: event.target.value })}
+          />
+        )}
       </Part>
       <Segments
         label={LABELS.commonPoints}

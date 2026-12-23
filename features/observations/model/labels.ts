@@ -9,7 +9,6 @@ export const LABELS = {
   tags: 'Tags',
   addTag: 'Add Tag',
   newTag: 'New custom tag',
-  remove: 'Remove',
   context: 'Context',
   assessment: 'Assessment',
   competency: 'Competency',

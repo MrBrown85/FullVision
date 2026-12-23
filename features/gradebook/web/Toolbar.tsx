@@ -7,7 +7,6 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
 import { MoreMenu } from './MoreMenu.tsx';
@@ -34,8 +33,6 @@ const BADGES = {
 export function Toolbar(props: {
   readonly classId: ClassId;
   readonly page: Page;
-  readonly view: View;
-  readonly onView: (view: View) => void;
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
   readonly newAssessment: (name: string, look: string | undefined) => ReactNode;
@@ -56,7 +53,7 @@ export function Toolbar(props: {
           }}
         />
       </div>
-      <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
+      <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={page.view} onChoose={page.setView} />
       <SearchAndFilter page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
       <Chips page={page} onGone={() => filter.current?.focus()} />

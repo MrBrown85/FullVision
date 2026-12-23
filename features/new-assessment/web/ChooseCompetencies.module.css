@@ -1,49 +1,3 @@
-.behind {
-  composes: behind from '../../../ui/Box.module.css';
-}
-
-.box {
-  width: 720px;
-  max-width: calc(100vw - var(--space-8));
-  height: min(640px, calc(100vh - var(--space-8)));
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-}
-
-.inside {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  outline: none;
-  font-size: var(--text-base);
-}
-
-.head,
-.foot {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-5);
-}
-
-.head {
-  border-bottom: 1px solid var(--divider-medium);
-}
-
-.foot {
-  justify-content: flex-end;
-  border-top: 1px solid var(--divider-medium);
-}
-
-.title {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
 .count {
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -52,14 +6,16 @@
 
 .find {
   width: 240px;
-  margin-left: auto;
 }
 
 .list {
-  flex: 1;
+  flex: 0 1 480px; /* the same, however little a search finds */
   min-height: 0;
+  margin: 0 calc(-1 * var(--space-6));
   padding: var(--space-4) var(--space-5);
+  border-block: 1px solid var(--divider-medium);
   overflow: auto;
+  font-size: var(--text-base);
 }
 
 .none {

@@ -4,12 +4,14 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { contextName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
-import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
+import { AddChip, Parting, RowName } from './Chips.tsx';
 import type { ListName } from './lists.tsx';
 import { ContextList, LinkList, MapList, StarterList, TagList, WorkList } from './lists.tsx';
 import css from './NoteDetails.module.css';
+import { Dot } from './Options.tsx';
 import type { Spot } from './PickList.tsx';
 import type { Writing } from './useNote.ts';
 
@@ -61,7 +63,13 @@ export function NoteDetails(props: Props) {
         <Parting />
         <RowName>{LABELS.tags}</RowName>
         {writing.tagged.map(({ id, name, colour }) => (
-          <PickedChip key={id} kind="tag" name={name} dot={colour} onRemove={() => toggleTag(id)} />
+          <PickedChip
+            key={id}
+            kind="tag"
+            name={name}
+            picture={<Dot colour={colour} />}
+            onRemove={() => toggleTag(id)}
+          />
         ))}
         <AddChip name={LABELS.addTag} isOpen={isOpen('tags')} onPress={press('tags')} />
         <Parting />

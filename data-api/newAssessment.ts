@@ -6,8 +6,8 @@ import { readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { readCompetencies, readModules } from './competencies.ts';
-import type { CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from './ids.ts';
-import { toCompetencyId, toRubricId } from './ids.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from './ids.ts';
+import { toAssessmentId, toCompetencyId, toRubricId } from './ids.ts';
 import {
   COMPLETE_MAX_POINTS,
   courseToday,
@@ -26,6 +26,8 @@ import {
 export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies';
 
 export interface NewAssessment {
+  /** From `newAssessmentId`, once for each form. */
+  readonly id: AssessmentId;
   readonly title: string;
   readonly description: string;
   readonly categoryId: CategoryId | null;
@@ -43,8 +45,6 @@ export interface NewAssessment {
 
 /** What a new assessment starts with, from the class's last ones. */
 export interface FormStart {
-  /** The class's own day. */
-  readonly today: string;
   /** Null with no work yet, or when the last was scored in a way the form doesn't offer. */
   readonly scoring: NewScoring | null;
   readonly lastRubricId: RubricId | null;
@@ -120,6 +120,11 @@ function lastScoring(classId: ClassId, work: readonly Fields[]): NewScoring | nu
   return readChoosable(classId).length ? 'competencies' : null;
 }
 
+/** The class's own day. Never kept: it changes with no change to the class. */
+export const readToday = (classId: ClassId): string => courseToday(classId);
+
+export const newAssessmentId = (): AssessmentId => toAssessmentId(uid());
+
 export const readFormStart = kept((classId: ClassId): FormStart => {
   const work = listOf(getAssessments(classId)).map(fieldsOf);
   const assignedOn = (piece: Fields) => textOf(piece['dateAssigned']) || textOf(piece['date']);
@@ -127,26 +132,23 @@ export const readFormStart = kept((classId: ClassId): FormStart => {
     .filter(piece => hasRubric(classId, piece))
     .sort((a, b) => assignedOn(b).localeCompare(assignedOn(a)));
   return {
-    today: courseToday(classId),
     scoring: lastScoring(classId, work),
     lastRubricId: onRubric ? toRubricId(onRubric['rubricId']) : null,
     studentsSee: getReturnSettings(classId).student_page,
   };
 });
 
-/** not found: something chosen has left the class since. */
-export type Created = 'created' | 'not allowed' | 'not found';
+/** Anything else is the part of it that has left the class since. */
+export type Created = 'created' | 'not allowed' | 'category' | 'module' | 'rubric' | 'competencies';
 
-/** Whether everything it names is still in the class. A category lost on the way would change what it counts for. */
-function isAllHere(classId: ClassId, work: NewAssessment): boolean {
+/** The first thing it names that is no longer in the class. A category lost on the way would change what it counts for. */
+function whatLeft(classId: ClassId, work: NewAssessment): Created | null {
   const { categoryId, moduleId, rubricId, competencyIds } = work;
   const has = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) => !id || rows.some(row => row.id === id);
-  return (
-    has(readCategories(classId), categoryId) &&
-    has(readModules(classId), moduleId) &&
-    (work.scoring !== 'rubric' || has(readRubrics(classId), rubricId)) &&
-    competencyIds.every(id => has(readChoosable(classId), id))
-  );
+  if (!has(readCategories(classId), categoryId)) return 'category';
+  if (!has(readModules(classId), moduleId)) return 'module';
+  if (work.scoring === 'rubric' && !has(readRubrics(classId), rubricId)) return 'rubric';
+  return competencyIds.every(id => has(readChoosable(classId), id)) ? null : 'competencies';
 }
 
 function scoredAs({ scoring, outOf }: NewAssessment) {
@@ -154,18 +156,24 @@ function scoredAs({ scoring, outOf }: NewAssessment) {
   return scoring === 'complete' ? { scoreMode: 'complete', maxPoints: COMPLETE_MAX_POINTS } : {};
 }
 
-/** Adds it to the class. It has a local id until the server has it. Each call makes one. */
+/** Those made since the page opened, by the id they were made with: the server gives each another. */
+const made = new Set<AssessmentId>();
+
+/** Adds it to the class. It has a local id until the server has it. Asked again with the same id, it makes no other. */
 export function createAssessment(classId: ClassId, work: NewAssessment): Created {
+  if (made.has(work.id)) return 'created';
   if (!may(classId, 'edit')) return 'not allowed';
-  if (!isAllHere(classId, work)) return 'not found';
+  const left = whatLeft(classId, work);
+  if (left) return left;
   const { categoryId, moduleId, rubricId, due, scoring } = work;
-  const date = work.assigned || courseToday(classId);
+  const date = work.assigned || readToday(classId);
   const piece = {
-    id: uid(),
+    id: work.id,
     title: work.title.trim(),
     date,
     dateAssigned: date,
     type: 'summative',
+    // In their folders' order, where today's form has the class's own. No screen can make the two differ.
     tagIds: readChoosable(classId)
       .filter(({ id }) => work.competencyIds.includes(id))
       .map(({ storedAs }) => storedAs),
@@ -180,5 +188,6 @@ export function createAssessment(classId: ClassId, work: NewAssessment): Created
     ...scoredAs(work),
   };
   saveAssessments(classId, [...listOf(getAssessments(classId)), piece]);
+  made.add(work.id);
   return 'created';
 }

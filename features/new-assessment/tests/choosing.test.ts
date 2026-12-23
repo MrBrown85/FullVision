@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
 import { toCompetencyId, toFolderId } from '../../../data-api/ids.ts';
 import type { Choosable } from '../../../data-api/newAssessment.ts';
-import { chosenWords, foldersShown, withTicked } from '../model/choosing.ts';
+import { chosenWords, foldersShown } from '../model/choosing.ts';
 
 const plan = toCompetencyId('plan');
 const ask = toCompetencyId('ask');
@@ -26,7 +26,7 @@ const IN_FOLDERS: ClassCompetencies = {
   loose: [{ id: listen, name: 'Listen' }],
 };
 const shown = (search: string, classOf = IN_FOLDERS) =>
-  foldersShown(classOf, ALL, search).map(folder => [folder.name, folder.shown.map(({ id }) => id)]);
+  foldersShown(classOf, ALL, search).map(folder => [folder.name, folder.competencies.map(({ id }) => id)]);
 
 it('lists them in their folders, those in none last (K32)', () => {
   expect(shown('')).toEqual([
@@ -48,9 +48,6 @@ it('finds nothing that isn’t there', () => {
   expect(shown('algebra')).toEqual([]);
 });
 
-it('ticks one or a whole folder, and clears it only when all of it is on (K32)', () => {
-  expect(withTicked([], [plan])).toEqual([plan]);
-  expect(withTicked([plan, listen], [plan, ask])).toEqual([plan, listen, ask]);
-  expect(withTicked([plan, listen, ask], [plan, ask])).toEqual([listen]);
+it('says how many are chosen (K32)', () => {
   expect([0, 1, 3].map(chosenWords)).toEqual(['None chosen', '1 chosen', '3 chosen']);
 });

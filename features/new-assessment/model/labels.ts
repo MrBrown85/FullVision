@@ -35,6 +35,7 @@ export const LABELS = {
   maxPoints: 'Max Points',
   commonPoints: 'Common Maximums',
   eachCompetency: 'Each competency you choose is scored Emerging to Extending, with + and −.',
+  notAllowed: 'You can’t add assessments to this class.',
   moreOptions: 'More Options in Today’s FullVision',
   startsAgain: 'What you typed here doesn’t go with it.',
   create: 'Create Assessment',

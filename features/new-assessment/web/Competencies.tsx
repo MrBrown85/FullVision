@@ -1,9 +1,8 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { CompetencyId } from '../../../data-api/ids.ts';
-import type { Choosable } from '../../../data-api/newAssessment.ts';
 import { readChoosable, readRubrics } from '../../../data-api/newAssessment.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { Icon } from '../../../ui/Icon.tsx';
+import { PickedChip } from '../../../ui/PickedChip.tsx';
 import { countsTowardNone, isFromRubric } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import { ChooseCompetencies } from './ChooseCompetencies.tsx';
@@ -19,33 +18,31 @@ export function Competencies({ form }: { readonly form: Form }) {
   const rubrics = useDoor(() => readRubrics(classId));
   const isFixed = isFromRubric(draft, rubrics);
   const [isChoosing, setIsChoosing] = useState(false);
+  const note = useId();
   const choose = useRef<HTMLButtonElement>(null);
   const isNone = useDoor(() => countsTowardNone(classId, draft));
-  const remove = (id: CompetencyId) => {
-    change({ competencyIds: draft.competencyIds.filter(chosen => chosen !== id) });
-    choose.current?.focus();
-  };
   const open = () => {
     choose.current?.focus(); // Safari's click doesn't, and the window gives the keyboard back to what had it
     setIsChoosing(true);
+  };
+  const remove = (id: CompetencyId) => {
+    change({ competencyIds: draft.competencyIds.filter(chosen => chosen !== id) });
+    choose.current?.focus();
   };
   if (!all.length) return null;
   return (
     <div className={css['card']} data-part="competencies">
       <h2 className={css['name']}>{LABELS.competencies}</h2>
       <div className={own['chosen']}>
-        {all
-          .filter(({ id }) => draft.competencyIds.includes(id))
-          .map(competency => (
-            <Chip key={competency.id} competency={competency} onRemove={isFixed ? null : remove} />
-          ))}
+        <Chips form={form} onRemove={isFixed ? null : remove} />
         {!isFixed && (
-          <button ref={choose} type="button" className={own['choose']} onClick={open}>
+          <button ref={choose} type="button" className={own['choose']} aria-describedby={note} onClick={open}>
             {LABELS.chooseCompetencies}
           </button>
         )}
       </div>
       <Note
+        id={note}
         problem={form.problemAt('competencies')}
         hint={isFixed ? LABELS.fromRubric : isNone && LABELS.countsTowardNone}
       />
@@ -64,16 +61,11 @@ export function Competencies({ form }: { readonly form: Form }) {
   );
 }
 
-function Chip(props: { readonly competency: Choosable; readonly onRemove: ((id: CompetencyId) => void) | null }) {
-  const { competency, onRemove } = props;
-  return (
-    <span className={own['chip']}>
-      <b>{competency.code}</b> {competency.name}
-      {onRemove && (
-        <button type="button" aria-label={`Remove ${competency.code}`} onClick={() => onRemove(competency.id)}>
-          <Icon name="close" />
-        </button>
-      )}
-    </span>
-  );
+function Chips({ form, onRemove }: { readonly form: Form; readonly onRemove: ((id: CompetencyId) => void) | null }) {
+  const all = useDoor(() => readChoosable(form.classId));
+  return all
+    .filter(({ id }) => form.draft.competencyIds.includes(id))
+    .map(({ id, code, name }) => (
+      <PickedChip key={id} kind="link" name={`${code} ${name}`} {...(onRemove && { onRemove: () => onRemove(id) })} />
+    ));
 }

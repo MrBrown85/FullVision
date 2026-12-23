@@ -10,6 +10,7 @@ import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
+import { keepChoices, readReturn } from './gradebookLeft.ts';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
@@ -26,6 +27,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
+  const [back] = useState(() => readReturn(classId));
   const help = useHelp();
   const hasSide = help.at === null;
   const { panel, ...results } = useClassResults({
@@ -56,6 +58,8 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
             {name}
           </Link>
         )}
+        back={back}
+        onChoices={choices => keepChoices(classId, choices)}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
         results={hasSide ? results : behindHelp}

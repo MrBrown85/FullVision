@@ -1,5 +1,4 @@
-.add,
-.picked {
+.add {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -38,55 +37,6 @@
   margin-left: 1px;
   color: var(--text-3);
   font-size: var(--text-xs);
-}
-
-.picked {
-  padding: 0 2px 0 9px;
-}
-
-.picked[data-kind='student'] {
-  gap: 6px;
-  padding-left: var(--space-1);
-  background: var(--surface);
-}
-
-.picked[data-kind='tag'] {
-  border-color: transparent;
-  background: var(--overlay-hover);
-  color: var(--text-2);
-}
-
-.picked[data-kind='link'] {
-  border-color: transparent;
-  background: var(--active-light);
-  color: var(--link);
-}
-
-.name {
-  max-width: 260px;
-  overflow: hidden;
-  padding: 3px 0;
-  line-height: inherit;
-  text-overflow: ellipsis;
-}
-
-.remove {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
-  color: var(--text-3);
-  padding-bottom: 2px;
-  font-size: 15px;
-  line-height: 1;
-}
-
-.picked[data-kind='link'] .remove {
-  color: inherit;
-}
-
-.remove:hover {
-  background: var(--overlay-pressed);
-  color: var(--text);
 }
 
 .parting {

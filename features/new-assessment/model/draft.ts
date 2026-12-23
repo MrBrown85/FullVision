@@ -1,14 +1,22 @@
 // A new assessment as it is filled in: what it starts with, what each choice changes, what stops Create, and creating it.
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readClass } from '../../../data-api/classes.ts';
-import type { CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
-import { toCategoryId, toCompetencyId, toModuleId, toRubricId } from '../../../data-api/ids.ts';
-import type { FormStart, NewScoring, Rubric } from '../../../data-api/newAssessment.ts';
-import { createAssessment, readChoosable, readFormStart } from '../../../data-api/newAssessment.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
+import type { NewScoring, Rubric } from '../../../data-api/newAssessment.ts';
+import {
+  createAssessment,
+  newAssessmentId,
+  readChoosable,
+  readFormStart,
+  readToday,
+} from '../../../data-api/newAssessment.ts';
 import { isSame } from '../../../data-api/same.ts';
+import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 
 export interface AssessmentDraft {
+  /** What it is made with, so that one form makes one assessment. */
+  readonly id: AssessmentId;
   readonly title: string;
   readonly description: string;
   readonly categoryId: CategoryId | null;
@@ -34,8 +42,10 @@ function weekAfter(day: string): string {
 
 /** The form as it opens. `linked` is what a link to it already chose. */
 export function firstDraft(classId: ClassId, linked: readonly CompetencyId[]): AssessmentDraft {
-  const { today, scoring } = readFormStart(classId);
+  const { scoring } = readFormStart(classId);
+  const today = readToday(classId);
   return {
+    id: newAssessmentId(),
     title: '',
     description: '',
     categoryId: null,
@@ -58,32 +68,9 @@ export function withAssigned(draft: AssessmentDraft, assigned: string): Assessme
   return { ...draft, assigned, followed: assigned, due: follows ? weekAfter(assigned) : draft.due };
 }
 
-/** A rubric brings exactly the competencies it scores. One that scores none leaves them as they are. */
-export const withRubric = (draft: AssessmentDraft, rubric: Rubric | null): AssessmentDraft => ({
-  ...draft,
-  rubricId: rubric?.id ?? null,
-  competencyIds: rubric?.competencyIds ?? draft.competencyIds,
-});
-
 /** Whether the rubric decides the competencies, so they can't be changed here. */
 export const isFromRubric = (draft: AssessmentDraft, rubrics: readonly Rubric[]): boolean =>
   draft.scoring === 'rubric' && Boolean(rubrics.find(({ id }) => id === draft.rubricId)?.competencyIds);
-
-/** With the server's ids in place of the local ones it has just named. */
-export function withMoved(
-  draft: AssessmentDraft,
-  moved: readonly { readonly from: string; readonly to: string }[],
-): AssessmentDraft {
-  const now = (id: string) => moved.find(({ from }) => from === id)?.to ?? id;
-  const { categoryId, moduleId, rubricId, competencyIds } = draft;
-  return {
-    ...draft,
-    categoryId: categoryId && toCategoryId(now(categoryId)),
-    moduleId: moduleId && toModuleId(now(moduleId)),
-    rubricId: rubricId && toRubricId(now(rubricId)),
-    competencyIds: competencyIds.map(id => toCompetencyId(now(id))),
-  };
-}
 
 /** Whether leaving would lose anything. */
 export const isFilledIn = (draft: AssessmentDraft, first: AssessmentDraft): boolean =>
@@ -96,10 +83,10 @@ export const isDueEarly = (draft: AssessmentDraft): boolean =>
   Boolean(draft.assigned && draft.due && draft.due < draft.assigned);
 
 /** The day students first see it, while the class's Student Page is on. '' while it is off. Days as YYYY-MM-DD. */
-export function seenFrom(draft: AssessmentDraft, start: FormStart): string {
+export function seenFrom(classId: ClassId, draft: AssessmentDraft): string {
   const { assigned } = draft;
-  if (!start.studentsSee) return '';
-  if (!assigned || assigned <= start.today) return 'Students see it as soon as you create it.';
+  if (!readFormStart(classId).studentsSee) return '';
+  if (!assigned || assigned <= readToday(classId)) return 'Students see it as soon as you create it.';
   const day = new Date(`${assigned}T12:00:00Z`);
   const words = day.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   return `Students first see it on ${words}.`;
@@ -111,7 +98,7 @@ export const countsTowardNone = (classId: ClassId, draft: AssessmentDraft): bool
 
 /** What stops Create, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'category' | 'points' | 'competencies' | 'form';
+  readonly at: 'title' | 'category' | 'module' | 'points' | 'rubric' | 'competencies' | 'form';
   readonly words: string;
 }
 
@@ -136,9 +123,6 @@ export function draftCreated(classId: ClassId, draft: AssessmentDraft): Stop | n
   const { points, isAsLast: _isAsLast, followed: _followed, ...work } = draft;
   const answer = createAssessment(classId, { ...work, outOf: pointsFrom(points) });
   if (answer === 'created') return null;
-  const words =
-    answer === 'not found'
-      ? 'Something chosen here is no longer in this class. Check the category, module, rubric and competencies.'
-      : 'You can’t add assessments to this class.';
-  return { at: 'form', words };
+  if (answer === 'not allowed') return { at: 'form', words: LABELS.notAllowed };
+  return { at: answer, words: 'What was chosen here is no longer in this class. Choose again.' };
 }
