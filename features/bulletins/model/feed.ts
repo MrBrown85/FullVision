@@ -1,10 +1,7 @@
 // The page of a class's bulletins: the pinned ones, then the rest by day, and what each card says.
 import type { Bulletin, BulletinsState, Readers } from '../../../data-api/bulletins.ts';
 
-export interface Card extends Pick<
-  Bulletin,
-  'id' | 'kind' | 'words' | 'link' | 'state' | 'seen' | 'reactions' | 'work'
-> {
+export interface Card extends Omit<Bulletin, 'files'> {
   /** "Reminder · Until Thu, Nov 19" */
   readonly label: string;
   readonly time: string;
@@ -73,21 +70,13 @@ const toFile = ({ kind, name, pages }: Bulletin['files'][number]): Card['files']
 });
 
 function toCard(bulletin: Bulletin, day: string): Card {
-  const { id, kind, words, link, state, seen, reactions, work, files, posted } = bulletin;
-  const time = clock.format(new Date(posted));
+  const time = clock.format(new Date(bulletin.posted));
   return {
-    id,
-    kind,
-    words,
-    link,
-    state,
-    seen,
-    reactions,
-    work,
+    ...bulletin,
     label: labelOf(bulletin),
     time: day === 'Today' ? time : `${day} ${time}`,
-    files: files.map(toFile),
-    problem: PROBLEMS[state],
+    files: bulletin.files.map(toFile),
+    problem: PROBLEMS[bulletin.state],
   };
 }
 
