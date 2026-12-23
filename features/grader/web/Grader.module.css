@@ -78,7 +78,8 @@
   }
 
   .card[data-with-work] .grading {
-    flex: 1 1 55%;
+    flex: none;
+    height: 55%;
     width: auto;
     border-top: 1px solid var(--divider-strong);
     border-left: 0;

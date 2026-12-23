@@ -6,6 +6,7 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
 import {
+  _workCourseRow,
   _workOnServer,
   _workRead,
   courseDayOf,
@@ -18,8 +19,16 @@ import {
   RecordingData,
   refreshStudentWork,
 } from './layer.ts';
-import { _isUuid, courseToday, formatShortDate, getStudentSubmission, GraderWork, inDemoMode } from './layer.ts';
-import { WritingWork } from './layer.ts';
+import {
+  _isUuid,
+  courseToday,
+  formatShortDate,
+  getReturnSettings,
+  getStudentSubmission,
+  GraderWork,
+  inDemoMode,
+} from './layer.ts';
+import { WritingModel, WritingWork } from './layer.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 
@@ -194,13 +203,17 @@ function handInOf(cell: Cell, dueDay: string): HandIn | null {
 
 const DAY = 86_400_000;
 
+/** Opened without the internet, a class doesn't say whether Send Work is on: it may be, where students have a page. */
+const classMayTake = (classId: ClassId): boolean =>
+  getReturnSettings(classId).student_page && _workCourseRow[classId]?.send_work !== false;
+
 /** Null where the Grader shows no work: a reading benchmark, or a piece that takes none and has none in. Until the list
-    has come nobody knows which pieces take work, so any may in a class that takes it. */
+    has come nobody knows which pieces take work, so any may in a class that may take it. */
 export const readStudentWork = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): StudentWork | null => {
     const piece = pieceOf(classId, assessmentId);
     const load = loadOf(classId);
-    const mayTake = load !== 'ready' && piece?.['scoreMode'] !== 'dibels' && GraderWork.workOnInClass(classId);
+    const mayTake = load !== 'ready' && piece?.['scoreMode'] !== 'dibels' && classMayTake(classId);
     if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
     const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
     const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
@@ -314,10 +327,16 @@ function blockOf(value: unknown): WritingBlock {
 const writingFor = (cell: Cell, id: HandInId): Fields | null =>
   handInsOf(cell).find(one => one['id'] === id && hasWriting(one)) ?? null;
 
+/** The one kind there is so far (shared/writing-model.ts). */
+const isWriting = (body: unknown): body is Parameters<typeof WritingModel.isEmpty>[0] =>
+  fieldsOf(body)['v'] === 1 && Array.isArray(fieldsOf(body)['blocks']);
+
 /** A student's whole writing. Null when it can't be had, or when by the time it comes it is no longer this student's. */
 export async function openWriting(cell: Cell, id: HandInId): Promise<readonly WritingBlock[] | null> {
   const one = writingFor(cell, id);
   const opened: unknown = one && (await WritingWork.load(cell.classId, one));
-  if (!opened || !writingFor(cell, id)) return null;
-  return listOf(fieldsOf(fieldsOf(opened)['body'])['blocks']).map(blockOf);
+  const body = fieldsOf(opened)['body'];
+  // The list says it has words: with none it hasn't come whole.
+  if (!isWriting(body) || WritingModel.isEmpty(body) || !writingFor(cell, id)) return null;
+  return body.blocks.map(blockOf);
 }
