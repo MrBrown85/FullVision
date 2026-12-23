@@ -1,0 +1,660 @@
+{
+  "group": "Habit Ratings",
+  "note": "One set for each habit, with sentences for each of its four ratings (Not Seen has none). A rating is the teacher's own fact, so the sentence says what the student does: Consistently and Usually describe the habit; Sometimes says what has begun and the next step; Rarely names one thing to do, never a deficit. Plain words that fit every kind of class, so nothing about handing in. Generate never drafts these: Other Wording and Browse Sentences offer them.",
+  "sets": {
+    "completes": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl001",
+          "text": "{He} [completes|complete] every assigned task, and each one is done on time.",
+          "when": { "completes": 4 }
+        },
+        {
+          "id": "hl121",
+          "text": "Every piece of assigned work so far this year was complete and on time.",
+          "when": { "completes": 4 }
+        },
+        {
+          "id": "hl003",
+          "text": "In this class, {he} [finishes|finish] each task in full and by its due date.",
+          "when": { "completes": 4 }
+        },
+        { "id": "hl004", "text": "{His} work is complete and on time, task after task.", "when": { "completes": 4 } },
+        {
+          "id": "hl122",
+          "text": "All of {his} assigned work so far this year was finished by the day it was due.",
+          "when": { "completes": 4 }
+        },
+        {
+          "id": "hl006",
+          "text": "{He} [finishes|finish] most assigned work in full and on time.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl123",
+          "text": "Most of {his} work so far this year was complete and done by its due date.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl124",
+          "text": "So far this year, most tasks were complete by the day they were due.",
+          "when": { "completes": 3 }
+        },
+        { "id": "hl009", "text": "{His} assigned work is usually complete and on time.", "when": { "completes": 3 } },
+        {
+          "id": "hl125",
+          "text": "Most of what {he} [was|were] assigned so far this year was finished on time.",
+          "when": { "completes": 3 }
+        },
+        {
+          "id": "hl011",
+          "text": "{He} [has|have] begun to finish tasks on time, and one thing to do is to finish every task that way.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl012",
+          "text": "Some of {his} work is finished on time, and the change to make is to start each task when given.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl013",
+          "text": "{He} [completes|complete] some tasks by the due date, and {he} can make a plan to finish the others on time.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl014",
+          "text": "Some work is done on time; next comes every task done by its due date.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl126",
+          "text": "Part of {his} work is complete and on time, and the aim this year is a plan for each task.",
+          "when": { "completes": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl016",
+          "text": "One thing to do is to finish one assigned task in full and by its due date.",
+          "when": { "completes": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl017",
+          "text": "The place to start is each task begun in class on the day it is given.",
+          "when": { "completes": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl018",
+          "text": "{He} can start with a short plan for each task, made before the due date.",
+          "when": { "completes": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl019",
+          "text": "In this class, the first thing for {him} to do is complete one task by its due date.",
+          "when": { "completes": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl020",
+          "text": "For {him}, the change to make is to use class time to finish the task set for that period.",
+          "when": { "completes": 1 },
+          "advises": true
+        }
+      ]
+    },
+    "ready": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl021",
+          "text": "{He} [comes|come] to every class with {his} materials and [starts|start] each task right away.",
+          "when": { "ready": 4 }
+        },
+        {
+          "id": "hl022",
+          "text": "Every class, {he} [arrives|arrive] ready and [uses|use] the whole period for the work.",
+          "when": { "ready": 4 }
+        },
+        {
+          "id": "hl023",
+          "text": "{His} materials are with {him} each class, and class time goes to the task.",
+          "when": { "ready": 4 }
+        },
+        {
+          "id": "hl024",
+          "text": "In class, {he} [is|are] ready at the start and on task until the end.",
+          "when": { "ready": 4 }
+        },
+        {
+          "id": "hl025",
+          "text": "The whole period goes to the task, from the first minute to the last.",
+          "when": { "ready": 4 }
+        },
+        {
+          "id": "hl026",
+          "text": "{He} [comes|come] to most classes ready and [uses|use] the time for the work.",
+          "when": { "ready": 3 }
+        },
+        {
+          "id": "hl027",
+          "text": "On most days, {he} [has|have] {his} materials and [starts|start] the task without a reminder.",
+          "when": { "ready": 3 }
+        },
+        { "id": "hl028", "text": "Most of {his} class time goes to the work.", "when": { "ready": 3 } },
+        {
+          "id": "hl029",
+          "text": "{His} materials are usually with {him}, and class time is usually spent on the work.",
+          "when": { "ready": 3 }
+        },
+        {
+          "id": "hl030",
+          "text": "In most classes, {he} [is|are] ready to begin and [stays|stay] on task.",
+          "when": { "ready": 3 }
+        },
+        {
+          "id": "hl031",
+          "text": "{He} [is|are] beginning to arrive ready, and one thing to do is to bring {his} materials to every class.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl032",
+          "text": "Some class time goes to the work, and the change to make is to start within the first five minutes.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl033",
+          "text": "On some days {he} [comes|come] ready to begin, and {he} can do that in each class.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl127",
+          "text": "{His} materials are with {him} some days, and the aim this year is a checklist of what to bring.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl035",
+          "text": "Class time is beginning to go to the work; next comes a start without a reminder.",
+          "when": { "ready": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl036",
+          "text": "One thing to do is to bring {his} materials and begin the task in the first five minutes.",
+          "when": { "ready": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl037",
+          "text": "The place to start is {his} materials on the desk and the first task begun at once.",
+          "when": { "ready": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl038",
+          "text": "{He} can start with the first ten minutes of each class used for the task {he} [is|are] given.",
+          "when": { "ready": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl039",
+          "text": "In class, the first thing for {him} to do is start the task as soon as it is given.",
+          "when": { "ready": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl040",
+          "text": "For {him}, the change to make is one class a week with materials ready and the task started.",
+          "when": { "ready": 1 },
+          "advises": true
+        }
+      ]
+    },
+    "others": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl041",
+          "text": "{He} [listens|listen] to others, [shares|share] the work in a group and [helps|help] when someone is stuck.",
+          "when": { "others": 4 }
+        },
+        {
+          "id": "hl042",
+          "text": "In every group task, {he} [does|do] a fair share of the work and [listens|listen] to each person.",
+          "when": { "others": 4 }
+        },
+        {
+          "id": "hl043",
+          "text": "In group work {he} [listens|listen] first, then [does|do] {his} part and [helps|help] where needed.",
+          "when": { "others": 4 }
+        },
+        {
+          "id": "hl044",
+          "text": "{His} group gets a full share of the work from {him} every time.",
+          "when": { "others": 4 }
+        },
+        {
+          "id": "hl045",
+          "text": "Whatever the group, {he} [works|work] well with the people in it and [helps|help] them finish.",
+          "when": { "others": 4 }
+        },
+        {
+          "id": "hl046",
+          "text": "{He} [works|work] well with others in most group tasks, listening and sharing the work.",
+          "when": { "others": 3 }
+        },
+        {
+          "id": "hl047",
+          "text": "In most groups, {he} [does|do] {his} share and [listens|listen] to the others.",
+          "when": { "others": 3 }
+        },
+        {
+          "id": "hl048",
+          "text": "Most of the time, {he} [shares|share] the work in a group and [helps|help] the others.",
+          "when": { "others": 3 }
+        },
+        {
+          "id": "hl049",
+          "text": "Most groups {he} [joins|join] get a full share of the work and someone who listens.",
+          "when": { "others": 3 }
+        },
+        {
+          "id": "hl050",
+          "text": "Working with others usually goes well for {him}, from listening to sharing the work.",
+          "when": { "others": 3 }
+        },
+        {
+          "id": "hl051",
+          "text": "{He} [is|are] beginning to share the work in a group, and one thing to do is to listen before deciding.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl052",
+          "text": "In some group tasks {he} [does|do] {his} share, and the change to make is a share in every one.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl053",
+          "text": "Group work has begun to go well, and {he} can ask each group member for one idea.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl054",
+          "text": "Some of the time {he} [helps|help] the group; next comes offering help before anyone asks.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl128",
+          "text": "Working with others is beginning to go well, and the aim this year is a shared plan for each task.",
+          "when": { "others": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl056",
+          "text": "One thing to do is to take one part of each group task and finish it for the group.",
+          "when": { "others": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl057",
+          "text": "The place to start is listening to each person in the group before deciding.",
+          "when": { "others": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl058",
+          "text": "{He} can start with one group task where {he} [shares|share] the work and [helps|help] one person.",
+          "when": { "others": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl059",
+          "text": "In group work, the first thing for {him} to do is to agree on who does which part.",
+          "when": { "others": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl060",
+          "text": "For {him}, the change to make is to help one person with one task in each group activity.",
+          "when": { "others": 1 },
+          "advises": true
+        }
+      ]
+    },
+    "part": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl061",
+          "text": "Questions and ideas are {his} part of every class discussion.",
+          "when": { "part": 4 }
+        },
+        {
+          "id": "hl062",
+          "text": "In every discussion, {he} [adds|add] ideas and [asks|ask] questions.",
+          "when": { "part": 4 }
+        },
+        {
+          "id": "hl063",
+          "text": "Class discussion gains from {his} questions and ideas, lesson after lesson.",
+          "when": { "part": 4 }
+        },
+        { "id": "hl064", "text": "{His} questions and ideas are part of every lesson.", "when": { "part": 4 } },
+        {
+          "id": "hl065",
+          "text": "Each class, {he} [takes|take] part by asking questions and sharing ideas.",
+          "when": { "part": 4 }
+        },
+        {
+          "id": "hl066",
+          "text": "{He} [takes|take] part in most discussions, with questions and ideas of {his} own.",
+          "when": { "part": 3 }
+        },
+        {
+          "id": "hl067",
+          "text": "In most lessons, {his} questions and ideas are part of the discussion.",
+          "when": { "part": 3 }
+        },
+        {
+          "id": "hl068",
+          "text": "Most days, {he} [asks|ask] a question or [adds|add] an idea in class.",
+          "when": { "part": 3 }
+        },
+        { "id": "hl069", "text": "{His} ideas are usually part of class discussion.", "when": { "part": 3 } },
+        {
+          "id": "hl070",
+          "text": "Asking questions and adding ideas is something {he} [does|do] in most classes.",
+          "when": { "part": 3 }
+        },
+        {
+          "id": "hl071",
+          "text": "{He} [is|are] beginning to take part in discussion; next comes one question or idea each class.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl072",
+          "text": "On some days {his} ideas reach the discussion, and {he} can share one each lesson.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl073",
+          "text": "Some discussions get a question or an idea from {him}, and the change to make is one in every lesson.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl074",
+          "text": "Taking part has begun to show, and one thing to do is to add one idea to each class discussion.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl129",
+          "text": "In some lessons {he} [adds|add] to the discussion, and the aim this year is to do that in every lesson.",
+          "when": { "part": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl076",
+          "text": "One thing to do is to ask one question or share one idea in each class.",
+          "when": { "part": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl077",
+          "text": "The place to start is one answer in each class discussion.",
+          "when": { "part": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl078",
+          "text": "{He} can start with one idea shared with the class each week.",
+          "when": { "part": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl079",
+          "text": "In discussion, the first thing for {him} to do is to add one idea each class.",
+          "when": { "part": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl080",
+          "text": "For {him}, the change to make is one question in each lesson, asked of the teacher or the group.",
+          "when": { "part": 1 },
+          "advises": true
+        }
+      ]
+    },
+    "feedback": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl081",
+          "text": "{He} [revises|revise] {his} work after every comment and [seeks|seek] help when stuck.",
+          "when": { "feedback": 4 }
+        },
+        { "id": "hl082", "text": "Every comment on {his} work leads to a revision.", "when": { "feedback": 4 } },
+        {
+          "id": "hl083",
+          "text": "After feedback, {he} [revises|revise] the piece and [continues|continue] until it is right.",
+          "when": { "feedback": 4 }
+        },
+        { "id": "hl084", "text": "{His} revisions show each comment was read and used.", "when": { "feedback": 4 } },
+        {
+          "id": "hl085",
+          "text": "When a piece is returned with comments, {he} [revises|revise] it and [asks|ask] when something is unclear.",
+          "when": { "feedback": 4 }
+        },
+        {
+          "id": "hl086",
+          "text": "{He} [revises|revise] most work after feedback and [seeks|seek] help when needed.",
+          "when": { "feedback": 3 }
+        },
+        { "id": "hl087", "text": "Most comments on {his} work lead to a revision.", "when": { "feedback": 3 } },
+        {
+          "id": "hl088",
+          "text": "In most cases, feedback on a piece shows in {his} next version of it.",
+          "when": { "feedback": 3 }
+        },
+        { "id": "hl089", "text": "{His} work is usually revised after feedback.", "when": { "feedback": 3 } },
+        {
+          "id": "hl090",
+          "text": "After most comments, {he} [makes|make] the change and [continues|continue].",
+          "when": { "feedback": 3 }
+        },
+        {
+          "id": "hl091",
+          "text": "{He} [is|are] beginning to revise after feedback, and one thing to do is to revise every piece that is returned.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl092",
+          "text": "Some comments on {his} work lead to a revision, and the change to make is to use each one.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl093",
+          "text": "Some feedback is used, and {he} can ask the moment a comment is unclear.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl094",
+          "text": "In some pieces {his} revisions follow the feedback; next comes using feedback on every piece.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl130",
+          "text": "Using feedback is beginning to show, and the aim this year is to read each comment and make one change.",
+          "when": { "feedback": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl096",
+          "text": "One thing to do is to revise one piece after feedback and show the change to the teacher.",
+          "when": { "feedback": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl097",
+          "text": "The place to start is seeking help the moment a task is unclear.",
+          "when": { "feedback": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl098",
+          "text": "{He} can start with one comment on a piece, read and used for one change.",
+          "when": { "feedback": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl099",
+          "text": "In this class, the first thing for {him} to do is revise one piece after a comment.",
+          "when": { "feedback": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl100",
+          "text": "For {him}, the change to make is a second try at one task after feedback on the first.",
+          "when": { "feedback": 1 },
+          "advises": true
+        }
+      ]
+    },
+    "devices": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        {
+          "id": "hl101",
+          "text": "The phone is away when asked, and {his} device is used for learning.",
+          "when": { "devices": 4 },
+          "phone": true
+        },
+        {
+          "id": "hl102",
+          "text": "Every class, {he} [uses|use] devices for the learning and for nothing else.",
+          "when": { "devices": 4 }
+        },
+        {
+          "id": "hl103",
+          "text": "For {him}, a device is a tool for the work, never a distraction.",
+          "when": { "devices": 4 }
+        },
+        {
+          "id": "hl104",
+          "text": "{He} [keeps|keep] the phone away when asked and [uses|use] {his} device for the task.",
+          "when": { "devices": 4 },
+          "phone": true
+        },
+        { "id": "hl105", "text": "In class, {his} screen is on the task in front of {him}.", "when": { "devices": 4 } },
+        {
+          "id": "hl106",
+          "text": "{His} device is used for the work most days, and the phone is away when asked.",
+          "when": { "devices": 3 },
+          "phone": true
+        },
+        {
+          "id": "hl107",
+          "text": "In most classes, {he} [uses|use] {his} device for the learning.",
+          "when": { "devices": 3 }
+        },
+        { "id": "hl108", "text": "Most of the time, {his} devices are used for the task.", "when": { "devices": 3 } },
+        {
+          "id": "hl109",
+          "text": "{He} [uses|use] devices well in most lessons, with the phone away when asked.",
+          "when": { "devices": 3 },
+          "phone": true
+        },
+        {
+          "id": "hl110",
+          "text": "On most days, the phone is out of sight when asked and the device is used for learning.",
+          "when": { "devices": 3 },
+          "phone": true
+        },
+        {
+          "id": "hl111",
+          "text": "{He} [is|are] beginning to use devices for learning, and one thing to do is to keep each device on task.",
+          "when": { "devices": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl112",
+          "text": "Some days the phone is away when asked, and the change to make is to do that in every class.",
+          "when": { "devices": 2 },
+          "phone": true,
+          "advises": true
+        },
+        {
+          "id": "hl113",
+          "text": "On some days {his} device is used for the work, and {he} can make that every class.",
+          "when": { "devices": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl114",
+          "text": "Devices are used well some of the time; next comes a whole lesson with the phone out of sight.",
+          "when": { "devices": 2 },
+          "phone": true,
+          "advises": true
+        },
+        {
+          "id": "hl131",
+          "text": "In some lessons {his} screen is on the task, and the aim this year is the same in every lesson.",
+          "when": { "devices": 2 },
+          "advises": true
+        },
+        {
+          "id": "hl116",
+          "text": "One thing to do is to keep every device on the class task for one whole lesson.",
+          "when": { "devices": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl117",
+          "text": "The place to start is the phone out of sight the first time the teacher asks.",
+          "when": { "devices": 1 },
+          "phone": true,
+          "advises": true
+        },
+        {
+          "id": "hl118",
+          "text": "{He} can start with {his} device used for the task given and nothing else.",
+          "when": { "devices": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl119",
+          "text": "In class, the first thing for {him} to do is one lesson with every device on the task.",
+          "when": { "devices": 1 },
+          "advises": true
+        },
+        {
+          "id": "hl120",
+          "text": "For {him}, the change to make is one lesson where the device is used for the class task alone.",
+          "when": { "devices": 1 },
+          "advises": true
+        }
+      ]
+    }
+  }
+}
