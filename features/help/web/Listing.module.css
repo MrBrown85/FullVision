@@ -84,7 +84,7 @@
   border-bottom: 1px solid var(--divider-medium);
 }
 
-.cells > a {
+.cells > :last-child {
   color: var(--link);
   font-weight: 600;
 }

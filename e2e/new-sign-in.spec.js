@@ -69,7 +69,15 @@ test('says what is wrong: a password, passwords that differ, an address already 
   await expect(button(page, /^Resend Email \(/)).toBeDisabled();
   await button(page, 'Use a Different Email').click();
   await expect(page.getByLabel('Display Name')).toHaveValue('Ms. Test');
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  const first = page.getByLabel('Password', { exact: true });
+  await first.pressSequentially('five5');
+  await page.getByLabel('Confirm Password').fill('five5');
+  await button(page, 'Create Account').click();
+  await expect(first).toBeFocused();
+  expect(await first.evaluate(field => field.validity.tooShort)).toBe(true);
+  await first.pressSequentially('6');
+  expect(await first.evaluate(field => field.validity.valid)).toBe(true);
+  await first.fill(PASSWORD);
   await page.getByLabel('Confirm Password').fill('something else');
   await button(page, 'Create Account').click();
   await expect(page.getByRole('alert')).toHaveText('Passwords do not match.');
@@ -97,6 +105,45 @@ test('Continue with Google comes back signed in, or says it did not finish', asy
   await expect(page).toHaveURL(SIGN_IN);
   await button(page, 'Continue with Google').click();
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  // The name they have at Google. (The stand-in server names nobody on the pages with a class.)
+  await page.goto(NEW_APP + '/settings');
+  await expect(button(page, 'Account menu')).toHaveText('Avery Chen');
+});
+
+test('an email not confirmed goes to Check Your Inbox, and its link opens FullVision (C10 C12)', async ({ page }) => {
+  await signUp(page, 'waiting@example.com');
+  await button(page, 'Back to Sign In').click();
+  await page.evaluate(() => {
+    const { auth } = window._supabase;
+    window.__signIn = auth.signInWithPassword;
+    const error = { code: 'email_not_confirmed', message: 'Email not confirmed' };
+    auth.signInWithPassword = async () => ({ data: null, error });
+  });
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Check Your Inbox' })).toBeFocused();
+  await expect(page.getByRole('alert')).toContainText("Your email isn't confirmed yet.");
+  await expect(button(page, 'Resend Email')).toBeEnabled();
+
+  // The link brings the sign-in with it. This tab hears nothing: the link was opened somewhere else.
+  await page.evaluate(password => {
+    window.__e2eAuthListeners = [];
+    return window.__signIn({ email: 'waiting@example.com', password });
+  }, PASSWORD);
+  await page.goto(SIGN_IN + '?confirmed=1#access_token=x&type=signup');
+  await expect(page).toHaveURL(NEW_APP + '/dashboard');
+  await expect(roster(page)).not.toHaveCount(0);
+});
+
+test('Forgot password? asks for the email first, and the Privacy Policy is there to read (C13 C16)', async ({
+  page,
+}) => {
+  await page.goto(SIGN_IN);
+  await button(page, 'Forgot password?').click();
+  await expect(page.getByRole('alert')).toHaveText('Enter your email address first, then choose Forgot password?');
+  await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+    'href',
+    'https://fullvision.ca/privacy.html',
+  );
 });
 
 test('a used link says so, and a good reset link sets a new password', async ({ page }) => {
@@ -151,6 +198,46 @@ test('Demo Mode from the sign-in page, and out of it to make an account', async 
   await expect(page.getByLabel('Display Name')).toBeVisible();
 });
 
+test('Demo Mode asks before it wipes this device, and again before it loses a change (H2 H4 H5 H6)', async ({
+  page,
+}) => {
+  await page.goto(SIGN_IN);
+  await page.evaluate(() => localStorage.setItem('gb-config', '{"activeCourse":"mine"}'));
+  const mine = () => page.evaluate(() => localStorage.getItem('gb-config'));
+  let asked = '';
+  page.once('dialog', async question => {
+    asked = question.message();
+    await question.dismiss();
+  });
+  await button(page, 'Try Demo Mode').click();
+  expect(asked).toContain('Demo Mode will erase the FullVision data on this device');
+  await expect(page).toHaveURL(SIGN_IN);
+  expect(await mine()).toBe('{"activeCourse":"mine"}');
+  page.once('dialog', question => question.accept());
+  await button(page, 'Try Demo Mode').click();
+  await expect(roster(page)).toHaveCount(27);
+
+  await button(page, 'Demo Mode').click();
+  const panel = page.getByRole('dialog', { name: 'Demo Mode' });
+  await expect(panel).toContainText('Nothing is saved to an account.');
+  await page.evaluate(() => {
+    const leave = window.signOut;
+    window.signOut = async opts => {
+      window.signOut = leave;
+      return opts.force ? leave(opts) : { unsent: 2 };
+    };
+  });
+  await button(panel, 'Sign In').click();
+  const question = page.getByRole('alertdialog', { name: 'Unsent Changes' });
+  await expect(question).toContainText('2 changes have not reached the server.');
+  await button(question, 'Leave Demo Mode').click();
+  await expect(page).toHaveURL(SIGN_IN);
+  await expect(button(page, 'Sign In')).toBeVisible();
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gb-')));
+  expect(kept).toEqual(['gb-courses']);
+  expect(await page.evaluate(() => localStorage.getItem('gb-courses'))).toBe('{}');
+});
+
 test('opens a signed-in teacher’s own class, with their name, and asks before losing a save', async ({ browser }) => {
   const page = await browser.newPage();
   await mockAuth(page);
@@ -160,6 +247,7 @@ test('opens a signed-in teacher’s own class, with their name, and asks before 
   await page.goto(NEW_APP + '/dashboard');
   await expect(roster(page)).not.toHaveCount(0);
   await expect(button(page, 'Account menu')).toContainText(TEACHER.display_name);
+  await expect(button(page, 'Demo Mode')).toHaveCount(0);
 
   await page.evaluate(() => (window.__e2eFailWrites = true));
   await button(page, 'Sort: Last Name').click();

@@ -17,6 +17,7 @@ interface Props {
   readonly todayAt: (path: string, asks?: Readonly<Record<string, string>>) => string;
   readonly onArticle: (slug: string) => void;
   readonly onShortcuts: () => void;
+  readonly onReport: () => void;
 }
 
 /** What Help opens on: the articles for the page, then Getting Started, or those a search finds. */
@@ -61,7 +62,7 @@ function Section(props: Pick<Props, 'articles' | 'onArticle'> & { readonly title
   );
 }
 
-function Foot({ todayAt, onArticle, onShortcuts }: Props) {
+function Foot({ todayAt, onArticle, onShortcuts, onReport }: Props) {
   return (
     <footer className={css['foot']}>
       <div className={css['cells']}>
@@ -74,9 +75,9 @@ function Foot({ todayAt, onArticle, onShortcuts }: Props) {
         <button type="button" onClick={() => onArticle('whats-new')}>
           What’s New
         </button>
-        <a href={todayAt('/dashboard', { report: '1' })} target="_blank" rel="noopener">
+        <button type="button" onClick={onReport}>
           Report a Problem
-        </a>
+        </button>
       </div>
       <SiteLink href={todayAt('/help')}>All Help Articles</SiteLink>
     </footer>
