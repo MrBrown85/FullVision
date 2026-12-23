@@ -30,7 +30,7 @@ test('says what goes with a report, waits for words, and sends that and no more 
   await openFromMenu(page);
   await expect(typed(page)).toHaveAccessibleDescription('Do not include student names.');
   const attached = box(page).getByText('Page: ');
-  await expect(attached).toHaveText(/^Page: Gradebook · FullVision [\w-]{8} · Chrome \d+ on \w+$/);
+  await expect(attached).toHaveText(/^Page: Gradebook · FullVision [\w-]{8} · (Chrome|Firefox|Safari) \d+ on \w+$/);
   const [, version, browser] = (await attached.innerText()).split(' · ');
   const send = button(page, 'Send');
   await expect(send).toBeDisabled();
@@ -83,7 +83,8 @@ test('a click beside it keeps what was typed, Tab stays in, and Escape closes on
   await page.mouse.click(20, 700);
   await expect(box(page)).toHaveCount(0);
 
-  await opener.click();
+  // By key: in Safari a click gives no button the keyboard, so there is none to give back.
+  await opener.press('Enter');
   await typed(page).fill('Half a thought');
   await page.mouse.click(20, 700);
   await expect(typed(page)).toHaveValue('Half a thought');

@@ -342,7 +342,8 @@ test('⋯ holds Print Grades and Export, which saves the whole class whatever is
     page.getByRole('menuitem', { name: 'Export' }).click(),
   ]);
   await expect(more(page)).toBeFocused();
-  expect(file.suggestedFilename()).toBe('Science 8_scores.csv');
+  // Safari's engine on GitHub's Linux writes a space in a file's name as _.
+  expect(file.suggestedFilename()).toMatch(/^Science[ _]8_scores\.csv$/);
   const [head, ...rows] = readFileSync(await file.path(), 'utf8')
     .split('\n')
     .map(line => line.slice(1, -1).split('","'));
