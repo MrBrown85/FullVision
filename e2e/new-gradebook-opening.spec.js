@@ -139,10 +139,7 @@ test('each visit starts with no search, filters, sort or Show (A7)', async ({ pa
   await expectFresh(page, all, first);
 });
 
-// Leaving by the browser's Back is not here: it loses the score.
-test('a click on a filter, another class or another page saves the score being typed (part of A6)', async ({
-  page,
-}) => {
+test('a click on a filter, another class or another page saves the score being typed (A6)', async ({ page }) => {
   await openWith(page, TWINS);
   const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
   const type = async digit => {
@@ -170,6 +167,88 @@ test('a click on a filter, another class or another page saves the score being t
   await page.reload();
   await tab(page, 'Gradebook').click();
   await expect(score).toHaveText(/^5/);
+});
+
+/** Types in a cell and leaves its box open. */
+async function typeInto(score, keys) {
+  await score.click();
+  await score.page().keyboard.type(keys);
+  await expect(score.getByRole('spinbutton')).toBeFocused();
+}
+/** Presses a button with no click, so the box has no chance to lose the keyboard first. */
+const pressUnseen = button => button.evaluate(element => element.click());
+
+test('Back saves the score being typed, once, and not a typo or one left with Escape (part of A6)', async ({
+  page,
+}) => {
+  const parts = { students: [AVA], assessments: [quiz], scores: { ava: [mark('quiz', 9)] } };
+  await openWith(page, [{ id: 'eng', name: 'English 9', parts }]);
+  const score = cell(page, 'Ava Adams', 'Quiz');
+  /** Back to the Dashboard, then the Gradebook again, read from the saved copy. */
+  const goBack = async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await tab(page, 'Gradebook').click();
+  };
+  await tab(page, 'Dashboard').click();
+  await tab(page, 'Gradebook').click();
+
+  await typeInto(score, '8-5');
+  await goBack();
+  await expect(score).toHaveText('9');
+  await typeInto(score, '5');
+  await page.keyboard.press('Escape');
+  await goBack();
+  await expect(score).toHaveText('9');
+
+  await typeInto(score, '5');
+  await goBack();
+  await expect(score).toHaveText(/^5/);
+  // Saved twice, one Undo would leave the 5.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(score).toHaveText('9');
+
+  await typeInto(score, '6');
+  await goBack();
+  await expect(score).toHaveText(/^6/);
+  await page.reload();
+  await expect(score).toHaveText(/^6/);
+
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await typeInto(score, '4');
+  await goBack();
+  await expect(score).toHaveText(/^4/);
+});
+
+test('a class, view or filter that changes under the box saves the score being typed (part of A6)', async ({
+  page,
+}) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  await typeInto(score, '3');
+  await classes(page).selectOption('Second Class');
+  await expect(score).toHaveText(/^9/);
+  await classes(page).selectOption('First Class');
+  await expect(score).toHaveText(/^3/);
+
+  await typeInto(score, '4');
+  await pressUnseen(page.getByRole('tab', { name: 'Competencies' }));
+  await pressUnseen(page.getByRole('tab', { name: 'Scores' }));
+  await expect(score).toHaveText(/^4/);
+
+  await typeInto(score, '6');
+  await pressUnseen(show(page, /^To Grade/));
+  await expect(score).toHaveCount(0);
+  await pressUnseen(show(page, 'All'));
+  await expect(score).toHaveText(/^6/);
+});
+
+test('closing or reloading the page saves the score being typed (part of A6)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  await typeInto(score, '3');
+  await page.reload();
+  await expect(score).toHaveText(/^3/);
 });
 
 test('says what a class is missing, and how to add it (A8)', async ({ page }) => {
