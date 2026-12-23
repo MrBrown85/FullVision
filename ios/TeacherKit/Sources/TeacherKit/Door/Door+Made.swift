@@ -431,6 +431,16 @@ extension Door {
     }
   }
 
+  public struct MyStarter: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StarterId
+    public let text: String
+    public let type: ObservationType?
+    public let context: ObservationContext?
+    public let tags: [Tag]
+    public let key: String
+    public let uses: Double
+  }
+
   public struct NewObservation: Codable, Hashable, Sendable {
     public var text: String
     public var type: ObservationType?
@@ -738,12 +748,19 @@ extension Door {
     public let late: [StudentId]
   }
 
-  public struct Starter: Decodable, Hashable, Sendable, Identifiable {
-    public let id: StarterId
-    public let text: String
-    public let type: ObservationType?
-    public let context: ObservationContext?
-    public let tags: [Tag]
+  public struct Starter: Codable, Hashable, Sendable, Identifiable {
+    public var id: StarterId
+    public var text: String
+    public var type: ObservationType?
+    public var context: ObservationContext?
+    public var tags: [Tag]
+    public init(id: StarterId, text: String, type: ObservationType?, context: ObservationContext?, tags: [Tag]) {
+      self.id = id
+      self.text = text
+      self.type = type
+      self.context = context
+      self.tags = tags
+    }
   }
 
   public struct StarterId: DoorId {
@@ -813,10 +830,15 @@ extension Door {
     case flagged
   }
 
-  public struct Tag: Decodable, Hashable, Sendable, Identifiable {
-    public let id: TagId
-    public let name: String
-    public let colour: String
+  public struct Tag: Codable, Hashable, Sendable, Identifiable {
+    public var id: TagId
+    public var name: String
+    public var colour: String
+    public init(id: TagId, name: String, colour: String) {
+      self.id = id
+      self.name = name
+      self.colour = colour
+    }
   }
 
   public struct TagGroup: Decodable, Hashable, Sendable {
@@ -891,8 +913,10 @@ extension Door {
   public func accessTo(_ classId: ClassId) async throws -> Access { try await ask("accessTo", classId) }
   public func addObservation(_ classId: ClassId, observation: NewObservation) async throws -> Added { try await ask("addObservation", classId, observation) }
   public func addStarter(_ starter: NewStarter) async throws -> StarterId? { try await ask("addStarter", starter) }
+  public func addSuggestedStarters() async throws -> Bool { try await ask("addSuggestedStarters") }
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
+  public func changeStarter(_ starterId: StarterId, starter: NewStarter) async throws -> Bool { try await ask("changeStarter", starterId, starter) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
@@ -911,6 +935,7 @@ extension Door {
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
   public func markRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind], status: BlankStatus?) async throws -> Double { try await ask("markRowCells", classId, studentId, assessmentIds, kinds, status) }
+  public func moveStarter(_ starterId: StarterId, by: Int) async throws -> Bool { try await ask("moveStarter", starterId, by) }
   public func openClass(_ classId: ClassId) async throws -> Bool { try await ask("openClass", classId) }
   public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
@@ -981,6 +1006,7 @@ extension Door {
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
+  public func removeStarter(_ starterId: StarterId) async throws -> Bool { try await ask("removeStarter", starterId) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }

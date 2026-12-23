@@ -9,7 +9,7 @@ import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { todayAt } from './pages.ts';
+import { STARTERS_PAGE, todayAt } from './pages.ts';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -22,7 +22,7 @@ export function GradebookPage() {
 
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
-  const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
+  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const help = useHelp();

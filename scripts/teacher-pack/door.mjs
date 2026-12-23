@@ -97,6 +97,7 @@ import {
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
+import { addSuggestedStarters, changeStarter, moveStarter, removeStarter } from '../../data-api/starters.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
@@ -115,8 +116,10 @@ globalThis.FullVisionDoor = {
   accessTo,
   addObservation,
   addStarter,
+  addSuggestedStarters,
   addTag,
   canUndo,
+  changeStarter,
   clearScore,
   countToGrade,
   dataVersion,
@@ -136,6 +139,7 @@ globalThis.FullVisionDoor = {
   makeAllMyData,
   markBlankCells,
   markRowCells,
+  moveStarter,
   onChange,
   openClass,
   openClassId,
@@ -207,6 +211,7 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
+  removeStarter,
   resetDemo,
   restoreAccount,
   returnGrades,

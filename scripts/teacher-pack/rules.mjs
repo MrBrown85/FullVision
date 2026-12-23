@@ -34,6 +34,7 @@ import {
   starterOf,
   withNewTag,
 } from '../../features/observations/model/draft.ts';
+import { deleteWords, formOf, readStartersPage } from '../../features/observations/model/myStarters.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
@@ -84,6 +85,9 @@ globalThis.FullVisionRules = {
   starterKept,
   refusedWords,
   flaggedWords,
+  readStartersPage,
+  formOf,
+  deleteWords,
   reportTyped,
   report,
 };

@@ -1,0 +1,78 @@
+.form,
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.form {
+  margin: 10px 14px;
+  padding: 10px;
+  border: 1px solid var(--active);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.label,
+.name {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.words {
+  composes: edge from '../../../ui/TextBox.module.css';
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+.kinds,
+.group,
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kinds > * {
+  flex: 1 1 140px;
+}
+
+.tags {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.group {
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.name {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+
+.tag {
+  composes: tag from './StarterPills.module.css';
+  border: 1px solid var(--border);
+  background: none;
+}
+
+.tag[aria-pressed='true'] {
+  border-color: var(--active);
+  background: color-mix(in srgb, var(--active) 12%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}

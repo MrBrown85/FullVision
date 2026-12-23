@@ -198,6 +198,7 @@ export {
   DIBELS_LEVELS,
   DIBELS_PERIOD_NAMES,
   LEARNING_DIMS,
+  OBS_STARTER_SUGGESTIONS,
   obsTagColor,
   RELATIONAL_DIMS,
 } from '../shared/constants.ts';
@@ -246,11 +247,16 @@ export {
   addCustomTag,
   _olderObservationsLoading,
   addObservationTemplate,
+  addObservationTemplates,
   addQuickOb,
   getAllQuickObs,
   getCustomTags,
+  getObservationTemplates,
   getObservationTemplatesByUse,
+  moveObservationTemplate,
+  removeObservationTemplate,
   resolveTag,
+  updateObservationTemplate,
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 export { drawCardWith, pressLater, pressReload } from '../shared/app-old.ts';

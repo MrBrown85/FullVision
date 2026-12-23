@@ -1,0 +1,62 @@
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { noteChoice } from '../../../data-api/changes.ts';
+import { toClassId, toTagId } from '../../../data-api/ids.ts';
+import { _classUnavailable, _pageLocks, addCustomTag, COURSES, initData } from '../../../data-api/layer.ts';
+import { addStarter } from '../../../data-api/observations.ts';
+import { readMyStarters, removeStarter } from '../../../data-api/starters.ts';
+import { deleteWords, formOf, readStartersPage } from '../model/myStarters.ts';
+
+const classId = toClassId('starters');
+const respect = toTagId('respect');
+const kind = { text: 'Kind to a new student', type: 'strength', context: null, tagIds: [respect] } as const;
+
+beforeEach(async () => {
+  Object.assign(COURSES, { [classId]: { id: classId, name: 'Science 8' } });
+  await initData(classId);
+});
+afterEach(() => {
+  delete _classUnavailable[classId];
+  _pageLocks['checking'] = 0;
+  for (const { id } of readMyStarters()) removeStarter(id);
+});
+
+it('offers the six only to a teacher known to have none (K12)', () => {
+  expect(readStartersPage(classId)).toMatchObject({ starters: [], isLost: false });
+  expect(readStartersPage(classId).suggested).toHaveLength(6);
+  addStarter(kind);
+  expect(readStartersPage(classId).suggested).toEqual([]);
+});
+
+it('never calls a list none before it has come, nor when it did not load', () => {
+  _pageLocks['checking'] = 1;
+  noteChoice();
+  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: false });
+  _pageLocks['checking'] = 0;
+  _classUnavailable[classId] = 'failed';
+  noteChoice();
+  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: true });
+  addStarter(kind); // what is on this device shows all the same
+  expect(readStartersPage(classId)).toMatchObject({ starters: [{ text: kind.text }], isLost: false });
+});
+
+it('leaves a class’s own tags out of the form (K5)', () => {
+  addCustomTag(classId, 'Lab safety');
+  expect(readStartersPage(classId).tagGroups.map(({ name }) => name)).toEqual([
+    'Learning dispositions',
+    'Relational and identity',
+    'Core competencies',
+  ]);
+});
+
+it('opens a form with what the starter has, or with nothing (K9)', () => {
+  addStarter(kind);
+  const [starter] = readMyStarters();
+  expect(formOf(starter ?? null)).toEqual(kind);
+  expect(formOf(null)).toEqual({ text: '', type: null, context: null, tagIds: [] });
+});
+
+it('asks before it deletes one, in today’s words (K11)', () => {
+  expect(deleteWords('Kind')).toBe(
+    'Delete “Kind” from all your classes? Observations already written with it stay as they are.',
+  );
+});

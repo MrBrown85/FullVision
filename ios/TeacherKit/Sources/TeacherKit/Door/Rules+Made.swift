@@ -24,6 +24,7 @@ extension Rules {
   public typealias MapSection = Door.MapSection
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
+  public typealias MyStarter = Door.MyStarter
   public typealias NewStarter = Door.NewStarter
   public typealias ObservationContext = Door.ObservationContext
   public typealias ObservationType = Door.ObservationType
@@ -829,6 +830,13 @@ extension Rules {
     public let ticks: [SpreadMark]
   }
 
+  public struct StartersPage: Decodable, Hashable, Sendable {
+    public let starters: [MyStarter]
+    public let suggested: [Starter]
+    public let isLost: Bool
+    public let tagGroups: [TagGroup]
+  }
+
   public struct Stepped: Decodable, Hashable, Sendable {
     public let place: Place?
     public let leaves: Bool
@@ -1155,11 +1163,13 @@ extension Rules {
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func deleteWords(_ text: String) async throws -> String { try await ask("deleteWords", text) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
+  public func formOf(_ starter: Starter?) async throws -> NewStarter { try await ask("formOf", starter) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
@@ -1175,6 +1185,7 @@ extension Rules {
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readStartersPage(_ classId: ClassId) async throws -> StartersPage { try await ask("readStartersPage", classId) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }

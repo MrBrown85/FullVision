@@ -14,6 +14,9 @@ export const SETTINGS_PAGE = '/settings';
 /** A class's own settings: `?manage=<tab>&class=<id>`, the asks today's address has. */
 export const CLASS_SETTINGS_PAGE = '/class-settings';
 
+/** My Sentence Starters. Reached from Edit My Starters… in any observation box, not a tab. */
+export const STARTERS_PAGE = '/observations/starters';
+
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 
