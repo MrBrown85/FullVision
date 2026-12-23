@@ -21,6 +21,10 @@ import {
   status,
   step,
 } from './new-grader.js';
+import { FONTS, useFont } from './wide-font.js';
+
+// The wide font is a style the page's own rules would refuse.
+test.use({ bypassCSP: true });
 
 const FIRST = 'Variable Identification';
 const SECOND = 'Procedure & Safety';
@@ -77,22 +81,33 @@ test('a changed grade waits, and Return & Next gives it and opens the next stude
   await expect(nameShown(page)).toHaveText(SAM);
 });
 
-for (const [width, height] of [
-  [1280, 720],
-  [400, 720],
-])
-  test(`the foot and Return & Next stay where they are from student to student, ${width} wide`, async ({ page }) => {
-    // A first name long enough to take a line more.
-    await openGradebook(page, () => {
-      const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+/** The page's own font on a large screen, and both fonts on a phone's. */
+const SIZES = [[1280, 'page'], ...FONTS.map(font => [400, font])];
+
+/** Opens the Gradebook with first names long enough to take a line more, and one work sent in again after a revision. */
+const openLong = page =>
+  openGradebook(page, () => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    for (const [last, firstName] of [
+      ['Berg', 'Hannah-Alexandrina'],
+      ['Gill', 'Jaswinder-Alexander'],
+    ])
       Object.assign(
-        students.find(({ lastName }) => lastName === 'Berg'),
-        { firstName: 'Hannah-Alexandrina', preferred: '' },
+        students.find(({ lastName }) => lastName === last),
+        { firstName, preferred: '' },
       );
-      localStorage.setItem('gb-students-sci8', JSON.stringify(students));
-    });
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+    const kept = JSON.parse(localStorage.getItem('gb-student-feedback-sci8'));
+    for (const each of Object.values(kept.revisions)) Object.assign(each, { _live: true, state: 'sent' });
+    localStorage.setItem('gb-student-feedback-sci8', JSON.stringify(kept));
+  });
+
+for (const [width, font] of SIZES)
+  test(`the foot and Return & Next stay from student to student, ${width} wide, ${font} font`, async ({ page }) => {
+    await openLong(page);
     await (await cell(page, NOOR, RUBRIC)).click();
-    await page.setViewportSize({ width, height });
+    await page.setViewportSize({ width, height: 720 });
+    await useFont(page, font);
     const at = part => part.evaluate(each => JSON.stringify(each.getBoundingClientRect()));
     await comment(page).fill('A comment of several lines. '.repeat(20));
     await level(page, FIRST, 'Emerging').click();
@@ -129,10 +144,35 @@ test('beside the name is where the student comes among those ‹ and › go thro
   await expect(count).toHaveText(before);
 });
 
-for (const width of [1280, 400])
-  test(`the message with Undo is above the foot, where Tab finds it, ${width} wide`, async ({ page }) => {
+for (const [width, font] of SIZES)
+  test(`a revision not graded yet says so beside the grey Return, once, ${width} wide, ${font} font (Q2)`, async ({
+    page,
+  }) => {
+    await openLong(page);
+    await (await cell(page, 'Jaswinder-Alexander Gill', 'Cell Microscope Lab')).click();
+    await page.setViewportSize({ width, height: 720 });
+    await useFont(page, font);
+    await expect(foot(page)).toContainText('The revision isn’t graded yet.');
+    const button = foot(page).getByRole('button').last();
+    await expect(button).toHaveText('Return');
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription('');
+    const boxes = () => Promise.all([foot(page).boundingBox(), button.boundingBox()]);
+    const [here, grey] = await boxes();
+    expect(await foot(page).evaluate(each => each.scrollHeight <= each.clientHeight)).toBe(true);
+    await step(page, 'Next').click();
+    await level(page, 'Scientific Inquiry', 'Emerging').click();
+    await expect(foot(page)).toContainText('Saved. Not returned yet.');
+    const [there, next] = await boxes();
+    expect(here).toEqual(there);
+    expect([grey.y, grey.x + grey.width]).toEqual([next.y, next.x + next.width]);
+  });
+
+for (const [width, font] of SIZES)
+  test(`the message with Undo is above the foot, where Tab finds it, ${width} wide, ${font} font`, async ({ page }) => {
     await openGrader(page, HANNAH, RUBRIC);
     await page.setViewportSize({ width, height: 720 });
+    await useFont(page, font);
     await level(page, FIRST, 'Developing').click();
     const undo = page.getByRole('alert').getByRole('button', { name: 'Undo' });
     const [message, below] = [await page.getByRole('alert').boundingBox(), await foot(page).boundingBox()];
@@ -147,6 +187,14 @@ for (const width of [1280, 400])
     await expect(undo).toHaveCount(0);
     await expect(comment(page)).toBeFocused();
   });
+
+test('with Reduce Motion the message is there at once, and nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGrader(page, HANNAH, RUBRIC);
+  await level(page, FIRST, 'Developing').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await page.getByRole('alert').evaluate(each => each.getAnimations().length)).toBe(0);
+});
 
 test('Ctrl+Enter saves the box being typed in and returns, but only a grade that already waits (Q2 Q6)', async ({
   page,

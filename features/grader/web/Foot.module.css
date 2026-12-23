@@ -97,7 +97,7 @@
   .row[data-returns] {
     flex-flow: column;
     align-items: stretch;
-    height: 126px;
+    height: 132px;
   }
 
   .stands {
