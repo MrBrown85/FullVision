@@ -981,6 +981,19 @@ extension Rules {
     public let caret: Double?
   }
 
+  public enum BulletinsLabels {
+    public static let bulletins = "Bulletins"
+    public static let pageOff = "Students cannot see Bulletins until the Student Page is turned on."
+    public static let classSettings = "Class Settings →"
+    public static let write = "Write a Bulletin in Today’s FullVision"
+    public static let viewAsStudent = "View as Student in Today’s FullVision"
+    public static let change = "Edit or See Who in Today’s FullVision"
+    public static let delete = "Delete in Today’s FullVision"
+    public static let openFile = "Opens in Today’s FullVision"
+    public static let linkAsks = "Students are asked before it opens"
+    public static let linkedTo = "Linked to"
+  }
+
   public enum ClassResultsLabels {
     public static let close = "Close Class Results"
     public static let edit = "Edit Assessment Details"
@@ -1108,7 +1121,6 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {
@@ -1137,6 +1149,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }

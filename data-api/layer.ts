@@ -216,7 +216,7 @@ export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT }
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -256,7 +256,22 @@ export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
-export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
+export {
+  getQuestionsWaiting,
+  getReflectOnFeedback,
+  getStudentPageOptions,
+  loadStudentPageOptions,
+} from '../shared/data-reflect.ts';
+export {
+  BULLETIN_REFRESH_MS,
+  bulletinLinkShown,
+  bulletinReactionText,
+  bulletinSeenText,
+  bulletinsState,
+  getBulletins,
+  getBulletinsMeta,
+  refreshBulletins,
+} from '../shared/data-bulletins.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _saveScoresOnce } from '../shared/data-local-copies.ts';
@@ -284,6 +299,7 @@ export {
   displayName,
   displayNameFirst,
   formatShortDate,
+  getTodayStr,
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';

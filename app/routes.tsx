@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { BulletinsPage } from './BulletinsPage.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
@@ -36,6 +37,7 @@ const home = createRoute({
 const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
 
 const BUILT: Readonly<Record<string, () => ReactNode>> = {
+  '/bulletins': BulletinsPage,
   '/gradebook': GradebookPage,
   '/observations': ObservationsPage,
 };
