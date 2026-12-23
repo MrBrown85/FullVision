@@ -1,6 +1,6 @@
 // scripts/capture-send-released.mjs — takes Check and Send's screens from the released student page into
 // e2e/fixtures/send-released/, for e2e/student-send-kinds.spec.js to hold the five ticks' defaults to
-// (docs/plans/student-work-card-plan.md, slice P1: a piece with every default behaves exactly as released).
+// (docs/status/student-work-card.md, slice P1: a piece with every default behaves exactly as released).
 //
 // Serve a build of origin/production first: a worktree of it, `npm run build:e2e`, then
 // `PORT=8417 node scripts/e2e-server.mjs` there. Then, from here:

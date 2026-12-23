@@ -601,7 +601,7 @@ export const AssignPast = (function () {
   }
 
   /* Delete… asks, then moves the piece to Recently Deleted with everything under it, with Undo and Ctrl/Cmd+Z
-     (teacher/recently-deleted-ui.js; docs/plans/recently-deleted-plan.md). Its photos stay, as its scores do. */
+     (teacher/recently-deleted-ui.js; docs/decisions/2026-12-17-recently-deleted.md). Its photos stay, as its scores do. */
   function deleteAssess(aid: string) {
     var cid = pageState.activeCourse;
     RecentlyDeletedUi.ask(cid, aid, _redrawFor(cid, aid), { keys: true });

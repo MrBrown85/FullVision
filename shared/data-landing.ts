@@ -311,7 +311,7 @@ export function _takeBootstrap(
 
 /* ── Start-up draws the saved class list first ────────────────
    Colin's ruling of 2026-11-13 (docs/DECISIONS.md, "Start-up draws the saved
-   class list first"; docs/class-loading-plan.md, D9). The desktop asks its
+   class list first"). The desktop asks its
    sign-in re-check (requireAuth: getUser) and hands the promise to
    initAllCourses. With this teacher's class list saved on this device, the
    server's list is asked for beside the re-check and the saved list and

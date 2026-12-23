@@ -1,6 +1,6 @@
 /**
  * Seven saves carry an idempotency key (slice 2 of
- * docs/plans/device-only-to-server-plan.md; the server's side is
+ * docs/status/device-only-to-server.md; the server's side is
  * migrations/2026121501_idempotency_keys_seven.sql).
  *
  * save_term_rating, save_report_config, update_course, upsert_goal,

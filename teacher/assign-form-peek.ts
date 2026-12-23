@@ -1,6 +1,6 @@
 // @ts-check
 /* assign-form-peek.js: the ways in on "<First Name> Sees", the student's card beside the Student Work card
-   (docs/plans/student-work-card-plan.md, slice F1; board "Student Work on the Assessment Form", Main). The buttons
+   (docs/status/student-work-card.md, slice F1; board "Student Work on the Assessment Form", Main). The buttons
    follow the ticks of What Can They Send?; the first is filled. Pointing at or focusing a tick lights its button.
    Work Together shows when students make their own groups. Nothing here is saved. */
 import { esc } from '../shared/html.ts';

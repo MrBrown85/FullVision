@@ -39,6 +39,7 @@ export function Toolbar(props: {
   /** The kind of work Show's pointer rests on. */
   readonly onPreview: (show: Show) => void;
   readonly todayAt: TodayAt;
+  readonly onPrint: (filtered: Page['filtered']) => void;
 }) {
   const { classId, page } = props;
   const classes = useDoor(() => readPicker(classId));
@@ -60,7 +61,7 @@ export function Toolbar(props: {
       <ShowControl page={page} onPreview={props.onPreview} />
       <Chips page={page} onGone={() => filter.current?.focus()} />
       <div className={css['more']}>
-        <MoreMenu classId={classId} />
+        <MoreMenu classId={classId} onPrint={() => props.onPrint(page.filtered)} />
       </div>
       <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
         {LABELS.newAssessment}

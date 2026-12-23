@@ -1,7 +1,7 @@
 /**
  * scripts/split/same-program.mjs: the proof that a type-check pull request
- * changed no running code and silenced nothing (docs/plans/typecheck-rest-plan.md,
- * rules 1 and 4). A
+ * changed no running code and silenced nothing (docs/status/type-check-the-rest.md,
+ * rules 1 and 3). A
  * proof that passes a changed program is worse than none, so most of these
  * cases are changes it must catch. Each is a pair: the file before, the file
  * after.

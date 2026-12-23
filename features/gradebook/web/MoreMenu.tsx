@@ -13,9 +13,15 @@ function saveExport(classId: ClassId): void {
 }
 
 /** ⋯, for what is rarely wanted. */
-export function MoreMenu({ classId }: { readonly classId: ClassId }) {
+export function MoreMenu({ classId, onPrint }: { readonly classId: ClassId; readonly onPrint: () => void }) {
   return (
-    <ActionMenu label="More" actions={[{ name: 'Export', onChoose: () => saveExport(classId) }]}>
+    <ActionMenu
+      label="More"
+      actions={[
+        { name: 'Print Grades', onChoose: onPrint },
+        { name: 'Export', onChoose: () => saveExport(classId) },
+      ]}
+    >
       <Icon name="more" />
     </ActionMenu>
   );

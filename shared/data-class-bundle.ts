@@ -3,7 +3,7 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
-/* ── One request per class (docs/class-loading-plan.md, Phase 3) ──────────
+/* ── One request per class (docs/ARCHITECTURE.md, "Reads") ──────────
    get_class_bundle returns what the separate per-class reads (_doInitData and
    the _hydrate* functions in shared/data.js) return, in one response. Each section keeps the shape of the call it replaces and goes
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
@@ -244,7 +244,7 @@ function _recordClassSaved(cid: string, serverVersion: unknown) {
   _classReadFromServer(cid);
 }
 
-/* ── Saved copy first (docs/class-loading-plan.md, Phase 4) ───────────────
+/* ── Saved copy first (docs/ARCHITECTURE.md, "The data layer") ───────────────
    A class this device has saved opens from that copy at once; a request
    carrying its version then asks whether anything changed, and only a
    changed class is downloaded. gb-bundle-meta-<cid> records the copy's

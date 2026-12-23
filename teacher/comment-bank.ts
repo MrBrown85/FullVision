@@ -1,6 +1,6 @@
 // @ts-check
-/* comment-bank.js — the Term Questionnaire's Comment Bank engine (DECISIONS
-   14, docs/questionnaire-plan.md). The teacher writes the comment; the bank
+/* comment-bank.js — the Term Questionnaire's Comment Bank engine (DECISIONS,
+   "Term Questionnaire (2026-10-28)", 14). The teacher writes the comment; the bank
    (shared/comment-bank.js) offers wording in BC's four parts, each sentence
    filled in for the student and offered only when every slot it names has a
    value and its `when` matches. Nothing here assembles a paragraph.

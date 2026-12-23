@@ -1,0 +1,189 @@
+/* A printed page of Print Grades. Its sizes are model/layout.ts's, in inches, and no text wraps, so what is counted is what
+   prints. Black on white in dark mode too: these two are the page's own ink and paper. */
+.page {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: only light;
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Named, and portrait: the print box then takes Legal from its own tray, and never shrinks it onto Letter. */
+@page letter {
+  size: letter portrait;
+  margin: 0.3in;
+}
+
+@page legal {
+  size: legal portrait;
+  margin: 0.3in;
+}
+
+.page[data-paper='letter'] {
+  page: letter;
+}
+
+.page[data-paper='legal'] {
+  page: legal;
+}
+
+.page:not(:last-child) {
+  break-after: page;
+}
+
+.header {
+  flex: none;
+  overflow: hidden;
+  border-top: 1pt solid;
+  font-size: 8.5pt;
+}
+
+.school {
+  height: 0.2in;
+  padding-top: 0.03in;
+  font-size: 10pt;
+  font-weight: 700;
+  text-align: right;
+}
+
+.title {
+  height: 0.27in;
+  font-size: 14pt;
+  font-weight: 700;
+  text-align: center;
+}
+
+.printed {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 0.2in;
+  border-bottom: 1pt solid;
+  font-size: 9pt;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 3.4fr 2.4fr 1.6fr;
+  gap: 0.03in 0.15in;
+  padding: 0.06in 0.02in 0;
+}
+
+.facts p,
+.grid td,
+.grid th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid {
+  flex: none;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+
+.grid td,
+.grid th {
+  padding: 0 0.04in;
+  border: 0.75pt solid;
+  text-align: left;
+}
+
+.grid [data-start] {
+  border-left-width: 1.25pt;
+}
+
+[data-sheet='attendance'] .grid [data-start],
+.grid [data-final] {
+  border-left-width: 2pt;
+}
+
+/* Over the names, the blank columns and the final grade there is no box. */
+.grid .bands [data-open] {
+  border-top-width: 0;
+  border-right-width: 0;
+}
+
+.grid .bands [data-open]:first-child {
+  border-left-width: 0;
+}
+
+.grid .number {
+  text-align: right;
+}
+
+.heads th {
+  padding: 0 0.05in 0.04in;
+  font-size: 8.5pt;
+  vertical-align: bottom;
+}
+
+.heads .head {
+  padding: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.04in 0.01in 0.03in;
+  line-height: 1.1;
+}
+
+.turned {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.head > div > p {
+  min-height: 1.1em;
+}
+
+[data-sheet='attendance'] .turned {
+  font-size: 8pt;
+}
+
+.grid .box {
+  text-align: center;
+}
+
+.box p + p {
+  font-size: 0.85em;
+}
+
+/* The L stays on the score's line. */
+.box p:has(+ .late) {
+  display: inline;
+}
+
+.late {
+  margin-left: 0.02in;
+  font-size: 0.85em;
+}
+
+.grid [data-kind='average'] > *,
+.box[data-final],
+.head[data-final] {
+  font-weight: 700;
+}
+
+.grid [data-kind='average'] > * {
+  border-top-width: 1.5pt;
+}
+
+.key {
+  display: flex;
+  align-items: flex-end;
+  margin-top: auto;
+  font-size: 7pt;
+}

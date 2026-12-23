@@ -1,5 +1,5 @@
 /**
- * "Round to a whole %" (docs/grading-compliance-plan.md D6). A class can
+ * "Round to a whole %" (DECISIONS, "Grade calculation (2026-10-16)", D6). A class can
  * show its course % as a whole number (86%) or to one decimal (85.9%), like
  * Schoology's rounding setting. A class that never chose follows its grade:
  * whole numbers for grades 10–12, as BC report cards show. The letter
