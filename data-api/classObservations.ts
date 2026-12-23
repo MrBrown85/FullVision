@@ -5,6 +5,7 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
 import {
+  _loadOlderObservations,
   _localDayOf,
   _olderObservationsLoading,
   COURSES,
@@ -152,15 +153,25 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
 const FIRST_LOAD = 500;
 const awaited = new WeakSet<Promise<void>>();
 
-/** Whether there may be older ones than these: they are on their way, or there are just as many as a class opens with,
- * as when the rest never came (nothing records that). */
-export function readMayHaveOlder(classId: ClassId): boolean {
+/** Whether older ones than these are on their way. */
+export function readOlderComing(classId: ClassId): boolean {
   const coming = _olderObservationsLoading[classId];
   if (coming && !awaited.has(coming)) {
     awaited.add(coming);
     coming.then(noteChoice, noteChoice); // nothing else says when they are in
   }
-  return !!coming || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
+  return !!coming;
+}
+
+/** Whether there may be older ones than these: they are on their way, or there are just as many as a class opens with,
+ * as when the rest never came (nothing records that). */
+export function readMayHaveOlder(classId: ClassId): boolean {
+  return readOlderComing(classId) || new Set(readClassObservations(classId).map(({ id }) => id)).size === FIRST_LOAD;
+}
+
+/** Asks again for the older ones that never came. */
+export function askForOlder(classId: ClassId): void {
+  if (readMayHaveOlder(classId)) _loadOlderObservations(classId, FIRST_LOAD);
 }
 
 /** Today, where the class is: "2026-10-16". */

@@ -4,7 +4,13 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { isPrivate, readClassObservations, readMayHaveOlder, readToday } from '../data-api/classObservations.ts';
+import {
+  isPrivate,
+  readClassObservations,
+  readMayHaveOlder,
+  readOlderComing,
+  readToday,
+} from '../data-api/classObservations.ts';
 import { onChange } from '../data-api/changes.ts';
 import { readClassState } from '../data-api/classes.ts';
 import { followed } from '../data-api/useUncovered.ts';
@@ -111,13 +117,13 @@ it('names the work it is about when no title was saved with it (F7)', () => {
 it('knows when older ones may be missing, and hears when they are in (E1)', async () => {
   const save = count => saveQuickObs(cid, { ana: Array.from({ length: count }, (_, i) => ({ ...late, id: `n${i}` })) });
   save(500);
-  expect(readMayHaveOlder(cid)).toBe(true);
+  expect([readMayHaveOlder(cid), readOlderComing(cid)]).toEqual([true, false]); // the rest never came
   let arrive;
   _olderObservationsLoading[cid] = new Promise(resolve => (arrive = resolve)).then(() => {
     delete _olderObservationsLoading[cid];
   });
   save(700);
-  expect(readMayHaveOlder(cid)).toBe(true);
+  expect([readMayHaveOlder(cid), readOlderComing(cid)]).toEqual([true, true]);
   await Promise.resolve(); // that change is told
   const heard = new Promise(resolve => onChange(resolve));
   arrive();

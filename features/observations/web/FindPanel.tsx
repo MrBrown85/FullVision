@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { FilterPanel, ListHeading, Tick, TickList } from '../../../ui/FilterPanel.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import type { DateChoice } from '../model/filters.ts';
-import { cleared, DATES, hasFilters, titled, toggled, withDate, withRange } from '../model/filters.ts';
+import { cleared, DATES, titled, toggled, withDate, withRange } from '../model/filters.ts';
 import { CONTEXTS, TYPES } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { found } from '../model/search.ts';
@@ -51,7 +51,7 @@ export function FindPanel({ page }: Props) {
     <FilterPanel
       label={LABELS.filter}
       clearLabel={LABELS.clearFilters}
-      canClear={hasFilters(filters)}
+      canClear={page.isFiltered}
       onClear={() => setFilters(cleared(filters))}
     >
       <Tags page={page} />

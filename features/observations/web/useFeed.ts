@@ -1,32 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { readClassObservations, readMayHaveOlder, readToday } from '../../../data-api/classObservations.ts';
-import { readClassState, readTerms } from '../../../data-api/classes.ts';
+import { dataVersion } from '../../../data-api/changes.ts';
+import { readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { readMap, readTags } from '../../../data-api/observations.ts';
-import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useUncovered } from '../../../data-api/useUncovered.ts';
-import type { Noticed } from '../model/feed.ts';
-import { feedOf, STEP } from '../model/feed.ts';
-import type { Filters } from '../model/filters.ts';
-import { chips, NO_FILTERS } from '../model/filters.ts';
+import { STEP } from '../model/feed.ts';
+import type { NoteFilters } from '../model/filters.ts';
+import { NO_FILTERS } from '../model/filters.ts';
+import { readObservations } from '../model/page.ts';
 
 /** How long after the last key the feed follows a search, in milliseconds. */
 const SEARCH_WAIT = 120;
 
-/** The class as it is now. */
-function useNoticed(classId: ClassId): Noticed {
-  const state = useDoor(() => readClassState(classId));
-  const mayHaveOlder = useDoor(() => readMayHaveOlder(classId));
-  const notes = useDoor(() => readClassObservations(classId));
-  const students = useDoor(() => readStudents(classId, 'lastName'));
-  const terms = useDoor(() => readTerms(classId));
-  const map = useDoor(() => readMap(classId));
-  // Never a kept read: This Week and "Today" are worked out from it each time the page draws.
-  const today = useDoor(() => readToday(classId));
+/** The page as it is now, read again after each change to the data. */
+function usePage(classId: ClassId, limit: number, uncovered: ReadonlySet<string>, filters: NoteFilters) {
+  // React's compiler would leave these two out, because nothing below reads them, and never read the class again.
+  'use no memo';
+  const version = useDoor(dataVersion);
+  const today = useDoor(() => readToday(classId)); // This Week and "Today" move on with it, though nothing changed
   return useMemo(
-    () => ({ state, mayHaveOlder, notes, students, terms, map, today }),
-    [state, mayHaveOlder, notes, students, terms, map, today],
+    () => readObservations(classId, { limit, uncovered: [...uncovered], filters }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` and `today` say when to read again
+    [version, today, classId, limit, uncovered, filters],
   );
 }
 
@@ -37,8 +32,6 @@ export function useFeed(
   only: readonly StudentId[],
   onOnly: (students: readonly StudentId[]) => void,
 ) {
-  const noticed = useNoticed(classId);
-  const tags = useDoor(() => readTags(classId));
   const [limit, setLimit] = useState(STEP);
   const [chosen, setChosen] = useState(NO_FILTERS);
   const [typed, setTyped] = useState('');
@@ -60,9 +53,9 @@ export function useFeed(
     return () => clearTimeout(wait);
   }, [typed, sought]);
   const filters = useMemo(() => ({ ...chosen, students: only }), [chosen, only]);
-  const feed = useMemo(() => feedOf(noticed, { limit, uncovered, filters }), [noticed, limit, uncovered, filters]);
+  const page = usePage(classId, limit, uncovered, filters);
   return {
-    feed,
+    ...page,
     limit,
     showMore: () => setLimit(limit + STEP),
     toggle,
@@ -70,13 +63,10 @@ export function useFeed(
     setTyped,
     filters,
     /** A new filter starts again at the newest. */
-    setFilters: (next: Filters) => {
+    setFilters: (next: NoteFilters) => {
       setChosen(next);
       setLimit(STEP);
       if (next.students !== only) onOnly(next.students);
     },
-    chips: chips(filters, noticed.students),
-    tags,
-    hasTerms: noticed.terms.length > 0,
   };
 }

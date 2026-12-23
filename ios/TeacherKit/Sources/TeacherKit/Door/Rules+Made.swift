@@ -44,6 +44,7 @@ extension Rules {
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
   public typealias StudentId = Door.StudentId
+  public typealias Tag = Door.Tag
   public typealias TagGroup = Door.TagGroup
   public typealias TagId = Door.TagId
   public typealias TrendPoint = Door.TrendPoint
@@ -218,6 +219,12 @@ extension Rules {
     public let failed: String
   }
 
+  public enum DateChoice: String, Codable, CaseIterable, Sendable {
+    case week
+    case term
+    case custom
+  }
+
   public struct DotShown: Decodable, Hashable, Sendable {
     public let at: Double
     public let words: String
@@ -239,6 +246,12 @@ extension Rules {
     }
   }
 
+  public struct EmptyFeed: Decodable, Hashable, Sendable {
+    public let title: String
+    public let hint: String
+    public let canTryAgain: Bool
+  }
+
   public struct EmptyPage: Decodable, Hashable, Sendable {
     public let text: String
     public let wayOut: WayOut?
@@ -247,6 +260,24 @@ extension Rules {
   public struct ExportFile: Decodable, Hashable, Sendable {
     public let name: String
     public let text: String
+  }
+
+  public struct Feed: Decodable, Hashable, Sendable {
+    public let days: [NoteDay]
+    public let more: String
+    public let empty: EmptyFeed?
+    public let concerns: Double
+  }
+
+  public struct FeedAsked: Codable, Hashable, Sendable {
+    public var limit: Double
+    public var uncovered: [String]
+    public var filters: NoteFilters
+    public init(limit: Double, uncovered: [String], filters: NoteFilters) {
+      self.limit = limit
+      self.uncovered = uncovered
+      self.filters = filters
+    }
   }
 
   public enum FieldName: String, Codable, CaseIterable, Sendable {
@@ -430,6 +461,66 @@ extension Rules {
     }
   }
 
+  public struct NoteCard: Decodable, Hashable, Sendable {
+    public let key: String
+    public let name: String
+    public let others: String
+    public let time: String
+    public let type: ObservationType?
+    public let isOpenConcern: Bool
+    public let privacy: String
+    public let isCovered: Bool
+    public let text: String
+    public let context: String
+    public let work: String
+    public let competency: String
+    public let tags: [Tag]
+    public let quoted: String
+  }
+
+  public struct NoteChip: Decodable, Hashable, Sendable {
+    public enum Key: String, Codable, CaseIterable, Sendable {
+      case students
+      case tags
+      case types
+      case contexts
+      case date
+    }
+    public let key: Key
+    public let text: String
+    public let without: NoteFilters
+  }
+
+  public struct NoteDay: Decodable, Hashable, Sendable {
+    public let day: String
+    public let name: String
+    public let count: String
+    public let cards: [NoteCard]
+  }
+
+  public struct NoteFilters: Codable, Hashable, Sendable {
+    public var search: String
+    public var openConcerns: Bool
+    public var students: [StudentId]
+    public var tags: [TagId]
+    public var types: [ObservationType]
+    public var contexts: [ObservationContext]
+    public var date: DateChoice?
+    public var from: String
+    public var to: String
+    public init(search: String, openConcerns: Bool, students: [StudentId], tags: [TagId], types: [ObservationType], contexts: [ObservationContext], date: DateChoice?, from: String, to: String) {
+      self.search = search
+      self.openConcerns = openConcerns
+      self.students = students
+      self.tags = tags
+      self.types = types
+      self.contexts = contexts
+      self.date = date
+      self.from = from
+      self.to = to
+    }
+  }
+
   public struct NoteShown: Decodable, Hashable, Sendable {
     public let about: String
     public let everyone: [Student]
@@ -449,6 +540,14 @@ extension Rules {
     public let text: String
     public let mark: String
     public let type: String
+  }
+
+  public struct ObservationsPage: Decodable, Hashable, Sendable {
+    public let feed: Feed
+    public let chips: [NoteChip]
+    public let isFiltered: Bool
+    public let tags: [TagGroup]
+    public let hasTerms: Bool
   }
 
   public struct Offer: Decodable, Hashable, Sendable, Identifiable {
@@ -1192,6 +1291,7 @@ extension Rules {
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
+  public func readObservations(_ classId: ClassId, asked: FeedAsked) async throws -> ObservationsPage { try await ask("readObservations", classId, asked) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }

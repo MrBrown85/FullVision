@@ -2,7 +2,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import type { TagId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
-import type { Card } from '../model/feed.ts';
+import type { NoteCard } from '../model/feed.ts';
 import { typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ObservationCard.module.css';
@@ -15,7 +15,7 @@ export interface FilterBy {
 }
 
 interface Props {
-  readonly card: Card;
+  readonly card: NoteCard;
   readonly onToggle: () => void;
   /** On the Observations page alone, the type and the tags are buttons that filter by themselves. */
   readonly by?: FilterBy | undefined;
@@ -75,7 +75,11 @@ function About({ card, by }: Pick<Props, 'card' | 'by'>) {
         </span>
       )}
       {context && <span className={css['context']}>{context}</span>}
-      {work && <span className={css['work']}>{work}</span>}
+      {work && (
+        <span className={css['work']} title={work}>
+          {work}
+        </span>
+      )}
       {competency && (
         <span className={css['work']} title={LABELS.linkedCompetency}>
           {competency}

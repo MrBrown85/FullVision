@@ -13,6 +13,7 @@ const note = madeNote;
 const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}): Noticed => ({
   state: 'here',
   mayHaveOlder: false,
+  isOlderComing: false,
   notes,
   students: [ana, ben],
   terms: [],
@@ -22,7 +23,7 @@ const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}
 });
 const asked = (limit = STEP, uncovered: readonly string[] = []) => ({
   limit,
-  uncovered: new Set(uncovered),
+  uncovered,
   filters: NO_FILTERS,
 });
 const feed = (notes: readonly ClassObservation[], limit = STEP, uncovered: readonly string[] = []) =>
@@ -67,8 +68,8 @@ describe('the days (E1 E4 E5 E9)', () => {
     const notes = [note({ day: '2026-10-16' }), note({ day: '2026-10-15' }), note({ day: '2026-10-15' })];
     const { days, more } = feed(notes, 2);
     expect(days.map(({ name, count, cards: some }) => [name, count, some.length])).toEqual([
-      ['Today', '1 observation', 1],
-      ['Yesterday', '2 observations', 1],
+      ['Today', '1 Observation', 1],
+      ['Yesterday', '2 Observations', 1],
     ]);
     expect(more).toBe('Showing the newest 2 of 3.');
     expect(feed(notes).more).toBe('');
@@ -87,7 +88,7 @@ describe('the days (E1 E4 E5 E9)', () => {
 
   it('leaves out a student who has withdrawn, and does not count them', () => {
     const { days } = feed([note(), note({ studentId: cy.id })]);
-    expect(days.map(({ count, cards: some }) => [count, some.length])).toEqual([['1 observation', 1]]);
+    expect(days.map(({ count, cards: some }) => [count, some.length])).toEqual([['1 Observation', 1]]);
   });
 });
 
@@ -100,6 +101,27 @@ describe('with nothing to show (E6)', () => {
     expect(empty('coming')).toBeNull();
     expect(empty('unchecked')).toMatchObject({ title: 'Checking for updates…', canTryAgain: false });
     expect(empty('offline')).toEqual(empty('here')); // as today; the offline bar says the rest
+  });
+
+  it('says none match only where it may say there are none (E6)', () => {
+    const wanting = { ...asked(), filters: { ...NO_FILTERS, search: 'nothing like this' } };
+    const title = (more: Partial<Noticed>) => feedOf(noticed([note()], more), wanting).empty?.title;
+    expect(title({ state: 'here' })).toBe('No Matching Observations');
+    expect(title({ state: 'offline', mayHaveOlder: true })).toBe('No Matching Observations');
+    expect(title({ state: 'failed' })).toBe('Observations Didn’t Load');
+    expect(title({ state: 'unchecked' })).toBe('Checking for updates…');
+    expect(title({ state: 'coming' })).toBeUndefined();
+  });
+
+  it('says neither while older ones are on their way, nor when they never came (E6)', () => {
+    const wanting = { ...asked(), filters: { ...NO_FILTERS, search: 'nothing like this' } };
+    const coming = { mayHaveOlder: true, isOlderComing: true };
+    const failed = { title: 'Observations Didn’t Load', canTryAgain: true };
+    expect(feedOf(noticed([note()], coming), wanting).empty?.title).toBe('Checking for updates…');
+    expect(feedOf(noticed([], coming), asked()).empty?.title).toBe('Checking for updates…');
+    expect(feedOf(noticed([note()], { mayHaveOlder: true }), wanting).empty).toMatchObject(failed);
+    // Some that match are shown all the same.
+    expect(feedOf(noticed([note()], coming), asked()).empty).toBeNull();
   });
 
   it('shows the copy on this device when newer ones did not load', () => {

@@ -5,7 +5,7 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import { toObservationId } from '../../../data-api/ids.ts';
 import { feedOf, STEP } from '../model/feed.ts';
-import type { Filters } from '../model/filters.ts';
+import type { NoteFilters } from '../model/filters.ts';
 import {
   chips,
   cleared,
@@ -28,13 +28,14 @@ const TODAY = '2026-10-16'; // a Friday
 
 const feed = (
   notes: readonly ClassObservation[],
-  filters: Partial<Filters>,
+  filters: Partial<NoteFilters>,
   more: { readonly limit?: number; readonly uncovered?: readonly string[]; readonly today?: string } = {},
 ) =>
   feedOf(
     {
       state: 'here',
       mayHaveOlder: false,
+      isOlderComing: false,
       notes,
       students: [ana, ben],
       terms: TERMS,
@@ -43,7 +44,7 @@ const feed = (
     },
     {
       limit: more.limit ?? STEP,
-      uncovered: new Set(more.uncovered),
+      uncovered: more.uncovered ?? [],
       filters: { ...NO_FILTERS, ...filters },
     },
   );
@@ -89,7 +90,7 @@ describe('search', () => {
     const all = [concern, reflection, open];
     expect(found(all, { search: 'upset' })).toEqual(['Upset the beaker']);
     expect(feed(all, { search: 'upset' }).more).toBe('');
-    expect(feed(all, { search: 'upset' }).days[0]?.count).toBe('1 observation');
+    expect(feed(all, { search: 'upset' }).days[0]?.count).toBe('1 Observation');
     // Still found by what is not hidden: its student, and nothing says which words it holds.
     expect(found(all, { search: 'ana' })).toEqual(['', '', 'Upset the beaker']);
     const shown = [`${concern.studentId}|${concern.id}`];
@@ -105,7 +106,7 @@ describe('the filters', () => {
     madeNote({ text: 'd' }),
   ];
   // Private words would read '': tell them apart by their student and type.
-  const left = (filters: Partial<Filters>) =>
+  const left = (filters: Partial<NoteFilters>) =>
     feed(notes, filters, { uncovered: notes.map(({ id, studentId }) => `${studentId}|${id}`) })
       .days.flatMap(day => day.cards.map(({ text }) => text))
       .join('');
@@ -149,7 +150,7 @@ describe('what is left', () => {
   it('counts a day, and “Showing the newest”, by the notes that pass (E1 E3 E5)', () => {
     const many = Array.from({ length: 60 }, (_, i) => madeNote({ type: i % 2 ? 'strength' : 'growth' }));
     const { days, more } = feed(many, { types: ['growth'] }, { limit: 20 });
-    expect(days.map(({ count, cards }) => [count, cards.length])).toEqual([['30 observations', 20]]);
+    expect(days.map(({ count, cards }) => [count, cards.length])).toEqual([['30 Observations', 20]]);
     expect(more).toBe('Showing the newest 20 of 30.');
     expect(feed(many, {}, { limit: 20 }).more).toBe('Showing the newest 20 of 60.');
   });
@@ -236,7 +237,7 @@ describe('choosing a date', () => {
   });
 });
 
-const ALL: Filters = {
+const ALL: NoteFilters = {
   search: 'kit',
   openConcerns: true,
   students: [ben.id],
@@ -249,7 +250,8 @@ const ALL: Filters = {
 };
 
 describe('the chips', () => {
-  const words = (filters: Partial<Filters>) => chips({ ...NO_FILTERS, ...filters }, [ana, ben]).map(({ text }) => text);
+  const words = (filters: Partial<NoteFilters>) =>
+    chips({ ...NO_FILTERS, ...filters }, [ana, ben]).map(({ text }) => text);
 
   it('has one for each kind that is on: its one choice by name, or how many (D22)', () => {
     expect(chips(ALL, [ana, ben]).map(({ key, text }) => [key, text])).toEqual([
@@ -281,7 +283,7 @@ describe('the chips', () => {
   });
 
   it('a chip’s × takes off that kind alone, the range with the date (D24)', () => {
-    const ranged: Filters = { ...ALL, date: 'custom', from: '2026-11-02' };
+    const ranged: NoteFilters = { ...ALL, date: 'custom', from: '2026-11-02' };
     for (const { key, without } of chips(ranged, [ana, ben])) {
       const gone = key === 'date' ? { date: null, from: '' } : { [key]: [] };
       expect(without).toEqual({ ...ranged, ...gone });
@@ -290,7 +292,7 @@ describe('the chips', () => {
 });
 
 describe('the bar', () => {
-  it('Clear Filters takes them all off, and keeps the search and Open Concerns (D26)', () => {
+  it('Clear NoteFilters takes them all off, and keeps the search and Open Concerns (D26)', () => {
     expect(cleared({ ...ALL, from: '2026-11-02' })).toEqual({ ...NO_FILTERS, search: 'kit', openConcerns: true });
   });
 

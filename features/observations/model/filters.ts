@@ -10,7 +10,7 @@ import { contextName, typeName } from './kinds.ts';
 
 export type DateChoice = 'week' | 'term' | 'custom';
 
-export interface Filters {
+export interface NoteFilters {
   /** As typed. A space at either end does not count. */
   readonly search: string;
   /** Show: only the Concerns with no Resolved follow-up. */
@@ -25,7 +25,7 @@ export interface Filters {
   readonly to: string;
 }
 
-export const NO_FILTERS: Filters = {
+export const NO_FILTERS: NoteFilters = {
   search: '',
   openConcerns: false,
   students: [],
@@ -38,11 +38,15 @@ export const NO_FILTERS: Filters = {
 };
 
 /** What turns Filter blue: any but the search and Open Concerns. */
-export const hasFilters = ({ students, tags, types, contexts, date }: Filters): boolean =>
+export const hasFilters = ({ students, tags, types, contexts, date }: NoteFilters): boolean =>
   students.length + tags.length + types.length + contexts.length > 0 || date !== null;
 
 /** Clear Filters keeps the search and Open Concerns. */
-export const cleared = ({ search, openConcerns }: Filters): Filters => ({ ...NO_FILTERS, search, openConcerns });
+export const cleared = ({ search, openConcerns }: NoteFilters): NoteFilters => ({
+  ...NO_FILTERS,
+  search,
+  openConcerns,
+});
 
 /** `items` with `item` put in, or taken out if it was there. */
 export const toggled = <T>(items: readonly T[], item: T): readonly T[] =>
@@ -53,13 +57,13 @@ export const picked = (students: readonly StudentId[], id: StudentId, isAdding: 
   isAdding ? toggled(students, id) : [id];
 
 /** One date at a time. The one that is on, chosen again, lets go; only Custom Dates keeps a range. */
-export function withDate(filters: Filters, choice: DateChoice): Filters {
+export function withDate(filters: NoteFilters, choice: DateChoice): NoteFilters {
   const date = filters.date === choice ? null : choice;
   return date === 'custom' ? { ...filters, date } : { ...filters, date, from: '', to: '' };
 }
 
 /** A day typed into From or To. Either may stay empty. */
-export function withRange(filters: Filters, side: 'from' | 'to', day: string): Filters {
+export function withRange(filters: NoteFilters, side: 'from' | 'to', day: string): NoteFilters {
   const next = { ...filters, [side]: day };
   return { ...next, date: next.from || next.to ? 'custom' : next.date };
 }
@@ -91,7 +95,7 @@ function termRange(terms: readonly Term[], today: string): Range | null {
 
 /** The days a date choice lets through. Null for all of them: no choice, or This Term before any term has started.
  * `today` is the class's, read as the page draws: This Week must not outlast the week. */
-export function dateRange({ date, from, to }: Filters, terms: readonly Term[], today: string): Range | null {
+export function dateRange({ date, from, to }: NoteFilters, terms: readonly Term[], today: string): Range | null {
   // Monday of this week, to today.
   if (date === 'week') return { from: dayFrom(today, -((noonOf(today).getUTCDay() + 6) % 7)), to: today };
   if (date === 'term') return termRange(terms, today);
@@ -113,7 +117,7 @@ const passes = <T>(ticked: readonly T[], has: readonly (T | null)[]): boolean =>
 /** The notes every filter lets through, in the order given. */
 export function passing(
   notes: readonly ClassObservation[],
-  filters: Filters,
+  filters: NoteFilters,
   { terms, today, seekOf }: Sought,
 ): readonly ClassObservation[] {
   const range = dateRange(filters, terms, today);
@@ -143,26 +147,26 @@ const shortDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'sho
 const short = (day: string): string => shortDay.format(noonOf(day));
 
 /** "Nov 2 – Nov 9", "From Nov 2", "Until Nov 9", or the choice's own name. */
-function dateWords({ date, from, to }: Filters): string {
+function dateWords({ date, from, to }: NoteFilters): string {
   if (date === 'custom' && from && to) return `${short(from)} – ${short(to)}`;
   if (date === 'custom' && (from || to)) return from ? `From ${short(from)}` : `Until ${short(to)}`;
   return DATES.find(({ id }) => id === date)?.name ?? '';
 }
 
-export interface Chip {
+export interface NoteChip {
   readonly key: 'students' | 'tags' | 'types' | 'contexts' | 'date';
   readonly text: string;
   /** The filters once its × is pressed. */
-  readonly without: Filters;
+  readonly without: NoteFilters;
 }
 
 /** One chip for each kind that is on, in the panel's order: the one choice by name, or how many. */
-export function chips(filters: Filters, students: readonly Student[]): readonly Chip[] {
+export function chips(filters: NoteFilters, students: readonly Student[]): readonly NoteChip[] {
   const { tags, types, contexts } = filters;
   const [student, tag, type, context] = [filters.students[0], tags[0], types[0], contexts[0]];
   const count = (many: readonly unknown[], one: string | undefined, kind: string): string =>
     many.length > 1 ? `${many.length} ${kind}s` : (one ?? `1 ${kind}`);
-  const all: readonly (Chip | null | undefined)[] = [
+  const all: readonly (NoteChip | null | undefined)[] = [
     student && {
       key: 'students' as const,
       text: count(filters.students, students.find(({ id }) => id === student)?.name, 'student'),

@@ -12,6 +12,7 @@
  *    note under the UTC day;
  *  - Shift is never held on a name while nobody is picked (see `chooseMore`);
  *  - today's page is given a search without the spaces at its ends, which the new page ignores and today's counts;
+ *  - a day's count has a capital in the new page (docs/decisions/2026-12-23-finding-observations.md);
  *  - with nothing matching, only that each page says so is compared: the new page's words are its own.
  */
 import { appSource } from './helpers/app-source.js';
@@ -21,14 +22,9 @@ import { parseHTML } from 'linkedom';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import {
-  readClassObservations,
-  readMayHaveOlder,
-  readObservationsState,
-  readToday,
-} from '../data-api/classObservations.ts';
+import { readClassObservations, readMayHaveOlder, readOlderComing, readToday } from '../data-api/classObservations.ts';
 import { onChange } from '../data-api/changes.ts';
-import { readTerms } from '../data-api/classes.ts';
+import { readClassState, readTerms } from '../data-api/classes.ts';
 import { readMap } from '../data-api/observations.ts';
 import { readStudents } from '../data-api/students.ts';
 import { feedOf, STEP } from '../features/observations/model/feed.ts';
@@ -231,7 +227,7 @@ function todaysShows() {
   return {
     days: all('#obs-feed .obs-feed-date-group').map(group => ({
       name: group.querySelector('.obs-feed-date-label span').textContent,
-      count: group.querySelector('.obs-feed-date-count').textContent,
+      count: group.querySelector('.obs-feed-date-count').textContent.replace('observation', 'Observation'),
       notes: [...group.querySelectorAll('.obs-card')].map(card => card.dataset.sid + '|' + card.dataset.obid),
     })),
     more: words('.obs-feed-more span')[0] ?? '',
@@ -245,8 +241,9 @@ function todaysShows() {
 /* ── The new page's rules ──────────────────────────────────────────────────── */
 function noticed(classId = CID) {
   return {
-    state: readObservationsState(classId),
+    state: readClassState(classId),
     mayHaveOlder: readMayHaveOlder(classId),
+    isOlderComing: readOlderComing(classId),
     notes: readClassObservations(classId),
     students: readStudents(classId, 'lastName'),
     terms: readTerms(classId),
@@ -255,7 +252,7 @@ function noticed(classId = CID) {
   };
 }
 /** Every private note with Show pressed, as today's page has them. */
-const everyKey = () => new Set(readClassObservations(CID).map(note => note.studentId + '|' + note.id));
+const everyKey = () => readClassObservations(CID).map(note => note.studentId + '|' + note.id);
 
 /** What the new page shows. */
 function newShows(filters, limit, uncovered = everyKey()) {
@@ -386,7 +383,7 @@ const note = (id, more) => ({
   date: '2026-11-17',
   ...more,
 });
-const NOBODY_SHOWN = new Set();
+const NOBODY_SHOWN = [];
 const keysOf = shows => shows.days.flatMap(day => day.notes);
 
 describe('unlike today’s page', () => {
@@ -403,7 +400,7 @@ describe('unlike today’s page', () => {
     const hidden = newShows(search, STEP, NOBODY_SHOWN);
     expect(hidden).toEqual(newShows({ ...NO_FILTERS, search: 'zzz' }, STEP, NOBODY_SHOWN));
     expect(hidden.isEmpty).toBe(true);
-    expect(keysOf(newShows(search, STEP, new Set(['ana|private'])))).toEqual(['ana|private']);
+    expect(keysOf(newShows(search, STEP, ['ana|private']))).toEqual(['ana|private']);
     // What the covered card itself shows can be searched: the name and the tag.
     for (const shown of ['ruiz', 'respect'])
       expect(keysOf(newShows({ ...NO_FILTERS, search: shown }, STEP, NOBODY_SHOWN))).toEqual(['ana|private']);

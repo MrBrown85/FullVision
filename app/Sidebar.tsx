@@ -120,7 +120,7 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
 
 function StudentRow({ classId, student }: { readonly classId: ClassId; readonly student: Student }) {
   const badges = useDoor(() => readRosterBadges(classId, student.id));
-  const { picked, setPicked } = usePicked();
+  const { picked, setPicked } = usePicked(classId);
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
     if (!picked) return;

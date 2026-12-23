@@ -1,31 +1,51 @@
 // The students picked in the class list, for a page that narrows itself to them. On every other page a click on a name
 // opens that student.
 import type { ReactNode } from 'react';
-import { createContext, use, useEffect, useState } from 'react';
-import type { StudentId } from '../data-api/ids.ts';
+import { createContext, use, useEffect, useMemo, useState } from 'react';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
+import { studentIdNow, toStudentId } from '../data-api/ids.ts';
+import { useDoor } from '../data-api/useDoor.ts';
 
 type Picked = readonly StudentId[];
+/** The class goes with them, so one class's are never another's, not even for the moment a class takes to change. */
+interface Kept {
+  readonly classId: ClassId;
+  readonly picked: Picked;
+}
 const NOBODY: Picked = [];
-const Kept = createContext<{ readonly picked: Picked | null; readonly setPicked: (picked: Picked | null) => void }>({
-  picked: null,
-  setPicked: () => {},
+const Keeper = createContext<{ readonly kept: Kept | null; readonly setKept: (kept: Kept | null) => void }>({
+  kept: null,
+  setKept: () => {},
 });
 
 /** Round the class list and the page, which share who is picked. */
 export function PickedKeeper({ children }: { readonly children: ReactNode }) {
-  const [picked, setPicked] = useState<Picked | null>(null);
-  return <Kept value={{ picked, setPicked }}>{children}</Kept>;
+  const [kept, setKept] = useState<Kept | null>(null);
+  // As one text, which React can compare: a student picked before the server named them goes by their new id at once.
+  const now = useDoor(() => kept?.picked.map(studentIdNow).join() ?? '');
+  const shared = useMemo(
+    () => ({ kept: kept && { ...kept, picked: now ? now.split(',').map(toStudentId) : NOBODY }, setKept }),
+    [kept, now],
+  );
+  return <Keeper value={shared}>{children}</Keeper>;
 }
 
 /** For the class list: who is picked. Null when no page is picking, and a name opens its student. */
-export const usePicked = () => use(Kept);
+export function usePicked(classId: ClassId) {
+  const { kept, setKept } = use(Keeper);
+  return {
+    picked: kept?.classId === classId ? kept.picked : null,
+    setPicked: (picked: Picked) => setKept({ classId, picked }),
+  };
+}
 
 /** For a page: the students picked while it is on screen, nobody at first, and the way to change them. */
-export function usePicking() {
-  const { picked, setPicked } = use(Kept);
+export function usePicking(classId: ClassId) {
+  const { setKept } = use(Keeper);
+  const { picked, setPicked } = usePicked(classId);
   useEffect(() => {
-    setPicked(NOBODY);
-    return () => setPicked(null);
-  }, [setPicked]);
+    setKept({ classId, picked: NOBODY });
+    return () => setKept(null);
+  }, [classId, setKept]);
   return [picked ?? NOBODY, setPicked] as const;
 }

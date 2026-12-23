@@ -18,7 +18,7 @@ export function ObservationsPage() {
 
 function ClassObservations({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
-  const [students, setStudents] = usePicking();
+  const [students, setStudents] = usePicking(classId);
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   /** A new note starts with the students picked in the class list. */
   const picked = everyone.filter(({ id }) => students.includes(id));

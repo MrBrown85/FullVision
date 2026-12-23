@@ -167,7 +167,7 @@ test.describe('in Demo Mode', () => {
       page,
       Array.from({ length: 120 }, (_, i) => ({ text: `Note ${i + 1}.`, created: at(i) })),
     );
-    await expect(page.getByText('120 observations')).toBeVisible();
+    await expect(page.getByText('120 Observations')).toBeVisible();
     await expect(cards(page)).toHaveCount(50);
     await expect(page.getByText('Showing the newest 50 of 120.')).toBeVisible();
     await button(page, 'Show More').click();

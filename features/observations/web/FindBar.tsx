@@ -2,7 +2,6 @@ import type { RefObject } from 'react';
 import { FilterChips } from '../../../ui/FilterChips.tsx';
 import { SearchFilter } from '../../../ui/SearchFilter.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import { hasFilters } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './FindBar.module.css';
 import { FindPanel } from './FindPanel.tsx';
@@ -41,7 +40,7 @@ export function FindBar(props: {
   } as const;
   return (
     <div className={css['bar']}>
-      <SearchFilter search={search} filterLabel={LABELS.filter} isOn={hasFilters(filters)} button={filter}>
+      <SearchFilter search={search} filterLabel={LABELS.filter} isOn={page.isFiltered} button={filter}>
         <FindPanel page={page} />
       </SearchFilter>
       <Segments

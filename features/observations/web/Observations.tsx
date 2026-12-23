@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
-import type { Day, Feed } from '../model/feed.ts';
-import type { Filters } from '../model/filters.ts';
+import type { NoteDay, Feed } from '../model/feed.ts';
+import type { NoteFilters } from '../model/filters.ts';
 import { toggled } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
@@ -69,7 +69,7 @@ export function Observations(props: {
     to Filter when its card has gone. */
 function useFilterBy(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButtonElement | null>): FilterBy {
   const { filters } = page;
-  const set = (next: Filters, from: HTMLElement) => {
+  const set = (next: NoteFilters, from: HTMLElement) => {
     flushSync(() => page.setFilters(next));
     if (!from.isConnected) filter.current?.focus();
   };
@@ -79,7 +79,7 @@ function useFilterBy(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLBut
   };
 }
 
-function DayOf(props: { readonly day: Day; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
+function DayOf(props: { readonly day: NoteDay; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
   const { day } = props;
   return (
     <section className={css['day']}>
