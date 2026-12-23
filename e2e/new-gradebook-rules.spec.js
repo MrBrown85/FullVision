@@ -303,7 +303,7 @@ for (const [who, partner, work, count] of [
     await expect(other).not.toHaveAccessibleName(/Draft/);
   });
 
-test('⌘Z goes back 50 edits and no further: scores, clears and bulk marks (J1)', async ({ page }) => {
+test('⌘Z goes back 50 edits and no further: scores, clears and bulk marks (part of J1)', async ({ page }) => {
   test.slow();
   await open(page);
   const [first, second] = [
