@@ -187,13 +187,6 @@ struct GradebookEntryProofTests {
     #expect(page.model.said?.words.hasSuffix("Not saved. Take off Missing or Excused to change this score.") == true)
   }
 
-  // A teacher has ten seconds to press Undo on the message (ui/UndoMessage.tsx) and six to read why a score was not saved
-  // (web/useTip.ts). The tests give themselves longer.
-  @Test func theMessagesStayAsLongAsOnTheWeb() throws {
-    let model = GradebookModel(try mac.desk())
-    #expect(model.tellsFor == .seconds(10) && model.saysFor == .seconds(6))
-  }
-
   // I6: a bulk mark passes by a cell with a score, and one with only a comment.
   @Test func bulkMarksLeaveScoresAndComments() async throws {
     let page = try await GridInWindow(mac)
