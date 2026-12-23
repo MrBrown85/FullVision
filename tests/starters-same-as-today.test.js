@@ -1,16 +1,13 @@
 /**
  * My Sentence Starters in the new app (data-api/starters.ts, features/observations/model/myStarters.ts) against today's
- * page (teacher/page-starters.ts): the same presses leave the same list stored, and each row says the same. Then what
- * only the new page's door does: a row's name that stays when the server names it, and an answer when the device is full.
- * It goes when the old page does, but for those two.
+ * page (teacher/page-starters.ts): the same presses leave the same list stored, and each row says the same. Then
+ * the answer when the device is full. It goes when the old page does, but for that.
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { appSource } from './helpers/app-source.js';
-import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
-import { noteChoice } from '../data-api/changes.ts';
 import { addStarter } from '../data-api/observations.ts';
 import {
   addSuggestedStarters,
@@ -197,37 +194,4 @@ it('says no to every save when the device is full (K15)', () => {
   expect(addSuggestedStarters()).toBe(false);
   localStorage.setItem = real.setItem;
   expect(moveStarter('s2', 1)).toBe(true);
-});
-
-describe('a new starter, once the server names it', () => {
-  const was = {};
-  beforeEach(() => {
-    Object.assign(was, { getSupabase: globalThis.getSupabase, use: _useSupabase, teacher: _teacherId });
-    const fake = makeFakeSupabase();
-    globalThis.getSupabase = () => fake;
-    _useSupabase = true;
-    _teacherId = 'teacher-uuid';
-    window.v2Queue?.clear();
-  });
-  afterEach(() => {
-    globalThis.getSupabase = was.getSupabase;
-    _useSupabase = was.use;
-    _teacherId = was.teacher;
-    window.v2Queue?.clear();
-  });
-
-  it('is changed, moved and deleted by the id the page first knew', async () => {
-    start([]);
-    const words = { text: 'Kept trying', type: 'strength', context: null, tagIds: [] };
-    const first = addStarter(words);
-    addStarter({ ...words, text: 'Second' });
-    await settle();
-    noteChoice(); // the rename is told as an event, which the tests' stand-in page drops
-    expect(readMyStarters()[0].id).not.toBe(first);
-    expect(moveStarter(first, 1)).toBe(true);
-    expect(changeStarter(first, { ...words, text: 'Kept trying longer' })).toBe(true);
-    expect(readMyStarters().map(({ text }) => text)).toEqual(['Second', 'Kept trying longer']);
-    expect(removeStarter(first)).toBe(true);
-    expect(readMyStarters().map(({ text }) => text)).toEqual(['Second']);
-  });
 });

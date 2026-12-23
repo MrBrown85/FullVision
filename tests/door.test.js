@@ -984,6 +984,21 @@ describe('observations and flags', () => {
     expect(texts()[0]).toBe('Strong collaboration with peers');
   });
 
+  it('keeps a new starter’s row when the server names it, and changes it by the id it had', async () => {
+    const starter = { text: 'Kept trying', type: null, context: null, tagIds: [] };
+    const id = door.addStarter(starter);
+    const mine = () => plain(door.readMyStarters()).find(s => s.key === id);
+    expect(mine().id).toBe(id);
+    await saved();
+    expect(mine().id).not.toBe(id);
+    expect(door.changeStarter(id, { ...starter, text: 'Kept trying longer' })).toBe(true);
+    expect(door.moveStarter(id, -1)).toBe(true);
+    expect(mine().text).toBe('Kept trying longer');
+    expect(plain(door.readMyStarters())[1].key).toBe(id);
+    expect(door.removeStarter(id)).toBe(true);
+    expect(mine()).toBe(undefined);
+  });
+
   it('flags a student and takes the flag off, and sends only a change', async () => {
     const patches = () => sent('update_enrollment').map(b => [b.p_id, b.p_patch]);
     door.setFlagged(classId, studentId, false);
