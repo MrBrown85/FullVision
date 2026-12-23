@@ -6,7 +6,6 @@ extension Rules {
   public typealias Added = Door.Added
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
-  public typealias AssessmentWork = Door.AssessmentWork
   public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
@@ -40,6 +39,7 @@ extension Rules {
   public typealias RowShown = Door.RowShown
   public typealias Rubric = Door.Rubric
   public typealias RubricColumns = Door.RubricColumns
+  public typealias RubricId = Door.RubricId
   public typealias ScoresAs = Door.ScoresAs
   public typealias Shown = Door.Shown
   public typealias SpreadDot = Door.SpreadDot
@@ -66,13 +66,13 @@ extension Rules {
     public var moduleId: ModuleId?
     public var assigned: String
     public var due: String
-    public var scoring: NewScoring
-    public var rubricId: RubricId?
-    public var competencyIds: [CompetencyId]
     public var followed: String
+    public var scoring: NewScoring
     public var isAsLast: Bool
     public var points: String
-    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, scoring: NewScoring, rubricId: RubricId?, competencyIds: [CompetencyId], followed: String, isAsLast: Bool, points: String) {
+    public var rubricId: RubricId?
+    public var competencyIds: [CompetencyId]
+    public init(id: AssessmentId, title: String, description: String, categoryId: CategoryId?, moduleId: ModuleId?, assigned: String, due: String, followed: String, scoring: NewScoring, isAsLast: Bool, points: String, rubricId: RubricId?, competencyIds: [CompetencyId]) {
       self.id = id
       self.title = title
       self.description = description
@@ -80,12 +80,12 @@ extension Rules {
       self.moduleId = moduleId
       self.assigned = assigned
       self.due = due
-      self.scoring = scoring
-      self.rubricId = rubricId
-      self.competencyIds = competencyIds
       self.followed = followed
+      self.scoring = scoring
       self.isAsLast = isAsLast
       self.points = points
+      self.rubricId = rubricId
+      self.competencyIds = competencyIds
     }
   }
 

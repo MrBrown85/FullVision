@@ -1,8 +1,8 @@
 // A new assessment as it is filled in: what it starts with, what each choice changes, what stops Create, and creating it.
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readClass } from '../../../data-api/classes.ts';
-import type { ClassId, CompetencyId } from '../../../data-api/ids.ts';
-import type { AssessmentWork, Rubric } from '../../../data-api/newAssessment.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from '../../../data-api/ids.ts';
+import type { NewScoring, Rubric } from '../../../data-api/newAssessment.ts';
 import {
   createAssessment,
   newAssessmentId,
@@ -14,13 +14,24 @@ import { isSame } from '../../../data-api/same.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 
-export interface AssessmentDraft extends AssessmentWork {
+export interface AssessmentDraft {
+  /** What it is made with, so that one form makes one assessment. */
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly description: string;
+  readonly categoryId: CategoryId | null;
+  readonly moduleId: ModuleId | null;
+  readonly assigned: string;
+  readonly due: string;
   /** The last day `assigned` held, which `due` follows. */
   readonly followed: string;
+  readonly scoring: NewScoring;
   /** Still on the scoring the last assessment had. */
   readonly isAsLast: boolean;
   /** Max Points as typed. Kept, like the rubric, while another scoring is chosen. */
   readonly points: string;
+  readonly rubricId: RubricId | null;
+  readonly competencyIds: readonly CompetencyId[];
 }
 
 function weekAfter(day: string): string {
