@@ -22,6 +22,7 @@ export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) =>
 interface Props {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
+  readonly studentPage: (studentId: StudentId) => string;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
@@ -45,7 +46,6 @@ export function Gradebook(props: Props) {
     order: page.order,
     onOrder: page.setOrder,
     only: page.only,
-    studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
     workPage: (id: AssessmentId, opens: 'edit' | 'print') => todayAt('/assignments', { course: classId, [opens]: id }),
   };
   return (

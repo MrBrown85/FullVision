@@ -8,11 +8,16 @@ import { useTitle } from './useTitle.ts';
 export function NotBuilt({ path, name }: { readonly path: string; readonly name: string }) {
   const classId = useDoor(openClassId);
   useTitle(`FullVision — ${name}`);
+  return <NotYet title={name} what="page" href={todayAt(path, classId ? { course: classId } : {})} />;
+}
+
+/** In place of what isn't built: the way to it in today's FullVision. */
+export function NotYet({ title, what, href }: { title?: string; what: 'page' | 'tab'; href: string }) {
   return (
     <section className={css['box']}>
-      <h1 className={css['title']}>{name}</h1>
-      <p className={css['text']}>This page isn’t in the new FullVision yet.</p>
-      <a className={css['link']} href={todayAt(path, classId ? { course: classId } : {})}>
+      {title && <h1 className={css['title']}>{title}</h1>}
+      <p className={css['text']}>This {what} isn’t in the new FullVision yet.</p>
+      <a className={css['link']} href={href}>
         Open It in Today’s FullVision
       </a>
     </section>

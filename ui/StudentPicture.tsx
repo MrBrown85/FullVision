@@ -6,11 +6,14 @@ export function StudentPicture(props: {
   readonly colour: string;
   /** Beside a name in a line of words. */
   readonly isSmall?: boolean;
+  /** At the head of their own page. */
+  readonly isLarge?: boolean;
 }) {
   return (
     <span
       className={css['picture']}
       data-small={props.isSmall || undefined}
+      data-large={props.isLarge || undefined}
       style={{ background: props.colour }}
       aria-hidden="true"
     >

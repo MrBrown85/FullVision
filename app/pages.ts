@@ -1,3 +1,5 @@
+import type { ClassId, StudentId } from '../data-api/ids.ts';
+
 // The six pages, in the page switcher's order. Until a page is built here, its tab offers today's FullVision.
 export const PAGES = [
   { path: '/dashboard', name: 'Dashboard' },
@@ -11,6 +13,9 @@ export const PAGES = [
 /** Reached from the account menu, not a tab. */
 export const SETTINGS_PAGE = '/settings';
 
+/** One student. Reached from their name anywhere, not a tab. */
+export const STUDENT_PAGE = '/student';
+
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 
@@ -21,3 +26,7 @@ export function todayAt(path: string, asks: Readonly<Record<string, string>> = {
   const query = new URLSearchParams(asks).toString();
   return TODAY + path + (query && `?${query}`);
 }
+
+/** A student's page here, at this tab. With none named it opens on the tab last opened on this device. */
+export const studentAt = (classId: ClassId, id: StudentId, tab?: string): string =>
+  `${STUDENT_PAGE}?${new URLSearchParams({ id, course: classId, ...(tab && { tab }) }).toString()}`;

@@ -143,7 +143,14 @@ export {
   pointsPossibleFor,
   setActiveTerm,
 } from '../shared/calc.ts';
-export { getActiveTerm, studentGradeSummary, studentRosterBadges, viewedReportTerm } from '../shared/calc.ts';
+export {
+  countsTowardGrades,
+  getActiveTerm,
+  levelFigure,
+  studentGradeSummary,
+  studentRosterBadges,
+  viewedReportTerm,
+} from '../shared/calc.ts';
 export {
   classColumnAverage,
   classColumnAverageText,
@@ -192,7 +199,7 @@ export {
   wholePercent,
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
-export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
+export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES, PROF_LABELS } from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
   DIBELS_LEVELS,
@@ -216,7 +223,7 @@ export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT }
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -245,6 +252,7 @@ export {
   getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
+  getStudentQuickObs,
   resolveTag,
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
@@ -256,10 +264,10 @@ export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';
 export { getReturnSettings } from '../shared/data-draft-returned.ts';
-export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
+export { getQuestionsWaiting, getReflectOnFeedback, getStudentReflections } from '../shared/data-reflect.ts';
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
-export { _saveScoresOnce } from '../shared/data-local-copies.ts';
+export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
@@ -269,13 +277,14 @@ export {
   isLinkedGroupMember,
   isScoreLocked,
 } from '../shared/data-scoring.ts';
-export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
-export { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
+export { getFlags, getGoals, getModules, toggleFlag } from '../shared/data-student-records.ts';
+export { getStudentSubmission, peekStudentWork, refreshStudentWork } from '../shared/data-student-work.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { studentCard } from '../shared/student-card.ts';
+export { StudentVoice } from '../shared/student-voice.ts';
 export { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/row-marks.ts';
 export { getScores, migrateAllStudents, sortStudents } from '../shared/data-shape-upgrades.ts';
 export {
@@ -283,6 +292,7 @@ export {
   cssColor,
   displayName,
   displayNameFirst,
+  formatDate,
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';

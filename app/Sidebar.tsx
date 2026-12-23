@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
@@ -20,7 +21,7 @@ import { LevelBadge } from '../ui/LevelBadge.tsx';
 import { Picker } from '../ui/Picker.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
-import { todayAt } from './pages.ts';
+import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
@@ -48,14 +49,24 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
   const [typed, setTyped] = useState('');
   const wanted = typed.trim().toLowerCase();
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
-  const open = (id: ClassId) => {
+  const navigate = useNavigate();
+  // The student on screen, and their tab, which the next one opens on too.
+  const shown = new URLSearchParams(
+    useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
+  );
+  const open = async (id: ClassId) => {
     setTyped('');
-    openClass(id).catch(reportError);
+    if ((await openClass(id)) && shown.has('id')) await navigate({ to: '/dashboard' }); // they aren't in the other class
   };
   return (
     <aside className={css['sidebar']} aria-label="Student roster">
       <div className={css['top']}>
-        <Picker label="Select course" choices={classes} chosen={classId} onChoose={open} />
+        <Picker
+          label="Select course"
+          choices={classes}
+          chosen={classId}
+          onChoose={id => void open(id).catch(reportError)}
+        />
         <SearchBox
           label="Search students"
           placeholder="Search…"
@@ -70,7 +81,13 @@ export function Sidebar({ classId }: { readonly classId: ClassId }) {
       </div>
       <ul className={css['list']}>
         {found.map(student => (
-          <StudentRow key={student.id} classId={classId} student={student} />
+          <StudentRow
+            key={student.id}
+            classId={classId}
+            student={student}
+            href={studentAt(classId, student.id, shown.get('tab') ?? '')}
+            isShown={student.id === shown.get('id')}
+          />
         ))}
       </ul>
     </aside>
@@ -115,11 +132,17 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
   );
 }
 
-function StudentRow({ classId, student }: { readonly classId: ClassId; readonly student: Student }) {
+function StudentRow(props: {
+  readonly classId: ClassId;
+  readonly student: Student;
+  readonly href: string;
+  readonly isShown: boolean;
+}) {
+  const { classId, student } = props;
   const badges = useDoor(() => readRosterBadges(classId, student.id));
   return (
     <li>
-      <a className={css['row']} href={todayAt('/student', { id: student.id, course: classId })}>
+      <a className={css['row']} href={props.href} aria-current={props.isShown ? 'page' : undefined}>
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['name']}>
           {student.flagged && (

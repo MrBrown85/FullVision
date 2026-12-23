@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
@@ -9,7 +9,7 @@ import { useOffer } from '../features/gradebook/web/useOffer.ts';
 import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { todayAt } from './pages.ts';
+import { studentAt, todayAt } from './pages.ts';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -26,11 +26,12 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const help = useHelp();
+  const studentPage = (id: StudentId) => studentAt(classId, id);
   const hasSide = help.at === null;
   const { panel, ...results } = useClassResults({
     classId,
     ways: {
-      studentPage: id => todayAt('/student', { id, course: classId }),
+      studentPage,
       editPage: edit => todayAt('/assignments', { course: classId, edit }),
       printPage: print => todayAt('/assignments', { course: classId, print }),
       observationsPage: '/observations',
@@ -50,6 +51,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       <Gradebook
         classId={classId}
         todayAt={todayAt}
+        studentPage={studentPage}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
         results={hasSide ? results : behindHelp}

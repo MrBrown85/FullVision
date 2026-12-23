@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import type { Ref } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { LABELS } from '../ui/labels.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
-import { PAGES, todayAt } from './pages.ts';
+import { PAGES, STUDENT_PAGE, todayAt } from './pages.ts';
 import css from './TopBar.module.css';
 import { useHelp } from './useHelp.tsx';
 import { useLeaving } from './useLeaving.ts';
@@ -39,13 +39,7 @@ export function TopBar(props: {
       )}
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
       {isTrial() && <NewVersion />}
-      <div className={css['tabs']}>
-        {PAGES.map(({ path, name }) => (
-          <Link key={path} to={path} className={css['tab']}>
-            {name}
-          </Link>
-        ))}
-      </div>
+      <PageTabs />
       <SyncDot onSignIn={leaving.signIn} />
       <button
         ref={props.helpButton}
@@ -61,6 +55,20 @@ export function TopBar(props: {
       <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
       {leaving.box}
     </nav>
+  );
+}
+
+function PageTabs() {
+  // A student belongs to the Dashboard, so its tab stays lit.
+  const lit = useLocation({ select: ({ pathname }) => (pathname === STUDENT_PAGE ? '/dashboard' : null) });
+  return (
+    <div className={css['tabs']}>
+      {PAGES.map(({ path, name }) => (
+        <Link key={path} to={path} className={css['tab']} aria-current={path === lit ? 'page' : undefined}>
+          {name}
+        </Link>
+      ))}
+    </div>
   );
 }
 

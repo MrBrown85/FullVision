@@ -51,6 +51,15 @@
   background: var(--overlay-hover);
 }
 
+.row[aria-current] {
+  background: var(--active-light);
+}
+
+.row[aria-current] .name {
+  color: var(--link);
+  font-weight: 600;
+}
+
 .row:focus-visible {
   outline-offset: -1px;
 }
