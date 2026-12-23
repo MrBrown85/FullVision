@@ -15,6 +15,8 @@ struct TopBar: ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
       Link(destination: Today.help) { Label("Help", systemImage: "questionmark.circle") }
         .labelStyle(.titleAndIcon)
+        // The toolbar puts a link's words right against its rounded ends.
+        .padding(.horizontal, Look.space2)
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {
