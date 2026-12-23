@@ -73,7 +73,7 @@ Nothing in today's app changes a display name, an email or a password for someon
 | E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               |     |     | `export` `rows`        |
 | E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        |     |     | `export` `rows`        |
 | E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               |     |     | `export` `PHOTOS_NOTE` |
-| E9  | Archived classes are left out, and nothing in the file says so                                                               | `u/export-all` (left out)                    |     |     | `export` `classIds`    |
+| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               |     |     | `export` `classIds`    |
 | E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) |     |     | `export` `status`      |
 
 ## Report a Problem
