@@ -179,6 +179,7 @@ export {
   levelBarPercent,
   oneDecimal,
   pointsBands,
+  quizCompetencyEvidence,
   studentPointsReading,
 } from '../shared/calc.ts';
 export {
@@ -216,7 +217,7 @@ export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT }
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -298,6 +299,14 @@ export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
 export { Grader, GraderWork } from '../shared/grader.ts';
 export { QuizPiece } from '../shared/quiz-piece.ts';
+export { QuizModel } from '../shared/quiz-model.ts';
+export { quizBlanksWords } from '../shared/quiz-blanks.ts';
+export { quizMatchWords } from '../shared/quiz-match.ts';
+export { quizNumberWords } from '../shared/quiz-number.ts';
+export { quizOrderWords } from '../shared/quiz-order.ts';
+export { loadQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
+export { loadQuizTries } from '../shared/data-quiz-tries.ts';
+export { quizLaterDay, quizLaterOn, quizLaterWord } from '../shared/data-quiz-later.ts';
 export { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
 export { WritingWork } from '../shared/writing-work.ts';
 export { GraderQuiz } from '../shared/grader-quiz.ts';
