@@ -1,0 +1,59 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import postcss from 'postcss';
+import { expect, it } from 'vitest';
+
+/* Every place in the rebuilt app that writes a grade or a level in its colour, and which of the two colours it takes.
+   Colin chose the darker one for scores and grades (docs/decisions/2026-12-23-darker-grade-words.md). A new place fails
+   here until it is stated: give it the darker one. */
+const ROOT = resolve(import.meta.dirname, '..');
+const DARKER = [
+  'AverageCell .average',
+  'BenchmarkResults .moves b[data-level], .words, .move [data-level]',
+  'BenchmarkResults .part',
+  'Donut .level > b',
+  'Grade .grade [data-level]',
+  "LevelBadge .badge[data-level='1']",
+  "LevelBadge .badge[data-level='2']",
+  "LevelBadge .badge[data-level='3']",
+  "LevelBadge .badge[data-level='4']",
+  'LevelBar .counts b',
+  'Lists .score',
+  'ResultsGrid .average',
+  'ResultsGrid .cell > button',
+  'RowScoreCell .cell[data-draft] .level[data-level]',
+  'ScoreCell .cell',
+];
+/* Left as they were: he has not been shown them. */
+const LIGHTER = [
+  'AverageCard .figure',
+  'Band .stat[data-level] > b',
+  'NameCard .grade',
+  'NameCard .row b',
+  'NameCard .total b',
+  'Ring .middle[data-level] > b',
+  // Complete and Incomplete.
+  'RowScoreCell .mark',
+  "RowScoreCell .mark[data-kind='complete']",
+  "ScoreCell .cell[data-kind='complete']",
+  "ScoreCell .cell[data-kind='incomplete']",
+  // An observation's type, which is no grade.
+  "SaveStarter .pill[data-type='concern']",
+  "SaveStarter .pill[data-type='strength']",
+  "TypeChips .type[aria-pressed='true'][data-type='concern']",
+  "TypeChips .type[aria-pressed='true'][data-type='strength']",
+];
+
+const found = { darker: [], lighter: [] };
+for (const folder of ['app', 'features', 'ui'])
+  for (const name of readdirSync(resolve(ROOT, folder), { recursive: true }).filter(each => each.endsWith('.css')))
+    postcss.parse(readFileSync(resolve(ROOT, folder, name), 'utf8')).walkDecls('color', ({ parent, value }) => {
+      const place = `${name.split('/').at(-1).split('.')[0]} ${parent.selector.replace(/\s+/g, ' ')}`;
+      if (/var\(--(level|(mark|score)-[1-4])\)/.test(value)) found.lighter.push(place);
+      // A link and a Done mark take a level's darker colour too, and are no grade.
+      if (value === 'var(--level-words)' || (/var\(--mark-[1-4]-words\)/.test(value) && place.includes('data-level')))
+        found.darker.push(place);
+    });
+
+it('the darker colour is on these', () => expect(found.darker.sort()).toEqual(DARKER.sort()));
+it('the lighter colour is on these, and no more', () => expect(found.lighter.sort()).toEqual(LIGHTER.sort()));

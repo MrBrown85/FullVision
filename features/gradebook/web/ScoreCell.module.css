@@ -2,7 +2,7 @@
   border-top: 1px solid var(--divider-subtle);
   border-left: 1px solid var(--divider-subtle);
   padding-bottom: 1px;
-  color: var(--level);
+  color: var(--level-words);
   font-size: var(--text-sm);
   font-weight: 600;
 }
@@ -40,7 +40,7 @@
   color: var(--mark-3);
 }
 
-/* Graded and not returned: the dashed line is the level's colour, and there is no tint. */
+/* Graded and not returned: the dashed line is the colour of its words, and there is no tint. */
 .cell[data-draft] {
   background: none;
 }

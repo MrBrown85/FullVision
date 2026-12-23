@@ -10,7 +10,9 @@ async function lowPairs(page, view) {
   await page.getByRole('tab', { name: view }).click();
   await expect(page.getByRole('gridcell').first()).toBeVisible();
   const levels = await page.evaluate(() =>
-    [1, 2, 3, 4].map(level => getComputedStyle(document.documentElement).getPropertyValue(`--mark-${level}`)),
+    [1, 2, 3, 4]
+      .flatMap(level => [`--mark-${level}`, `--mark-${level}-words`])
+      .map(name => getComputedStyle(document.documentElement).getPropertyValue(name)),
   );
   const low = await findLowContrastText(page, { textTokens: [], maxPx: Infinity });
   const pairs = low.map(({ fg, bg, ratio }) => ({ fg, bg, ratio, isTile: levels.includes(bg) }));
