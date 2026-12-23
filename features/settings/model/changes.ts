@@ -21,9 +21,9 @@ const REFUSED: Readonly<Record<AccountRefusal, Answer>> = {
   emailTaken: { at: 'email', problem: 'Another FullVision account already has this email.' },
   badEmail: { at: 'email', problem: 'This email can’t be used. Check how it is typed.' },
   tooMany: { problem: 'That is too many tries for now. Wait a few minutes, then try again.' },
-  // The answer may be what was lost, so it doesn't say that nothing changed.
+  // For these two the change may have been made, so neither says that nothing changed.
   noAnswer: { problem: 'FullVision’s server didn’t answer. Check your internet, then try again.' },
-  unknown: { problem: 'Something went wrong, and nothing was changed. Try again in a few minutes.' },
+  unknown: { problem: 'Something went wrong, and the change may not have been made. Try again in a few minutes.' },
 };
 
 const answerOf = (refusal: AccountRefusal | null, news: string): Answer => (refusal ? REFUSED[refusal] : { news });
