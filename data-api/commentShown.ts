@@ -5,7 +5,8 @@ import { readTerms } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { parseLocalDate } from './layer.ts';
 
-/** Comments were saved as HTML once. A new line for each block, no tags. */
+/** Comments were saved as HTML once. A new line for each block, no tags. As plainComment
+    (teacher/report-questionnaire.ts), an emoji's code read wrongly too. */
 export function plainText(saved: string): string {
   if (!/<\/?(p|div|br|ul|ol|li|b|i|u|strong|em|span)\b[^>]*>/i.test(saved)) return saved;
   return saved
@@ -26,7 +27,8 @@ export function plainText(saved: string): string {
 /** What a Deadline sentence said before a date was picked, in comments saved before Nov 2. */
 const UNPICKED = '[date]';
 
-/** The first and last days a deadline can be: the class's terms, else September to June. */
+/** The first and last days a deadline can be: the class's terms, else September to June. As schoolYear
+    (teacher/comment-bank.ts). */
 function schoolYear(classId: ClassId, today: string): { readonly first: string; readonly last: string } {
   const terms = readTerms(classId);
   const first = terms.flatMap(({ starts }) => starts || []).sort()[0];
@@ -39,7 +41,7 @@ function schoolYear(classId: ClassId, today: string): { readonly first: string; 
   return { first: `${fall}-09-01`, last: `${fall + 1}-06-30` };
 }
 
-/** "December 10", '' when it is no day. */
+/** "December 10", '' when it is no day. As deadlineText (teacher/comment-bank.ts). */
 function dayNamed(deadline: string): string {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? parseLocalDate(deadline) : new Date(Number.NaN);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -52,7 +54,8 @@ function sentencesOf(text: string): string[] {
 }
 
 /** An unapproved comment's IE deadline: a sentence that still waits for a date says the one picked. With none picked,
-    or one that has passed or is after the school year, that sentence is left out, and so is one that names the date. */
+    or one that has passed or is after the school year, that sentence is left out, and so is one that names the date. As withDeadline and deadlineOk
+    (teacher/comment-bank.ts). */
 export function withDeadline(classId: ClassId, text: string, deadline: string): string {
   const today = readToday(classId);
   const { first, last } = schoolYear(classId, today);
@@ -66,25 +69,4 @@ export function withDeadline(classId: ClassId, text: string, deadline: string): 
   if (isKept(text)) return text;
   const kept = sentencesOf(text).filter(isKept).join('');
   return /\s$/.test(text) ? kept : kept.trimEnd();
-}
-
-const THEY = ['they', 'them', 'their', 'themselves'];
-const SETS = [['he', 'him', 'his', 'himself'], ['she', 'her', 'hers', 'herself'], THEY];
-
-/** Whether an unapproved comment may have been written with other pronouns than the student has now. Today's page
-    writes the bank's sentences again with the new ones when it opens such a comment, and saves it. Which sentences are
-    the bank's takes the bank to tell, so this can say yes to a comment that today's page would leave as it is.
-    `written`: the pronouns kept with the comment. */
-export function mayHaveOldPronouns(text: string, pronouns: string, written: readonly string[]): boolean {
-  const own = pronouns.toLowerCase().match(/[a-z]{2,}/g) ?? [];
-  // None on file, or words that are no set of pronouns ("not set"), read as they.
-  const now = pronouns.includes('/') ? [...own, ...(SETS.find(set => set[0] === own[0]) ?? [])] : THEY;
-  const holds = (sentence: string, words: readonly string[]) =>
-    new RegExp(`(^|[^a-z])(${words.join('|')})($|[^a-z])`, 'i').test(sentence);
-  return [...SETS, written].some(set => {
-    const others = set.filter(word => /^[a-z]+$/i.test(word) && !now.includes(word.toLowerCase()));
-    // "They" is a word for assignments and classmates too: not counted beside the student's own.
-    const isTheirs = (sentence: string) => holds(sentence, others) && !(set === THEY && holds(sentence, now));
-    return others.length > 0 && sentencesOf(text).some(isTheirs);
-  });
 }

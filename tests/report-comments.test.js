@@ -7,8 +7,16 @@ import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { onChange } from '../data-api/changes.ts';
 import { openClassId } from '../data-api/open.ts';
-import { readComments, readHasCourses, readReportShown, showReport } from '../data-api/reportComments.ts';
+import {
+  keepLastStudent,
+  readComments,
+  readHasCourses,
+  readLastStudent,
+  readReportShown,
+  showReport,
+} from '../data-api/reportComments.ts';
 import { readTermShown } from '../data-api/classes.ts';
+import { _classUnavailable } from '../shared/class-state.ts';
 
 const cid = 'commented';
 const other = 'commented-too';
@@ -31,6 +39,7 @@ afterEach(async () => {
   for (const id of [cid, other]) {
     delete _loadError[id];
     delete _classFresh[id];
+    delete _classUnavailable[id];
     delete COURSES[id];
   }
   await vi.runOnlyPendingTimersAsync();
@@ -186,4 +195,50 @@ it('leaves an earlier comment as it was saved, and says whether it was approved'
     { report: 2, text: 'B.', isApproved: true },
     { report: 1, text: narrative, isApproved: false },
   ]);
+});
+
+it('says nothing of a class this device has no copy of to open', () => {
+  _classUnavailable[cid] = 'offline';
+  expectRest(NOT_KNOWN);
+});
+
+it('gives what is on this device when a load fails, and no day for an approval it can’t be sure of', () => {
+  saveTermRatings(cid, {
+    ana: { 'term-1': { narrative: 'Kept.' }, 'term-2': { narrative: '', approvedAt: '2026-12-01T20:00:00Z' } },
+  });
+  _loadError[cid] = { at: 0, message: 'offline' };
+  const earlier = [{ report: 1, text: 'Kept.', isApproved: false }];
+  expect(readComments(cid, 2)[0]).toMatchObject({ ...NOT_KNOWN, earlier });
+});
+
+it('leaves out a deadline that passes at midnight, with nothing saved', () => {
+  vi.setSystemTime(new Date('2026-12-24T05:30:00Z')); // the evening of the 23rd in BC
+  saveTermRatings(cid, { ana: { 'term-1': { narrative: 'By [date].', ieDeadline: '2026-12-23' } } });
+  expect(textsIn(cid, 1)[0]).toBe('By December 23.');
+  vi.setSystemTime(new Date('2026-12-24T09:30:00Z'));
+  expect(textsIn(cid, 1)[0]).toBe('');
+});
+
+it('marks a draft with old pronouns, by the ones kept with it too, and never an approved comment', () => {
+  const set = (subj, obj, poss, refl) => ({ subj, obj, poss, refl, verb: 's', capSubj: subj });
+  const [he, xe] = [set('he', 'him', 'his', 'himself'), set('xe', 'xem', 'xyr', 'xemself')];
+  const isMarked = (narrative, pronouns, approvedAt = null) => {
+    saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz', pronouns: 'he/him' }]);
+    saveTermRatings(cid, { ana: { 'term-1': { narrative, approvedAt, draftMeta: pronouns && { pronouns } } } });
+    return readComments(cid, 1)[0].mayHaveOldPronouns;
+  };
+  expect(isMarked('Ethan’s work is strong. He tries.', he)).toBe(false);
+  expect(isMarked("Ethan's work is strong. He tries.", he)).toBe(false);
+  expect(isMarked('He helps his group finish their lab.', he)).toBe(false);
+  expect(isMarked('They tried.', null)).toBe(true);
+  expect(isMarked('Xe tries.', xe)).toBe(true);
+  expect(isMarked('Xe tries.', null)).toBe(false); // today's page looks for he, she, they and the ones kept
+  expect(isMarked('She tries.', null)).toBe(true);
+  expect(isMarked('She tries.', null, '2026-12-01T20:00:00Z')).toBe(false);
+});
+
+it('keeps the last student of each class apart', () => {
+  keepLastStudent(cid, 'ana');
+  keepLastStudent(other, 'ben');
+  expect([readLastStudent(cid), readLastStudent(other)]).toEqual(['ana', 'ben']);
 });
