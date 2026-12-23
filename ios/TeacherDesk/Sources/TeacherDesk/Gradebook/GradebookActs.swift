@@ -214,9 +214,10 @@ extension GradebookModel {
   private func show(_ undone: Door.Undone) {
     guard let cell = undone.cell, let sheet = shown?.sheet,
       sheet.rows.contains(where: { $0.student.id == cell.studentId }),
-      let own = sheet.pieces.first(where: { $0.assessment.id == cell.assessmentId })?.columns.map({ $0.row?.rowId })
+      let own = sheet.pieces.first(where: { $0.assessment.id == cell.assessmentId })?.columns.map({ $0.row?.rowId }),
+      let first = own.first
     else { return }
-    let rowId = own.contains(cell.rowId) ? cell.rowId : own[0]
+    let rowId = own.contains(cell.rowId) ? cell.rowId : first
     let its = Door.Cell(classId: cell.classId, studentId: cell.studentId, assessmentId: cell.assessmentId)
     go(to: .score(ScoreAt(cell: its, rowId: rowId)))
   }
