@@ -1,0 +1,48 @@
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A long name shortens to fit its column. Resting on it says it in full. */
+.chip {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.iep,
+.mod {
+  padding: 0 3px;
+  border-radius: 2px;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+}
+
+.iep {
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.mod {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+/* The + keeps its size. */
+.chips > :last-child {
+  flex: none;
+}

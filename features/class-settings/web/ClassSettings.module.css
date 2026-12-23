@@ -17,6 +17,11 @@
   max-width: 900px;
 }
 
+/* The Students table takes all the room there is. */
+.class > [data-wide] {
+  max-width: none;
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;

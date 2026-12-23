@@ -15,10 +15,11 @@ import { classHeader, NOT_READ } from '../model/words.ts';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
 import { DetailsTab } from './DetailsTab.tsx';
-import type { TabProps } from './TabProps.ts';
+import { StudentsTab } from './StudentsTab.tsx';
+import type { Looking, TabProps } from './TabProps.ts';
 
 /** The tabs built here. The others say so, and open today's. */
-const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = { details: DetailsTab };
+const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = { details: DetailsTab, students: StudentsTab };
 
 interface Props {
   readonly of: ClassDetails;
@@ -36,6 +37,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
     readClassesIn(of.id).catch(reportError);
   }, [of.id, all]);
   const today = todayAt('/dashboard', { manage: tab, class: of.id });
+  const [looking, onLook] = useState<Looking>({ find: '', order: 'lastName' });
   return (
     <div className={css['page']}>
       <ClassList chosen={of.id} onChoose={id => onGo(id, tab)} todayAt={todayAt} />
@@ -67,7 +69,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
           </a>
         </header>
         {of.students !== null && (
-          <ClassTabs key={of.firstId} of={of} tab={tab} onTab={next => onGo(of.id, next)} today={today} />
+          <ClassTabs key={of.firstId} {...{ of, tab, today, looking, onLook }} onTab={next => onGo(of.id, next)} />
         )}
       </section>
     </div>
@@ -117,7 +119,7 @@ function NotRead({ of }: { readonly of: ClassDetails }) {
 function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; readonly onTab: (tab: TabId) => void }) {
   const Built = BUILT[tab];
   return (
-    <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))}>
+    <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))} data-wide={tab === 'students' || undefined}>
       <TabList className={css['tabs'] ?? ''} aria-label="Class Settings">
         {TABS.map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
