@@ -8,11 +8,11 @@ import { Picker } from '../../../ui/Picker.tsx';
 import { competencyGroups } from '../model/gridColumns.ts';
 import { stepInCompetencies } from '../model/moves.ts';
 import { LABELS } from '../model/labels.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { Corner } from './Corner.tsx';
 import { GridFrame } from './GridFrame.tsx';
 import { Headings } from './Headings.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
-import { RowAverage } from './RowAverage.tsx';
 import { RowScoreCell } from './RowScoreCell.tsx';
 import type { ViewProps } from './ScoresGrid.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -90,7 +90,7 @@ export function CompetenciesGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={RowScoreCell}
-        Average={RowAverage}
+        Average={AverageCell}
         nameMenu={nameMenu}
         results={props.results}
         head={(_, lit) => (

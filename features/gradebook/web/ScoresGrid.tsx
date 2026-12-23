@@ -9,13 +9,13 @@ import { EDGE, TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import type { Show } from '../model/waiting.ts';
+import { AverageCell } from './AverageCell.tsx';
 import { CellMenu } from './CellMenu.tsx';
 import { Corner } from './Corner.tsx';
 import { EdgeHandle } from './EdgeHandle.tsx';
 import type { Results } from './gridContext.ts';
 import { GridFrame } from './GridFrame.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
-import { ScoreAverage } from './ScoreAverage.tsx';
 import { ScoreCell } from './ScoreCell.tsx';
 import { Sheet } from './Sheet.tsx';
 import { TitleMenu } from './TitleMenu.tsx';
@@ -95,7 +95,7 @@ export function ScoresGrid(props: Props) {
         box={box}
         keys={keys}
         Cell={ScoreCell}
-        Average={ScoreAverage}
+        Average={AverageCell}
         head={(drawn, lit) => (
           <Titles
             columns={sheet.columns}
