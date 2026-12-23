@@ -94,6 +94,8 @@ const FILES = {
     'Name,DOB\nA B,2012-05-15\nC D,May 15 2012\nE F,15 May 2012\nG H,5/15/2012\nI J,"Sept. 1st, 2012"\nK L,2012/5/1\nM N,3 dec 2011\nO P,5/15/99\n',
   'a column of emails under a heading no one knows (F14)':
     'Name,Reach\nKit Marsh,k@home.example\nRowan Fairweather,r@school.example\n',
+  'more columns of emails than today has places for (F14)':
+    'Name,One,Two,Three,Four\nKit Marsh,a@h.example,b@h.example,c@h.example,d@h.example\n',
   'two addresses in a cell (F14)': 'Name,Home\nKit Marsh,"a@home.example; b@home.example"\n',
   'unknown headings, guessed from the values (F14)':
     'Learner,Ref,When,Says,Codes,Notes\n"Marsh, Kit",AB-1234,2012-05-15,they/them,"Q, G",Likes 1 thing\n"Fairweather, Rowan",AB-1235,2011-01-02,she/her,P,\n',
@@ -117,8 +119,23 @@ const FILES = {
   'words over words': 'Colour,Animal\nred,fox\n',
 };
 
+/** Every field of both. The one difference is named here, and held to what it is: today has three places for addresses,
+    so it leaves a fourth column of them unknown. The new page knows every one, so that it can be left out. */
+function expectSame(text) {
+  const [now, before] = [ours(text), today(text)];
+  const isFull = new Set(CmRosterFile.rosterImportTable(text).map.filter(field => /email/i.test(field))).size === 3;
+  now.columns.forEach(({ holds, knownBy }, at) => {
+    const old = before.columns[at];
+    if (!isFull || holds !== 'email' || knownBy !== 'guess' || old.holds !== null) return;
+    const values = now.cells.slice(1).flatMap(({ cells }) => cells[at] || []);
+    expect(values.every(value => value.includes('@'))).toBe(true);
+    Object.assign(old, { holds, knownBy });
+  });
+  expect(now).toEqual(before);
+}
+
 it.each(Object.entries(FILES))('reads the same: %s', (_what, text) => {
-  expect(ours(text)).toEqual(today(text));
+  expectSame(text);
 });
 
 it('compares files that say something, not only blank ones', () => {
@@ -129,12 +146,13 @@ it('compares files that say something, not only blank ones', () => {
 });
 
 const pick = (...of) => fc.constantFrom(...of);
-const HEADING = pick('Name', 'First Name', 'LAST_NAME', 'Usual First Name', 'Pupil #', 'DOB', 'Date of birth (dd/mm/yyyy)', 'Birthday (mm-dd-yy)', 'Email', 'Parent 2 Email', 'Special Ed', 'ELL status', 'Sex', 'Pronoun', 'Homeroom', 'Block', '', 'Thing', 'Contact (home)', 'Ref 2'); // prettier-ignore
-const CELL = pick('', ' ', 'Kit Marsh', 'Marsh, Kit', 'Kit', '1234567', 'AB-123', '5/6/2012', '13/2/12', '2/13/12', '30/30/2012', '2012-2-30', '2012.05.15', '15 May 2012', 'Mai 15 2012', 'May 32 2012', 'k@a.example', 'k@a.example, m@b.example', 'k@', 'Q', 'q,p', 'ELL', 'yes', 'M', 'x', 'they/them', 'she / her', '"', 'a"b', 'two\nlines', '\ta', 'é’s'); // prettier-ignore
+const HEADING = pick('Name', 'First Name', 'LAST_NAME', 'Usual First Name', 'Pupil #', 'DOB', 'Date of birth (dd/mm/yyyy)', 'Birthday (mm-dd-yy)', 'Email', 'Parent 2 Email', 'Special Ed', 'ELL status', 'Sex', 'Pronoun', 'Homeroom', 'Block', '', '-', '#', 'Thing', 'Contact (home)', 'Ref 2'); // prettier-ignore
+const CELL = pick('', ' ', 'Kit Marsh', 'Marsh, Kit', 'Kit', '1234567', 'AB-123', '5/6/2012', '13/2/12', '2/13/12', '30/30/2012', '2012-2-30', '2012.05.15', '15 May 2012', 'Mai 15 2012', 'May 32 2012', 'k@a.example', 'k@a.example, m@b.example', 'k@', 'Q', 'q,p', 'ELL', 'yes', 'M', 'x', 'they/them', 'she / her', '-', '/', ',', '.', '#', '@', '"', 'a"b', 'two\nlines', '\ta', 'é’s'); // prettier-ignore
 const quoted = cell => (/["\n,\t]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell);
 
 it('reads the same on files made up of all of these, and on any text at all', () => {
-  const runs = { numRuns: Number(process.env.FC_RUNS ?? 400) };
+  const { FC_RUNS = 400, FC_SEED } = process.env;
+  const runs = { numRuns: Number(FC_RUNS), ...(FC_SEED && { seed: Number(FC_SEED) }) };
   const file = fc
     .tuple(
       fc.boolean(),
@@ -148,9 +166,7 @@ it('reads the same on files made up of all of these, and on any text at all', ()
     );
   fc.assert(
     fc.property(file, text => {
-      // Today stops guessing at the third column of addresses. Here every one is known, so it can be left out.
-      fc.pre((text.match(/@/g) ?? []).length === 0 || today(text).columns.filter(c => c.holds === 'email').length < 3);
-      expect(ours(text)).toEqual(today(text));
+      expectSame(text);
     }),
     runs,
   );

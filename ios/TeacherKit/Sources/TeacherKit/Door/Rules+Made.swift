@@ -202,6 +202,20 @@ extension Rules {
     public let fill: Double
   }
 
+  public struct ClassListCard: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case spreadsheet
+      case empty
+      case noNames = "no names"
+      case read
+    }
+    public let kind: Kind
+    public let title: String
+    public let before: String
+    public let after: String
+    public let hint: String
+  }
+
   public struct ClassTab: Decodable, Hashable, Sendable, Identifiable {
     public let id: String
     public let name: String
@@ -1087,8 +1101,22 @@ extension Rules {
     public static let importRoster = "Import Roster"
     public static let addStudent = "Add Student"
     public static let addYourStudents = "Add Your Students"
-    public static let aboutLists = "A class list from MyEducation BC goes in as it is, and so does any spreadsheet saved as CSV."
-    public static let getList = "Get a Class List From MyEducation BC"
+    public static let dropFirst = "Drop your class list here. A class list from MyEducation BC goes in as it is, and so does any spreadsheet saved as CSV."
+    public static let notUploaded = "The file isn’t uploaded. FullVision reads it on this computer and saves only the students you add."
+    public static let getList = "Get the List From MyEducation BC"
+    public static let showMe = "Show Me With Pictures"
+    public static let noList = "No Class List?"
+    public static let aboutTemplate = "Start from the template: a blank spreadsheet with a column for everything FullVision keeps."
+    public static let downloadTemplate = "Download Template"
+    public static let aFew = "Only a few students? Type them in."
+    public static let dropAgain = "Drop a class list here to update this class"
+    public static let matched = "Students already here are matched by student number, so no one is added twice. You’ll see every change before anything is saved."
+    public static let getMyEdList = "Get a Class List From MyEducation BC"
+    public static let chooseFile = "Choose File"
+    public static let anotherFile = "Choose Another File"
+    public static let differentFile = "Choose a Different File"
+    public static let chooseNames = "Choose the Name Column"
+    public static let cancel = "Cancel"
     public static let noStudents = "No students in this class yet."
     public static let designations = "Designations"
     public static let addDesignation = "Add a designation"
@@ -1266,6 +1294,7 @@ extension Rules {
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func otherBlock(_ block: String) async throws -> String { try await ask("otherBlock", block) }
+  public func readClassList(_ fileName: String, text: String, namesIn: Double?) async throws -> ClassListCard { try await ask("readClassList", fileName, text, namesIn) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }

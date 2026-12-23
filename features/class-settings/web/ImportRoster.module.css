@@ -1,0 +1,168 @@
+.first,
+.again,
+.card {
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-base);
+}
+
+.first {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 28px;
+  padding: var(--space-6);
+}
+
+.again,
+.card {
+  flex-basis: 100%;
+}
+
+.big,
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 2px dashed var(--border-2);
+  border-radius: var(--radius);
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+
+.big {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 320px;
+  padding: 28px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.strip {
+  flex-wrap: wrap;
+  padding: 14px var(--space-4);
+}
+
+.big[data-over],
+.strip[data-over] {
+  border-color: var(--active);
+  background: var(--active-light);
+}
+
+.picture {
+  flex: none;
+  width: 44px;
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strip > .picture {
+  width: 30px;
+}
+
+.big > p {
+  max-width: 440px;
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.words {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 2px;
+}
+
+.side > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.side > div + div {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.side h3 {
+  font-size: var(--text-md);
+}
+
+.side ol {
+  display: grid;
+  gap: 6px;
+  padding-left: 1.4em;
+}
+
+.side > .few {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 720px;
+  padding: var(--space-5) var(--space-6);
+}
+
+.cardHead,
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cardHead > h2 {
+  font-size: var(--text-lg);
+}
+
+.card p {
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  width: 32px;
+  border-radius: 50%;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-weight: 800;
+  line-height: 32px;
+  text-align: center;
+}
+
+.mark[data-kind='read'] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.answers {
+  margin-top: 6px;
+}
+
+.link {
+  color: var(--link);
+  font-weight: 600;
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+}

@@ -67,11 +67,9 @@ test('the bar has Find a Student, the note and two links, and the table its eigh
   await signIn(page);
   await expect(find(page)).toHaveAttribute('placeholder', 'Find a Student');
   await expect(bar(page).getByText('2 With Designations · 1 ELL')).toBeVisible();
-  for (const name of ['Import Roster', 'Add Student'])
-    await expect(bar(page).getByRole('link', { name, exact: true })).toHaveAttribute(
-      'href',
-      `https://fullvision.ca/dashboard?manage=students&class=${CID}`,
-    );
+  // Import Roster was a link to today's page until its file reading was built here (new-import-roster.spec.js).
+  await expect(bar(page).getByRole('button', { name: 'Import Roster', exact: true })).toBeVisible();
+  await expect(addLink(page)).toHaveAttribute('href', `https://fullvision.ca/dashboard?manage=students&class=${CID}`);
   await expect(page.locator('[class*="_head_"] > span')).toHaveText([
     'Last Name ↑',
     'First Name',
@@ -173,7 +171,7 @@ test('a class with no students says how to add them', async ({ page }) => {
   await expect(bar(page).getByRole('heading', { name: 'Add Your Students' })).toBeVisible();
   await expect(find(page)).toHaveCount(0);
   await expect(addLink(page)).toHaveAttribute('href', /manage=students/);
-  await expect(bar(page).getByRole('link', { name: 'Get a Class List From MyEducation BC' })).toHaveAttribute(
+  await expect(bar(page).getByRole('link', { name: 'Show Me With Pictures' })).toHaveAttribute(
     'href',
     'https://fullvision.ca/help/get-a-class-list-from-myeducation-bc',
   );
@@ -430,10 +428,13 @@ test.describe('in Demo Mode', () => {
             .map(each => each.className || each.tagName),
         );
       expect(over, `${width} px`).toEqual([]);
-      for (const name of ['Import Roster', 'Add Student']) {
-        const link = page.getByRole('link', { name, exact: true });
-        await link.scrollIntoViewIfNeeded();
-        await expect(link, `${name} at ${width} px`).toBeInViewport({ ratio: 1 });
+      for (const [role, name] of [
+        ['button', 'Import Roster'],
+        ['link', 'Add Student'],
+      ]) {
+        const way = page.getByRole(role, { name, exact: true });
+        await way.scrollIntoViewIfNeeded();
+        await expect(way, `${name} at ${width} px`).toBeInViewport({ ratio: 1 });
       }
     }
   });
