@@ -1,6 +1,6 @@
 /**
- * A Draft assessment never counts toward a grade (docs/DECISIONS.md, "Draft assessments", point 4), even one with a
- * mark on it: each figure is what it is with no draft in the class, in all three grading styles. A mark can reach a draft
+ * A Draft assessment never counts toward a grade (docs/decisions/2026-12-23-drafts-count-toward-no-grade.md), even
+ * one with a mark on it: each figure is what it is with no draft in the class, in all three grading styles. A mark can reach a draft
  * from another device or a restore; the screens don't offer it.
  */
 import './setup.js';
@@ -133,4 +133,12 @@ it('counts nothing of a marked draft as of a report either', () => {
   } finally {
     globalThis.getReportingTerms = was;
   }
+});
+
+it('keeps a score whose assessment has been deleted', () => {
+  seed('both');
+  const kept = figures();
+  _cache.scores[CID][KID].push(score('deleted', T, 2));
+  clearProfCache();
+  expect(getTagScores(CID, KID, T).map(entry => entry.assessmentId)).toEqual([...kept.evidence, 'deleted']);
 });
