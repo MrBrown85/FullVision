@@ -28,6 +28,7 @@ const PIECES = [
   { id: 'made-six', title: 'Essay', rubricId: 'six' },
   { id: 'made-overall', title: 'Not Linked' },
   { id: 'made-lost', title: 'Rubric Gone', rubricId: 'gone' },
+  { id: 'made-left', title: 'Both Gone', rubricId: 'gone', tagIds: ['removed'] },
   { id: 'made-reading', title: 'Benchmark', scoreMode: 'dibels', evidenceType: 'dibels' },
 ];
 
@@ -277,5 +278,157 @@ describe('Undo and Redo', () => {
     expect(door.canUndo(change)).toBe(false);
     expect(door.undoChange(change)).toBe(null);
     expect(door.readMark(cell).levels[row]).toMatchObject({ level: 2 });
+  });
+});
+
+describe('A comment saved each time typing rests', () => {
+  it('is one step to undo, until something else is saved or it is another student’s', async () => {
+    const { ctx, cid } = await openIn('proficiency');
+    const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+    const cell = { classId: cid, studentId: 'st1', assessmentId: 'sci8a23' };
+    const says = (text, at = cell) => rules.commentLeft(at, text);
+    const comment = (at = cell) => door.readMark(at).comment;
+    const other = { ...cell, studentId: 'st16' };
+    says('Good');
+    says('Good start.');
+    says('Good start. Add dates.');
+    door.undoLast(cid);
+    expect(comment()).toBe('');
+    door.redoLast(cid);
+    expect(comment()).toBe('Good start. Add dates.');
+
+    says('Good start.');
+    says('Good.', other);
+    says('Good start. Add names.');
+    door.undoLast(cid);
+    expect([comment(), comment(other)]).toEqual(['Good start.', 'Good.']);
+    door.undoLast(cid);
+    expect([comment(), comment(other)]).toEqual(['Good start.', '']);
+
+    const complete = { ...cell, assessmentId: 'sci8a13' };
+    rules.markPicked(complete, false);
+    const marked = door.lastChange(cid);
+    says('Typed, ');
+    says('Good start.'); // and put back: no step, and the one before it is kept
+    expect(door.lastChange(cid)).toBe(marked);
+    says('Mine.');
+    door.undoLast(cid);
+    expect(door.lastChange(cid)).toBe(marked);
+
+    says('Mine.');
+    ctx.Grader.setOverallComment(cid, 'st1', 'sci8a23', 'From another tab.');
+    says('From another tab. And mine.');
+    door.undoLast(cid);
+    expect(comment()).toBe('From another tab.');
+
+    says('Late work.');
+    ctx.Grader.setStatus(cid, 'st1', 'sci8a23', 'LATE'); // from another tab too
+    says('Late work. Good.');
+    door.undoLast(cid);
+    expect(door.readMark(cell)).toMatchObject({ comment: 'Late work.', status: 'late' });
+  });
+});
+
+describe('What the Grader reads back', () => {
+  /** The page for one student, and the rules' presses on it. */
+  async function open(style, studentId) {
+    const at = await openIn(style);
+    const page = (assessmentId, sid = studentId) =>
+      at.ctx.FullVisionRules.readGrader({ classId: at.cid, assessmentId, studentId: sid, order: [], byGroup: false });
+    const chosen = shown => shown.cards.map(card => card.levels.find(level => level.isChosen)?.name ?? '');
+    return { ...at, page, chosen, give: rebuilt(at), rules: at.ctx.FullVisionRules };
+  }
+
+  it('keeps a level on its own criterion, and grades from those scored, with nothing said of the blank ones (L4, L5)', async () => {
+    const { ctx, cid, page, chosen, give } = await open('proficiency', 'st16');
+    const rubric = ctx.getRubricById(cid, 'rub_sci8_research');
+    const criteria = rubric.criteria.map(criterion => ({ ...criterion, tagIds: ['QAP'] })); // all on one competency
+    ctx.saveRubrics(cid, [...ctx.getRubrics(cid).filter(each => each !== rubric), { ...rubric, criteria }]);
+    expect(give.level('st16', 'sci8a23', criteria[1].id, 2)).toBe(null);
+    expect(chosen(page('sci8a23'))).toEqual(['', 'Developing', '']);
+    expect(page('sci8a23').grade.words).toBe('Developing (2.0)');
+    expect(give.level('st16', 'sci8a23', criteria[2].id, 3)).toBe(null);
+    expect(page('sci8a23').grade.words).toBe('Proficient (2.5)');
+  });
+
+  it('ticks a box and unticks it (L12)', async () => {
+    const { page, give } = await open('proficiency', 'st16');
+    const box = () => page('sci8a21').cards[0].levels[0].checks[0];
+    expect(box().isTicked).toBe(false);
+    give.tick('st16', 'sci8a21', LAB, box().id, true);
+    expect(box().isTicked).toBe(true);
+    give.tick('st16', 'sci8a21', LAB, box().id, false);
+    expect(box().isTicked).toBe(false);
+  });
+
+  it('drops a competency the class no longer has, and has one Overall card when none is left (L24)', async () => {
+    const { page, chosen, give } = await open('proficiency', 'st1');
+    expect(page('made-left')).toMatchObject({ kind: 'competencies', cards: [{ rowId: 'overall', name: 'Overall' }] });
+    give.level('st1', 'made-left', 'removed', 3);
+    expect(chosen(page('made-left'))).toEqual(['']);
+    give.level('st1', 'made-left', 'overall', 3);
+    expect(chosen(page('made-left'))).toEqual(['Proficient']);
+  });
+
+  it('reads the Score box as typed, with its percent, out of the student’s own total (L36, L38, L41, L42)', async () => {
+    const { ctx, cid, page, give } = await open('proficiency', 'st1');
+    const typed = text => {
+      const told = give.points('st1', 'sci8q1', text);
+      return [page('sci8q1').score.text, page('sci8q1').score.percent, told];
+    };
+    expect(typed('7,256')).toEqual(['7.26', '73%', null]);
+    expect(typed('12/20')).toEqual(['12', '120%', null]);
+    expect(typed('about 5')).toEqual(['12', '120%', null]);
+    ctx.Grader.setPoints(cid, 'st1', 'sci8q1', 6, 8);
+    expect(page('sci8q1').score).toMatchObject({ text: '6', outOf: '8', percent: '75%', spoken: 'Score, out of 8' });
+    expect(page('sci8q1').grade.words).toBe('6 of 8');
+    expect(page('sci8q1', 'st2').score.outOf).toBe('10');
+  });
+
+  it('reads a score changed later somewhere else, and leaves it alone on Undo (L43, U4)', async () => {
+    const { ctx, cid, page, give } = await open('proficiency', 'st1');
+    give.points('st1', 'sci8q1', '4');
+    const change = ctx.FullVisionDoor.lastChange(cid);
+    ctx.Grader.setPoints(cid, 'st1', 'sci8q1', 9);
+    expect(page('sci8q1')).toMatchObject({ score: { text: '9' }, grade: { words: '9 of 10' } });
+    expect(ctx.FullVisionDoor.undoChange(change)).toBe(null);
+    expect(page('sci8q1').score.text).toBe('9');
+  });
+
+  it('counts a benchmark toward no grade, and says nothing of a box left as it was (L45, L48)', async () => {
+    const { ctx, cid, page, give } = await open('both', 'st1');
+    const grade = () => plain(ctx.studentGradeSummary(cid, 'st1', null));
+    const before = grade();
+    give.reading('st1', 'made-reading', 'orfWrc', '98');
+    expect(page('made-reading').benchmark.measures[0].boxes[0].text).toBe('98');
+    expect(grade()).toEqual(before);
+    give.status('st1', 'made-reading', 'NS');
+    expect(give.reading('st1', 'made-reading', 'orfWrc', '98')).toBe(null);
+    expect(give.reading('st1', 'made-reading', 'orfWrc', '99').words).toMatch(/^Not saved/);
+  });
+
+  it('gives a group’s level, tick, points and comment to every member still with it (P2)', async () => {
+    const { ctx, cid, page, chosen, give } = await open('proficiency', 'st16');
+    const [pair] = ctx.getAssessments(cid).find(a => a.id === 'sci8a21').pairs;
+    const pieces = ctx
+      .getAssessments(cid)
+      .map(a => (a.id === 'sci8q1' ? { ...a, collaboration: 'pair', pairs: [pair] } : a));
+    ctx.saveAssessments(cid, pieces);
+    const box = page('sci8a21').cards[0].levels[0].checks[0].id;
+    give.tick('st16', 'sci8a21', LAB, box, true);
+    give.level('st16', 'sci8a21', LAB, 3);
+    give.comment('st16', 'sci8a21', 'Good teamwork.');
+    give.points('st16', 'sci8q1', '7');
+    for (const sid of pair) {
+      const at = { classId: cid, studentId: sid };
+      const { levels, comment } = ctx.FullVisionDoor.readMark({ ...at, assessmentId: 'sci8a21' });
+      expect([levels[LAB].level, comment, ctx.getRubricCheckIds(cid, sid, 'sci8a21')]).toEqual([
+        3,
+        'Good teamwork.',
+        [box],
+      ]);
+      expect(ctx.FullVisionDoor.readMark({ ...at, assessmentId: 'sci8q1' }).points).toBe(7);
+    }
+    expect(chosen(page('sci8a21', pair[1]))[0]).toBe('Proficient');
   });
 });
