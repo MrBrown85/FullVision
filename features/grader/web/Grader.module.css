@@ -45,27 +45,3 @@
   padding: var(--space-4);
   overflow-y: auto;
 }
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--control-h);
-  margin-bottom: var(--space-3);
-}
-
-.heading {
-  overflow: hidden;
-  font-size: var(--text-base);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notHere {
-  padding: var(--space-8) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  text-align: center;
-}

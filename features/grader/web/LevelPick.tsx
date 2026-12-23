@@ -11,8 +11,8 @@ export function LevelPick(props: {
 }) {
   const { levels, signs, barLabel } = props.card;
   return (
-    <div role="group" aria-label={barLabel} className={css['bar']} data-locked={props.isLocked || undefined}>
-      {levels.map(({ key, name, number, level, isChosen, spoken, tip }) => (
+    <div role="group" aria-label={barLabel} className={css['bar']}>
+      {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
         <div key={key} className={css['level']} data-level={isChosen ? level : undefined}>
           <button
             type="button"
@@ -24,7 +24,9 @@ export function LevelPick(props: {
             onClick={() => props.onPick(key)}
           >
             {number && <b>{number}</b>}
-            <span className={css['name']}>{name}</span>
+            <span className={css['name']} data-name={short}>
+              {name}
+            </span>
           </button>
           {isChosen && signs && (
             <span role="group" aria-label={signs.label} className={css['signs']}>

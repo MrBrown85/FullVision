@@ -1,16 +1,18 @@
 import type { RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
-import { UndoMessage } from '../../../ui/UndoMessage.tsx';
+import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { Bar } from './Bar.tsx';
-import { Cards } from './Cards.tsx';
 import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
+import { ToldMessage } from './ToldMessage.tsx';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { useGrader } from './useGrader.ts';
 import { useKeys } from './useKeys.ts';
+import { useWidth } from './useSize.ts';
+import { Work } from './Work.tsx';
 
 /** The Grader, over the page: one student's grade on one piece of work, then the next student's. */
 export function Grader(props: GraderProps) {
@@ -34,51 +36,39 @@ export function Grader(props: GraderProps) {
 function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: Grading; shown: GraderShown }) {
   const card = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
-  const { told, tell, undo } = grading;
+  const work = useRef<HTMLDivElement>(null);
+  const width = useWidth(work);
+  const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
   useLayoutEffect(() => {
     if (card.current && from) growFrom(card.current, from);
   }, [from]);
+  useStep(shown.cell.studentId, page, work);
   return (
     <Modal ref={card} className={css['card'] ?? ''}>
       <Dialog ref={page} className={css['page'] ?? ''}>
-        <Bar grading={grading} bar={shown.bar} />
-        <Work grading={grading} shown={shown} page={page} />
-        <Foot shown={shown} />
-        {told && (
-          <UndoMessage
-            key={told.at}
-            words={told.words}
-            lasts={told.lasts}
-            onUndo={told.change ? () => told.change && undo(told.change) : undefined}
-            onGone={() => tell(null)}
-          />
-        )}
+        <Bar grading={grading} shown={shown} hasWords={hasWords} />
+        <div ref={work} className={css['work']}>
+          <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+        </div>
+        <Foot grading={grading} shown={shown} />
+        <ToldMessage telling={grading.telling} onUndo={grading.undoOne} />
       </Dialog>
     </Modal>
   );
 }
 
-/** What the work is graded on, under its name. The next student's starts at the top. */
-function Work(props: { grading: Grading; shown: GraderShown; page: RefObject<HTMLElement | null> }) {
-  const { shown, page } = props;
-  const { studentId } = shown.cell;
-  const work = useRef<HTMLDivElement>(null);
-  const first = useRef(studentId);
-  useEffect(() => {
-    if (first.current === studentId || !work.current) return;
-    first.current = studentId;
-    work.current.scrollTop = 0;
-    fadeIn(work.current);
-  }, [studentId]);
+/** The next student opens at the top of the page. A criterion keeps the keyboard, and a Score box takes it (Score.tsx). */
+function useStep(studentId: StudentId, page: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>): void {
+  const last = useRef(studentId);
   // The keyboard starts on the first criterion, so 1 to 4 grade it at once.
   useEffect(() => page.current?.querySelector<HTMLElement>('[data-keys="card"]')?.focus(), [page]);
-  return (
-    <div ref={work} className={css['work']}>
-      <div className={css['head']}>
-        <h2 className={css['heading']}>{shown.heading}</h2>
-      </div>
-      {shown.notHere ? <p className={css['notHere']}>{shown.notHere}</p> : <Cards {...props} />}
-    </div>
-  );
+  useEffect(() => {
+    if (last.current === studentId || !work.current) return;
+    last.current = studentId;
+    work.current.scrollTo(0, 0);
+    fadeIn(work.current);
+    // What had it is gone, as a box is.
+    if (!page.current?.contains(document.activeElement)) page.current?.focus();
+  }, [studentId, page, work]);
 }

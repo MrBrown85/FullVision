@@ -35,6 +35,27 @@
   white-space: nowrap;
 }
 
+/* Its short name is drawn over the whole one, which stays to be measured (useSize.ts). */
+.name {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.name[data-short] {
+  overflow: visible;
+  visibility: hidden;
+}
+
+.name[data-short]::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-content: center;
+  visibility: visible;
+  content: attr(data-name);
+}
+
 .level:not([data-level]) > .pick:hover {
   background: var(--overlay-hover);
 }
@@ -47,10 +68,10 @@
 }
 
 .sign {
-  width: 24px;
+  width: 28px;
   height: 28px;
   border-radius: 6px;
-  font-size: var(--text-md);
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1;
 }
@@ -71,14 +92,10 @@
   cursor: default;
 }
 
-.bar[data-locked] {
-  opacity: 0.45;
-}
-
-.bar[data-locked] button {
-  cursor: default;
-}
-
 .level :focus-visible {
   outline-offset: 0;
+}
+
+.pick[aria-disabled='true'] {
+  cursor: default;
 }

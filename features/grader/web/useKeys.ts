@@ -6,19 +6,14 @@ import type { GraderFocus } from '../model/keys.ts';
 import { graderKeyDoes } from '../model/keys.ts';
 import type { Grading } from './useGrader.ts';
 
-/** `data-keys` on a part says what the keys do in it. */
-const PARTS: Readonly<Record<string, GraderFocus>> = {
-  card: 'card',
-  score: 'score',
-  comment: 'comment',
-  number: 'number',
-  check: 'check',
-};
+/** What `data-keys` on a part can say, for what the keys do in it. */
+const PARTS: readonly GraderFocus[] = ['card', 'score', 'comment', 'number', 'check'];
 
 function focusOf(target: Element, page: HTMLElement): GraderFocus {
   // A menu or a question is drawn over the page, outside it.
   if (target !== document.body && !page.contains(target)) return 'question';
-  return PARTS[target.closest<HTMLElement>('[data-keys]')?.dataset['keys'] ?? ''] ?? 'page';
+  const part = target.closest<HTMLElement>('[data-keys]')?.dataset['keys'];
+  return PARTS.find(each => each === part) ?? 'page';
 }
 
 function goToCard(card: HTMLElement | undefined): void {
@@ -28,7 +23,7 @@ function goToCard(card: HTMLElement | undefined): void {
 
 /** What the keys do. What each means is the page rules' (model/keys.ts). */
 export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): void {
-  const { shown, typed, tell, goTo, close } = grading;
+  const { shown, typed, tell, goTo, close, undo, redo } = grading;
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event;
     if (!page.current || !shown || !(target instanceof Element)) return;
@@ -45,6 +40,8 @@ export function useKeys(page: RefObject<HTMLElement | null>, grading: Grading): 
     else if (does === 'cardAbove') goToCard(cards[at - 1]);
     else if (does === 'cardBelow') goToCard(cards[at + 1]);
     else if (does === 'close') close();
+    else if (does === 'undo') undo();
+    else if (does === 'redo') redo();
     else if (does === 'putBack' || does === 'leave') {
       // Put back first: leaving a box saves what it holds.
       if (does === 'putBack') flushSync(typed.drop);

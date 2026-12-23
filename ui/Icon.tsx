@@ -112,6 +112,7 @@ const DRAWINGS = {
     ),
   },
   opensList: { size: 14, on: 16, line: 2, shape: <path d="M6 3l5 5-5 5" /> },
+  check: { size: 12, on: 24, line: 3, shape: <path d="M5 12.5l5 5L19.5 7" /> },
   close: { size: 11, on: 24, line: 3, shape: <path d="M6 6l12 12M18 6L6 18" /> },
   next: { size: 12, on: 24, line: 2.8, shape: <path d="M9 18l6-6-6-6" /> },
   tray: {

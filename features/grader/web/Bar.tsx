@@ -1,4 +1,6 @@
 import { Heading } from 'react-aria-components';
+import { setLevelWords } from '../../../data-api/grading.ts';
+import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
@@ -7,8 +9,14 @@ import css from './Bar.module.css';
 import type { Grading } from './useGrader.ts';
 
 /** Whose grade it is, on what, and Done. */
-export function Bar({ grading, bar }: { readonly grading: Grading; readonly bar: GraderShown['bar'] }) {
-  const { goTo, close } = grading;
+export function Bar(props: { readonly grading: Grading; readonly shown: GraderShown; readonly hasWords: boolean }) {
+  const { bar, offersLevelWords } = props.shown;
+  const { goTo, close } = props.grading;
+  const levelWords = {
+    name: LABELS.levelWords,
+    isOn: props.hasWords,
+    onChoose: () => setLevelWords(props.hasWords ? 'hide' : 'show'),
+  };
   return (
     <header className={css['bar']}>
       <div className={css['who']}>
@@ -17,6 +25,11 @@ export function Bar({ grading, bar }: { readonly grading: Grading; readonly bar:
           {bar.name}
         </p>
         <Step way="on" step={bar.next} goTo={goTo} />
+        {bar.needsCategory && (
+          <span className={css['needs']} title={LABELS.needsCategoryTip}>
+            {LABELS.needsCategory}
+          </span>
+        )}
       </div>
       <div className={css['what']}>
         <Heading slot="title" className={css['title'] ?? ''}>
@@ -25,6 +38,11 @@ export function Bar({ grading, bar }: { readonly grading: Grading; readonly bar:
         {bar.countsAs && <p className={css['countsAs']}>{bar.countsAs}</p>}
       </div>
       <div className={css['end']}>
+        {offersLevelWords && (
+          <ActionMenu label={LABELS.more} actions={[levelWords]}>
+            <Icon name="more" />
+          </ActionMenu>
+        )}
         <button type="button" className={css['done']} onClick={close}>
           {LABELS.done}
         </button>

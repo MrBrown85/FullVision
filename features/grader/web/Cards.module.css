@@ -4,10 +4,7 @@
   gap: var(--space-3);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.surface {
   padding: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -16,8 +13,15 @@
     0 0 0 0.5px var(--divider-medium);
 }
 
-.card:focus-visible {
+.surface:focus-visible {
   outline-offset: 0;
+}
+
+.card {
+  composes: surface;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .name {
@@ -48,4 +52,126 @@
 /* Darker, not heavier: heavier words would take another line. */
 .words > [data-chosen] {
   color: var(--text);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.checklist {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.checklist:hover {
+  background: var(--control-fill-hover);
+}
+
+.checklist[aria-expanded='true'] {
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+}
+
+.checks {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0 2px;
+}
+
+.checks[data-narrow] {
+  grid-auto-flow: row;
+  gap: var(--space-2);
+}
+
+.level {
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.check:hover {
+  background: var(--overlay-hover);
+}
+
+.check > input {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  accent-color: var(--active-fill);
+}
+
+.competency {
+  composes: surface;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-6);
+}
+
+.asks {
+  flex: 1 1 280px;
+}
+
+.pick {
+  flex: 2 1 480px;
+  min-width: 0;
+}
+
+.code {
+  margin-left: var(--space-2);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--control-fill);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.standard {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.about {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.notScored {
+  margin-left: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Holds its room, so the first level picked moves nothing. */
+.notScored[data-hidden] {
+  visibility: hidden;
 }
