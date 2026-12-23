@@ -89,11 +89,11 @@ extension PrintGradesProofTests {
     defer { page.close() }
     try await until { page.sheet?.rows.count == 27 }
     let box = try await page.openPrintGrades()
-    try page.press("\r", code: 36, in: box)
+    try await page.pressReturn(in: box)
     try await until { asked == 1 }
     try await Task.sleep(for: .milliseconds(300))
     #expect(page.printBox === box)
-    try page.press("\r", code: 36, in: box)
+    try await page.pressReturn(in: box)
     try await until { page.printBox == nil }
     let again = try await page.openPrintGrades()
     try page.press("\u{1B}", code: 53, in: again)

@@ -1,0 +1,13 @@
+{
+  "group": "Even Marks",
+  "note": "Follows the grade. Says the marks are close across the work, never that every skill is the same.",
+  "sets": {
+    "close": {
+      "every": { "needs": ["evenResults"], "generate": false, "claims": ["evenResults"], "src": "new" },
+      "sentences": [
+        { "id": "ov11", "text": "{His} marks are close across everything {he} [has|have] done so far." },
+        { "id": "ov12", "text": "{His} marks are close to one another across all of {his} work." }
+      ]
+    }
+  }
+}

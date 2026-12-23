@@ -1,0 +1,213 @@
+{
+  "group": "For the Family",
+  "subjects": ["socials"],
+  "sets": {
+    "general": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "f03", "text": "At home, you can ask {him} what a news story means for the people in it." },
+        {
+          "id": "f04",
+          "text": "At home, you can ask {him} to explain one event or idea from class and why it mattered."
+        }
+      ]
+    },
+    "general-more": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        {
+          "id": "f29",
+          "text": "You can ask {him} to tell you about one person the class studied and what that person did."
+        },
+        {
+          "id": "f30",
+          "text": "If a news story is talked about at home, ask {him} how it connects to something from class."
+        },
+        { "id": "f31", "text": "Ask {him} to explain one idea or event from class as if you had never heard of it." },
+        { "id": "f32", "text": "When {he} [mentions|mention] a topic from class, ask who was affected by it and how." },
+        { "id": "f33", "text": "It helps to ask {him} what the class is studying now and why it matters." },
+        { "id": "f34", "text": "A short talk about a place or event in the news is one way to help with {course}." }
+      ]
+    },
+    "by-skill": {
+      "every": { "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "f77",
+          "text": "At home, you can ask {him} to show you one claim in {his} work and the source behind it.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "f78",
+          "text": "If {he} [tells|tell] you something about the past, ask how {he} [knows|know] it is true.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "f79",
+          "text": "Ask {him} to pick one fact from class and say where {he} found it.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "f80",
+          "text": "When someone at home makes a claim, you can ask {him} what evidence would prove it.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "f81",
+          "text": "One thing to try: ask {him} which fact in a piece of work {he} [is|are] surest of and why.",
+          "when": { "nextSkill": "evidence" }
+        },
+        {
+          "id": "f82",
+          "text": "At home, you can ask {him} who made a source the class used and what that person wanted.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "f83",
+          "text": "If {he} [describes|describe] a news story, ask who wrote it and why they might have written it that way.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "f84",
+          "text": "Ask {him} to explain how two people could describe the same event differently.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "f85",
+          "text": "When you both see a poster, ad or article, you can ask {him} what its maker wanted you to think.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "f86",
+          "text": "You could invite {him} to describe one day at school from a teacher’s point of view.",
+          "when": { "nextSkill": "perspective" }
+        },
+        {
+          "id": "f87",
+          "text": "At home, you can ask {him} why one event from class mattered and who it changed.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "f88",
+          "text": "If {he} [mentions|mention] an event from class, ask what would be different if it had not happened.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "f89",
+          "text": "Ask {him} which event from this term {he} [thinks|think] people remember most and why.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "f90",
+          "text": "When history is talked about at home, you can ask {him} who an event mattered to.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "f91",
+          "text": "It helps to ask {him} which event from class deserves to be remembered each year and why.",
+          "when": { "nextSkill": "significance" }
+        },
+        {
+          "id": "f92",
+          "text": "At home, you can ask {him} what led to one event from class and what came after it.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "f93",
+          "text": "If {he} [explains|explain] an event, ask what caused it and what it caused in turn.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "f94",
+          "text": "Ask {him} to tell you one cause of an event from class that most people do not know.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "f95",
+          "text": "When something happens in the news, you can ask {him} what might have led to it.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "f96",
+          "text": "You could invite {him} to explain one change in your community and what caused it.",
+          "when": { "nextSkill": "cause" }
+        },
+        {
+          "id": "f97",
+          "text": "At home, you can ask {him} what has changed since a time the class studied and what has not.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "f98",
+          "text": "If {he} [mentions|mention] the past, ask what daily life then had in common with life now.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "f99",
+          "text": "Ask {him} to name one thing from class that is the same today as it was long ago.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "f100",
+          "text": "When earlier times are talked about at home, you can ask {him} what has changed since then.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "f101",
+          "text": "It helps to ask {him} what a student {his} age did differently long ago.",
+          "when": { "nextSkill": "continuity" }
+        },
+        {
+          "id": "f102",
+          "text": "At home, you can ask {him} whether a decision from the past was fair, given what people knew then.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "f103",
+          "text": "If {he} [describes|describe] a choice someone made in history, ask what {he} would have done.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "f104",
+          "text": "Ask {him} to explain a decision from class from the point of view of the people who made it.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "f105",
+          "text": "When a story or the news shows a hard choice, you can ask {him} what makes it fair or unfair.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "f106",
+          "text": "You could invite {him} to name one rule from the past that {he} [thinks|think] was unfair and why.",
+          "when": { "nextSkill": "ethical" }
+        },
+        {
+          "id": "f107",
+          "text": "At home, you can ask {him} what question the class is trying to answer and what sources help.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "f108",
+          "text": "If {he} [is|are] curious about something, ask what question {he} would ask first and where to look.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "f109",
+          "text": "Ask {him} what {he} would most like to know about a topic from class and how to find it.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "f110",
+          "text": "When a question is asked at home, you can ask {him} where a reliable answer might be found.",
+          "when": { "nextSkill": "inquiry" }
+        },
+        {
+          "id": "f111",
+          "text": "One thing to try: ask {him} to turn something {he} [wonders|wonder] about into a question for class.",
+          "when": { "nextSkill": "inquiry" }
+        }
+      ]
+    }
+  }
+}
