@@ -16,6 +16,7 @@ import {
   _DATA_KEYS,
   _GRADE_FIELDS,
   _GRADE_PARTS,
+  _landedCids,
   _markLocalWrite,
   _saveProblemChanged,
   _storageFullKeys,
@@ -311,6 +312,9 @@ export function _canonicalCoursesToBlob(
       block: r.block || '',
       curriculumTags: Array.isArray(r.curriculum_tags) ? r.curriculum_tags.slice() : mine.slice(),
     };
+  });
+  _landedCids.forEach(cid => {
+    if (!out[cid] && prev?.[cid]) out[cid] = prev[cid];
   });
   return out;
 }

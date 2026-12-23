@@ -129,6 +129,8 @@ export const _RECOVERY_PROBE_INTERVAL_MS = 30000;
    store catches up. Without this, all writes during the create_course
    round-trip were silently dropped. */
 export const _pendingLocalCids = new Set();
+/** Classes made here that got their server id on this page: a class list asked for before then lacks them. */
+export const _landedCids = new Set<string>();
 
 /* Local-write tracking (docs/ARCHITECTURE.md, "Other tabs and other devices").
    Every local edit bumps a per-course, per-field counter. A realtime refresh

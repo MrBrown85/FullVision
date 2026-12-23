@@ -369,6 +369,24 @@ describe('signed in, the score writers read the piece as this page holds it', ()
     ]);
   });
 
+  // Until 2026-12-23 neither was sent, and the server kept the old score or none.
+  it('with an Overall Comment there, a cleared points score and a 0 are both sent, and the comment stays', async () => {
+    const sent = async write => {
+      write();
+      await settle();
+      return scoreCalls(session.since()).flatMap(([name, p]) => (name === 'upsert_score' ? [p.p_value] : []));
+    };
+    const points = score => () => setPointsScore(CID, S[0], PLAIN_POINTS, score);
+    expect(await sent(() => saveScoreComment(CID, S[0], PLAIN_POINTS, 'See me'))).toEqual([]);
+    expect(await sent(points(7))).toEqual([7]);
+    expect(await sent(points(null))).toEqual([null]);
+    expect(await sent(points(0))).toEqual([0]);
+    expect(await sent(points(0))).toEqual([]);
+    expect(await sent(points(null))).toEqual([null]);
+    expect(await sent(() => saveScoreComment(CID, S[0], PLAIN_POINTS, 'See me at lunch'))).toEqual([]);
+    expect(getScoreComment(CID, S[0], PLAIN_POINTS)).toBe('See me at lunch');
+  });
+
   it('a page row it does not hold is read from the load', () => {
     const raw = _cache.v2Gradebook[CID].assessments.find(a => a.id === PLAIN);
     _cache.assessments[CID] = getAssessments(CID).filter(a => a.id !== PLAIN);

@@ -313,9 +313,10 @@ describe('report-blocks-calc', () => {
       // A Letter class still notes it; a Proficiency class prints only the teacher's level, nothing
       // calculated beside it (Colin, 2026-11-12: "they only see the proficiency, because teachers may override it").
       COURSES[CID].gradingSystem = 'letter';
-      expect(ReportBlocks.renderBlockSectionOutcomes(CID, STUDENT)).toContain(
-        'Teacher override (calculated: 87%): Conference',
-      );
+      // The reason is the teacher's note: it never prints (DECISIONS, 2026-11-12, ruling 1).
+      const letter = ReportBlocks.renderBlockSectionOutcomes(CID, STUDENT);
+      expect(letter).toContain('Teacher override (calculated: 87%)</div>');
+      expect(letter).not.toContain('Conference');
       COURSES[CID].gradingSystem = 'proficiency';
       const html = ReportBlocks.renderBlockSectionOutcomes(CID, STUDENT);
       expect(html).not.toContain('calculated');
