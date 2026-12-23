@@ -10,7 +10,6 @@ import { readCellShown } from '../data-api/grades.ts';
 import { setPoints } from '../data-api/marks.ts';
 import { isTakingBack, returnGrades } from '../data-api/returns.ts';
 import { typeLevel, typePoints } from '../data-api/typed.ts';
-import { undoLast } from '../data-api/undo.ts';
 import { toldBack } from '../features/gradebook/model/act.ts';
 import { cellChose, cellMenuAt, returnConfirmed } from '../features/gradebook/model/menuActs.ts';
 import { draftAdded, keyOf, openDraft } from '../features/observations/model/draft.ts';
@@ -47,6 +46,7 @@ afterEach(() => {
   vi.useRealTimers();
   _clearCourseLocalState(cid);
   delete COURSES[cid];
+  window._idRekeys = {}; // the next class has the same made-up ids
 });
 
 const cell = (assessmentId, studentId = 's0') => ({ classId: cid, studentId, assessmentId });
@@ -76,16 +76,24 @@ it('Clear Score is grey on a dash that hides a level on a competency the work no
   expect(clearLine(cell('essay')).off).toBe('There is no score to clear.');
 });
 
-it('Clear Score still clears points, and offers them back, once the work has another competency', () => {
+it('Clear Score that leaves the score there says nothing, and offers no Undo of what was done before', () => {
   typePoints(cell('quiz'), 7);
   measures('quiz', ['T2']);
-  expect(readCellShown(cid, 's0', 'quiz').kind).toBe('points');
-  const { told } = cellChose(cell('quiz'), 'clear');
-  expect(told?.words).toBe('Score cleared for Kid s0');
-  expect(getPointsScore(cid, 's0', 'quiz')).toBeNull();
-  toldBack(told);
+  // As on today's page, points given under the old competency still show, and Clear Score does not reach them.
+  expect(clearLine(cell('quiz')).off).toBe('');
+  expect(cellChose(cell('quiz'), 'clear').told).toBeNull();
   expect(getPointsScore(cid, 's0', 'quiz')).toBe(7);
-  expect(undoLast(cid)?.cell).toMatchObject(cell('quiz'));
+});
+
+it('Clear Score that clears one offers that one back, whatever was done before it', () => {
+  typePoints(cell('quiz', 's1'), 7);
+  typeLevel(cell('essay'), 3);
+  const { told } = cellChose(cell('essay'), 'clear');
+  expect(told.words).toBe('Score cleared for Kid s0');
+  expect(readCellShown(cid, 's0', 'essay').kind).toBe('none');
+  toldBack(told);
+  expect(readCellShown(cid, 's0', 'essay').level).toBe(3);
+  expect(getPointsScore(cid, 's1', 'quiz')).toBe(7);
 });
 
 const stateOf = sid => GradeState.stateOf(cid, sid, 'quiz');

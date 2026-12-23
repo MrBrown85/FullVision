@@ -48,12 +48,14 @@ export const readToReturn = kept(
 );
 
 /** Returns the drafts these students hold on the work. They are counted again first, so an answer given late returns what is
- * waiting now. Answers whether there was any. */
+ * waiting now. One on its way back stays returned. Answers whether there was any. */
 export function returnGrades(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean {
   if (!may(classId, 'edit') || !holdsGrades(classId)) return false;
   const waiting = GraderWork.draftsIn(classId, assessmentId, [...studentIds]);
   if (!waiting.length) return false;
-  Grader.returnGrades(classId, assessmentId, GradeState.returnTogether(classId, assessmentId, waiting));
+  const students = GradeState.returnTogether(classId, assessmentId, waiting);
+  const given = fieldsOf(Grader.returnGrades(classId, assessmentId, students))['enrollment_ids'];
+  if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
   return true;
 }
 
