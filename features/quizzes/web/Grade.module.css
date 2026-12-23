@@ -1,0 +1,59 @@
+.grade {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--divider-subtle);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 440px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jump {
+  composes: outline from '../../../ui/Button.module.css';
+  justify-self: start;
+  color: var(--text);
+}
+
+.score {
+  display: inline-block;
+  min-width: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+.score[data-saved='false'] {
+  border: 1.5px dashed var(--text);
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* No room for a level's four names beside the competency's: they go under it. */
+@media (max-width: 1100px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .line > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

@@ -22,7 +22,7 @@ import { pieceOf } from './piece.ts';
 import type { QuizAnswer } from './quizMarks.ts';
 import { answersOf, outOf, questionsOf } from './quizMarks.ts';
 
-interface QuizTry {
+export interface QuizTry {
   readonly number: number;
   /** "7 / 10". */
   readonly points: string;
@@ -30,7 +30,7 @@ interface QuizTry {
 }
 
 /** One competency. `waiting`: a written answer isn't assessed yet. `tooFew`: not enough questions to suggest a level. */
-interface QuizLevel {
+export interface QuizLevel {
   readonly id: CompetencyId;
   readonly name: string;
   readonly state: 'waiting' | 'tooFew' | 'level';
@@ -44,7 +44,7 @@ interface QuizLevel {
 }
 
 /** Only a suggestion until `isSaved`. */
-interface QuizScore {
+export interface QuizScore {
   readonly score: string;
   readonly outOf: string;
   readonly percent: string;
@@ -88,6 +88,9 @@ export interface Quiz {
   /** In the class's own order. */
   readonly students: readonly QuizStudent[];
 }
+
+/** Emerging to Extending. */
+export const LEVEL_NAMES: readonly string[] = [1, 2, 3, 4].map(level => scoreLevelText(level));
 
 type Fields = Readonly<Record<string, unknown>>;
 

@@ -1,0 +1,21 @@
+// The Quizzes page's fixed words. The web and the Mac app both take them from here (Rules+Made.swift, `QuizzesLabels`).
+export const LABELS = {
+  quiz: 'Quiz',
+  students: 'Students',
+  gradeInToday: 'Grade in Today’s FullVision',
+  reading: 'Reading the answers…',
+  tryAgain: 'Try Again',
+  previousStudent: 'Previous Student',
+  nextStudent: 'Next Student',
+  score: 'Score',
+  tooFew: 'Too Few Questions',
+  complete: 'Complete',
+  incomplete: 'Incomplete',
+  tryShown: 'Try shown',
+  answers: 'Answers',
+  rightAnswer: 'Right Answer',
+  noAnswer: 'No answer',
+  leftBlank: 'Left Blank',
+  toAssess: 'To Assess',
+  fullPoints: 'Full Points for Everyone',
+} as const;

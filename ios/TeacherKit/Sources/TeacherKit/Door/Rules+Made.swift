@@ -1112,6 +1112,27 @@ extension Rules {
     public static let tryAgain = "Try Again"
   }
 
+  public enum QuizzesLabels {
+    public static let quiz = "Quiz"
+    public static let students = "Students"
+    public static let gradeInToday = "Grade in Today’s FullVision"
+    public static let reading = "Reading the answers…"
+    public static let tryAgain = "Try Again"
+    public static let previousStudent = "Previous Student"
+    public static let nextStudent = "Next Student"
+    public static let score = "Score"
+    public static let tooFew = "Too Few Questions"
+    public static let complete = "Complete"
+    public static let incomplete = "Incomplete"
+    public static let tryShown = "Try shown"
+    public static let answers = "Answers"
+    public static let rightAnswer = "Right Answer"
+    public static let noAnswer = "No answer"
+    public static let leftBlank = "Left Blank"
+    public static let toAssess = "To Assess"
+    public static let fullPoints = "Full Points for Everyone"
+  }
+
   public enum ReportLabels {
     public static let title = "Report a Problem"
     public static let describe = "Describe the Problem"
@@ -1126,6 +1147,8 @@ extension Rules {
 
   public enum SharedLabels {
     public static let undo = "Undo"
+    public static let saved = "Saved"
+    public static let suggested = "Suggested, not saved"
     public static let cancel = "Cancel"
     public static let missing = "Missing"
     public static let excused = "Excused"

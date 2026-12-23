@@ -1,0 +1,41 @@
+.row {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+  list-style: none;
+}
+
+.row li {
+  flex: 1;
+  padding: 5px var(--space-2);
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.row li[data-on='saved'] {
+  background: var(--level);
+  color: var(--on-mark);
+  font-weight: 700;
+}
+
+.row li[data-on='suggested'] {
+  border: 1.5px dashed var(--level-words);
+  background: var(--surface);
+  color: var(--level-words);
+  font-weight: 600;
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -14,6 +14,9 @@ export const SETTINGS_PAGE = '/settings';
 /** A class's own settings: `?manage=<tab>&class=<id>`, the asks today's address has. */
 export const CLASS_SETTINGS_PAGE = '/class-settings';
 
+/** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. */
+export const QUIZZES_PAGE = '/quizzes';
+
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 

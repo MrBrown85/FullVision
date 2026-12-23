@@ -28,7 +28,7 @@ export interface QuizAnswer {
 }
 
 /** Not for a Complete/Incomplete quiz, which marks nothing right or wrong. */
-interface AnswerMark {
+export interface AnswerMark {
   readonly result: (typeof RESULTS)[number];
   /** "2 / 3". '' for a written answer assessed by level. */
   readonly points: string;

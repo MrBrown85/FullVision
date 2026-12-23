@@ -1,9 +1,9 @@
 // A feature is given addresses, not the router. A click on a link to a page of this app moves there without loading the
 // app afresh, which would lose what waits in memory: a half-written note.
-import { CLASS_SETTINGS_PAGE, PAGES, SETTINGS_PAGE } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, PAGES, QUIZZES_PAGE, SETTINGS_PAGE } from './pages.ts';
 import { router } from './routes.tsx';
 
-const HERE = new Set<string>([...PAGES.map(({ path }) => path), SETTINGS_PAGE, CLASS_SETTINGS_PAGE]);
+const HERE = new Set<string>([...PAGES.map(({ path }) => path), SETTINGS_PAGE, CLASS_SETTINGS_PAGE, QUIZZES_PAGE]);
 
 /** Leaves alone a click already answered, and one that asks for a new tab or window. */
 export function moveInApp(event: MouseEvent): void {

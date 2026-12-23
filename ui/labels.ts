@@ -2,6 +2,8 @@
 // `SharedLabels`), so a mark or a button reads the same on each.
 export const LABELS = {
   undo: 'Undo',
+  saved: 'Saved',
+  suggested: 'Suggested, not saved',
   cancel: 'Cancel',
   missing: 'Missing',
   excused: 'Excused',
