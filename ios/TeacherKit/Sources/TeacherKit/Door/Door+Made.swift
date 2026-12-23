@@ -560,6 +560,94 @@ extension Door {
     case noRoom = "no room"
   }
 
+  public struct ReportCard: Decodable, Hashable, Sendable {
+    public let gradingStyle: GradingStyle
+    public let header: ReportHeader
+    public let courseGrade: String
+    public let overall: String
+    public let categories: [ReportCategory]
+    public let folders: [ReportFolder]
+    public let loose: [ReportCompetency]
+    public let work: [ReportWork]
+    public let today: String
+  }
+
+  public struct ReportCardRead: Decodable, Hashable, Sendable {
+    public let state: ReportCardState
+    public let card: ReportCard?
+  }
+
+  public enum ReportCardState: String, Codable, CaseIterable, Sendable {
+    case here
+    case coming
+    case failed
+    case combined
+    case notFound = "not found"
+  }
+
+  public struct ReportCategory: Decodable, Hashable, Sendable, Identifiable {
+    public let id: CategoryId
+    public let name: String
+    public let weight: Double
+    public let grade: String
+  }
+
+  public struct ReportCompetency: Decodable, Hashable, Sendable, Identifiable {
+    public let name: String
+    public let now: String
+    public let word: String
+    public let sortsBy: Double?
+    public let id: CompetencyId
+  }
+
+  public struct ReportFolder: Decodable, Hashable, Sendable, Identifiable {
+    public let name: String
+    public let now: String
+    public let word: String
+    public let sortsBy: Double?
+    public let id: FolderId
+    public let countsAsOne: Bool
+    public let competencies: [ReportCompetency]
+  }
+
+  public struct ReportHeader: Decodable, Hashable, Sendable {
+    public let school: String
+    public let className: String
+    public let block: String
+    public let teacher: String
+    public let preferredName: String
+    public let firstName: String
+    public let studentNumber: String
+    public let term: Term?
+    public let hasStudentPage: Bool
+  }
+
+  public struct ReportLevel: Decodable, Hashable, Sendable {
+    public let name: String
+    public let now: String
+    public let word: String
+    public let sortsBy: Double?
+  }
+
+  public struct ReportWork: Decodable, Hashable, Sendable, Identifiable {
+    public let id: AssessmentId
+    public let title: String
+    public let day: String
+    public let categoryId: CategoryId?
+    public let isThisTerm: Bool
+    public let isAssessed: Bool
+    public let status: ReportWorkStatus?
+    public let isLate: Bool
+    public let score: String
+    public let outOf: String
+    public let percent: String
+  }
+
+  public enum ReportWorkStatus: String, Codable, CaseIterable, Sendable {
+    case missing
+    case excused
+  }
+
   public struct ResultRow: Decodable, Hashable, Sendable, Identifiable {
     public let id: RowId
     public let name: String
@@ -943,6 +1031,7 @@ extension Door {
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
+  public func readReportCard(_ classId: ClassId, studentId: StudentId, report: Double) async throws -> ReportCardRead { try await ask("readReportCard", classId, studentId, report) }
   public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }

@@ -128,7 +128,8 @@ function asOf<T>(classId: ClassId, term: string, read: () => T): T {
   }
 }
 
-function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
+/** Who a printed page is from: a report's too. */
+export function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
   const row = fieldsOf(fieldsOf(COURSES)[classId]);
   const match = fieldsOf(reportingTermsSchoolMatch(getReportingTerms(classId)));
   return {

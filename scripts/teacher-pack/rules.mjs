@@ -35,6 +35,8 @@ import {
   withNewTag,
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
+import { firstReportChoices } from '../../features/print-reports/model/choices.ts';
+import { readReportParts } from '../../features/print-reports/model/parts.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -69,6 +71,8 @@ globalThis.FullVisionRules = {
   openPrintBox,
   keepPrintChoices,
   readPrintBox,
+  firstReportChoices,
+  readReportParts,
   changeTyped,
   keyOf,
   openDraft,

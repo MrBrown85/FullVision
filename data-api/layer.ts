@@ -191,6 +191,19 @@ export {
   levelToPercent,
   wholePercent,
 } from '../shared/calc.ts';
+export {
+  _assessmentDate,
+  assessmentGroupGrade,
+  assessmentInTermWindow,
+  assessmentInYearToDate,
+  folderCountsAsOne,
+  levelFigure,
+  nearestScoreLevelName,
+  readAsOfTerm,
+  studentGradeText,
+  studentGroupGradeText,
+  studentLevelText,
+} from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
 export {
@@ -217,7 +230,7 @@ export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
-export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
+export { assessmentNeedsCategory, categoryCalcMode, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
   courseDisplayName,
@@ -239,7 +252,13 @@ export {
   loadSeedIfNeeded,
   resetDemoData,
 } from '../shared/data-demo.ts';
-export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
+export {
+  getGroupedSections,
+  getSectionForTag,
+  getSections,
+  getSubjects,
+  getTagById,
+} from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
   _olderObservationsLoading,
@@ -288,6 +307,7 @@ export {
   displayNameFirst,
   formatShortDate,
   initials,
+  printedStudentName,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
@@ -304,6 +324,7 @@ export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
+export { ReportScores } from '../shared/report-scores.ts';
 export { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 export { session } from '../shared/session-calls.ts';
 export {

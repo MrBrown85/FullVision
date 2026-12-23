@@ -11,6 +11,7 @@
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |
 | `printGrades.ts`                                             | What Print Grades prints of a class, and how the teacher last printed it (the web only, so far)                            |
+| `reportCard.ts`                                              | What a student's printed report says of their grades, as of its last day and from returned grades only                     |
 | `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |

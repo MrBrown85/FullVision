@@ -16,7 +16,7 @@ import {
 } from './layer.ts';
 
 /** How the class shows a grade. */
-type GradingStyle = 'proficiency' | 'letter' | 'both';
+export type GradingStyle = 'proficiency' | 'letter' | 'both';
 
 export interface SchoolClass {
   readonly id: ClassId;

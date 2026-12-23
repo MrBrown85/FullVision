@@ -97,6 +97,7 @@ import {
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
+import { readReportCard } from '../../data-api/reportCard.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
@@ -189,6 +190,7 @@ globalThis.FullVisionDoor = {
   readRowAverage,
   readRowCells,
   readRowShown,
+  readReportCard,
   readRubricColumns,
   readSaving,
   readScoreSpread,
