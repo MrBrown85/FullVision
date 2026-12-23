@@ -33,7 +33,6 @@ struct SignOutTests {
     let teacher = Teacher(account: account, store: store)
     try await teacher.engine.start()
     for index in 0..<100 { store.set("gb-scores-\(index)", String(repeating: "\(name) ", count: 200)) }
-    try Data(name.utf8).write(to: folder.appending(path: "damaged.sqlite"))
     _ = try await teacher.engine.call(
       "(navigator.onLine = false, void v2Queue.push('update_student', { p_patch: { name: '\(name)' } }))")
 
