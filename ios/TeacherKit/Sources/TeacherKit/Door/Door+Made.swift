@@ -428,6 +428,7 @@ extension Door {
     public let studentId: StudentId
     public let text: String
     public let type: ObservationType?
+    public let isFromReflection: Bool
   }
 
   public enum ObservationContext: String, Codable, CaseIterable, Sendable {
