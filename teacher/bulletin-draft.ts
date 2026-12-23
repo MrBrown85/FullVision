@@ -28,7 +28,10 @@ const newDraft = () => ({
 });
 export type Draft = ReturnType<typeof newDraft>;
 
+const KEY = 'gb-bulletins-draft-';
 const drafts: Record<string, Draft> = {};
+/** What this tab last read or kept. Another tab's words are never removed. */
+const mine: Record<string, string | null> = {};
 /** A bulletin half written when Edit was pressed on another. */
 const aside: Record<string, Draft> = {};
 
@@ -38,19 +41,27 @@ export function draftEmpty(d: Draft) {
 
 export function draftOf(cid: string): Draft {
   if (!drafts[cid]) {
-    const kept: Partial<Draft> | null = _safeParseLS('gb-bulletins-draft-' + cid, null);
+    mine[cid] = localStorage.getItem(KEY + cid);
+    const kept: Partial<Draft> | null = _safeParseLS(KEY + cid, null);
     drafts[cid] = { ...newDraft(), ...kept, open: !!kept };
   }
   return drafts[cid];
 }
 
-/** Keeps the box as it is now. An edit is not kept: the bulletin it changes is already posted. */
+/** Is one kept on the device, by this tab or another? */
+export const draftKept = (cid: string) => !!localStorage.getItem(KEY + cid);
+
+/** Keeps the box as it is now, when the teacher changed it. An edit is not kept: its bulletin is already posted. */
 export function keepDraft(cid: string) {
   const d = draftOf(cid);
   if (d.editId) return;
-  if (!d.body.trim() && !d.linkUrl.trim()) return localStorage.removeItem('gb-bulletins-draft-' + cid);
+  if (!d.body.trim() && !d.linkUrl.trim()) {
+    if (localStorage.getItem(KEY + cid) === mine[cid]) localStorage.removeItem(KEY + cid);
+    return;
+  }
   const words = Object.fromEntries(Object.keys(EMPTY).map(k => [k, d[k as keyof typeof EMPTY]]));
-  _safeLSSet('gb-bulletins-draft-' + cid, JSON.stringify(words));
+  mine[cid] = JSON.stringify(words);
+  _safeLSSet(KEY + cid, mine[cid]);
 }
 
 /** The box emptied for an edit; what was half written comes back when the edit ends. */
@@ -62,9 +73,10 @@ export function draftForEdit(cid: string) {
 
 /** Posted, saved or cancelled: the bulletin set aside for the edit, or an empty box. */
 export function endDraft(cid: string) {
+  const wasEdit = drafts[cid]?.editId;
   const back = aside[cid];
   if (back) back.focus = 'words';
   delete aside[cid];
   drafts[cid] = back || newDraft();
-  keepDraft(cid);
+  if (!wasEdit) keepDraft(cid);
 }

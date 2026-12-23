@@ -11,7 +11,7 @@
    composer never does, so what the teacher is typing stays put. The page
    reads when it opens, after each of its own writes, and every 15 seconds
    while the document is visible and this is the page showing. */
-import { draftEmpty, draftForEdit, draftOf, endDraft, keepDraft, type Draft } from './bulletin-draft.ts';
+import { draftEmpty, draftForEdit, draftKept, draftOf, endDraft, keepDraft, type Draft } from './bulletin-draft.ts';
 import { BulletinSeen } from './bulletin-seen.ts';
 import { SidebarKeep } from './sidebar-keep.ts';
 import { ViewAsStudent } from './view-as-student.ts';
@@ -434,7 +434,6 @@ export const PageBulletins = (function () {
     }
     var post = _el('bulletin-post') as HTMLButtonElement | null;
     if (post) post.disabled = !_canPost(d);
-    keepDraft(_cid);
   }
 
   function _say(note: string) {
@@ -445,6 +444,12 @@ export const PageBulletins = (function () {
       el.textContent = note;
       el.hidden = !note;
     }
+  }
+
+  /** Kind or Reactions pressed: kept with the words, and the box drawn again. */
+  function _changed() {
+    keepDraft(_cid);
+    _drawComposer();
   }
 
   function _openComposer(opts?: { focus?: string }) {
@@ -1028,7 +1033,8 @@ export const PageBulletins = (function () {
   /**
    * Put a returned bulletin's words in the box.
    **/
-  function _loadReturned(d: Draft, e: { bulletin: BulletinDraft }) {
+  function _loadReturned(cid: string, e: { bulletin: BulletinDraft }) {
+    var d = draftOf(cid);
     var b = e.bulletin || {};
     d.editId = '';
     d.kind = b.kind === 'reminder' ? 'reminder' : 'announcement';
@@ -1040,6 +1046,7 @@ export const PageBulletins = (function () {
     d.assessmentId = String(b.assessment_id || '');
     d.reactions = b.reactions_on === true;
     d.files = [];
+    keepDraft(cid);
   }
 
   /**
@@ -1052,9 +1059,9 @@ export const PageBulletins = (function () {
     if (list.length && _el('bulletin-composer')) {
       _readInputs();
       var d = draftOf(_cid);
-      if (!d.busy && draftEmpty(d)) {
+      if (!d.busy && draftEmpty(d) && !draftKept(_cid)) {
         var e = list[list.length - 1];
-        _loadReturned(d, e);
+        _loadReturned(_cid, e);
         dropReturnedBulletin(_cid, e.key);
         d.note =
           'Your bulletin from ' +
@@ -1105,7 +1112,7 @@ export const PageBulletins = (function () {
     if (!e) return;
     var go = function () {
       var d = draftOf(cid);
-      _loadReturned(d, e);
+      _loadReturned(cid, e);
       d.note = '';
       d.open = true;
       d.focus = 'words';
@@ -1172,11 +1179,11 @@ export const PageBulletins = (function () {
       case 'kind':
         _readInputs();
         d.kind = el.dataset.kind === 'reminder' ? 'reminder' : 'announcement';
-        return _drawComposer();
+        return _changed();
       case 'reactions':
         _readInputs();
         d.reactions = !d.reactions;
-        return _drawComposer();
+        return _changed();
       case 'cancel':
         return _closeComposer();
       case 'post':
@@ -1299,16 +1306,11 @@ export const PageBulletins = (function () {
 
   function _onInput(e: Event) {
     if (!_alive) return;
-    var id = e.target && (e.target as HTMLElement).id;
-    if (
-      id === 'bulletin-words' ||
-      id === 'bulletin-link-url' ||
-      id === 'bulletin-link-title' ||
-      id === 'bulletin-until' ||
-      id === 'bulletin-linked'
-    ) {
+    const id = (e.target as HTMLElement | null)?.id || '';
+    if (/^bulletin-(words|link-url|link-title|until|linked)$/.test(id)) {
       _readInputs();
       _syncBits();
+      keepDraft(_cid);
     }
   }
 
@@ -1319,10 +1321,7 @@ export const PageBulletins = (function () {
       var files = t.files ? Array.prototype.slice.call(t.files) : [];
       t.value = '';
       _addFiles(files);
-    } else if (t && (t.id === 'bulletin-until' || t.id === 'bulletin-linked')) {
-      _readInputs();
-      _syncBits();
-    }
+    } else if (t && (t.id === 'bulletin-until' || t.id === 'bulletin-linked')) _onInput(e);
   }
 
   function _onKeydown(e: KeyboardEvent) {

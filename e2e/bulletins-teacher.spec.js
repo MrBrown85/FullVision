@@ -559,3 +559,26 @@ test('a half-written bulletin outlives a reload and an Edit of another one', asy
   await expect(cards(page)).toHaveCount(4);
   await expect(page.locator('#bulletin-compose')).toBeHidden();
 });
+
+test('another tab’s empty box, drawn, opened or cancelled, leaves a half-written bulletin on the device', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  const other = await context.newPage();
+  await other.goto('/bulletins');
+  await appBooted(other);
+  await write(page, 'Bring your field notebook');
+  const kept = () => page.evaluate(() => localStorage.getItem('gb-bulletins-draft-sci8'));
+  await other.locator('.bulletin-bar-open').click();
+  await other.getByRole('button', { name: 'Reminder', exact: true }).click();
+  expect(await kept()).toContain('Bring your field notebook');
+  await other.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toContain('Bring your field notebook');
+  // Typing there does replace it, and Cancel here leaves what was typed there.
+  await write(other, 'No class Friday');
+  await page.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toContain('No class Friday');
+  await other.locator('#bulletin-compose').getByRole('button', { name: 'Cancel' }).click();
+  expect(await kept()).toBe(null);
+});
