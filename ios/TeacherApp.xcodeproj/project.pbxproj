@@ -5,7 +5,7 @@
 	};
 	objectVersion = 77;
 	objects = {
-		FB0000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2660; }; buildConfigurationList = FB0000000000000000000010; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = FB0000000000000000000002; packageReferences = (FB0000000000000000000040, FB0000000000000000000047, FB00000000000000000000AD, FB0000000000000000000044, ); productRefGroup = FB0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (FB0000000000000000000020, FB0000000000000000000060, FB0000000000000000000030, FB0000000000000000000090, FB00000000000000000000A0, ); };
+		FB0000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2660; }; buildConfigurationList = FB0000000000000000000010; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = FB0000000000000000000002; packageReferences = (FB0000000000000000000040, FB0000000000000000000047, FB00000000000000000000AD, ); productRefGroup = FB0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (FB0000000000000000000020, FB0000000000000000000060, FB0000000000000000000030, FB0000000000000000000090, FB00000000000000000000A0, ); };
 		FB0000000000000000000002 = {isa = PBXGroup; children = (FB0000000000000000000004, FB0000000000000000000007, FB0000000000000000000005, FB0000000000000000000006, FB00000000000000000000A1, FB0000000000000000000003, ); sourceTree = "<group>"; };
 		FB0000000000000000000003 = {isa = PBXGroup; children = (FB0000000000000000000021, FB0000000000000000000061, FB0000000000000000000031, FB0000000000000000000091, FB00000000000000000000A2, ); name = Products; sourceTree = "<group>"; };
 		FB0000000000000000000004 = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (FB0000000000000000000009, FB0000000000000000000069, ); path = TeacherApp; sourceTree = "<group>"; };
@@ -50,8 +50,7 @@
 		FB0000000000000000000048 = {isa = XCSwiftPackageProductDependency; productName = TeacherKit; };
 		FB0000000000000000000049 = {isa = PBXBuildFile; productRef = FB0000000000000000000048; };
 		FB000000000000000000004A = {isa = XCSwiftPackageProductDependency; productName = TeacherKit; };
-		FB0000000000000000000044 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/getsentry/sentry-cocoa"; requirement = {kind = upToNextMajorVersion; minimumVersion = 9.37.1; }; };
-		FB0000000000000000000045 = {isa = XCSwiftPackageProductDependency; package = FB0000000000000000000044; productName = Sentry; };
+		FB0000000000000000000045 = {isa = XCSwiftPackageProductDependency; productName = TeacherReports; };
 		FB0000000000000000000046 = {isa = PBXBuildFile; productRef = FB0000000000000000000045; };
 		FB0000000000000000000014 = {isa = XCConfigurationList; buildConfigurations = (FB0000000000000000000058, FB0000000000000000000059, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		FB0000000000000000000058 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = ca.fullvision.teacher.share; INFOPLIST_FILE = TeacherShare/Info.plist; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = FullVision; CODE_SIGN_ENTITLEMENTS = Entitlements/TeacherShare.entitlements; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.1; CURRENT_PROJECT_VERSION = 1; CODE_SIGN_STYLE = Automatic; SKIP_INSTALL = YES; APPLICATION_EXTENSION_API_ONLY = YES; }; name = Debug; };

@@ -1,13 +1,16 @@
 import FullVisionKit
 import SwiftUI
 import TeacherKit
+import TeacherReports
 
 @main
 struct TeacherApp: App {
   @State private var teacher: Teacher
 
   init() {
-    CrashReports.start()
+    CrashReports.start(
+      dsn: "https://9f39b499781faa1a39607f208edb2cb8@o4511109636685824.ingest.de.sentry.io/4511300618747984",
+      environment: "teacher-iphone")
     TypingInView.start()
     // Tests open the app with a store of their own, by name (TeacherAppUITests), so each starts from nothing.
     let temp = FileManager.default.temporaryDirectory

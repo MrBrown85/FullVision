@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Observation
 import TeacherKit
+import TeacherReports
 
 /// The open app: its engine, the classes, the class on screen, the sync dot and To Grade. Everything it shows is read
 /// from the web's data layer in the engine; nothing here works out a grade or a count of its own.
