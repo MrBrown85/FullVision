@@ -3,13 +3,11 @@ import type { Marking } from '../../../data-api/marking.ts';
 import type { Level } from '../../../data-api/marks.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { cardsOf, hasLevelWords } from '../model/cards.ts';
-import { BOX, madeMark, madeMarking, ROW, SIX } from './made.ts';
-
-const NONE = { keys: {}, ticked: [] };
+import { BOX, madeMark, madeMarked, madeMarking, ROW, SIX } from './made.ts';
 
 function cardOn(marking: Marking, level?: Level, key: number = level?.level ?? 0, locked = false): GraderCard {
   const mark = madeMark({ levels: level ? { [ROW]: level } : {}, locked });
-  const [card] = cardsOf(marking, mark, key ? { keys: { [ROW]: key }, ticked: [] } : NONE);
+  const [card] = cardsOf(marking, mark, madeMarked(key ? { keys: { [ROW]: key } } : {}), 'Ben');
   if (!card) throw new Error('No card.');
   return card;
 }
@@ -63,7 +61,7 @@ it('numbers and names a rubric’s own levels, says what each counts as, and giv
 
 it('puts an Advanced rubric’s boxes under their level, and the number ticked on its button (L9, L10)', () => {
   const marking = madeMarking({ kind: 'advanced' });
-  const card = (ticked: readonly (typeof BOX)[]) => cardsOf(marking, madeMark(), { keys: {}, ticked })[0];
+  const card = (ticked: readonly (typeof BOX)[]) => cardsOf(marking, madeMark(), madeMarked({ ticked }), 'Ben')[0];
   expect(card([])?.checklist).toEqual({ text: 'Checklist', spoken: 'Checklist for Ideas, 0 ticked' });
   expect(card([BOX])?.checklist).toEqual({ text: '1', spoken: 'Checklist for Ideas, 1 ticked' });
   expect(card([BOX])?.levels[2]?.checks).toEqual([{ id: BOX, words: 'Clear', isTicked: true }]);
@@ -93,4 +91,30 @@ it('has words to show under the levels on a Standard rubric alone, and none on l
   expect(hasLevelWords({ ...madeMarking(), hasOwnLevels: true })).toBe(false);
   expect(hasLevelWords(madeMarking({ kind: 'advanced' }))).toBe(false);
   expect(hasLevelWords(madeMarking({ rows: [] }))).toBe(false);
+});
+
+it('has a Comment behind a button on a rubric, and boxes always there on the rest (N1, N2, N5, L18)', () => {
+  const comments = { [ROW]: { comment: 'Add dates.', wentBeyond: 'Two sources.', own: 'You led this.' } };
+  const on = (kind: Marking['kind'], more: Partial<Marking> = {}) =>
+    cardsOf(madeMarking({ kind, ...more }), madeMark(), madeMarked({ comments }), 'Hannah')[0];
+  expect(on('standard')).toMatchObject({
+    isCommentClosed: true,
+    comments: [
+      { which: 'comment', label: 'Comment', spoken: 'Comment on Ideas', placeholder: 'Add a comment on Ideas' },
+    ],
+    ownLine: { label: 'Hannah Only:', text: 'You led this.' },
+  });
+  expect(on('singlePoint')).toMatchObject({
+    isCommentClosed: false,
+    comments: [
+      { which: 'comment', label: 'Work On', text: 'Add dates.' },
+      { which: 'wentBeyond', label: 'Went Beyond', text: 'Two sources.' },
+    ],
+    ownLine: null,
+  });
+  expect(on('competencies')).toMatchObject({
+    isCommentClosed: false,
+    comments: [{ label: 'Comment (Optional)', spoken: 'Comment on Ideas', text: 'Add dates.' }],
+  });
+  expect(on('competencies', { takesComments: false })?.comments).toEqual([]);
 });

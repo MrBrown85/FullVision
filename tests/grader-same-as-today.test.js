@@ -88,6 +88,18 @@ function todays({ ctx, cid }) {
       Grader.setStatus(cid, sid, aid, ctx.getAssignmentStatus(cid, sid, aid) === code ? null : code);
     },
     comment: (sid, aid, text) => Grader.setOverallComment(cid, sid, aid, text.trim()),
+    note(sid, aid, row, text) {
+      const onRubric = rubricOf(aid);
+      const was = onRubric
+        ? ctx.getRubricCriterionComment(cid, sid, aid, { id: row })
+        : ctx.getTagComment(cid, sid, aid, row);
+      const save = onRubric ? Grader.setCriterionComment : Grader.setCompetencyComment;
+      if (text.trim() !== was) save(cid, sid, aid, row, text.trim());
+    },
+    beyond(sid, aid, row, text) {
+      if (text.trim() !== ctx.getRubricCriterionBeyond(cid, sid, aid, { id: row }))
+        Grader.setWentBeyond(cid, sid, aid, row, text.trim());
+    },
     reading(sid, aid, field, text) {
       const n = Math.floor(Number(text.trim()));
       const value = text.trim() === '' || !(n >= 0) ? null : n;
@@ -110,6 +122,8 @@ function rebuilt({ ctx, cid }) {
     mark: (sid, aid, mark) => rules.markPicked(at(sid, aid), mark === 'complete'),
     status: (sid, aid, code) => rules.statusPicked(at(sid, aid), STATUS[code]),
     comment: (sid, aid, text) => rules.commentLeft(at(sid, aid), text),
+    note: (sid, aid, row, text) => rules.rowCommentLeft(at(sid, aid), row, 'comment', text),
+    beyond: (sid, aid, row, text) => rules.rowCommentLeft(at(sid, aid), row, 'wentBeyond', text),
     reading: (sid, aid, field, text) => rules.numberLeft(at(sid, aid), 'moy', field, text),
   };
 }
@@ -140,6 +154,16 @@ function giveMarks({ ctx, cid }, give) {
   give.level('st2', 'sci8a3', first, 1);
   give.comment('st1', 'sci8a3', '  Show your sources. ');
 
+  give.note('st10', 'sci8a3', second, ' Name the source.  '); // before a level (N4)
+  give.level('st10', 'sci8a3', second, 2);
+  give.level('st10', 'sci8a3', second, 2); // cleared: the comment stays
+  give.note('st2', 'sci8a3', first, 'Use two sources.');
+  give.level('st2', 'sci8a3', first, 3);
+  give.note('st2', 'sci8a3', first, 'Use two sources. '); // as it was
+  give.note('st2', 'sci8a3', first, 'Use three sources.');
+  give.note('st4', 'sci8a3', first, 'Too short.');
+  give.note('st4', 'sci8a3', first, ' '); // emptied
+
   for (const id of [...checks('rub_sci8_lab', LAB, 1), ...checks('rub_sci8_lab', LAB, 2)])
     // Advanced
     give.tick('st3', 'sci8a4', LAB, id, true);
@@ -148,7 +172,12 @@ function giveMarks({ ctx, cid }, give) {
   give.tick('st4', 'sci8a4', LAB, checks('rub_sci8_lab', LAB, 1)[0], true); // a level picked by hand stays
 
   give.level('st5', 'sci8a18', rowsOf('sci8a18')[0], 3); // Single-point
+  give.note('st5', 'sci8a18', rowsOf('sci8a18')[0], 'Add dates.');
+  give.beyond('st5', 'sci8a18', rowsOf('sci8a18')[0], 'A second map.');
+  give.beyond('st5', 'sci8a18', rowsOf('sci8a18')[1], 'With no level.');
   give.level('st5', 'sci8a2', rowsOf('sci8a2')[0], 3); // Competencies
+  give.note('st5', 'sci8a2', rowsOf('sci8a2')[0], 'Clear reasons.');
+  give.note('st6', 'sci8a2', rowsOf('sci8a2')[0], 'Not yet.');
   give.level('st6', 'made-overall', rowsOf('made-overall')[0], 2);
   give.level('st6', 'made-lost', rowsOf('made-lost')[0], 4); // its rubric can't be found
   give.sign('st6', 'made-lost', rowsOf('made-lost')[0], -1);
@@ -193,6 +222,7 @@ function giveMarks({ ctx, cid }, give) {
   give.level(member, 'sci8a23', ideas, 3);
   give.sign(member, 'sci8a23', ideas, 1);
   give.comment(member, 'sci8a23', 'Good teamwork.');
+  give.note(member, 'sci8a23', ideas, 'Share the work.');
   for (const id of checks('rub_sci8_lab', LAB, 3)) give.tick('st16', 'sci8a21', LAB, id, true);
 }
 
@@ -226,12 +256,13 @@ describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
 /** What a teacher can see of it: an entry left with no score and no words is the same as none. */
 function seen(at) {
   const { scores, ...rest } = stored(at);
-  const says = ({ score, note, reportNote, critNote }) => score || note || reportNote || critNote;
+  const words = ({ note, critNote, critBeyond, critOwn }) => [note, critNote, critBeyond, critOwn];
+  const says = entry => entry.score || entry.reportNote || words(entry).some(Boolean);
   const shown = Object.entries(scores).map(([sid, list]) => [
     sid,
     list
       .filter(entry => says(entry) || /sci8q|sci8a13/.test(entry.assessmentId))
-      .map(({ assessmentId, tagId, score, mod, note }) => [assessmentId, tagId, score, mod || 0, note].join('|'))
+      .map(entry => [entry.assessmentId, entry.tagId, entry.score, entry.mod || 0, ...words(entry)].join('|'))
       .sort(),
   ]);
   const ticks = Object.entries(rest.ticks).flatMap(([key, ids]) => (ids.length ? [[key, [...ids].sort()]] : []));
@@ -443,6 +474,56 @@ describe('Undo of a group’s comments, at the server', () => {
     expect(lastSent('save_score_comment', 'p_comment') || '').toBe('');
     expect(lastSent('upsert_rubric_score', 'p_comment')).toBe('');
     expect(host.requests.some(({ body }) => body?.p_enrollment_id === blank && body.p_comment === 'Ours.')).toBe(true);
+  });
+});
+
+describe('A comment on a row', () => {
+  it('is a change of its own: undoing it leaves the level, and nothing newer on the row is undone over (N4)', async () => {
+    const at = await openIn('proficiency');
+    const { FullVisionDoor: door, FullVisionRules: rules } = at.ctx;
+    const cell = { classId: at.cid, studentId: 'st1', assessmentId: 'sci8a18' };
+    const row = door.readAssessments(at.cid).find(({ id }) => id === 'sci8a18').rows[0].id;
+    const comment = (which, text) => rules.rowCommentLeft(cell, row, which, text);
+    const now = () => {
+      const { comments } = rules.readGrader({ ...cell, order: [], byGroup: false }).cards[0];
+      return [door.readMark(cell).levels[row]?.level ?? 0, ...comments.map(({ text }) => text)];
+    };
+    const [level, , beyond] = now();
+    const next = level === 3 ? 2 : 3;
+    rules.levelPicked(cell, row, next);
+    const picked = door.lastChange(at.cid);
+    comment('comment', 'Add dates.');
+    const commented = door.lastChange(at.cid);
+    comment('wentBeyond', 'A second map.');
+    expect(door.undoChange(picked)).toBe(null); // the comments are newer
+    expect(door.undoChange(commented)).toBe(null);
+    expect(now()).toEqual([next, 'Add dates.', 'A second map.']);
+    door.undoLast(at.cid);
+    expect(now()).toEqual([next, 'Add dates.', beyond]);
+    door.redoLast(at.cid);
+    expect(now()).toEqual([next, 'Add dates.', 'A second map.']);
+  });
+
+  it('is refused under Missing, on a row that isn’t there, and where the work has only the Overall Comment', async () => {
+    const at = await openIn('proficiency');
+    const { FullVisionDoor: door, FullVisionRules: rules } = at.ctx;
+    const says = (assessmentId, row, which = 'comment') =>
+      rules.rowCommentLeft({ classId: at.cid, studentId: 'st9', assessmentId }, row, which, 'Add dates.')?.words;
+    const [row] = door.readAssessments(at.cid).find(({ id }) => id === 'sci8a3').rows;
+    const before = stored(at);
+    for (const answer of [
+      says('sci8a3', 'gone'),
+      says('sci8a3', row.id, 'wentBeyond'), // only single-point has one
+      says('made-overall', 'overall'),
+      says('made-lost', door.readAssessments(at.cid).find(({ id }) => id === 'made-lost').rows[0].id),
+    ])
+      expect(answer).toBe('Not saved.');
+    expect(stored(at)).toEqual(before);
+    const cell = { classId: at.cid, studentId: 'st9', assessmentId: 'sci8a3' };
+    rules.statusPicked(cell, 'missing');
+    const missing = stored(at);
+    expect(rules.rowCommentLeft(cell, row.id, 'comment', 'Late start.').words).toMatch(/^Not saved/);
+    expect(stored(at)).toEqual(missing);
   });
 });
 

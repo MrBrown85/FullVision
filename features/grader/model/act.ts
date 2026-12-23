@@ -3,7 +3,8 @@
 import { readPoints } from '../../../data-api/grading.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { ChangeId, CheckId, RowId } from '../../../data-api/ids.ts';
-import { giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
+import type { RowComment } from '../../../data-api/marking.ts';
+import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
@@ -14,6 +15,7 @@ import { lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
 
 const DOOR = {
+  giveRowComment,
   giveRowLevel,
   lastChange,
   readGradeUnits,
@@ -120,4 +122,18 @@ export const numberLeft = (
 export function commentLeft(cell: Cell, text: string, door: GraderActs = DOOR): GraderTold | null {
   const comment = text.trim();
   return comment === door.readMark(cell).comment ? null : refusedOf(door.typeComment(cell, comment));
+}
+
+/** Saves a comment on a criterion or a competency, when it is left. Emptied, it is taken off. */
+export function rowCommentLeft(
+  cell: Cell,
+  rowId: RowId,
+  which: RowComment,
+  text: string,
+  door: GraderActs = DOOR,
+): GraderTold | null {
+  const { classId, studentId, assessmentId } = cell;
+  const comment = text.trim();
+  const saved = door.readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
+  return comment === saved ? null : refusedOf(door.giveRowComment(cell, rowId, which, comment));
 }

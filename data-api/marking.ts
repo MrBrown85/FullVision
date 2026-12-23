@@ -7,7 +7,11 @@ import {
   _isUuid,
   getRubricById,
   getRubricCheckIds,
+  getRubricCriterionBeyond,
+  getRubricCriterionComment,
+  getRubricCriterionOwn,
   getTagById,
+  getTagComment,
   Grader,
   levelOrderFor,
   normalizeScoreMod,
@@ -16,6 +20,7 @@ import {
   rubricStyle,
   RubricScale,
   scoreKeyInfo,
+  UNLINKED_TAG_ID,
 } from './layer.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
@@ -71,6 +76,8 @@ export interface Marking {
   /** In the class's order. */
   readonly levels: readonly MarkingLevel[];
   readonly rows: readonly MarkingRow[];
+  /** Work with no competency has only the Overall Comment, and so has work whose rubric can't be found. */
+  readonly takesComments: boolean;
 }
 
 const levelIn = (value: unknown) => {
@@ -173,14 +180,26 @@ export const readMarking = kept((classId: ClassId, assessmentId: AssessmentId): 
   const rows = rubric.criteria.length
     ? rubric.criteria.map(criterion => criterionRow(classId, criterion, keys))
     : assessment.rows.map(({ id }) => competencyRow(classId, assessmentId, id, keys));
-  return { kind, name: rubric.name, hasOwnLevels: RubricScale.has(rubric), levels, rows };
+  const isLinked = !assessment.onRubric && rows[0]?.id !== UNLINKED_TAG_ID;
+  const takesComments = rubric.criteria.length > 0 || isLinked;
+  return { kind, name: rubric.name, hasOwnLevels: RubricScale.has(rubric), levels, rows, takesComments };
 });
+
+/** What is said on a row. '' for nothing. */
+export interface RowComments {
+  /** Work On, on a single-point rubric. */
+  readonly comment: string;
+  readonly wentBeyond: string;
+  /** Under a group's comment, for this student alone. It is only read here. */
+  readonly own: string;
+}
 
 /** Where a student is on it. */
 export interface Marked {
   /** The key of each row's level. A row with none isn't in it. */
   readonly keys: Readonly<Record<RowId, number>>;
   readonly ticked: readonly CheckId[];
+  readonly comments: Readonly<Record<RowId, RowComments>>;
 }
 
 const ticksOf = ({ classId, studentId, assessmentId }: Cell): CheckId[] =>
@@ -191,6 +210,17 @@ const keyAt = (rubric: Rubric, cell: Cell, rowId: RowId): number => {
   return now ? RubricScale.fromStored(rubric, now.level, now.plusMinus) : 0;
 };
 
+function commentsOn(rubric: Rubric, { classId, studentId, assessmentId }: Cell, rowId: RowId): RowComments {
+  const row = { id: rowId };
+  if (!rubric.criteria.length)
+    return { comment: textOf(getTagComment(classId, studentId, assessmentId, rowId)), wentBeyond: '', own: '' };
+  return {
+    comment: textOf(getRubricCriterionComment(classId, studentId, assessmentId, row)),
+    wentBeyond: textOf(getRubricCriterionBeyond(classId, studentId, assessmentId, row)),
+    own: textOf(getRubricCriterionOwn(classId, studentId, assessmentId, row)),
+  };
+}
+
 export const readMarked = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Marked => {
     const cell = { classId, studentId, assessmentId };
@@ -199,6 +229,9 @@ export const readMarked = keptForStudent(
     return {
       keys: Object.fromEntries(rows.map(id => [id, keyAt(rubric, cell, id)])),
       ticked: ticksOf(cell),
+      comments: Object.fromEntries(
+        (readAssessment(classId, assessmentId)?.rows ?? []).map(({ id }) => [id, commentsOn(rubric, cell, id)]),
+      ),
     };
   },
 );
@@ -206,6 +239,21 @@ export const readMarked = keptForStudent(
 /** Gives a row a level, with its + or −, or clears it. */
 export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Saved =>
   undoably(cell, () => setLevel(cell, rowId, level), rowId);
+
+/** Which of a row's comments. */
+export type RowComment = 'comment' | 'wentBeyond';
+
+/** Saves a comment on a row, or with '' takes it off. The row's level stays as it is. */
+export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comment: string): Saved {
+  const { classId, studentId, assessmentId } = cell;
+  const marking = readMarking(classId, assessmentId);
+  const isRow = marking?.takesComments && marking.rows.some(({ id }) => id === rowId);
+  const isThere = isRow && (which === 'comment' || marking.kind === 'singlePoint');
+  const onRow = marking?.kind === 'competencies' ? Grader.setCompetencyComment : Grader.setCriterionComment;
+  const give = which === 'comment' ? onRow : Grader.setWentBeyond;
+  const write = (): unknown => give(classId, studentId, assessmentId, rowId, comment);
+  return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), write), rowId);
+}
 
 /** Ticks a box or clears it, and gives the level the boxes now come to, unless the teacher picked another by hand. */
 export function typeTick(cell: Cell, rowId: RowId, checkId: CheckId, isOn: boolean): Saved {

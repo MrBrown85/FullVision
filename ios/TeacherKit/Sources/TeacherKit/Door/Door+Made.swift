@@ -607,6 +607,11 @@ extension Door {
     }
   }
 
+  public enum RowComment: String, Codable, CaseIterable, Sendable {
+    case comment
+    case wentBeyond
+  }
+
   public struct RowId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {

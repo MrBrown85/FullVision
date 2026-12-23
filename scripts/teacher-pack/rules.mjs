@@ -41,6 +41,7 @@ import {
   markPicked,
   numberLeft,
   plusMinusPicked,
+  rowCommentLeft,
   scoreLeft,
   statusPicked,
 } from '../../features/grader/model/act.ts';
@@ -103,5 +104,6 @@ globalThis.FullVisionRules = {
   scoreLeft,
   numberLeft,
   commentLeft,
+  rowCommentLeft,
   graderKeyDoes,
 };

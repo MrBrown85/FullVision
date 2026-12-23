@@ -158,7 +158,8 @@ function gradeOf({ classId, studentId, assessmentId }: Cell, { status }: Mark, d
 const WORDS_SHOWN = { auto: 'whenWide', show: 'always', hide: 'never' } as const;
 
 /** The part that differs from one kind of work to the next. */
-function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment, mark: Mark, door: GraderReads) {
+function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string, door: GraderReads) {
+  const { classId, studentId, assessmentId } = cell;
   const words = { levelWords: 'never', offersLevelWords: false } as const;
   const none = { heading: '', cards: [], ...words, score: null, complete: null, benchmark: null } as const;
   if (piece.scoring === 'points') {
@@ -181,7 +182,7 @@ function gradingOf({ classId, studentId, assessmentId }: Cell, piece: Assessment
     ...none,
     kind: marking.kind,
     heading: marking.kind === 'competencies' ? LABELS.competencies : marking.name || LABELS.rubric,
-    cards: cardsOf(marking, mark, door.readMarked(classId, studentId, assessmentId)),
+    cards: cardsOf(marking, mark, door.readMarked(classId, studentId, assessmentId), firstName),
     offersLevelWords,
     levelWords: offersLevelWords ? WORDS_SHOWN[door.readLevelWords()] : 'never',
   } as const;
@@ -209,7 +210,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     checklistsOpen: !door.hidesChecklists(),
     ...WIDTHS,
     startsOnScore: piece.scoring === 'points' && !mark.locked,
-    ...gradingOf(cell, piece, mark, door),
+    ...gradingOf(cell, piece, mark, student.shortName, door),
     comment: isBenchmark
       ? null
       : {

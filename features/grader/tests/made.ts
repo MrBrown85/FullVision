@@ -3,7 +3,7 @@
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { toAssessmentId, toChangeId, toCheckId, toClassId, toRowId, toStudentId } from '../../../data-api/ids.ts';
-import type { Marking, MarkingLevel } from '../../../data-api/marking.ts';
+import type { Marked, Marking, MarkingLevel } from '../../../data-api/marking.ts';
 import type { Mark } from '../../../data-api/marks.ts';
 import type { Readings } from '../../../data-api/readings.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -81,6 +81,7 @@ export const madeMarking = (more: Partial<Marking> = {}): Marking => ({
       })),
     },
   ],
+  takesComments: true,
   ...more,
 });
 
@@ -106,6 +107,8 @@ export const madeMark = (more: Partial<Mark> = {}): Mark => ({
   comment: '',
   ...more,
 });
+
+export const madeMarked = (more: Partial<Marked> = {}): Marked => ({ keys: {}, ticked: [], comments: {}, ...more });
 
 export const madeReadings = (more: Partial<Readings> = {}): Readings => ({
   windows: [
@@ -152,11 +155,12 @@ export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderRe
   readGradeUnits: () => null,
   readLevelWords: () => 'auto',
   readMark: () => madeMark(),
-  readMarked: () => ({ keys: {}, ticked: [] }),
+  readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
   readReadings: () => madeReadings(),
   readScoreBox: () => ({ text: '', outOf: '10', percent: '', factored: '' }),
   readStudents: () => [ana, ben, cy],
+  giveRowComment: saved,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

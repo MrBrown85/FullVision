@@ -273,7 +273,13 @@ export { _groupRowSplit } from '../shared/data-group-rows.ts';
 export { getRubricById, getRubricCheckIds, rubricStyle } from '../shared/data-rubrics.ts';
 export { RubricChecks } from '../shared/rubric-checks.ts';
 export { RubricScale } from '../shared/rubric-scale.ts';
-export { getScoreComment } from '../shared/data-report-notes.ts';
+export {
+  getRubricCriterionBeyond,
+  getRubricCriterionComment,
+  getRubricCriterionOwn,
+  getScoreComment,
+  getTagComment,
+} from '../shared/data-report-notes.ts';
 export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {

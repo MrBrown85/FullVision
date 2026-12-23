@@ -1,7 +1,7 @@
 // All that one save can change, copied before it so that its undo can put it back: a student's marks on one piece, and
 // with a group every member's, since a group's save is copied to them all.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import { readGradeUnits } from './groups.ts';
+import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
   _groupWrite,
@@ -67,12 +67,8 @@ function apartOf({ classId, assessmentId }: Cell) {
 const APART = 'apart';
 const partFor = (studentId: StudentId, part: string) => `${studentId} ${part}`;
 
-/** Everyone a save for this cell is copied to. */
-const reachedFrom = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
-  readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
-
 /** What a save for this cell can change, as it is now. Ask again with the same students: one may have left the group. */
-export function holdNow(cell: Cell, students = reachedFrom(cell)) {
+export function holdNow(cell: Cell, students = gradedWith(cell)) {
   const apart = apartOf(cell);
   const members = students.map(studentId => {
     const own = { ...cell, studentId };

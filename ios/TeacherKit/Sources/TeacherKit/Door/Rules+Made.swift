@@ -33,6 +33,7 @@ extension Rules {
   public typealias ReadingMove = Door.ReadingMove
   public typealias ReadingWindowName = Door.ReadingWindowName
   public typealias ResultsBy = Door.ResultsBy
+  public typealias RowComment = Door.RowComment
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
   public typealias RubricColumns = Door.RubricColumns
@@ -127,6 +128,14 @@ extension Rules {
     public let spoken: String
   }
 
+  public struct CardComment: Decodable, Hashable, Sendable {
+    public let which: RowComment
+    public let label: String
+    public let spoken: String
+    public let placeholder: String
+    public let text: String
+  }
+
   public struct CardFigure: Decodable, Hashable, Sendable {
     public let name: String
     public let value: String
@@ -143,6 +152,11 @@ extension Rules {
     public let spoken: String
     public let words: String
     public let checks: [CardCheck]
+  }
+
+  public struct CardOwnLine: Decodable, Hashable, Sendable {
+    public let label: String
+    public let text: String
   }
 
   public struct CardSign: Decodable, Hashable, Sendable {
@@ -355,6 +369,9 @@ extension Rules {
     public let signs: CardSigns?
     public let isNotScored: Bool
     public let checklist: CardChecklist?
+    public let comments: [CardComment]
+    public let isCommentClosed: Bool
+    public let ownLine: CardOwnLine?
   }
 
   public struct GraderComment: Decodable, Hashable, Sendable {
@@ -1312,6 +1329,8 @@ extension Rules {
     public static let fluency = "Oral Reading Fluency"
     public static let fluencyShort = "ORF"
     public static let maze = "Maze"
+    public static let comment = "Comment"
+    public static let commentOptional = "Comment (Optional)"
     public static let rowsApart = "Part of this is graded for each student. Grade it in today’s FullVision."
     public static let quizAnswers = "Its quiz answers aren’t here yet. Assess them in today’s FullVision."
   }
@@ -1441,6 +1460,7 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func rowCommentLeft(_ cell: Cell, rowId: RowId, which: RowComment, text: String) async throws -> GraderTold? { try await ask("rowCommentLeft", cell, rowId, which, text) }
   public func scoreLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("scoreLeft", cell, text) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
