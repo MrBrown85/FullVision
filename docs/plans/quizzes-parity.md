@@ -628,14 +628,6 @@ Results by Question (Y) goes with the new Class Results page. J5 to J7 go with P
 
 ## Questions for Colin
 
-Three grade-math calls are still waiting in `docs/plans/quizzes-plan.md` and are not asked again here. What a quiz score opens, and what Return leaves out, are questions 2 and 4 in `grader-parity.md`.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Quizzes".
 
-1. **The Results Screen.** Grading is now in the card, but six things are only on the old full screen: moving a suggestion to + or − before Confirm, each try's levels side by side, reading a try that doesn't count, every Text answer from every try in one column, Reopen for a student who never sent it, and the note on an answer marked when its question was worth more. Where should they live?
-   - **a.** In the card, all six, with no second screen. _Recommended: one place to grade, and nothing is lost._
-   - **b.** On a full screen beside the card, as now.
-2. **The Score on a points quiz.** The quiz adds up to 7 and you want to give 7.5. In the card the Score can't be typed in. You change one answer's points, or go to the Gradebook. Should you be able to type it?
-   - **a.** Yes. Confirm and Update then leave it alone, as they do any score of yours. _Recommended: levels in the card already work this way._
-   - **b.** No. The score is always what the answers add up to.
-3. **Excused and Late on a Competencies quiz.** Once a student has sent a points quiz the card has Excused and Late. On a Competencies quiz it has neither, so a student who was ill during it has to be excused from the Gradebook. Should both be the same?
-   - **a.** Yes, Excused and Late on every quiz that was sent. _Recommended: the reason a student is excused has nothing to do with how it is scored._
-   - **b.** No, leave Competencies as it is.
+Three grade-math calls are still waiting in `docs/plans/quizzes-plan.md`.
