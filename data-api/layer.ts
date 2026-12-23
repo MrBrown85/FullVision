@@ -193,6 +193,7 @@ export {
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
+export { BC_DESIGNATIONS, PRONOUNS_OPTIONS } from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
   DIBELS_LEVELS,
@@ -263,7 +264,7 @@ export { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflec
 export { getRubricById, getRubricCheckIds } from '../shared/data-rubrics.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _saveScoresOnce } from '../shared/data-local-copies.ts';
-export { getStudents } from '../shared/data-roster.ts';
+export { getStudents, saveStudents } from '../shared/data-roster.ts';
 export {
   getAssignmentStatus,
   getCompletionMark,
@@ -287,6 +288,7 @@ export {
   displayName,
   displayNameFirst,
   formatShortDate,
+  fullName,
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
