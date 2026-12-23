@@ -43,7 +43,9 @@ extension Rules {
   public typealias StarterId = Door.StarterId
   public typealias Student = Door.Student
   public typealias StudentCard = Door.StudentCard
+  public typealias StudentDetail = Door.StudentDetail
   public typealias StudentId = Door.StudentId
+  public typealias StudentRow = Door.StudentRow
   public typealias TagGroup = Door.TagGroup
   public typealias TagId = Door.TagId
   public typealias TrendPoint = Door.TrendPoint
@@ -487,6 +489,15 @@ extension Rules {
     }
   }
 
+  public struct Places: Codable, Hashable, Sendable {
+    public var all: [String]
+    public var shown: [String]
+    public init(all: [String], shown: [String]) {
+      self.all = all
+      self.shown = shown
+    }
+  }
+
   public struct Pressed: Decodable, Hashable, Sendable {
     public let isTaken: Bool
     public let box: Box?
@@ -834,6 +845,12 @@ extension Rules {
     public let leaves: Bool
   }
 
+  public struct StudentBox: Decodable, Hashable, Sendable, Identifiable {
+    public let id: StudentDetail
+    public let head: String
+    public let says: String
+  }
+
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -841,6 +858,12 @@ extension Rules {
     public let levelName: String
     public let move: ReadingMove?
     public let student: Student
+  }
+
+  public struct StudentTable: Decodable, Hashable, Sendable {
+    public let rows: [StudentRow]
+    public let places: Places
+    public let note: String
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -1180,11 +1203,14 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func says(_ what: String, of: StudentRow) async throws -> String { try await ask("says", what, of) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func studentBoxes() async throws -> [StudentBox] { try await ask("studentBoxes") }
+  public func studentTable(_ students: [StudentRow], find: String, places: Places?) async throws -> StudentTable { try await ask("studentTable", students, find, places) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
