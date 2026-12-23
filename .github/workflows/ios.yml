@@ -1,6 +1,6 @@
 # The iPhone apps (ios/), the students' and the teachers', and the teachers' Mac app: builds them and runs their tests,
-# only for a change they can feel. The teacher apps pack the web's data layer and page rules (scripts/build-teacher-pack.mjs
-# and build-door-pack.mjs), so a change to what goes in a pack runs the Mac app and the teachers' iPhone app too.
+# only for a change they can feel. The teacher apps pack the web's data layer and page rules, so a change to a file a pack
+# holds runs the Mac app and the teachers' iPhone app too: scripts/ios-changes.mjs asks the packs which files those are.
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #
@@ -23,25 +23,6 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths:
-      [
-        'ios/**',
-        'docs/api/**',
-        'assets/sample-*/**',
-        'scripts/teacher-pack/**',
-        'scripts/build-teacher-pack.mjs',
-        'scripts/build-door-pack.mjs',
-        'data-api/**',
-        'features/*/model/**',
-        'shared/**',
-        'teacher/**',
-        'teacher-mobile/**',
-        's/bulletins-view.ts',
-        'vendor/supabase.min.js',
-        'curriculum_by_course.json',
-        'tests/eval-fixture.js',
-        '.github/workflows/ios.yml',
-      ]
   schedule:
     - cron: '30 10 * * *'
   workflow_dispatch:
@@ -66,25 +47,23 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Does the pull request touch the apps?
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (the script builds the packs, to see what they hold)
+        run: npm ci
+
+      # The checkout is the merge, so its first parent is what main was before it. A nightly run or one by hand runs all.
+      - name: Does the change reach the apps?
         id: diff
         run: |
           set -euo pipefail
-          students=true
-          teacher=true
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            # The checkout is the merge into the base, so its first parent is the base.
-            git diff --name-only HEAD^1 HEAD > changed.txt
-            app='^(ios/|docs/api/|assets/sample-|\.github/workflows/ios\.yml$)'
-            # What the teacher apps pack as they build, and the class the Mac's tests are served.
-            pack='^(scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|data-api/|features/[^/]+/model/|shared/'
-            pack+='|teacher/|teacher-mobile/|s/bulletins-view\.ts$|vendor/supabase\.min\.js$|curriculum_by_course\.json$'
-            pack+='|tests/eval-fixture\.js$)'
-            grep -q -E "$app" changed.txt || students=false
-            grep -q -E "$app|$pack" changed.txt || teacher=false
-          fi
-          echo "students=$students" | tee -a "$GITHUB_OUTPUT"
-          echo "teacher=$teacher" | tee -a "$GITHUB_OUTPUT"
+          case "${{ github.event_name }}" in
+            pull_request | push) git diff --name-only HEAD^1 HEAD | node scripts/ios-changes.mjs ;;
+            *) printf 'students=true\nteacher=true\n' ;;
+          esac | tee -a "$GITHUB_OUTPUT"
 
   mac-app:
     needs: ios-changes
