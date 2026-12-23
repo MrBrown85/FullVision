@@ -87,10 +87,11 @@ export const readScoreSpread = kept((classId: ClassId, assessmentId: AssessmentI
         words: textOf(formatPointsOutOf(points, numberOf(each['possible']))),
       };
     }),
-    ticks: [0, 0.2, 0.4, 0.6, 0.8, 1].map(part => {
-      const points = Math.round(max * part);
-      return { at: points / max, words: textOf(formatPoints(points)) };
-    }),
+    // Out of 4, two of the six fall on 2.
+    ticks: [...new Set([0, 0.2, 0.4, 0.6, 0.8, 1].map(part => Math.round(max * part)))].map(points => ({
+      at: points / max,
+      words: textOf(formatPoints(points)),
+    })),
     median: { at: placeOf(median), words: textOf(formatPoints(oneDecimal(median))) },
   };
 });

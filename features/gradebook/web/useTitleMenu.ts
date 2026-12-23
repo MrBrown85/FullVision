@@ -54,7 +54,7 @@ export function useTitleMenu(
     else if (event.detail === 1) waiting.current = setTimeout(show, SECOND_CLICK);
   };
   const showResults = ({ id }: Assessment) =>
-    results.toggle(id, document.querySelector<HTMLElement>(`:is(a, button)[data-title='${opened?.column}']`));
+    results.open(id, document.querySelector<HTMLElement>(`:is(a, button)[data-title='${opened?.column}']`));
   /** The lines, and what each does, are the page rules' (model/menuActs.ts). Edit Assessment Details and Print
       are links. */
   const choose = (action: TitleAction) => {

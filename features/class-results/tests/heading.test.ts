@@ -11,6 +11,7 @@ it('says what the work is and what it counts for, each only if it has one (C1)',
     'Quizzes · Out of 10 · 4% of the course grade · Due Jun 28',
   );
   expect(line({ scoring: 'points' })).toBe('Out of 100');
+  expect(line({ scoring: 'points', outOf: 0 })).toBe('Out of 100');
   expect(line({ scoring: 'complete', assignedShort: 'Aug 7' })).toBe('Complete/Incomplete · Due Aug 7');
   expect(line({ scoring: 'dibels', dueShort: 'Oct 1' }, { window: 'Fall' })).toBe('Fall window');
   expect(line({})).toBe('');

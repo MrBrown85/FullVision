@@ -262,9 +262,9 @@ function sameSpread(cid, aid) {
   expect(spread.dots.map(d => [`${called([d.studentId])}, ${d.words}`, d.level, across(spread, d.at)])).toEqual(
     all('.cr-dotp').map(d => [d.getAttribute('title'), levelIn(d), inStyle(d, 'left')]),
   );
-  expect(spread.ticks.map(t => [t.words, across(spread, t.at)])).toEqual(
-    all('.cr-ticks span').map(t => [text(t), inStyle(t, 'left')]),
-  );
+  // Today's panel writes a small total's middle point twice, one over the other.
+  const ticks = new Map(all('.cr-ticks span').map(t => [text(t), inStyle(t, 'left')]));
+  expect(spread.ticks.map(t => [t.words, across(spread, t.at)])).toEqual([...ticks]);
 }
 
 function sameCompletion(cid, aid, figure) {

@@ -24,7 +24,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
-  const { panel, openOn, toggle } = useClassResults({
+  const { panel, ...results } = useClassResults({
     classId,
     ways: {
       studentPage: id => todayAt('/student', { id, course: classId }),
@@ -42,7 +42,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         todayAt={todayAt}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
-        results={{ openOn, toggle }}
+        results={results}
         onPrint={shown => setPrinting({ shown })}
       />
       {panel}

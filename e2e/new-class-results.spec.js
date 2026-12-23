@@ -105,6 +105,37 @@ test('View Class Results is in the title’s menu, with the average beside it (B
   await expect(title).toBeFocused();
 });
 
+test('any average of the work puts it away, and the keyboard goes to the one now on the page (B1 B5)', async ({
+  page,
+}) => {
+  const line = page.getByRole('menuitem', { name: /^View Class Results/ });
+  await page.getByRole('button', { name: new RegExp(`^${LEVELS}`) }).focus();
+  await page.keyboard.press('Enter');
+  await line.click();
+  await expect(heading(page, LEVELS)).toBeFocused();
+  await average(page, LEVELS).click();
+  await expect(panel(page)).toHaveCount(0);
+
+  await open(page, LEVELS);
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  // Its column is off the screen here, and not drawn.
+  await expect(average(page, LEVELS)).toHaveCount(0);
+  await button(page, 'Close Class Results').click();
+  await expect(page.getByRole('grid')).toBeFocused();
+
+  await page.getByRole('tab', { name: 'Scores' }).click();
+  await open(page, LEVELS);
+  await resize(page, 12000);
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await expect(average(page, LEVELS).first()).toHaveAttribute('aria-expanded', 'true');
+  await button(page, 'Close Class Results').click();
+  await expect(average(page, LEVELS).first()).toBeFocused();
+  await average(page, LEVELS).first().click();
+  await expect(heading(page, LEVELS)).toBeFocused();
+  await average(page, LEVELS).last().click();
+  await expect(panel(page)).toHaveCount(0);
+});
+
 test('the page narrows beside it, and at 1,100 pixels it lies over the page (B3)', async ({ page }) => {
   await open(page, LEVELS);
   const grid = page.getByRole('grid', { name: 'Scores' });
@@ -210,6 +241,17 @@ test('the same work in other classes, and another class closes it (B9 C8)', asyn
   await withMore(page);
   await open(page, LEVELS);
   await expect(panel(page)).toContainText(/Other Classes\s*This Class\s*3\.0/);
+  // With no average there, there is nothing to put this one beside.
+  const isMarked = async marks => {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), ['gb-scores-sci8b', marks]);
+    await page.goto(NEW_APP + '/gradebook');
+    await open(page, LEVELS);
+  };
+  const marks = await page.evaluate(() => localStorage.getItem('gb-scores-sci8b'));
+  await isMarked('{}');
+  await expect(panel(page)).toContainText('Below Proficient');
+  await expect(panel(page)).not.toContainText('Other Classes');
+  await isMarked(marks);
   await button(page, 'Science 8 Block B').click();
   await expect(page.getByLabel('Select course')).toHaveValue('sci8b');
   await expect(panel(page)).toHaveCount(0);
