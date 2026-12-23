@@ -49,3 +49,14 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* A way out to today's FullVision, for what a page can't do yet. */
+.away {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.away:hover {
+  text-decoration: underline;
+}
