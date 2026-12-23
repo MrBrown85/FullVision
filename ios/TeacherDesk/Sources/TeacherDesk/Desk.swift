@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Observation
 import TeacherKit
+import TeacherReports
 
 /// The open app: the door, the class on screen, and what every page needs to know. A screen reads what else it shows from
 /// `door`, in `.task(id: desk.version)`. Nothing here works out a grade or a count. Signing in and out is in
@@ -57,7 +58,9 @@ public final class Desk {
   ) {
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     makeEngine = { store in
-      Engine(store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() })
+      Engine(
+        store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
+        failed: CrashReports.engineError)
     }
     self.account = account
     stores = (store, demo)

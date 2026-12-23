@@ -12,6 +12,7 @@ extension Engine {
       failed(problem?.toString() ?? "")
     }
     installConsole()
+    installReports()
     installStorage()
     installTimers()
     installCrypto()
@@ -34,6 +35,13 @@ extension Engine {
     define("__say", say)
     context.evaluateScript(
       "globalThis.console = { log: __say, info: __say, warn: __say, error: __say, debug: __say };")
+  }
+
+  /// The reports the data layer makes itself, as a write it had to give up (window.Sentry on the web).
+  private func installReports() {
+    let report: @convention(block) (JSValue) -> Void = { [failed] what in failed(what.toString() ?? "") }
+    define("__report", report)
+    context.evaluateScript("globalThis.Sentry = { captureMessage: __report, captureException: __report };")
   }
 
   private func installStorage() {

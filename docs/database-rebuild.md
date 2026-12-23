@@ -100,10 +100,10 @@ Dec 22 2026, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing fai
 | 40      | 22 ms                | 43 ms           | 12 ms               | 17 ms           | 2,900          |
 | 100     | 39 ms                | 63 ms           | 31 ms               | 46 ms           | 2,900          |
 
-- **One everyday read goes through every teacher's classes:** `list_teacher_courses`, asked each time FullVision opens.
-  The index on `course.teacher_id` leaves out archived classes, so it can't be used. It costs 0.2 ms at 4,000 classes and
-  grows with them. An index on the whole column fixes it (tried here and undone). Not made yet: it needs Colin's OK.
-  `clear_data` and `import_json_restore` do the same, but are rare.
+- **One everyday read went through every teacher's classes:** `list_teacher_courses`, asked each time FullVision opens.
+  The index on `course.teacher_id` leaves out archived classes, so it could not be used. An index on the whole column,
+  `course_teacher_all_idx`, was added to live on Dec 22 2026 (`migrations/2026122201_course_teacher_all_idx.sql`): ten
+  times faster at 4,000 classes. `clear_data` and `import_json_restore` asked the same way, and are rare.
 - **Deleting has the same gap in a few small tables:** no index leads from an assessment to its bulletins, a student to
   their reminders, or an observation to its follow-ups.
 - **Room:** about 9 MB a teacher, with four classes of 28 and 30 assessments each. Around 70% is the history of marks
