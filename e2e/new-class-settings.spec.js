@@ -15,6 +15,10 @@ const row = (page, name) => list(page).getByRole('button', { name });
 const heading = (page, name) => page.getByRole('heading', { level: 1, name, exact: true });
 const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 const description = page => page.getByLabel('Description');
+const name = page => page.getByLabel('Class Name');
+const block = (page, choice) =>
+  page.getByRole('group', { name: 'Block' }).getByRole('button', { name: choice, exact: true });
+const other = page => page.getByLabel('Other block or group');
 const calls = (page, name) =>
   page.evaluate(wanted => window.__e2eRpcLog.filter(each => each.name === wanted).map(each => each.params), name);
 
@@ -163,11 +167,60 @@ test('a class that did not load says so, and Try Again reads it (B5)', async ({ 
   await expect(row(page, 'Art 9')).toContainText('2 Students');
 });
 
-test('shows what reaches students as it is, and changes the description on leaving it (O1, O6)', async ({ page }) => {
+test('the name, block and late work policy save as they are left, each on its own (O1, O7-O11)', async ({ page }) => {
   await signIn(page);
-  await expect(page.locator('dl')).toHaveText(
-    /Class Name\s*Science 8\s*Grade Level\s*8\s*Block\s*Block A\s*Late Work Policy\s*Hand it in within a week\./,
-  );
+  const late = page.getByLabel('Late Work Policy');
+  await expect(late).toHaveValue('Hand it in within a week.');
+  await name(page).fill(' Science 9 ');
+  await late.fill('');
+  await expect(heading(page, 'Science 9')).toBeVisible();
+  await expect(block(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+  // Typing beside the choices lets the choice go; leaving saves it.
+  await other(page).fill('lunch club');
+  await expect(block(page, 'A')).toHaveAttribute('aria-pressed', 'false');
+  await other(page).blur();
+  await expect(row(page, 'Science 9')).toContainText('lunch club');
+  await block(page, 'X').click();
+  await expect(other(page)).toHaveValue('');
+  await expect(row(page, 'Science 9')).toContainText('Block X');
+  await block(page, 'None').click();
+  await expect(block(page, 'None')).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(async () => Object.assign({}, ...(await calls(page, 'update_course')).map(each => each.p_patch)))
+    .toMatchObject({ name: 'Science 9', block: null, late_work_policy: null });
+  await page.reload();
+  await expect(name(page)).toHaveValue('Science 9');
+  await expect(late).toHaveValue('');
+});
+
+test('a class needs a name: a blank one is not saved and takes the cursor back (O2)', async ({ page }) => {
+  await signIn(page);
+  await name(page).fill('  ');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('alert')).toHaveText('Class name is required');
+  await expect(name(page)).toBeFocused();
+  expect(await calls(page, 'update_course')).toEqual([]);
+  await name(page).fill('S');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('Grade Level and Class Actions are changed in today’s FullVision, and the Dashboard opens this page (O3, P1)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await row(page, 'Art 9').click();
+  for (const link of ['Change in Today’s FullVision', 'Class Actions'])
+    await expect(page.getByRole('link', { name: link })).toHaveAttribute(
+      'href',
+      `https://fullvision.ca/dashboard?manage=details&class=${ART}`,
+    );
+  await page.goto(`${NEW_APP}/dashboard`);
+  await page.locator('main').getByRole('link', { name: 'Class Settings' }).click();
+  await expect(heading(page, 'Science 8')).toBeVisible();
+});
+
+test('changes the description on leaving it (O6)', async ({ page }) => {
+  await signIn(page);
   await description(page).fill('  Room 310 ');
   expect(await calls(page, 'update_course')).toEqual([]);
   await description(page).blur();
@@ -233,7 +286,7 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await page.keyboard.press('ArrowRight');
   await expect(tab(page, 'Details')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Change These in Today’s FullVision' })).toBeFocused();
+  await expect(name(page)).toBeFocused();
 });
 
 test.describe('in Demo Mode', () => {
@@ -254,6 +307,9 @@ test.describe('in Demo Mode', () => {
   for (const colorScheme of ['light', 'dark'])
     test(`has no accessibility fault, ${colorScheme} (A13, AB8)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
+      // Loaded in its theme: words are still fading between the two just after a switch.
+      await page.reload();
+      await expect(description(page)).toBeVisible();
       const found = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
       expect(found.violations.flatMap(({ id: rule, nodes }) => nodes.map(n => `${rule}: ${n.target}`))).toEqual([]);
     });

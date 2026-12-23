@@ -17,8 +17,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-3) var(--space-2);
   max-width: 900px;
 }
 
@@ -64,6 +63,11 @@
 
 .button {
   composes: outline from '../../../ui/Button.module.css';
+}
+
+.more {
+  composes: button;
+  padding: 0 var(--space-2);
 }
 
 .tabs {
@@ -127,7 +131,9 @@
 /* A finger's room, on an upright iPad and a touch laptop. */
 @media (pointer: coarse) {
   .button,
+  .more,
   .tab {
+    min-width: 44px;
     min-height: 44px;
   }
 

@@ -7,6 +7,7 @@ import { readClassAgain, readClassesIn } from '../../../data-api/classDetails.ts
 import { readCompetencies } from '../../../data-api/competencies.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { Icon } from '../../../ui/Icon.tsx';
 import type { TabId } from '../model/tabs.ts';
 import { TABS, tabOf } from '../model/tabs.ts';
 import { classHeader } from '../model/words.ts';
@@ -37,6 +38,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
   useEffect(() => {
     readClassesIn(of.id).catch(reportError);
   }, [of.id]);
+  const today = todayAt('/dashboard', { manage: tab, class: of.id });
   return (
     <div className={css['page']}>
       <ClassList chosen={of.id} onChoose={id => onGo(id, tab)} todayAt={todayAt} />
@@ -57,15 +59,18 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
               Open Gradebook
             </button>
           )}
+          {/* TEMPORARY until 2027-06-30: Class Actions' own menu takes the link's place. */}
+          <a
+            className={css['more']}
+            href={today}
+            aria-label="Class Actions"
+            title="Class Actions, in Today’s FullVision"
+          >
+            <Icon name="more" />
+          </a>
         </header>
         {of.students !== null && (
-          <ClassTabs
-            key={of.id}
-            of={of}
-            tab={tab}
-            onTab={next => onGo(of.id, next)}
-            today={todayAt('/dashboard', { manage: tab, class: of.id })}
-          />
+          <ClassTabs key={of.id} of={of} tab={tab} onTab={next => onGo(of.id, next)} today={today} />
         )}
       </section>
     </div>

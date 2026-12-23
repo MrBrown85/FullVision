@@ -6,7 +6,6 @@ import { readClassProblem } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
-  _AVATAR_COLORS,
   COURSES,
   courseBlockLabel,
   getActiveCourse,
@@ -19,8 +18,7 @@ import {
   tellData,
   updateCourse,
 } from './layer.ts';
-import type { Saved } from './marks.ts';
-import { readStudents } from './students.ts';
+import { colourOf, readStudents } from './students.ts';
 
 export interface ClassDetails {
   readonly id: ClassId;
@@ -40,12 +38,6 @@ export interface ClassDetails {
   readonly problem: string;
   /** Null until the class is read, or when it can't be. */
   readonly students: number | null;
-}
-
-/** Today's colour for a class, worked out from its id. */
-function colourOf(classId: ClassId): string {
-  const sum = Array.from(classId).reduce((so, letter) => ((so << 5) - so + letter.charCodeAt(0)) | 0, 0);
-  return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
 }
 
 const isClassRead = (classId: ClassId): boolean => classId === getActiveCourse() || isClassLoaded(classId);
@@ -92,9 +84,17 @@ export async function readClassAgain(classId: ClassId): Promise<void> {
   tellData('data');
 }
 
-/** Only what students and families never see. The class's name, block and late work policy reach them. */
-export function saveDescription(classId: ClassId, description: string): Saved {
-  if (!may(classId, 'manage')) return { saved: false, why: 'not allowed' };
-  updateCourse(classId, { description: description.trim() });
-  return { saved: true };
+/** What the teacher types about a class. Its grade level is not here: it can change how a percent rounds. */
+export type TypedDetail = 'name' | 'block' | 'description' | 'lateWork';
+export type DetailRefusal = 'not allowed' | 'blank name';
+
+/** Null when it is saved, trimmed. Everything but the name can be emptied. */
+export function saveClassDetail(classId: ClassId, detail: TypedDetail, typed: string): DetailRefusal | null {
+  if (!may(classId, 'manage')) return 'not allowed';
+  const text = typed.trim();
+  if (detail === 'name' && !text) return 'blank name';
+  if (detail === 'block') updateCourse(classId, { block: normalizeCourseBlock(text) });
+  else if (detail === 'lateWork') updateCourse(classId, { lateWorkPolicy: text || null });
+  else updateCourse(classId, { [detail]: text });
+  return null;
 }

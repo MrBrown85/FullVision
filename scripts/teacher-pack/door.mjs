@@ -35,7 +35,7 @@ import {
   readClassDetails,
   readClassesIn,
   readEveryClass,
-  saveDescription,
+  saveClassDetail,
 } from '../../data-api/classDetails.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
@@ -209,7 +209,7 @@ globalThis.FullVisionDoor = {
   resetDemo,
   restoreAccount,
   returnGrades,
-  saveDescription,
+  saveClassDetail,
   setComment,
   setComplete,
   setFlagged,

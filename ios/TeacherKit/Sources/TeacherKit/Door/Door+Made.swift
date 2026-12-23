@@ -276,6 +276,11 @@ extension Door {
     }
   }
 
+  public enum DetailRefusal: String, Codable, CaseIterable, Sendable {
+    case notAllowed = "not allowed"
+    case blankName = "blank name"
+  }
+
   public struct Feedback: Decodable, Hashable, Sendable {
     public let written: Double
     public let without: [StudentId]
@@ -836,6 +841,13 @@ extension Door {
     public let isThis: Bool
   }
 
+  public enum TypedDetail: String, Codable, CaseIterable, Sendable {
+    case name
+    case block
+    case description
+    case lateWork
+  }
+
   public struct Undone: Decodable, Hashable, Sendable {
     public let cell: RowCell?
   }
@@ -955,7 +967,7 @@ extension Door {
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }
-  public func saveDescription(_ classId: ClassId, description: String) async throws -> Saved { try await ask("saveDescription", classId, description) }
+  public func saveClassDetail(_ classId: ClassId, detail: TypedDetail, typed: String) async throws -> DetailRefusal? { try await ask("saveClassDetail", classId, detail, typed) }
   public func setComment(_ cell: Cell, comment: String) async throws -> Saved { try await ask("setComment", cell, comment) }
   public func setComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("setComplete", cell, complete) }
   public func setFlagged(_ classId: ClassId, studentId: StudentId, flagged: Bool) async throws { try await tell("setFlagged", classId, studentId, flagged) }
