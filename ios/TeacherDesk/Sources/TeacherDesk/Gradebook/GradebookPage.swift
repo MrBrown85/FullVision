@@ -45,6 +45,7 @@ struct GradebookPage: View {
     } message: { asked in
       Text(asked.question.message)
     }
+    .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read(desk) }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit(desk) }
     .onGeometryChange(for: Bool.self) {
@@ -111,6 +112,7 @@ struct GradebookPage: View {
   /// ⋯, for what is rarely wanted.
   private var more: some View {
     Menu {
+      Button(Rules.GradesPrintLabels.printGrades) { model.openPrint(desk) }
       Button(Labels.export) { model.export(desk, in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.

@@ -17,7 +17,10 @@ final class GradebookWindow {
   /// The window whose search box a test types in.
   private static var typedIn: NSWindow?
 
-  init(_ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800, savePanel: SavePanel = SavePanel()) async throws {
+  init(
+    _ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800, savePanel: SavePanel = SavePanel(),
+    printPanel: PrintPanel = PrintPanel()
+  ) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
     window = PointedWindow(
@@ -31,7 +34,7 @@ final class GradebookWindow {
           self?.opened.append(url)
           return .handled
         }
-      ).environment(\.savePanel, savePanel))
+      ).environment(\.savePanel, savePanel).environment(\.printPanel, printPanel))
     host.sizingOptions = []
     window.contentView = host
     window.orderBack(nil)
@@ -181,6 +184,17 @@ extension GradebookWindow {
     writer.perform(willShow, with: button?.cell, with: menu)
     return menu
   }
+
+  /// The Print Grades box, opened from ⋯.
+  func openPrintGrades() async throws -> NSWindow {
+    let menu = try #require(openMore())
+    try await until { menu.items.count > 1 }
+    menu.performActionForItem(at: 1)
+    try await until { printedPage != nil }
+    return try #require(printBox)
+  }
+  var printBox: NSWindow? { window.attachedSheet }
+  var printedPage: PageView? { all(PageView.self, in: printBox?.contentView).first }
 
   /// The Filter panel, while it is open.
   var panel: FilterPanelOpen? {

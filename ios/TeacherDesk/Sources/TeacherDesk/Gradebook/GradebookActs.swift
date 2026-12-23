@@ -175,6 +175,14 @@ extension GradebookModel {
     }
   }
 
+  /// Print Grades, with the score still being typed.
+  func openPrint(_ desk: Desk) {
+    leaveBox()
+    inTurn { [self] in
+      if let classId = desk.classId { printing = PrintGradesModel(classId, shown: sheet?.filtered) }
+    }
+  }
+
   // MARK: Undo
 
   /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).

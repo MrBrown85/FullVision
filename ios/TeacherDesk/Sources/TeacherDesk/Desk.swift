@@ -37,6 +37,8 @@ public final class Desk {
   var steps: SignInSteps!
 
   let account: Account
+  /// What the app's build packed from the web.
+  let resources: Bundle
   private(set) var door: Door
   @ObservationIgnored private var engine: Engine
   @ObservationIgnored private let makeEngine: @MainActor (Store) -> Engine
@@ -50,8 +52,8 @@ public final class Desk {
   @ObservationIgnored private var reads = ReadOrder()
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
-  /// `resources` holds door-pack.js, which the app's build makes (scripts/build-door-pack.mjs). `connection` says
-  /// whether there is internet: once at the start, and whenever that changes.
+  /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
+  /// `connection` says whether there is internet: once at the start, and whenever that changes.
   public init(
     account: Account, store: Store, demo: Store, resources: Bundle = .main,
     connection: AsyncStream<Bool> = Desk.connection()
@@ -63,6 +65,7 @@ public final class Desk {
         failed: CrashReports.engineError)
     }
     self.account = account
+    self.resources = resources
     stores = (store, demo)
     engine = makeEngine(account.state == .demo ? demo : store)
     door = Door(engine)

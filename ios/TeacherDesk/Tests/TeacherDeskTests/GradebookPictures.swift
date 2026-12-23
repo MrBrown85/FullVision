@@ -91,7 +91,7 @@ struct GradebookPictures {
     try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
   }
 
-  private func take(_ window: NSWindow, _ name: String) throws {
+  func take(_ window: NSWindow, _ name: String) throws {
     let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
     window.layoutIfNeeded()
     let screen = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
