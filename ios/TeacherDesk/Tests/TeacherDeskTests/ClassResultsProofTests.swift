@@ -143,6 +143,27 @@ struct ClassResultsProofTests {
     #expect(page.model.results.openOn?.rawValue == Self.lab)
   }
 
+  @Test("B3: it opens beside the page, which narrows for it and widens again")
+  func narrowsThePage() async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let page = try await GradebookWindow(desk)
+    defer { page.close() }
+    try await until { page.sheet?.rows.count == 27 }
+    let grid = try #require(page.grid)
+    let (whole, column) = (grid.frame.width, try #require(grid.column(of: Self.lab)))
+    grid.reveal(row: grid.shown.layout.rows, column: column)
+    grid.pressAverage(column)
+    try await until { grid.frame.width <= whole - 380 }
+    // The column they are for stays in view, though the page has lost its place.
+    try await until { grid.cells.visibleRect.contains(grid.cells.box(grid.shown.layout.rows, column)) }
+    // What is right of the toolbar goes with it.
+    try await until { page.buttonsInBar.last.map { $0.maxX < 1440 - 380 } ?? false }
+    grid.pressAverage(column)
+    try await until { grid.frame.width == whole }
+  }
+
   @Test("C1 C3 C4 C5 C6 C7 C9: the top says what the work is and how it went")
   func saysHowItWent() async throws {
     let page = try await GridInWindow(OneMac())

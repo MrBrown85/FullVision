@@ -61,6 +61,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// The page takes no changes: it scrolls, and that is all. The keyboard comes back with it, as it does on the web.
   var isLocked = false { didSet { if isLocked != oldValue { lockChanged() } } }
   var hadKeyboard: NSView?
+  /// The room it had when it was last laid out.
+  private var room = NSSize.zero
 
   init(_ shown: GridShown, corner: NSView) {
     self.shown = shown
@@ -136,31 +138,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     placeEdges()
     cells.refreshTips()
     people.refreshTips()
-  }
-
-  /// Marks what differs between two sheets laid out alike. False when they differ in more than their cells.
-  private func redraw(from old: Rules.Sheet, to new: Rules.Sheet) -> Bool {
-    guard old.rows.count == new.rows.count, old.pieces.map(\.assessment) == new.pieces.map(\.assessment) else {
-      return false
-    }
-    let layout = shown.layout
-    for (row, (was, now)) in zip(old.rows, new.rows).enumerated() where was != now {
-      let strip = NSRect(x: 0, y: CGFloat(row) * layout.row, width: layout.names, height: layout.row)
-      if was.student != now.student || was.overall != now.overall { people.setNeedsDisplay(strip) }
-      for column in layout.columns.indices {
-        let piece = layout.columns[column].piece
-        if was.marks[piece] != now.marks[piece] || was.scores[column] != now.scores[column] {
-          cells.setNeedsDisplay(cells.box(row, column))
-        }
-      }
-    }
-    let (was, now) = (old.pieces.flatMap(\.columns), new.pieces.flatMap(\.columns))
-    for column in now.indices where was[column] != now[column] { cells.setNeedsDisplay(cells.box(layout.rows, column)) }
-    if old.classOverall != new.classOverall {
-      people.setNeedsDisplay(NSRect(x: 0, y: layout.tall - layout.row, width: layout.names, height: layout.row))
-    }
-    if old.pieces != new.pieces { heads.needsDisplay = true }
-    return true
+    keepInView(from: room)
+    room = contentView.bounds.size
   }
 
   /// Takes what the pointer and the keyboard are on, and draws again the rows and columns that changes.
@@ -350,6 +329,47 @@ extension GridScroll {
 }
 
 extension GridScroll {
+  /// Marks what differs between two sheets laid out alike. False when they differ in more than their cells.
+  private func redraw(from old: Rules.Sheet, to new: Rules.Sheet) -> Bool {
+    guard old.rows.count == new.rows.count, old.pieces.map(\.assessment) == new.pieces.map(\.assessment) else {
+      return false
+    }
+    let layout = shown.layout
+    for (row, (was, now)) in zip(old.rows, new.rows).enumerated() where was != now {
+      let strip = NSRect(x: 0, y: CGFloat(row) * layout.row, width: layout.names, height: layout.row)
+      if was.student != now.student || was.overall != now.overall { people.setNeedsDisplay(strip) }
+      for column in layout.columns.indices {
+        let piece = layout.columns[column].piece
+        if was.marks[piece] != now.marks[piece] || was.scores[column] != now.scores[column] {
+          cells.setNeedsDisplay(cells.box(row, column))
+        }
+      }
+    }
+    let (was, now) = (old.pieces.flatMap(\.columns), new.pieces.flatMap(\.columns))
+    for column in now.indices where was[column] != now[column] { cells.setNeedsDisplay(cells.box(layout.rows, column)) }
+    if old.classOverall != new.classOverall {
+      people.setNeedsDisplay(NSRect(x: 0, y: layout.tall - layout.row, width: layout.names, height: layout.row))
+    }
+    if old.pieces != new.pieces { heads.needsDisplay = true }
+    return true
+  }
+
+  /// The page has less room, for Class Results or a smaller window. The average they are for, or else the chosen cell,
+  /// stays on screen if it was.
+  private func keepInView(from old: NSSize) {
+    let (layout, sheet, clip) = (shown.layout, shown.sheet, contentView.bounds)
+    guard clip.width < old.width || clip.height < old.height else { return }
+    let open = layout.columns.firstIndex { sheet.pieces[$0.piece].assessment.id == marks.openOn }
+    let average = open.map { Rules.Place(row: Double(layout.rows), column: Double($0)) }
+    guard let place = average ?? marks.place else { return }
+    let (row, column) = (Int(place.row), Int(place.column))
+    let (box, was) = (cells.box(row, max(column, 0)), NSRect(origin: clip.origin, size: old))
+    let isName = column < 0
+    let isAcross = isName || (box.minX >= was.minX + layout.names && box.maxX <= was.maxX)
+    guard isAcross, box.minY >= was.minY + layout.head, box.maxY <= was.maxY else { return }
+    reveal(place)
+  }
+
   override func hitTest(_ point: NSPoint) -> NSView? {
     let part = super.hitTest(point)
     return isLocked && part != nil ? self : part

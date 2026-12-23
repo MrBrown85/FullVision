@@ -148,6 +148,34 @@ test('any average of the work puts it away, and the keyboard goes to the one now
   await expect(panel(page)).toHaveCount(0);
 });
 
+test('an average at the page’s right edge stays in view as the page narrows for its results', async ({ page }) => {
+  await resize(page, 1440);
+  const grid = page.getByRole('grid', { name: 'Scores' });
+  await grid.evaluate(box => box.scrollTo(0, box.scrollHeight));
+  const { x, y, width, height } = await grid.boundingBox();
+  const id = await page.evaluate(
+    ([right, foot]) => {
+      const all = [...document.querySelectorAll('[data-results]')].filter(one => {
+        const box = one.getBoundingClientRect();
+        return box.right <= right && box.bottom <= foot;
+      });
+      return all.at(-1).dataset.results;
+    },
+    [x + width, y + height],
+  );
+  const last = page.locator(`[data-results='${id}']`);
+  await last.click();
+  await expect(button(page, 'Close Class Results')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [now, cell] = [await grid.boundingBox(), await last.boundingBox()];
+      return (
+        now.width < width && cell.x + cell.width <= now.x + now.width && cell.y + cell.height <= now.y + now.height
+      );
+    })
+    .toBe(true);
+});
+
 test('the page narrows beside it, and at 1,100 pixels it lies over the page (B3)', async ({ page }) => {
   await open(page, LEVELS);
   const grid = page.getByRole('grid', { name: 'Scores' });

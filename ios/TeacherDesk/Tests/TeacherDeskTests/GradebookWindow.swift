@@ -34,7 +34,9 @@ final class GradebookWindow {
           self?.opened.append(url)
           return .handled
         }
-      ).environment(\.savePanel, savePanel).environment(\.printPanel, printPanel))
+      ).environment(\.savePanel, savePanel).environment(\.printPanel, printPanel)
+        // With no lit screen a slide never gets past its start.
+        .transaction { $0.disablesAnimations = true })
     host.sizingOptions = []
     window.contentView = host
     window.orderBack(nil)
