@@ -286,6 +286,23 @@ for (const scheme of ['light', 'dark'])
     await page.emulateMedia({ colorScheme: scheme });
     await openDemo(page);
     await expect(card(page, 'To Grade')).toBeVisible();
+    // The level's word, in today's page's colour for each level.
+    const colours = await card(page, 'Class Average').evaluate(link => {
+      const word = link.querySelector('[data-level]');
+      const [own, colourNow] = [word.dataset.level, () => getComputedStyle(word).color];
+      const all = [1, 2, 3, 4].map(level => {
+        word.dataset.level = level;
+        const now = colourNow();
+        word.style.color = `var(--score-${level}-text)`;
+        const todays = colourNow();
+        word.style.color = '';
+        return [now, todays];
+      });
+      word.dataset.level = own;
+      return all;
+    });
+    for (const [now, todays] of colours) expect(now).toBe(todays);
+    expect(new Set(colours.flat()).size).toBe(4);
     const { violations } = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(violations.flatMap(({ id, nodes }) => nodes.map(node => `${id} ${node.failureSummary}`))).toEqual([]);
     await page.addStyleTag({ content: WIDE_CSS });
