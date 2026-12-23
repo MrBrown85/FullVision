@@ -58,3 +58,10 @@
 .cancel {
   composes: outline from '../../../ui/Button.module.css';
 }
+
+/* Its own colours are taken away here, so the chosen ones take the system's. */
+@media (forced-colors: active) {
+  .tag[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

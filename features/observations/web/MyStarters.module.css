@@ -106,6 +106,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .uses {
@@ -154,8 +155,12 @@
   padding: 18px var(--space-5);
 }
 
+.none > ul {
+  justify-self: stretch;
+}
+
 .none li {
-  margin-bottom: var(--space-3);
+  padding: var(--space-3) 0;
 }
 
 .foot,
