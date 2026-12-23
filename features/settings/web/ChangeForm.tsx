@@ -1,6 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Field } from '../../../ui/Field.tsx';
+import type { ReactNode } from 'react';
+import { useId, useState } from 'react';
 import type { Answer, FieldName } from '../model/changes.ts';
 import css from './Settings.module.css';
 
@@ -9,7 +8,8 @@ export function ChangeForm(props: {
   readonly title: string;
   readonly button: string;
   readonly take: () => Promise<Answer>;
-  readonly children: (said: Answer) => ReactNode;
+  /** The fields, each asking for the problem that is its own. */
+  readonly children: (problemAt: (field: FieldName) => string | undefined) => ReactNode;
 }) {
   const title = useId();
   const [said, setSaid] = useState<Answer>({});
@@ -33,7 +33,7 @@ export function ChangeForm(props: {
       <h2 id={title} className={css['name']}>
         {props.title}
       </h2>
-      {props.children(said)}
+      {props.children(field => (said.at === field ? said.problem : undefined))}
       <Said said={said} />
       {/* Not `disabled`, which would drop the keyboard's place while it waits. */}
       <button type="submit" className={css['button']} aria-disabled={isBusy}>
@@ -54,37 +54,5 @@ export function Said({ said }: { readonly said: Answer }) {
         {said.news}
       </p>
     </>
-  );
-}
-
-/** A field that says what is wrong with it, and takes the cursor when it does. */
-export function CheckedField({
-  at,
-  said,
-  ...field
-}: ComponentProps<typeof Field> & { readonly at: FieldName; readonly said: Answer }) {
-  const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  const problem = said.at === at && said.problem;
-  useEffect(() => {
-    const input = box.current?.querySelector('input');
-    if (!input || !problem) return undefined;
-    input.setAttribute('aria-invalid', 'true');
-    input.setAttribute('aria-describedby', id);
-    input.focus();
-    return () => {
-      input.removeAttribute('aria-invalid');
-      input.removeAttribute('aria-describedby');
-    };
-  }, [problem, id]);
-  return (
-    <div ref={box} className={css['field']}>
-      <Field {...field} />
-      {problem && (
-        <p id={id} className={css['wrong']}>
-          {problem}
-        </p>
-      )}
-    </div>
   );
 }

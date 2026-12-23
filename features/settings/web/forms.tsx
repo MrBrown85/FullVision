@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { sendResetLink } from '../../../data-api/signIn.ts';
+import { Field } from '../../../ui/Field.tsx';
 import type { Answer } from '../model/changes.ts';
 import { changeEmail, changeName, changePassword } from '../model/changes.ts';
-import { ChangeForm, CheckedField, Said } from './ChangeForm.tsx';
+import { ChangeForm, Said } from './ChangeForm.tsx';
 import css from './Settings.module.css';
 
 export function NameForm({ name: now }: { readonly name: string }) {
   const [name, setName] = useState(now);
   return (
     <ChangeForm title="Name" button="Change Name" take={() => changeName(name)}>
-      {said => (
-        <CheckedField
-          at="name"
-          said={said}
+      {problemAt => (
+        <Field
+          problem={problemAt('name')}
           label="Display Name"
           placeholder="Ms. Brown"
           fills="name"
@@ -37,7 +37,7 @@ export function EmailForm({ email: now, newEmail }: { readonly email: string; re
   };
   return (
     <ChangeForm title="Email" button="Change Email" take={take}>
-      {said => (
+      {problemAt => (
         <>
           <p>
             You sign in with <strong>{now}</strong>. We’ll email a link to the new address, and nothing changes until
@@ -49,9 +49,8 @@ export function EmailForm({ email: now, newEmail }: { readonly email: string; re
               Changing your password cancels this.
             </p>
           )}
-          <CheckedField
-            at="email"
-            said={said}
+          <Field
+            problem={problemAt('email')}
             label="New Email"
             type="email"
             placeholder="you@school.ca"
@@ -59,7 +58,7 @@ export function EmailForm({ email: now, newEmail }: { readonly email: string; re
             text={email}
             onType={setEmail}
           />
-          <CurrentPassword said={said} text={current} onType={setCurrent} />
+          <CurrentPassword problem={problemAt('current')} text={current} onType={setCurrent} />
         </>
       )}
     </ChangeForm>
@@ -78,25 +77,23 @@ export function PasswordForm({ email }: { readonly email: string }) {
   const choose = { type: 'password', fills: 'new-password', minLength: 6 } as const;
   return (
     <ChangeForm title="Password" button="Change Password" take={take}>
-      {said => (
+      {problemAt => (
         <>
           <p>Changing it signs out your other devices.</p>
           {/* Tells a password manager whose password this is. */}
           <input hidden readOnly autoComplete="username" value={email} />
-          <CurrentPassword said={said} text={current} onType={setCurrent} />
-          <CheckedField
+          <CurrentPassword problem={problemAt('current')} text={current} onType={setCurrent} />
+          <Field
             {...choose}
-            at="next"
-            said={said}
+            problem={problemAt('next')}
             label="New Password"
             placeholder="At least 6 characters"
             text={next}
             onType={setNext}
           />
-          <CheckedField
+          <Field
             {...choose}
-            at="again"
-            said={said}
+            problem={problemAt('again')}
             label="Confirm New Password"
             placeholder="Confirm new password"
             text={again}
@@ -109,13 +106,12 @@ export function PasswordForm({ email }: { readonly email: string }) {
 }
 
 function CurrentPassword(props: {
-  readonly said: Answer;
+  readonly problem: string | undefined;
   readonly text: string;
   readonly onType: (text: string) => void;
 }) {
   return (
-    <CheckedField
-      at="current"
+    <Field
       label="Current Password"
       type="password"
       placeholder="Current password"

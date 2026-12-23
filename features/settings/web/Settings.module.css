@@ -14,14 +14,14 @@
 
 .title {
   outline: none;
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: 600;
 }
 
 .card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  justify-items: start;
   padding: var(--space-5);
   border-radius: var(--radius-xl);
   background: var(--surface);
@@ -38,26 +38,9 @@
   font-weight: 600;
 }
 
-.field {
-  display: grid;
-  gap: var(--space-1);
-  width: 100%;
-}
-
-.field input[aria-invalid] {
-  border-color: var(--score-1-text);
-}
-
-.wrong {
-  color: var(--score-1-text);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
 .problem,
 .news,
 .waiting {
-  width: 100%;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   font-weight: 500;
@@ -77,15 +60,19 @@
   background: var(--bg);
 }
 
+/* Takes no room, but stays for a screen reader to hear it fill: one that was hidden can go unheard. */
 .problem:empty,
 .news:empty {
-  display: none;
+  margin-top: calc(-1 * var(--space-3));
+  padding: 0;
 }
 
 .button {
+  align-self: start;
   composes: main from '../../../ui/Button.module.css';
 }
 
 .quiet {
+  align-self: start;
   composes: outline from '../../../ui/Button.module.css';
 }

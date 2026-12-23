@@ -93,7 +93,7 @@ test('an email waits for its link, and a wrong password or a taken address says 
   await button(page, 'Change Email').click();
   await expect(address).toBeFocused();
   await expect(address).toHaveAccessibleDescription('Another FullVision account already has this email.');
-  await expect(current).not.toHaveAttribute('aria-invalid');
+  await expect(current).toHaveAttribute('aria-invalid', 'false');
 
   await address.fill('new@school.ca');
   await button(page, 'Change Email').click();
@@ -112,6 +112,21 @@ test('an email waits for its link, and a wrong password or a taken address says 
   });
   await expect(email).toContainText('You sign in with new@school.ca');
   await expect(email).not.toContainText('Waiting');
+});
+
+test('the first of an email change’s two links says to open the other, signed in or not', async ({ page }) => {
+  await openSettings(page);
+  // As Supabase Auth sends it back with Secure Email Change on (internal/api/verify.go, prepRedirectURL).
+  const link = NEW_APP + '/login.html?confirmed=1#message=Confirmation+link+accepted.+Please+proceed&sb=';
+  const said = page.getByRole('status').filter({ hasText: 'Now open the link we sent to the other one.' });
+  await page.goto(link);
+  await expect(said).toBeVisible();
+  await expect(page).toHaveURL(NEW_APP + '/login.html');
+  await page.evaluate(() => window._supabase.auth.signOut());
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(said).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('changes the password only with the current one, and says when the server does not answer', async ({ page }) => {
