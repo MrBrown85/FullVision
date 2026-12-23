@@ -6,12 +6,14 @@ type Box = HTMLInputElement | HTMLTextAreaElement;
 
 interface Props {
   readonly label: string;
-  readonly type?: 'text' | 'email' | 'password';
+  readonly type?: 'text' | 'email' | 'password' | 'date';
   readonly placeholder?: string;
   /** What the browser may fill in, or a password manager save. */
   readonly fills?: 'name' | 'email' | 'current-password' | 'new-password';
   readonly minLength?: number;
   readonly maxLength?: number;
+  /** What it offers as it is typed in. Any other words can be typed. */
+  readonly choices?: readonly string[];
   /** How many lines it shows, when it takes more than one. */
   readonly lines?: number;
   /** May be left empty. */
@@ -30,7 +32,7 @@ interface Props {
 /** Typing, a line or several, with its name above it. Below it, what is wrong with it and a hint. */
 export function Field(props: Props) {
   const id = useId();
-  const { isFirst = false, problem, lines, hint } = props;
+  const { isFirst = false, problem, lines, hint, choices } = props;
   const said = [problem && `${id}-problem`, hint && `${id}-hint`].filter(Boolean).join(' ');
   const box = {
     className: css['input'],
@@ -40,6 +42,7 @@ export function Field(props: Props) {
     autoComplete: props.fills,
     minLength: props.minLength,
     maxLength: props.maxLength,
+    list: choices && `${id}-choices`,
     required: !props.isOptional,
     readOnly: !props.onType,
     'aria-invalid': !!problem,
@@ -54,6 +57,13 @@ export function Field(props: Props) {
         {props.label}
       </label>
       {lines ? <textarea {...box} rows={lines} /> : <input {...box} type={props.type ?? 'text'} />}
+      {choices && (
+        <datalist id={`${id}-choices`}>
+          {choices.map(choice => (
+            <option key={choice}>{choice}</option>
+          ))}
+        </datalist>
+      )}
       {problem && (
         <p id={`${id}-problem`} className={css['problem']}>
           {problem}

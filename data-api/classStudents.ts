@@ -1,11 +1,22 @@
-// Class Settings' Students tab: each student as the table shows them, and what is typed there. Every save goes out as
-// the whole class list (saveStudents), which sends only what changed.
+// Class Settings' Students tab: each student as the table shows them, and what is typed there or in Add Student. Every
+// save goes out as the whole class list (saveStudents), which sends only what changed. A student added here has a local
+// id until the server names them, and the data layer holds back whatever waits on that (shared/data-roster.ts).
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import { BC_DESIGNATIONS, fullName, getStudents, PRONOUNS_OPTIONS, saveStudents, sortStudents } from './layer.ts';
+import {
+  BC_DESIGNATIONS,
+  courseToday,
+  fullName,
+  getStudents,
+  PRONOUNS_OPTIONS,
+  saveStudents,
+  sortStudents,
+  SUPPORT_FLAGS,
+  uid,
+} from './layer.ts';
 
 /** A Ministry designation, or a language support. */
 export interface Designation {
@@ -24,6 +35,8 @@ const toDesignations = (all: unknown): readonly Designation[] =>
   });
 
 export const DESIGNATIONS = toDesignations(BC_DESIGNATIONS);
+/** Kept with the designations, and never one of them. */
+export const SUPPORTS = toDesignations(SUPPORT_FLAGS);
 /** The listed pronouns. Any other words can be typed. */
 export const PRONOUNS: readonly string[] = PRONOUNS_OPTIONS;
 const ELL = 'ELL';
@@ -128,4 +141,42 @@ export function setDesignation(classId: ClassId, studentId: StudentId, code: str
     // As today: the tick for ELL leaves the old single designation where it is, and the chips drop it.
     return code === ELL && old !== undefined ? { ...now, designation: old } : now;
   });
+}
+
+/** A student as Add Student takes them. */
+export interface NewStudent {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly preferred: string;
+  readonly pronouns: string;
+  readonly number: string;
+  readonly born: string;
+  /** Codes of `DESIGNATIONS` and `SUPPORTS`. */
+  readonly designations: readonly string[];
+}
+
+/** Adds a student to the class, enrolled today by the class's own day. Null when they are added. */
+export function addStudent(classId: ClassId, typed: NewStudent): StudentRefusal | null {
+  if (!may(classId, 'manage')) return 'not allowed';
+  const firstName = typed.firstName.trim();
+  if (!firstName) return 'blank first name';
+  const lastName = typed.lastName.trim();
+  const student: Kept = {
+    id: uid(),
+    firstName,
+    lastName,
+    preferred: typed.preferred.trim(),
+    pronouns: typed.pronouns.trim(),
+    studentNumber: typed.number.trim(),
+    dateOfBirth: typed.born.trim(),
+    email: '',
+    designations: [...DESIGNATIONS, ...SUPPORTS]
+      .map(({ code }) => code)
+      .filter(code => typed.designations.includes(code)),
+    attendance: [],
+    sortName: sortName(lastName, firstName),
+    enrolledDate: courseToday(classId),
+  };
+  save(classId, [...keptStudents(classId), student]);
+  return null;
 }

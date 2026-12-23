@@ -1,5 +1,5 @@
 // Class Settings' Students tab in the new web app (features/class-settings/): the table, its sort and search, typing in a
-// row and designations. Each test names the lines of docs/plans/class-settings-parity.md it holds.
+// row, designations and Add Student. Each test names the lines of docs/plans/class-settings-parity.md it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
@@ -34,7 +34,8 @@ const [ROWAN, MAYA, AIDEN, INES, SOL] = [
 
 const bar = page => page.getByRole('tabpanel');
 const find = page => page.getByRole('textbox', { name: 'Find a Student' });
-const addLink = page => page.getByRole('link', { name: 'Add Student', exact: true });
+const addButton = page => page.getByRole('button', { name: 'Add Student', exact: true });
+const form = page => page.getByRole('form', { name: 'Add Student' });
 const box = (page, what, who) => page.getByLabel(`${what}, ${who}`, { exact: true });
 const column = (page, what) => page.getByLabel(new RegExp(`^${what}, `));
 const values = (page, what) => column(page, what).evaluateAll(boxes => boxes.map(each => each.value));
@@ -44,9 +45,21 @@ const stored = (page, id) => page.evaluate(([cid, sid]) => window.getStudents(ci
 const calls = (page, name) =>
   page.evaluate(wanted => window.__e2eRpcLog.filter(each => each.name === wanted).map(each => each.params), name);
 
-/** A signed-in teacher with one class of five, on its Students tab. */
+/** A signed-in teacher with one class of five, on its Students tab. The server names each new student, as the
+    database does. */
 async function signIn(page, pupils = [ROWAN, MAYA, AIDEN, INES, SOL]) {
   await mockAuth(page);
+  await page.addInitScript(() => {
+    const ask = window._supabase.rpc;
+    let made = 0;
+    window._supabase.rpc = async (name, params) => {
+      const answer = await ask(name, params);
+      if (name !== 'create_student_and_enroll') return answer;
+      made += 1;
+      const id = part => `e2e00000-0000-4000-8000-00000000${part}0${made}`;
+      return { data: { student_id: id('03'), enrollment_id: id('04') }, error: null };
+    };
+  });
   await page.addInitScript(
     ({ cid, map, students }) => {
       if (localStorage.getItem('e2e-seeded')) return;
@@ -60,26 +73,24 @@ async function signIn(page, pupils = [ROWAN, MAYA, AIDEN, INES, SOL]) {
     { cid: CID, map: TEST_LEARNING_MAP, students: pupils },
   );
   await page.goto(PAGE);
-  await expect(addLink(page)).toBeVisible();
+  await expect(addButton(page)).toBeVisible();
 }
 
-test('the bar has Find a Student, the note and two links, and the table its eight columns (C1, C4, D1, D14)', async ({
+test('the bar has Find a Student, the note and two buttons, and the table its eight columns (C1, C4, D1, D14)', async ({
   page,
 }) => {
   await signIn(page);
   await expect(find(page)).toHaveAttribute('placeholder', 'Find a Student');
   await expect(bar(page).getByText('2 with designations · 1 ELL')).toBeVisible();
   await expect(bar(page)).not.toContainText(/\d+ students?\b|parent email|Click|Enter/i);
-  // Both are done in today's FullVision for now.
-  for (const name of ['Import Roster', 'Add Student'])
-    await expect(bar(page).getByRole('link', { name, exact: true })).toHaveAttribute(
-      'href',
-      `https://fullvision.ca/dashboard?manage=students&class=${CID}`,
-    );
+  await expect(bar(page).getByRole('link', { name: 'Import Roster' })).toHaveAttribute(
+    'href',
+    `https://fullvision.ca/dashboard?manage=students&class=${CID}`,
+  );
   // One strong button, at one width.
   const [add, primary] = await Promise.all([
-    addLink(page).boundingBox(),
-    addLink(page).evaluate(button => getComputedStyle(button).backgroundColor),
+    addButton(page).boundingBox(),
+    addButton(page).evaluate(button => getComputedStyle(button).backgroundColor),
   ]);
   expect([add.width, add.height]).toEqual([112, 32]);
   expect(primary).toBe('rgb(0, 102, 204)');
@@ -227,7 +238,7 @@ test('a box saves when it is left; Enter and the arrows go down and up its colum
   await expect(box(page, 'Date of birth', 'Sol Zimmer')).toBeFocused();
 });
 
-test('pronouns take a listed set or any other words, and a date and a number save (D4)', async ({ page }) => {
+test('pronouns take a listed set or any other words, and a date and a number save (D4, C7)', async ({ page }) => {
   await signIn(page);
   const pronouns = box(page, 'Pronouns', 'Sol Zimmer');
   const listed = await pronouns.evaluate(input => [...input.list.options].map(option => option.value));
@@ -368,46 +379,158 @@ test('+ lists the codes a student doesn’t have; picking one adds it and the fo
   await expect(bar(page).getByText('2 with designations · 1 ELL')).toBeVisible();
 });
 
+test('Add Student opens a form above the table, and needs only a first name (C5, C6, C7)', async ({ page }) => {
+  await signIn(page);
+  await addButton(page).click();
+  const labels = ['First Name *', 'Last Name', 'Preferred Name', 'Pronouns', 'Student Number', 'Date of Birth'];
+  await expect(form(page).locator('label[for]')).toHaveText(labels);
+  await expect(form(page).getByRole('group', { name: 'Designations' }).getByRole('checkbox')).toHaveCount(12);
+  await expect(form(page).getByRole('group', { name: 'Language Support' }).getByRole('checkbox')).toHaveCount(1);
+  await expect(form(page).getByLabel(/email/i)).toHaveCount(0);
+  const first = form(page).getByLabel('First Name *');
+  await expect(first).toBeFocused();
+  const [formBox, tableBox] = [await form(page).boundingBox(), await page.locator('[class*="table"]').boundingBox()];
+  expect(formBox.y + formBox.height).toBeLessThanOrEqual(tableBox.y);
+  // Left blank: a red edge, the words, and the cursor back in it.
+  await form(page).getByLabel('Last Name').fill('Achterberg');
+  await form(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAccessibleDescription('First name is required');
+  await expect(first).toHaveAttribute('aria-invalid', 'true');
+  expect(await calls(page, 'create_student_and_enroll')).toEqual([]);
+  await first.fill('Tamsin');
+  await expect(first).toHaveAttribute('aria-invalid', 'false');
+  const listed = await form(page)
+    .getByLabel('Pronouns')
+    .evaluate(input => [...input.list.options].map(option => option.value));
+  expect(listed).toEqual(['he/him', 'she/her', 'they/them', 'prefer not to say']);
+  await form(page).getByLabel('Pronouns').fill('xe/xem');
+  await form(page).getByLabel('Q Learning Disability').check();
+  await form(page).getByLabel('ELL English Language Learner').check();
+  await form(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(form(page)).toHaveCount(0);
+  await expect(addButton(page)).toBeFocused();
+  expect(await values(page, 'First name')).toEqual(['Inès', 'Tamsin', 'Aiden', 'Rowan', 'Maya', 'Sol']);
+  await expect(box(page, 'Pronouns', 'Tamsin Achterberg')).toHaveValue('xe/xem');
+  await expect(bar(page).getByText('3 with designations · 2 ELL')).toBeVisible();
+});
+
+test('Save and Add Another, or Enter in a box, saves and starts the next; Cancel and Escape close (C8, C9)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await addButton(page).click();
+  const first = form(page).getByLabel('First Name *');
+  const status = form(page).getByRole('status');
+  await expect(status).toHaveText('');
+  await first.fill('Tamsin');
+  await form(page).getByLabel('Last Name').fill('Achterberg');
+  await form(page).getByLabel('Preferred Name').fill('Tam');
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('Added Tam Achterberg. Type the next student, or press Escape to close.');
+  await expect(first).toBeFocused();
+  await expect(first).toHaveValue('');
+  await expect(form(page).getByLabel('Last Name')).toHaveValue('');
+  await page.keyboard.type('Bram');
+  await form(page).getByRole('button', { name: 'Save and Add Another' }).click();
+  await expect(status).toHaveText('Added Bram. Type the next student, or press Escape to close.');
+  await expect(first).toBeFocused();
+  // Enter on a tick box saves nobody.
+  await page.keyboard.type('Nobody');
+  await form(page).getByLabel('A Physically Dependent').press('Enter');
+  await expect(first).toHaveValue('Nobody');
+  await page.keyboard.press('Escape');
+  await expect(form(page)).toHaveCount(0);
+  await expect(addButton(page)).toBeFocused();
+  expect(await values(page, 'First name')).toEqual(['Bram', 'Inès', 'Tamsin', 'Aiden', 'Rowan', 'Maya', 'Sol']);
+  await addButton(page).click();
+  await form(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(form(page)).toHaveCount(0);
+  await expect(addButton(page)).toBeFocused();
+});
+
+test('a new student is enrolled today, sent once with no id of this device’s, and can be changed at once (C10, C11)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.evaluate(() => (window.__e2eWriteDelayMs = 600));
+  await addButton(page).click();
+  await form(page).getByLabel('First Name *').fill('Tamsin');
+  await form(page).getByRole('button', { name: 'Save', exact: true }).click();
+  const local = await page.evaluate(cid => window.getStudents(cid).find(s => s.firstName === 'Tamsin'), CID);
+  expect(local.id).not.toMatch(/^[0-9a-f]{8}-/);
+  expect(local.enrolledDate).toBe(await page.evaluate(cid => window.courseToday(cid), CID));
+  // Changed while the server is still answering: the change waits for the server's name for them.
+  await expect.poll(() => calls(page, 'create_student_and_enroll')).toHaveLength(1);
+  await box(page, 'Pronouns', 'Tamsin').fill('she/her');
+  await box(page, 'English language learner', 'Tamsin').check();
+  expect(await calls(page, 'update_student')).toEqual([]);
+  await expect.poll(() => calls(page, 'update_student')).toHaveLength(1);
+  await expect.poll(() => calls(page, 'update_enrollment')).toHaveLength(1);
+  expect((await calls(page, 'update_student'))[0]).toMatchObject({
+    p_id: 'e2e00000-0000-4000-8000-000000000301',
+    p_patch: { pronouns: 'she/her' },
+  });
+  expect((await calls(page, 'update_enrollment'))[0]).toMatchObject({
+    p_id: 'e2e00000-0000-4000-8000-000000000401',
+    p_patch: { designations: ['ELL'] },
+  });
+  expect(await page.evaluate(() => JSON.stringify(window.__e2eRpcLog))).not.toContain(local.id);
+  expect(await calls(page, 'create_student_and_enroll')).toHaveLength(1);
+  expect((await stored(page, 'e2e00000-0000-4000-8000-000000000401')).pronouns).toBe('she/her');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test.describe('in Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
     await openDemo(page);
     await page.goto(PAGE);
-    await expect(addLink(page)).toBeVisible();
+    await expect(addButton(page)).toBeVisible();
   });
 
-  test('what is typed in a row and a designation given stay on this device (A12)', async ({ page }) => {
+  test('typing in a row and Add Student stay on this device (A12)', async ({ page }) => {
     await expect(column(page, 'First name')).toHaveCount(27);
-    await column(page, 'Preferred name').first().fill('Cee');
-    await column(page, 'English language learner').first().check();
+    const first = column(page, 'Preferred name').first();
+    await first.fill('Cee');
+    await addButton(page).click();
+    await form(page).getByLabel('First Name *').fill('Tamsin');
+    await form(page).getByLabel('Last Name').fill('Aaberg');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('complementary', { name: 'Classes' })).toContainText('28 Students');
     await page.reload();
-    await expect(column(page, 'First name')).toHaveCount(27);
-    await expect(column(page, 'Preferred name').first()).toHaveValue('Cee');
-    await expect(column(page, 'English language learner').first()).toBeChecked();
+    await expect(column(page, 'First name')).toHaveCount(28);
+    await expect(box(page, 'First name', 'Tamsin Aaberg')).toHaveValue('Tamsin');
+    await expect(column(page, 'Preferred name').nth(1)).toHaveValue('Cee');
   });
 
-  test('from a phone to a wide screen the bar wraps, and only the table scrolls sideways (A15, D2)', async ({
+  test('from a phone to a wide screen the bar and the form wrap, and only the table scrolls sideways (A15, D2)', async ({
     page,
   }) => {
+    await addButton(page).click();
     for (const width of [375, 768, 1024, 1440, 1680]) {
       await page.setViewportSize({ width, height: 800 });
       const over = await page
         .locator('main')
         .evaluate(main =>
-          [main, ...main.querySelectorAll('section, header, aside, [role=tablist], [role=tabpanel]')]
+          [
+            main,
+            ...main.querySelectorAll('section, header, aside, form, form fieldset, [role=tablist], [role=tabpanel]'),
+          ]
             .filter(each => each.scrollWidth > each.clientWidth + 1)
             .map(each => each.className || each.tagName),
         );
       expect(over, `${width} px`).toEqual([]);
-      for (const name of ['Import Roster', 'Add Student']) {
-        const link = page.getByRole('link', { name, exact: true });
-        await link.scrollIntoViewIfNeeded();
-        await expect(link, `${name} at ${width} px`).toBeInViewport({ ratio: 1 });
+      for (const name of ['Add Student', 'Save and Add Another', 'Save', 'Cancel']) {
+        const button = page.getByRole('button', { name, exact: true });
+        await button.scrollIntoViewIfNeeded();
+        await expect(button, `${name} at ${width} px`).toBeInViewport({ ratio: 1 });
       }
     }
   });
 
   for (const colorScheme of ['light', 'dark'])
-    test(`has no accessibility fault, ${colorScheme} (A13)`, async ({ page }) => {
+    test(`has no accessibility fault with the form open, ${colorScheme} (A13)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.reload();
       await column(page, 'English language learner').first().check();
@@ -416,6 +539,8 @@ test.describe('in Demo Mode', () => {
         .first()
         .click();
       await page.getByRole('menuitem', { name: 'K Mild Intellectual Disability' }).click();
+      await addButton(page).click();
+      await expect(form(page)).toBeVisible();
       const found = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
       expect(found.violations.flatMap(({ id: rule, nodes }) => nodes.map(n => `${rule}: ${n.target}`))).toEqual([]);
     });

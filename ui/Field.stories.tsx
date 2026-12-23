@@ -26,4 +26,8 @@ export const SeveralLines: Story = {
     hint: 'Optional. Printed reports show it.',
   },
 };
+export const Choices: Story = {
+  args: { label: 'Pronouns', type: 'text', placeholder: '', choices: ['he/him', 'she/her', 'they/them'] },
+};
+export const Day: Story = { args: { label: 'Date of Birth', type: 'date', text: '2012-03-04' } };
 export const OnlyToRead: Story = { render: () => <Field label="Grade Level" text="8" /> };

@@ -34,3 +34,7 @@ export function inPlace(places: readonly StudentId[], rows: readonly StudentRow[
   const placed = places.flatMap(id => rows.find(row => row.id === id) ?? []);
   return places.length === rows.length && placed.length === rows.length ? placed : null;
 }
+
+/** "Added Rowan Fairweather. Type the next student, or press Escape to close." */
+export const addedNote = (typed: Pick<StudentRow, 'firstName' | 'lastName' | 'preferred'>): string =>
+  `Added ${`${typed.preferred.trim() || typed.firstName.trim()} ${typed.lastName.trim()}`.trim()}. Type the next student, or press Escape to close.`;

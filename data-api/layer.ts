@@ -193,7 +193,7 @@ export {
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
-export { BC_DESIGNATIONS, PRONOUNS_OPTIONS } from '../shared/constants.ts';
+export { BC_DESIGNATIONS, PRONOUNS_OPTIONS, SUPPORT_FLAGS } from '../shared/constants.ts';
 export {
   CORE_COMPETENCIES,
   DIBELS_LEVELS,
@@ -290,6 +290,7 @@ export {
   formatShortDate,
   fullName,
   initials,
+  uid,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';

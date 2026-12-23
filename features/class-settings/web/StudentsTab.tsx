@@ -5,6 +5,7 @@ import { readStudentRows } from '../../../data-api/classStudents.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { found, inPlace, studentsNote } from '../model/students.ts';
+import { AddStudent } from './AddStudent.tsx';
 import css from './StudentsTab.module.css';
 import { StudentsTable } from './StudentsTable.tsx';
 import type { TabProps } from './TabProps.ts';
@@ -36,10 +37,12 @@ function useSideways(hasTable: boolean) {
   return { scroller, more };
 }
 
-/** Students: the class list, with each student's details typed in place. */
+/** Students: the class list, each student's details typed in place, and adding one. */
 export function StudentsTab({ of, today, looking, onLook }: TabProps) {
   const sorted = useDoor(() => readStudentRows(of.id, looking.order));
   const [places, setPlaces] = useState(() => sorted.map(({ id }) => id));
+  const [isAdding, setIsAdding] = useState(false);
+  const add = useRef<HTMLButtonElement>(null);
   const placed = inPlace(places, sorted);
   if (!placed) setPlaces(sorted.map(({ id }) => id));
   const rows = found(placed ?? sorted, looking.find);
@@ -50,6 +53,10 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
     onLook({ ...looking, order });
     setPlaces([]);
   };
+  const close = () => {
+    setIsAdding(false);
+    add.current?.focus();
+  };
   return (
     <div className={css['tab']}>
       <div className={css['bar']}>
@@ -58,14 +65,17 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
         </div>
         {more.any && <span className={css['note']}>Scroll sideways for more columns.</span>}
         {note && <span className={css['note']}>{note}</span>}
-        {/* TEMPORARY until 2027-06-30: Import Roster's screens and Add Student's form take the links' places. */}
+        {/* TEMPORARY until 2027-06-30: Import Roster's own screens take the link's place. */}
         <a className={css['import']} href={today}>
           Import Roster
         </a>
-        <a className={css['add']} href={today}>
-          Add Student
-        </a>
+        {canChange && (
+          <button ref={add} type="button" className={css['add']} onClick={() => setIsAdding(true)}>
+            Add Student
+          </button>
+        )}
       </div>
+      {isAdding && <AddStudent classId={of.id} onClose={close} />}
       {rows.length > 0 && (
         <StudentsTable
           {...{ classId: of.id, rows, scroller, canChange }}

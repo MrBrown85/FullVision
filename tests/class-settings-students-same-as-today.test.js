@@ -6,16 +6,20 @@
  */
 import './setup.js';
 import { parseHTML } from 'linkedom';
-import { beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  addStudent,
   DESIGNATIONS,
   PRONOUNS,
   readStudentRows,
   saveStudentDetail,
   setDesignation,
+  SUPPORTS,
 } from '../data-api/classStudents.ts';
 import { readStudents } from '../data-api/students.ts';
 import { BOXES, found, says, studentsNote } from '../features/class-settings/model/students.ts';
+import { CID, signIn, UUID } from './helpers/signed-in-class.js';
+import { settle } from './helpers/fake-supabase.js';
 
 const C1 = 'c1';
 /** Today's name for each box, and for the email boxes the new table leaves out. */
@@ -60,6 +64,7 @@ function open(students, cid = C1) {
 }
 
 beforeEach(() => open(CLASS));
+afterEach(() => vi.useRealTimers());
 
 const attr = (el, name) => el?.getAttribute(name) ?? null;
 
@@ -253,9 +258,103 @@ it.each([
   expect(storedAfter(() => setDesignation(C1, sid, code, has))).toEqual(today);
 });
 
-it('offers the Ministry’s twelve designations, in today’s order and words (D11)', () => {
+it('offers the Ministry’s twelve designations, and ELL apart from them, in today’s order and words (C5, D11)', () => {
   const plain = all => Object.entries(all).map(([code, { name, desc }]) => ({ code, name, about: desc }));
   const less = all => all.map(({ code, name, about }) => ({ code, name, about }));
   expect(less(DESIGNATIONS)).toEqual(plain(BC_DESIGNATIONS));
+  expect(less(SUPPORTS)).toEqual(plain(SUPPORT_FLAGS));
   expect(DESIGNATIONS).toHaveLength(12);
+  expect(SUPPORTS.map(each => each.code)).toEqual(['ELL']);
+});
+
+/** What Add Student's boxes hold, by today's id for each. */
+const FORM = {
+  'cm-add-first': ' Tamsin ',
+  'cm-add-last': ' Achterberg ',
+  'cm-add-pref': ' Tam ',
+  'cm-add-pro': ' xe/xem ',
+  'cm-add-num': ' STU-900 ',
+  'cm-add-dob': '2012-06-07',
+  'cm-add-email': '',
+};
+const TYPED = {
+  firstName: ' Tamsin ',
+  lastName: ' Achterberg ',
+  preferred: ' Tam ',
+  pronouns: ' xe/xem ',
+  number: ' STU-900 ',
+  born: '2012-06-07',
+  designations: ['ELL', 'Q', 'A'],
+};
+
+/** Today's Add Student, saved with `form` in its boxes and `ticked` among its designations. */
+function addToday(form, ticked) {
+  const before = { byId: document.getElementById, all: document.querySelectorAll };
+  document.getElementById = id => (id in form ? { value: form[id], style: {}, focus() {} } : before.byId(id));
+  document.querySelectorAll = asked =>
+    asked === '.cm-desig-check:checked' ? ticked.map(value => ({ value })) : before.all(asked);
+  try {
+    CmStudents.cmSaveStudent(false);
+  } finally {
+    Object.assign(document, { getElementById: before.byId, querySelectorAll: before.all });
+  }
+}
+
+it('adds a student as today’s form does, enrolled on the class’s own day (C5, C7, C10)', () => {
+  // Late evening in BC, already the next day by UTC.
+  vi.useFakeTimers({ now: new Date('2027-01-15T06:30:00Z') });
+  const less = students => students.map(({ id: _, ...student }) => student);
+  const today = storedAfter(() => addToday(FORM, ['A', 'Q', 'ELL']));
+  const stored = storedAfter(() => expect(addStudent(C1, TYPED)).toBeNull());
+  expect(less(stored)).toEqual(less(today));
+  expect(stored).toHaveLength(CLASS.length + 1);
+  expect(stored.at(-1)).toMatchObject({
+    firstName: 'Tamsin',
+    pronouns: 'xe/xem',
+    designations: ['A', 'Q', 'ELL'],
+    enrolledDate: '2027-01-14',
+    sortName: 'Achterberg Tamsin',
+  });
+  expect(readStudentRows(C1, 'lastName').map(row => row.fullName)[3]).toBe('Tamsin Achterberg');
+});
+
+it('needs only a first name, and adds nobody without one (C6)', () => {
+  const only = { ...TYPED, lastName: '', preferred: '', pronouns: '', number: '', born: '', designations: [] };
+  const today = storedAfter(() => addToday({ ...FORM, 'cm-add-first': '  ' }, []));
+  expect(today).toHaveLength(CLASS.length);
+  expect(storedAfter(() => expect(addStudent(C1, { ...TYPED, firstName: '  ' })).toBe('blank first name'))).toEqual(
+    today,
+  );
+  expect(storedAfter(() => expect(addStudent(C1, only)).toBeNull()).at(-1)).toMatchObject({
+    firstName: 'Tamsin',
+    lastName: '',
+    sortName: 'Tamsin',
+  });
+});
+
+it('a student added and changed before the server has them is sent once, by the server’s id (C11)', async () => {
+  const { fake, callsTo, sendAll, signOut } = signIn();
+  localStorage.setItem(`gb-students-${CID}`, '[]');
+  fake.hold();
+  addStudent(CID, TYPED);
+  addStudent(CID, { ...TYPED, firstName: 'Bram' });
+  const [tamsin] = readStudentRows(CID, 'firstName').filter(row => row.firstName === 'Tamsin');
+  // The two are on their way, and not yet answered.
+  await settle();
+  saveStudentDetail(CID, tamsin.id, 'pronouns', 'she/her');
+  setDesignation(CID, tamsin.id, 'G', true);
+  await fake.release();
+  await sendAll();
+  expect(callsTo('create_student_and_enroll').map(sent => sent.p_first_name)).toEqual(['Tamsin', 'Bram']);
+  const [now] = readStudentRows(CID, 'firstName').filter(row => row.firstName === 'Tamsin');
+  expect(tamsin.id).not.toMatch(UUID);
+  expect(now.id).toMatch(UUID);
+  expect(now.pronouns).toBe('she/her');
+  expect(now.designations.map(each => each.code)).toEqual(['A', 'Q', 'G']);
+  expect(JSON.stringify(fake.calls)).not.toContain(tamsin.id);
+  expect(callsTo('update_student')).toEqual([expect.objectContaining({ p_patch: { pronouns: 'she/her' } })]);
+  expect(callsTo('update_enrollment')).toEqual([
+    expect.objectContaining({ p_id: now.id, p_patch: { designations: ['A', 'Q', 'ELL', 'G'] } }),
+  ]);
+  signOut();
 });

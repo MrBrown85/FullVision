@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { StudentRow } from '../../../data-api/classStudents.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
-import { BOXES, found, inPlace, says, studentsNote } from '../model/students.ts';
+import { addedNote, BOXES, found, inPlace, says, studentsNote } from '../model/students.ts';
 
 const Q = { code: 'Q', name: 'Learning Disability', about: '', iep: true, modified: false };
 
@@ -71,4 +71,11 @@ it('keeps a row where it was while a name changes, until someone joins or leaves
   expect(inPlace(places, [rowan, maya])).toBeNull();
   expect(inPlace(places, [rowan, maya, made('Sol', 'Abara')])).toBeNull();
   expect(inPlace([], [])).toEqual([]);
+});
+
+it('says who was added by the name they go by, and what to do next (C8)', () => {
+  expect(addedNote(rowan)).toBe('Added Ro Fairweather. Type the next student, or press Escape to close.');
+  expect(addedNote({ firstName: ' Inès ', lastName: ' ', preferred: '' })).toBe(
+    'Added Inès. Type the next student, or press Escape to close.',
+  );
 });
