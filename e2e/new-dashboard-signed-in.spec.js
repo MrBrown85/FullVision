@@ -231,3 +231,104 @@ test('one quiz that never loads leaves the count so far, says so, and can be tri
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade, /);
   await expect(card(page, 'To Grade')).toBeFocused();
 });
+/* Which class is picked, one after another, and how each load answers: `!` fails. */
+const LATE = [
+  ['the one before it comes first', ['art', 'band'], ['art', 'band']],
+  ['the one before it comes after', ['art', 'band'], ['band', 'art']],
+  ['the one before it fails after', ['art', 'band'], ['band', 'art!']],
+  ['its own first load comes late', ['art', 'band', 'art'], ['art', 'art', 'band']],
+];
+for (const [when, picks, answers] of LATE)
+  test(`of classes picked quickly the last is shown: ${when} (A8)`, async ({ page }) => {
+    const made = {
+      art: { cid: id(2), name: 'Art 9', student: { id: id(21), firstName: 'Zed', lastName: 'Zane' } },
+      band: { cid: id(3), name: 'Band 9', student: { id: id(31), firstName: 'Zed', lastName: 'Young' } },
+    };
+    const last = made[picks.at(-1)];
+    await server(page, workSeed(2), 0);
+    await page.addInitScript(
+      ([made, picks]) => {
+        const courses = JSON.parse(localStorage.getItem('gb-courses'));
+        window.__loads = {};
+        for (const [key, { cid, name, student }] of Object.entries(made)) {
+          courses[cid] = { id: cid, name };
+          localStorage.setItem(`gb-students-${cid}`, JSON.stringify([student]));
+          window.__loads[key] = picks.filter(pick => pick === key).map(() => Promise.withResolvers());
+        }
+        localStorage.setItem('gb-courses', JSON.stringify(courses));
+        const [asked, ask] = [{}, window._supabase.rpc];
+        window._supabase.rpc = async (name, params) => {
+          if (name === 'list_course_feedback') return { data: { markup: [], reflections: [] }, error: null };
+          const key = name === 'get_class_bundle' && Object.keys(made).find(k => made[k].cid === params.p_course_id);
+          if (!key) return ask(name, params);
+          const nth = (asked[key] = (asked[key] ?? -1) + 1);
+          const isLost = await (window.__loads[key][nth] ?? window.__loads[key].at(-1)).promise;
+          return isLost ? { data: null, error: { message: 'Load failed' } } : ask(name, params);
+        };
+      },
+      [made, picks],
+    );
+    const opened = [];
+    await page.route('https://fullvision.ca/**', route => {
+      opened.push(route.request().url());
+      return route.fulfill({ status: 204 }); // stays on this page
+    });
+    const [list, main] = [roster(page), page.locator('main')];
+    await page.goto(NEW_APP + '/dashboard');
+    await expect(card(page, 'To Grade')).toContainText('To Grade4');
+    for (const pick of picks) await chosen(page).selectOption(made[pick].name);
+    await expect(main).toHaveAttribute('inert');
+    await page.evaluate(() => {
+      window.__seen = [];
+      new MutationObserver(() => window.__seen.push(document.body.innerText)).observe(document.body, {
+        ...{ characterData: true, childList: true, subtree: true },
+      });
+    });
+    const presses = [
+      list.getByRole('button', { name: /^Sort:/ }),
+      list.getByRole('button', { name: /^Grades beside/ }),
+      list.getByRole('link').first(),
+    ];
+    const saved = () => page.evaluate(() => window.getDashboardPrefs().view ?? {});
+    const isShown = async () => {
+      await expect(list.getByRole('listitem')).toHaveText([new RegExp(last.student.lastName)]);
+      await expect(chosen(page)).toHaveValue(last.cid);
+      await expect(main.locator('a[href^="/class-settings"]')).toHaveAttribute(
+        'href',
+        new RegExp(`class=${last.cid}$`),
+      );
+    };
+    const comesAt = answers.lastIndexOf(picks.at(-1));
+    const nth = {};
+    for (const [i, answer] of answers.entries()) {
+      const [key, isLost] = [answer.replace('!', ''), answer.endsWith('!')];
+      nth[key] = (nth[key] ?? -1) + 1;
+      await page.evaluate(([k, n, lost]) => window.__loads[k][n].resolve(lost), [key, nth[key], isLost]);
+      await page.waitForTimeout(500);
+      if (i < comesAt) await expect(list.getByRole('listitem')).toHaveText([/Anderson/, /Baker/]);
+      else await isShown();
+      if (i === answers.length - 1) continue;
+      // Until every class has answered, the page and the list take no press, as today's don't.
+      await expect(main).toHaveAttribute('inert');
+      for (const press of presses) await press.click({ force: true });
+      await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+      expect([await saved(), opened]).toEqual([{}, []]);
+    }
+    await expect(main).not.toHaveAttribute('inert');
+    const seen = await page.evaluate(() => window.__seen);
+    const other = made[picks.at(-2)].student.lastName;
+    expect(seen.filter(words => new RegExp(`${other}|Didn’t Load|could not be loaded`).test(words))).toEqual([]);
+
+    for (const [i, choice] of ['First Name', 'None'].entries()) {
+      await presses[i].click();
+      await page.getByRole('menuitemradio', { name: choice }).click();
+    }
+    expect(await saved()).toEqual({
+      [`gb-roster-sort-${last.cid}`]: 'firstName',
+      [`gb-roster-show-${last.cid}`]: 'none',
+    });
+    await presses[2].click();
+    await expect
+      .poll(() => opened)
+      .toEqual([expect.stringMatching(`student\\?id=${last.student.id}&course=${last.cid}$`)]);
+  });

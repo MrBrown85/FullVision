@@ -1,5 +1,6 @@
 // Starting FullVision and opening a class, in the order the app has always started (teacher/router.ts, boot).
 import { may } from './access.ts';
+import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
@@ -41,7 +42,22 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
     screen. */
 export async function openClass(classId: ClassId): Promise<boolean> {
-  return may(classId, 'view') && (await switchActiveCourse(classId));
+  return may(classId, 'view') && (await arrive(classId));
+}
+
+let arriving: symbol | null = null; // the last call to arrive, not its class: one class can be picked twice
+
+async function arrive(classId: ClassId): Promise<boolean> {
+  const call = Symbol();
+  arriving = call;
+  try {
+    return await switchActiveCourse(classId);
+  } finally {
+    if (arriving === call) {
+      arriving = null;
+      noteChoice();
+    }
+  }
 }
 
 /** Demo Mode. It wipes FullVision's data from this device and makes the sample class, so ask the teacher first. Only in
@@ -57,8 +73,12 @@ export async function openDemo(): Promise<ClassId | null> {
     the saved class list first"). */
 export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
 
-/** Whether the class just picked is still on its way, with nothing of it to show. */
+/** Whether any class picked is still on its way. */
 export const isSwitching = (): boolean => (_pageLocks['switching'] ?? 0) > 0;
+
+/** Whether the class just picked is, with nothing of it to show. Not one picked before it: that may take as long as it
+    likes. */
+export const isArriving = (): boolean => arriving !== null;
 
 export const isDemo = (): boolean => inDemoMode();
 
@@ -66,5 +86,5 @@ export const isDemo = (): boolean => inDemoMode();
 export async function resetDemo(): Promise<void> {
   await resetDemoData();
   const first = openClassId();
-  if (first) await switchActiveCourse(first);
+  if (first) await arrive(first);
 }
