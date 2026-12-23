@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -27,3 +28,4 @@ private final class Printing: NSObject {
 extension EnvironmentValues {
   @Entry var printPanel = PrintPanel()
 }
+#endif

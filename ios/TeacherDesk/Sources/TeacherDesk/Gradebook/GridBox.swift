@@ -1,6 +1,7 @@
 import SwiftUI
 import TeacherKit
 
+#if os(macOS)
 /// The AppKit grid in the page, with the corner over its names.
 struct GridBox: NSViewRepresentable {
   let shown: GridShown
@@ -17,6 +18,7 @@ struct GridBox: NSViewRepresentable {
     grid.isLocked = !context.environment.isEnabled
   }
 }
+#endif
 
 /// Over the names: Newest First, the choice of rubric columns in Competencies, and the two ways to sort the rows.
 struct GridCorner: View {

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -171,3 +172,4 @@ extension GridScroll {
     edges[1].isHidden = !layout.isScores
   }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -284,3 +285,4 @@ private struct BenchmarkCards: View {
     }
   }
 }
+#endif

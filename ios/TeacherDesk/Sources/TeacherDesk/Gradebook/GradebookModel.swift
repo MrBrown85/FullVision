@@ -36,8 +36,10 @@ final class GradebookModel {
   var asked: MenuQuestion?
   /// Class Results, beside the grid.
   let results: ClassResults
+  #if os(macOS)
   /// Print Grades, while it is open.
   var printing: PrintGradesModel?
+  #endif
   /// Add Observation, while it is open.
   var observing: Observing?
   /// The Grader, while it is open.

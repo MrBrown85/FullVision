@@ -1,3 +1,4 @@
+#if os(macOS)
 import TeacherKit
 
 /// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
@@ -54,3 +55,4 @@ extension GradebookModel {
     }
   }
 }
+#endif

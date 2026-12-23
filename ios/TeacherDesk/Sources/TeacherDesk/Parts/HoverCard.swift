@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 /// A card about what the pointer rests on, or what a key goes to: one at a time, in a window of its own. What it says and
@@ -50,3 +51,4 @@ class HoverCard<On: Equatable, Said> {
     panel.hide()
   }
 }
+#endif

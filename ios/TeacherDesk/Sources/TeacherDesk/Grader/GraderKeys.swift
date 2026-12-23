@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 import TeacherKit
@@ -214,3 +215,4 @@ extension NSEvent {
   /// It types something, and has no other use on the page.
   fileprivate var isLetter: Bool { specialKey == nil && keyCode != 53 }
 }
+#endif

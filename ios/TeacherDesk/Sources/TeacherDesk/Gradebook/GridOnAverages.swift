@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -81,3 +82,4 @@ extension GridScroll {
     if opener === part { model.results.close() }
   }
 }
+#endif

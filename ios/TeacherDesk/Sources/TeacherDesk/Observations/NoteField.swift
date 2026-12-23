@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 import TeacherKit
@@ -84,3 +85,4 @@ final class NoteText: NSTextView {
     insertNewlineIgnoringFieldEditor(nil)
   }
 }
+#endif

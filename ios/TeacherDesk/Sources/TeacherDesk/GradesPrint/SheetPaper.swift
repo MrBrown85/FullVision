@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 import WebKit
@@ -76,3 +77,4 @@ struct PaperShown: NSViewRepresentable {
   func makeNSView(context: Context) -> PageView { paper.view }
   func updateNSView(_ view: PageView, context: Context) {}
 }
+#endif

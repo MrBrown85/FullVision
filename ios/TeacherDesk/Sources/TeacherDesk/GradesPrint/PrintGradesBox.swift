@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -83,3 +84,4 @@ struct PrintGradesBox: View {
     }
   }
 }
+#endif

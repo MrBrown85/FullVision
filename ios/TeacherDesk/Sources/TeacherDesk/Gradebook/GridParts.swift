@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -143,3 +144,4 @@ extension HeadsPart {
     return returns + spokenHeadings
   }
 }
+#endif

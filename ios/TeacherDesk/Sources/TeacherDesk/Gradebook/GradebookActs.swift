@@ -170,6 +170,7 @@ extension GradebookModel {
     }
   }
 
+  #if os(macOS)
   /// Print Grades, with the score still being typed.
   func openPrint() {
     leaveBox()
@@ -177,6 +178,7 @@ extension GradebookModel {
       if let classId = desk.classId { printing = PrintGradesModel(classId, shown: sheet?.filtered) }
     }
   }
+  #endif
 
   /// Add Observation about these students, with the score still being typed. `isList` when they are a list to start from.
   func observe(

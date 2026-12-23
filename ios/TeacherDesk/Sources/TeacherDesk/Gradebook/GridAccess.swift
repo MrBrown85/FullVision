@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -193,3 +194,4 @@ extension CellsPart {
     return row.indices.contains(Int(place.column) + 1) ? row[Int(place.column) + 1] : nil
   }
 }
+#endif

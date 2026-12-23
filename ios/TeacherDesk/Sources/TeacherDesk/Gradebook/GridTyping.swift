@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -198,3 +199,4 @@ extension GridScroll {
     menus.open(lines.menu(asked), convert(inWindow, from: nil), self)
   }
 }
+#endif

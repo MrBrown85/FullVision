@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 import Observation
 import TeacherKit
@@ -61,3 +62,4 @@ final class PrintGradesModel: Identifiable {
     return await paper.print(box, in: panel)
   }
 }
+#endif

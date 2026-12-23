@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -213,3 +214,4 @@ private struct SignButtons: View {
     .accessibilityAddTraits(sign.isOn ? .isSelected : [])
   }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -146,3 +147,4 @@ extension RawRepresentable<String> {
     set { self = Self(rawValue: newValue) ?? self }
   }
 }
+#endif

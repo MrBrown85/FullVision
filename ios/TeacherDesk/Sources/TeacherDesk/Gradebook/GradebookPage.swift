@@ -54,6 +54,7 @@ struct GradebookPage: View {
     } message: { asked in
       Text(asked.question.message)
     }
+    #if os(macOS)
     .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
@@ -61,6 +62,7 @@ struct GradebookPage: View {
     .sheet(item: Bindable(model).grading) { grader in
       GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }
     }
+    #endif
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
     .onGeometryChange(for: CGSize.self) {
@@ -119,7 +121,9 @@ struct GradebookPage: View {
           .textFieldStyle(.roundedBorder)
           .frame(width: 200)
           .focused($isSearching)
-          .onExitCommand { model.search = "" }
+          #if os(macOS)
+        .onExitCommand { model.search = "" }
+          #endif
           .accessibilityLabel(Labels.searchStudents)
           .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
         FilterButton(model: model)
@@ -130,7 +134,9 @@ struct GradebookPage: View {
           let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
           HStack(spacing: Look.space2) {
             FilterChips(model: model)
+            #if os(macOS)
             more
+            #endif
             Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
               .buttonStyle(.borderedProminent)
               .fixedSize()
@@ -146,6 +152,7 @@ struct GradebookPage: View {
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
   }
 
+  #if os(macOS)
   /// ⋯, for what is rarely wanted.
   private var more: some View {
     Menu {
@@ -160,6 +167,7 @@ struct GradebookPage: View {
     .help(Labels.more)
     .accessibilityLabel(Labels.more)
   }
+  #endif
 
   /// The × in the search box. The keyboard stays in the box.
   private var clearSearch: some View {

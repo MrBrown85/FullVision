@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -164,3 +165,4 @@ private struct OffersShown: View {
     .spoken(note.lit.map { offers.lines[$0].name })
   }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -166,3 +167,4 @@ extension Array where Element: Equatable {
     if let at = firstIndex(of: one) { remove(at: at) } else { append(one) }
   }
 }
+#endif

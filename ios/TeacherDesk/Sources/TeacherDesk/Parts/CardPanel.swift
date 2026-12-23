@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -62,3 +63,4 @@ final class CardPanel {
     return NSPoint(x: left, y: max(under, window.minY + edge))
   }
 }
+#endif

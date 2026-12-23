@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import TeacherKit
 
@@ -387,3 +388,4 @@ extension GridScroll {
     }
   }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import TeacherKit
 
 /// A name in the grid.
@@ -36,3 +37,4 @@ final class NameCards: HoverCard<NamedRow, NameSaid> {
     if at(name.row) == name { open(name) } else { close() }
   }
 }
+#endif

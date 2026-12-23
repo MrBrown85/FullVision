@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import TeacherKit
 
@@ -268,3 +269,4 @@ struct Chip: View {
       .background(fill, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
+#endif

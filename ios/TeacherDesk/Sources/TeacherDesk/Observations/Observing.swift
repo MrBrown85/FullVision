@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Observation
 import TeacherKit
 
@@ -122,7 +124,9 @@ final class Observing: Identifiable {
 
   private func take(_ line: Rules.Offer) async {
     guard line.id != "edit" else {
+      #if os(macOS)
       NSWorkspace.shared.open(Self.starters)
+      #endif
       return
     }
     if let took = await answer({ try await rules.offerTook($0, caret: Double(caret), id: line.id) }) {

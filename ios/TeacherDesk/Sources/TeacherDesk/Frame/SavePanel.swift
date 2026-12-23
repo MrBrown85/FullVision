@@ -1,9 +1,9 @@
-import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Saves a file where the teacher says, through the Mac's own panel. If it can't be written, the Mac says why.
 struct SavePanel {
+  #if os(macOS)
   /// Nil for Cancel.
   var ask: @MainActor (String) async -> URL? = { name in
     let panel = NSSavePanel()
@@ -18,6 +18,10 @@ struct SavePanel {
     guard let window = NSApp.mainWindow else { return }
     await NSAlert(error: error).beginSheetModal(for: window)
   }
+  #else
+  var ask: @MainActor (String) async -> URL? = { _ in nil }
+  var tell: @MainActor (any Error) async -> Void = { _ in }
+  #endif
 
   @MainActor
   func save(_ name: String, _ file: Data) async {
