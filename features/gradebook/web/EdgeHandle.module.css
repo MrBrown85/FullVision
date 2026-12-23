@@ -45,6 +45,7 @@
   transition: opacity 0.15s;
 }
 
+:has([data-titles]:hover, [data-title][aria-expanded='true']) > .down::after,
 .down:hover::after {
   opacity: 1;
 }
