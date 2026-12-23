@@ -561,6 +561,20 @@ test('a refused score is told to a screen reader, and told again the next time (
   await expect(heard).toHaveText(/^Marked Missing\. Take it off/);
   await page.keyboard.press('Escape');
   await expect(heard).toBeEmpty();
+  // A score that is typed and refused, twice.
+  const quiz = page.getByRole('columnheader').getByRole('button', { name: /^Data Reading Quiz/ });
+  const cell = cellAt(page, 1, await quiz.getAttribute('data-title'));
+  const refuse = async () => {
+    await cell.click();
+    await page.keyboard.type('99');
+    await page.keyboard.press('Enter');
+  };
+  await refuse();
+  await expect(heard).toHaveText(/99 was not saved\. This is out of 10/);
+  const refused = await heard.locator('span').elementHandle();
+  await refuse();
+  await expect.poll(() => refused.evaluate(element => element.isConnected)).toBe(false);
+  await expect(heard).toHaveText(/99 was not saved\. This is out of 10/);
 });
 
 for (const colorScheme of ['light', 'dark'])
