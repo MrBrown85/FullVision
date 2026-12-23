@@ -1,0 +1,170 @@
+// The rebuilt Assignments page (features/assignments/): the list, to look at. Each test names the lines of
+// docs/plans/assignments-parity.md it holds. What changes an assessment is still today's FullVision, by a link.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const TODAYS = 'https://fullvision.ca/assignments?course=';
+const cards = page => page.getByRole('article');
+const card = (page, title) => page.getByRole('article', { name: title, exact: true });
+const opener = (page, title) => card(page, title).getByRole('button', { name: title, exact: true });
+const folder = (page, name) => page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name }) });
+const folderButton = (page, name) => page.getByRole('heading', { level: 2 }).getByRole('button', { name });
+const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+const classes = page => page.getByLabel('Select course');
+
+test.describe('in Demo Mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page);
+    await tab(page, 'Assignments').click();
+    await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('lists the class’s work in its module folders, with what each card says (A15 D3 D4 D7 D9 D13 D14 D16 F1 F7)', async ({
+    page,
+  }) => {
+    await expect(page).toHaveTitle('FullVision — Assignments');
+    await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
+    const folders = await page.getByRole('heading', { level: 2 }).allTextContents();
+    expect(folders[0]).toBe('Cells & Body Systems7 Assignments');
+    expect(folders.at(-1)).toMatch(/^Ungrouped Assignments\d+ Assignments$/);
+    await expect(folder(page, 'Cells & Body Systems').getByRole('article')).toHaveCount(7);
+
+    const quiz = card(page, 'Cell Structure Quiz');
+    await expect(quiz.getByRole('heading', { level: 3 })).toHaveText('Cell Structure Quiz');
+    await expect(quiz).toContainText('Quizzes & Checks10 PointsCRTJun 29, 20261 missing25 returned');
+    await expect(quiz.getByTitle('Scored in points.')).toHaveText('10 Points');
+    await expect(quiz.getByTitle('1 student labelled Missing')).toHaveText('1 missing');
+    await expect(card(page, 'Light Refraction Lab')).toContainText(
+      'PairDec 17, 2026 → Dec 19, 20264 to grade2 to return',
+    );
+    await expect(card(page, 'Light Refraction Lab').getByTitle('The rubric used to grade this work.')).toBeVisible();
+
+    const add = page.getByRole('link', { name: '+ New Assessment in Today’s FullVision' });
+    await expect(add).toHaveAttribute('href', TODAYS + 'sci8&new=1');
+  });
+
+  test('opens a card from its header by mouse or keyboard, with a link to it in today’s FullVision (D1 D23 D24)', async ({
+    page,
+  }) => {
+    const title = 'Cell Structure Quiz';
+    await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'false');
+    const { x, y, width, height } = await card(page, title).boundingBox();
+    await page.mouse.click(x + width - 40, y + height / 2); // far from the title: the whole header opens it
+    await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'true');
+    const link = card(page, title).getByRole('link', { name: 'Open in Today’s FullVision' });
+    await expect(link).toHaveAttribute('href', /^https:\/\/fullvision\.ca\/assignments\?course=sci8&open=\S+$/);
+    await opener(page, title).focus();
+    await page.keyboard.press('Enter');
+    await expect(link).toHaveCount(0);
+
+    const draft = card(page, 'Data Patterns Quick Check');
+    await expect(draft.getByTitle('Only you see it until you assign it')).toHaveText('Draft');
+    await opener(page, 'Data Patterns Quick Check').press('Space');
+    await expect(draft).toContainText('Students can’t see this yet, and it isn’t in the gradebook.');
+    await expect(draft.getByRole('link', { name: 'Open in Today’s FullVision' })).toBeVisible();
+  });
+
+  test('closes and opens a folder, closing the cards in it, and starts over on the next visit (F9 F10)', async ({
+    page,
+  }) => {
+    const name = 'Cells & Body Systems';
+    await opener(page, 'Cell Structure Quiz').click();
+    await folderButton(page, name).click();
+    await expect(folderButton(page, name)).toHaveAttribute('aria-expanded', 'false');
+    await expect(folder(page, name).getByRole('article')).toHaveCount(0);
+    await expect(folder(page, 'Chemistry & Matter').getByRole('article')).toHaveCount(8);
+    await folderButton(page, name).press('Enter');
+    await expect(folder(page, name).getByRole('article')).toHaveCount(7);
+    await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'false');
+
+    await opener(page, 'Cell Structure Quiz').click();
+    await tab(page, 'Gradebook').click();
+    await tab(page, 'Assignments').click();
+    await expect(opener(page, 'Cell Structure Quiz')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('passes the accessibility check, and the page’s own colours have contrast enough', async ({ page }) => {
+    await opener(page, 'Cell Structure Quiz').click();
+    // The bars around the page have colours that wait on the owner (new-observations.spec.js).
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .disableRules('color-contrast')
+      .analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+    const colours = await new AxeBuilder({ page }).include('main').withRules(['color-contrast']).analyze();
+    expect(colours.violations.flatMap(({ nodes }) => nodes.map(({ html }) => html))).toEqual([]);
+  });
+});
+
+const work = (id, title, more) => ({ id, title, date: '2026-10-10', type: 'summative', tagIds: [], ...more });
+
+/** Demo Mode with these classes in place of its own, the first one open on Assignments. */
+async function openWith(page, made) {
+  await openDemo(page);
+  await page.evaluate(list => {
+    const courses = list.map(({ id, name }) => [id, { id, name, gradingSystem: 'proficiency' }]);
+    localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(courses)));
+    localStorage.setItem('gb-config', JSON.stringify({ activeCourse: list[0].id }));
+    for (const { id, assessments } of list) {
+      localStorage.setItem(`gb-assessments-${id}`, JSON.stringify(assessments));
+      localStorage.setItem(`gb-students-${id}`, localStorage.getItem('gb-students-sci8'));
+    }
+  }, made);
+  await page.goto(NEW_APP + '/assignments');
+  await expect(classes(page)).toBeVisible();
+}
+
+test('a class’s page never shows another class’s work, and a class with none says so (D26)', async ({ page }) => {
+  await openWith(page, [
+    { id: 'first', name: 'First Class', assessments: [work('a1', 'Tide Pools'), work('a2', 'Rock Cycle')] },
+    {
+      id: 'second',
+      name: 'Second Class',
+      assessments: [work('b1', 'Sonnets', { display_order: 2 }), work('b2', 'Haiku')],
+    },
+    { id: 'third', name: 'Third Class', assessments: [] },
+  ]);
+  // A class with no modules has no folders: its cards are headings of the page itself.
+  await expect(cards(page).getByRole('heading', { level: 2 })).toHaveText(['Tide Pools', 'Rock Cycle']);
+  await opener(page, 'Tide Pools').click();
+
+  await classes(page).selectOption('Second Class');
+  await expect(cards(page).getByRole('heading')).toHaveText(['Haiku', 'Sonnets']); // never placed first, then by place
+  await expect(page.getByText(/Tide Pools|Rock Cycle/)).toHaveCount(0);
+  await expect(card(page, 'Haiku').getByRole('link')).toHaveCount(0);
+  await opener(page, 'Haiku').click();
+  await expect(card(page, 'Haiku').getByRole('link')).toHaveAttribute('href', TODAYS + 'second&open=b2');
+
+  await classes(page).selectOption('Third Class');
+  await expect(page.getByText('No Assessments Yet')).toBeVisible();
+  await expect(page.getByText('Create your first assessment to start grading.')).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+
+  await classes(page).selectOption('First Class');
+  await expect(cards(page).getByRole('heading')).toHaveText(['Tide Pools', 'Rock Cycle']);
+  await expect(opener(page, 'Tide Pools')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('never calls work that did not load none, and Try Again finds out (D26)', async ({ page }) => {
+  const CID = 'e2e00000-0000-4000-8000-000000000001';
+  await mockAuth(page);
+  await page.addInitScript(
+    ([cid, course, student]) => {
+      window.__e2eFailReads = true;
+      localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid } }));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
+      localStorage.setItem('gb-students-' + cid, JSON.stringify([student]));
+    },
+    [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: 'e2e00000-0000-4000-8000-000000000002' }],
+  );
+  await page.goto(NEW_APP + '/assignments');
+  await expect(page.getByRole('alert')).toContainText('Assignments Didn’t Load');
+  await expect(page.getByText('No Assessments Yet')).toHaveCount(0);
+  await page.evaluate(() => (window.__e2eFailReads = false));
+  await page.getByRole('button', { name: 'Try Again', exact: true }).click();
+  await expect(page.getByText('No Assessments Yet')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

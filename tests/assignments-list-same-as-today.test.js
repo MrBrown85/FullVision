@@ -419,3 +419,15 @@ it('says a class with none has none, in today’s words (D26)', () => {
   expect(rebuilt().shown).toEqual(old);
   expect(old.empty).toEqual(['no assessments yet', 'Create your first assessment to start grading.']);
 });
+
+it('says so above the modules of a class that has modules and no work (D26, F1, F8)', () => {
+  const modules = [{ id: UNIT1, name: 'Unit 1', color: '#6366f1' }];
+  openAssignments(() => seedClass(CID, { students: [{ id: IDS[0], firstName: 'S', lastName: 'L' }], modules }), CID);
+  const old = todayShown();
+  expect(rebuilt().shown).toEqual(old);
+  expect(old.empty[0]).toBe('no assessments yet');
+  expect(old.folders.map(({ name, count }) => [name, count])).toEqual([
+    ['Unit 1', '0 Assignments'],
+    ['Ungrouped Assignments', '0 Assignments'],
+  ]);
+});
