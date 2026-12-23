@@ -2,13 +2,16 @@ import type { ComponentProps, ReactNode, Ref } from 'react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { LONGEST_KEPT } from '../../../data-api/keptComments.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { boxTicked, levelPicked, plusMinusPicked, rowCommentLeft } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
+import { lastTime } from '../model/offers.ts';
 import css from './Cards.module.css';
 import { CommentBox } from './CommentBox.tsx';
 import { LevelPick } from './LevelPick.tsx';
+import { OfferedBox } from './OfferedBox.tsx';
 import { useShortNames } from './useSize.ts';
 import type { WorkProps } from './Work.tsx';
 
@@ -117,7 +120,7 @@ interface CommentsProps extends CardProps {
 
 /** The comments on a row, and a line for one student of the group. */
 function Comments({ grading, shown, card, ref, isClosed, onOpen }: CommentsProps) {
-  const { rowId, comments, isCommentClosed, ownLine } = card;
+  const { comments, ownLine } = card;
   const boxes = isClosed ? [] : comments;
   const said = isClosed && comments[0]?.text;
   return (
@@ -127,26 +130,60 @@ function Comments({ grading, shown, card, ref, isClosed, onOpen }: CommentsProps
           {said}
         </button>
       )}
-      {boxes.map(({ which, label, spoken, placeholder, text }) => {
-        const save = grading.saveTo((cell, typed) => rowCommentLeft(cell, rowId, which, typed));
-        return (
-          // Afresh for each student: a box's own Undo must not bring back what was typed for the last one.
-          <label key={shown.cell.studentId + which} className={css['comment']}>
-            {!isCommentClosed && label}
-            <CommentBox
-              box={grading.typed.boxOf(`${rowId} ${which}`, text, save)}
-              aria-label={spoken}
-              placeholder={placeholder}
-              disabled={shown.isLocked}
-            />
-          </label>
-        );
-      })}
+      {boxes.map(comment => (
+        // Afresh for each student: a box's own Undo must not bring back what was typed for the last one.
+        <Comment
+          key={shown.cell.studentId + comment.which}
+          grading={grading}
+          shown={shown}
+          card={card}
+          comment={comment}
+        />
+      ))}
       {ownLine && (
         <p className={css['own']}>
           <b>{ownLine.label}</b> {ownLine.text}
         </p>
       )}
+    </div>
+  );
+}
+
+interface CommentProps extends Pick<CardProps, 'grading' | 'shown' | 'card'> {
+  readonly comment: GraderCard['comments'][number];
+}
+
+/** One comment's box. A criterion's own comment has its offers too, and holds as many letters as a kept one. */
+function Comment({ grading, shown, card, comment }: CommentProps) {
+  const { rowId, isCommentClosed } = card;
+  const { which, label, spoken, placeholder, text } = comment;
+  const save = grading.saveTo((cell, typed) => rowCommentLeft(cell, rowId, which, typed));
+  const box = grading.typed.boxOf(`${rowId} ${which}`, text, save);
+  const attributes = { placeholder, 'aria-label': spoken, disabled: shown.isLocked };
+  if (!isCommentClosed)
+    return (
+      <label className={css['comment']}>
+        {label}
+        <CommentBox box={box} {...attributes} />
+      </label>
+    );
+  const last = lastTime(shown.cell, rowId);
+  return (
+    <div className={css['offered']}>
+      {last && (
+        <p className={css['last']} title={last.words}>
+          <b>{last.label}</b> {last.words}
+        </p>
+      )}
+      <OfferedBox
+        box={box}
+        attributes={{ ...attributes, maxLength: LONGEST_KEPT }}
+        grading={grading}
+        cell={shown.cell}
+        rowId={rowId}
+        save={save}
+        hasOffers={!shown.isLocked}
+      />
     </div>
   );
 }

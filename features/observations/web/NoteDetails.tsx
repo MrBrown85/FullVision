@@ -4,13 +4,13 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import type { Spot } from '../../../ui/PickList.tsx';
 import { contextName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { AddChip, Parting, PickedChip, RowName } from './Chips.tsx';
 import type { ListName } from './lists.tsx';
 import { ContextList, LinkList, MapList, StarterList, TagList, WorkList } from './lists.tsx';
 import css from './NoteDetails.module.css';
-import type { Spot } from './PickList.tsx';
 import type { Writing } from './useNote.ts';
 
 interface Opened {

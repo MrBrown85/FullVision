@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { NewStarter } from '../../../data-api/observations.ts';
 import { Answers, Box } from '../../../ui/Box.tsx';
+import { Dot } from '../../../ui/Options.tsx';
 import { starterOf } from '../model/draft.ts';
 import { contextName, typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import { forWhom } from '../model/note.ts';
-import { Dot } from './Options.tsx';
 import css from './SaveStarter.module.css';
 import type { Writing } from './useNote.ts';
 

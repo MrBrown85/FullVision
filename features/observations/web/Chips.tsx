@@ -1,7 +1,7 @@
+import { Dot } from '../../../ui/Options.tsx';
 import type { MouseEvent, ReactNode } from 'react';
 import css from './Chips.module.css';
 import { LABELS } from '../model/labels.ts';
-import { Dot } from './Options.tsx';
 
 type OnPress = (event: MouseEvent<HTMLButtonElement>) => void;
 

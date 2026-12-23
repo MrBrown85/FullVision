@@ -48,9 +48,11 @@ export interface GraderTold {
 const CLEARED_LASTS = 5000;
 const REFUSED_LASTS = 6000;
 
-const told = (words: string): GraderTold | null => (words ? { words, lasts: REFUSED_LASTS, change: null } : null);
+/** Null for ''. */
+export const told = (words: string): GraderTold | null =>
+  words ? { words, lasts: REFUSED_LASTS, change: null } : null;
 
-const refusedOf = (answer: Saved): GraderTold | null => told(refusedWords(answer));
+export const refusedOf = (answer: Saved): GraderTold | null => told(refusedWords(answer));
 
 /** Picks a level by its key, or clears it when it is the one chosen. Null too for a key this rubric has no level for. */
 export function levelPicked(cell: Cell, rowId: RowId, key: number, door: GraderActs = DOOR): GraderTold | null {

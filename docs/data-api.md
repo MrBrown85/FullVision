@@ -18,6 +18,7 @@
 | `held.ts`, `given.ts`                                        | What a save can change, for a whole group: Undo puts back only its own save's part, and a Return ends it                   |
 | `marking.ts`, `readings.ts`                                  | What work is marked on: a rubric with its boxes and comments, or competencies; a reading benchmark's numbers               |
 | `groups.ts`, `grading.ts`                                    | Whose grade is given together; the grade in words, the Score box, and what the work counts as                              |
+| `keptComments.ts`                                            | The Comment Bank: what is kept on a rubric, how many students have each, and keeping one more                              |
 | `card.ts`                                                    | What the card on a student's name says                                                                                     |
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused                        |
 | `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes             |

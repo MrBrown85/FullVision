@@ -20,6 +20,19 @@
   content: attr(data-text) ' ';
 }
 
+/* It grows up, over what is above it, so that what the pointer is on stays under it. */
+.grows[data-grey] {
+  position: relative;
+  z-index: 1;
+  align-content: end;
+  height: 36px;
+  max-height: none;
+}
+
+.grows[data-grey]::after {
+  max-height: 220px;
+}
+
 .comment {
   composes: edge from '../../../ui/TextBox.module.css';
   grid-area: 1 / 1;

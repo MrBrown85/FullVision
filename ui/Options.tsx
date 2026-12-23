@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { useEffect, useRef } from 'react';
-import type { Group } from '../model/search.ts';
+import type { Group } from './search.ts';
 import css from './Options.module.css';
 
 /** A line to pick. */
