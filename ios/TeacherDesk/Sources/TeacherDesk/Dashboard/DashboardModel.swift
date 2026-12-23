@@ -19,7 +19,11 @@ final class DashboardModel {
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
+  /// The server can be asked.
+  private(set) var canLook = true
+
   func read() async {
+    if let now = try? await desk.door.canLook(), canLook != now { canLook = now }
     guard !desk.isLocked else { return }
     // Every figure is the year so far, whatever term another page left on. Once, as the page opens.
     if shown == nil { try? await desk.door.showYear(classId) }

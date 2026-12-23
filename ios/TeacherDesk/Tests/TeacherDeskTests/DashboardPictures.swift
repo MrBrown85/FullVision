@@ -14,7 +14,7 @@ extension GradebookPictures {
     await desk.open()
     await desk.startDemo()
     for width in [1440, DeskWindow.narrowest] {
-      let page = DashboardInWindow(desk, look: look, size: NSSize(width: width, height: 800))
+      let page = PageInWindow(desk, look: look, size: NSSize(width: width, height: 800))
       defer { page.close() }
       try await page.shows(try #require(try await page.rules().toGrade).spoken)
       try await Task.sleep(for: .milliseconds(500))
@@ -32,7 +32,7 @@ extension GradebookPictures {
     mac.server.refuse(read, 500, "{}")
     let desk = try await mac.signedIn()
     await desk.keepList(open: false)
-    let page = DashboardInWindow(desk)
+    let page = PageInWindow(desk)
     defer { page.close() }
     try await page.shows(Rules.DashboardLabels.tryAgain)
     try await Task.sleep(for: .milliseconds(500))
@@ -45,11 +45,20 @@ extension GradebookPictures {
     var one = try OneClassChanged()
     for name in ["score_rows", "tag_rows", "students"] { one.book[name] = [Any]() }
     one.serve(mac)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Rules.DashboardLabels.noStudents)
     try await Task.sleep(for: .milliseconds(500))
     try take(page.spoken.window, "dashboard-new-class")
+  }
+
+  /// A class that could not be opened.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheClassNotLoaded(_ look: NSAppearance.Name) async throws {
+    let page = try await PageInWindow.classNotLoaded(try OneMac(), look: look)
+    defer { page.close() }
+    try await Task.sleep(for: .milliseconds(500))
+    try take(page.spoken.window, "dashboard-not-loaded-\(look == .aqua ? "light" : "dark")")
   }
 
   /// The student list's rows by themselves: in a picture of the whole window they are blank.
@@ -58,7 +67,7 @@ extension GradebookPictures {
     let desk = try OneMac().desk()
     await desk.open()
     await desk.startDemo()
-    let page = DashboardInWindow(desk, look: look)
+    let page = PageInWindow(desk, look: look)
     defer { page.close() }
     try await until { page.spoken.window.contentView?.all(NSTableView.self).first?.numberOfRows ?? 0 >= 27 }
     try await Task.sleep(for: .milliseconds(500))

@@ -18,7 +18,7 @@ struct DashboardTests {
 
   // C2: the class's grade with its word, and it opens the Gradebook. What VoiceOver says is the rules' own.
   @Test func theCardsSayWhatTheRulesGive() async throws {
-    let page = try await DashboardInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.dashboard))
     defer { page.close() }
     let says = try await page.rules()
     let work = try #require(says.toGrade)
@@ -35,7 +35,7 @@ struct DashboardTests {
 
   // C13: only the students and the assessments that are marked so, each on a chip of its own.
   @Test func missingAndLateOpensTheGradebookOnOnlyThose() async throws {
-    let page = try await DashboardInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.dashboard))
     let card = try await page.rules().missingLate
     try await page.shows(card.spoken)
     try page.spoken.press(card.spoken)
@@ -79,7 +79,7 @@ struct DashboardTests {
     var one = try OneClassChanged()
     for name in ["score_rows", "tag_rows"] { one.book[name] = [Any]() }
     one.serve(mac)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     let says = try await page.rules()
     #expect(says.missingLate.students.isEmpty && says.toGrade == nil)
@@ -91,7 +91,7 @@ struct DashboardTests {
 
   // Part of C10: To Grade opens the Grader on the first work waiting, and there is one less to grade when it closes.
   @Test func toGradeOpensTheGraderWhereTheWorkIs() async throws {
-    let page = try await DashboardInWindow.demo(mac)
+    let page = try await PageInWindow.demo(mac, at: .page(.dashboard))
     defer { page.close() }
     let work = try #require(try await page.rules().toGrade)
     let start = try #require(work.start)
@@ -117,7 +117,7 @@ struct DashboardTests {
     var one = try OneClassChanged()
     try one.takeWork(mac, isSent: false)
     one.serve(mac)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     let words = "0 to grade, all caught up, 0 returned this week: open Assignments"
     try await page.shows(words)
@@ -133,7 +133,7 @@ struct DashboardTests {
     one.serve(mac)
     mac.server.refuse("list_course_submissions_since", 500, Self.unanswered)
     mac.server.hold("list_course_submissions_since")
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Labels.loading)
     #expect(!page.spoken.canPress(Labels.tryAgain))
@@ -157,7 +157,7 @@ struct DashboardTests {
     try one.takeWork(mac)
     one.serve(mac)
     mac.server.refuse("list_quiz", 500, Self.unanswered)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows("1 to grade so far, ")
     #expect(page.has(Labels.someNotLoaded))
@@ -173,7 +173,7 @@ struct DashboardTests {
     try one.takeWork(mac)
     one.serve(mac)
     mac.server.refuse("list_course_submissions_since", 500, Self.unanswered)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Labels.notLoaded)
     mac.goOffline()
@@ -183,12 +183,47 @@ struct DashboardTests {
     try await page.shows("1 to grade, ")
   }
 
+  // And when only the server was in trouble, with the internet there all along.
+  @Test func theWorkLoadsWhenTheServerIsBack() async throws {
+    var one = try OneClassChanged()
+    try one.takeWork(mac)
+    one.serve(mac)
+    mac.server.refuse("list_course_submissions_since", 500, Self.unanswered)
+    let page = PageInWindow(try await mac.signedIn())
+    defer { page.close() }
+    try await page.shows(Labels.notLoaded)
+    let engine = page.desk.door.engine
+    // As it does by itself once the server has failed often enough.
+    _ = try await engine.call("_enterDegradedMode(new Error('Server trouble'))")
+    try await until { try await !page.desk.door.canLook() && page.has(Labels.notLoaded) }
+    // The page has seen it, and what it asked then has been refused.
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(!page.desk.isOffline && page.has(Labels.notLoaded))
+    mac.server.allow("list_course_submissions_since")
+    _ = try await engine.call("void retrySupabaseRecovery()")
+    try await page.shows("1 to grade, ")
+  }
+}
+
+/// The page before a class is here, and what stands around the cards.
+extension DashboardTests {
+  // A class that can't be opened says so, and why, never that it has nothing in it.
+  @Test func aClassThatDidNotLoadSaysWhy() async throws {
+    let page = try await PageInWindow.classNotLoaded(mac)
+    defer { page.close() }
+    let says = try await page.rules()
+    #expect(says.problem == Labels.classFailedTitle && !says.problemText.isEmpty)
+    try await page.shows(says.problem)
+    try await page.shows(says.problemText)
+    #expect(!page.has(Labels.classAverage) && !page.has(Labels.noStudents))
+  }
+
   // While another class loads, nothing of the last one is on the page, nor anything said of the new one.
   @Test func anotherClassShowsNothingOfTheLast() async throws {
     var one = try OneClassChanged()
     let other = one.another(2, "Another Class")
     one.serve(mac, others: [other])
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     let old = try await page.rules()
     try await page.shows(old.average.value)
@@ -225,7 +260,7 @@ struct DashboardTests {
       await desk.openClass(id)
       try await until { desk.classId == id && !desk.isLocked }
     }
-    let page = DashboardInWindow(desk)
+    let page = PageInWindow(desk)
     defer { page.close() }
     try await page.shows("No scores yet.")
     mac.server.hold("get_class_bundle")
@@ -245,7 +280,7 @@ struct DashboardTests {
     let classId = try #require(desk.classId)
     try await desk.door.showTerm(classId, term: 1)
     #expect(try await desk.door.readTermShown(classId) == 1)
-    let page = DashboardInWindow(desk)
+    let page = PageInWindow(desk)
     defer { page.close() }
     try await page.shows(Labels.classAverage)
     #expect(try await desk.door.readTermShown(classId) == nil)
@@ -255,7 +290,7 @@ struct DashboardTests {
   @Test(arguments: [true, false]) func theClassMenuStandsInForTheList(_ isListOpen: Bool) async throws {
     let desk = try await mac.signedIn()
     await desk.keepList(open: isListOpen)
-    let page = DashboardInWindow(desk)
+    let page = PageInWindow(desk)
     defer { page.close() }
     try await page.shows(Labels.classAverage)
     let (menu, settings) = (page.spoken.places["Class"], page.spoken.places[Labels.classSettings])
@@ -269,7 +304,7 @@ struct DashboardTests {
     var one = try OneClassChanged()
     for name in ["score_rows", "tag_rows", "students"] { one.book[name] = [Any]() }
     one.serve(mac)
-    let page = DashboardInWindow(try await mac.signedIn())
+    let page = PageInWindow(try await mac.signedIn())
     defer { page.close() }
     try await page.shows(Labels.noStudents)
     for name in [Labels.classSettings, Labels.addStudents, Labels.openToday] { try page.spoken.press(name) }

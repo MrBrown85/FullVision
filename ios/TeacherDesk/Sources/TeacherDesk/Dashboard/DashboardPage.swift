@@ -35,8 +35,8 @@ struct DashboardPage: View {
     }
     .focusedSceneValue(model)
     .task(id: desk.version) { await model.read() }
-    // Again when the internet is back: what didn't load then comes by itself.
-    .task(id: [desk.isLocked, desk.isOffline]) { await model.look() }
+    // Again when the internet or the server is back: what didn't load then comes by itself.
+    .task(id: [desk.isLocked, model.canLook]) { await model.look() }
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
@@ -78,11 +78,13 @@ struct DashboardPage: View {
           }
         }
       } else {
-        box(shown.problem) {}
-          // VoiceOver hears it at once. `spoken` waits for words to change, and these are there from the start.
-          .onChange(of: shown.problem, initial: true) { _, problem in
-            AccessibilityNotification.Announcement(problem).post()
-          }
+        box(shown.problem) {
+          if !shown.problemText.isEmpty { Text(shown.problemText).foregroundStyle(Look.text2) }
+        }
+        // VoiceOver hears a failure at once. `spoken` waits for words to change, and these are there from the start.
+        .onChange(of: failure(shown), initial: true) { _, failure in
+          if let failure { AccessibilityNotification.Announcement(failure).post() }
+        }
       }
       VStack(alignment: .leading, spacing: Look.space1) {
         Text(Labels.elsewhere).foregroundStyle(Look.text2)
@@ -96,6 +98,11 @@ struct DashboardPage: View {
       .padding(.vertical, Look.space3)
       .modifier(Paper())
     }
+  }
+
+  /// Not that it is still being checked, which passes by itself.
+  private func failure(_ shown: Rules.Dashboard) -> String? {
+    shown.problem == Labels.classFailedTitle ? "\(shown.problem). \(shown.problemText)" : nil
   }
 
   private func box(_ title: String, @ViewBuilder _ rest: () -> some View) -> some View {
