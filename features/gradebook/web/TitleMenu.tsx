@@ -7,11 +7,12 @@ const ICONS = {
   return: 'send',
   results: 'results',
   edit: 'edit',
+  print: 'print',
   missing: 'missing',
   excused: 'excused',
   undoBlanks: 'undo',
   takeBack: 'undo',
-} as const satisfies Record<TitleAction, string>;
+} as const satisfies Record<TitleAction | 'print', string>;
 
 /** The menu open on an assessment's title. */
 export function TitleMenu(props: {
@@ -23,7 +24,7 @@ export function TitleMenu(props: {
   const groups = menu.groups.map(group =>
     group.map(line => ({
       ...line,
-      ...(line.id !== 'print' && { icon: ICONS[line.id] }),
+      icon: ICONS[line.id],
       isStrong: line.id === 'return',
       hint: line.id === 'results' && menu.average ? `Avg ${menu.average}` : undefined,
       href: line.id === 'edit' || line.id === 'print' ? props.workPage(opened.assessment.id, line.id) : undefined,
