@@ -1,6 +1,7 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
+import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { FilterPanel } from './FilterPanel.tsx';
 import css from './SearchAndFilter.module.css';
 import { LABELS } from '../model/labels.ts';
@@ -28,8 +29,7 @@ export function SearchAndFilter(props: {
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape, from any control inside it
     <div ref={whole} className={css['whole']} onKeyDown={closeOnEscape}>
-      <div className={css['field']}>
-        <SearchField text={page.search} onType={page.setSearch} clears={!isOpen} />
+      <SearchBox label={LABELS.searchStudents} text={page.search} onType={page.setSearch} keepsOnEscape={isOpen}>
         <button
           ref={button}
           type="button"
@@ -42,53 +42,9 @@ export function SearchAndFilter(props: {
         >
           <Icon name="filter" />
         </button>
-      </div>
+      </SearchBox>
       {isOpen && <FilterPanel {...page.has} filters={filters} onFilters={page.setFilters} />}
     </div>
-  );
-}
-
-function SearchField(props: {
-  readonly text: string;
-  readonly onType: (text: string) => void;
-  /** Escape clears it. Not while the panel is open: then Escape closes that. */
-  readonly clears: boolean;
-}) {
-  const { text, onType } = props;
-  const input = useRef<HTMLInputElement>(null);
-  const clear = () => {
-    onType('');
-    input.current?.focus();
-  };
-  return (
-    <>
-      <span className={css['glass']}>
-        <Icon name="search" />
-      </span>
-      <input
-        ref={input}
-        type="text"
-        className={css['input']}
-        placeholder={LABELS.search}
-        aria-label={LABELS.searchStudents}
-        value={text}
-        onChange={event => onType(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Escape' && props.clears && text) clear();
-        }}
-      />
-      {text && (
-        <button
-          type="button"
-          className={css['clear']}
-          aria-label={LABELS.clearSearch}
-          title={LABELS.clearSearch}
-          onClick={clear}
-        >
-          ×
-        </button>
-      )}
-    </>
   );
 }
 

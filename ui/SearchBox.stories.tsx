@@ -11,3 +11,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 export const Filled: Story = { args: { text: 'Mateo' } };
+export const WithButton: Story = { args: { children: <button type="button">Go</button> } };

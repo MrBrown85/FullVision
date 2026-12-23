@@ -1,18 +1,47 @@
+import type { ReactNode } from 'react';
+import { useRef } from 'react';
+import { Icon } from './Icon.tsx';
 import css from './SearchBox.module.css';
 
+/** A search box, with × at its end while there is something in it. Escape clears it too. */
 export function SearchBox(props: {
   readonly label: string;
   readonly text: string;
   readonly onType: (text: string) => void;
+  /** Escape closes something else first. */
+  readonly keepsOnEscape?: boolean;
+  /** A button inside its right end. */
+  readonly children?: ReactNode;
 }) {
+  const { text, onType } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const clear = () => {
+    onType('');
+    input.current?.focus();
+  };
   return (
-    <input
-      className={css['box']}
-      type="text"
-      placeholder="Search..."
-      aria-label={props.label}
-      value={props.text}
-      onChange={event => props.onType(event.target.value)}
-    />
+    <div className={css['field']}>
+      <span className={css['glass']}>
+        <Icon name="search" />
+      </span>
+      <input
+        ref={input}
+        type="text"
+        className={css['input']}
+        placeholder="Search…"
+        aria-label={props.label}
+        value={text}
+        onChange={event => onType(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !props.keepsOnEscape && text) clear();
+        }}
+      />
+      {text && (
+        <button type="button" className={css['clear']} aria-label="Clear Search" title="Clear Search" onClick={clear}>
+          ×
+        </button>
+      )}
+      {props.children}
+    </div>
   );
 }
