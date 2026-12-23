@@ -21,6 +21,10 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// The column whose slanted title is at a point: so far from the first column's left edge, and so far up from the
   /// titles' foot. The page rules say (model/gridSize.ts, `titleAt`).
   var titleAt: (Double, Double) async -> Int? = { _, _ in nil }
+  /// A double-click on the slanted title over a column.
+  var onTypeDown: (Int) -> Void = { _ in }
+  /// A click on a title, waiting to be the first of two.
+  var clicked: Task<Void, Never>?
   /// A key that is not for moving: a digit, a mark, Return, Escape.
   var onType: (String) -> Void = { _ in }
   /// The box is done with: its text, and the key that ended it ("" for a click somewhere else).
@@ -215,7 +219,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     if event.modifierFlags.contains(.control), askMenu(at: event.locationInWindow) { return }
     switch hit(event.locationInWindow) {
     case .slanted(let x, let up):
-      askTitleMenu(x, up, at: event.locationInWindow)
+      pressTitle(x, up, event)
     case .returns(_, let column):
       menus.returns(column)
     case .heading(let column):

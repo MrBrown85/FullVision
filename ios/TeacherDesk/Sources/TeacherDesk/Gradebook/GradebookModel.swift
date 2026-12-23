@@ -42,6 +42,8 @@ final class GradebookModel {
   /// The sizes the teacher dragged the names and the titles to, or is dragging them to now.
   @ObservationIgnored var kept = GridMeasure.Kept()
   @ObservationIgnored var isDragging = false
+  /// A column is being typed down from its title: every way on from a score is down (web/useGridKeys.ts).
+  @ObservationIgnored var isTypingDown = false
 
   /// The last answer: the sheet, and what was asked for.
   private struct Read {
@@ -135,6 +137,7 @@ final class GradebookModel {
   /// either end of a row, with whether it was going back.
   func press(_ key: String, shift: Bool, _ desk: Desk, leaves: @escaping @MainActor (Bool) -> Void) {
     inTurn { [self] in
+      isTypingDown = false
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
       let step = try? await desk.door.rules.stepped(
         shown.layout.view, at: place, key: key, hasShift: shift, rows: Double(shown.layout.rows),

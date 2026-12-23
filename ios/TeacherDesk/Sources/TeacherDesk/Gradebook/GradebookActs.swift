@@ -42,7 +42,10 @@ extension GradebookModel {
 
   /// A cell was clicked.
   func choose(_ place: Rules.Place) {
-    inTurn { [self] in go(to: place) }
+    inTurn { [self] in
+      isTypingDown = false
+      go(to: place)
+    }
   }
 
   /// Chooses a cell. What was said beside the last one goes, unless it was a refusal.
@@ -67,7 +70,13 @@ extension GradebookModel {
   func type(_ key: String, _ desk: Desk) {
     inTurn { [self] in
       guard let place, box == nil else { return }
-      if key == "Escape" { return said != nil ? (said = nil) : (self.place = nil) }
+      if key == "Escape" {
+        isTypingDown = false
+        return said != nil ? (said = nil) : (self.place = nil)
+      }
+      if isTypingDown, key == "Enter" || key == " ", let next = await below(place, desk) {
+        return await goDown(to: next, desk)
+      }
       guard let at = score(at: place, desk), let view = choices?.view else { return }
       guard let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
       else { return }
@@ -97,7 +106,8 @@ extension GradebookModel {
       let rules = desk.door.rules
       guard
         let left = try? await rules.boxLeft(
-          shown.layout.view, at: open.place, key: key, hasShift: shift, rows: Double(shown.layout.rows),
+          shown.layout.view, at: open.place, key: isTypingDown && key == "Tab" ? "Enter" : key, hasShift: shift,
+          rows: Double(shown.layout.rows),
           columns: Double(shown.layout.columns.count))
       else { return }
       var words = ""
@@ -105,7 +115,10 @@ extension GradebookModel {
         words =
           (try? await rules.boxDone(open.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)) ?? ""
       }
-      if let next = left.place { await went(on: next, opens: left.opensNext, desk) }
+      if left.place == nil { isTypingDown = false }
+      if let next = left.place {
+        isTypingDown ? await goDown(to: next, desk) : await went(on: next, opens: left.opensNext, desk)
+      }
       // Over the cell it was typed in, clear of the box that has opened after it. Named, because Return has moved on
       // to the next student by the time it is read.
       if !words.isEmpty { say(words, at: open.place, isRefusal: true) }
@@ -119,6 +132,31 @@ extension GradebookModel {
       let box = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil).box
     else { return }
     self.box = OpenBox(place: next, cell: at.cell, box: box)
+  }
+
+  /// A double-click on a title: its column is typed from the top, and each score goes on to the next student's.
+  func typeDown(_ column: Int, _ desk: Desk) {
+    inTurn { [self] in
+      isTypingDown = true
+      await goDown(to: Rules.Place(row: 0, column: Double(column)), desk)
+    }
+  }
+
+  /// Opens the box there, or says why there is none: Missing, Excused, or work the grader marks. Return goes on past it.
+  private func goDown(to next: Rules.Place, _ desk: Desk) async {
+    await went(on: next, opens: true, desk)
+    guard box == nil, let at = score(at: next, desk), let view = choices?.view,
+      let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: "Enter")
+    else { return }
+    await took(pressed, at, next, desk)
+  }
+
+  private func below(_ place: Rules.Place, _ desk: Desk) async -> Rules.Place? {
+    guard let layout = shown?.layout else { return nil }
+    return try? await desk.door.rules.boxLeft(
+      layout.view, at: place, key: "Enter", hasShift: false, rows: Double(layout.rows),
+      columns: Double(layout.columns.count)
+    ).place
   }
 
   /// What points being typed would come to, for the % beside the box.

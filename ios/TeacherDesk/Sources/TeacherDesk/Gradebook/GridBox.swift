@@ -51,6 +51,11 @@ struct GridBox: NSViewRepresentable {
       model.endBox(text, isTyped: isTyped, key: key.name, shift: key.shift, desk)
       after()
     }
+    grid.onTypeDown = { [weak grid] column in
+      grid?.isBusy = true
+      model.typeDown(column, desk)
+      after()
+    }
     grid.menus = menus(model, desk) { [weak grid] in
       // Edit Score opens the box: a key pressed before it has waits for it.
       grid?.isBusy = true
