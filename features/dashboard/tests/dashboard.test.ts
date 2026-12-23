@@ -124,12 +124,12 @@ it.each(['here', 'offline'] as const)('says there is none in a class that is %s 
 });
 
 it.each([
-  ['coming', 'Checking for updates…'],
-  ['unchecked', 'Checking for updates…'],
-  ['failed', 'This Class Didn’t Load'],
-] as const)('never says there is none in a class that is %s, and shows what there is', (state, words) => {
+  ['coming', 'Checking for updates…', 'Checking for updates…'],
+  ['unchecked', 'Checking for updates…', 'Checking for updates…'],
+  ['failed', 'This class could not be loaded.', 'This Class Didn’t Load'],
+] as const)('never says there is none in a class that is %s, and shows what there is', (state, words, title) => {
   expect(lines({ state })).toEqual([`— ${words}`, `— ${words}`, `— ${words}`]);
-  expect(page({ state })).toMatchObject({ problem: words, hasNoStudents: false });
+  expect(page({ state })).toMatchObject({ problem: title, hasNoStudents: false });
   expect(page({ state, students: [ANA] })).toMatchObject({ problem: '', hasNoStudents: false });
   const some = { grade: '3.1', work: { toGrade: 2 }, marked: { late: 1 } };
   expect(lines({ state, ...some })).toEqual(['3.1 ', '2 0 Not Returned', '1 All Late']);

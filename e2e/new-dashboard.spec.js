@@ -200,7 +200,7 @@ test('the class menu is there only while the student list is shut, and an archiv
     }).observe(document.body, { attributes: true, childList: true, subtree: true });
   });
   await roster(page).getByLabel('Select course').selectOption('New Class');
-  await expect(page.getByText('No students yet')).toBeVisible();
+  await expect(page.getByText('No Students Yet')).toBeVisible();
   const seen = await page.evaluate(() => window.__seen);
   const waits = seen.filter(([isWaiting]) => isWaiting);
   expect(waits.length).toBeGreaterThan(0);
@@ -210,7 +210,7 @@ test('the class menu is there only while the student list is shut, and an archiv
 
 test('a class with nothing to show stays as it was until the next has loaded (A8)', async ({ page }) => {
   await openWith(page, [NEW, ENGLISH]);
-  await expect(page.getByText('No students yet')).toBeVisible();
+  await expect(page.getByText('No Students Yet')).toBeVisible();
   const was = await page.locator('main').innerText();
   await page.evaluate(() => {
     window.v2Queue.ready = () => new Promise(done => (window.__arrive = done));
@@ -226,7 +226,7 @@ test('a class with nothing to show stays as it was until the next has loaded (A8
 
 test('a class with no students says so in every part, and how to add some (A17)', async ({ page }) => {
   await openWith(page, [NEW]);
-  await expect(page.getByRole('heading', { name: 'No students yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No Students Yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute(
     'href',
     `${TODAY}/dashboard?course=new&manage=students`,
@@ -241,7 +241,7 @@ test('an address opens its class, or its part of Class Settings (A1 A3)', async 
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await page.goto(NEW_APP + '/dashboard?course=new');
-  await expect(page.getByText('No students yet')).toBeVisible();
+  await expect(page.getByText('No Students Yet')).toBeVisible();
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await page.route(TODAY + '/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await page.goto(NEW_APP + '/dashboard?course=eng&manage=grading');

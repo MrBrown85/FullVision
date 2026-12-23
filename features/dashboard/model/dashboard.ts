@@ -139,10 +139,12 @@ const DOOR = {
 
 export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   const work = door.readWorkSummary(classId);
-  const unsure = UNSURE[door.readClassState(classId)];
+  const state = door.readClassState(classId);
+  const unsure = UNSURE[state];
+  const unsureTitle = state === 'failed' ? LABELS.classFailedTitle : unsure;
   const isEmpty = !door.readStudents(classId, 'lastName').length;
   return {
-    problem: door.readClassProblem(classId) || (isEmpty ? unsure : ''),
+    problem: door.readClassProblem(classId) || (isEmpty ? unsureTitle : ''),
     hasNoStudents: isEmpty && !unsure,
     average: averageCard(door.readClassGrade(classId), unsure),
     toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),

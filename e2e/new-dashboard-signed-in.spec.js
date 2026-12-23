@@ -106,7 +106,7 @@ test('signed in: says the work didn’t load, never All Caught Up, and tries aga
     };
   });
   await page.goto(NEW_APP + '/dashboard');
-  await expect(cards(page).getByText('Work Didn’t Load')).toBeVisible();
+  await expect(cards(page).getByText('The Work Didn’t Load')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('All Caught Up');
   await page.evaluate(() => {
     sessionStorage.setItem('e2e-works', '1');
