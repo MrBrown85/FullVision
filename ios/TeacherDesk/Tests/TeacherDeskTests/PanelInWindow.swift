@@ -19,7 +19,7 @@ final class PanelInWindow {
     window.appearance = NSAppearance(named: look)
     let model = page.model
     let panel = NSHostingView(
-      rootView: ResultsPanel(results: model.results, mark: model.markUnmarked, observe: model.observeListed)
+      rootView: ResultsPanel(results: model.results, page: model)
         .environment(page.desk))
     panel.sizingOptions = []
     host = panel

@@ -5,10 +5,8 @@ import TeacherKit
 /// figures and lists are the page rules', in the web panel's order (features/class-results/web/ClassResults.tsx).
 struct ResultsPanel: View {
   let results: ClassResults
-  /// Mark Missing or Mark Excused, on everyone Unmarked.
-  let mark: (Rules.TitleAction) -> Void
-  /// Record an Observation, about everyone in a list.
-  let observe: ([Door.StudentId]) -> Void
+  /// The page its buttons act on. SwiftUI keeps a closed panel, and the page must not stay with it.
+  weak let page: GradebookModel?
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
   @State private var isWide = false
@@ -26,8 +24,8 @@ struct ResultsPanel: View {
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           ForEach(shown.lists, id: \.key) { list in
             ResultsList(
-              list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil, mark: mark,
-              observe: observe)
+              list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
+              mark: { page?.markUnmarked($0) }, observe: { page?.observeListed($0) })
           }
           if let names = shown.names { FoldedNames(names: names) }
           if let seen = shown.seen { ObservationsSeen(seen: seen) }

@@ -73,7 +73,7 @@ struct GradebookPage: View {
         if !isOpen { model.results.close() }
       }
     ) {
-      ResultsPanel(results: model.results, mark: model.markUnmarked, observe: model.observeListed)
+      ResultsPanel(results: model.results, page: model)
         .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
         .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }

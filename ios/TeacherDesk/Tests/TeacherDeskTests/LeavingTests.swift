@@ -58,6 +58,19 @@ struct LeavingTests {
     }
   }
 
+  @Test("A score in its box as its page closes is saved, and then the page is let go")
+  func closedPage() async throws {
+    let (page, cell) = try await typing()
+    defer { page.close() }
+    weak let model = page.grid?.model
+    #expect(model != nil)
+    page.desk.place = .page(.dashboard)
+    try await until { page.grid == nil }
+    await page.desk.finish()
+    #expect(try await !page.desk.door.readMark(cell).levels.isEmpty)
+    try await until { model == nil }
+  }
+
   @Test func signingOutCountsTheScoreStillInItsBox() async throws {
     let (page, _) = try await typing()
     defer { page.close() }

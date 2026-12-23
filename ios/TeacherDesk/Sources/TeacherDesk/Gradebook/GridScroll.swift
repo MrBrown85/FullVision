@@ -58,7 +58,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     for part in parts { part.grid = self }
     model.leaveBox = { [weak self] in self?.field?.leave() }
     model.results.giveBack = { [weak self] in self?.window?.makeFirstResponder(self?.opener) }
-    model.desk.finish = { await model.finish() }
+    // A page with a score still on its way is kept by the save itself, so this need not hold it.
+    model.desk.finish = { [weak model] in await model?.finish() }
     place()
   }
 
