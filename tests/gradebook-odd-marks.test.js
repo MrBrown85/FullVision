@@ -245,9 +245,7 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
   if (does === 'undo')
     return (
       // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
-      before.some(({ line }) => line === 'undoBlanks') ||
-      // ⌘Z on one row's level once the work is Missing or Excused: the new rules take off the other rows' levels too.
-      before.some(b => b.does === 'key' && isScoreLocked(classId, STUDENTS[b.student], b.aid))
+      before.some(({ line }) => line === 'undoBlanks')
     );
   // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
   // nothing is saved. The new rules say to take the status off.
@@ -280,11 +278,22 @@ const saved = cid => ({
 // Edit Score on rubric or Complete/Incomplete work opens the grader, which saves nothing by opening.
 PageAssignments.openGrader = () => {};
 let classes = 0;
-const same = fc.property(madeUp, made => {
+/** One made-up class on each side, for `work` to mark. */
+function inBoth(made, work) {
   const [old, rebuilt] = ['old' + classes, 'new' + classes++];
   mount(() => [old, rebuilt].forEach(cid => seed(cid, made)), { course: old });
   vi.stubGlobal('Event', document.defaultView.Event);
   try {
+    work(old, rebuilt);
+  } finally {
+    dismissSyncToast();
+    vi.unstubAllGlobals();
+    unmount();
+    [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
+  }
+}
+const same = fc.property(madeUp, made =>
+  inBoth(made, (old, rebuilt) => {
     expect(saved(rebuilt)).toEqual(saved(old));
     const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
     for (const [i, { does, student, ...more }] of steps.entries()) {
@@ -302,13 +311,8 @@ const same = fc.property(madeUp, made => {
       const marks = hasScore ? (shown.late ? 'L' : '') + (shown.separate ? 'S' : '') : '';
       expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
     }
-  } finally {
-    dismissSyncToast();
-    vi.unstubAllGlobals();
-    unmount();
-    [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
-  }
-});
+  }),
+);
 
 it(
   `leaves the same scores as today's page after ${RUNS} made-up runs of marking`,
@@ -317,3 +321,32 @@ it(
     await fc.assert(same, { numRuns: RUNS });
   },
 );
+
+/* Runs that once lost or changed a mark, each on work whose two competencies are both at 2. */
+const TWO = { score: 2, mod: 0, note: '', status: null };
+const work = more => ({
+  kind: 'proficiency',
+  tagIds: ['T1', 'T2'],
+  date: '2026-10-01',
+  marks: [TWO, TWO, TWO],
+  ...more,
+});
+const FIRST = { sid: 's0', aid: 'a0', row: 0, text: null };
+/** Works `steps` on both sides, then gives what `read` finds on today's page and by the new rules. */
+function afterBoth(pieces, steps, read) {
+  let found;
+  inBoth({ gradingSystem: 'proficiency', pieces }, (old, rebuilt) => {
+    for (const { does, ...where } of steps) {
+      onOldPage(does, { ...FIRST, ...where });
+      byNewRules(does, { ...FIRST, ...where }, rebuilt);
+    }
+    found = [read(old), read(rebuilt)];
+  });
+  return found;
+}
+const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]);
+
+it('⌘Z on one competency leaves the other one’s level when the work is Missing by then', () => {
+  const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
+  expect(afterBoth([work()], steps, levels)).toEqual([[['T2', 2]], [['T2', 2]]]);
+});

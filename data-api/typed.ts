@@ -58,7 +58,7 @@ function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): S
     classId,
     cell: { classId, studentId, assessmentId, rowId },
     stands: () => !refusal(cell) && stateOf(cell) === left,
-    takeBack: () => putCellBack(classId, studentId, assessmentId, before, ticks),
+    takeBack: () => putCellBack(classId, studentId, assessmentId, rowId, before, ticks),
   });
   return saved;
 }
