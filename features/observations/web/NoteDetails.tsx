@@ -137,7 +137,7 @@ function Buttons({ writing, onSaveStarter }: Props) {
       <button
         type="button"
         className={css['send']}
-        disabled={isBlank}
+        disabled={isBlank || !writing.who.students.length}
         aria-label="Add observation"
         onClick={writing.add}
       >

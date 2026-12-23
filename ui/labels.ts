@@ -10,6 +10,9 @@ export const LABELS = {
   excusedMark: 'EXC',
   lateMark: 'L',
   separateMark: 'S',
+  hidden: 'Hidden on screen.',
+  show: 'Show',
+  hide: 'Hide',
   offline: 'Offline. Changes will be saved when you reconnect.',
   updated: 'FullVision Was Updated',
 } as const;

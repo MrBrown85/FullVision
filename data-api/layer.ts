@@ -222,6 +222,9 @@ export {
   rubricCriterionColumns,
   scoreLevelText,
 } from '../shared/constants.ts';
+export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+export { courseLoadFailed } from '../shared/data-class-loading.ts';
+export { getTermRatings } from '../shared/data-term-ratings.ts';
 export {
   isCompletionScored,
   isDibelsScored,
@@ -252,6 +255,7 @@ export {
 export { getGroupedSections, getSectionForTag, getSections, getTagById } from '../shared/data-learning-map.ts';
 export {
   addCustomTag,
+  _olderObservationsLoading,
   addObservationTemplate,
   addQuickOb,
   getAllQuickObs,
