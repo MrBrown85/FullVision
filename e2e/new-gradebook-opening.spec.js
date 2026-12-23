@@ -82,7 +82,7 @@ async function expectFresh(page, all, first) {
 
 test.beforeEach(({ page }) => page.setViewportSize({ width: 5000, height: 1500 })); // wide enough to draw every column
 
-test('shows the year so far, with no term to pick (A3)', async ({ page }) => {
+test('shows the year so far, with no term to pick (part of A3)', async ({ page }) => {
   const terms = [
     { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-31' },
     { ordinal: 2, label: 'Term 2', starts_on: '2026-11-01', ends_on: '2027-01-31' },
