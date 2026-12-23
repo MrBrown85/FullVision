@@ -82,7 +82,7 @@ async function expectFresh(page, all, first) {
 
 test.beforeEach(({ page }) => page.setViewportSize({ width: 5000, height: 1500 })); // wide enough to draw every column
 
-test('shows the year so far, with no term to pick (part of A3)', async ({ page }) => {
+test('shows the year so far, with no term to pick and none carried over (A3)', async ({ page }) => {
   const terms = [
     { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-31' },
     { ordinal: 2, label: 'Term 2', starts_on: '2026-11-01', ends_on: '2027-01-31' },
@@ -101,6 +101,67 @@ test('shows the year so far, with no term to pick (part of A3)', async ({ page }
   await expect(page.getByRole('rowheader').filter({ hasText: 'Ava' })).toContainText('75%');
   await expect(page.getByRole('combobox')).toHaveCount(1);
   await expect(page.locator('main')).not.toContainText(/Term \d/);
+
+  // A term chosen on another page, as Reports does, is not the Gradebook's.
+  await tab(page, 'Dashboard').click();
+  await expect(grid(page)).toHaveCount(0);
+  await page.evaluate(() => window.setActiveTerm('eng', 1));
+  expect(await page.evaluate(() => window.getActiveTerm('eng')?.ordinal)).toBe(1);
+  await tab(page, 'Gradebook').click();
+  await expect(page.getByRole('rowheader').filter({ hasText: 'Ava' })).toContainText('75%');
+});
+
+/** Two classes; the second has two students of its own, and its Essay is on Questioning. */
+const LINKED = [
+  { id: 'one', name: 'First Class', parts: { students: [CAL], assessments: [quiz] } },
+  {
+    id: 'two',
+    name: 'Second Class',
+    parts: { students: [AVA, BEN, DEE], assessments: [quiz, essay], learningmap: COMPETENCIES },
+  },
+];
+const names = page => page.getByRole('rowheader').filter({ hasNotText: 'Class Average' });
+const link = (page, asks) => page.goto(`${NEW_APP}/gradebook?${asks}`);
+
+test('a link opens its class on its students and its one competency, until they are let go (A2)', async ({ page }) => {
+  await openWith(page, LINKED);
+  const section = await page.evaluate(() => window.getSections('two').find(each => each.tags[0].id === 'QAP').id);
+  const isNarrowed = async () => {
+    await expect(classes(page)).toHaveValue('two');
+    await expect(names(page)).toHaveText([/^Ava/, /^Dee/]);
+    await expect(page.getByText('Showing 2 Students')).toBeVisible();
+    await expect(title(page, 'Essay')).toHaveCount(1);
+    await expect(title(page, 'Quiz')).toHaveCount(0);
+  };
+  await link(page, `course=two&students=ava,dee&section=${section}`);
+  await isNarrowed();
+  await page.reload();
+  await isNarrowed();
+
+  // Another class and back starts afresh (A5), and so does a reload.
+  await classes(page).selectOption('First Class');
+  await expect(names(page)).toHaveText([/^Cal/]);
+  await classes(page).selectOption('Second Class');
+  await expect(names(page)).toHaveCount(3);
+  await expect(title(page, 'Quiz')).toHaveCount(1);
+  await page.reload();
+  await expect(names(page)).toHaveCount(3);
+
+  // A class that isn't this teacher's leaves the one open as it was.
+  await link(page, 'course=nobodys&students=ava');
+  await expect(page).toHaveURL(/\/gradebook$/);
+  await expect(classes(page)).toHaveValue('two');
+  await expect(names(page)).toHaveCount(3);
+});
+
+test('a link to students no longer in the class says so, with Show All Students (A10)', async ({ page }) => {
+  await openWith(page, LINKED);
+  await link(page, 'course=two&students=cal,gone');
+  await expect(page.getByText('None of these students are in this class.')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Show All Students' }).last().click();
+  await expect(names(page)).toHaveCount(3);
+  await page.reload();
+  await expect(names(page)).toHaveCount(3);
 });
 
 test('leaves a draft out until it is assigned (A4)', async ({ page }) => {

@@ -339,7 +339,7 @@ test('a score draws again only what it changes, and a scroll leaves what is draw
 test('Escape puts away the words beside a cell, then lets the cell go (K7, K2 in part)', async ({ page }) => {
   await cellAt(page, 0, 0).click();
   await page.keyboard.press('Enter');
-  const words = page.getByRole('status').filter({ hasText: 'The grader' });
+  const words = grid(page).getByRole('status');
   await expect(words).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(words).toHaveCount(0);
@@ -404,7 +404,7 @@ test('menus and tips stay inside the window, and Escape closes a tip (K7)', asyn
   await closes(menu(page));
 
   // The words beside a score: the last one of the last student, then of the first.
-  const words = page.getByRole('status').filter({ hasText: 'The grader' });
+  const words = grid(page).getByRole('status');
   await expect(grid(page)).toBeFocused();
   for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowRight');
   for (const way of ['ArrowDown', 'ArrowUp']) {

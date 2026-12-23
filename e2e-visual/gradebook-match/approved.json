@@ -1,12 +1,6 @@
 [
   {
     "kind": "Not Built Yet",
-    "part": "More Button",
-    "what": "is there",
-    "why": "The ⋯ button: Print Grades and Export (B16 and section M)."
-  },
-  {
-    "kind": "Not Built Yet",
     "part": "Menu Line: Grade This Assessment",
     "what": "is there",
     "why": "Grade This Assessment waits for the grader (F1)."
@@ -184,6 +178,18 @@
     "part": "New Assessment",
     "what": "words left",
     "why": "+ New Assessment has the 16 px sides Add has, so it is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "More Button",
+    "what": "left",
+    "why": "It sits left of + New Assessment, which is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "More Button",
+    "what": "icon left",
+    "why": "It sits left of + New Assessment, which is 8 px wider (one button for both: Colin, Dec 22 2026)."
   },
   {
     "kind": "Better Than Today’s",
