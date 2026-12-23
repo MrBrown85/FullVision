@@ -59,7 +59,8 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
 /** Why the class could not be opened, which is not the same as empty. '' when it could. */
 export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
 
-/** What is known of a class. A page shows what it has in every one of these, and only `here` may say there is none, or `offline`.
+/** What is known of a class. A page shows what it has in every one of these, and only `here` and
+ * `offline` may say there is none.
  * coming: on its way, or its saved copy is being checked and the page is locked (3 seconds at most).
  * here: the server has said so, or there is no server to ask.
  * unchecked: the copy saved on this device, and a check is running that the server is slow to answer.
@@ -88,7 +89,9 @@ function isChecked(classId: ClassId): boolean {
 export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
 
 function stateOf(classId: ClassId): ClassState {
-  const isLost = _classStateText(classId) !== '' || courseLoadFailed(classId);
+  // The server can't load a class it hasn't named yet, which says nothing of the class.
+  const isUnnamed = fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId'] === classId;
+  const isLost = !isUnnamed && (_classStateText(classId) !== '' || courseLoadFailed(classId));
   if (!isLost && (isLocked() || !isClassRead(classId))) return 'coming';
   if (!isLost && isChecked(classId)) return 'here';
   if (isOffline() && hasSavedCopy(classId)) return 'offline';

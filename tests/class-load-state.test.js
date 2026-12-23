@@ -240,6 +240,9 @@ it('knows a class not read yet, and one made here, before and after the server n
   saveCourses({ [LOCAL]: { id: LOCAL, name: 'Drama', __pendingLocalId: LOCAL } });
   _classLoads[LOCAL] = true;
   expect(readClassState(LOCAL)).toBe('here');
+  _courseLoadFailed(LOCAL, { message: 'no such class' }); // the server has not named it
+  expect(readClassDetails(LOCAL)).toMatchObject({ students: 0, problem: null });
+  _clearLoadError(LOCAL);
   saveCourses({ [CID]: { id: CID, name: 'Drama', __pendingLocalId: LOCAL } });
   expect(readClassState(CID)).toBe('here');
   delete _classLoads[LOCAL];
