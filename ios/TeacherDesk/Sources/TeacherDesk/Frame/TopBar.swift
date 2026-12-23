@@ -19,7 +19,9 @@ struct TopBar: ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
       Menu {
         Section(desk.teacherName ?? "Demo Mode") {
-          SettingsLink { Text("Settings…") }
+          #if os(macOS)
+            SettingsLink { Text("Settings…") }
+          #endif
           ReportAProblem(desk: desk)
           DownloadAllMyData()
           IconCountSwitch(desk: desk)

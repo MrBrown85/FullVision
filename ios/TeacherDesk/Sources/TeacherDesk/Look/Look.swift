@@ -5,7 +5,11 @@ enum Look {
   /// A colour by day and by night, each with its strength.
   static func colour(_ day: UInt32, _ strength: Double, dark night: UInt32, _ nightStrength: Double) -> Color {
     let (light, dark) = (solid(day, strength), solid(night, nightStrength))
-    return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+    #if os(macOS)
+      return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+    #else
+      return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    #endif
   }
 
   private static func solid(_ hex: UInt32, _ strength: Double) -> NSColor {

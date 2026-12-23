@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import TeacherKit
 
 /// What the pointer and the keyboard make of one cell.

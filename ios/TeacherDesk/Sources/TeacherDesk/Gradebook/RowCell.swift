@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import TeacherKit
 
 /// One student's level on one competency or criterion, or their score on work with only one, in Competencies.
@@ -119,8 +119,8 @@ enum RowCell {
 
   /// The criteria behind a level disagree, and it is the lowest: slanted lines across its tile.
   private static func stripes(in at: NSRect, _ shape: NSBezierPath) {
-    NSGraphicsContext.saveGraphicsState()
-    defer { NSGraphicsContext.restoreGraphicsState() }
+    Ink.context?.saveGState()
+    defer { Ink.context?.restoreGState() }
     shape.addClip()
     let lines = NSBezierPath()
     lines.lineWidth = 3

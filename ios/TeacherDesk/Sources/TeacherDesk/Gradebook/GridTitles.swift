@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import TeacherKit
 
 /// The slanted titles over Scores: each leans at 45° over the columns to its right, on a stripe of its own colour.
@@ -78,7 +78,7 @@ enum GridTitles {
   private static func words(
     _ piece: Rules.SheetPiece, from: CGFloat, foot: CGFloat, room: CGFloat, isLit: Bool
   ) {
-    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    guard let context = Ink.context else { return }
     context.saveGState()
     defer { context.restoreGState() }
     context.translateBy(x: from, y: foot)

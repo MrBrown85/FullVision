@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// What the Gradebook's grid is drawn with: the house colours as AppKit's, the fonts, and words kept ready to draw. A
@@ -31,6 +30,15 @@ enum Ink {
     style.lineBreakMode = .byTruncatingTail
     return style
   }()
+
+  /// What is being drawn on.
+  static var context: CGContext? {
+    #if os(macOS)
+      NSGraphicsContext.current?.cgContext
+    #else
+      UIGraphicsGetCurrentContext()
+    #endif
+  }
 
   /// One of the house colours (Look), by day and by night.
   static func colour(_ look: Color) -> NSColor {
@@ -135,14 +143,24 @@ enum Ink {
 
   /// One of Apple's symbols, in one colour, with its middle at the middle of `box`.
   static func symbol(_ name: String, size: CGFloat, weight: NSFont.Weight, _ colour: NSColor, in box: NSRect) {
-    let look = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [colour]))
-    guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look)
-    else { return }
+    #if os(macOS)
+      let look = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
+        .applying(NSImage.SymbolConfiguration(paletteColors: [colour]))
+      let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look)
+    #else
+      let look = UIImage.SymbolConfiguration(pointSize: size, weight: weight.symbolWeight())
+      let symbol = UIImage(systemName: name, withConfiguration: look)?
+        .withTintColor(colour, renderingMode: .alwaysOriginal)
+    #endif
+    guard let image = symbol else { return }
     let at = NSRect(
       x: box.midX - image.size.width / 2, y: box.midY - image.size.height / 2, width: image.size.width,
       height: image.size.height)
-    image.draw(in: at, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    #if os(macOS)
+      image.draw(in: at, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    #else
+      image.draw(in: at)
+    #endif
   }
 
   /// A line of dashes round `box`: graded, and not returned.

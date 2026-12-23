@@ -1,11 +1,11 @@
 // swift-tools-version:6.0
-// The teacher's large screens, on the Mac now and the iPad later
+// The teacher's large screens, on the Mac and the iPad
 // (docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md).
 import PackageDescription
 
 let package = Package(
   name: "TeacherDesk",
-  platforms: [.macOS("26.0")],
+  platforms: [.iOS("26.0"), .macOS("26.0")],
   products: [.library(name: "TeacherDesk", targets: ["TeacherDesk"])],
   dependencies: [.package(path: "../TeacherKit")],
   targets: [

@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import TeacherKit
 
 /// The names down the left of the grid, each with its Overall, and Class Average under the last.
