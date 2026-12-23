@@ -108,20 +108,30 @@ public final class Store: @unchecked Sendable {
     }
   }
 
-  /// Everything gone, as signing out leaves it, and nothing of it left to read in the files: SQLite keeps deleted rows in
-  /// them until the store is written afresh and the newest writes are emptied.
+  /// Everything gone, as signing out leaves it, and nothing of it left to read in the files.
   public func wipe() {
     clear()
     clearFiles()
-    lock.withLock { exec("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)") }
+    scrub()
   }
+
+  /// Nothing deleted is left to read in the files: SQLite keeps deleted rows in them until the store is written afresh
+  /// and the newest writes are emptied. A damaged store put aside goes too.
+  public func scrub() {
+    lock.withLock {
+      exec("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")
+      removeAside()
+    }
+  }
+
+  private func removeAside() { for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) } }
 
   func clear() {
     lock.withLock {
       values = [:]
       order = []
       exec("DELETE FROM kept")
-      for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
+      removeAside()
       tell(nil)
     }
   }

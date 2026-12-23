@@ -7,14 +7,20 @@ extension Teacher {
   func signOut(force: Bool = false) async -> Int? {
     let answer = try? await engine.value(Unsent.self, "signOut({ force: \(force) })")
     if let unsent = answer?.unsent, unsent > 0, !force { return unsent }
-    account.signOutHere()
-    reset()
+    await left()
     return nil
   }
 
   func leaveDemo() async {
     _ = try? await engine.call("leaveDemoMode('/login.html', { force: true })")
+    await left()
+  }
+
+  /// The data layer has deleted what goes. Nothing still on its way may be written after, or stay to be read in the files.
+  private func left() async {
     account.signOutHere()
+    await engine.stop()
+    store.scrub()
     reset()
   }
 
