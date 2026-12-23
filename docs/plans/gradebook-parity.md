@@ -77,7 +77,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | D2  | A name is never cut to make room for the grade; the grade shortens first                                          | `e/gb-basis-keeps-name`                         | ✓   |     |
 | D3  | Designations show as small tags, with the full name, IEP and Modified on hover (Scores)                           | None found                                      | ✓   | ✓   |
 | D4  | Resting on a name for 0.4 s, or focusing it, opens a card: the grade, its change in a month, a line of the year   | `e/gb-name-tooltip`                             |     | ✓   |
-| D5  | The card lists categories and up to five missing pieces, with what each would add if handed in                    | `e/gb-student-menu`                             |     | ✓   |
+| D5  | The card lists categories and up to five missing pieces, with what each would add if handed in                    | `e/gb-student-menu`                             | ✓   | ✓   |
 | D6  | A click or right-click opens the name's menu; a ⌘, Ctrl or Shift click opens the student page in a new tab        | `u/gb-student-menu`                             |     | ✓   |
 | D7  | Menu: Open Student Page, Show Only This Student (or Show All Students), Add Observation                           | `u/gb-student-menu`, `e/gb-name-links`          | ✓   | ✓   |
 | D8  | Menu: Copy Missing Work List, with its count                                                                      | `u/gb-student-menu`                             | ✓   | ✓   |

@@ -690,7 +690,7 @@ describe('typing in the Gradebook', () => {
     expect(door.markRowCells(classId, studentId, [scored], ['blank'], 'missing')).toBe(0);
   });
 
-  it('says on the card of a student what today’s card says, and hears of new missing work', () => {
+  it('says on the card of a student what today’s card says, and hears of new missing work (D5)', () => {
     const [student] = door.readStudents(classId, 'lastName');
     const before = door.readStudentCard(classId, student.id);
     expect(before.grade.text).not.toBe('');
