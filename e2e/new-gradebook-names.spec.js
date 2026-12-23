@@ -37,7 +37,7 @@ test('a click opens the menu, and a click with ⌘ or Ctrl opens the student pag
   await expect(page.getByRole('menu')).toBeHidden();
 });
 
-test('Show Only This Student keeps the student once the server names them (B19)', async ({ page }) => {
+test('Show Only This Student keeps the student once the server names them', async ({ page }) => {
   const who = 'Mateo Cruz';
   await name(page, who).click();
   await item(page, 'Show Only This Student').click();

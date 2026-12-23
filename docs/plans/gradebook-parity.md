@@ -48,7 +48,6 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   | ✓   |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
 | B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
-| B19 | A filter on something just made still holds once the server names it                               | None found                                       | ✓   |     |
 
 ## The Grid
 
