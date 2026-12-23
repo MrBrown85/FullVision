@@ -25,7 +25,7 @@ function scoreWords(cell: CellShown, assessment: Assessment): string {
   if (cell.kind === 'status') return cell.text === 'M' ? 'Missing' : 'Excused';
   if (cell.kind === 'complete') return cell.text === '✓' ? 'Complete' : 'Incomplete';
   if (cell.kind === 'points') return `${cell.text} out of ${cell.outOf ?? assessment.outOf ?? 100}`;
-  if (cell.kind === 'none') return 'no score';
+  if (cell.kind === 'none' || cell.text === '—') return 'no score';
   return cell.word ? `${cell.text}, ${cell.word}` : cell.text;
 }
 
