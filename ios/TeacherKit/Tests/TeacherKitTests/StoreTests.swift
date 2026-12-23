@@ -51,4 +51,42 @@ struct StoreTests {
       "(() => { try { localStorage.setItem('mark', 'x'.repeat(100000)); } catch (e) { return e.name; } })()")
     #expect(name == "\"QuotaExceededError\"")
   }
+
+  /// JavaScript keeps its own copy of what it has read. Whoever changes the store, the two say the same.
+  @Test func javaScriptAndTheStoreAgreeWhoeverChangesIt() async throws {
+    let store = try #require(Store(url: url))
+    let engine = Engine(
+      store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: "door-pack")
+    try? await engine.start()
+    store.clear()
+    func run(_ script: String) async throws { _ = try await engine.call("(() => { \(script) })()") }
+    func agree(_ mark: String?, _ count: Int, _ after: Comment) async throws {
+      let read = try await engine.value(String?.self, "localStorage.getItem('mark')") ?? nil
+      let keys = try await engine.value(
+        [String].self, "Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))")
+      #expect(read == mark && store.get("mark") == mark, after)
+      #expect(keys == (0..<store.count).compactMap { store.key(at: $0) } && store.count == count, after)
+    }
+    try await agree(nil, 0, "nothing kept")
+    try await run("localStorage.setItem('mark', 3); localStorage.setItem('note', 'x')")
+    try await agree("3", 2, "written")
+    store.set("mark", "2")
+    try await agree("2", 2, "written by Swift, or by another engine")
+    try await run("localStorage.removeItem('mark')")
+    try await agree(nil, 1, "removed")
+    try await run("localStorage.setItem('mark', '4')")
+    store.remove("mark")
+    try await agree(nil, 1, "removed by Swift")
+    try await run("localStorage.setItem('mark', '4'); localStorage.clear()")
+    try await agree(nil, 0, "cleared")
+    try await run("localStorage.setItem('mark', '4')")
+    store.wipe()
+    try await agree(nil, 0, "wiped by Swift, as signing out does")
+    try await run("localStorage.setItem('mark', '3')")
+    store.run("PRAGMA max_page_count = 1")
+    try await run("try { localStorage.setItem('mark', 'x'.repeat(100000)); } catch {}")
+    try await agree("3", 1, "the disk was full")
+    try await run("localStorage.getItem('mark'); try { localStorage.setItem('mark', 'x'.repeat(100000)); } catch {}")
+    try await agree("3", 1, "the disk was full, and the mark had been read")
+  }
 }

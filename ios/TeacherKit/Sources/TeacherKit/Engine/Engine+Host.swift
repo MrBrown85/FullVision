@@ -52,19 +52,41 @@ extension Engine {
     define("__lsCount", count)
     context.evaluateScript(
       """
+      // What has been read or written, kept here: asking Swift takes microseconds, and drawing a class asks for
+      // the same few keys tens of thousands of times. Swift says when one has changed (__lsForget).
+      const __lsHeld = new Map();
+      globalThis.__lsForget = k => k === null ? __lsHeld.clear() : __lsHeld.delete(k);
       globalThis.localStorage = {
-        getItem: k => __lsGet(String(k)),
+        getItem: k => {
+          const key = String(k);
+          if (!__lsHeld.has(key)) __lsHeld.set(key, __lsGet(key));
+          return __lsHeld.get(key);
+        },
         setItem: (k, v) => {
-          if (!__lsSet(String(k), String(v))) {
+          const [key, value] = [String(k), String(v)];
+          if (!__lsSet(key, value)) {
             throw Object.assign(new Error('The disk is full.'), { name: 'QuotaExceededError' });
           }
+          __lsHeld.set(key, value);
         },
-        removeItem: k => __lsRemove(String(k)),
-        clear: () => __lsClear(),
+        removeItem: k => {
+          __lsRemove(String(k));
+          __lsHeld.delete(String(k));
+        },
+        clear: () => {
+          __lsClear();
+          __lsHeld.clear();
+        },
         key: i => __lsKey(i | 0),
         get length() { return __lsCount(); },
       };
       """)
+    store.onChange { [weak self] key in self?.queue.async { self?.forget(key) } }
+  }
+
+  private func forget(_ key: String?) {
+    guard !isStopped else { return }
+    context.objectForKeyedSubscript("__lsForget").call(withArguments: [key ?? NSNull()])
   }
 
   private func installTimers() {

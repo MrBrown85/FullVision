@@ -50,7 +50,7 @@ public final class Engine: @unchecked Sendable {
   /// The lines open for live changes, by number.
   var lines: [Int: any LiveLine] = [:]
   var nextLine = 0
-  private var isStopped = false
+  private(set) var isStopped = false
   /// The calls not yet answered.
   private var waiting: [UUID: CheckedContinuation<Box<String?>, Error>] = [:]
   let log = Logger(subsystem: "ca.fullvision.teacher", category: "engine")
