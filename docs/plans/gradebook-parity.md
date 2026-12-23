@@ -191,7 +191,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                                                                           | Today's proof                               | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --- | --- |
-| K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             |     | ✓   |
+| K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             | ✓   | ✓   |
 | K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
 | K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   | ✓   |
 | K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` |     | ✓   |
