@@ -1,11 +1,13 @@
 /**
  * Take Back, then Return before its six seconds are up, in the gradebook (teacher/page-gradebook.ts,
- * teacher/take-back-ui.ts): the Return is the newer choice, so the grade stays returned.
+ * teacher/take-back-ui.ts) and with Return Them, Then Print (teacher/drafts-before-print.ts): the Return is the newer
+ * choice, so the grade stays returned.
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { click, fire, mount, unmount } from './helpers/gradebook-dom.js';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
+import { DraftsBeforePrint } from '../teacher/drafts-before-print.ts';
 import { takeBackPressed } from '../teacher/take-back-ui.ts';
 
 const CID = 'back-return';
@@ -20,6 +22,8 @@ function pressReturn() {
   const items = [...document.querySelectorAll('.gb-ctx-menu .gb-ctx-item')];
   click(items.find(item => /^Return 1 Graded/.test(item.textContent.trim())));
 }
+
+const returnThenPrint = () => DraftsBeforePrint.returnAll(DraftsBeforePrint.find(CID, [QUIZ], ['s0', 's1']));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -45,18 +49,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('a grade changed and returned while its Take Back waits stays returned, and the message goes', () => {
+it.each([
+  ['Return in the gradebook', pressReturn],
+  ['Return Them, Then Print', returnThenPrint],
+])('%s: a grade changed and returned while its Take Back waits stays returned, and the message goes', (_, press) => {
   grade('s0', 9);
-  pressReturn();
+  press();
   expect(state('s0')).toBe(GradeState.RETURNED);
   vi.advanceTimersByTime(7000);
   expect(state('s0')).toBe(GradeState.RETURNED);
   expect(toast()).toBe('');
 });
 
-it("a Return of someone else's grade leaves the waiting Take Back to finish", () => {
+it.each([
+  ['Return in the gradebook', pressReturn],
+  ['Return Them, Then Print', returnThenPrint],
+])("%s: a Return of someone else's grade leaves the waiting Take Back to finish", (_, press) => {
   grade('s1', 6);
-  pressReturn();
+  press();
   expect(toast()).toContain('Taking back');
   vi.advanceTimersByTime(7000);
   expect([state('s0'), state('s1')]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
