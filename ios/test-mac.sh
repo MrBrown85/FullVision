@@ -52,6 +52,9 @@ tested TeacherDesk --filter GradebookSpeedTests
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
 fi
+# By itself too, the test that opens Apple's own menus: once one has been open, the next event to reach the app stops the
+# loop the tests run in. It is skipped without FV_MENUS. After the times are read, since it writes over the same log.
+FV_MENUS=1 tested TeacherDesk --filter GradebookMenuKeysTests
 # The app itself, signed for this Mac alone.
 xcodebuild build -project ios/TeacherApp.xcodeproj -scheme TeacherMac -destination "platform=macOS" \
   -derivedDataPath ios/build/mac -quiet
