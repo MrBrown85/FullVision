@@ -62,4 +62,30 @@ struct LeavingTests {
     await desk.steps.signIn(StandInServer.password)
     try await until { sent(cell) > refused }
   }
+
+  // The app opened again has the score that was in its box, and the grade that was on its way back is back.
+  @Test func quittingSavesTheBoxAndTakesTheGradeBack() async throws {
+    let page = try await GridInWindow(mac)
+    let (test, lab) = (try page.column("sci8q12"), try page.column("sci8a21"))
+    page.grid.menus.titleChose(.return, try page.work(lab))
+    try await until {
+      try await page.settle()
+      return page.sheet.pieces[lab].returns.isEmpty && page.model.told == nil
+    }
+    let maya = try page.row("Maya")
+    let given = page.page.cell(maya, lab)
+    page.grid.menus.cellChose(.takeBack, try page.score(Rules.Place(row: Double(maya), column: Double(lab))))
+    try await page.settle()
+    try await page.click(0, test)
+    try await page.press("7")
+    await page.desk.quit()
+    await page.desk.door.engine.stop()
+
+    let again = try await GridInWindow(mac)
+    #expect(try await again.saved(0, test).points == 7)
+    #expect(
+      try await again.desk.door.readReturned(
+        given.classId, assessmentId: given.assessmentId, studentIds: [given.studentId]
+      ).names.isEmpty)
+  }
 }

@@ -174,6 +174,13 @@ public final class Desk {
     _ = try? await engine.call("document.dispatchEvent(new Event('visibilitychange'))")
   }
 
+  /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
+  /// its page goes.
+  public func quit() async {
+    await finish()
+    try? await door.takeBackNow()
+  }
+
   func keepList(open: Bool) async {
     isListOpen = open
     try? await door.setRosterOpen(open)
