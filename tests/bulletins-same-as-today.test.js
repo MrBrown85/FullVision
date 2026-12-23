@@ -147,6 +147,7 @@ function cardRebuilt({ id, label, time, words, link, files, problem, seen, react
 describe('the same bulletins, in the same places, with the same words and counts', () => {
   it('pinned first, then by day, the newest first (S1 S2 T1 T2 T7 T8 T9 T10)', async () => {
     const tie = ago(3);
+    const linked = { assessment_id: LAB, reactions_on: true, reactions: { heart: 1 } };
     serverHas([
       row(ago(400), { body: 'Last year' }),
       row(ago(9), { body: 'Pinned, older', pinned: true, seen: 3 }),
@@ -159,13 +160,15 @@ describe('the same bulletins, in the same places, with the same words and counts
       row(ago(6), { body: 'Its work is deleted', assessment_id: GONE }),
       row(ago(2), { kind: 'reminder', body: 'Forms', pinned: true, pinned_until: '2026-11-19', seen: 1 }),
       row(ago(2), { kind: 'reminder', body: 'No last day' }),
-      row(null, { body: 'Stalled', created_at: ago(0, 50), visible: false, files: [file('photo', 'Board', 1)] }),
+      row(null, { ...linked, body: 'Stalled', created_at: ago(0, 50), visible: false, files: [file('photo', '', 1)] }),
     ]);
+    const sending = { key: 'sending', at: ago(0, 1), bulletin: { ...linked, body: 'Still sending' }, files: [] };
+    localStorage.setItem(`gb-bulletins-pending-${cid}`, JSON.stringify([sending]));
     const shown = await today();
     // The class holds what it claims to.
     expect(shown.sections.map(({ name, cards }) => [name, cards.length])).toEqual([
       ['Pinned', 2],
-      ['Today', 2],
+      ['Today', 3],
       ['Yesterday', 2],
       ['Sunday', 1],
       ['Saturday', 2],
@@ -186,6 +189,9 @@ describe('the same bulletins, in the same places, with the same words and counts
         "Its file didn't finish uploading. Delete it and post again.",
       ]),
     );
+    const footOf = words => cards.find(card => card.words === words).foot;
+    expect(footOf('Still sending')).toEqual(['Not Sent Yet']); // nothing of its work or reactions, stalled or sending
+    expect(footOf('Stalled')).toHaveLength(1);
     expect(rebuilt()).toEqual(shown);
     // Students see "Edited" on a changed one. Today's page does not say so, and nor does this one (T13).
     expect(JSON.stringify([shown, rebuilt()])).not.toContain('Edited');
@@ -341,7 +347,7 @@ describe('the door', () => {
     expect([...counts, asked]).toEqual([1, 2, 3, 3, 3, 4, 4]);
   });
 
-  it('says something changed only when it did: a bulletin, a count or the day', async () => {
+  it('says something changed only when it did: the state, a bulletin, a count, the day or who is paused', async () => {
     let changes = 0;
     reset.push(onChange(({ data }) => (changes += Number(data))));
     const changesAfter = async ready => {
@@ -353,7 +359,10 @@ describe('the door', () => {
     };
     const one = row(ago(0));
     const counts = [];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     for (const ready of [
+      () => server.fake.on('list_bulletins', () => ({ data: null, error: { message: 'offline', code: '504' } })),
+      () => serverHas([], { can_see: 0 }),
       () => serverHas([one]),
       () => {},
       () => serverHas([{ ...one, seen: 1 }]),
@@ -362,7 +371,21 @@ describe('the door', () => {
       () => {},
     ])
       counts.push(await changesAfter(ready));
-    expect(counts).toEqual([1, 0, 1, 1, 1, 0]);
+    expect(counts).toEqual([1, 1, 1, 0, 1, 1, 1, 0]);
+
+    // Who is paused comes after the bulletins that count them.
+    let paused;
+    serverHas([one], { paused: 1 });
+    server.fake.on('list_student_page_options', () => new Promise(resolve => (paused = resolve)));
+    reset.push(followBulletins(cid));
+    await settle();
+    expect(readersWords(readReaders(cid)).paused).toBe('1 Not Counted (Page Paused)');
+    changes = 0;
+    const options = [{ enrollment_id: U(1), paused_at: ago(1), show_overall_grade: 'class' }];
+    paused({ data: { options }, error: null });
+    await settle();
+    expect(changes).toBe(1);
+    expect(readersWords(readReaders(cid)).paused).toBe('Ana Test Not Counted (Page Paused)');
   });
 
   it('never says a class the server doesn’t have yet could not be read: it was not asked', async () => {

@@ -134,14 +134,12 @@ export const readDeviceDay = (): string => getTodayStr();
 
 const answered = new Set<ClassId>(); // the classes the server was asked about, whatever came back
 const told = new Map<ClassId, unknown>(); // what each class's screens last heard
-const STATES = new Map<string, BulletinsState>([
-  ['ok', 'here'],
-  ['missing', 'missing'],
-]);
 
 export function readBulletinsState(classId: ClassId): BulletinsState {
   if (!answered.has(classId)) return 'coming';
-  return STATES.get(bulletinsState(classId)) ?? 'failed'; // the data layer says nothing of a call that broke
+  const state = bulletinsState(classId);
+  if (state === 'missing') return 'missing';
+  return state === 'ok' ? 'here' : 'failed'; // the data layer says nothing of a call that broke
 }
 
 /** Says something changed only when it did, the day included: the data layer's own event comes with every read. Step 8's
