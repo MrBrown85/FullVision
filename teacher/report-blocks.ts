@@ -22,6 +22,7 @@ import {
   startAndNow,
   tagMarksByAssessment,
 } from '../shared/calc.ts';
+import { ReportScores } from '../shared/report-scores.ts';
 
 export const ReportBlocks = (function () {
   'use strict';
@@ -2465,4 +2466,4 @@ export const ReportBlocks = (function () {
   };
 })();
 
-window.ReportBlocks = ReportBlocks; // bridge until the classic files that read it import it
+globalThis.ReportBlocks = ReportBlocks; // bridge until the classic files that read it import it

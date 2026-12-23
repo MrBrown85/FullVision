@@ -14,17 +14,55 @@
    parts() decide what the Comment Bank column shows. draft() returns each
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
-import { CommentBankHabits } from './comment-bank-habits.ts';
+import { ReportScores } from '../shared/report-scores.ts';
+import { BANK_COMMENT } from '../shared/bank-comment.js';
 import {
+  _assessmentDate,
+  assessmentCellValue,
+  assessmentInTermWindow,
+  assessmentInYearToDate,
+  courseGradeMode,
+  getActiveTerm,
   getAssessmentGroupPercentage,
   getAssessmentOverallScore,
+  getCourseLetterData,
+  getOverallProficiency,
+  getSectionProficiency,
+  getTagScores,
+  levelText,
   nextLetterBand,
   percentageToLetter,
+  previousReportTerm,
+  printedLevel,
+  readAsOfTerm,
   reportName,
+  reportingBasis,
+  roundLevel,
   startAndNow,
   tagMarksByAssessment,
+  wholePercent,
 } from '../shared/calc.ts';
+import {
+  BC_DESIGNATIONS,
+  BC_LETTER_BANDS,
+  PROF_LABELS,
+  isCompletionScored,
+  isPointsScored,
+} from '../shared/constants.ts';
+import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { getReportingTerms } from '../shared/data-courses-terms.ts';
+import { getLearningMap } from '../shared/data-learning-map.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { getReflections } from '../shared/data-student-records.ts';
+import { getReportConfig, getStudentTermRating, getTermAttendance } from '../shared/data-term-ratings.ts';
+import { displayNameFirst, parseLocalDate } from '../shared/data-utilities.ts';
+import { COURSES, courseToday } from '../shared/data.ts';
+import { StudentVoice } from '../shared/student-voice.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
+import { CommentBankHabits } from './comment-bank-habits.ts';
+import { CommentLint } from './comment-lint.ts';
+import { CommentRealiser } from './comment-realiser.ts';
+import { ReportBlocks } from './report-blocks.ts';
 
 export interface CommentBankPageState {
   _setsLoading: boolean;
@@ -266,13 +304,13 @@ export const CommentBank = (function () {
     ],
   ];
   function familyOf(cid: string) {
-    var map = typeof getLearningMap === 'function' ? getLearningMap(cid) : null;
+    var map = getLearningMap(cid);
     var sub = map && map.subjects && map.subjects[0];
     if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
     var tag = sub && String(sub.id || '');
     for (var i = 0; tag && i < TAG_FAMILIES.length; i++)
       if ((TAG_FAMILIES[i][0] as RegExp).test(tag)) return TAG_FAMILIES[i][1];
-    var name = (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || '';
+    var name = (COURSES[cid] && COURSES[cid].name) || '';
     for (var k = 0; name && k < NAME_FAMILIES.length; k++)
       if ((NAME_FAMILIES[k][0] as RegExp).test(name)) return NAME_FAMILIES[k][1];
     return '';
@@ -1200,9 +1238,8 @@ export const CommentBank = (function () {
      A cluster with no SKILLS key gets its own key, so no line written for a
      table skill is bound to it. null when the id is not in the bank. */
   function bankEntry(bankId: string) {
-    var b = typeof window !== 'undefined' ? window.BANK_COMMENT : null;
-    var i = b && b.ids ? b.ids[bankId] : null;
-    var row = i != null && b && b.clusters ? b.clusters[i] : null;
+    var i = BANK_COMMENT.ids[bankId];
+    var row = i != null ? BANK_COMMENT.clusters[i] : null;
     if (!row) return null;
     return {
       key: row[1] || 'bank.' + i,
@@ -1221,7 +1258,7 @@ export const CommentBank = (function () {
      loaded. */
   /** @type {(bankId: string) => CbSetEntry | null} */
   function setEntry(bankId: string): CbSetEntry | null {
-    var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
+    var b = globalThis.BANK_SETS;
     var i = b && b.ids && bankId ? b.ids[bankId] : null;
     var r = i != null && b && b.rows ? b.rows[i] : null;
     if (!r) return null;
@@ -1240,16 +1277,27 @@ export const CommentBank = (function () {
     return !!(e && e.sensitive);
   }
   /* Starts loading shared/bank-sets.js once, after the page is up: Generate
-     uses the cluster wording until it lands. */
+     uses the cluster wording until it lands. With no page, loadWording. */
   state._setsLoading = false;
   function loadSets() {
-    if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
-    if (typeof document === 'undefined' || !document.head || !document.createElement) return;
+    var page = globalThis.document;
+    if (state._setsLoading || globalThis.BANK_SETS || !page || !page.head || !page.createElement) return;
     state._setsLoading = true;
-    // A module, by its own import(): a literal path, so a build that follows imports finds it.
-    import('../shared/bank-sets.js').catch(function () {
-      state._setsLoading = false;
+    _fetchSets().then(function (ok) {
+      if (!ok) state._setsLoading = false;
     });
+  }
+  /* True once the course wording is here, false if it couldn't be loaded. */
+  function _fetchSets(): Promise<boolean> {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    return import('../shared/bank-sets.js').then(
+      function () {
+        return !!globalThis.BANK_SETS;
+      },
+      function () {
+        return false;
+      },
+    );
   }
 
   /* The skill a comment names a competency by: its course set's phrase
@@ -1849,7 +1897,7 @@ export const CommentBank = (function () {
      wrote, each student's own pick per report ({ termId: { sid: line id or
      'none' } }), and the closing sentence. The late-work line is the class's Late Work Policy. */
   function classSettings(cid: string) {
-    var rc = (typeof getReportConfig === 'function' && getReportConfig(cid)) || {};
+    var rc = getReportConfig(cid) || {};
     var cs = (rc && rc.commentSettings) || {};
     return {
       supportChosen: Array.isArray(cs.supportChosen) ? cs.supportChosen.map(String) : [],
@@ -1915,7 +1963,7 @@ export const CommentBank = (function () {
   /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
   function classLines(cid: string, sid: string, termId: string, family: string): CbClassLines {
     var cs = classSettings(cid);
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    var course = COURSES[cid] || {};
     var picks = (termId && cs.supportFor[termId]) || {};
     var pick = picks[sid] != null ? String(picks[sid]) : null;
     var goalPicks = (termId && cs.languageGoalsFor[termId]) || {};
@@ -1953,7 +2001,7 @@ export const CommentBank = (function () {
 
   /* The realiser (teacher/comment-realiser.js) owns the sentence grammar:
      lists, numbers, a or an, titles, the name and pronouns (plan PR 9). */
-  var R = window.CommentRealiser;
+  var R = CommentRealiser;
   /* "a", "a and b", "a, b and c" (no serial comma); a name given twice once. */
   var list = R.list;
 
@@ -2117,7 +2165,13 @@ export const CommentBank = (function () {
     return out;
   }
   /* The Work Habits switches' choice of habits (teacher/comment-bank-habits.js). */
-  var HC = CommentBankHabits.make({ fit: _habitsThatFit, tokens: habitListTokens, text: _habitListText });
+  var HC = CommentBankHabits.make({
+    habits: HABITS,
+    slots: HABIT_SLOTS,
+    fit: _habitsThatFit,
+    tokens: habitListTokens,
+    text: _habitListText,
+  });
   /* What the habits part says, from the ratings in force (effectiveHabits)
      and the kind of class: { lead, more, help, ie }. lead and more are {
      slot, keys } or null; help is the habits that would help (keys, the
@@ -2263,8 +2317,7 @@ export const CommentBank = (function () {
       .trim()
       .replace(/[.\s]+$/, '');
     if (!t) return '';
-    var lint = window.CommentLint;
-    if (lint && lint.startsPastTense && !lint.startsPastTense(t)) return '';
+    if (!CommentLint.startsPastTense(t)) return '';
     if (/^[A-Z][a-z]/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
     return t;
   }
@@ -2421,7 +2474,7 @@ export const CommentBank = (function () {
     return !!a && assessmentInTermWindow(cid, a);
   }
   function _dateOf(a: FvAssessment) {
-    return (typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date) || '';
+    return _assessmentDate(a) || '';
   }
 
   /* One student's competencies: every score per competency in the year to
@@ -2449,8 +2502,7 @@ export const CommentBank = (function () {
     // After the first report, growth is measured from the last report: each
     // competency's year-to-date level at its end (calc.js readAsOfTerm), as
     // Growth Since Last Report and Progress in One Area print it.
-    var active = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-    var prev = active && typeof previousReportTerm === 'function' ? previousReportTerm(cid) : null;
+    var prev = getActiveTerm(cid) ? previousReportTerm(cid) : null;
     var thenLevels = prev
       ? readAsOfTerm(cid, prev.ordinal, function () {
           return sections.map(function (sec) {
@@ -2538,7 +2590,7 @@ export const CommentBank = (function () {
   function factsBare(cid: string, student: FvStudent, termId: string): CbFacts {
     loadSets();
     var sid = student.id;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || ({} as FvCourse);
+    var course = COURSES[cid] || ({} as FvCourse);
     var assessments = (getAssignedAssessments(cid) || []) as FvAssessment[];
     var inYtd = function (a: FvAssessment | undefined) {
       return _inYtd(cid, a);
@@ -2554,7 +2606,7 @@ export const CommentBank = (function () {
     // The assessed work in the year to date, one level per assessment.
     var work = assessments
       .filter(function (a) {
-        return inYtd(a) && !(typeof isCompletionScored === 'function' && isCompletionScored(a));
+        return inYtd(a) && !isCompletionScored(a);
       })
       .map(function (a) {
         var v = getAssessmentOverallScore(cid, sid, a.id);
@@ -2620,22 +2672,15 @@ export const CommentBank = (function () {
     // last day: At a Glance's marker ("change since the Term 1 report"),
     // never a filter. Each competency's level then is c.start when c.since
     // is set (compsOf). Null on the first report.
-    var lastRep =
-      typeof getActiveTerm === 'function' && getActiveTerm(cid) && typeof previousReportTerm === 'function'
-        ? previousReportTerm(cid)
-        : null;
+    var term = getActiveTerm(cid);
+    var lastRep = term ? previousReportTerm(cid) : null;
     var lastReport = lastRep
       ? { label: lastRep.label || reportName(lastRep), endsOn: lastRep.ends_on || lastRep.endsOn || '' }
       : null;
 
-    var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-
     // Student Voice.
-    var entries =
-      typeof StudentVoice !== 'undefined' && StudentVoice.entries ? StudentVoice.entries(cid, sid) || [] : [];
-    var prof = (entries.length && StudentVoice.profile
-      ? StudentVoice.profile(entries)
-      : null) as unknown as CbProfile | null;
+    var entries = StudentVoice.entries(cid, sid) || [];
+    var prof = (entries.length ? StudentVoice.profile(entries) : null) as unknown as CbProfile | null;
     var about = prof && prof.about;
     var checkin = prof && prof.checkin;
     var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
@@ -2651,7 +2696,7 @@ export const CommentBank = (function () {
     };
 
     // The student's confidence per competency (Reflections), strongest and least.
-    var refl = (typeof getReflections === 'function' && (getReflections(cid) || {})[sid]) || {};
+    var refl = (getReflections(cid) || {})[sid] || {};
     var conf = (
       Object.keys(refl)
         .map(function (secId) {
@@ -2668,8 +2713,7 @@ export const CommentBank = (function () {
 
     var overall = getOverallProficiency(cid, sid);
     var mode = courseGradeMode(cid);
-    var letter =
-      mode !== 'proficiency' && typeof getCourseLetterData === 'function' ? getCourseLetterData(cid, sid) : null;
+    var letter = mode !== 'proficiency' ? getCourseLetterData(cid, sid) : null;
     // The report's own Focus Area before any pick (the biggest change), so
     // the choices keep their order when the teacher picks one.
     var focus = ReportBlocks.focusArea(cid, student, { termId: termId }, 'change');
@@ -2730,7 +2774,7 @@ export const CommentBank = (function () {
         next: letter && letter.R != null ? nextLetterBand(letter.R) : null,
         pieces: pieces,
         termPieces: termPieces,
-        basis: typeof reportingBasis === 'function' ? reportingBasis(cid, sid, termId) : 'grade',
+        basis: reportingBasis(cid, sid, termId),
         ieDeadline: String(rating.ieDeadline || '').slice(0, 10),
         // false while no date is picked or the saved one has passed or falls
         // after the school year: the comment says no deadline until one is.
@@ -2740,14 +2784,10 @@ export const CommentBank = (function () {
         ell: des.indexOf('ELL') >= 0,
         iep: des.some(function (c) {
           return (
-            typeof BC_DESIGNATIONS !== 'undefined' &&
             !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c] &&
             !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c].iep
           );
         }),
-      },
-      levelText: function (v: number) {
-        return mode === 'letter' ? formatLevel(cid, v) : levelWord(cid, v);
       },
       defaultFocusId: (focus && focus.sec && focus.sec.id) || null,
       focusId: rating.focusSectionId || (focus && focus.sec && focus.sec.id) || null,
@@ -2778,7 +2818,7 @@ export const CommentBank = (function () {
      a class whose grade level is set and below 10 cannot. */
   function ieAllowed(cid: string) {
     if (courseGradeMode(cid) === 'proficiency') return false;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    var course = COURSES[cid] || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
     return (
       !grades ||
@@ -2877,13 +2917,13 @@ export const CommentBank = (function () {
     growing: 'progress toward understanding the key concepts',
   };
   /* The mark a comment prints beside a piece of work, as the class shows
-     it (levelText); in a Letter class, points work prints its own % (points
+     it (calc.js levelText); in a Letter class, points work prints its own % (points
      earned out of possible, calc.js), the same number the gradebook works
      out, never its level as a %. */
   function workMark(f: CbFacts, w: CbWork | null | undefined) {
     if (!w) return '';
     if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
-    return f.levelText(w.v);
+    return levelText(f.cid, w.v);
   }
 
   function evidenceOf(f: CbFacts) {
@@ -2999,7 +3039,7 @@ export const CommentBank = (function () {
   function deadlineText(iso: string | null | undefined) {
     var d = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
-    var date = typeof parseLocalDate === 'function' ? parseLocalDate(d) : new Date(d + 'T00:00:00');
+    var date = parseLocalDate(d);
     return isNaN(date as unknown as number) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   }
 
@@ -3007,7 +3047,7 @@ export const CommentBank = (function () {
      term's start to its last term's end; with no terms, September 1 to June
      30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
   function schoolYear(cid: string, today: string) {
-    var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
+    var terms = getReportingTerms(cid);
     var starts = terms
       .map(function (t: { starts_on?: string }) {
         return t.starts_on;
@@ -3026,7 +3066,7 @@ export const CommentBank = (function () {
     return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
   }
   function _todayFor(cid: string) {
-    return typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
+    return courseToday(cid);
   }
   /* The days a deadline can fall on: from today (or the year's start) to
      the end of the school year. { min, max } as YYYY-MM-DD. */
@@ -3166,8 +3206,8 @@ export const CommentBank = (function () {
   var IMPROVED_POINTS = 5;
 
   function _days(a: string, b: string) {
-    var x = typeof parseLocalDate === 'function' ? parseLocalDate(a) : new Date(a);
-    var y = typeof parseLocalDate === 'function' ? parseLocalDate(b) : new Date(b);
+    var x = parseLocalDate(a);
+    var y = parseLocalDate(b);
     return (y.getTime() - x.getTime()) / 86400000;
   }
   function _byDate(points: CbPoint[] | undefined) {
@@ -5168,7 +5208,7 @@ export const CommentBank = (function () {
      (sentences use the name the student goes by), bank }. */
   function parts(ctx: CbCtx, text: string, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var more = opts.more || {};
     var first = opts.first || ctx.name;
     var titles: Record<string, string> = {
@@ -6493,7 +6533,7 @@ export const CommentBank = (function () {
   }
   function draft(ctx: CbCtx, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var f = ctx._f || null;
     var cid = (f && f.cid) as string;
     var sid = (f && f.sid) as string;
@@ -6736,7 +6776,7 @@ export const CommentBank = (function () {
     goals: [['grade', 'Statement']],
   };
   function requiredParts(ctx: CbCtx, bank?: CbBank) {
-    bank = bank || (COMMENT_BANK as CbBank);
+    bank = bank || (globalThis.COMMENT_BANK as CbBank);
     var path = ctx && ctx._path;
     var list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
     var parts = list.map(function (p) {
@@ -6768,7 +6808,7 @@ export const CommentBank = (function () {
 
   /* How many sentences fit, in all. */
   function fitCount(ctx: CbCtx, bank: CbBank) {
-    return (bank || (COMMENT_BANK as CbBank)).sentences.filter(function (s) {
+    return (bank || (globalThis.COMMENT_BANK as CbBank)).sentences.filter(function (s) {
       return fits(s, ctx);
     }).length;
   }
@@ -6808,7 +6848,7 @@ export const CommentBank = (function () {
         : step;
     if (!def || !def.groups) return [];
     return _topTier(
-      (bank || (COMMENT_BANK as CbBank)).sentences.filter(function (s) {
+      (bank || (globalThis.COMMENT_BANK as CbBank)).sentences.filter(function (s) {
         // A frame that follows the grade's even marks (`afterEven`) fits
         // only inside a draft that has them.
         return s.generate !== false && !s.afterEven && _stepFits(s, def as CbStepDef, ctx);
@@ -6852,17 +6892,12 @@ export const CommentBank = (function () {
   var THIN_PER_SENTENCE = 3;
   function bankStrength(cid: string, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
-    var termId =
-      'termId' in opts
-        ? opts.termId
-        : typeof ReportBlocks !== 'undefined' && ReportBlocks.getTermId
-          ? ReportBlocks.getTermId()
-          : null;
-    var roster = (opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []) as FvStudent[];
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+    var termId = 'termId' in opts ? opts.termId : ReportBlocks.getTermId();
+    var roster = (opts.students || getStudents(cid) || []) as FvStudent[];
     var kids = roster.map(function (st: FvStudent) {
       var f = facts(cid, st, termId as string);
-      var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
+      var rating = getStudentTermRating(cid, st.id, termId) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
       return {
         sid: String(st.id),
@@ -6987,7 +7022,7 @@ export const CommentBank = (function () {
       languageGoalsChecklist(cid).forEach(function (l) {
         texts.push(l.text);
       });
-      var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+      var course = COURSES[cid] || {};
       texts.push(course.lateWorkPolicy); // null or undefined when the class has no late work policy; _sentencesOf reads that as ''
     }
     var out: Record<string, boolean> = {};
@@ -7024,7 +7059,7 @@ export const CommentBank = (function () {
   function nearIdentical(comments: CbComment[] | undefined, opts: CbOpts) {
     opts = opts || {};
     var min = opts.min || NEAR_MIN;
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var grades = _gradeSentences(bank);
     var lineKeys = _classLineKeys(opts.cid as string, opts.lines);
     var mustGet = function (sentence: string) {
@@ -7893,17 +7928,17 @@ export const CommentBank = (function () {
 
   /* fn() as if the course-set file had not loaded: the cluster wording. */
   function _withoutSets<T>(fn: () => T) {
-    var saved = window.BANK_SETS;
-    window.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
+    var saved = globalThis.BANK_SETS;
+    globalThis.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
     try {
       return fn();
     } finally {
-      window.BANK_SETS = saved;
+      globalThis.BANK_SETS = saved;
     }
   }
   function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var ctx = context(f, picks);
     var byId: Record<string, CbSentence> = {};
     _retiredClaiming(bank)
@@ -7948,7 +7983,7 @@ export const CommentBank = (function () {
         var ss = setSentenceById(f, pv.sentenceId);
         if (ss) byId[pv.sentenceId] = ss;
       }
-      var unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !window.BANK_SETS;
+      var unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !globalThis.BANK_SETS;
       if (pv.kept || pv.classLine || unread || (!byId[pv.sentenceId] && RETIRED[pv.sentenceId])) {
         sentences.push(d.sentences[i]);
         out.push(pv);
@@ -7959,7 +7994,7 @@ export const CommentBank = (function () {
       // A sentence written in the cluster wording, before the course sets
       // shipped or loaded (Nov 4), still holds when that wording does: a
       // change of wording is not a change of marks.
-      if (failed.length && s && !/^set:/.test(s.id) && typeof window !== 'undefined' && window.BANK_SETS) {
+      if (failed.length && s && !/^set:/.test(s.id) && globalThis.BANK_SETS) {
         var plain = _withoutSets(function () {
           return _failed(s, pv, f, context(f, picks));
         });
@@ -8107,9 +8142,7 @@ export const CommentBank = (function () {
   function marksOf(f: CbFacts) {
     var out: CbMarks = {};
     var titles: Record<string, string> = {};
-    ((typeof getAssignedAssessments === 'function' && f && getAssignedAssessments(f.cid)) || []).forEach(function (
-      a: FvAssessment,
-    ) {
+    ((f && getAssignedAssessments(f.cid)) || []).forEach(function (a: FvAssessment) {
       titles[a.id] = a.title || '';
     });
     ((f && f.work) || []).forEach(function (w) {
@@ -8175,7 +8208,7 @@ export const CommentBank = (function () {
      bank }. */
   function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var inBank: Record<string, boolean> = {};
     bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
       inBank[s.id] = true;
@@ -8268,7 +8301,7 @@ export const CommentBank = (function () {
     was = was || {};
     now = now || {};
     var byId: Record<string, FvAssessment> = {};
-    if (cid != null && typeof getAssignedAssessments === 'function') {
+    if (cid != null) {
       (getAssignedAssessments(cid) || []).forEach(function (a: FvAssessment) {
         byId[a.id] = a;
       });
@@ -8276,7 +8309,7 @@ export const CommentBank = (function () {
     var sameMark = function (k: string, a: { m: unknown }, b: { m: unknown }) {
       if (k.indexOf('work:') !== 0) return false;
       var piece = byId[k.slice(5)];
-      if (!piece || (typeof isPointsScored === 'function' && isPointsScored(piece))) return false;
+      if (!piece || isPointsScored(piece)) return false;
       return String(a.m).split('|')[0] === String(b.m).split('|')[0];
     };
     Object.keys(was)
@@ -8338,7 +8371,7 @@ export const CommentBank = (function () {
   function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: CbPicks, opts: CbOpts) {
     opts = opts || {};
     if (!meta || !f || !Array.isArray(meta.sentences) || !meta.sentences.length) return null;
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var list = meta.sentences;
     var ctx = context(f, picks);
     var changes: CbChange[] = [];
@@ -8474,13 +8507,15 @@ export const CommentBank = (function () {
      it as soon as it arrives. sw.js still precaches it for offline use. */
   state._bankLoading = null;
   function loadBank() {
-    if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
+    // The bank, the course wording and the teacher's own sentences come after this file, so each is read from where
+    // its own file puts it, never imported.
+    if (globalThis.COMMENT_BANK) return Promise.resolve(true);
     if (state._bankLoading) return state._bankLoading;
     // A module, by its own import(): a literal path, so a build that follows imports finds it.
     state._bankLoading = import('../shared/comment-bank.js').then(
       function () {
-        if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
-        return typeof COMMENT_BANK !== 'undefined';
+        if (globalThis.PersonalBank) globalThis.PersonalBank.install();
+        return !!globalThis.COMMENT_BANK;
       },
       function () {
         state._bankLoading = null;
@@ -8490,7 +8525,26 @@ export const CommentBank = (function () {
     return state._bankLoading;
   }
 
+  /* All the wording, for a caller with no page: true once the sentence bank
+     and the course wording are both here. */
+  function loadWording(): Promise<boolean> {
+    return Promise.all([loadBank(), globalThis.BANK_SETS ? true : _fetchSets()]).then(function (here) {
+      return here[0] && here[1];
+    });
+  }
+  /* draft() for a caller with no page. It refuses until loadWording has
+     answered true: before that, a sensitive competency can't be told from
+     another and could be named (isSensitive). It takes the facts, not a
+     context, since a context made too early has the skills picked already. */
+  function draftFrom(f: CbFacts, picks: CbPicks, opts: CbOpts) {
+    if (!globalThis.COMMENT_BANK || !globalThis.BANK_SETS)
+      throw new Error('The comment wording has not loaded. No comment was drafted.');
+    return draft(context(f, picks), opts);
+  }
+
   return {
+    loadWording: loadWording,
+    draftFrom: draftFrom,
     loadBank: loadBank,
     SCALE: SCALE,
     HABITS: HABITS,
@@ -8642,4 +8696,4 @@ export const CommentBank = (function () {
   };
 })();
 
-window.CommentBank = CommentBank; // bridge until the classic files that read it import it
+globalThis.CommentBank = CommentBank; // bridge until the classic files that read it import it

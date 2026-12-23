@@ -13,6 +13,8 @@
 
    To add wording: if the lint flags a word that is right for the bank, add
    it to CONTROLLED with a reason; never to the lists of what is banned. */
+import { CommentRealiser } from './comment-realiser.ts';
+
 export const CommentLint = (function () {
   'use strict';
 
@@ -484,8 +486,8 @@ export const CommentLint = (function () {
     ws.forEach(function (w) {
       if (EVALUATIVE.indexOf(w) >= 0 && !CONTROLLED[w]) out.push('evaluative word: ' + w);
     });
-    var n = window.CommentRealiser.wordCount(p);
-    if (n > window.CommentRealiser.MAX_WORDS) out.push('over 20 words: ' + n);
+    var n = CommentRealiser.wordCount(p);
+    if (n > CommentRealiser.MAX_WORDS) out.push('over 20 words: ' + n);
     return out;
   }
 
@@ -557,4 +559,4 @@ export const CommentLint = (function () {
   };
 })();
 
-window.CommentLint = CommentLint; // bridge until the classic files that read it import it
+globalThis.CommentLint = CommentLint; // bridge until the classic files that read it import it

@@ -153,7 +153,6 @@ interface CbFacts {
   standing: string;
   letter: string;
   grade: CbGrade;
-  levelText(v: number): string;
   defaultFocusId: string | null;
   focusId: string | null;
   bestPickId: string | null;
