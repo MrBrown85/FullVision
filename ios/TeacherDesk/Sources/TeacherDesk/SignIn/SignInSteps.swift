@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Foundation
 import Observation
 import TeacherKit
@@ -79,17 +78,14 @@ final class SignInSteps {
     }
   }
 
-  func continueWithGoogle(over window: ASPresentationAnchor) async {
+  /// `ask` is Google's part of it. However that fails, and closing its window is one way, the words are the web's.
+  func continueWithGoogle(_ ask: @MainActor (Auth) async throws -> TeacherSession) async {
     guard let auth, !isAskingGoogle else { return }
     say()
     isAskingGoogle = true
     defer { isAskingGoogle = false }
     do {
-      await enter(try await auth.google(from: window))
-    } catch let refused as Auth.Problem {
-      say(problem: refused.message)
-    } catch let closed as ASWebAuthenticationSessionError where closed.code == .canceledLogin {
-      // The teacher closed Google's window.
+      await enter(try await ask(auth))
     } catch {
       say(problem: "Google sign-in didn't finish. Try again, or use your email and password below.")
     }

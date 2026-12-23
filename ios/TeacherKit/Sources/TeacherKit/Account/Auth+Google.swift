@@ -10,12 +10,18 @@ extension Auth {
 
   @MainActor
   public func google(from anchor: ASPresentationAnchor) async throws -> TeacherSession {
+    try await google { try await Self.sheet($0, anchor: anchor) }
+  }
+
+  /// `sheet` opens Google's page, and answers with the address it came back to.
+  @MainActor
+  func google(in sheet: @MainActor (URL) async throws -> URL) async throws -> TeacherSession {
     let verifier = Self.randomVerifier()
     let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
     let asks = [
       "provider": "google", "redirect_to": Self.returnURL, "code_challenge": challenge, "code_challenge_method": "s256",
     ]
-    let back = try await Self.sheet(Self.address("authorize", asks), anchor: anchor)
+    let back = try await sheet(Self.address("authorize", asks))
     let query = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
     guard let code = query.first(where: { $0.name == "code" })?.value else {
       let words = query.first(where: { $0.name == "error_description" })?.value

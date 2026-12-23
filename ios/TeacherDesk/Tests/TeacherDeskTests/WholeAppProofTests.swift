@@ -1,4 +1,6 @@
 import AppKit
+import AuthenticationServices
+import CryptoKit
 import Foundation
 import TeacherKitTesting
 import Testing
@@ -6,7 +8,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The app as a whole on the Mac: lines J2 and J4 to J6 of docs/plans/settings-parity.md.
+/// The app as a whole on the Mac: lines B3, C3 to C5, J2 and J4 to J6 of docs/plans/settings-parity.md.
 @MainActor
 struct WholeAppProofTests {
   private let mac: OneMac
@@ -70,8 +72,7 @@ struct WholeAppProofTests {
     try await until { mac.server.count("upsert_tag_score") > tried && newer.saving?.state == .saved }
     #expect(!newer.isTooOld)
     let sent = mac.server.requests.last { $0.name == "upsert_tag_score" }
-    let body = try JSONSerialization.jsonObject(with: try #require(sent).body) as? [String: Any]
-    #expect(body?["p_value"] as? Int == 3)
+    #expect(try body(#require(sent))["p_value"] as? Int == 3)
   }
 
   // J6: the session ends while an observation and a report are half written, and another waits to go. Signed in again, the
@@ -127,8 +128,7 @@ struct WholeAppProofTests {
     // What the server then has: each save laid over the last (migrations/2026112404_teacher_preferences_patch.sql).
     var view: [String: Any] = [:]
     for save in mac.server.requests where save.name == "patch_teacher_preferences" {
-      let body = try JSONSerialization.jsonObject(with: save.body) as? [String: Any]
-      let patch = body?["p_patch"] as? [String: [String: [String: Any]]]
+      let patch = try body(save)["p_patch"] as? [String: [String: [String: Any]]]
       view.merge(try #require(patch?["dashboard_prefs"]?["view"])) { $1 }
     }
     mac.server.answer(
@@ -142,5 +142,64 @@ struct WholeAppProofTests {
     #expect(try await desk.door.readRosterOrder(classId) == .firstName)
     #expect(try await !desk.door.readNewestFirst())
     #expect(try await desk.door.readNamesWidth() == 260)
+  }
+
+  // C3: Google's page is asked for with the hash of a secret, and the code it comes back with and that secret sign the
+  // teacher in. C4: a new teacher is called what Google calls them.
+  @Test func continueWithGoogleSignsInUnderTheGoogleName() async throws {
+    mac.server.teacher(["user_metadata": ["full_name": "Grace Google"]])
+    let desk = try mac.desk()
+    await desk.open()
+    var asked: [String: String] = [:]
+    await desk.steps.continueWithGoogle {
+      try await $0.google { page in
+        let items = URLComponents(url: page, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        asked = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        return try #require(URL(string: "ca.fullvision.teacher://sign-in?code=one-time"))
+      }
+    }
+    #expect(desk.phase == .open)
+    #expect(asked["provider"] == "google" && asked["redirect_to"] == "ca.fullvision.teacher://sign-in")
+    let token = try #require(mac.server.requests.first { $0.name == "token" })
+    #expect(token.query["grant_type"] == "pkce")
+    let traded = try body(token)
+    #expect(traded["auth_code"] as? String == "one-time")
+    let secret = try #require(traded["code_verifier"] as? String)
+    #expect(asked["code_challenge"] == Data(SHA256.hash(data: Data(secret.utf8))).base64URL)
+    let first = try #require(mac.server.requests.first { $0.name == "bootstrap_teacher" })
+    #expect(try body(first)["p_display_name"] as? String == "Grace Google")
+  }
+
+  // C5: Google's window closed, and Google saying no, both say that it didn't finish, and signing in is there to try.
+  @Test(arguments: [nil, "ca.fullvision.teacher://sign-in?error=access_denied&error_description=Denied"])
+  func aGoogleSignInCutShortSaysSo(_ back: String?) async throws {
+    let desk = try mac.desk()
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    defer { page.close() }
+    try await until { page.canPress("Continue with Google") }
+    await desk.steps.continueWithGoogle {
+      try await $0.google { _ in
+        guard let back = back.flatMap(URL.init) else { throw ASWebAuthenticationSessionError(.canceledLogin) }
+        return back
+      }
+    }
+    try await until {
+      page.words.contains("Google sign-in didn't finish. Try again, or use your email and password below.")
+    }
+    #expect(page.canPress("Continue with Google") && desk.phase == .signIn)
+  }
+
+  // B3: a photo of student work still waiting goes with the teacher. The Mac makes no copies of printed reports.
+  @Test func signingOutRemovesPhotosStillWaiting() async throws {
+    let desk = try await mac.signedIn()
+    let photo = mac.store.put(Data("photo".utf8), type: "image/jpeg")
+    #expect(mac.store.keep(#"[{"meta":{"id":"one"},"photo":"\#(photo)"}]"#) == "")
+    #expect(mac.store.waiting().contains("one") && mac.store.file(photo) != nil)
+    await desk.leave(isForced: true)
+    #expect(mac.store.waiting() == "[]" && mac.store.file(photo) == nil)
+  }
+
+  private func body(_ request: StandInServer.Request) throws -> [String: Any] {
+    try #require(try JSONSerialization.jsonObject(with: request.body) as? [String: Any])
   }
 }
