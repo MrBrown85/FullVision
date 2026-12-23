@@ -216,7 +216,8 @@ it('says the day and the hour by the class’s clock, whatever the computer’s 
     expect(lineFor('2026-11-01T05:30:00Z')).toContain('Nov 1, 1:30 am');
     expect(lineFor('2026-11-01T07:30:00Z')).toContain('Nov 1, 2:30 am');
   } finally {
-    process.env.TZ = zone;
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
   }
 });
 
