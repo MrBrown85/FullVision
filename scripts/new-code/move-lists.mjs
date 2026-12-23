@@ -29,6 +29,7 @@ const MADE = ['Door', 'Rules'].map(name => `ios/TeacherKit/Sources/TeacherKit/Do
 /* The page's own file wins in these, and main's in the lists that are now written once for every page. */
 const PAGE_FILE = /^app\/\w+Page\.tsx$/;
 const MAINS = ['app/routes.tsx', 'app/inAppLinks.ts'];
+const MACS = /^features\/[^/]+\/mac\/(rules|door)\.ts$/;
 const BY_NAME = ['data-api/ids.ts', 'ui/Icon.tsx', 'ui/labels.ts'];
 /** What docs/data-api.md says of the lists, before and after: branches change the sentences beside it. */
 const SAID = [
@@ -205,6 +206,16 @@ async function rewritten(commit, before) {
   }
 }
 
+/** The same for what a page gives the Mac: main's lines and the branch's new ones. */
+function unitedGiven(mains, mine, old) {
+  const [out, own, was] = [mains, mine, old].map(text =>
+    listed(text, 'export').flatMap(({ names, from }) => names.map(name => ({ name, from }))),
+  );
+  const has = (some, { name, from }) => some.some(one => one.name === name && one.from === from);
+  if (was.some(one => !has(own, one))) return null; // it took one out
+  return grouped('export', [...out, ...own.filter(one => !has(was, one))]);
+}
+
 /** Main's list with what the branch added to it, or null when the branch changed something main has too. */
 export function united(file, mains, mine, old) {
   const [out, own, was] = [mains, mine, old].map(text => entriesOf(file, text));
@@ -254,7 +265,7 @@ async function main() {
   const left = [];
   for (const file of new Set([...conflicts, ...UNITED, ...MAINS])) {
     const [main, mine, old] = [split, ours, base].map(commit => inTree(commit, file).stdout);
-    const both = UNITED.includes(file) && united(file, main, mine, old);
+    const both = MACS.test(file) ? unitedGiven(main, mine, old) : UNITED.includes(file) && united(file, main, mine, old); // prettier-ignore
     if (PAGE_FILE.test(file) && !old) writeFileSync(file, mine);
     else if (both)
       writeFileSync(file, await prettier.format(both, { ...(await prettier.resolveConfig(file)), filepath: file })); // prettier-ignore
