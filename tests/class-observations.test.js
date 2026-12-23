@@ -5,7 +5,8 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { isPrivate, readClassObservations, readObservationsState, readToday } from '../data-api/classObservations.ts';
-import { addObservation } from '../data-api/observations.ts';
+import { followed } from '../data-api/useUncovered.ts';
+import { addObservation, readObservationsOn } from '../data-api/observations.ts';
 
 const cid = 'noticed';
 const late = { id: 'late', text: 'Stayed to help', dims: ['respect'], created: '2026-10-17T04:00:00.000Z' }; // 9 pm on the 16th in BC
@@ -47,6 +48,18 @@ it('keeps a note from a reflection private, whatever type it is given (F6)', () 
     expect(isPrivate(note)).toBe(true);
   }
   expect(isPrivate(only({ sentiment: 'strength', context: 'discussion' }))).toBe(false);
+});
+
+it('says so of one about a piece of work too', () => {
+  only({ sentiment: 'strength', context: 'reflection', assignmentContext: { assessmentId: 'lab' } });
+  expect(readObservationsOn(cid, 'lab').map(isPrivate)).toEqual([true]);
+});
+
+it('keeps the same note showing once the server has named it, or its student', () => {
+  const showing = new Set(['ana|local', 'ben|other']);
+  expect([...followed(showing, [{ from: 'local', to: 'server' }])]).toEqual(['ana|server', 'ben|other']);
+  expect([...followed(showing, [{ from: 'ana', to: 'enrolled' }])]).toEqual(['enrolled|local', 'ben|other']);
+  expect(followed(showing, [{ from: 'elsewhere', to: 'x' }])).toBe(showing);
 });
 
 it('knows the reports that quote it, for that student (F8)', () => {

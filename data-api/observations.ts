@@ -16,6 +16,7 @@ import {
   getCustomTags,
   getObservationTemplatesByUse,
   getSections,
+  isReflectionObservation,
   LEARNING_DIMS,
   obsTagColor,
   RELATIONAL_DIMS,
@@ -113,6 +114,7 @@ export interface Observation {
   readonly studentId: StudentId;
   readonly text: string;
   readonly type: ObservationType | null;
+  readonly isFromReflection: boolean;
 }
 
 /** Those about a piece of work, the newest first. */
@@ -125,6 +127,7 @@ export const readObservationsOn = kept((classId: ClassId, assessmentId: Assessme
       studentId: toStudentId(row['studentId']),
       text: textOf(row['text']),
       type: oneOf(row['sentiment'], TYPES),
+      isFromReflection: isReflectionObservation({ context: textOf(row['context']) }),
     })),
 );
 

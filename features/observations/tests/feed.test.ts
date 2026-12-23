@@ -85,6 +85,12 @@ describe('the days (E1 E4 E5 E9)', () => {
     expect(feed(notes).more).toBe('');
   });
 
+  it('claims no total once there may be older ones it was not given', () => {
+    const many = (length: number) => Array.from({ length }, () => note());
+    expect(feed(many(499)).more).toBe('Showing the newest 50 of 499.');
+    expect(feed(many(500)).more).toBe('Showing the newest 50 of at least 500.');
+  });
+
   it('names a day, over the end of a month and of a year', () => {
     expect(dayName('2026-10-16', '2026-10-20')).toBe('Friday, Oct 16');
     expect(dayName('2026-12-31', '2027-01-01')).toBe('Yesterday');
@@ -101,7 +107,7 @@ describe('with nothing to show (E6)', () => {
     feedOf(noticed([], { state }), { limit: STEP, uncovered: new Set() }).empty;
 
   it('says there are none only once they have loaded', () => {
-    expect(empty('here')).toMatchObject({ title: 'No observations yet', canTryAgain: false });
+    expect(empty('here')).toMatchObject({ title: 'No Observations Yet', canTryAgain: false });
     expect(empty('failed')).toMatchObject({ title: 'Observations Didn’t Load', canTryAgain: true });
     expect(empty('coming')).toBeNull();
   });

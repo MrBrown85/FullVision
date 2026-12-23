@@ -1,6 +1,6 @@
 // The page of everything noticed in a class: its newest notes by day, and what each card may say.
 import type { ClassObservation, NotesState } from '../../../data-api/classObservations.ts';
-import { isPrivate } from '../../../data-api/classObservations.ts';
+import { isPrivate, noteKey } from '../../../data-api/classObservations.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
@@ -9,6 +9,9 @@ import { contextName } from './kinds.ts';
 
 /** How many show at first, and how many more each time. */
 export const STEP = 50;
+
+/** The older notes come after this many, and nothing says when they could not be fetched. So the total is a least. */
+const FIRST_LOAD = 500;
 
 /** The class as it is now. */
 export interface Noticed {
@@ -65,7 +68,7 @@ interface Empty {
 
 export interface Feed {
   readonly days: readonly Day[];
-  /** "Showing the newest 50 of 212." '' when they all show. */
+  /** "Showing the newest 50 of 212.", or "of at least 500." '' when they all show. */
   readonly more: string;
   /** In place of the notes. Null when there are some, and while they are on their way. */
   readonly empty: Empty | null;
@@ -77,8 +80,8 @@ const FAILED: Empty = {
   canTryAgain: true,
 };
 const NONE: Empty = {
-  title: 'No observations yet',
-  hint: 'Select a student and capture what you notice',
+  title: 'No Observations Yet',
+  hint: 'Select a student and capture what you notice.',
   canTryAgain: false,
 };
 const EMPTY = { failed: FAILED, here: NONE, coming: null };
@@ -132,8 +135,8 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Aske
   const lines = new Map(map.flatMap(section => section.lines.map(({ id, name }) => [id, name])));
   const together = groupedBy(notes, writingOf);
   return (note: ClassObservation): Card => {
-    const { id, studentId, time, type, context, work, mapLineId, tags, quotedIn } = note;
-    const key = `${studentId}|${id}`;
+    const { studentId, time, type, context, work, mapLineId, tags, quotedIn } = note;
+    const key = noteKey(note);
     const others = new Set(together.get(writingOf(note))?.map(each => each.studentId));
     others.delete(studentId);
     const isCovered = isPrivate(note) && !uncovered.has(key);
@@ -155,6 +158,10 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Aske
   };
 }
 
+function moreWords(shown: number, all: number, mayBeMore: boolean): string {
+  return all > shown ? `Showing the newest ${shown} of ${mayBeMore ? 'at least ' : ''}${all}.` : '';
+}
+
 export function feedOf(noticed: Noticed, asked: Asked): Feed {
   // A withdrawn student's notes are kept, and not shown.
   const inClass = new Set(noticed.students.map(({ id }) => id));
@@ -172,7 +179,7 @@ export function feedOf(noticed: Noticed, asked: Asked): Feed {
         cards: some.map(toCard),
       };
     }),
-    more: notes.length > asked.limit ? `Showing the newest ${asked.limit} of ${notes.length}.` : '',
+    more: moreWords(asked.limit, notes.length, noticed.notes.length >= FIRST_LOAD),
     empty: notes.length ? null : EMPTY[noticed.state],
   };
 }

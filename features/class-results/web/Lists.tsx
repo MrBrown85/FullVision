@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { readObservationsOn } from '../../../data-api/observations.ts';
+import { useUncovered } from '../../../data-api/useUncovered.ts';
 import type { Standing } from '../../../data-api/results.ts';
 import { readBelow, readFeedback } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -9,6 +10,7 @@ import { Missing } from '../../../ui/StatusMark.tsx';
 import { LABELS } from '../model/labels.ts';
 import { feedbackShare } from '../model/folds.ts';
 import type { Pick } from '../model/picks.ts';
+import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import { seen } from '../model/seen.ts';
 import { withoutName } from '../model/words.ts';
 import css from './Lists.module.css';
@@ -118,7 +120,8 @@ function Feedback() {
 export function Seen() {
   const { classId, assessmentId, students, observationsPage } = useResults();
   const all = useDoor(() => readObservationsOn(classId, assessmentId));
-  const some = seen(all, students);
+  const { uncovered, toggle } = useUncovered();
+  const some = seen(all, students, uncovered);
   if (!some) return null;
   return (
     <Section
@@ -126,13 +129,18 @@ export function Seen() {
       count={some.count}
       aside={<TextLink href={observationsPage}>{LABELS.seeAll}</TextLink>}
     >
-      {some.newest.map(({ id, student, mark, type, text }) => (
+      {some.newest.map(({ id, student, mark, type, text, isPrivate, isCovered }) => (
         <div key={id} className={css['seen']}>
           <span className={css['type']} role="img" aria-label={type}>
             {mark}
           </span>
           <span>
-            <StudentLink student={student} isStrong /> {text}
+            <StudentLink student={student} isStrong />{' '}
+            {isPrivate ? (
+              <PrivateWords name={student.name} {...{ text, isCovered }} onToggle={() => toggle(id)} />
+            ) : (
+              text
+            )}
           </span>
         </div>
       ))}

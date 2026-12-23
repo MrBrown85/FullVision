@@ -55,21 +55,6 @@
   overflow-wrap: anywhere;
 }
 
-.words[data-covered] {
-  color: var(--text-3);
-}
-
-.show {
-  margin-left: var(--space-2);
-  color: var(--link);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.show:hover {
-  text-decoration: underline;
-}
-
 .about {
   display: flex;
   flex-wrap: wrap;

@@ -1,3 +1,5 @@
+import { Icon } from '../../../ui/Icon.tsx';
+import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import type { Card } from '../model/feed.ts';
 import { typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
@@ -7,7 +9,6 @@ import { Dot } from './Options.tsx';
 /** One note about one student. */
 export function ObservationCard({ card, onToggle }: { readonly card: Card; readonly onToggle: () => void }) {
   const { name, type, privacy, isCovered } = card;
-  const does = isCovered ? LABELS.show : LABELS.hide;
   return (
     <article className={css['card']} aria-label={name} tabIndex={-1}>
       <span className={css['type']} data-type={type}>
@@ -19,12 +20,11 @@ export function ObservationCard({ card, onToggle }: { readonly card: Card; reado
           {card.others && <span className={css['others']}>{card.others}</span>}
           <time className={css['time']}>{card.time}</time>
         </header>
-        <p className={css['words']} data-covered={isCovered || undefined}>
-          {isCovered ? LABELS.hidden : card.text}
-          {privacy && (
-            <button type="button" className={css['show']} aria-label={`${does} Note About ${name}`} onClick={onToggle}>
-              {does}
-            </button>
+        <p className={css['words']}>
+          {privacy ? (
+            <PrivateWords name={name} text={card.text} isCovered={isCovered} onToggle={onToggle} />
+          ) : (
+            card.text
           )}
         </p>
         <About card={card} />
@@ -41,7 +41,7 @@ function About({ card }: { readonly card: Card }) {
     <div className={css['about']}>
       {privacy && (
         <span className={css['private']} title={LABELS.privateTip}>
-          <Lock />
+          <Icon name="lock" />
           {privacy}
         </span>
       )}
@@ -62,18 +62,3 @@ function About({ card }: { readonly card: Card }) {
     </div>
   );
 }
-
-const Lock = () => (
-  <svg
-    width="10"
-    height="10"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    aria-hidden="true"
-  >
-    <rect x="3" y="7" width="10" height="7" rx="1.5" />
-    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-  </svg>
-);

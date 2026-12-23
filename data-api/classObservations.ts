@@ -45,6 +45,10 @@ export interface ClassObservation {
 export const isPrivate = ({ type, isFromReflection }: Pick<ClassObservation, 'type' | 'isFromReflection'>): boolean =>
   isPrivateObservation({ sentiment: type, context: isFromReflection ? REFLECTION_OBS_CONTEXT : null });
 
+/** One student's copy of a note. A note for several has one id. */
+export const noteKey = (note: { readonly id: ObservationId; readonly studentId: StudentId }): string =>
+  `${note.studentId}|${note.id}`;
+
 function clockOf(classId: ClassId) {
   const timeZone = textOf(fieldsOf(fieldsOf(COURSES)[classId])['timezone']) || 'America/Vancouver';
   return {

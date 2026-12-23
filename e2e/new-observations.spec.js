@@ -176,8 +176,8 @@ test.describe('in Demo Mode', () => {
 
   test('says so when there are none (E6)', async ({ page }) => {
     await openWith(page, []);
-    await expect(page.getByText('No observations yet')).toBeVisible();
-    await expect(page.getByText('Select a student and capture what you notice')).toBeVisible();
+    await expect(page.getByText('No Observations Yet')).toBeVisible();
+    await expect(page.getByText('Select a student and capture what you notice.')).toBeVisible();
   });
 
   test('See All in Class Results opens it (A7)', async ({ page }) => {
@@ -187,6 +187,29 @@ test.describe('in Demo Mode', () => {
     await page.getByRole('link', { name: 'See All' }).click();
     await expect(page).toHaveURL(NEW_APP + '/observations');
     await expect(cards(page).first()).toBeVisible();
+  });
+
+  test('Class Results keeps private words off the page until Show too (F5 F6)', async ({ page }) => {
+    const about = { created: '2026-10-16T19:00:00.000Z', assignmentContext: { assessmentId: 'sci8q1' } };
+    await openWith(page, [
+      { text: 'Secret concern', sentiment: 'concern', ...about },
+      { text: 'Secret reflection', sentiment: 'strength', context: 'reflection', ...about },
+      { text: 'Open to all', sentiment: 'strength', ...about },
+    ]);
+    await page.setViewportSize({ width: 3600, height: 900 }); // every column drawn
+    await tab(page, 'Gradebook').click();
+    await page.getByRole('button', { name: /^Class Results for Cell Structure Quiz/ }).click();
+    await expect(page.getByText('Open to all')).toBeVisible();
+    await expect(page.getByText('Hidden on screen.')).toHaveCount(2);
+    expect(await page.content()).not.toContain('Secret');
+    await page
+      .getByRole('button', { name: /^Show Note About/ })
+      .first()
+      .click();
+    await expect(page.getByText('Secret concern')).toBeVisible();
+    await expect(page.getByText('Secret reflection')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Hide Note About/ }).click();
+    await expect(page.getByText('Secret concern')).toHaveCount(0);
   });
 
   test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {
@@ -232,7 +255,7 @@ test.describe('signed in', () => {
   test('never calls notes that did not load none, and Try Again brings them (E6)', async ({ page }) => {
     await openSignedIn(page, LATE, true);
     await expect(page.getByRole('alert')).toContainText('Didn’t Load');
-    await expect(page.getByText('No observations yet')).toHaveCount(0);
+    await expect(page.getByText('No Observations Yet')).toHaveCount(0);
     await page.evaluate(() => (window.__e2eFailReads = false));
     await button(page, 'Try Again').click();
     await expect(cards(page)).toContainText('From the server');
@@ -241,7 +264,7 @@ test.describe('signed in', () => {
 
   test('adds a note with no internet, and keeps its time once it is sent (C8)', async ({ page, context }) => {
     await openSignedIn(page, []);
-    await expect(page.getByText('No observations yet')).toBeVisible();
+    await expect(page.getByText('No Observations Yet')).toBeVisible();
     await context.setOffline(true);
     await openBox(page);
     await page.keyboard.type(`@${ALICE.firstName} Written on the bus`);
@@ -254,5 +277,31 @@ test.describe('signed in', () => {
     await context.setOffline(false);
     await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible({ timeout: 15_000 });
     await expect(made.locator('time')).toHaveText(time);
+  });
+
+  test('a private note being shown stays shown when its save finishes', async ({ page }) => {
+    await openSignedIn(page, []);
+    await expect(page.getByText('No Observations Yet')).toBeVisible();
+    await page.evaluate(() => {
+      const { rpc } = window._supabase;
+      window._supabase.rpc = (name, params) =>
+        name === 'create_observation'
+          ? new Promise(resolve => (window.__land = data => resolve({ data, error: null })))
+          : rpc(name, params);
+      document.addEventListener('fv:id-rekeyed', ({ detail }) => (window.__named = detail.to));
+    });
+    await openBox(page);
+    await page.keyboard.type(`@${ALICE.firstName} !concern Left without a word`);
+    await page.keyboard.press('Enter');
+    await button(box(page), 'Not Now').click();
+    await page.keyboard.press('Escape');
+    await cards(page).getByRole('button', { name: /^Show/ }).click();
+    await expect(cards(page)).toContainText('Left without a word');
+    await page.waitForFunction(() => window.__land);
+    const id = 'e2e00000-0000-4000-8000-000000000009';
+    await page.evaluate(to => window.__land(to), id);
+    await expect.poll(() => page.evaluate(() => window.__named)).toBe(id);
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+    await expect(cards(page)).toContainText('Left without a word');
   });
 });
