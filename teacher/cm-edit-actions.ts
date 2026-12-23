@@ -454,10 +454,7 @@ export const CmEditActions = (function () {
   }
 
   function _cmCatSum(cid: string) {
-    var rows = _cmCatState(cid).rows;
-    var s = 0;
-    for (var i = 0; i < rows.length; i++) s += Number(rows[i].weight) || 0;
-    return s;
+    return _cmCatState(cid).rows.reduce((sum, r) => sum + (Number(r.weight) || 0), 0);
   }
 
   // Weights must total exactly 100, as in Teams (a class with no categories
@@ -470,9 +467,7 @@ export const CmEditActions = (function () {
   }
 
   function _cmCatNamesOk(cid: string) {
-    return _cmCatState(cid).rows.every(function (r) {
-      return (r.name || '').trim() !== '';
-    });
+    return _cmCatState(cid).rows.every(r => (r.name || '').trim() !== '');
   }
 
   function _cmCatCanSave(cid: string) {
@@ -561,25 +556,15 @@ export const CmEditActions = (function () {
   }
 
   function _cmAssessmentsInCategory(cid: string, categoryId: string | null) {
-    return (getAssessments(cid) as FvAssessment[]).filter(function (a) {
-      return _cmAssessmentCategoryId(cid, a) === categoryId;
-    });
+    return (getAssessments(cid) as FvAssessment[]).filter(a => _cmAssessmentCategoryId(cid, a) === categoryId);
   }
 
   // Assessments that count toward no letter grade: no category, or one that
   // no longer exists, in a class that has categories.
   function _cmUncategorizedAssessments(cid: string) {
-    var ids = _cmCatState(cid)
-      .rows.filter(function (r) {
-        return r.id;
-      })
-      .map(function (r) {
-        return r.id;
-      });
+    const ids = _cmCatState(cid).rows.flatMap(r => r.id || []);
     if (ids.length === 0) return [];
-    return (getAssessments(cid) as FvAssessment[]).filter(function (a) {
-      return ids.indexOf(_cmAssessmentCategoryId(cid, a)) < 0;
-    });
+    return (getAssessments(cid) as FvAssessment[]).filter(a => !ids.includes(_cmAssessmentCategoryId(cid, a)));
   }
 
   // The row leaves the list; Save deletes it on the server.
@@ -592,8 +577,9 @@ export const CmEditActions = (function () {
   }
 
   // A category whose work would be left with no category is moved first, as
-  // Schoology requires. The last category can go: with none, the letter grade
-  // counts all work by total points.
+  // Schoology requires. The last category can go, asked first: with none, the
+  // letter grade counts all work by total points. Beside new ones it can't
+  // yet: the server refuses a list that leaves work with no category.
   function cmCatDelete(idx: number) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -609,7 +595,20 @@ export const CmEditActions = (function () {
       renderClassManager();
       return;
     }
-    _cmDeleteCategoryRow(cid, row);
+    if (!inUse) return _cmDeleteCategoryRow(cid, row);
+    if (st.rows.length > 1)
+      return showSyncToast(
+        'Save the new categories first. Then delete this one and choose where its work goes.',
+        'info',
+      );
+    showConfirm(
+      'Delete Category',
+      (inUse === 1 ? '1 assessment' : inUse + ' assessments') +
+        ' will have no category. The course % will count all work by total points, so it can change.',
+      'Delete',
+      'danger',
+      () => _cmDeleteCategoryRow(cid, row),
+    );
   }
 
   function cmCatMoveCancel() {

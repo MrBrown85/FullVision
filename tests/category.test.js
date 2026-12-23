@@ -4,7 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 
 describe('category-average-of-percentages', () => {
@@ -294,6 +294,32 @@ describe('category-integrity', () => {
       giveAllWeightTo(0);
       await save();
       expect(saved).toEqual([['k2']]);
+    });
+
+    it('asks before the only category goes with work in it, and waits for new ones to be saved', () => {
+      const asked = [];
+      const said = [];
+      vi.stubGlobal('showConfirm', (title, message, ok, style, go) => asked.push({ message, go }));
+      vi.stubGlobal('showSyncToast', text => said.push(text));
+      const names = () => CmEditActions._cmCatState(CID).rows.map(r => r.name);
+      const del = idx => DashClassManager.handleAction('cmCatDelete', { dataset: { idx } });
+      _cache.assessments[CID] = _cache.assessments[CID].filter(a => a.categoryId !== 'k2');
+      edit();
+      del('1');
+      const [only] = names();
+      DashClassManager.handleAction('cmCatAdd', { dataset: {} });
+      del('0');
+      expect(said).toEqual(['Save the new categories first. Then delete this one and choose where its work goes.']);
+      expect(names()).toEqual([only, '']);
+      del('1');
+      del('0');
+      expect(asked[0].message).toBe(
+        '2 assessments will have no category. The course % will count all work by total points, so it can change.',
+      );
+      expect(names()).toEqual([only]);
+      asked[0].go();
+      expect(names()).toEqual([]);
+      vi.unstubAllGlobals();
     });
 
     // Sweep Nov 3: after Save Categories this row took Save's place with the
