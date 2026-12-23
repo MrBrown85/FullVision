@@ -165,7 +165,7 @@ test('changes the password only with the current one, and says when the server d
   await expect(next).toHaveAccessibleDescription('That is already your password. Choose a different one.');
 });
 
-test('a teacher with no classes and no password is sent a link to choose one', async ({ page }) => {
+test('a teacher with no classes and no password is sent a link to choose one', async ({ page, context }) => {
   await openSettings(page);
   await page.addInitScript(() => {
     // Nor any kept on this device.
@@ -180,6 +180,66 @@ test('a teacher with no classes and no password is sent a link to choose one', a
   await page.goto(NEW_APP + '/settings');
   await button(page, 'Email Me a Link').click();
   await expect(page.getByText('Password reset email sent. Check your inbox.')).toBeVisible();
+
+  // Demo Mode is offered to them, and says what it does first (H3).
+  await page.goto(NEW_APP + '/dashboard');
+  await expect(button(page, 'Open Demo Mode')).toBeVisible();
+  await context.setOffline(true);
+  await button(page, 'Account menu').click();
+  await page.getByRole('menuitem', { name: 'Report a Problem' }).click();
+  await page.getByLabel('Describe the Problem').fill('Where are my classes?');
+  await button(page, 'Send').click();
+  await button(page, 'Done').click();
+  await button(page, 'Open Demo Mode').click();
+  const question = page.getByRole('alertdialog', { name: 'Open Demo Mode' });
+  await expect(question).toContainText('clears the FullVision data stored on it');
+  await expect(question).toContainText('choose Sign Out in the account menu, then sign in');
+  await expect(question).toContainText('1 change on this device has not been sent to your account and will be lost.');
+  await context.setOffline(false);
+  await button(question, 'Cancel').click();
+  await expect(question).toHaveCount(0);
+  await button(page, 'Open Demo Mode').click();
+  await button(question, 'Open Demo Mode').click();
+  await expect(page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem')).toHaveCount(27);
+});
+
+test('the account menu: what is in it, the ways it closes, and no Delete Account (A2 A3 A4 D1)', async ({ page }) => {
+  await openSettings(page);
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('e2e-auth-smoke-session'));
+    session.user.user_metadata = {};
+    localStorage.setItem('e2e-auth-smoke-session', JSON.stringify(session));
+  });
+  await page.reload();
+  const menu = button(page, 'Account menu');
+  await expect(menu).toHaveText('old'); // of old@school.ca
+  const lines = page.getByRole('menuitem');
+  await menu.click();
+  await expect(lines).toHaveText(['Settings', 'Report a Problem', 'Download All My Data', 'Sign Out']);
+  await page.keyboard.press('Escape');
+  await expect(lines).toHaveCount(0);
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.mouse.click(20, 600);
+  await expect(lines).toHaveCount(0);
+
+  await expect(button(page, /delete/i)).toHaveCount(0);
+  const how = page.getByRole('main').getByText('To delete your account, write to');
+  await expect(how.getByRole('link', { name: 'colin.brown04@gmail.com' })).toBeVisible();
+  await expect(how.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+    'href',
+    'https://fullvision.ca/privacy.html',
+  );
+});
+
+test('light or dark is the computer’s, and changes with it (J1)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openSettings(page);
+  const light = () =>
+    page.evaluate(() => Math.min(...getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number)));
+  expect(await light()).toBeGreaterThan(200);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await light()).toBeLessThan(60);
 });
 
 test('Demo Mode has no account to change, even on a device still signed in', async ({ page }) => {

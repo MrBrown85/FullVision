@@ -54,6 +54,33 @@ test('moves between pages, and Reset Demo Data puts the class back', async ({ pa
   await expect(rows(page)).toHaveCount(27);
 });
 
+test('Reset Demo Data removes every class and undoes what was done, and nothing is sent (H8 H9)', async ({ page }) => {
+  const asked = [];
+  page.on('request', request => request.url().includes('supabase.co') && asked.push(request.url()));
+  await page.evaluate(() => {
+    const course = { gradingSystem: 'proficiency', gradeLevel: '8', levelOrder: 'asc' };
+    const sci8 = { ...course, id: 'sci8', name: 'Science 8', block: 'A' };
+    localStorage.setItem('gb-courses', JSON.stringify({ sci8, sci9: { ...sci8, id: 'sci9', name: 'Science 9' } }));
+  });
+  await page.goto(NEW_APP + '/gradebook');
+  const classes = page.getByRole('combobox', { name: 'Select course' }).getByRole('option');
+  await expect(classes).toHaveText([/Science 8/, /Science 9/]);
+  await page.setViewportSize({ width: 3200, height: 800 }); // wide enough to draw every column
+  const score = page.getByRole('gridcell', { name: /^Cece Adeyemi, Data Reading Quiz/ });
+  await expect(score).toHaveText(/\d/);
+  const was = await score.innerText();
+  await score.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Clear Score' }).click();
+  await expect(score).not.toHaveText(/\d/);
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Reset Demo Data' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click();
+  await expect(classes).toHaveText([/Science 8/]);
+  await expect(score).toHaveText(was);
+  expect(asked).toEqual([]);
+});
+
 test('opens the list over the page in a narrow window, and closes it again', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await expect(rows(page)).toHaveCount(0);

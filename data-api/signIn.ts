@@ -1,6 +1,6 @@
 // Signing in, in the browser. The Mac and iPad app keeps its own session and has its own sign-in screen. The steps are
 // today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
-import { fieldsOf, textOf } from './check.ts';
+import { fieldsOf, numberOf, textOf } from './check.ts';
 import { isTrial, mayTry } from './trial.ts';
 import {
   ACCOUNT_OPEN_FAILED,
@@ -12,6 +12,7 @@ import {
   session,
   signUpOutcome,
   startDemoMode,
+  v2Queue,
 } from './layer.ts';
 
 /** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
@@ -188,3 +189,9 @@ async function signedInUser() {
 /** Demo Mode from the sign-in page, for the next page to open. False when the teacher would rather keep what is on this
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
+
+/** How many changes on this device the account hasn't had, which Demo Mode would lose. */
+export function countUnsent(): number {
+  const { queued, deadLettered } = fieldsOf(v2Queue.stats());
+  return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
+}
