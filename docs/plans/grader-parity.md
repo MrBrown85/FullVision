@@ -166,21 +166,21 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 
 ## Comments Pinned to Writing
 
-| #   | What it does                                                                                                                                                                                     | Today's proof                                | Web | Mac |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | --- | --- |
-| G1  | Selecting words brings up Comment above them; Comment on the bar pins to what is selected                                                                                                        | `e/writing-comments`                         |     |     |
-| G2  | With nothing selected, Comment lights the sentence under the pointer, and a click pins to it                                                                                                     | `e/writing-comments`                         |     |     |
-| G3  | Comments sit in a column beside the sheet, level with their words, 8 px apart, numbered in order                                                                                                 | `e/writing-comments`                         |     |     |
-| G4  | The words get an outline, not a fill, so the student's own highlights still show                                                                                                                 | `e/writing-marks`                            |     |     |
-| G5  | A click on a comment or its words lights both; again lets go                                                                                                                                     | `e/writing-comments`                         |     |     |
-| G6  | Enter saves, Shift+Enter starts a line, Escape or ✕ drops it; an empty new one isn't kept                                                                                                        | `e/writing-comments` (not Shift+Enter)       |     |     |
-| G7  | A comment holds 1,000 characters                                                                                                                                                                 | None found                                   |     |     |
-| G8  | From the Bank fills the box from the rubric's kept comments, its criteria's and overall ones, most used first, with the student's name in                                                        | `e/writing-comments`                         |     |     |
-| G9  | From the Bank isn't there with no rubric                                                                                                                                                         | `e/writing-comments`                         |     |     |
-| G10 | A lit comment has Edit, Delete and Add to Bank; Add to Bank goes once the bank has it                                                                                                            | `e/writing-comments` (not Add to Bank going) |     |     |
-| G11 | Delete is at once, with no question and no Undo                                                                                                                                                  | `e/writing-comments`                         |     |     |
-| G12 | The student sees them at Return, or as each is saved in a class that doesn't hold grades; only while Students See Your Mark Up is on, and never under Missing or Excused. _Needs Colin's review_ | `e/writing-comments` (Return only)           |     |     |
-| G13 | If another device saved first, its comments take the place of these, with no word                                                                                                                | None found                                   |     |     |
+| #   | What it does                                                                                                                                                                                     | Today's proof                                                   | Web | Mac |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | --- | --- |
+| G1  | Selecting words brings up Comment above them; Comment on the bar pins to what is selected                                                                                                        | `e/writing-comments`                                            |     |     |
+| G2  | With nothing selected, Comment lights the sentence under the pointer, and a click pins to it                                                                                                     | `e/writing-comments`                                            |     |     |
+| G3  | Comments sit in a column beside the sheet, level with their words, 8 px apart, numbered in order                                                                                                 | `e/writing-comments`                                            |     |     |
+| G4  | The words get an outline, not a fill, so the student's own highlights still show                                                                                                                 | `e/writing-marks`                                               |     |     |
+| G5  | A click on a comment or its words lights both; again lets go                                                                                                                                     | `e/writing-comments`                                            |     |     |
+| G6  | Enter saves, Shift+Enter starts a line, Escape or ✕ drops it; an empty new one isn't kept                                                                                                        | `e/writing-comments` (not Shift+Enter)                          |     |     |
+| G7  | A comment holds 1,000 characters                                                                                                                                                                 | None found                                                      |     |     |
+| G8  | From the Bank fills the box from the rubric's kept comments, its criteria's and overall ones, most used first, with the student's name in                                                        | `e/writing-comments`                                            |     |     |
+| G9  | From the Bank isn't there with no rubric                                                                                                                                                         | `e/writing-comments`                                            |     |     |
+| G10 | A lit comment has Edit, Delete and Add to Bank; Add to Bank goes once the bank has it                                                                                                            | `e/writing-comments` (not Add to Bank going)                    |     |     |
+| G11 | Delete is at once, with no question and no Undo                                                                                                                                                  | `e/writing-comments`                                            |     |     |
+| G12 | The student sees them at Return, or as each is saved in a class that doesn't hold grades; only while Students See Your Mark Up is on, and never under Missing or Excused. _Needs Colin's review_ | `e/writing-comments` (Return only)                              |     |     |
+| G13 | If another device saved first, both devices’ comments are kept; one changed on both shows twice. One deleted here comes back                                                                     | `u/writing-comments-other-device`, `e/markup-reflect-signed-in` |     |     |
 
 ## Mark Up
 
@@ -317,7 +317,7 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 | L19 | Beside student work it stacks: name, codes, the words under "Proficient Standard", levels, Work On, Went Beyond                                                                           | None found                                                             |     |     |
 | L20 | Its level bar never leaves the middle column at 1024 px and wider                                                                                                                         | `e/gr-layout`                                                          |     |     |
 | L21 | No rubric: a card for each competency with its name, code, words, levels and a Comment (Optional) box                                                                                     | `e/gr-levels-points`, `u/gr-dialog-return` (not the code)              |     |     |
-| L22 | Work linked to no competency has one card, Overall. Its comment stays on this device (question 3)                                                                                         | `u/pin-grader-dialog-writes`                                           |     |     |
+| L22 | Work linked to no competency has one card, Overall, with no comment box of its own: the Overall Comment is its one comment                                                                | `u/pin-grader-dialog-writes`                                           |     |     |
 | L23 | A competency or a Single-Point criterion says Not Scored until a level is picked                                                                                                          | `e/gr-levels-points`, `u/gr-dialog-return` (Single-Point)              |     |     |
 | L24 | If the piece's rubric can't be found, it is graded by competency                                                                                                                          | None found                                                             |     |     |
 | L25 | Complete/Incomplete: two buttons; a click on the chosen one clears it                                                                                                                     | `e/gr-levels-points`, `u/pin-grader-dialog-writes`                     |     |     |
@@ -612,7 +612,7 @@ A recording's keys and Mark Up's M are with their parts, above.
 | U2  | Printed Oct 30 shows by the name, and turns to Changed Since Printed when a level, tick, comment or status changes; not for points, Complete/Incomplete or a group. In a class that holds grades, a changed grade turns it only once returned | `u/rubric` (not in the Grader, nor once returned) |     |     |
 | U3  | Clearing a level shows "Score cleared" with Undo for 5 seconds, or ⌘Z; it puts back the level and its + or −. _Needs Colin's review_                                                                                                          | `u/pin-grader-dialog-writes` (not ⌘Z)             |     |     |
 | U4  | It leaves the score alone if it has changed again since. _Needs Colin's review_                                                                                                                                                               | `u/fill-undo-cells` (the same Undo, after a fill) |     |     |
-| U5  | Nothing else on the rubric has an Undo: a level changed, points, Complete, a status, a tick or a comment (question 4)                                                                                                                         | None found                                        |     |     |
+| U5  | Nothing else on the rubric has an Undo: a level changed, points, Complete, a status, a tick or a comment (question 3)                                                                                                                         | None found                                        |     |     |
 | U6  | Changes from other devices wait while a box is typed in or the mouse is down, so no word and no click is lost                                                                                                                                 | `e/click-after-typing` (the click)                |     |     |
 | U7  | A save that fails shows only on the sync dot                                                                                                                                                                                                  | None found                                        |     |     |
 
@@ -696,7 +696,8 @@ Nothing a teacher can reach is on the first list.
 
 - **The Score box and the Complete/Incomplete buttons stay off after Missing or Excused is taken off,** until the teacher goes to another student and back (`assign-dibels.ts`, `assign-ledger.ts`).
 - **A recording that can't be loaded or played says nothing.** The words are written, but the line they go in was never drawn. `e/audio-fallback` passes because it looks for that missing line.
-- **A comment on writing can be lost with no word** when another device saved first. Mark Up says so in the same case. Emptying one brings the old words back; it should delete it.
+- **Escape with Set Dee To's menu open** closes the Grader. It should close the menu (T9).
+- **Emptying a comment on writing** brings the old words back; on the phone it deletes it. It should delete it. _Needs Colin’s review_
 - **A group's hand-in can show two different days:** the chip uses the class's day and the line behind it the UTC day, which is tomorrow by evening in BC (`assign-grader-work.ts`).
 - **← and → on a tool bar change the student.** The code that moves along the bar never gets the key.
 - **A reading benchmark still takes numbers under Missing and Excused.** No other work does.
@@ -791,26 +792,23 @@ The window with no work beside it: every kind of grading, statuses, the Overall 
    - a) The quiz's card, as from the Inbox. **Recommended.**
    - b) The plain Grader, with a button to the answers.
    - c) As today.
-3. **A comment on work that has no competency stays on the computer you typed it on.** It never reaches your other devices or the student, and nothing says so. What should happen?
-   - a) It saves and goes back to the student like any other comment. **Recommended.**
-   - b) That work has no such box, only the Overall Comment.
-4. **Should Undo work for everything in the Grader?** Today a cleared level can be undone, and little else. A deleted comment is gone, and so is a member's own grade after Back to Group Grade.
+3. **Should Undo work for everything in the Grader?** Today a cleared level can be undone, and little else. A deleted comment is gone, and so is a member's own grade after Back to Group Grade.
    - a) Yes, ⌘Z and Redo, as in the new Gradebook. **Recommended.**
    - b) Only for things that delete: comments, scores and Back to Group Grade.
    - c) As today.
-5. **Return 12 Graded quietly leaves out a student whose quiz still has an answer to grade.** Return on that one student gives the grade anyway. Which is right?
+4. **Return 12 Graded quietly leaves out a student whose quiz still has an answer to grade.** Return on that one student gives the grade anyway. Which is right?
    - a) Leave them out, and say who and why. On one student, ask first. **Recommended.**
    - b) Hold the grade in both places until every answer is graded.
    - c) Return it in both places.
-6. **There are two Take Backs.** Taking back one student's grade gives you 6 seconds to undo, and a group's asks first. Taking back a Return for Revision happens at once. Should they match?
+5. **There are two Take Backs.** Taking back one student's grade gives you 6 seconds to undo, and a group's asks first. Taking back a Return for Revision happens at once. Should they match?
    - a) Yes, 6 seconds to undo on both. **Recommended.**
    - b) Ask first on the revision.
    - c) As today.
-7. **What should Escape do in a comment box?** Today it does nothing, though it cancels in the Score box.
+6. **What should Escape do in a comment box?** Today it does nothing, though it cancels in the Score box.
    - a) Keep the words and leave the box; a second Escape closes the Grader. **Recommended:** no typing is lost.
    - b) Put back the comment as it was.
    - c) Nothing, as today.
-8. **What order should ‹ and › follow?** From the Gradebook it is the order on your screen. From Assignments it is always last name.
+7. **What order should ‹ and › follow?** From the Gradebook it is the order on your screen. From Assignments it is always last name.
    - a) The order of the page you came from, everywhere. **Recommended.**
    - b) Last name, everywhere.
    - c) As today.
