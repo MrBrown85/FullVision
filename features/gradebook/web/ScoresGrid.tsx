@@ -56,7 +56,7 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const row = useRowHeight(false);
   const columns = useMemo(() => scoreColumns(assessments), [assessments]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
-  const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, opensNext: true, offer });
+  const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();
   const cellMenu = useCellMenu(sheet, keys, offer, onObserve);
   const titleMenu = useTitleMenu(sheet, offer, ask, results);

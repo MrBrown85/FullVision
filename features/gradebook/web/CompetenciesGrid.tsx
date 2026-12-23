@@ -61,7 +61,7 @@ function useCompetencies(props: Props) {
   const row = useRowHeight(true);
   const { groups, columns, shown } = useGroups(props);
   const sheet = { classId, students, columns, names: names.size, titles: height, row, isTall: true };
-  const keys = useGridKeys(box, sheet, { view: 'competencies', step: stepInCompetencies, opensNext: false, offer });
+  const keys = useGridKeys(box, sheet, { view: 'competencies', step: stepInCompetencies, offer });
   const nameMenu = useNameMenu(sheet, keys, offer, props.only, props.onObserve);
   return { frame, box, names, setHeight, groups, shown, sheet, keys, nameMenu };
 }
