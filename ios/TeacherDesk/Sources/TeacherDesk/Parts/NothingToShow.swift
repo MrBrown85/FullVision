@@ -15,5 +15,9 @@ struct NothingToShow: View {
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
     .padding(.vertical, Look.space12)
+    // VoiceOver hears a failure at once. `spoken` waits for words to change, and these are there from the start.
+    .onChange(of: tryAgain == nil ? nil : "\(title). \(hint)", initial: true) { _, failure in
+      if let failure { AccessibilityNotification.Announcement(failure).post() }
+    }
   }
 }
