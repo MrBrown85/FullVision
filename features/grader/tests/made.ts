@@ -10,6 +10,7 @@ import type { Student } from '../../../data-api/students.ts';
 import type { GraderActs } from '../model/act.ts';
 import type { GraderReads } from '../model/grader.ts';
 import type { GraderPlace } from '../model/queue.ts';
+import type { ReturnDoor } from '../model/returning.ts';
 
 const student = (id: string, shortName: string, lastName: string): Student => ({
   id: toStudentId(id),
@@ -144,7 +145,8 @@ export const cell = { classId: toClassId('c1'), assessmentId: toAssessmentId('es
 
 const saved = () => ({ saved: true }) as const;
 
-export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderReads & GraderActs => ({
+type Door = GraderReads & GraderActs & ReturnDoor;
+export const madeDoor = (more: Partial<Door> = {}): Door => ({
   hasQuiz: () => false,
   hasRowsApart: () => false,
   hidesChecklists: () => false,
@@ -158,6 +160,15 @@ export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderRe
   readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
   readReadings: () => madeReadings(),
+  readReturned: () => ({ students: [], names: [] }),
+  readReturnLists: () => null,
+  readReturnState: () => null,
+  readToReturn: () => null,
+  returnWords: count => ({ label: `Return ${count} Graded`, question: `Return ${count} Grades Now?` }),
+  returnGrade: () => true,
+  returnGrades: () => true,
+  takeBackGrades: () => undefined,
+  takeBackSoon: () => undefined,
   readScoreBox: () => ({ text: '', outOf: '10', percent: '', factored: '' }),
   readStudents: () => [ana, ben, cy],
   giveRowComment: saved,

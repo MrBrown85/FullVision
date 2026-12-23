@@ -1,6 +1,7 @@
 // All that one save can change, copied before it so that its undo can put it back: a student's marks on one piece, and
 // with a group every member's, since a group's save is copied to them all.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { timesGiven } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
@@ -93,7 +94,7 @@ export function holdNow(cell: Cell, students = gradedWith(cell)) {
     Object.entries(member.parts).map(([part, says]) => [partFor(member.cell.studentId, part), says] as const),
   );
   const all: Readonly<Record<string, string>> = Object.fromEntries([...parts, [APART, JSON.stringify(apart)]]);
-  return { students, members, apart, parts: all };
+  return { students, members, apart, parts: all, given: members.map(member => timesGiven(member.cell)) };
 }
 export type Held = ReturnType<typeof holdNow>;
 type Member = Held['members'][number];

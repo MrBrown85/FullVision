@@ -350,6 +350,7 @@ extension Rules {
     public let needsCategory: Bool
     public let previous: GraderStep
     public let next: GraderStep
+    public let isDoneGrey: Bool
   }
 
   public struct GraderBenchmark: Decodable, Hashable, Sendable {
@@ -428,13 +429,42 @@ extension Rules {
     public var studentId: StudentId
     public var order: [StudentId]
     public var byGroup: Bool
-    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool) {
+    public var show: WhoShown
+    public init(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, order: [StudentId], byGroup: Bool, show: WhoShown) {
       self.classId = classId
       self.assessmentId = assessmentId
       self.studentId = studentId
       self.order = order
       self.byGroup = byGroup
+      self.show = show
     }
+  }
+
+  public struct GraderPrint: Decodable, Hashable, Sendable {
+    public let label: String
+    public let page: String
+    public let asks: [String: String]
+  }
+
+  public struct GraderQuestion: Decodable, Hashable, Sendable {
+    public let title: String
+    public let message: String
+    public let yes: String
+    public let isDanger: Bool
+  }
+
+  public struct GraderReturned: Decodable, Hashable, Sendable {
+    public let question: GraderQuestion?
+    public let opens: StudentId?
+    public let told: GraderTold?
+  }
+
+  public struct GraderReturning: Decodable, Hashable, Sendable {
+    public let mark: String
+    public let words: String
+    public let stillSees: String
+    public let button: ReturnButton?
+    public let menu: [ReturnLine]
   }
 
   public struct GraderScore: Decodable, Hashable, Sendable {
@@ -443,6 +473,13 @@ extension Rules {
     public let percent: String
     public let factored: String
     public let spoken: String
+  }
+
+  public struct GraderShow: Decodable, Hashable, Sendable {
+    public let on: WhoShown
+    public let spoken: String
+    public let choices: [WhoChoice]
+    public let returnAll: ReturnAll?
   }
 
   public struct GraderShown: Decodable, Hashable, Sendable {
@@ -463,6 +500,7 @@ extension Rules {
     public let cell: Cell
     public let kind: Kind
     public let bar: GraderBar
+    public let show: GraderShow?
     public let heading: String
     public let notHere: String
     public let note: String
@@ -480,6 +518,8 @@ extension Rules {
     public let benchmark: GraderBenchmark?
     public let comment: GraderComment?
     public let grade: GraderGrade?
+    public let returning: GraderReturning?
+    public let print: GraderPrint?
   }
 
   public struct GraderStep: Decodable, Hashable, Sendable {
@@ -899,6 +939,30 @@ extension Rules {
     public let name: String
   }
 
+  public enum ReturnAction: String, Codable, CaseIterable, Sendable {
+    case `return`
+    case returnNext
+    case returnAll
+    case takeBack
+  }
+
+  public struct ReturnAll: Decodable, Hashable, Sendable {
+    public let label: String
+    public let tip: String
+  }
+
+  public struct ReturnButton: Decodable, Hashable, Sendable {
+    public let action: ReturnAction
+    public let label: String
+    public let tip: String
+    public let isOff: Bool
+  }
+
+  public struct ReturnLine: Decodable, Hashable, Sendable {
+    public let action: ReturnAction
+    public let label: String
+  }
+
   public struct RowOfCounts: Decodable, Hashable, Sendable, Identifiable {
     public let id: RowId
     public let name: String
@@ -1194,6 +1258,21 @@ extension Rules {
     case showAllStudents
   }
 
+  public struct WhoChoice: Decodable, Hashable, Sendable {
+    public let show: WhoShown
+    public let label: String
+    public let count: Double
+    public let isOn: Bool
+    public let isOff: Bool
+    public let opens: StudentId
+  }
+
+  public enum WhoShown: String, Codable, CaseIterable, Sendable {
+    case toReturn
+    case returned
+    case all
+  }
+
   public struct WindowShown: Decodable, Hashable, Sendable {
     public let name: String
     public let parts: [ReadingPart]
@@ -1331,6 +1410,21 @@ extension Rules {
     public static let maze = "Maze"
     public static let comment = "Comment"
     public static let commentOptional = "Comment (Optional)"
+    public static let show = "Show"
+    public static let toReturn = "To Return"
+    public static let returned = "Returned"
+    public static let all = "All"
+    public static let returnOne = "Return"
+    public static let returnNext = "Return & Next"
+    public static let returnNextTip = "Return, then the next student (Ctrl+Enter or ⌘+Enter)"
+    public static let emptyTip = "Nothing is graded yet."
+    public static let returnUnassessed = "Return This Grade Now?"
+    public static let revisedTip = "The revision isn’t graded yet."
+    public static let draft = "Draft"
+    public static let draftSaid = "Saved. Not returned yet."
+    public static let revising = "Revising"
+    public static let returnedForRevision = "Returned for Revision"
+    public static let takeBack = "Take Back"
     public static let rowsApart = "Part of this is graded for each student. Grade it in today’s FullVision."
     public static let quizAnswers = "Its quiz answers aren’t here yet. Assess them in today’s FullVision."
   }
@@ -1458,7 +1552,9 @@ extension Rules {
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
+  public func returnAgreed(_ place: GraderPlace, action: ReturnAction) async throws -> GraderReturned { try await ask("returnAgreed", place, action) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
+  public func returnChose(_ place: GraderPlace, action: ReturnAction) async throws -> GraderReturned { try await ask("returnChose", place, action) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func rowCommentLeft(_ cell: Cell, rowId: RowId, which: RowComment, text: String) async throws -> GraderTold? { try await ask("rowCommentLeft", cell, rowId, which, text) }
   public func scoreLeft(_ cell: Cell, text: String) async throws -> GraderTold? { try await ask("scoreLeft", cell, text) }

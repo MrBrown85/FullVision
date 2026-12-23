@@ -96,7 +96,10 @@ export function statusPicked(cell: Cell, status: Status, door: GraderActs = DOOR
 }
 
 /** Who a message is about: it can be read after the page has moved on. */
-function calledOf({ classId, studentId, assessmentId }: Cell, door: GraderActs): string {
+export function calledOf(
+  { classId, studentId, assessmentId }: Cell,
+  door: Pick<GraderActs, 'readGradeUnits' | 'readStudents'>,
+): string {
   const unit = door.readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId));
   const student = door.readStudents(classId, 'lastName').find(({ id }) => id === studentId);
   return unit?.group || (student?.shortName ?? '');

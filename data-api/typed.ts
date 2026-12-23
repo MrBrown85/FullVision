@@ -39,8 +39,10 @@ function remembered(
   const left = holdNow(cell, was.students);
   const changed = changedIn(was, left);
   if (!changed.length) return saved; // there is nothing to take back
-  const isAs = (then: Held): boolean =>
-    !changedIn(then, holdNow(cell, was.students)).some(part => changed.includes(part));
+  const isAs = (then: Held): boolean => {
+    const now = holdNow(cell, was.students);
+    return isSame(then.given, now.given) && !changedIn(then, now).some(part => changed.includes(part));
+  };
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },

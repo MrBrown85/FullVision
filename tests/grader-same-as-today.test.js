@@ -758,3 +758,264 @@ describe('What the Grader reads back', () => {
     expect(chosen(page('sci8a21', pair[1]))[0]).toBe('Proficient');
   });
 });
+
+describe('Return and Take Back', () => {
+  const PAIR = ['st1', 'st2', 'st3']; // st3 is graded separately
+
+  /** What today's foot, Show and Take Back do for each press (assign-returns.ts, take-back-ui.ts). */
+  function todaysReturns({ ctx, cid }) {
+    const { Grader, GraderWork, GradeState } = ctx;
+    const everyone = ctx.sortStudents(ctx.getStudents(cid), 'lastName').map(({ id }) => id);
+    const work = aid => ctx.getAssessments(cid).find(({ id }) => id === aid);
+    const unit = (sid, aid) =>
+      ctx.groupGradingUnits(cid, work(aid), everyone)?.find(u => u.group && u.linked.includes(sid))?.linked ?? [sid];
+    return {
+      return(sid, aid) {
+        const ids = unit(sid, aid);
+        const area = GraderWork.returnArea(cid, work(aid), sid, ids, { revisions: true });
+        if (area?.kind === 'draft') Grader.returnGrades(cid, aid, ids);
+      },
+      returnAll(aid) {
+        const waiting = GraderWork.draftsIn(cid, aid, everyone);
+        const holds = GradeState.holds(ctx.getReturnSettings(cid));
+        if (holds && waiting.length) Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+      },
+      takeBack: (sid, aid) => ctx.FullVisionDoor.takeBackGrades(cid, aid, unit(sid, aid)), // takeBackReturn alone
+    };
+  }
+
+  function rebuiltReturns({ ctx, cid }) {
+    const { FullVisionRules: rules, FullVisionDoor: door } = ctx;
+    const press = (action, studentId, assessmentId) => {
+      const place = { classId: cid, assessmentId, studentId, order: [], byGroup: false };
+      if (rules.returnChose(place, action).question) rules.returnAgreed(place, action);
+      door.takeBackNow(); // its six seconds are over
+    };
+    return {
+      return: (sid, aid) => press('return', sid, aid),
+      returnAll: aid => press('returnAll', 'st1', aid),
+      takeBack: (sid, aid) => press('takeBack', sid, aid),
+    };
+  }
+
+  /** Every way a grade goes to a student and comes back. */
+  function giveAndTake({ ctx, cid }, give, work, look = () => {}) {
+    const row = aid => ctx.FullVisionDoor.readAssessments(cid).find(({ id }) => id === aid).rows[0].id;
+    const [lab, team, points, words] = [work.levels, work.team, work.points, work.words];
+    const [a, b, apart, d, e] = work.who;
+    const steps = [
+      () => give.level(a, lab, row(lab), 3),
+      () => give.return(a, lab),
+      () => give.level(a, lab, row(lab), 2), // changed: a draft over the grade they have (Q7)
+      () => give.level(a, lab, row(lab), 3), // put back as it was: none
+      () => give.note(a, lab, row(lab), 'Add dates.'),
+      () => give.return(a, lab),
+      () => give.level(a, lab, row(lab), 3), // cleared
+      () => give.return(a, lab), // and returned: the comment alone is left (Q8)
+      () => give.return(b, lab), // nothing graded
+      () => give.comment(b, words, 'See me.'), // a comment alone (Q9, Q10)
+      () => give.return(b, words),
+      () => give.level(b, lab, row(lab), 2),
+      () => give.status(b, lab, 'EXC'), // never a draft (Q15)
+      () => give.return(b, lab),
+      () => give.status(b, lab, 'LATE'),
+      () => give.points(a, points, '7'),
+      () => give.points(b, points, '9'),
+      () => give.points(d, points, '4'),
+      () => give.returnAll(points),
+      () => give.points(b, points, '8'),
+      () => give.takeBack(b, points), // under a draft too (Q21)
+      () => give.takeBack(d, points),
+      () => give.points(d, points, '5'),
+      () => give.return(d, points), // Before and After (Q25)
+      () => give.level(a, team, row(team), 3), // a group's (Q12)
+      () => give.level(apart, team, row(team), 1),
+      () => give.return(b, team),
+      () => give.level(b, team, row(team), 2),
+      () => give.return(apart, team),
+      () => give.takeBack(a, team),
+      () => give.return(a, team),
+      () => give.level(e, lab, row(lab), 4),
+      () => give.returnAll(lab),
+    ];
+    steps.forEach((step, i) => {
+      step();
+      look(i);
+    });
+  }
+
+  /** The moments they were done, which are never the same twice. */
+  const undated = value =>
+    JSON.parse(JSON.stringify(value).replace(/"\d{4}-\d\d-\d\dT[\d:.]+Z"/g, '"then"')); // prettier-ignore
+
+  /** What is kept, what each student has been given, and each count. */
+  function handedOut(at, works) {
+    const { ctx, cid } = at;
+    const ids = ctx.getStudents(cid).map(({ id }) => id);
+    const { scores, statuses, grades } = stored(at);
+    const counts = aid => {
+      const { oldest, ...rest } = ctx.GraderWork.workCounts(cid, aid);
+      return rest;
+    };
+    const returns = works.map(aid => ctx.getGradeReturns(cid)[aid] ?? null);
+    return undated({
+      kept: { scores, statuses, grades, returns },
+      given: Object.entries(ctx.getReturnedScores(cid)).map(([sid, list]) => [
+        sid,
+        list.filter(({ assessmentId }) => works.includes(assessmentId)).map(({ id, created, ...entry }) => entry),
+      ]),
+      shown: ids.map(sid => ctx.withReturnedOnly(() => ctx.studentGradeSummary(cid, sid, null))),
+      counts: works.map(counts),
+    });
+  }
+
+  async function openWith(choice) {
+    const at = await openIn('both');
+    const { ctx, cid } = at;
+    ctx.setStudentPageSwitch(cid, true, choice);
+    const made = { date: '2026-12-01', type: 'summative', tagIds: [] };
+    const work = [
+      { id: 'r-lab', title: 'Lab', rubricId: 'rub_sci8_lab', ...made },
+      { id: 'r-words', title: 'Words', rubricId: 'rub_sci8_lab', ...made },
+      { id: 'r-points', title: 'Quiz', scoreMode: 'points', maxPoints: 10, ...made },
+      { id: 'r-team', title: 'Team', rubricId: 'rub_sci8_lab', ...made },
+    ];
+    Object.assign(work[3], { collaboration: 'group', groups: [PAIR], gradedSeparately: ['st3'] });
+    ctx.saveAssessments(cid, [...ctx.getAssessments(cid), ...work]);
+    return at;
+  }
+  const DEMO = { levels: 'r-lab', words: 'r-words', points: 'r-points', team: 'r-team', who: [...PAIR, 'st4', 'st5'] };
+  const WORKS = ['r-lab', 'r-words', 'r-points', 'r-team'];
+
+  it.each(['on_return', 'on_save'])(
+    'keep the same, give each student the same and count the same after every press (%s)',
+    async choice => {
+      const [today, rebuild] = [await openWith(choice), await openWith(choice)];
+      const then = [];
+      giveAndTake(today, { ...todays(today), ...todaysReturns(today) }, DEMO, () => then.push(handedOut(today, WORKS)));
+      giveAndTake(rebuild, { ...rebuilt(rebuild), ...rebuiltReturns(rebuild) }, DEMO, i =>
+        expect(handedOut(rebuild, WORKS), `after step ${i}`).toEqual(then[i]),
+      );
+      const given = new Set(then.map(({ given: each }) => JSON.stringify(each)));
+      expect(given.size).toBeGreaterThan(choice === 'on_return' ? 12 : 10);
+    },
+  );
+
+  it('send the server the same', async () => {
+    const id = n => `e0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const open = async () => {
+      const { gradebook, ...rest } = syntheticClass();
+      const [first] = gradebook.assessments;
+      const who = gradebook.students.map(student => student.enrollment_id ?? student.id);
+      const groups = {
+        collab_mode: 'groups',
+        collab_config: { groups: [who.slice(0, 3)], gradedSeparately: [who[2]] },
+      };
+      const work = [
+        { ...first, id: id(370), title: 'Lab' },
+        { ...first, id: id(371), title: 'Words' },
+        { ...first, id: id(372), title: 'Quiz', score_mode: 'points', max_points: 10, tag_ids: [] },
+        { ...first, id: id(373), title: 'Team', ...groups },
+      ];
+      const course = { ...gradebook.course, student_page_enabled: true, return_grades: 'on_return' };
+      const host = serverWith({
+        ...rest,
+        gradebook: { ...gradebook, course, assessments: [...gradebook.assessments, ...work] },
+      });
+      host.answers.list_course_grade_returns = () => ({});
+      const { ctx } = await runPack({ pack: packDoorForMac, host });
+      ctx.FullVisionTeacher.setOnline(true);
+      const cid = await ctx.FullVisionDoor.openFullVision();
+      await settle(50);
+      return { at: { ctx, cid }, host, who };
+    };
+    const sentBy = async (give, returns) => {
+      const { at, host, who } = await open();
+      const work = { levels: id(370), words: id(371), points: id(372), team: id(373), who };
+      giveAndTake(at, { ...give(at), ...returns(at) }, work);
+      const { readSaving } = at.ctx.FullVisionDoor;
+      for (let tries = 0; tries < 300 && readSaving().state !== 'saved'; tries++) await settle(10);
+      expect(readSaving().state).toBe('saved');
+      const writes = host.requests.filter(({ path }) => /rpc\/(upsert|save|set|clear|return|take)_/.test(path));
+      return writes.map(({ path, body }) => {
+        const { p_idempotency_key, p_made_ms_ago, ...said } = body;
+        return [path.split('/').at(-1), said];
+      });
+    };
+    const [then, now] = [await sentBy(todays, todaysReturns), await sentBy(rebuilt, rebuiltReturns)];
+    for (const call of ['return_grades', 'take_back_return']) expect(then.map(([name]) => name)).toContain(call);
+    expect(undated(now)).toEqual(undated(then));
+  });
+
+  /** A lab in a class that holds grades, with the foot and Show as the Grader reads them. */
+  async function openLab(students = 2) {
+    const at = await openWith('on_return');
+    const { FullVisionDoor: door, FullVisionRules: rules } = at.ctx;
+    const [row] = door.readAssessments(at.cid).find(({ id }) => id === 'r-lab').rows;
+    const place = (studentId, assessmentId = 'r-lab') =>
+      Object.assign({ classId: at.cid, studentId, assessmentId }, { order: [], byGroup: false });
+    for (let n = 1; n <= students; n++) rules.levelPicked(place(`st${n}`), row.id, 3);
+    const foot = sid => rules.readGrader(place(sid)).returning;
+    const level = sid => door.readMark(place(sid)).levels[row.id]?.level ?? null;
+    return { ...at, door, rules, row: row.id, place, foot, level };
+  }
+
+  it('ends an Undo of what was just returned, and leaves another student’s (Q13)', async () => {
+    const { cid, door, rules, row, place, foot, level } = await openLab();
+    const change = door.lastChange(cid); // on st2
+    rules.returnChose(place('st1'), 'return');
+    expect(door.canUndo(change)).toBe(true);
+    rules.returnChose(place('st2'), 'return');
+    expect(door.canUndo(change)).toBe(false);
+    expect([door.undoLast(cid), door.undoLast(cid)]).toEqual([null, null]);
+    expect([level('st1'), level('st2')]).toEqual([3, 3]);
+    expect(foot('st2').words).toMatch(/^Returned [A-Z]/);
+
+    rules.levelPicked(place('st2'), row, 2);
+    door.undoLast(cid);
+    expect(foot('st2').words).toMatch(/^Returned [A-Z]/); // as it was: no draft
+  });
+
+  it('takes a grade back only once it can no longer be undone, by its message or ⌘Z (Q22, Q26)', async () => {
+    const { cid, door, rules, place, foot } = await openLab();
+    const given = () => door.readReturned(cid, 'r-lab', ['st1']).students.length;
+    const taken = () => foot('st1').mark === 'Draft';
+    rules.returnChose(place('st1'), 'return');
+    const { told } = rules.returnChose(place('st1'), 'takeBack');
+    expect([taken(), foot('st1').menu.length, door.canUndo(told.change)]).toEqual([false, 0, true]);
+    door.undoChange(told.change);
+    expect([taken(), given()]).toEqual([false, 1]);
+    door.redoLast(cid);
+    expect([taken(), given()]).toEqual([false, 0]);
+    door.undoLast(cid);
+    expect([taken(), given()]).toEqual([false, 1]);
+
+    const again = rules.returnChose(place('st1'), 'takeBack').told.change;
+    rules.returnChose(place('st2'), 'return'); // goes now
+    expect([taken(), door.canUndo(again)]).toEqual([true, false]);
+    expect(door.lastChange(cid)).not.toBe(again); // ⌘Z goes to the change before it
+    rules.returnChose(place('st1'), 'return');
+    expect(taken()).toBe(false);
+  });
+
+  it('leaves out of Return N Graded a student with an answer to assess, and on that student asks (decision 4)', async () => {
+    const { ctx, cid, rules, place } = await openLab(0);
+    const quiz = 'sci8-quiz-plant-growth';
+    const waiting = Object.keys(ctx.QuizPiece.assessing(cid, quiz));
+    const [first, second] = [waiting[0], ctx.getStudents(cid).find(({ id }) => !waiting.includes(id)).id];
+    ctx.Grader.setOverallComment(cid, first, quiz, 'See me.');
+    const drafts = () => ctx.GradeState.draftsIn(cid, quiz, [first, second]);
+    expect(rules.readGrader(place(first, quiz)).show.returnAll).toBe(null);
+    ctx.Grader.setOverallComment(cid, second, quiz, 'See me too.');
+    const { question } = rules.returnChose(place(second, quiz), 'returnAll');
+    expect(question.message).toMatch(/Not returned: \w+, with an answer still to assess\./);
+    rules.returnAgreed(place(second, quiz), 'returnAll');
+    expect(drafts()).toEqual([first]);
+    expect(rules.returnChose(place(first, quiz), 'returnNext').question.message).toMatch(
+      / has an answer still to assess\.$/,
+    );
+    expect(drafts()).toEqual([first]);
+    rules.returnAgreed(place(first, quiz), 'returnNext');
+    expect(drafts()).toEqual([]);
+  });
+});

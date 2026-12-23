@@ -47,6 +47,7 @@ import {
 } from '../../features/grader/model/act.ts';
 import { readGrader } from '../../features/grader/model/grader.ts';
 import { graderKeyDoes } from '../../features/grader/model/keys.ts';
+import { returnAgreed, returnChose } from '../../features/grader/model/returning.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -105,5 +106,7 @@ globalThis.FullVisionRules = {
   numberLeft,
   commentLeft,
   rowCommentLeft,
+  returnChose,
+  returnAgreed,
   graderKeyDoes,
 };

@@ -1,7 +1,7 @@
 // The whole Grader in one read, for the web and the Mac: whose grade is open, every card, button, word and spoken label, and
 // the grade at the foot. What a press or a key does is act.ts and keys.ts.
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { readAssessment } from '../../../data-api/assessments.ts';
+import { printName, readAssessment } from '../../../data-api/assessments.ts';
 import {
   hasQuiz,
   hidesChecklists,
@@ -17,6 +17,7 @@ import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
+import { readReturnLists, readReturnState, readToReturn, returnWords } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
@@ -24,7 +25,11 @@ import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
-import { openUnit, stepsFrom } from './queue.ts';
+import { openUnit } from './queue.ts';
+import type { GraderReturning } from './returning.ts';
+import { returningOf } from './returning.ts';
+import type { GraderShow } from './show.ts';
+import { showOf, stepsShown } from './show.ts';
 
 const DOOR = {
   hasQuiz,
@@ -40,8 +45,12 @@ const DOOR = {
   readMarked,
   readMarking,
   readReadings,
+  readReturnLists,
+  readReturnState,
   readScoreBox,
   readStudents,
+  readToReturn,
+  returnWords,
 };
 export type GraderReads = typeof DOOR;
 
@@ -55,6 +64,8 @@ interface GraderBar {
   readonly needsCategory: boolean;
   readonly previous: GraderStep;
   readonly next: GraderStep;
+  /** Done is grey, not blue, while a Return waits: only one button is blue. */
+  readonly isDoneGrey: boolean;
 }
 
 interface StatusButton {
@@ -85,11 +96,22 @@ interface GraderGrade {
   readonly level: number;
 }
 
+/** Print, in today's FullVision. */
+interface GraderPrint {
+  /** "Print Rubrics" or "Print Scores". */
+  readonly label: string;
+  /** Its page, and what its address asks for. */
+  readonly page: string;
+  readonly asks: Readonly<Record<string, string>>;
+}
+
 export interface GraderShown {
   /** Whose mark is on the page. Everything here is saved for it: a group's goes to every member still with it. */
   readonly cell: Cell;
   readonly kind: 'standard' | 'advanced' | 'singlePoint' | 'competencies' | 'points' | 'complete' | 'dibels';
   readonly bar: GraderBar;
+  /** Null where there is no Show. */
+  readonly show: GraderShow | null;
   /** Over the cards: the rubric's name, or Competencies. '' on work with neither. */
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
@@ -121,6 +143,10 @@ export interface GraderShown {
   readonly comment: GraderComment | null;
   /** Null on a reading benchmark, whose foot is benchmark.foot. */
   readonly grade: GraderGrade | null;
+  /** The rest of the foot's row. Null where there is nothing to return: students see each save, or there is only a status. */
+  readonly returning: GraderReturning | null;
+  /** In ⋯. Null on a reading benchmark. */
+  readonly print: GraderPrint | null;
 }
 
 const SAVES_AFTER = 800;
@@ -132,8 +158,14 @@ const STATUSES = [
   { status: 'late', label: LABELS.late },
 ] as const;
 
-function barOf(place: GraderPlace, unit: GradeUnit, piece: Assessment, name: string, door: GraderReads): GraderBar {
-  const [previous, next] = stepsFrom(place, door);
+function barOf(
+  place: GraderPlace,
+  unit: GradeUnit,
+  piece: Assessment,
+  name: string,
+  door: GraderReads,
+): Omit<GraderBar, 'isDoneGrey'> {
+  const [previous, next] = stepsShown(place, door);
   return {
     name: unit.group || name,
     title: piece.title || LABELS.untitled,
@@ -188,6 +220,12 @@ function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string,
   } as const;
 }
 
+function printOf({ classId, studentId, assessmentId }: Cell, { scoring }: Assessment): GraderPrint | null {
+  const label = printName(scoring);
+  const asks = { course: classId, student: studentId, print: assessmentId };
+  return label ? { label, page: '/assignments', asks } : null;
+}
+
 /** Null once the assessment or the student is gone, which closes it. */
 export function readGrader(place: GraderPlace, door: GraderReads = DOOR): GraderShown | null {
   const { classId, assessmentId } = place;
@@ -199,10 +237,13 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
   const notHere = door.hasRowsApart(classId, assessmentId) ? LABELS.rowsApart : '';
+  const state = notHere ? null : door.readReturnState(classId, unit.studentId, assessmentId);
+  const returning = state && returningOf(state, unit.group || student.shortName);
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
     cell,
-    bar: barOf(place, unit, piece, student.name, door),
+    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: returning?.button?.isOff === false },
+    show: showOf(place, door),
     notHere,
     note: door.hasQuiz(classId, assessmentId) ? LABELS.quizAnswers : '',
     statuses: statuses.map(each => ({ ...each, isOn: each.status === mark.status })),
@@ -219,6 +260,8 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
           savesAfter: SAVES_AFTER,
         },
     grade: isBenchmark ? null : gradeOf(cell, mark, door),
+    returning,
+    print: printOf(cell, piece),
     ...(notHere && { cards: [], comment: null, grade: null }),
   };
 }
