@@ -31,12 +31,25 @@ struct GradebookSpeedTests {
     #expect(middle(times, "Gradebook opened") < .milliseconds(1000))
   }
 
-  /// The bar is 0.1 s and neither kind of JavaScript meets it yet, so each is held to what it does today. On Dec 22, with
-  /// the Mac at a load of 9 to 16: 112–163 ms with fast JavaScript (the Mac app's, where the runner is signed to allow
-  /// it), 157–268 ms with slow (the iPad's, and Apple's own test runner's). Most of the rest is readWaiting.
+  /// The goal is 100 ms. On Dec 22, run alone, both kinds of JavaScript met it: 62–67 ms with fast (the Mac app's, where
+  /// the runner is signed to allow it) and 80–82 ms with slow (the iPad's, and Apple's own test runner's). With the rest
+  /// of the tests running beside it, as they do in CI, slow took 110–161 ms. The bars are the slowest of those (fast
+  /// alone, slow beside the rest) and a fifth more.
   @Test func showsATypedMarkSoonAfterReturn() async throws {
     defer { window.close() }
-    let grid = try await gradebook(demo())
+    let isFast = allowsFastJavaScript()
+    let desk = try await demo()
+    var rounds: [Duration] = []
+    for _ in 0..<3 {
+      let times = try await typeDown(gradebook(desk))
+      rounds.append(middle(times, "Typed mark shown, \(isFast ? "fast" : "slow") JavaScript,"))
+    }
+    // The best round: other work on a shared Mac only ever adds time.
+    #expect(try #require(rounds.min()) < .milliseconds(isFast ? 80 : 193))
+  }
+
+  /// A level typed for each of the first students, down one column, and how long each took to show.
+  private func typeDown(_ grid: GridScroll) async throws -> [Duration] {
     let column = try #require(
       grid.shown.layout.columns.firstIndex {
         let work = grid.shown.sheet.pieces[$0.piece].assessment
@@ -57,9 +70,7 @@ struct GradebookSpeedTests {
       times.append(clock.now - start)
       try await soon { grid.field?.open.place.row == Double(row + 1) && !grid.isBusy }
     }
-    let isFast = allowsFastJavaScript()
-    let time = middle(times, "Typed mark shown, \(isFast ? "fast" : "slow") JavaScript,")
-    #expect(time < .milliseconds(isFast ? 175 : 300))
+    return times
   }
 
   /// JavaScriptCore compiles what it runs only in a process signed to let it.
