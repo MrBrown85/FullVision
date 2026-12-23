@@ -16,5 +16,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const All: Story = {};
-export const LowerCase: Story = { args: { isLowerCase: true } };
 export const OnlyMissing: Story = { args: { excused: [], late: [] } };

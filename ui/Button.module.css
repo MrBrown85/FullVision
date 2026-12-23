@@ -1,0 +1,51 @@
+/* The buttons in a page's bars. A page's own rule takes one with `composes`, and adds only where it goes. */
+.main,
+.outline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The one thing to do here. */
+.main {
+  padding: 0 var(--space-4);
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition:
+    background-color var(--duration-micro) var(--ease-out),
+    transform var(--duration-micro) var(--ease-out);
+}
+
+.main:hover:where(:not(:disabled)) {
+  background: var(--btn-hover-blue);
+}
+
+.outline {
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.outline:hover:where(:not(:disabled)) {
+  border-color: var(--text-3);
+  background: var(--overlay-hover);
+  color: var(--text);
+}
+
+.main:active:where(:not(:disabled)) {
+  transform: scale(0.97);
+}
+
+.main:disabled,
+.outline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

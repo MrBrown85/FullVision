@@ -30,22 +30,6 @@
   font-size: var(--text-sm);
 }
 
-.close {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding-bottom: var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--overlay-hover);
-  color: var(--text-2);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.close:hover {
-  color: var(--text);
-}
-
 .ways {
   display: flex;
   flex-wrap: wrap;

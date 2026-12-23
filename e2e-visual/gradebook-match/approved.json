@@ -71,6 +71,22 @@
     "why": "The titles’ drag edge in Competencies: today it shows there, changes nothing there, and saves the height Scores uses."
   },
   {
+    "kind": "Not Built Yet",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Pointer on a Title",
+    "atMost": 200,
+    "why": "The titles’ drag edge in Competencies: today it shows there, changes nothing there, and saves the height Scores uses."
+  },
+  {
+    "kind": "Not Built Yet",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Menu on a Title",
+    "atMost": 200,
+    "why": "The titles’ drag edge in Competencies: today it shows there, changes nothing there, and saves the height Scores uses."
+  },
+  {
     "kind": "Built Another Way, Same Look",
     "what": "drawn *",
     "why": "A line between cells is drawn as its own layer, not as the cell’s border."
@@ -92,6 +108,12 @@
     "part": "Menu",
     "what": "shadow",
     "why": "The menu’s shadow is 15.06% black, not 15%: the colour mix rounds."
+  },
+  {
+    "kind": "Built Another Way, Same Look",
+    "part": "Name Card or Tip",
+    "what": "shadow",
+    "why": "The name card’s shadow is 15.06% black, not 15%, and the code tip’s 20.08%, not 20%: the colour mix rounds."
   },
   {
     "kind": "Built Another Way, Same Look",
@@ -140,50 +162,82 @@
     "why": "A dozen pixels or fewer where two lines cross."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
-    "part": "Newest First",
-    "what": "background",
-    "why": "Newest First’s pressed fill is the app’s blue (--active) at 10%; today’s is a blue used nowhere else."
+    "kind": "Better Than Today’s",
+    "part": "New Assessment",
+    "what": "left",
+    "why": "+ New Assessment has the 16 px sides Add has, so it is 8 px wider (one button for both: Colin, Dec 22 2026)."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
-    "part": "Filter Button",
-    "what": "background",
-    "why": "The Filter button under the pointer is the 12% grey every such button uses; today’s is 16%."
+    "kind": "Better Than Today’s",
+    "part": "New Assessment",
+    "what": "width",
+    "why": "+ New Assessment has the 16 px sides Add has, so it is 8 px wider (one button for both: Colin, Dec 22 2026)."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "kind": "Better Than Today’s",
+    "part": "New Assessment",
+    "what": "padding",
+    "why": "+ New Assessment has the 16 px sides Add has, so it is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "New Assessment",
+    "what": "words left",
+    "why": "+ New Assessment has the 16 px sides Add has, so it is 8 px wider (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Filter Panel: Clear Filters",
+    "what": "height",
+    "why": "Clear Filters is 32 px high, as every button in the bar is (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Filter Panel: Clear Filters",
+    "what": "words top",
+    "why": "Clear Filters is 32 px high, as every button in the bar is (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Filter Panel",
+    "what": "height",
+    "why": "Clear Filters is 32 px high, as every button in the bar is (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "state": "Filter Panel Open",
+    "atMost": 1700,
+    "why": "Clear Filters is 32 px high, as every button in the bar is (one button for both: Colin, Dec 22 2026)."
+  },
+  {
+    "kind": "Better Than Today’s",
     "part": "Search Box",
     "what": "shadow",
-    "why": "In dark, the search box’s ring is dark mode’s blue; today’s keeps light mode’s."
+    "why": "The ring round a box being typed in is the app’s blue at 15%, in dark mode too (one button for both: Colin, Dec 22 2026)."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
-    "part": "Name Card or Tip",
-    "what": "shadow",
-    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+    "kind": "Better Than Today’s",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "part": "Menu*",
+    "what": "is there",
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
-    "part": "Picture of the Grid",
-    "state": "Pointer on a Name",
-    "atMost": 600,
-    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+    "kind": "Better Than Today’s",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "part": "Cell Beside It",
+    "what": "background",
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
   },
   {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
+    "kind": "Better Than Today’s",
     "part": "Picture of the Grid",
     "view": "Competencies",
-    "state": "Pointer on a Title",
-    "atMost": 200,
-    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
-  },
-  {
-    "kind": "The Design System’s Value, Where Today’s Is a One-Off",
-    "part": "Picture of the Grid",
-    "view": "Competencies",
-    "state": "Menu on a Title",
-    "atMost": 200,
-    "why": "The name card and the code tip use the app’s two shadows (--shadow-lg, --shadow-md); today’s are two one-offs."
+    "state": "Menu on a Score",
+    "atMost": 20000,
+    "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
   }
 ]
