@@ -301,8 +301,8 @@ test('the Gradebook it goes back to starts fresh, with the new column in view wh
 
 /** A reload of a link to a class made on another device: this one's saved list hasn't got it, and the server answers
     when window.__list is called, with its list or an error. */
+const [mine, theirs] = [1, 9].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 async function openMadeElsewhere(page) {
-  const [mine, theirs] = [1, 9].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
   await mockAuth(page);
   await page.addInitScript(
     ({ course, made }) => {
@@ -369,6 +369,41 @@ test('a class that fails on its way is not said to be deleted, nor the internet 
     window.__list('all');
   });
   await expect(page.getByText('Something went wrong. Nothing you saved is lost.')).toBeVisible();
+  await expect(button(page, 'Try Again')).toBeVisible();
+});
+
+test('a class that can’t be read shows why, with a way to the Gradebook, and no form', async ({ page }) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(theirs => {
+    const { rpc } = window._supabase;
+    window._supabase.rpc = (name, params) =>
+      name === 'get_class_bundle' && params.p_course_id === theirs
+        ? Promise.resolve({ data: null, error: { message: 'boom' } })
+        : rpc(name, params);
+    window.__list('all');
+  }, theirs);
+  await expect(page.getByRole('alert').getByText(/^This class could not be loaded/)).toBeVisible({ timeout: 15_000 });
+  await expect(heading(page)).toBeVisible();
+  await expect(title(page)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open the Gradebook' })).toBeVisible();
+});
+
+test('says another class was opened, when one is while this one is on its way', async ({ page }) => {
+  await openMadeElsewhere(page);
+  await page.evaluate(theirs => {
+    const { rpc } = window._supabase;
+    window._supabase.rpc = (name, params) =>
+      name === 'get_class_bundle' && params.p_course_id === theirs
+        ? new Promise(done => (window.__arrive = () => done(rpc(name, params))))
+        : rpc(name, params);
+    window.__list('all');
+  }, theirs);
+  await page.waitForFunction(() => window.__arrive);
+  await page.evaluate(async mine => {
+    await window.switchActiveCourse(mine);
+    window.__arrive();
+  }, mine);
+  await expect(page.getByText('Another class was opened while this one was on its way.')).toBeVisible();
   await expect(button(page, 'Try Again')).toBeVisible();
 });
 

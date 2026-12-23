@@ -20,10 +20,11 @@ import {
   tick,
   U,
 } from './helpers/pin-save-paths.js';
+import { noteChoice } from '../data-api/changes.ts';
 import { readGrade } from '../data-api/grades.ts';
-import { createAssessment } from '../data-api/newAssessment.ts';
+import { createAssessment, readFormStart } from '../data-api/newAssessment.ts';
 import { draftCreated, withAssigned } from '../features/new-assessment/model/draft.ts';
-import { openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
+import { goneWords, openForm, withDraft, withNews } from '../features/new-assessment/model/form.ts';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 
 // The box that asks before what is typed is lost: it needs a real browser's window.
@@ -365,6 +366,13 @@ it.each(['categoryId', 'moduleId', 'rubricId', 'competencyIds'])(
   },
 );
 
+it('offers the rubric of the work assigned last, wherever it is in the list', () => {
+  const work = (n, rubricId, date) => ({ id: U(n), title: 'W' + n, tagIds: [], rubricId, date, dateAssigned: date });
+  const assessments = [work(33, SCORED, '2026-09-12'), work(32, PLAIN, '2026-09-20')];
+  openToday('both', undefined, { assessments });
+  expect(readFormStart(CID).lastRubricId).toBe(PLAIN);
+});
+
 it('makes one, however often it is asked with the same form', async () => {
   openToday('both');
   await settle();
@@ -405,6 +413,29 @@ it('counts, or stops, when the competencies it is scored by leave the class and 
   expect([now.made, now.grades]).toEqual([today.made, today.grades]);
   // Shown as 3.3, 2.8 and 2.3. Saved with no competencies it counted for nothing, and Ava had 1.0 and Ben 2.0.
   expect(now.grades[0].map(([, , , overall]) => overall)).toEqual([3.25, 2.75, 2.25]);
+});
+
+it('keeps the scoring and the ticks when its rubric is deleted elsewhere, says so, and counts without it', async () => {
+  const choices = { ...base, scoring: 'competencies', competencyIds: [SEC_P, SEC_L] };
+  const today = await outcome('proficiency', undefined, undefined, () => byToday(choices));
+  const now = await outcome('proficiency', undefined, undefined, () => {
+    let form = openForm(CID, []);
+    form = withDraft(form, { ...form.draft, ...base, scoring: 'rubric', rubricId: SCORED });
+    expect(form.draft.competencyIds).toEqual([SEC_P, SEC_L]); // the rubric's own
+    _cache.rubrics[CID] = getRubrics(CID).filter(({ id }) => id !== SCORED);
+    noteChoice(); // the class's news, as its sync sends it
+    form = withNews(form, []);
+    expect(form.draft).toMatchObject({ rubricId: null, scoring: 'rubric', competencyIds: [SEC_P, SEC_L] });
+    expect(goneWords(form.gone)).toBe('No longer in this class, so taken off here: Lab Report.');
+    expect(draftCreated(CID, form.draft)).toBeNull();
+  });
+  expect(now.made).toHaveLength(1);
+  expect(now.made[0]).toMatchObject({ tagIds: [P1, L1] });
+  expect(now.made[0].rubricId).toBeUndefined();
+  expect(now.sent).toEqual([
+    ['create_assessment', expect.objectContaining({ p_rubric_id: null, p_tag_ids: [P1, L1] })],
+  ]);
+  expect(now).toEqual(today); // the same as levels on those competencies, grades too
 });
 
 it('names what left the class, though the teacher typed before the page had drawn the news', async () => {
