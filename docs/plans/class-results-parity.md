@@ -38,7 +38,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | #   | What it does                                                                                              | Today's proof                                  | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | C1  | The title, then its category, total, share of the course grade and due date, each only if it has one      | `e/class-results`, `u/class-results-calc`      | ✓   | ✓   |
-| C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     | ✓   |     |
+| C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     | ✓   | ✓   |
 | C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   | ✓   |
 | C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     | ✓   | ✓   |
 | C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
