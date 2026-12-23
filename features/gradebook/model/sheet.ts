@@ -3,6 +3,7 @@
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
+import { readTermShown, showTerm } from '../../../data-api/classes.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import { readColumns } from '../../../data-api/columns.ts';
 import type { RubricColumns } from '../../../data-api/gradebook.ts';
@@ -38,6 +39,8 @@ import type { Show, ShowChoice } from './waiting.ts';
 import { kindsWaiting, nextShow, onlyWaiting, showChoices, showNow } from './waiting.ts';
 
 const DOOR = {
+  readTermShown,
+  showTerm,
   readStudents,
   readAssessments,
   readCategories,
@@ -278,6 +281,8 @@ function groupsOf(
 
 /** Everything the Gradebook shows of a class, as the teacher has chosen to look at it. */
 export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR): Sheet {
+  // Always the year so far: a term chosen in Reports does not carry over.
+  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
   const { order, search, filters } = choices;
   const everyone = door.readStudents(classId, 'lastName');
   const everything = door.readAssessments(classId);
