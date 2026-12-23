@@ -1,0 +1,94 @@
+.page {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border-bottom: 0.5px solid var(--divider-medium);
+  background: var(--surface);
+}
+
+.settings {
+  composes: main from '../../../ui/Button.module.css';
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.settings:hover:where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--active) 18%, transparent);
+}
+
+/* Every box is 12px from the next, and in line with the toolbar. */
+.parts {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.cards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-3);
+}
+
+/* Two across, and the first takes the whole row when they are three. */
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+
+  .cards > :first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.again {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.box {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.text {
+  color: var(--text-2);
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+  margin-top: var(--space-2);
+}
+
+.elsewhere {
+  padding: var(--space-1) var(--space-5);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.elsewhere a {
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+}

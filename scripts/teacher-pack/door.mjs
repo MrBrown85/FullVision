@@ -28,6 +28,8 @@ import {
   readTrend,
 } from '../../data-api/results.ts';
 import { readScoreSpread } from '../../data-api/scoreSpread.ts';
+import { readClassGrade, readMissingLate } from '../../data-api/glance.ts';
+import { lookForWork, readWorkLoad, readWorkSummary } from '../../data-api/work.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
@@ -140,6 +142,7 @@ globalThis.FullVisionDoor = {
   keepReturned,
   lastChange,
   lookForQuizzes,
+  lookForWork,
   makeAllMyData,
   markBlankCells,
   markRowCells,
@@ -162,6 +165,7 @@ globalThis.FullVisionDoor = {
   readClass,
   readClassAverage,
   readClassFigure,
+  readClassGrade,
   readClassOverall,
   readColumns,
   readCompetencies,
@@ -174,6 +178,7 @@ globalThis.FullVisionDoor = {
   readMaking,
   readMap,
   readMark,
+  readMissingLate,
   readModules,
   readNamesWidth,
   readNewestFirst,
@@ -209,6 +214,8 @@ globalThis.FullVisionDoor = {
   readToReturn,
   readTrend,
   readWaiting,
+  readWorkLoad,
+  readWorkSummary,
   redoLast,
   redoSince,
   resetDemo,

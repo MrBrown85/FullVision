@@ -1,0 +1,103 @@
+/* Three lines on one rhythm, so the titles, the numbers and what is under them each line up across the row. */
+.link,
+.plain {
+  display: grid;
+  grid-template-rows: 20px 40px minmax(20px, auto);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--divider-medium);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.link {
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  border-color: var(--divider-heavy);
+  background: color-mix(in srgb, var(--surface) 97%, var(--text));
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.title svg {
+  opacity: 0.55;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.link:hover .title {
+  color: var(--text);
+}
+
+.link:hover svg {
+  transform: translateX(2px);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  align-self: end;
+  gap: var(--space-2);
+  max-width: 100%;
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 36px;
+  white-space: nowrap;
+}
+
+.word {
+  color: var(--level-words);
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.notes,
+.said {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+/* Breaks between its parts, never inside one. */
+.note {
+  white-space: nowrap;
+}
+
+.note b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.note[data-old='true'] {
+  color: var(--notice-text);
+  font-weight: 600;
+}
+
+.said {
+  align-self: end;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link:hover svg {
+    transform: none;
+  }
+}

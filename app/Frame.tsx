@@ -7,7 +7,7 @@ import { HelpBeside } from './HelpBeside.tsx';
 import { NoClasses } from './NoClasses.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { TopBar } from './TopBar.tsx';
-import { useRosterPanel } from './useRosterPanel.ts';
+import { ListOpen, useRosterPanel } from './useRosterPanel.ts';
 
 /** What is round every page: the top bar, the student list and Help. */
 export function Frame() {
@@ -34,7 +34,7 @@ export function Frame() {
         )}
         {hasList && list.isOver && <div className={css['behind']} onPointerDown={list.close} />}
         <main className={css['page']} inert={isWaiting} aria-busy={isWaiting}>
-          {classId ? <Outlet /> : <NoClasses />}
+          <ListOpen value={list.isOpen}>{classId ? <Outlet /> : <NoClasses />}</ListOpen>
         </main>
         <HelpBeside opener={helpButton} />
       </div>

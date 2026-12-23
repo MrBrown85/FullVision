@@ -13,16 +13,18 @@ export interface Filters {
   readonly modules: readonly ModuleId[];
   /** Only these students: a link from another page, or Show Only This Student. Empty for everyone. */
   readonly students: readonly StudentId[];
+  /** Only this work: a link from another page. Empty for all of it. */
+  readonly assessments: readonly AssessmentId[];
 }
 
-export const NO_FILTERS: Filters = { categories: [], competencies: [], modules: [], students: [] };
+export const NO_FILTERS: Filters = { categories: [], competencies: [], modules: [], students: [], assessments: [] };
 
-/** Any but the students, who aren't in the panel. */
+/** Any but the students and the assessments, which aren't in the panel. */
 export const hasFilters = ({ categories, competencies, modules }: Filters): boolean =>
   categories.length + competencies.length + modules.length > 0;
 
-/** Clear Filters keeps the students. */
-export const cleared = ({ students }: Filters): Filters => ({ ...NO_FILTERS, students });
+/** Clear Filters keeps the students and the assessments. */
+export const cleared = ({ students, assessments }: Filters): Filters => ({ ...NO_FILTERS, students, assessments });
 
 /** `items` with `item` put in, or taken out if it was there. */
 export const toggled = <T>(items: readonly T[], item: T): readonly T[] =>
@@ -51,7 +53,7 @@ const passes = <T>(ticked: readonly T[], has: readonly (T | null)[]): boolean =>
 /** The columns every filter lets through, oldest first or newest first. */
 export function shownAssessments(
   assessments: readonly Assessment[],
-  { categories, competencies, modules }: Filters,
+  { categories, competencies, modules, assessments: only }: Filters,
   newestFirst: boolean,
 ): readonly Assessment[] {
   const byDate = assessments
@@ -59,7 +61,8 @@ export function shownAssessments(
       piece =>
         passes(categories, [piece.categoryId]) &&
         passes(competencies, piece.competencyIds) &&
-        passes(modules, [piece.moduleId]),
+        passes(modules, [piece.moduleId]) &&
+        passes(only, [piece.id]),
     )
     .sort((a, b) => a.assigned.localeCompare(b.assigned));
   return newestFirst ? byDate.reverse() : byDate;
@@ -123,10 +126,13 @@ export interface FilterLists {
   readonly competencies: ClassCompetencies;
 }
 
+/** "Showing 3 Students", when a link or a menu named them. */
+const onlyChip = (key: string, count: number, [one, many]: readonly [string, string], without: Filters) =>
+  count ? [{ key, text: `Showing ${count} ${count === 1 ? one : many}`, without }] : [];
+
 /** A chip for each filter that is on, one for a whole folder, in the panel's order. */
 export function chips(filters: Filters, has: FilterLists): readonly Chip[] {
-  const { categories, modules, students } = filters;
-  const only = students.length;
+  const { categories, modules, students, assessments } = filters;
   return [
     ...has.categories
       .filter(({ id }) => categories.includes(id))
@@ -135,14 +141,7 @@ export function chips(filters: Filters, has: FilterLists): readonly Chip[] {
       .filter(({ id }) => modules.includes(id))
       .map(({ id, name }) => ({ key: id, text: name, without: { ...filters, modules: less(modules, [id]) } })),
     ...competencyChips(filters, has.competencies),
-    ...(only
-      ? [
-          {
-            key: 'students',
-            text: `Showing ${only} ${only === 1 ? 'Student' : 'Students'}`,
-            without: { ...filters, students: [] },
-          },
-        ]
-      : []),
+    ...onlyChip('students', students.length, ['Student', 'Students'], { ...filters, students: [] }),
+    ...onlyChip('assessments', assessments.length, ['Assessment', 'Assessments'], { ...filters, assessments: [] }),
   ];
 }

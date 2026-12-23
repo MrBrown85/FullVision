@@ -120,7 +120,8 @@ final class GradebookModel {
     choose(
       filters: Rules.Filters(
         categories: categories ?? now.categories, competencies: competencies ?? now.competencies,
-        modules: modules ?? now.modules, students: students ?? now.students))
+        modules: modules ?? now.modules, students: students ?? now.students,
+        assessments: now.assessments))
   }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.

@@ -1,0 +1,78 @@
+import { expect, it } from 'vitest';
+import type { MissingLate } from '../../../data-api/glance.ts';
+import { toAssessmentId, toClassId, toStudentId } from '../../../data-api/ids.ts';
+import type { WorkLoad, WorkSummary } from '../../../data-api/work.ts';
+import type { CardNote } from '../model/dashboard.ts';
+import { readDashboard } from '../model/dashboard.ts';
+
+const NONE: WorkSummary = {
+  toGrade: 0,
+  groups: 0,
+  revised: 0,
+  notReturned: 0,
+  questions: 0,
+  returnedThisWeek: 27,
+  oldestDays: 0,
+  start: null,
+};
+const START = { assessmentId: toAssessmentId('lab'), studentIds: [toStudentId('s1')] };
+const NOBODY: MissingLate = { missing: 0, late: 0, students: [], assessments: [] };
+
+const page = (
+  has: { work?: Partial<WorkSummary> | null; load?: WorkLoad; marked?: Partial<MissingLate>; grade?: string } = {},
+) =>
+  readDashboard(toClassId('eng'), {
+    readClassProblem: () => '',
+    readStudents: () => [],
+    readClassGrade: () => ({ text: has.grade ?? '', level: has.grade ? 3 : 0, word: has.grade ? 'Proficient' : '' }),
+    readWorkSummary: () => (has.work === null ? null : { ...NONE, ...has.work }),
+    readWorkLoad: () => has.load ?? 'ready',
+    readMissingLate: () => ({ ...NOBODY, ...has.marked }),
+  });
+const line = (notes: readonly CardNote[] | undefined) =>
+  notes?.map(({ count, words }) => (count === null ? words : `${count} ${words}`)).join(' · ');
+const toGrade = (work: Partial<WorkSummary>) => page({ work }).toGrade;
+
+it('says what waits under To Grade, and leaves out what there is none of (C8)', () => {
+  const all = { toGrade: 9, revised: 1, notReturned: 4, questions: 2, oldestDays: 11, start: START };
+  expect(line(toGrade(all)?.notes)).toBe('1 Revised · 4 Not Returned · Oldest 11 Days · 2 Questions');
+  expect(toGrade(all)?.spoken).toBe('9 to grade, 1 revised, 4 not returned, 2 questions: start grading');
+  expect(line(toGrade({ toGrade: 4, groups: 4, notReturned: 1 })?.notes)).toBe('4 Groups · 1 Not Returned');
+  expect(line(toGrade({ toGrade: 4, groups: 3 })?.notes)).toBe('0 Not Returned');
+  expect(line(toGrade({ questions: 1 })?.notes)).toBe('0 Not Returned · 1 Question');
+});
+
+it('says how old the oldest work is from the seventh day, in amber (C8)', () => {
+  expect(line(toGrade({ toGrade: 1, oldestDays: 6 })?.notes)).toBe('0 Not Returned');
+  expect(toGrade({ toGrade: 1, oldestDays: 7 })?.notes.at(-1)).toEqual({
+    count: null,
+    words: 'Oldest 7 Days',
+    isOld: true,
+  });
+});
+
+it('says All Caught Up with nothing waiting, and offers no grading (C9 C10)', () => {
+  expect(line(toGrade({})?.notes)).toBe('All Caught Up · 27 Returned This Week');
+  expect(toGrade({})?.spoken).toBe('0 to grade, 0 not returned: open Assignments');
+  expect(page({ work: null }).toGrade).toBe(null);
+  expect(page({ load: 'failed' }).toGrade?.load).toBe('failed');
+});
+
+it('says how much is Missing and how much Late (C11 C12 C13)', () => {
+  const words = (marked: Partial<MissingLate>) => line(page({ marked }).missingLate.notes);
+  expect(words({ missing: 3, late: 2 })).toBe('3 Missing · 2 Late');
+  expect(words({ missing: 3 })).toBe('All Missing');
+  expect(words({ late: 2 })).toBe('All Late');
+  expect(words({})).toBe('Nothing is missing or late.');
+  expect(page({ marked: { missing: 3, late: 2 } }).missingLate).toMatchObject({
+    value: '5',
+    spoken: '5 missing or late: open the Gradebook',
+  });
+});
+
+it('gives the class’s grade with its word, or says there are no scores (C2 A17)', () => {
+  expect(page({ grade: '3.1' }).average).toMatchObject({ value: '3.1', word: 'Proficient', level: 3, notes: [] });
+  expect(page().average).toMatchObject({ value: '—', word: '' });
+  expect(line(page().average.notes)).toBe('No scores yet.');
+  expect(page().hasStudents).toBe(false);
+});

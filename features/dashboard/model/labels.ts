@@ -1,0 +1,16 @@
+// The Dashboard's fixed words. The web page and the Mac app both take them from here (Rules+Made.swift, `DashboardLabels`).
+export const LABELS = {
+  glance: 'Class at a Glance',
+  classAverage: 'Class Average',
+  toGrade: 'To Grade',
+  missingAndLate: 'Missing and Late',
+  classSettings: 'Class Settings',
+  tryAgain: 'Try Again',
+  addStudents: 'Add Students',
+  openToday: 'Open Today’s Dashboard',
+  noStudents: 'No students yet',
+  howToAdd: 'Add them one at a time, or from a class list.',
+  notLoaded: 'The work didn’t load',
+  loading: 'Loading the work…',
+  elsewhere: 'The Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',
+} as const;

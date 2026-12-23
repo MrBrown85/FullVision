@@ -194,6 +194,12 @@ extension Door {
     public let fill: Double
   }
 
+  public struct ClassGrade: Decodable, Hashable, Sendable {
+    public let text: String
+    public let level: Double
+    public let word: String
+  }
+
   public struct ClassId: DoorId {
     public let rawValue: String
     public init(rawValue: String) {
@@ -295,6 +301,11 @@ extension Door {
     }
   }
 
+  public struct GradingStart: Decodable, Hashable, Sendable {
+    public let assessmentId: AssessmentId
+    public let studentIds: [StudentId]
+  }
+
   public enum GradingStyle: String, Codable, CaseIterable, Sendable {
     case proficiency
     case letter
@@ -387,6 +398,13 @@ extension Door {
     public let status: Status?
     public let locked: Bool
     public let comment: String
+  }
+
+  public struct MissingLate: Decodable, Hashable, Sendable {
+    public let missing: Double
+    public let late: Double
+    public let students: [StudentId]
+    public let assessments: [AssessmentId]
   }
 
   public struct MissingPiece: Decodable, Hashable, Sendable {
@@ -882,6 +900,23 @@ extension Door {
       self.className = className
     }
   }
+
+  public enum WorkLoad: String, Codable, CaseIterable, Sendable {
+    case reading
+    case failed
+    case ready
+  }
+
+  public struct WorkSummary: Decodable, Hashable, Sendable {
+    public let toGrade: Double
+    public let groups: Double
+    public let revised: Double
+    public let notReturned: Double
+    public let questions: Double
+    public let returnedThisWeek: Double
+    public let oldestDays: Double
+    public let start: GradingStart?
+  }
 }
 
 /// Every read and save, by the door’s own name. What each does is said there.
@@ -908,6 +943,7 @@ extension Door {
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
+  public func lookForWork(_ classId: ClassId) async throws { try await tell("lookForWork", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
   public func markRowCells(_ classId: ClassId, studentId: StudentId, assessmentIds: [AssessmentId], kinds: [RowKind], status: BlankStatus?) async throws -> Double { try await ask("markRowCells", classId, studentId, assessmentIds, kinds, status) }
@@ -929,6 +965,7 @@ extension Door {
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
   public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
+  public func readClassGrade(_ classId: ClassId) async throws -> ClassGrade { try await ask("readClassGrade", classId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
@@ -941,6 +978,7 @@ extension Door {
   public func readMaking() async throws -> String { try await ask("readMaking") }
   public func readMap(_ classId: ClassId) async throws -> [MapSection] { try await ask("readMap", classId) }
   public func readMark(_ cell: Cell) async throws -> Mark { try await ask("readMark", cell) }
+  public func readMissingLate(_ classId: ClassId) async throws -> MissingLate { try await ask("readMissingLate", classId) }
   public func readModules(_ classId: ClassId) async throws -> [Module] { try await ask("readModules", classId) }
   public func readNamesWidth() async throws -> Double? { try await ask("readNamesWidth") }
   public func readNewestFirst() async throws -> Bool { try await ask("readNewestFirst") }
@@ -976,6 +1014,8 @@ extension Door {
   public func readToReturn(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> ToReturn? { try await ask("readToReturn", classId, assessmentId, studentIds) }
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
+  public func readWorkLoad(_ classId: ClassId) async throws -> WorkLoad { try await ask("readWorkLoad", classId) }
+  public func readWorkSummary(_ classId: ClassId) async throws -> WorkSummary? { try await ask("readWorkSummary", classId) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
   public func redoSince(_ classId: ClassId, since: Double) async throws -> Undone? { try await ask("redoSince", classId, since) }
   public func resetDemo() async throws { try await tell("resetDemo") }

@@ -1,11 +1,14 @@
 import { useLocation } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 import { readRosterOpen, setRosterOpen } from '../data-api/roster.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { useMedia } from './useMedia.ts';
 
 /** At this width there is no room for the list beside the page, so it opens over the page (Frame.module.css). */
 const NARROW = '(max-width: 1024px)';
+
+/** The same, for a page inside the frame. */
+export const ListOpen = createContext(false);
 
 /** Whether the student list is open. A wide window keeps the teacher's choice. In a narrow one it starts closed, and
     closes again on Escape, a click on the page or another page opening. */

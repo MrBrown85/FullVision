@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassCompetencies } from '../../../data-api/competencies.ts';
-import { toCategoryId, toCompetencyId, toFolderId, toModuleId, toStudentId } from '../../../data-api/ids.ts';
+import {
+  toAssessmentId,
+  toCategoryId,
+  toCompetencyId,
+  toFolderId,
+  toModuleId,
+  toStudentId,
+} from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import {
   chips,
@@ -66,6 +73,7 @@ it('needs one choice of each kind of filter that is on', () => {
   expect(shown({ categories: [tests, labs] })).toEqual(['lab', 'quiz']);
   expect(shown({ competencies: [writing] })).toEqual(['lab']);
   expect(shown({ categories: [tests], modules: [unit] })).toEqual([]);
+  expect(shown({ assessments: WORK.slice(0, 1).map(({ id }) => id) })).toEqual(['quiz']);
 });
 
 it('ticks and clears a folder as one', () => {
@@ -87,14 +95,16 @@ it('gives a whole folder one chip and part of one a chip each, and each × takes
     modules: [unit],
     competencies: [writing, speaking, reading],
     students: [toStudentId('s1')],
+    assessments: ['quiz', 'lab'].map(toAssessmentId),
   };
   const words = (filters: typeof all) => chips(filters, has).map(({ text }) => text);
-  expect(words(all)).toEqual(['Tests', 'Unit 1', 'Literacy', 'Speaking', 'Showing 1 Student']);
+  expect(words(all)).toEqual(['Tests', 'Unit 1', 'Literacy', 'Speaking', 'Showing 1 Student', 'Showing 2 Assessments']);
   expect(words({ ...all, competencies: [writing], students: CLASS.map(({ id }) => id) })).toEqual([
     'Tests',
     'Unit 1',
     'Writing',
     'Showing 2 Students',
+    'Showing 2 Assessments',
   ]);
   expect(chips(all, has).map(({ without }) => without)).toEqual([
     { ...all, categories: [] },
@@ -102,6 +112,7 @@ it('gives a whole folder one chip and part of one a chip each, and each × takes
     { ...all, competencies: [speaking] },
     { ...all, competencies: [writing, reading] },
     { ...all, students: [] },
+    { ...all, assessments: [] },
   ]);
   expect(chips(NO_FILTERS, has)).toEqual([]);
 });

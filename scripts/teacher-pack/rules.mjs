@@ -50,6 +50,7 @@ import {
 import { readGrader } from '../../features/grader/model/grader.ts';
 import { openOn } from '../../features/grader/model/queue.ts';
 import { graderKeyDoes } from '../../features/grader/model/keys.ts';
+import { readDashboard } from '../../features/dashboard/model/dashboard.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -112,4 +113,5 @@ globalThis.FullVisionRules = {
   notSaved,
   shownAfter,
   graderKeyDoes,
+  readDashboard,
 };

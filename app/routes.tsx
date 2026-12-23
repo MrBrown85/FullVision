@@ -1,4 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
+import { DashboardPage } from './DashboardPage.tsx';
+import type { ReactNode } from 'react';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
@@ -33,11 +35,16 @@ const home = createRoute({
 
 const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
 
+const BUILT: Partial<Record<(typeof PAGES)[number]['path'], () => ReactNode>> = {
+  '/dashboard': DashboardPage,
+  '/gradebook': GradebookPage,
+};
+
 const pages = PAGES.map(({ path, name }) =>
   createRoute({
     getParentRoute: () => frame,
     path,
-    component: path === '/gradebook' ? GradebookPage : () => <NotBuilt path={path} name={name} />,
+    component: BUILT[path] ?? (() => <NotBuilt path={path} name={name} />),
   }),
 );
 

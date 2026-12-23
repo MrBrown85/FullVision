@@ -20,6 +20,7 @@ extension Rules {
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias GradeUnit = Door.GradeUnit
+  public typealias GradingStart = Door.GradingStart
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -55,6 +56,7 @@ extension Rules {
   public typealias Undone = Door.Undone
   public typealias WindowKey = Door.WindowKey
   public typealias WorkCopy = Door.WorkCopy
+  public typealias WorkLoad = Door.WorkLoad
 }
 
 extension Rules {
@@ -67,6 +69,14 @@ extension Rules {
       self.version = version
       self.browser = browser
     }
+  }
+
+  public struct AverageCard: Decodable, Hashable, Sendable {
+    public let value: String
+    public let notes: [CardNote]
+    public let spoken: String
+    public let level: Double
+    public let word: String
   }
 
   public struct AverageCardShown: Decodable, Hashable, Sendable {
@@ -117,6 +127,12 @@ extension Rules {
     case levels
   }
 
+  public struct Card: Decodable, Hashable, Sendable {
+    public let value: String
+    public let notes: [CardNote]
+    public let spoken: String
+  }
+
   public struct CardCheck: Decodable, Hashable, Sendable, Identifiable {
     public let id: CheckId
     public let words: String
@@ -144,6 +160,12 @@ extension Rules {
     public let spoken: String
     public let words: String
     public let checks: [CardCheck]
+  }
+
+  public struct CardNote: Decodable, Hashable, Sendable {
+    public let count: Double?
+    public let words: String
+    public let isOld: Bool
   }
 
   public struct CardSign: Decodable, Hashable, Sendable {
@@ -260,6 +282,14 @@ extension Rules {
     public let failed: String
   }
 
+  public struct Dashboard: Decodable, Hashable, Sendable {
+    public let problem: String
+    public let hasStudents: Bool
+    public let average: AverageCard
+    public let toGrade: ToGradeCard?
+    public let missingLate: MissingLateCard
+  }
+
   public struct DotShown: Decodable, Hashable, Sendable {
     public let at: Double
     public let words: String
@@ -322,11 +352,13 @@ extension Rules {
     public var competencies: [CompetencyId]
     public var modules: [ModuleId]
     public var students: [StudentId]
-    public init(categories: [CategoryId], competencies: [CompetencyId], modules: [ModuleId], students: [StudentId]) {
+    public var assessments: [AssessmentId]
+    public init(categories: [CategoryId], competencies: [CompetencyId], modules: [ModuleId], students: [StudentId], assessments: [AssessmentId]) {
       self.categories = categories
       self.competencies = competencies
       self.modules = modules
       self.students = students
+      self.assessments = assessments
     }
   }
 
@@ -561,6 +593,14 @@ extension Rules {
       self.namesKept = namesKept
       self.titlesKept = titlesKept
     }
+  }
+
+  public struct MissingLateCard: Decodable, Hashable, Sendable {
+    public let value: String
+    public let notes: [CardNote]
+    public let spoken: String
+    public let students: [StudentId]
+    public let assessments: [AssessmentId]
   }
 
   public struct MovesShown: Decodable, Hashable, Sendable {
@@ -1120,6 +1160,14 @@ extension Rules {
     public let name: String
   }
 
+  public struct ToGradeCard: Decodable, Hashable, Sendable {
+    public let value: String
+    public let notes: [CardNote]
+    public let spoken: String
+    public let load: WorkLoad
+    public let start: GradingStart?
+  }
+
   public struct Told: Codable, Hashable, Sendable {
     public var words: String
     public var undoes: Undoes?
@@ -1239,6 +1287,22 @@ extension Rules {
     public static let same = "Same"
     public static let movedDown = "Moved Down"
     public static let record = "Record an Observation"
+  }
+
+  public enum DashboardLabels {
+    public static let glance = "Class at a Glance"
+    public static let classAverage = "Class Average"
+    public static let toGrade = "To Grade"
+    public static let missingAndLate = "Missing and Late"
+    public static let classSettings = "Class Settings"
+    public static let tryAgain = "Try Again"
+    public static let addStudents = "Add Students"
+    public static let openToday = "Open Today’s Dashboard"
+    public static let noStudents = "No students yet"
+    public static let howToAdd = "Add them one at a time, or from a class list."
+    public static let notLoaded = "The work didn’t load"
+    public static let loading = "Loading the work…"
+    public static let elsewhere = "The Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
   }
 
   public enum GradebookLabels {
@@ -1442,6 +1506,7 @@ extension Rules {
   public func openOn(_ place: GraderPlace, studentId: StudentId) async throws -> GraderPlace { try await ask("openOn", place, studentId) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func plusMinusPicked(_ cell: Cell, rowId: RowId, sign: Int) async throws -> GraderTold? { try await ask("plusMinusPicked", cell, rowId, sign) }
+  public func readDashboard(_ classId: ClassId) async throws -> Dashboard { try await ask("readDashboard", classId) }
   public func readGrader(_ place: GraderPlace) async throws -> GraderShown? { try await ask("readGrader", place) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }

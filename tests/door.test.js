@@ -1037,6 +1037,58 @@ describe('the student list beside every page', () => {
   });
 });
 
+describe('the work students sent', () => {
+  it('says when the list didn’t come, counts it once it has, and keeps the count if the next look fails', async () => {
+    const made = syntheticClass();
+    Object.assign(made.gradebook.course, { student_page_enabled: true, return_grades: 'on_return', send_work: true });
+    const host = serverWith(made);
+    const { FullVisionDoor: door } = await run({ host });
+    const classId = await door.openFullVision();
+    const look = async () => {
+      await door.lookForWork(classId);
+      return door.readWorkLoad(classId);
+    };
+    expect(door.readWorkLoad(classId)).toBe('reading');
+    expect(await look()).toBe('failed');
+
+    const [piece] = door.readAssessments(classId);
+    const [student] = door.readStudents(classId, 'lastName');
+    const sent = {
+      id: 'sent-1',
+      assessment_id: piece.id,
+      enrollment_id: student.id,
+      version: 1,
+      state: 'sent',
+      files: [],
+    };
+    host.answers['list_course_submissions_since'] = () => ({
+      course: { send_work: true },
+      assessments: [{ id: piece.id, students_send: 'photos' }],
+      submissions: [{ ...sent, sent_at: new Date().toISOString() }],
+      uploads: [],
+    });
+    expect(await look()).toBe('failed'); // the questions didn't come
+    host.answers['list_course_feedback'] = () => ({ markup: [], reflections: [] });
+    expect(await look()).toBe('ready');
+    host.online = false;
+    expect(await look()).toBe('ready');
+  });
+
+  it('gives the class’s grade with its word, and what is Missing and Late', async () => {
+    const { FullVisionDoor: door } = await run({ host: serverWith(syntheticClass()) });
+    const classId = await door.openFullVision();
+    const { word, ...shown } = door.readClassGrade(classId);
+    expect([plain(shown), word]).toEqual([plain(door.readClassOverall(classId)), '']);
+    expect(door.readWorkSummary(classId)).toBe(null);
+    const [{ id: studentId }] = door.readStudents(classId, 'lastName');
+    const [{ id: assessmentId }] = door.readAssessments(classId);
+    door.setStatus({ classId, studentId, assessmentId }, 'late');
+    const { late } = door.readMissingLate(classId);
+    door.setStatus({ classId, studentId, assessmentId }, null);
+    expect(door.readMissingLate(classId).late).toBe(late - 1);
+  });
+});
+
 /* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
 const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
 
