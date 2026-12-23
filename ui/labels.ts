@@ -3,6 +3,9 @@
 export const LABELS = {
   undo: 'Undo',
   cancel: 'Cancel',
+  missing: 'Missing',
+  excused: 'Excused',
+  late: 'Late',
   missingMark: 'M',
   excusedMark: 'EXC',
   lateMark: 'L',

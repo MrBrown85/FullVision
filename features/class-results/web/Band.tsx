@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Standing } from '../../../data-api/results.ts';
+import type { Figure } from '../model/figures.ts';
 import { StatusCounts } from '../../../ui/StatusCounts.tsx';
 import css from './Band.module.css';
 
@@ -18,6 +19,18 @@ export const Stat = (props: { readonly name: string; readonly level?: number; re
     <span>{props.name}</span>
     <b>{props.children}</b>
   </div>
+);
+
+/** The four figures at the top of work in levels or points. */
+export const Figures = (props: { readonly of: readonly Figure[]; readonly isPoints?: boolean }) => (
+  <Stats count={4} {...(props.isPoints && { isPoints: true })}>
+    {props.of.map(({ name, text, more, level }) => (
+      <Stat key={name} name={name} level={level}>
+        {text}
+        {more && <small>{more}</small>}
+      </Stat>
+    ))}
+  </Stats>
 );
 
 /** How many are Missing, Excused and Late, each only if there are any. */

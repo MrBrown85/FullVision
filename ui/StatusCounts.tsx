@@ -1,3 +1,4 @@
+import { LABELS } from './labels.ts';
 import css from './StatusCounts.module.css';
 import { Excused, Late, Missing } from './StatusMark.tsx';
 
@@ -10,9 +11,9 @@ export function StatusCounts(props: {
   readonly late: Students;
 }) {
   return [
-    { mark: <Missing />, count: props.missing.length, name: 'Missing' },
-    { mark: <Excused />, count: props.excused.length, name: 'Excused' },
-    { mark: <Late />, count: props.late.length, name: 'Late' },
+    { mark: <Missing />, count: props.missing.length, name: LABELS.missing },
+    { mark: <Excused />, count: props.excused.length, name: LABELS.excused },
+    { mark: <Late />, count: props.late.length, name: LABELS.late },
   ].map(
     ({ mark, count, name }) =>
       count > 0 && (

@@ -7,8 +7,9 @@ import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { SidePanel } from '../../../ui/SidePanel.tsx';
+import type { ResultsLook } from '../model/look.ts';
 import { BenchmarkResults } from './BenchmarkResults.tsx';
-import type { BodyProps, Look } from './body.ts';
+import type { BodyProps } from './body.ts';
 import css from './ClassResults.module.css';
 import { CompleteResults } from './CompleteResults.tsx';
 import { Header } from './Header.tsx';
@@ -28,7 +29,7 @@ export type Observe = (students: readonly Student[], work: Assessment, opener: H
 interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
-  readonly look: Look;
+  readonly look: ResultsLook;
   readonly isOpen: boolean;
   readonly opener: HTMLElement | null;
   readonly ways: Ways;

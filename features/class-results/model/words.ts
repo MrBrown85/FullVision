@@ -1,5 +1,5 @@
 // What the panel says of numbers of students.
-import type { Completion } from '../../../data-api/results.ts';
+import type { Completion, Standing } from '../../../data-api/results.ts';
 
 /** "1 student scored 8". */
 export const scoredWords = (count: number, points: string): string =>
@@ -13,12 +13,31 @@ export const withoutName = (count: number, isShown: boolean): string =>
 /** How strong the colour behind a count is, in percent: the largest in the grid is the strongest. */
 export const strength = (count: number, most: number): number => Math.round(12 + 28 * (count / Math.max(1, most)));
 
+/** How many have done the work, or not, and why. */
+export interface CompletionPart {
+  readonly kind: 'complete' | 'incomplete' | 'unmarked' | 'missing' | 'excused';
+  readonly name: string;
+  readonly count: number;
+}
+
+/** In the order they go round the ring. */
+export const completionParts = (of: Completion): readonly CompletionPart[] => [
+  { kind: 'complete', name: 'Complete', count: of.complete.length },
+  { kind: 'incomplete', name: 'Incomplete', count: of.incomplete.length },
+  { kind: 'unmarked', name: 'Unmarked', count: of.unmarked.length },
+  { kind: 'missing', name: 'Missing', count: of.missing.length },
+  { kind: 'excused', name: 'Excused', count: of.excused.length },
+];
+
 /** "24 Complete, 1 Incomplete…", for a ring of them. */
-export const completionWords = ({ complete, incomplete, unmarked, missing, excused }: Completion): string =>
-  [
-    `${complete.length} Complete`,
-    `${incomplete.length} Incomplete`,
-    `${unmarked.length} Unmarked`,
-    `${missing.length} Missing`,
-    `${excused.length} Excused`,
-  ].join(', ');
+export const completionWords = (of: Completion): string =>
+  completionParts(of)
+    .map(({ count, name }) => `${count} ${name}`)
+    .join(', ');
+
+/** "5 Developing on Communication", for a count in the grid. */
+export const countWords = (count: number, level: string, row: string): string => `${count} ${level} on ${row}`;
+
+/** Beside the counts, on points. */
+export const scoredLead = ({ scored, total }: Pick<Standing, 'scored' | 'total'>): string =>
+  `${scored} of ${total} Scored`;

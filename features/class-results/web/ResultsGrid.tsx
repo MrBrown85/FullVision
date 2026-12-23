@@ -4,15 +4,12 @@ import type { ResultRow, ResultsBy } from '../../../data-api/resultRows.ts';
 import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LevelDot } from '../../../ui/LevelBar.tsx';
+import { LABELS } from '../model/labels.ts';
+import { WAYS } from '../model/look.ts';
 import { rowKey } from '../model/picks.ts';
-import { strength } from '../model/words.ts';
+import { countWords, strength } from '../model/words.ts';
 import css from './ResultsGrid.module.css';
 import { Section } from './Section.tsx';
-
-const WAYS = [
-  { id: 'rubric', name: 'by Rubric' },
-  { id: 'competency', name: 'by Competency' },
-] as const;
 
 interface Props {
   readonly by: ResultsBy;
@@ -31,11 +28,11 @@ export function ResultsGrid(props: Props) {
   const name = WAYS.find(({ id }) => id === by)?.name ?? '';
   return (
     <Section
-      title="Results"
+      title={LABELS.results}
       by={
         props.hasBoth ? (
           <ChoiceMenu
-            label={`Results ${name}`}
+            label={`${LABELS.results} ${name}`}
             choices={WAYS}
             chosen={by}
             onChoose={props.onBy}
@@ -74,7 +71,7 @@ const Heads = ({ levels }: { readonly levels: readonly LevelCount[] }) => (
       </span>
     ))}
     <span role="columnheader" className={css['head']} data-average>
-      Average
+      {LABELS.average}
     </span>
   </div>
 );
@@ -100,7 +97,7 @@ function Row(props: Props & { readonly row: ResultRow; readonly most: number }) 
                 data-level={level}
                 style={style}
                 aria-pressed={picked === key}
-                aria-label={`${count} ${name} on ${row.name}`}
+                aria-label={countWords(count, name, row.name)}
                 onClick={() => onPick(key)}
               >
                 {count}

@@ -1,5 +1,6 @@
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
 import type { useTitleMenu } from './useTitleMenu.ts';
 
@@ -25,7 +26,7 @@ export function TitleMenu(props: {
       ...line,
       icon: ICONS[line.id],
       isStrong: line.id === 'return',
-      hint: line.id === 'results' && menu.average ? `Avg ${menu.average}` : undefined,
+      hint: line.id === 'results' && menu.average ? `${LABELS.averageShort} ${menu.average}` : undefined,
       href: line.id === 'edit' ? props.editPage(opened.assessment.id) : undefined,
     })),
   );

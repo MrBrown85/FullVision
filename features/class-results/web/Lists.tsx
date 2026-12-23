@@ -7,6 +7,7 @@ import { readBelow, readFeedback } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LevelDot } from '../../../ui/LevelBar.tsx';
 import { Missing } from '../../../ui/StatusMark.tsx';
+import { LABELS } from '../model/labels.ts';
 import type { Pick } from '../model/picks.ts';
 import { withoutName } from '../model/words.ts';
 import css from './Lists.module.css';
@@ -43,7 +44,11 @@ export function PickedList(props: {
 }) {
   const { title, students } = props.pick;
   return (
-    <Section title={title} count={students.length} aside={<TextButton onPress={props.onClear}>Clear</TextButton>}>
+    <Section
+      title={title}
+      count={students.length}
+      aside={<TextButton onPress={props.onClear}>{LABELS.clear}</TextButton>}
+    >
       <StudentList ids={students} isLong {...(props.beside && { beside: props.beside })} />
       <ObserveButton ids={students} />
     </Section>
@@ -72,7 +77,7 @@ function BelowList() {
     );
   };
   return (
-    <Section title="Below Proficient" count={below.length}>
+    <Section title={LABELS.belowProficient} count={below.length}>
       <StudentList ids={ids} isLong beside={beside} />
       <ObserveButton ids={ids} />
     </Section>
@@ -82,7 +87,7 @@ function BelowList() {
 function MissingList({ ids }: { readonly ids: Standing['missing'] }) {
   if (!ids.length) return null;
   return (
-    <Section title="Missing" count={ids.length}>
+    <Section title={LABELS.missing} count={ids.length}>
       <StudentList ids={ids} beside={() => <Missing />} />
     </Section>
   );

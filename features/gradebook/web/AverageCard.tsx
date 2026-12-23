@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import type { Span, Standing } from '../../../data-api/results.ts';
+import type { Standing } from '../../../data-api/results.ts';
 import { readClassFigure, readCompletion, readLevelCounts, readSpan, readStanding } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
 import { LevelBar } from '../../../ui/LevelBar.tsx';
 import { StatusCounts } from '../../../ui/StatusCounts.tsx';
+import type { CardFigure } from '../model/averageCard.ts';
+import { doneFigures, scoredNote, spanFigures } from '../model/averageCard.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './AverageCard.module.css';
 
 const [GAP, EDGE] = [6, 8];
@@ -31,14 +34,12 @@ export function AverageCard(props: {
   const standing = useDoor(() => readStanding(classId, id));
   return (
     <HoverCard look="card" className={css['card']} on={() => cell} place={place} isGoneOnScroll onGone={props.onGone}>
-      <Part title="Class Average">
+      <Part title={LABELS.classAverage}>
         <div className={css['top']}>
           <b className={css['figure']} data-level={figure.level}>
             {figure.text || '—'} {figure.word && <small>{figure.word}</small>}
           </b>
-          <span className={css['note']}>
-            {standing.scored} of {standing.total} scored
-          </span>
+          <span className={css['note']}>{scoredNote(standing)}</span>
         </div>
       </Part>
       {scoring === 'complete' ? (
@@ -48,7 +49,8 @@ export function AverageCard(props: {
       )}
       <Chips {...standing} />
       <div className={css['foot']}>
-        View Class Results<span aria-hidden="true">›</span>
+        {LABELS.viewResults}
+        <span aria-hidden="true">›</span>
       </div>
     </HoverCard>
   );
@@ -61,7 +63,7 @@ const Part = ({ title, children }: { readonly title: string; readonly children: 
   </div>
 );
 
-const Stats = ({ of }: { readonly of: readonly { readonly name: string; readonly value: string | number }[] }) => (
+const Stats = ({ of }: { readonly of: readonly CardFigure[] }) => (
   <div className={css['stats']}>
     {of.map(({ name, value }) => (
       <div key={name}>
@@ -78,16 +80,8 @@ interface Work {
 }
 
 function Done({ classId, id }: Work) {
-  const { complete, incomplete, unmarked } = useDoor(() => readCompletion(classId, id));
-  return (
-    <Stats
-      of={[
-        { name: 'Complete', value: complete.length },
-        { name: 'Incomplete', value: incomplete.length },
-        { name: 'Unmarked', value: unmarked.length },
-      ]}
-    />
-  );
+  const completion = useDoor(() => readCompletion(classId, id));
+  return <Stats of={doneFigures(completion)} />;
 }
 
 function Spread({ classId, id, isPoints }: Work & { readonly isPoints: boolean }) {
@@ -96,29 +90,19 @@ function Spread({ classId, id, isPoints }: Work & { readonly isPoints: boolean }
   return (
     <>
       {levels.some(({ students }) => students.length) && (
-        <Part title="Proficiency">
+        <Part title={LABELS.proficiency}>
           <LevelBar levels={levels.map(({ level, name, students }) => ({ level, name, count: students.length }))} />
         </Part>
       )}
-      {span && <Stats of={figuresOf(span, isPoints)} />}
+      {span && <Stats of={spanFigures(span, isPoints)} />}
     </>
   );
 }
 
-const figuresOf = ({ median, lowest, highest, range }: Span, isPoints: boolean) => [
-  { name: 'Median', value: median },
-  ...(isPoints
-    ? [
-        { name: 'Lowest', value: lowest },
-        { name: 'Highest', value: highest },
-      ]
-    : [{ name: 'Range', value: range }]),
-];
-
 function Chips({ missing, excused, late }: Standing) {
   if (!missing.length && !excused.length && !late.length) return null;
   return (
-    <Part title="Completion">
+    <Part title={LABELS.completion}>
       <div className={css['chips']}>
         <StatusCounts missing={missing} excused={excused} late={late} />
       </div>

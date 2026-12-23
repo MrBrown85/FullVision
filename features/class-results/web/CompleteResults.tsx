@@ -7,8 +7,9 @@ import type { Completion } from '../../../data-api/results.ts';
 import { readClassFigure, readCompletion } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Excused, Missing } from '../../../ui/StatusMark.tsx';
+import { LABELS } from '../model/labels.ts';
 import { arcs } from '../model/ring.ts';
-import { completionWords } from '../model/words.ts';
+import { completionParts, completionWords } from '../model/words.ts';
 import { Band } from './Band.tsx';
 import type { BodyProps } from './body.ts';
 import { Compare } from './Compare.tsx';
@@ -64,17 +65,19 @@ const Mark = ({ kind }: { readonly kind: 'done' | 'not' | 'blank' }) => (
   </span>
 );
 
+const COLOURS = {
+  complete: 'var(--mark-3)',
+  incomplete: 'var(--mark-1)',
+  unmarked: 'var(--text-3)',
+  missing: 'var(--score-1-dark)',
+  excused: 'var(--accent-purple)',
+} as const;
+
 function Share(completion: Completion) {
   const { classId, assessmentId } = useResults();
   const { text, level } = useDoor(() => readClassFigure(classId, assessmentId));
   const { complete, incomplete, unmarked, missing, excused } = completion;
-  const parts = [
-    { count: complete.length, colour: 'var(--mark-3)' },
-    { count: incomplete.length, colour: 'var(--mark-1)' },
-    { count: unmarked.length, colour: 'var(--text-3)' },
-    { count: missing.length, colour: 'var(--score-1-dark)' },
-    { count: excused.length, colour: 'var(--accent-purple)' },
-  ];
+  const parts = completionParts(completion);
   const slices = arcs(
     parts.map(({ count }) => count),
     52,
@@ -82,18 +85,24 @@ function Share(completion: Completion) {
   );
   return (
     <div className={css['share']}>
-      <Ring size={132} words={completionWords(completion)} middle={text || '—'} level={level} name="Class Average">
+      <Ring
+        size={132}
+        words={completionWords(completion)}
+        middle={text || '—'}
+        level={level}
+        name={LABELS.classAverage}
+      >
         <circle cx="66" cy="66" r="52" stroke="var(--divider-medium)" strokeWidth="16" />
-        {parts.map(({ colour }, at) => {
+        {parts.map(({ kind }, at) => {
           const arc = slices[at];
           return (
             arc && (
               <circle
-                key={colour}
+                key={kind}
                 cx="66"
                 cy="66"
                 r="52"
-                stroke={colour}
+                stroke={COLOURS[kind]}
                 strokeWidth="16"
                 strokeDasharray={arc.dashes}
                 strokeDashoffset={arc.offset}

@@ -6,6 +6,7 @@ import { readCourseShare } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { subtitle, titleOf } from '../model/heading.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './Header.module.css';
 import { useResults } from './resultsContext.ts';
 
@@ -35,11 +36,11 @@ export function Header(props: {
           </h2>
           <p className={css['about']}>{subtitle({ assessment, category, share, window })}</p>
         </div>
-        <CloseButton label="Close Class Results" onClose={props.onClose} />
+        <CloseButton label={LABELS.close} onClose={props.onClose} />
       </div>
       <div className={css['ways']}>
         <a className={css['way']} href={props.editPage}>
-          Edit Assessment Details
+          {LABELS.edit}
         </a>
       </div>
     </header>
