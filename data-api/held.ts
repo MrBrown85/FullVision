@@ -35,8 +35,6 @@ export const ticksOf = ({ classId, studentId, assessmentId }: Cell): readonly st
 /** What an entry says besides its score: a row's own comments, and those every entry of the work carries. */
 const ROW_WORDS = ['critNote', 'critBeyond', 'critOwn'] as const;
 const WORDS = ['note', 'reportNote', ...ROW_WORDS] as const;
-type RowWord = (typeof ROW_WORDS)[number];
-const isRowWord = (word: string | undefined): word is RowWord => ROW_WORDS.some(each => each === word);
 const ROW = 'row ';
 type Entry = Readonly<Record<string, unknown>>;
 
@@ -50,8 +48,8 @@ const isScoredIn = ({ classId, assessmentId }: Cell, entry: Entry | undefined): 
   Boolean(isScoreEntered(pieceOf(classId, assessmentId) ?? {}, entry));
 
 /** Each thing a save can change, by name, in words that can be compared: each row's score, each comment on it, the
-    Overall Comment, the Note for the Report, the status, a reading benchmark's numbers in each window, and each box ticked. Each is its own, so
-    an undo of one is not stopped by another. A row with no score is the same as none. */
+    Overall Comment, the Note for the Report, the status, a reading benchmark's numbers in each window, and each box
+    ticked. An undo of one is not stopped by another. A row with no score is the same as none. */
 function partsOf(cell: Cell): Readonly<Record<string, string>> {
   const { classId, studentId, assessmentId } = cell;
   const rows = entriesOf(cell).map(fieldsOf);
@@ -109,10 +107,11 @@ export const changedIn = (was: Held, now: Held): readonly string[] =>
 function putRowWordsBack({ cell, parts }: Member, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   for (const part of changed) {
-    const { word, row = '' } = /^(?<word>critNote|critBeyond|critOwn) (?<row>.+)$/.exec(part)?.groups ?? {};
+    const [, word = '', row = ''] = /^(\w+) (.+)$/.exec(part) ?? [];
     const setNote = getTagById(classId, row) ? Grader.setCompetencyComment : Grader.setCriterionComment;
-    const setWords = { critNote: setNote, critBeyond: Grader.setWentBeyond, critOwn: Grader.setCriterionOwn };
-    if (isRowWord(word)) setWords[word](classId, studentId, assessmentId, row, parts[part] ?? '');
+    const { setWentBeyond: critBeyond, setCriterionOwn: critOwn } = Grader;
+    const setWords = new Map(Object.entries({ critNote: setNote, critBeyond, critOwn }));
+    setWords.get(word)?.(classId, studentId, assessmentId, row, parts[part] ?? '');
   }
 }
 
