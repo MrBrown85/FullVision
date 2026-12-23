@@ -7,12 +7,6 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "jq -r '.tool_input.command' | grep -qE '(^|[^-[:alnum:]])git commit([[:space:]]|$)' && bash scripts/format-staged.sh || true",
-            "timeout": 30
-          },
-          {
-            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/guard.mjs\"",
             "timeout": 15
           }
