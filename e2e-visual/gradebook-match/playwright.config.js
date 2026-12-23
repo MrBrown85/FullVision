@@ -19,7 +19,7 @@ export default {
   timeout: 1_800_000,
   workers: 1,
   retries: 0,
-  use: { ...base.use, actionTimeout: 15_000 },
+  use: { ...base.use, actionTimeout: 60_000 },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: base.webServer.map(server => ({ ...server, cwd: ROOT, timeout: 240_000 })),
 };

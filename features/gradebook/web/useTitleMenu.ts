@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
@@ -24,10 +24,20 @@ function pointOf(event: MouseEvent | KeyboardEvent, title: Element | null): Poin
   return { x: box.left + box.width / 2, y: box.bottom };
 }
 
-/** The menu on an assessment's title. It acts on the students shown. */
-export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer>, ask: Ask, results: Results) {
+/** Milliseconds a click waits to be a double-click, as today's page does. */
+const SECOND_CLICK = 260;
+
+/** The menu on an assessment's title, which acts on the students shown. A double-click types down its column instead. */
+export function useTitleMenu(
+  sheet: GridSheet,
+  offer: ReturnType<typeof useOffer>,
+  ask: Ask,
+  results: Results,
+  typeDown: (column: number) => void,
+) {
   const { classId, students, columns } = sheet;
   const [opened, setOpened] = useState<Opened | null>(null);
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const work = opened && { classId, assessmentId: opened.assessment.id, shown: students.map(({ id }) => id) };
 
   const open = (event: MouseEvent | KeyboardEvent) => {
@@ -36,7 +46,12 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
     const assessment = column === null ? undefined : columns[column]?.assessment;
     if (column === null || !assessment) return;
     event.preventDefault();
-    setOpened({ at: pointOf(event, title), column, assessment });
+    clearTimeout(waiting.current);
+    if (event.type === 'dblclick') return typeDown(column);
+    const show = () => setOpened({ at: pointOf(event, title), column, assessment });
+    // A click from the keyboard counts none.
+    if (event.type !== 'click' || event.detail === 0) show();
+    else if (event.detail === 1) waiting.current = setTimeout(show, SECOND_CLICK);
   };
   const showResults = ({ id }: Assessment) =>
     results.toggle(id, document.querySelector<HTMLElement>(`:is(a, button)[data-title='${opened?.column}']`));

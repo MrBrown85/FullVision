@@ -10,6 +10,7 @@ import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { TodayAt } from './Gradebook.tsx';
+import { MoreMenu } from './MoreMenu.tsx';
 import { SearchAndFilter } from './SearchAndFilter.tsx';
 import css from './Toolbar.module.css';
 import type { useGradebook } from './useGradebook.ts';
@@ -58,6 +59,9 @@ export function Toolbar(props: {
       <SearchAndFilter page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
       <Chips page={page} onGone={() => filter.current?.focus()} />
+      <div className={css['more']}>
+        <MoreMenu classId={classId} />
+      </div>
       <a className={css['new']} href={props.todayAt('/assignments', { course: classId, new: '1' })}>
         {LABELS.newAssessment}
       </a>

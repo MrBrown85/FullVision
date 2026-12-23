@@ -2,7 +2,11 @@ import { expect, it, vi } from 'vitest';
 import { toChangeId, toClassId, toRowId } from '../../../data-api/ids.ts';
 import type { Acts } from '../model/act.ts';
 import { boxDone, boxLeft, keyPressed, toldBack, toldStands } from '../model/act.ts';
+import { leaveOutGrader } from '../model/grader.ts';
 import { madeAssessment, madeColumn, madeShown, madeStudent } from './made.ts';
+
+// As the web, the Mac and the iPad load the rules today.
+leaveOutGrader();
 
 const classId = toClassId('c1');
 const mateo = madeStudent('mateo', { name: 'Mateo Cruz' });
@@ -57,6 +61,25 @@ it('opens the box on a digit in Scores, or on the score for Edit Score, and save
     'The grader isn’t in the new FullVision yet.',
   );
   expect(acts.typeLevel).not.toHaveBeenCalled();
+});
+
+it('says on Return only what can be done to that score, with no grader to open (K2)', () => {
+  const words = (view: 'scores' | 'competencies', piece: typeof lab, more: Partial<Acts> = {}) =>
+    keyPressed(view, on(piece), row, 'Enter', door(more)).words;
+  const rubric = { readAssessment: () => madeAssessment('lab', { onRubric: true }) };
+  const benchmark = { readAssessment: () => madeAssessment('lab', { scoring: 'dibels' }) };
+  const missing = { readCellShown: () => madeShown({ kind: 'status', text: 'M' }) };
+  expect(words('scores', quiz)).toMatch(/Type a score here, or grade in today’s FullVision\.$/);
+  expect(words('scores', lab, rubric)).toBe('Scored on the rubric. Open it in today’s FullVision.');
+  expect(words('scores', lab, benchmark)).toBe('Enter these scores in today’s FullVision.');
+  expect(words('scores', done)).toBe('Mark this Complete or Incomplete in Competencies.');
+  expect(words('scores', lab, missing)).toBe('Marked Missing. Take it off in the cell menu to score this work.');
+
+  expect(words('competencies', done)).toMatch(/Type a score here/);
+  expect(words('competencies', lab, { readColumns: () => [[madeColumn('T1', { takes: 'nothing' })]] })).toBe(
+    'Scored on the rubric. Open it in today’s FullVision.',
+  );
+  expect(words('competencies', lab, missing)).toMatch(/^Marked Missing\. Take it off in Scores/);
 });
 
 it('saves a level at once in Competencies and goes down, and stays for + and − (H9 H10)', () => {
