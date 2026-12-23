@@ -23,6 +23,7 @@
  * when any other file calls one of the score writers in data.js.
  */
 import { GradeState } from './grade-state.ts';
+import { KeptFile } from './kept-file.ts';
 import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.ts';
 
 export const { Grader, GraderWork } = (function () {
@@ -1038,8 +1039,8 @@ export const { Grader, GraderWork } = (function () {
   }
 
   /* What Unsubmit asks, on the desktop grader and the phone's card alike:
-     { title, message, danger }. Photos or links go for good, and it says
-     so (ruling 102, item 9). Work handed in on paper, or with no pages
+     { title, message, danger }. Photos, links or a kept file go for good, and
+     it says so (ruling 102, item 9). Work handed in on paper, or with no pages
      left, loses only the handed-in mark, so it asks lightly. */
   function unsubmitAsk(a: FvAssessment | null | undefined, st: FvStudent, sub: FvWorkSubmission | null | undefined) {
     var files = (sub && sub.files) || [];
@@ -1050,12 +1051,14 @@ export const { Grader, GraderWork } = (function () {
     var who = p ? p.subj : first;
     var stays = (p ? p.poss : first + '’s') + ' grade and your comments stay.';
     var title = 'Unsubmit ' + first + '’s Work?';
+    var kept = sub && KeptFile.kindOf(sub as GraderWorkSub);
     if (!files.length && !links)
       return {
         title: title,
-        message:
-          first + '’s work on ' + piece + ' goes back to not handed in, and ' + who + ' can send it again. ' + stays,
-        danger: false,
+        message: kept
+          ? `${first}’s ${KeptFile.KINDS[kept].app} file for ${piece} is deleted, and ${who} can send it again. ${stays} A deleted file can’t come back.`
+          : first + '’s work on ' + piece + ' goes back to not handed in, and ' + who + ' can send it again. ' + stays,
+        danger: !!kept,
       };
     if (!files.length)
       return {
@@ -1073,13 +1076,9 @@ export const { Grader, GraderWork } = (function () {
           stays,
         danger: true,
       };
-    var theirs = files.filter(function (f: { added_by?: string }) {
-      return f.added_by !== 'teacher';
-    }).length;
+    var theirs = files.filter(f => f.added_by !== 'teacher').length;
     var yours = files.length - theirs;
-    var photos = function (n: number) {
-      return n + (n === 1 ? ' photo' : ' photos');
-    };
+    var photos = (n: number) => n + (n === 1 ? ' photo' : ' photos');
     var what = theirs
       ? first +
         '’s ' +

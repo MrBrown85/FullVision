@@ -30,9 +30,15 @@ export const WritingWork = (function () {
     return window.WritingHtml.esc(s);
   }
 
+  /** The submissions with writing in what is shown: each member's of a group's work (GraderWorkSub.parts), or the one.*/
+  function written(sub: GraderWorkSub | FvWorkSubmission | WorkSub | undefined | null) {
+    var parts: WorkSub[] = (sub && (sub as GraderWorkSub).parts) || (sub ? [sub] : []);
+    return parts.filter(s => !!s.writing && s.writing.chars > 0);
+  }
+
   /** Whether a submission carries writing.*/
-  function has(sub: GraderWorkSub | FvWorkSubmission | WorkSub | undefined | null) {
-    return !!(sub && sub.writing && sub.writing.chars > 0);
+  function has(sub: Parameters<typeof written>[0]) {
+    return written(sub).length > 0;
   }
 
   /** The grader's line for what came in: "Writing · 2 photos", "3 photos · 1 link".
@@ -42,7 +48,7 @@ export const WritingWork = (function () {
     var parts = [];
     if (has(sub)) parts.push('Writing');
     // A .doc or Pages file handed in as it is (shared/kept-file.js; shown whatever keepFile says): "Pages File".
-    var kept = n ? '' : KeptFile.words(sub);
+    var kept = KeptFile.words(sub);
     if (kept) parts.push(kept);
     if (n || !parts.length) parts.push(photos);
     if (links) parts.push(links + (links === 1 ? ' link' : ' links'));
@@ -99,7 +105,9 @@ export const WritingWork = (function () {
 
   /** The grader's first page: a sheet the writing is drawn into (fill); '' with no writing.*/
   function sheetHtml(sub: GraderWorkSub) {
-    if (!has(sub)) return '';
+    return written(sub).map(oneSheetHtml).join('');
+  }
+  function oneSheetHtml(sub: WorkSub) {
     return (
       '<section class="grader-work-sheet is-writing" aria-label="Writing" data-sub="' +
       esc(String(sub.id)) +
@@ -117,7 +125,7 @@ export const WritingWork = (function () {
       w.photoPages = n;
       w.hasWriting = has(sub);
     }
-    return n + (has(sub) ? 1 : 0);
+    return n + written(sub).length;
   }
 
   /**
@@ -164,7 +172,10 @@ export const WritingWork = (function () {
    * The writing drawn into the grader's sheet in `pane`, once it is in.
    **/
   function fill(pane: HTMLElement | null | undefined, cid: string, sub: WorkSub | null) {
-    var box = has(sub) && pane ? pane.querySelector<HTMLElement>('.grader-work-writing') : null;
+    var boxes = pane ? pane.querySelectorAll<HTMLElement>('.grader-work-writing') : [];
+    written(sub).forEach((s, i) => fillOne(boxes[i], cid, s, i === 0));
+  }
+  function fillOne(box: HTMLElement | undefined, cid: string, sub: WorkSub, first: boolean) {
     if (!box || box.dataset.drawn === String(sub!.id)) return;
     load(cid, sub!).then(function (got) {
       // The pane moved on (another student or version): this sheet is not on screen.
@@ -177,8 +188,9 @@ export const WritingWork = (function () {
       box!.dataset.drawn = String(sub!.id);
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
       box!.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
-      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
-      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
+      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it: one writing at a time.
+      if (first && window.WritingComments)
+        window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
       originalButton(box!, cid, sub!, got);
     });
   }

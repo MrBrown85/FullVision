@@ -117,9 +117,10 @@ export const WritingComments = (function () {
 
   /* ── Writing a comment ─────────────────────────────────────────── */
 
-  /** A new comment on [start, end), its card open with the field focused.*/
+  /** A new comment on [start, end), its card open with the field focused. One half typed is saved first.*/
   function begin(at: { start: number; end: number }) {
     if (!on || !at) return;
+    commit();
     var s = on.s;
     s.lit = null;
     s.editing = { id: NEW, start: at.start, end: at.end, text: '' };
@@ -288,7 +289,10 @@ export const WritingComments = (function () {
     if (w === 'save') return commit();
     if (w === 'close') return close();
     if (w === 'bank') return V.toggleBank(on);
-    if (w === 'bank-item') return V.fillFromBank(on, act!.getAttribute('data-text') || '');
+    if (w === 'bank-item') {
+      V.fillFromBank(on, act!.getAttribute('data-text') || '');
+      return keepTyped();
+    }
     if (w === 'edit') return edit(act!.getAttribute('data-id') || '');
     if (w === 'delete') return remove(act!.getAttribute('data-id') || '');
     if (w === 'addbank') return addToBank(act!.getAttribute('data-id') || '');
@@ -309,6 +313,11 @@ export const WritingComments = (function () {
       on.s.lit = on.s.lit === id ? null : id;
       redraw();
     }
+  }
+
+  /** The words in the open card, kept as they are typed: they are there when the card is drawn again.*/
+  function keepTyped() {
+    if (on && on.s.editing) on.s.editing.text = V.fieldText(on);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -348,6 +357,9 @@ export const WritingComments = (function () {
       if (t && t.closest && t.closest('[data-wc="pick"], [data-wc="float"]')) e.preventDefault();
     });
     document.addEventListener('keydown', onKey, true);
+    document.addEventListener('input', function (e) {
+      if ((e.target as HTMLElement).classList.contains('wc-field')) keepTyped();
+    });
     document.addEventListener('selectionchange', onSelection);
     document.addEventListener('mousemove', onMove);
   }

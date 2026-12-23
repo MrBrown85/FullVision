@@ -533,6 +533,25 @@ describe('Unsubmit (was Delete Work; ruling 102, item 9)', () => {
     );
   });
 
+  it('a PowerPoint handed in as it is: Unsubmit says it is deleted, as for a photo', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        work.submissions.push(sub(DEE, [], { kept: { kind: 'pptx', bytes: 90000 } }));
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      DEE,
+    );
+    const c = ask(overlay);
+    expect(c.message).toBe(
+      'Dee’s PowerPoint file for Conscription is deleted, and Dee can send it again. Dee’s grade and your comments stay. A deleted file can’t come back.',
+    );
+    expect(c.ok.className).toContain('danger');
+  });
+
   it('work handed in on paper: Unsubmit asks lightly, and Add Work is back', async () => {
     const overlay = openGrader(
       () => {

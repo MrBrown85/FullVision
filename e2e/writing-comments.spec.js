@@ -229,6 +229,88 @@ test('From the Bank fills the field to edit, most used first; Edit and Delete; R
   await expect(dialog.locator('.wc-col')).toHaveCount(0);
 });
 
+test('a group’s writing and kept file show on every member’s Grader, and a comment is saved on the writer’s own', async ({
+  page,
+}) => {
+  const { cid, errors } = await demo(page);
+  // Fatima's report, a second report from st11 and st12's older Word file, in one group with st10, who sent nothing.
+  await page.evaluate(cid => {
+    const work = getCourseSubmissions(cid);
+    const fatima = work.submissions.find(s => s.id === 'demo-sub-st8-sci8a4');
+    const kept = { ...fatima, id: 'kept-st12', enrollment_id: 'st12', writing: null, kept: { kind: 'doc', bytes: 9 } };
+    work.submissions = work.submissions.filter(
+      s => s.assessment_id !== 'sci8a4' || !['st10', 'st11', 'st12'].includes(s.enrollment_id),
+    );
+    work.submissions.push(kept, { ...fatima, id: 'second-st11', enrollment_id: 'st11' });
+    work.assessments.find(a => a.id === 'sci8a4').group_work = 'group';
+    saveDemoStudentWork(cid, work);
+    const list = getAssessments(cid);
+    Object.assign(
+      list.find(a => a.id === 'sci8a4'),
+      { collaboration: 'group', groups: [['st8', 'st10', 'st11', 'st12']] },
+    );
+    saveAssessments(cid, list);
+  }, cid);
+  await page.evaluate(() => PageAssignments.openGrader(getActiveCourse(), 'sci8a4', 'st10'));
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  const writing = dialog.locator('.grader-work-writing');
+  await expect(writing.locator('h1')).toHaveCount(2);
+  await expect(dialog.locator('[data-kept-sub="kept-st12"]')).toHaveText('Download the Word File');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute(
+    'title',
+    /for the group.* · Writing · Older Word File$/,
+  );
+  await expect(dialog.getByText('Handed in on paper')).toHaveCount(0);
+  // Opened from st10, a comment is saved on Fatima's own submission.
+  await dialog.locator('[data-wc="pick"]').click();
+  await writing.first().locator('h1').click();
+  await dialog.locator('.wc-field').fill('Clear title.');
+  await dialog.locator('.wc-field').press('Enter');
+  await expect(writing.first().locator('.wc-num')).toHaveText('1');
+  expect((await stored(page, cid)).comments.map(c => c.text)).toEqual(['Clear title.']);
+  expect(errors).toEqual([]);
+});
+
+test('a half-typed comment is kept: another student, an earlier comment’s save, a second comment begun', async ({
+  page,
+}) => {
+  await demo(page);
+  const dialog = await openGrader(page);
+  const field = dialog.locator('.wc-field');
+  const cards = dialog.locator('.wc-card[data-id] .wc-card-text');
+  const comment = async (from, to) => {
+    await select(page, from, to);
+    await dialog.locator('[data-wc="pick"]').click();
+    await expect(field).toBeFocused();
+  };
+  // The first comment's save answers while the second is being typed: the words, the caret and the keys stay.
+  await page.evaluate(() => {
+    const save = window.saveWritingComments;
+    window.saveWritingComments = (...args) =>
+      save(...args).then(res => new Promise(done => (window.answerSave = () => done(res))));
+  });
+  await comment('What happens to the temperature', 'melts and boils?');
+  await field.fill('First.');
+  await field.press('Enter');
+  await comment('The temperature stayed at', 'even though the hot plate was on.');
+  await field.pressSequentially('Half ped');
+  for (let i = 0; i < 3; i++) await field.press('ArrowLeft');
+  await page.evaluate(() => window.answerSave());
+  await page.waitForTimeout(100);
+  await page.keyboard.type('ty');
+  await expect(field).toHaveValue('Half typed');
+  // To another student and back.
+  await dialog.locator('[data-grader="next"]').click();
+  await expect(field).toHaveCount(0);
+  await dialog.locator('[data-grader="prev"]').click();
+  await expect(field).toHaveValue('Half typed');
+  await expect(cards).toHaveText(['First.']);
+  // A comment begun on other words saves it, as Comment does.
+  await comment('The energy was going into', 'not into making them move faster.');
+  await expect(field).toHaveValue('');
+  await expect(cards).toHaveText(['First.', 'Half typed']);
+});
+
 for (const [size, viewport] of [
   ['a Dell', { width: 1366, height: 657 }],
   ['an iPad', { width: 1024, height: 768 }],
