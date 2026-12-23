@@ -12,11 +12,11 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 | #   | What it does                                                                                                                          | Today's proof                                | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
-| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   |     | `ui` `_populateDockUser`         |
-| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   |     |     | `ui` `_populateDockUser`         |
-| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` |     |     | `ui` `renderDock`                |
+| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
+| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   |     | ✓   | `ui` `_populateDockUser`         |
+| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` |     | ✓   | `ui` `renderDock`                |
 | A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   |     |     | `ui` (after `_populateDockUser`) |
-| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               |     |     | `ui` `openHelpFromMenu`          |
+| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
 
 ## Sign Out
 
@@ -63,28 +63,28 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                                                                                                            | Today's proof | Web | Mac | Where               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | --- | ------------------- |
-| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   |     | `features/settings` |
-| D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   |     | `features/settings` |
-| D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   |     | `features/settings` |
+| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   | ✓   | `features/settings` |
+| D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   | ✓   | `features/settings` |
+| D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   | ✓   | `features/settings` |
 | D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   |     | `app/sign-in`       |
-| D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   |     | `features/settings` |
-| D8  | What was wrong is said at its own field, which takes the cursor                                                                                                                         | New           | ✓   |     | `ui/Field`          |
+| D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   | ✓   | `features/settings` |
+| D8  | What was wrong is said at its own field, which takes the cursor                                                                                                                         | New           | ✓   | ✓   | `ui/Field`          |
 | D9  | **Before the new app opens to teachers:** a changed name reaches the student page, and the old email is free for another account. `bootstrap_teacher` keeps the first ones it was given | New           |     |     | the database        |
 
 ## Download All My Data
 
 | #   | What it does                                                                                                                 | Today's proof                                | Web | Mac | Where                  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | ---------------------- |
-| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     | ✓   |     | `export` `run`         |
-| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `rows`        |
-| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `gridSheet`   |
-| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               | ✓   |     | `export` `rows`        |
-| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               | ✓   |     | `export` `rows`        |
-| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               | ✓   |     | `export` `rows`        |
-| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        | ✓   |     | `export` `rows`        |
-| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               | ✓   |     | `export` `PHOTOS_NOTE` |
-| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               | ✓   |     | `export` `classIds`    |
-| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) | ✓   |     | `export` `status`      |
+| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     | ✓   | ✓   | `export` `run`         |
+| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     | ✓   | ✓   | `export` `rows`        |
+| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     | ✓   | ✓   | `export` `gridSheet`   |
+| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
+| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
+| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
+| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        | ✓   | ✓   | `export` `rows`        |
+| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               | ✓   | ✓   | `export` `PHOTOS_NOTE` |
+| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               | ✓   | ✓   | `export` `classIds`    |
+| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) | ✓   | ✓   | `export` `status`      |
 
 ## Report a Problem
 
@@ -102,16 +102,16 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                           | Today's proof                          | Web | Mac | Where                                    |
 | --- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- | ---------------------------------------- |
-| G1  | Help opens a panel beside the page, which narrows; in a small window it opens over the page            | `e/help-panel`                         |     |     | `ui` `_helpSync`                         |
-| G2  | It lists the articles for the page the teacher is on, then Getting Started                             | `e/help-panel`                         |     |     | `ui` `_helpHomeHTML`                     |
-| G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         |     |     | `ui` `_helpHomeHTML`                     |
-| G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         |     |     | `ui` `_helpRenderArticle`                |
-| G5  | A video opens large over the page                                                                      | `e/help-panel`                         |     |     | `teacher/help-video.ts`                  |
-| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         |     |     | `ui` `_helpBoxHTML`                      |
-| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` |     |     | `ui` `openKeyboardShortcuts`             |
-| G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         |     |     | `ui` `setHelpOpen`                       |
-| G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         |     |     | `ui` `_helpRenderBody`                   |
-| G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     |     |     | `help/articles/where-your-data-lives.md` |
+| G1  | Help opens a panel beside the page, which narrows; in a small window it opens over the page            | `e/help-panel`                         | ✓   |     | `ui` `_helpSync`                         |
+| G2  | It lists the articles for the page the teacher is on, then Getting Started                             | `e/help-panel`                         | ✓   |     | `ui` `_helpHomeHTML`                     |
+| G3  | Search Help looks in titles and summaries, and says when nothing matches                               | `e/help-panel`                         | ✓   |     | `ui` `_helpHomeHTML`                     |
+| G4  | An article opens in the panel, with Back and Open in Help Site, and stays open from page to page       | `e/help-panel`                         | ✓   |     | `ui` `_helpRenderArticle`                |
+| G5  | A video opens large over the page                                                                      | `e/help-panel`                         | ✓   |     | `teacher/help-video.ts`                  |
+| G6  | Glossary, Keyboard Shortcuts, What's New, Report a Problem and All Help Articles are at the foot       | `e/help-panel`                         | ✓   |     | `ui` `_helpBoxHTML`                      |
+| G7  | Keyboard Shortcuts lists every shortcut, with ⌘ or Ctrl to suit the computer; ? opens it from any page | `e/help-panel`, `u/keyboard-shortcuts` | ✓   |     | `ui` `openKeyboardShortcuts`             |
+| G8  | The panel is still open after a reload; × and Escape close it                                          | `e/help-panel`                         | ✓   |     | `ui` `setHelpOpen`                       |
+| G9  | When the articles can't be loaded, it says so                                                          | `e/help-panel`                         | ✓   |     | `ui` `_helpRenderBody`                   |
+| G10 | One article, Where Your Data Lives, says where data is kept and links to the Privacy Policy            | `u/help-labels` (its button names)     | ✓   |     | `help/articles/where-your-data-lives.md` |
 
 ## Demo Mode
 

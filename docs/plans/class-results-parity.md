@@ -29,7 +29,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | B7  | The column whose results are open is marked                                                             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
 | B8  | A score or a mark changes it at once, and it keeps its scroll, its focus and what is picked             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
 | B9  | Another class closes it. So does its assessment going away                                              | None found                             | ✓   | ✓   |
-| B10 | Help and Class Results share the side: one at a time                                                    | `e/class-results`                      |     |     |
+| B10 | Help and Class Results share the side: one at a time                                                    | `e/class-results`                      | ✓   |     |
 | B11 | It is left out of print                                                                                 | None found                             | ✓   |     |
 | B12 | The Assignments page opens it from a card                                                               | `e/class-results`                      |     |     |
 
@@ -39,7 +39,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | C1  | The title, then its category, total, share of the course grade and due date, each only if it has one      | `e/class-results`, `u/class-results-calc`      | ✓   | ✓   |
 | C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     |     |     |
-| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       |     |     |
+| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   |     |
 | C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     | ✓   | ✓   |
 | C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
 | C6  | Complete/Incomplete: a ring of the five kinds round the average, and a count for each                     | `e/class-results`                              | ✓   | ✓   |
