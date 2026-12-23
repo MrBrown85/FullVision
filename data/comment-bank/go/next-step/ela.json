@@ -1,0 +1,241 @@
+{
+  "group": "Next Step",
+  "subjects": ["ela"],
+  "sets": {
+    "no-evidence": {
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng31", "text": "A next step is to support each idea in {his} writing with a detail from the text." },
+        { "id": "ng32", "text": "A next step for {him} is to explain how each quotation supports {his} point." }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g217",
+          "text": "Supporting each idea with evidence from the text is the next step in {his} writing.",
+          "when": { "feedback": 2 },
+          "claims": ["habits"],
+          "advises": true,
+          "src": "new"
+        }
+      ]
+    },
+    "by-skill": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        {
+          "id": "g370",
+          "text": "Next, {he} can check the spelling and punctuation in a final copy.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "g371",
+          "text": "The next step for {him} is to read a final draft once for spelling and once for punctuation.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "g372",
+          "text": "Proofreading each piece before it is submitted is what {he} can practise next.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "g373",
+          "text": "{His} next step is to end every sentence with the right punctuation.",
+          "when": { "nextSkill": "conventions" }
+        },
+        {
+          "id": "g374",
+          "text": "Next, {he} can revise a draft so each idea is clear and in order.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "g375",
+          "text": "The next step for {him} is to reread a draft and move any idea that is out of place.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "g376",
+          "text": "Reworking a draft after feedback is {his} next step.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "g377",
+          "text": "{His} next step is to cut what a draft does not need and add what it does.",
+          "when": { "nextSkill": "revising" }
+        },
+        {
+          "id": "g378",
+          "text": "Next, {he} can share an idea in discussion and respond to what others say.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "g379",
+          "text": "The next step for {him} is to add one idea to each class discussion.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "g380",
+          "text": "Replying to another speaker’s point with a reason is what {he} can practise next.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "g381",
+          "text": "{His} next step is to ask a question when someone else’s idea is unclear.",
+          "when": { "nextSkill": "speaking" }
+        },
+        {
+          "id": "g382",
+          "text": "Next, {he} can find information in a reliable source and name where it was found.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "g383",
+          "text": "The next step for {him} is to name the source of each fact used.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "g384",
+          "text": "Choosing a source that can be trusted, and saying why, is {his} next step.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "g385",
+          "text": "{His} next step is to write where each piece of information was found.",
+          "when": { "nextSkill": "information" }
+        },
+        {
+          "id": "g386",
+          "text": "Next, {he} can support an idea about a text with details from it.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "g387",
+          "text": "The next step for {him} is to quote a line from the text for each point made.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "g388",
+          "text": "Using details from a text to support an idea about it is what {he} can practise next.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "g389",
+          "text": "{His} next step is to explain how a detail from the text proves a point.",
+          "when": { "nextSkill": "reading" }
+        },
+        {
+          "id": "g390",
+          "text": "Next, {he} can explain a view of a text and give reasons for it.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "g391",
+          "text": "The next step for {him} is to state an opinion about a text and two reasons for it.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "g392",
+          "text": "Giving reasons taken from the text itself is {his} next step.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "g393",
+          "text": "{His} next step is to explain why a writer made one choice in a text.",
+          "when": { "nextSkill": "thinking" }
+        },
+        {
+          "id": "g394",
+          "text": "Next, {he} can plan a piece of writing before drafting it.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "g395",
+          "text": "The next step for {him} is to write an outline before a first draft.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "g396",
+          "text": "Planning the order of ideas before writing is what {he} can practise next.",
+          "when": { "nextSkill": "writing" }
+        },
+        {
+          "id": "g397",
+          "text": "{His} next step is to decide the purpose of a piece before writing it.",
+          "when": { "nextSkill": "writing" }
+        }
+      ]
+    },
+    "school-bank": {
+      "every": { "needs": ["nextSkill"], "claims": ["nextStep"] },
+      "sentences": [
+        {
+          "id": "scg11",
+          "text": "Organizing the ideas in a clear order before the final copy is {his} next step.",
+          "when": { "nextSkill": "revising" },
+          "src": "GHS 140"
+        },
+        {
+          "id": "scg12",
+          "text": "Proofreading the final copy for spelling and punctuation is {his} next step.",
+          "when": { "nextSkill": "conventions" },
+          "src": "GHS 141"
+        },
+        {
+          "id": "scg13",
+          "text": "Taking time to brainstorm and organize ideas before drafting is {his} next step.",
+          "when": { "nextSkill": "writing" },
+          "src": "GHS 278"
+        },
+        {
+          "id": "scg14",
+          "text": "Choosing the details from a text that best support an idea is {his} next step.",
+          "when": { "nextSkill": "reading" },
+          "src": "GHS 262"
+        },
+        {
+          "id": "scg15",
+          "text": "Sharing one idea in each class discussion is {his} next step.",
+          "when": { "nextSkill": "speaking" },
+          "src": "GHS 282"
+        },
+        {
+          "id": "scg16",
+          "text": "Using the feedback on one draft to improve the final copy is {his} next step.",
+          "when": { "nextSkill": "revising" },
+          "src": "GHS 268"
+        },
+        {
+          "id": "scg17",
+          "text": "Written work is {his} next step in {course}: planning each piece before drafting it.",
+          "when": { "nextSkill": "writing" },
+          "src": "GHS 390"
+        },
+        {
+          "id": "scg18",
+          "text": "Reading is {his} next step in {course}: supporting an idea about a text with details from it.",
+          "when": { "nextSkill": "reading" },
+          "src": "GHS 387, 393"
+        },
+        {
+          "id": "scg19",
+          "text": "Editing a draft and narrowing it to the ideas that matter most is {his} next step.",
+          "when": { "nextSkill": "revising" },
+          "src": "GHS Humanities"
+        },
+        {
+          "id": "scg20",
+          "text": "Adding depth and detail to the written explanation of a view is {his} next step.",
+          "when": { "nextSkill": "thinking" },
+          "src": "GHS Humanities"
+        },
+        {
+          "id": "scg21",
+          "text": "Explaining how each detail from the text supports the idea is {his} next step.",
+          "when": { "nextSkill": "reading" },
+          "src": "GHS Humanities"
+        }
+      ]
+    }
+  }
+}

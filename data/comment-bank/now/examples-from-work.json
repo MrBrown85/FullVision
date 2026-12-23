@@ -1,0 +1,137 @@
+{
+  "group": "Examples From Work",
+  "note": "The best piece keeps its own title, quoted by the realiser, and the sentence says what it shows only when the marks or the teacher's note do. Nothing is guessed from a title.",
+  "sets": {
+    "sample-voice": {
+      "note": "The best piece named by its title with the word for its kind of work, or as a test or quiz.",
+      "every": { "claims": ["bestPiece"], "src": "new" },
+      "sentences": [
+        { "id": "bp01", "text": "{His} best piece so far is {his} {piece}.", "needs": ["piece", "pieceWork"] },
+        { "id": "bp02", "text": "{His} {piece} is {his} best piece so far.", "needs": ["piece", "pieceWork"] },
+        { "id": "bp03", "text": "{His} best piece is {his} {piece}.", "needs": ["piece", "pieceWork"] },
+        {
+          "id": "bp11",
+          "text": "{His} {piece} is {his} best piece so far, and it shows {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceWork", "pieceSkill"]
+        },
+        {
+          "id": "bp12",
+          "text": "{His} best piece is {his} {piece}; it shows {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceWork", "pieceSkill"]
+        },
+        {
+          "id": "bp13",
+          "text": "{His} best piece so far is {his} {piece}, which shows {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceWork", "pieceSkill"]
+        },
+        {
+          "id": "bp14",
+          "text": "In {his} {piece}, {his} best piece, {he} [shows|show] that {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceWork", "pieceSkill"]
+        },
+        {
+          "id": "bp21",
+          "text": "{His} {piece} is {his} best piece so far, and it shows {his} skill in {pieceComp}.",
+          "needs": ["piece", "pieceWork", "pieceComp"]
+        },
+        {
+          "id": "bp22",
+          "text": "{His} best piece is {his} {piece}, which shows {his} skill in {pieceComp}.",
+          "needs": ["piece", "pieceWork", "pieceComp"]
+        },
+        { "id": "bp31", "text": "{He} scored highest on {his} {piece}.", "needs": ["piece", "pieceTest"] },
+        { "id": "bp32", "text": "So far, {his} highest score is on {his} {piece}.", "needs": ["piece", "pieceTest"] },
+        {
+          "id": "bp33",
+          "text": "{He} scored highest on {his} {piece}, which shows {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceTest", "pieceSkill"]
+        },
+        {
+          "id": "bp34",
+          "text": "{His} highest score so far is on {his} {piece}, and it shows {he} can {pieceSkill}.",
+          "needs": ["piece", "pieceTest", "pieceSkill"]
+        },
+        {
+          "id": "bp35",
+          "text": "{He} scored highest on {his} {piece}, which shows {his} skill in {pieceComp}.",
+          "needs": ["piece", "pieceTest", "pieceComp"]
+        },
+        {
+          "id": "bp41",
+          "text": "{His} best piece so far is {his} {piece}, where {he} {bestNote}.",
+          "needs": ["piece", "bestNote"]
+        },
+        {
+          "id": "bp42",
+          "text": "{His} {piece} is {his} best piece; in it, {he} {bestNote}.",
+          "needs": ["piece", "bestNote"]
+        },
+        { "id": "bp43", "text": "In {his} {piece}, {his} best piece, {he} {bestNote}.", "needs": ["piece", "bestNote"] }
+      ]
+    },
+    "browse": {
+      "note": "{bestPiece} is a whole sentence. {assignment} is the title and {bestNote} the teacher's Note for the Report.",
+      "every": { "generate": false, "claims": ["bestPiece"], "src": "new" },
+      "sentences": [
+        { "id": "n36", "text": "{bestPiece}", "needs": ["bestPiece"] },
+        {
+          "id": "n361",
+          "text": "On {assignment}, {his} best piece so far, {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n362",
+          "text": "{His} best piece so far was {assignment}: {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n363",
+          "text": "The best piece so far was {assignment}, where {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n364",
+          "text": "In {assignment}, {his} best piece, {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n365",
+          "text": "{His} highest mark so far was on {assignment}, where {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n366",
+          "text": "{He} {bestNote} in {assignment}, {his} best piece so far.",
+          "needs": ["assignment", "bestNote"]
+        },
+        {
+          "id": "n367",
+          "text": "{assignment} was {his} best piece so far; in it, {he} {bestNote}.",
+          "needs": ["assignment", "bestNote"]
+        },
+        { "id": "n372", "text": "{His} highest mark so far was on {assignment}.", "needs": ["assignment"] },
+        { "id": "n373", "text": "Of {his} work so far, the best piece was {assignment}.", "needs": ["assignment"] },
+        { "id": "n374", "text": "{assignment} was {his} best piece so far.", "needs": ["assignment"] },
+        { "id": "n375", "text": "So far, {his} best piece was {assignment}.", "needs": ["assignment"] },
+        { "id": "n376", "text": "The piece with {his} highest mark so far is {assignment}.", "needs": ["assignment"] },
+        { "id": "n377", "text": "So far, the work marked highest is {assignment}.", "needs": ["assignment"] },
+        {
+          "id": "n378",
+          "text": "Among {his} marked work so far, {assignment} has the highest mark.",
+          "needs": ["assignment"]
+        },
+        { "id": "n379", "text": "{assignment} earned {his} highest mark so far.", "needs": ["assignment"] },
+        {
+          "id": "n380",
+          "text": "Of everything marked so far, {assignment} is {his} best piece.",
+          "needs": ["assignment"]
+        },
+        {
+          "id": "n381",
+          "text": "{His} best piece so far is {assignment}, the work with {his} highest mark.",
+          "needs": ["assignment"]
+        }
+      ]
+    }
+  }
+}
