@@ -221,7 +221,10 @@ it('answers as the rules do after each change, here and on another device', asyn
   });
 
   await step('Send Work turned off', () => setCourseSendWork(cid, { send_work: false }));
-  await step('grades no longer held', () =>
-    saveCourseConfig(cid, { ...getCourseConfig(cid), return_grades: 'on_save' }),
-  );
+  await there('a draft again', () => rows({ is_draft: true }));
+  await there('grades no longer held', () => {
+    saveCourseConfig(cid, { ...getCourseConfig(cid), return_grades: 'on_save' });
+    rows({ is_draft: true }); // left from before
+  });
+  expect([theirs['a draft again'][0], theirs['grades no longer held'][0]]).toEqual([true, false]);
 });
