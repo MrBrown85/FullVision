@@ -10,6 +10,7 @@ import {
   _isUuid,
   _refreshState,
   _useSupabase,
+  ClassCopies,
   courseLoadFailed,
   COURSES,
   courseDisplayName,
@@ -58,12 +59,14 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
 /** Why the class could not be opened, which is not the same as empty. '' when it could. */
 export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
 
-/** What is known of a class. A page shows what it has in every one of these, and only `here` may say there is none.
+/** What is known of a class. A page shows what it has in every one of these, and only `here` may say there is none, or `offline`.
  * coming: on its way, or its saved copy is being checked and the page is locked (3 seconds at most).
  * here: the server has said so, or there is no server to ask.
- * unchecked: the copy saved on this device, and the server is slow to answer.
- * offline: that copy, with no internet to check it.
- * failed: the last load failed. There may be a saved copy. `trySavingAgain` asks again. */
+ * unchecked: the copy saved on this device, and a check is running that the server is slow to answer.
+ * offline: that copy, with no internet to check it. As today, the page shows it as it is, none included: the offline bar
+ *   and the sync dot say the rest.
+ * failed: the last load failed, or its check ended with no answer. `hasSavedCopy` says if there is anything to show.
+ *   `trySavingAgain` asks again. */
 export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
 /** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
@@ -81,11 +84,15 @@ function isChecked(classId: ClassId): boolean {
   return _classFresh[classId] ?? (!_isUuid(classId) || firstIdOf(classId) !== classId);
 }
 
+/** Whether this device holds a copy of it. A failed load leaves an empty class in memory when there is none. */
+export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('students', classId);
+
 function stateOf(classId: ClassId): ClassState {
-  if (_classStateText(classId) || courseLoadFailed(classId)) return 'failed';
-  if (isLocked() || !isClassRead(classId)) return 'coming';
-  if (isChecked(classId)) return 'here';
-  return isOffline() ? 'offline' : 'unchecked';
+  const isLost = _classStateText(classId) !== '' || courseLoadFailed(classId);
+  if (!isLost && (isLocked() || !isClassRead(classId))) return 'coming';
+  if (!isLost && isChecked(classId)) return 'here';
+  if (isOffline() && hasSavedCopy(classId)) return 'offline';
+  return !isLost && _refreshState[classId]?.running ? 'unchecked' : 'failed';
 }
 
 const answered = new Map<ClassId, ClassState>();
@@ -98,13 +105,18 @@ onChange(({ data }) => {
   noteChoice();
 });
 
+// Being back online starts a check without saying so. Its own listener has run by then, in whatever order they were added.
+window.addEventListener('online', () => setTimeout(noteChoice));
+
+/** Unlike the other reads, it notes who asked and listens to the running check: an answer that nothing changed is told by
+ * nothing else, and the page would wait for good. */
 export function readClassState(classId: ClassId): ClassState {
   const state = stateOf(classId);
   answered.set(classId, state);
   const check = _refreshState[classId]?.running;
   if (state !== 'here' && check && !awaited.has(check)) {
     awaited.add(check);
-    check.then(noteChoice, noteChoice); // nothing else says that the copy was current
+    check.then(noteChoice, noteChoice);
   }
   return state;
 }

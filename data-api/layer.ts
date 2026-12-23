@@ -229,7 +229,7 @@ export {
   switchActiveCourse,
   updateCourse,
 } from '../shared/data-courses-terms.ts';
-export { _classBundleEnabled, _classFresh, _pageLocks } from '../shared/data-class-bundle.ts';
+export { _classBundleEnabled, _classFresh, _pageLocks, ensureClassFresh } from '../shared/data-class-bundle.ts';
 export { _refreshState } from '../shared/data-server-changes.ts';
 export { _useSupabase } from '../shared/data-state.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';

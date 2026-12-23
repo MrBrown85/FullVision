@@ -113,7 +113,7 @@ describe('with nothing to show (E6)', () => {
     expect(empty('failed')).toMatchObject({ title: 'Observations Didn’t Load', canTryAgain: true });
     expect(empty('coming')).toBeNull();
     expect(empty('unchecked')).toMatchObject({ title: 'Checking for updates…', canTryAgain: false });
-    expect(empty('offline')).toEqual(empty('failed'));
+    expect(empty('offline')).toEqual(empty('here')); // as today; the offline bar says the rest
   });
 
   it('shows the copy on this device when newer ones did not load', () => {

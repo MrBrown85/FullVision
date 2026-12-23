@@ -2,7 +2,7 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import { firstIdOf, isClassRead, readClassState } from './classes.ts';
+import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
@@ -18,6 +18,7 @@ import {
   tellData,
   updateCourse,
 } from './layer.ts';
+import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
 
 type NotRead = 'offline' | 'failed';
@@ -38,9 +39,9 @@ export interface ClassDetails {
   readonly archived: boolean;
   /** Its picture's colour. */
   readonly colour: string;
-  /** Why it shows no students, when that is not because it has none. */
+  /** Why there is nothing of it to show, which is not the same as empty. Null when there is. */
   readonly problem: NotRead | null;
-  /** 0 only once that is known (`readClassState`). Null until then. */
+  /** Null until that is known (`readClassState`), or when it can't be. */
   readonly students: number | null;
 }
 
@@ -49,8 +50,9 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
   const row = fieldsOf(fieldsOf(COURSES)[classId]);
   const state = readClassState(classId);
   const held = isClassRead(classId) && !_classUnavailable[classId] ? readStudents(classId, 'lastName').length : 0;
-  const students = held || (state === 'here' ? 0 : null);
-  const isLost = students === null && (state === 'failed' || state === 'offline');
+  const isEmpty = state === 'here' || state === 'offline' || (state === 'failed' && hasSavedCopy(classId));
+  const students = held || (isEmpty ? 0 : null);
+  const problem = _classUnavailable[classId] ?? (isOffline() ? 'offline' : 'failed');
   return {
     id: classId,
     firstId: firstIdOf(classId),
@@ -62,7 +64,7 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
     lateWork: textOf(row['lateWorkPolicy']),
     archived: isCourseArchived(classId),
     colour: colourOf(classId),
-    problem: isLost ? (_classUnavailable[classId] ?? 'failed') : null,
+    problem: students === null && state === 'failed' ? problem : null,
     students,
   };
 });
