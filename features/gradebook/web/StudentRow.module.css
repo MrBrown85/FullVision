@@ -37,9 +37,10 @@
   outline-offset: -2px;
 }
 
+/* A name keeps its room, and the grade beside it shortens. */
 .link {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow: hidden;
   font-size: var(--text-base);
   font-weight: 500;

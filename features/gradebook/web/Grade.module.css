@@ -1,7 +1,8 @@
 .grade {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-direction: column;
+  min-width: 0;
   align-items: flex-end;
   margin-left: 8px;
   color: var(--text-3);
@@ -13,6 +14,13 @@
 .grade[data-large] {
   font-size: 13px;
   line-height: 1.5;
+}
+
+.grade > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .word {
