@@ -1024,32 +1024,4 @@ AB belongs to every slice.
 
 ## Questions for Colin
 
-1. **A withdrawn student in a new class list.** You withdraw a student in October and import a fresh list in February with them on it. Today the import offers them as New to This Class. Adding them makes a second, empty student, and the scores stay with the withdrawn one. What should it do?
-   - **a.** Say "Withdrawn in October" and offer Re-enrol, with their scores. _Recommended: it is the same student, and the number proves it._
-   - **b.** Leave them out, and say so.
-   - **c.** Add them as new, as now.
-2. **Undo This Import.** It deletes the added students for good at one press. It spares anyone with a score or observation, but it doesn't look for a printed card or work a student has sent. What should it do?
-   - **a.** Spare those with a card or sent work too, and stay one press. _Recommended: right after an import nobody has either, so it stays quick._
-   - **b.** Ask first, naming how many will be deleted.
-   - **c.** Stay as it is.
-3. **Same name, different number.** Your class has a student with one number, and the file has the same name with another. Today they are taken as one student and the number is changed, listed under Details Updated. It could be a typo, or a second student with the same name whose row then vanishes. What should it do?
-   - **a.** Ask on that row: Same Student or New Student. _Recommended: only you know, and it is rare._
-   - **b.** Take them as one student, as now.
-4. **Leaving with something half made.** The reflection builder asks before Cancel throws away changes. New Class doesn't, and a reload loses a half-built reflection without a word. What should they do?
-   - **a.** Keep both on the device, so they are there when you come back, and have Cancel ask. _Recommended: a bell or a closed laptop then costs nothing._
-   - **b.** Ask before leaving, and keep nothing.
-   - **c.** Stay as they are.
-
-5. **Deleting a subject.** Today it deletes every competency in it and all their scores for good. The question says how many, but nothing in FullVision brings them back. Removing the same competencies one by one keeps the scores. What should deleting a subject do?
-   - **a.** Remove its competencies the way Remove from Class does: scores kept, and the question says whose grade changes. _Recommended: nothing is lost by one click._
-   - **b.** Delete for good, with a question that says how many scores go, as now.
-6. **Changes that move grades with no warning.** Changing the method, Counts as One or a marker tells you how many students' grades move. Moving a competency to another folder or course, deleting a folder, the Decaying Average slider, category weights and Show the % As don't. Which should?
-   - **a.** All of them, only when a grade would move. _Recommended: one rule for the whole page._
-   - **b.** Only category weights and the slider. Folders and courses stay quick.
-   - **c.** None of them, as now.
-7. **Categories in a Proficiency class.** The page says they aren't used. But work in a 0% category, or left with no category, can still drop out of a competency's level. The 0% rule was made on purpose in October, so practice work didn't lift a student's level. Which is right?
-   - **a.** Keep the math and say so on the card. _Recommended: no grade changes._
-   - **b.** Count all work in a Proficiency class. Some students' levels would change.
-8. **The order of competencies.** The page says you can drag to reorder, but dragging only changes the folder. The order is the Ministry's. What should dragging do?
-   - **a.** Only change the folder, with the hint corrected. _Recommended: every class reads in the Ministry's order._
-   - **b.** Reorder too, and use your order in the Gradebook and on reports.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Class Settings".

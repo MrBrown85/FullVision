@@ -968,25 +968,6 @@ Lines W1 to W17.
 
 ## Questions for Colin
 
-How a combined class reports each course is not asked here. `docs/plans/per-course-reporting-plan.md` has those six questions, and they come before this page.
+Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Reporting".
 
-1. **When are two comments too alike?** The student list says "Same as" a classmate when four sentences match. The comment itself warns only at five. So a student can be marked in the list, and you open the comment and nothing says why. Which number should both use?
-   - **a.** Four, in both places. _Recommended: families compare comments, and it is a nudge that never stops you._
-   - **b.** Five, in both places. Fewer nudges.
-2. **Keep It on the amber note.** The comment says a student hands work in on time, the gradebook has work missing, and you press Keep It. The note goes, but the student stays under Needs a Look, and the note comes back on your other computer. What should Keep It do?
-   - **a.** Settle it everywhere: the note, the student list and every computer. If more work goes missing later, it asks again. _Recommended: you answered once._
-   - **b.** Settle the note and the list, on this computer only.
-3. **What should Generate Again keep?** You quote a student's own words, or pick a sentence from the Comment Bank, and later press Generate Again. Today the ones you typed or changed stay, and the ones you picked and left as they were go. What should stay?
-   - **a.** Everything you put in yourself: typed, changed, quoted or picked. _Recommended: you chose it for that student._
-   - **b.** Only what you typed or changed, as today. A picked sentence is one press to add again.
-
-Six about reporting each course of a combined class are already waiting, with recommendations, in `docs/plans/per-course-reporting-plan.md`. The first (does the report still show one combined overall?) and the third stage decide lines S20 and S21 here. They are not asked again.
-
-4. **When a teacher switches to another setup, what should happen to their own words?** Now it wipes everything: renamed headings, their wording of the reflection questions, assessments left off, and changes for single students. Only Undo brings it back: five seconds, or ⌘Z before the page is reloaded. A teacher who tries Interim Update in November could lose reflection questions they spent an hour on.
-   a. Change only the parts and their choices; keep headings, wording, rows left off and students' changes. **Recommended:** the setup's name promises a set of parts, nothing more.
-   b. Keep only headings and wording; clear rows left off and students' changes.
-   c. Wipe everything, as today.
-5. **When should a report count as printed?** Now it counts before the browser's print box opens, so cancelling still counts. It matters when a teacher later prints only what changed. No browser tells the page whether paper came out.
-   a. After the print box closes, a small bar says "Saved as Printed" with Didn't Print, which removes the copy. **Recommended:** nothing to do in the usual case, and one click when it went wrong.
-   b. Ask "Did they print?" every time.
-   c. Count it at once, as today.
+How a combined class reports each course is still open: `docs/plans/per-course-reporting-plan.md` has those six questions, and they come before this page.
