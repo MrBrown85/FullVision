@@ -10,7 +10,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-panel);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--behind-box) 30%, transparent);
 }
 
 .menu[data-list] {
