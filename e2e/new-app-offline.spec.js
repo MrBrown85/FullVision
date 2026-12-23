@@ -1,5 +1,5 @@
 // The new web app opens with no internet, and never keeps an old release once a new one is out (app/worker.ts,
-// app/keepCopy.ts).
+// shared/auto-update.ts).
 import { expect, test } from '@playwright/test';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
