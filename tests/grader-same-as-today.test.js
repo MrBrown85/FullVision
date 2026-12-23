@@ -1071,7 +1071,7 @@ describe('Return and Take Back', () => {
     return { ...at, door, rules, row: row.id, place, foot, level };
   }
 
-  it('ends an Undo of what was just returned, and leaves another student’s (Q13)', async () => {
+  it('ends an Undo of what was just returned, and leaves another student’s (Q13, Q7)', async () => {
     const { cid, door, rules, row, place, foot, level } = await openLab();
     const change = door.lastChange(cid); // on st2
     rules.returnChose(place('st1'), 'return');

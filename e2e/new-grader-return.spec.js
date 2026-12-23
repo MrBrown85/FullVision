@@ -304,6 +304,57 @@ test('a row’s comment saves when left and stays when its level is undone (L7 N
   await expect(card(page, SECOND)).toContainText('Add the safety steps');
 });
 
+test('a row’s comment can come before any level, marks its button, and stays as levels come and go (N2 N4)', async ({
+  page,
+}) => {
+  const row = 'Research Quality';
+  await (await cell(page, HANNAH, GROUP)).click();
+  const look = () => rowButton(page, row).evaluate(each => getComputedStyle(each).backgroundColor);
+  const plain = await look();
+  await rowButton(page, row).click();
+  await page.keyboard.type('Name your sources');
+  await rowButton(page, row).click();
+  await comment(page).hover();
+  expect(await look()).not.toBe(plain);
+  await expect(card(page, row)).toContainText('Name your sources');
+  await expect(card(page, row).locator('[aria-pressed=true]')).toHaveCount(0);
+  await expect(foot(page)).toContainText('Not Graded');
+  for (const name of ['Developing', 'Proficient']) {
+    await level(page, row, name).click();
+    await expect(level(page, row, name)).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page, row)).toContainText('Name your sources');
+  }
+  // Again clears it.
+  await level(page, row, 'Proficient').click();
+  await expect(card(page, row).locator('[aria-pressed=true]')).toHaveCount(0);
+  await expect(card(page, row)).toContainText('Name your sources');
+});
+
+test('Take Back is in a Draft’s ▾ too, and nowhere in a class that holds no grades (Q21)', async ({ page }) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await draft(page);
+  await fromMenu(page, 'Return');
+  await expect(foot(page).getByRole('button', { name: /^Returned [A-Z]/ })).toBeVisible();
+  await level(page, FIRST, 'Proficient').click();
+  await expect(foot(page)).toContainText('still sees');
+  await fromMenu(page, 'Take Back');
+  await expect(page.getByText('Taking back from Hannah')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(foot(page)).toContainText('still sees');
+
+  // Returned as the class stops holding: a Draft left from before still waits (Q3).
+  await fromMenu(page, 'Return');
+  await expect(foot(page).getByRole('button', { name: /^Returned [A-Z]/ })).toBeVisible();
+  await openGradebook(page, () => {
+    for (const [key, text] of Object.entries(localStorage))
+      localStorage.setItem(key, text.replace('"return_grades":"on_return"', '"return_grades":"on_save"'));
+  });
+  await openGrader(page, HANNAH, RUBRIC);
+  await expect(foot(page)).toContainText('Grade');
+  await expect(foot(page)).not.toContainText('Return');
+  await expect(foot(page).getByRole('button')).toHaveCount(0);
+});
+
 test('a single-point row has Work On and Went Beyond, and Missing takes neither (L18 N5)', async ({ page }) => {
   await openGrader(page, HANNAH, SINGLE_POINT);
   const row = 'Results & Discussion';

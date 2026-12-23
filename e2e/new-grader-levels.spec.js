@@ -232,6 +232,20 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   expect([scores[0], signs[0]]).toEqual([3, 1]);
 });
 
+test('the words show on a rubric 560 px wide, and not on one a pixel narrower (L33)', async ({ page }) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  const wide = async () => (await card(page, FIRST).boundingBox()).width;
+  await page.setViewportSize({ width: 700, height: 900 });
+  const around = 700 - (await wide());
+  await page.setViewportSize({ width: 560 + around, height: 900 });
+  await expect.poll(wide).toBe(560);
+  await expect(words(page)).toBeVisible();
+  await page.setViewportSize({ width: 559 + around, height: 900 });
+  await expect(words(page)).toHaveCount(0);
+  expect(await wide()).toBe(559);
+});
+
 test('a competency and a single-point standard say Not Scored until a level is picked (L1 L21 L23, L18 in part)', async ({
   page,
 }) => {
