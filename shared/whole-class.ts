@@ -11,7 +11,7 @@ import { _olderObservationsLoading } from './data-observations.ts';
 const LONGEST_CHECK_MS = 15000;
 
 export class ClassNotLoaded extends Error {
-  readonly cid: string;
+  declare readonly cid: string;
   constructor(cid: string) {
     super('Could not load class ' + cid);
     this.cid = cid;

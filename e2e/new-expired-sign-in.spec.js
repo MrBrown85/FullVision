@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEACHER, TEST_ASSESSMENT, TEST_COURSE, TEST_LEARNING_MAP, TEST_STUDENTS } from './helpers.js';
 import { newAppServer } from './new-app-server.mjs';
+import { NO_PAGE_OFFLINE } from './new-app.js';
 
 // Server ids: only those open from a saved copy, and are sent.
 const [CID, SID, AID, NEVER_OPENED] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
@@ -95,7 +96,8 @@ test.beforeEach(async ({ context }) => {
 });
 test.afterEach(() => server.close());
 
-test('on a plane: their class, their name, and a mark that is sent once back', async ({ context }) => {
+test('on a plane: their class, their name, and a mark that is sent once back', async ({ context, browserName }) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
   network = 'none';
   await context.setOffline(true);
   const page = await context.newPage();
@@ -119,7 +121,8 @@ test('on Wi-Fi that answers nothing: their class', async ({ context }) => {
   await expect(student(page)).toBeVisible({ timeout: 8000 });
 });
 
-test('never another teacher’s class', async ({ context }) => {
+test('never another teacher’s class', async ({ context, browserName }) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
   network = 'none';
   await context.setOffline(true);
   const page = await context.newPage();
@@ -128,7 +131,11 @@ test('never another teacher’s class', async ({ context }) => {
   await expect(page.getByRole('heading', { name: 'FullVision Didn’t Open' })).toBeVisible({ timeout: 8000 });
 });
 
-test('a class never opened here says it needs a connection, not that it has no students', async ({ context }) => {
+test('a class never opened here says it needs a connection, not that it has no students', async ({
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
   network = 'none';
   await context.setOffline(true);
   const page = await context.newPage();

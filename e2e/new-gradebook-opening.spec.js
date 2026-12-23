@@ -2,7 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const cell = (page, who, work) => page.getByRole('gridcell', { name: `${who}, ${work}:` });
@@ -362,6 +362,7 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
   context,
   browserName,
 }) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
   // Ids the server gave: only their marks are sent, and only their class opens from a saved copy.
   const [id, ava, ben, work] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
   await mockAuth(page);
@@ -410,8 +411,7 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
   await context.setOffline(true);
   await type('Ben Brown', '6');
   await expect(average(page, 'Quiz')).toHaveText(/^7\s*\/10$/);
-  // Offline here, Playwright's Firefox opens no page at all, kept or not. new-app-offline.spec.js opens them in it.
-  if (browserName !== 'firefox') await page.reload();
+  await page.reload();
   await expect(cell(page, 'Ben Brown', 'Quiz')).toHaveText('6');
   await expect(cell(page, 'Ava Adams', 'Quiz')).toHaveText('8');
   expect(await sent()).toEqual([]);
