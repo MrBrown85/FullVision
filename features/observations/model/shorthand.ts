@@ -28,7 +28,7 @@ export function tokenAt(text: string, caret: number): Token | null {
 /** The tag of that very name, or those with a word that starts with it. With nothing sought, the first few. */
 export function tagsLike(sought: string, tags: readonly Tag[]): readonly Tag[] {
   const start = folded(sought);
-  if (!start) return tags.slice(0, MOST);
+  if (!start) return sought ? [] : tags.slice(0, MOST);
   const exact = tags.filter(({ id, name }) => folded(name) === start || folded(id) === start);
   if (exact.length) return exact;
   const words = ({ id, name }: Tag) => [name, id, ...name.split(/[\s&,/-]+/)];
@@ -38,7 +38,7 @@ export function tagsLike(sought: string, tags: readonly Tag[]): readonly Tag[] {
 /** The student of that very name, or those with a name that starts with it. With nothing sought, the first few. */
 export function studentsLike(sought: string, students: readonly Student[]): readonly Student[] {
   const start = folded(sought);
-  if (!start) return students.slice(0, MOST);
+  if (!start) return sought ? [] : students.slice(0, MOST);
   const exact = students.filter(({ name, shortName, lastName }) =>
     [shortName, name, shortName + lastName].some(each => folded(each) === start),
   );
@@ -49,7 +49,7 @@ export function studentsLike(sought: string, students: readonly Student[]): read
 }
 
 export const typesLike = (sought: string): readonly ObservationType[] =>
-  TYPES.map(({ id }) => id).filter(id => id.startsWith(folded(sought)));
+  TYPES.map(({ id }) => id).filter(id => !sought || (folded(sought) && id.startsWith(folded(sought))));
 
 interface Picks {
   readonly students: readonly Student[];
