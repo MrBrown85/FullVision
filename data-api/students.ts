@@ -41,10 +41,10 @@ export interface Student {
 
 export type StudentOrder = 'lastName' | 'firstName' | 'proficiency' | 'gradeLow' | 'missing' | 'flagged';
 
-/** A student keeps one colour, worked out from their id. */
-function colourOf(studentId: StudentId): string {
+/** A student keeps one colour, and so does a class, worked out from the id. */
+export function colourOf(id: StudentId | ClassId): string {
   let sum = 0;
-  for (let i = 0; i < studentId.length; i += 1) sum = ((sum << 5) - sum + studentId.charCodeAt(i)) | 0;
+  for (let i = 0; i < id.length; i += 1) sum = ((sum << 5) - sum + id.charCodeAt(i)) | 0;
   return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
 }
 

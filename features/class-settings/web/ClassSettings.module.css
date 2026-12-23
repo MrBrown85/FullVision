@@ -1,0 +1,146 @@
+.page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.class {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8) var(--space-10);
+}
+
+.class > * {
+  max-width: 900px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-2);
+}
+
+.heading {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.archived {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.more {
+  composes: button;
+  padding: 0 var(--space-2);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  margin: var(--space-5) 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab:first-child {
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.tab[data-hovered] {
+  color: var(--text);
+}
+
+.tab[data-selected] {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.tab[data-focus-visible] {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.link {
+  color: var(--link);
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+/* A finger's room, on an upright iPad and a touch laptop. */
+@media (pointer: coarse) {
+  .button,
+  .more,
+  .tab {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tab {
+    padding-block: var(--space-3);
+  }
+}
+
+/* A phone: the classes are a short list above the one chosen. */
+@media (max-width: 600px) {
+  .page {
+    flex-direction: column;
+  }
+
+  .class {
+    padding: var(--space-4);
+  }
+
+  .tab:first-child {
+    margin-left: 0;
+  }
+}

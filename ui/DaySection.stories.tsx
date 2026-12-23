@@ -11,4 +11,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Plain: Story = {};
 export const Counted: Story = { args: { count: '12 observations' } };
-export const Pinned: Story = { args: { name: 'Pinned', icon: <Icon name="pin" /> } };
+export const WithIcon: Story = { args: { name: 'Locked', icon: <Icon name="lock" /> } };

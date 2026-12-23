@@ -28,13 +28,21 @@
   padding: 5px 14px;
 }
 
-.segment:hover {
+.segment:hover:where(:not(:disabled)) {
   color: var(--text);
 }
 
 .segment[data-on] {
   color: var(--text);
   font-weight: 600;
+}
+
+.segment:disabled {
+  cursor: default;
+}
+
+.segment:disabled:where(:not([data-on])) {
+  opacity: 0.45;
 }
 
 .segment:focus-visible {
@@ -98,7 +106,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .segment:active {
+  .segment:active:where(:not(:disabled)) {
     transform: translateY(1px);
   }
 }

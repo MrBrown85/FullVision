@@ -1,12 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { BulletinsPage } from './BulletinsPage.tsx';
+import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
 import { ObservationsPage } from './ObservationsPage.tsx';
-import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, PAGES, SETTINGS_PAGE, SIGN_IN_PAGE, todayAt } from './pages.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
 import { HelpKeeper } from './useHelp.tsx';
@@ -24,6 +25,23 @@ const signIn = createRoute({ getParentRoute: () => root, path: SIGN_IN_PAGE, com
 
 // Outside the frame, which shows only No Classes Yet to a teacher with none.
 const settings = createRoute({ getParentRoute: () => root, path: SETTINGS_PAGE, component: SettingsPage });
+
+const classSettings = createRoute({
+  getParentRoute: () => root,
+  path: CLASS_SETTINGS_PAGE,
+  component: ClassSettingsPage,
+});
+
+/** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go to what isn't built here yet. */
+function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
+  const { manage, class: named, course } = search;
+  if (!manage) return;
+  const today =
+    manage === 'new' ? todayAt('/dashboard', { manage }) : manage === 'starters' && todayAt('/observations/starters');
+  const to = { to: CLASS_SETTINGS_PAGE, search: { manage, class: named ?? course } };
+  // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
+  throw redirect(today ? { href: today } : to);
+}
 
 const home = createRoute({
   getParentRoute: () => root,
@@ -46,12 +64,13 @@ const pages = PAGES.map(({ path, name }) =>
   createRoute({
     getParentRoute: () => frame,
     path,
+    ...(path === '/dashboard' && { beforeLoad: followManage }),
     component: BUILT[path] ?? (() => <NotBuilt path={path} name={name} />),
   }),
 );
 
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, settings, home, frame.addChildren(pages)]),
+  routeTree: root.addChildren([signIn, settings, classSettings, home, frame.addChildren(pages)]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (
