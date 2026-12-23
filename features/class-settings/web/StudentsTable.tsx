@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
@@ -54,19 +54,28 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
   );
 }
 
-/** A student. When a change is refused, the row says so until one is saved, and typed words stay in their box. */
+/** A student. When a change is refused, the row says so until one is saved, and typed words stay in their box. A blank
+    first name's words go when its box is next entered. */
 function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
-  const [isUnsaved, setIsUnsaved] = useState(false);
-  const heard = (why: StudentRefusal | null) => {
-    setIsUnsaved(why !== null && why !== 'blank first name');
-    return why;
+  const [refused, setRefused] = useState<StudentRefusal | null>(null);
+  const why = useId();
+  const heard = (answer: StudentRefusal | null) => {
+    setRefused(answer);
+    return answer;
   };
   const give = (code: string, has: boolean) => heard(setDesignation(classId, row.id, code, has));
   return (
     <WideRow>
       {studentBoxes().map(box => (
         <span key={box.id}>
-          <Box row={row} of={box} save={typed => heard(saveStudentDetail(classId, row.id, box.id, typed))} />
+          <Box
+            row={row}
+            of={box}
+            why={why}
+            isBlank={refused === 'blank first name' && box.id === 'firstName'}
+            onReadIt={() => setRefused(null)}
+            save={typed => heard(saveStudentDetail(classId, row.id, box.id, typed))}
+          />
         </span>
       ))}
       <DesignationChips row={row} onGive={give} />
@@ -83,9 +92,9 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
           }}
         />
       </span>
-      {isUnsaved && (
-        <p role="alert" className={css['unsaved']}>
-          {LABELS.notSaved}
+      {refused && (
+        <p id={why} role="alert" className={css['unsaved']}>
+          {refused === 'blank first name' ? LABELS.needsFirstName : LABELS.notSaved}
         </p>
       )}
     </WideRow>
@@ -97,6 +106,10 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
 function Box(props: {
   readonly row: StudentRow;
   readonly of: StudentBox;
+  /** The id of the row's words for why it was refused. */
+  readonly why: string;
+  readonly isBlank: boolean;
+  readonly onReadIt: () => void;
   readonly save: (typed: string) => StudentRefusal | null;
 }) {
   const { row, of } = props;
@@ -114,6 +127,8 @@ function Box(props: {
       type={of.id === 'born' ? 'date' : 'text'}
       className={css['box']}
       aria-invalid={isRefused || !!problem}
+      aria-describedby={props.isBlank || problem ? props.why : undefined}
+      onFocus={() => props.isBlank && props.onReadIt()}
       list={of.id === 'pronouns' ? PRONOUN_LIST : undefined}
       placeholder={of.id === 'preferred' ? '—' : undefined}
       required={of.id === 'firstName'}

@@ -10,6 +10,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
 }
 
@@ -50,6 +51,9 @@
 }
 
 .none {
+  position: sticky;
+  left: var(--space-3);
+  width: max-content;
   padding: var(--space-5) var(--space-3);
   color: var(--text-2);
 }

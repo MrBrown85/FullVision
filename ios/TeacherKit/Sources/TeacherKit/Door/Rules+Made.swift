@@ -1061,7 +1061,7 @@ extension Rules {
     public static let classActionsTip = "Class Actions, in Today’s FullVision"
     public static let loading = "Loading this class…"
     public static let offline = "This class needs a connection to open the first time after the update."
-    public static let failed = "This class could not be loaded."
+    public static let failed = "This Class Didn’t Load"
     public static let tryAgain = "Try Again"
     public static let tryingAgain = "Trying Again…"
     public static let notBuilt = "This tab isn’t in the new FullVision yet."
@@ -1097,6 +1097,7 @@ extension Rules {
     public static let modified = "MOD"
     public static let ell = "ELL"
     public static let englishLearner = "English language learner"
+    public static let needsFirstName = "First name is required"
     public static let notSaved = "The change was not saved. Try again."
   }
 

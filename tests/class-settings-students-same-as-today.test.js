@@ -133,12 +133,17 @@ it('puts the students in an order that is not the one they were stored in, eithe
 it.each([
   [CLASS, '4 with designations · 2 ELL'],
   [PLAIN, ''],
-])('counts designations and ELL as today’s note does, and says nothing of a class with neither (C4)', (all, note) => {
-  open(all);
-  expect(studentTable(readStudentRows(cid, 'lastName'), '', null, 'here').note).toBe(note);
-  openToday();
-  expect(CmStudents._cmRosterSummary(cid)).toBe(note);
-});
+])(
+  'counts designations and ELL as today’s note does, in capitals, and says nothing of a class with neither (C4)',
+  (all, note) => {
+    open(all);
+    expect(studentTable(readStudentRows(cid, 'lastName'), '', null, 'here').note).toBe(
+      note.replace('with d', 'With D'),
+    );
+    openToday();
+    expect(CmStudents._cmRosterSummary(cid)).toBe(note);
+  },
+);
 
 it.each(['', 'fair', ' ABARA ', 'ro', 'zed', 'maya a', 'abara maya', 'é', 'e', 'o’n', '<b>', 'q', 'stu'])(
   'Find a Student, with %j typed, shows who today’s shows (C2)',

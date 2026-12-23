@@ -51,8 +51,8 @@ it('finds a student by any part of the first, last or preferred name, whatever t
 
 it('counts the students with designations and the ELL students, leaving out a count of none (C4)', () => {
   const note = (...rows: StudentRow[]) => studentTable(rows, '', null, 'here').note;
-  expect(note(...CLASS)).toBe('2 with designations · 2 ELL');
-  expect(note(rowan)).toBe('1 with designations');
+  expect(note(...CLASS)).toBe('2 With Designations · 2 ELL');
+  expect(note(rowan)).toBe('1 With Designations');
   expect(note(maya)).toBe('1 ELL');
   expect(note(sol)).toBe('');
 });
@@ -68,14 +68,15 @@ it('keeps a row where it was, and in the search, while its name changes (D8)', (
   expect(names(studentTable(renamed, '', null, 'here').rows)).toEqual(['Maya', 'Rowan', 'Inès']);
 });
 
-it('puts the rows afresh when someone joins or leaves', () => {
+it('puts in a student who joins, and takes out one who leaves, and moves nobody else', () => {
   const { places } = studentTable(CLASS, '', null, 'here');
-  for (const rows of [
-    [sol, ...CLASS],
-    [maya, rowan],
-    [sol, maya, rowan],
-  ])
-    expect(names(studentTable(rows, '', places, 'here').rows)).toEqual(names(rows));
+  const shown = (...rows: StudentRow[]) => names(studentTable(rows, '', places, 'here').rows);
+  expect(shown(sol, ...CLASS)).toEqual(['Sol', 'Rowan', 'Maya', 'Inès']);
+  expect(shown(maya, rowan)).toEqual(['Rowan', 'Maya']);
+  // Rowan's changed name puts him after Maya in the order. He stays first, and Sol goes after him.
+  expect(shown(maya, rowan, sol, ines)).toEqual(['Rowan', 'Sol', 'Maya', 'Inès']);
+  const { places: searched } = studentTable(CLASS, 'ro', null, 'here');
+  expect(names(studentTable([sol, ...CLASS], 'ro', searched, 'here').rows)).toEqual(['Rowan']);
 });
 
 it.each([
@@ -83,7 +84,7 @@ it.each([
   ['offline', true, 'No students in this class yet.'],
   ['coming', false, 'Loading this class…'],
   ['unchecked', false, 'Loading this class…'],
-  ['failed', false, 'This class could not be loaded.'],
+  ['failed', false, 'This Class Didn’t Load'],
 ] as const)('with nobody to show in a class that is %s, offers to add students: %s', (state, isEmpty, says) => {
   expect(studentTable([], '', null, state)).toMatchObject({ isEmpty, says });
   expect(studentTable(CLASS, ' zed ', null, state)).toMatchObject({ isEmpty: false, says: 'No students match “zed”.' });

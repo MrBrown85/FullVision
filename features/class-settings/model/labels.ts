@@ -11,7 +11,7 @@ export const LABELS = {
   classActionsTip: 'Class Actions, in Today’s FullVision',
   loading: 'Loading this class…',
   offline: 'This class needs a connection to open the first time after the update.',
-  failed: 'This class could not be loaded.',
+  failed: 'This Class Didn’t Load',
   tryAgain: 'Try Again',
   tryingAgain: 'Trying Again…',
   notBuilt: 'This tab isn’t in the new FullVision yet.',
@@ -49,5 +49,6 @@ export const LABELS = {
   modified: 'MOD',
   ell: 'ELL',
   englishLearner: 'English language learner',
+  needsFirstName: 'First name is required',
   notSaved: 'The change was not saved. Try again.',
 } as const;

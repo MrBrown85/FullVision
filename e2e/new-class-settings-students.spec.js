@@ -66,7 +66,7 @@ async function signIn(page, pupils = [ROWAN, MAYA, AIDEN, INES, SOL]) {
 test('the bar has Find a Student, the note and two links, and the table its eight columns (C4)', async ({ page }) => {
   await signIn(page);
   await expect(find(page)).toHaveAttribute('placeholder', 'Find a Student');
-  await expect(bar(page).getByText('2 with designations · 1 ELL')).toBeVisible();
+  await expect(bar(page).getByText('2 With Designations · 1 ELL')).toBeVisible();
   for (const name of ['Import Roster', 'Add Student'])
     await expect(bar(page).getByRole('link', { name, exact: true })).toHaveAttribute(
       'href',
@@ -165,7 +165,7 @@ test('a class that did not load never says it has no students', async ({ page })
   await expect(page.getByText('Add Your Students')).toBeVisible();
   await page.addInitScript(() => (window.__e2eFailReads = true));
   await page.reload();
-  await expect(page.getByText('This class could not be loaded.')).toBeVisible();
+  await expect(page.getByText('This Class Didn’t Load')).toBeVisible();
   await expect(page.getByText('Add Your Students')).toHaveCount(0);
 });
 
@@ -290,6 +290,12 @@ test('a blank first name is refused: the saved one returns, with a red edge for 
   await expect(first).toHaveAttribute('aria-invalid', 'true');
   await expect(first).toHaveCSS('border-color', 'rgb(211, 47, 47)');
   await expect(first).toHaveAttribute('aria-invalid', 'false', { timeout: 3000 });
+  // The words stay to be read, and go when the box is entered again.
+  const said = page.getByRole('alert').filter({ hasText: 'First name is required' });
+  await expect(said).toBeInViewport();
+  await expect(first).toHaveAccessibleDescription('First name is required');
+  await first.focus();
+  await expect(said).toHaveCount(0);
   expect((await stored(page, SOL.id)).firstName).toBe('Sol');
 });
 
@@ -305,9 +311,9 @@ test('ELL is a box to tick, by a press or Enter, and the note keeps count (D9, C
   await signIn(page);
   const ell = box(page, 'English language learner', 'Maya Okonkwo');
   await ell.check();
-  await expect(bar(page).getByText('2 with designations · 2 ELL')).toBeVisible();
+  await expect(bar(page).getByText('2 With Designations · 2 ELL')).toBeVisible();
   await box(page, 'English language learner', 'Rowan Fairweather').press('Enter');
-  await expect(bar(page).getByText('2 with designations · 1 ELL')).toBeVisible();
+  await expect(bar(page).getByText('2 With Designations · 1 ELL')).toBeVisible();
 });
 
 test('designations are chips with ×, beside IEP and MOD, and each says its code and name in full (D10, D12)', async ({

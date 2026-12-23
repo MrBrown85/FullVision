@@ -38,7 +38,7 @@ export interface Places {
 export interface StudentTable {
   readonly rows: readonly StudentRow[];
   readonly places: Places;
-  /** "3 with designations · 2 ELL", leaving out a count of none. */
+  /** "3 With Designations · 2 ELL", leaving out a count of none. */
   readonly note: string;
   /** The class is known to have no students: the page says how to add them. */
   readonly isEmpty: boolean;
@@ -46,22 +46,21 @@ export interface StudentTable {
   readonly says: string;
 }
 
-/** The table, from every student in order and what is typed in Find a Student. Rows hold their `places`, so one whose
-    name is being changed stays under the cursor and in the search. Null places, for a new search or order, or a student
-    who joined or left, puts them afresh. */
+/** The table, from every student in order and what is typed in Find a Student. Rows hold their `places`, so one being
+    typed in stays under the cursor and in the search; a student who joins goes in where the order has them. Null
+    places, for a new search or order, puts them afresh. */
 export function studentTable(
   students: readonly StudentRow[],
   find: string,
   places: Places | null,
   state: ClassState,
 ): StudentTable {
-  const isSame = places?.all.length === students.length && students.every(({ key }) => places.all.includes(key));
-  const now = isSame ? places : { all: students.map(keyOf), shown: students.filter(row => has(row, find)).map(keyOf) };
+  const now = placed(students, find, places);
   // Only a class that has loaded is said to have none.
   const isEmpty = !students.length && (state === 'here' || state === 'offline');
   const [designated, ell] = [students.filter(row => row.designations.length), students.filter(row => row.ell)];
   const counts = [
-    designated.length && `${designated.length} with designations`,
+    designated.length && `${designated.length} With Designations`,
     ell.length && `${ell.length} ${LABELS.ell}`,
   ];
   return {
@@ -71,6 +70,17 @@ export function studentTable(
     isEmpty,
     says: now.shown.length ? '' : whyNone(isEmpty, students.length, find, state),
   };
+}
+
+function placed(students: readonly StudentRow[], find: string, was: Places | null): Places {
+  const order = students.map(keyOf);
+  const joined = students.filter(({ key }) => !was?.all.includes(key));
+  if (was && !joined.length && was.all.length === order.length) return was;
+  const shown = [...(was?.shown ?? []), ...joined.filter(row => has(row, find)).map(keyOf)];
+  const all = (was?.all ?? []).filter(key => order.includes(key));
+  // Each after the one before them in the order.
+  for (const { key } of joined) all.splice(all.indexOf(order[order.indexOf(key) - 1] ?? '') + 1, 0, key);
+  return { all, shown: all.filter(key => shown.includes(key)) };
 }
 
 function whyNone(isEmpty: boolean, students: number, find: string, state: ClassState): string {
