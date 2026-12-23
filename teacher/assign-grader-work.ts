@@ -331,8 +331,6 @@ export const AssignGraderWork = (function () {
     if (window.GraderAudio && GraderAudio.has(cid, a, st.id)) return GraderAudio.graPaneHtml(cid, a, st);
     if (!sub) return _addWorkHtml(cid, a, st, first, !!(view && view.noPaper));
     var links = GraderTools.linksHtml(sub);
-    if (!files.length && !links && !WritingWork.has(sub))
-      return KeptFile.paneOr(cid, sub, 'Handed in on paper. Grade it from the paper.'); // or a kept .doc or Pages file
     var html =
       !files.length && !WritingWork.has(sub)
         ? ''
@@ -345,8 +343,10 @@ export const AssignGraderWork = (function () {
             })
             .join('') +
           '</div>';
-    // Under the pages: a group's kept file, and links the teacher attached from the row's + (Demo Mode).
-    html += (KeptFile.words(sub) ? KeptFile.paneOr(cid, sub, '') : '') + links;
+    // Under the pages: a kept .doc or Pages file, and links the teacher attached from the row's + (Demo Mode).
+    if (KeptFile.words(sub) || !(html || links))
+      html += KeptFile.paneOr(cid, sub, 'Handed in on paper. Grade it from the paper.');
+    html += links;
     // A revision's note is on its Revision card (S11-F3).
     if (sub.note && !(versions && !onFirst)) {
       var noteBy = sub.group ? _workStudent(cid, sub.noteBy) : null;

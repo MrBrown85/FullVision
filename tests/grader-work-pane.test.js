@@ -185,6 +185,24 @@ describe('the pages beside the scoring', () => {
     ]);
   });
 
+  it('a kept file and a note, nothing else: both show', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        const ana = work.submissions.find(s => s.enrollment_id === ANA);
+        Object.assign(ana, { files: [], kept: { kind: 'pages', bytes: 9 } });
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      ANA,
+    );
+    expect(overlay.querySelectorAll('.kept-file').length).toBe(1);
+    expect($(overlay, '.grader-work-pages')).toBeNull();
+    expect(text($(overlay, '.grader-work-note p'))).toBe('I spent the most time on the letter.');
+  });
+
   it('Fit Width, Whole Page, Side by Side, the zoom, a click on a page and Rotate change the view only', () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
     const before = JSON.stringify(getCourseSubmissions(CID));
