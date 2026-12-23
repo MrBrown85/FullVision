@@ -1384,7 +1384,6 @@ extension Rules {
     public static let linkedCompetency = "Linked competency"
     public static let privateTip = "Private: never printed or sent home"
     public static let showMore = "Show More"
-    public static let tryAgain = "Try Again"
   }
 
   public enum ReportLabels {
@@ -1413,6 +1412,7 @@ extension Rules {
     public static let show = "Show"
     public static let hide = "Hide"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let tryAgain = "Try Again"
     public static let updated = "FullVision Was Updated"
   }
 }
