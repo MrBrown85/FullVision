@@ -24,7 +24,7 @@ export function Assignments(props: {
   const { list, onCard, onFolder } = useList(props.classId);
   const cardOf = (card: WorkCard, Title: 'h2' | 'h3') => (
     <AssignmentCard
-      key={card.id}
+      key={card.key}
       card={card}
       Title={Title}
       todayPage={props.todayPageOf(card.id)}

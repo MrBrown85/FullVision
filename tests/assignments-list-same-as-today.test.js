@@ -230,7 +230,7 @@ function today() {
 }
 
 const colours = ({ fill, words, edge }) => [fill, words, edge];
-const newCard = card => ({
+const newCard = ({ key: _, ...card }) => ({
   ...card,
   chips: card.chips.map(each => [each.name, each.about, each.tip, ...colours(each)]),
   counts: card.counts.map(({ name, tip }) => [name.toLowerCase(), tip]), // "3 To Grade": the owner's change
