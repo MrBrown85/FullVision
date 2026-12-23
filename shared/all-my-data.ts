@@ -117,14 +117,14 @@ export const AllMyData = (function () {
 
   /* The classes the export covers, in the order the app lists them: the archived ones last (Class Settings). */
   function classIds(): string[] {
-    var ids = Object.keys(typeof COURSES !== 'undefined' ? COURSES : {});
-    var active = ids.filter(cid => !isCourseArchived(cid)).map(cid => Object.assign({}, COURSES[cid], { id: cid }));
+    const ids = Object.keys(typeof COURSES !== 'undefined' ? COURSES : {});
+    const active = ids.filter(cid => !isCourseArchived(cid)).map(cid => Object.assign({}, COURSES[cid], { id: cid }));
     return sortCoursesByBlock(active)
       .map(c => c.id)
       .concat(ids.filter(cid => isCourseArchived(cid)));
   }
 
-  var ARCHIVED = ' (Archived)';
+  const ARCHIVED = ' (Archived)';
   function className(cid: string) {
     var c = COURSES[cid] || {};
     return (coursePickerName(c) || c.name || 'Class') + (isCourseArchived(cid) ? ARCHIVED : '');
@@ -132,7 +132,7 @@ export const AllMyData = (function () {
 
   /* The class's name for its sheet's tab, which holds 31 characters: the name comes before the word. */
   function tabName(cid: string) {
-    var name = className(cid);
+    const name = className(cid);
     return isCourseArchived(cid) && name.length > 31 ? name.slice(0, -ARCHIVED.length) : name;
   }
 

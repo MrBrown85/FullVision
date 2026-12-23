@@ -60,12 +60,12 @@ export const loadSeedIfNeeded = function () {
    is here its work is cleared, and seedIfNeeded makes it whole. Section QAP is only in the built-in map, and _version
    goes past 1 when a visitor changes the competencies: theirs stays. */
 function _clearDemoMadeWithoutBank() {
-  var cid = DEMO_STUDENT_CLASS;
-  var course = COURSES[cid];
+  const cid = DEMO_STUDENT_CLASS;
+  const course = COURSES[cid];
   if (!course || !CURRICULUM_INDEX || !CURRICULUM_INDEX.SCI8) return;
-  var map = getLearningMap(cid);
+  const map = getLearningMap(cid);
   if (map._version !== 1 || !map.sections.some((sec: FvSection) => sec.id === 'QAP')) return;
-  var config = getConfig();
+  const config = getConfig();
   _clearCourseLocalState(cid);
   COURSES[cid] = course;
   saveCourses(COURSES);

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { competencyGroups, longReadings, scoreColumns } from '../model/gridColumns.ts';
+import { readingWidth } from '../model/gridSize.ts';
 import { madeAssessment, madeColumn, madeShown, madeStudent } from './made.ts';
 
 const [lab, quiz, talk] = [madeAssessment('Lab'), madeAssessment('Quiz'), madeAssessment('Talk')];
@@ -17,6 +18,9 @@ it('gives every score column the same width, but a reading benchmark’s with a 
     ['Quiz', 106, 48],
     ['Short', 154, 48],
   ]);
+  // The word as this computer draws it and its line: never narrower than the others.
+  expect([readingWidth(57.3), readingWidth(60), readingWidth(20)]).toEqual([58, 61, 48]);
+  expect(scoreColumns([reading], ['Reading'], 61)[0]?.width).toBe(61);
 });
 
 it('finds the benchmarks with a long word in them: Intensive or Strategic, not Core, Above or Missing (E5)', () => {

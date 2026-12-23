@@ -53,12 +53,12 @@ interface Props extends ViewProps {
 function useScores({ classId, students, assessments, only, onObserve, offer, results }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { names, titles } = useGridSizes(frame, classId, students, assessments);
+  const { names, titles, reading } = useGridSizes(frame, classId, students, assessments);
   const row = useRowHeight(false);
   const long = useDoor(() =>
     longReadings(assessments, students, (student, piece) => readCellShown(classId, student, piece)).join('|'),
   );
-  const columns = useMemo(() => scoreColumns(assessments, long.split('|')), [assessments, long]);
+  const columns = useMemo(() => scoreColumns(assessments, long.split('|'), reading), [assessments, long, reading]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
   const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();

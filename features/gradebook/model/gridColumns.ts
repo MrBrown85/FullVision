@@ -42,12 +42,16 @@ export const longReadings = (
     .map(({ id }) => id);
 };
 
-/** Scores: one column each, wider for the reading benchmarks in `long`. */
-export function scoreColumns(assessments: readonly Assessment[], long: readonly string[]): readonly GridColumn[] {
+/** Scores: one column each, `wide` for the reading benchmarks in `long`. */
+export function scoreColumns(
+  assessments: readonly Assessment[],
+  long: readonly string[],
+  wide = READING,
+): readonly GridColumn[] {
   let end = 0;
   return assessments.map(assessment => {
     const isWide = assessment.scoring === 'dibels' && long.includes(assessment.id);
-    const [left, width] = [end, isWide ? READING : COLUMN];
+    const [left, width] = [end, isWide ? wide : COLUMN];
     end += width;
     return { key: assessment.id, assessment, row: null, left, width, startsGroup: false, isAlt: false };
   });
