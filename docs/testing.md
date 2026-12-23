@@ -2,9 +2,11 @@
 
 What to run before a pull request opens, and how to read the results. Merge and release rules: CLAUDE.md rule 8.
 
+**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge and every night. A whole suite run on the Mac repeats what the checks do and slows every other agent and the Swift checks, which run on this Mac too.
+
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the students' iPhone app built and tested in the simulator, when a pull request touches `ios/`, `docs/api/` or the sample handouts; it passes on its own otherwise). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge and every night). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
 The 32 browser shards fill the account's 40 jobs, so a second run waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
@@ -12,10 +14,10 @@ A pull request that changes only `docs/`, top-level `.md` files, `migrations/loc
 
 ## Before a pull request opens
 
-Run each once:
+Run each once. Tests: only the ones for your change, never a whole suite.
 
 ```bash
-npm test                    # the whole unit suite
+npx vitest run <the test files for your change>
 npm run typecheck           # full tsc
 npm run typecheck:ratchet   # can pass while full tsc fails
 npm run check:edge          # edge functions: deno check and deno lint
@@ -92,7 +94,7 @@ Specs run against `dist/`, the Vite build Netlify publishes.
 
 ### The student page
 
-GitHub also runs it in WebKit, gating any pull request that touches it. Run WebKit by hand only to debug: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
+GitHub runs it in WebKit on main after each merge; a red run there is fixed next. Run WebKit by hand only to debug, or before a pull request that changes how the student page is laid out or loads: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
 
 - A test wrong only on Linux WebKit handles that in its setup and says why. A page bug in WebKit gets an issue labelled `webkit-student`; skip the test in WebKit only, naming the issue.
 - Only a real iPhone proves address-bar, safe-area and text-size behaviour.
@@ -114,7 +116,7 @@ Could a teacher see a survivor's change? If yes, the missing test is grade math:
 There is no merge queue. Whoever starts the builders keeps the ordered list of open pull requests, in lanes. Ask them for your place before you open one.
 
 - **Lanes.** One migration pull request at a time, applied and merged before the next is applied. Of two pull requests that edit the same file, the later is not pushed until the earlier merges.
-- **A push is expected to be green.** Before the first push, run the whole unit suite, both type checks, Prettier, the size and audit tests, your browser spec, and every browser spec that loads a file you changed (none when the same-program proof passes).
+- **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
 - **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. Apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
 - **When `origin/main` has moved in files you touch,** merge it in once, right before your final run.
@@ -158,3 +160,9 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 `scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in the checkout. Fix its errors before moving on.
 
 Both let the call through if the script itself fails. Change each with its test.
+
+## The Mac as a runner
+
+The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+
+The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.

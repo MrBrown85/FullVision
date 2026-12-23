@@ -344,22 +344,12 @@ jobs:
               prove=true
             fi
           fi
-          # The student page in WebKit (e2e-webkit) runs on a pull request only when
-          # the pull request touches what that page loads or tests: s/, the shared/
-          # files s/index.html loads, the service worker, the build, the module
-          # scripts, the WebKit spec lists and the specs they name, the e2e helpers,
-          # the Playwright config and this workflow. Main and manual runs always run it.
+          # The student page in WebKit (e2e-webkit) runs after the merge, on main, and on a
+          # manual run: never on a pull request (Colin, Dec 22 2026: quick checks before a
+          # merge, thorough ones after; docs/testing.md, "What gates a merge"). A red run on
+          # main is fixed next, as with the Chromium shards.
           webkit=true
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            webkit=false
-            shared=$(grep -o '\.\./shared/[^"]*' s/index.html | sed 's|^\.\./||' | sed 's|\.|\\.|g' | paste -sd'|' -)
-            specs=$(cat e2e/webkit/student/*.txt | grep -v '^#' | grep . | tr -d ' ' | paste -sd'|' -)
-            if grep -q -E "^(s/|($shared)\$|sw\.js\$|scripts/build[^/]*\.sh\$|vite\.config\.mjs\$|scripts/modules/|e2e/webkit/|e2e/($specs)\.spec\.js\$|playwright\.config\.js\$|\.github/)" changed.txt; then
-              webkit=true
-            elif grep -E '^e2e/[^/]+\.js$' changed.txt | grep -q -v '\.spec\.js$'; then
-              webkit=true
-            fi
-          fi
+          if [ "${{ github.event_name }}" = pull_request ]; then webkit=false; fi
           echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "prove=$prove" >> "$GITHUB_OUTPUT"
@@ -575,9 +565,9 @@ jobs:
 
   # The student page in WebKit (Safari's engine, shaped like an iPhone), the
   # `webkit-student` project in playwright.config.js: most students open the
-  # page on an iPhone. It used to run only on Colin's Mac. Four shards, a
-  # pull request runs it only when `changes` says the pull request touches what
-  # the student page loads or tests (the webkit output), and main always runs it.
+  # page on an iPhone. It used to run only on Colin's Mac. Four shards, on main
+  # after each merge and on a manual run; a pull request never waits for it
+  # (the `changes` job's webkit output).
   # The text-size sweep, most of the time here, is left out and runs nightly
   # (webkit-sweep.yml): Linux WebKit draws in software, so a sweep test takes 25
   # to 50 seconds. Playwright's WebKit is not iOS Safari; a real iPhone is the only
@@ -700,8 +690,8 @@ jobs:
           else
             test "${{ needs.e2e.result }}" = success
           fi
-          # The student page in WebKit blocks a merge as the Chromium shards do, when the
-          # pull request touches what that page loads (the changes job's webkit output).
+          # The student page in WebKit runs on main and by hand, never on a pull request
+          # (the changes job's webkit output), and fails this job there as a Chromium shard does.
           if [ "${{ needs.changes.outputs.webkit }}" = true ]; then
             test "${{ needs.e2e-webkit.result }}" = success
           else
