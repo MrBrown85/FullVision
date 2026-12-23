@@ -37,6 +37,14 @@ extension Grader {
     }
   }
 
+  /// Where the keyboard starts: the first criterion, so 1 to 4 grade it at once, or a benchmark's first number.
+  fileprivate var first: Focus {
+    if let card = shown.cards.first { return .card(card.rowId) }
+    guard !shown.isLocked, let benchmark = shown.benchmark, let box = benchmark.measures.first?.boxes.first
+    else { return .page }
+    return .box(.number(benchmark.window, box.field))
+  }
+
   private func move(_ by: Int) {
     guard let at = shown.cards.firstIndex(where: { focus == .card($0.rowId) }),
       shown.cards.indices.contains(at + by)
@@ -110,7 +118,10 @@ struct GraderKeys: NSViewRepresentable {
       if grader.shown.startsOnScore {
         if grader.focus == .box(.score) { editor?.selectAll(nil) } else { grader.focus = .box(.score) }
       } else if isFirst {
-        grader.focus = grader.shown.cards.first.map { .card($0.rowId) } ?? .page
+        grader.focus = grader.first
+      } else if grader.shown.benchmark != nil {
+        // Its boxes are the student's own: the next one starts from the page.
+        grader.focus = .page
       }
       next()
     }

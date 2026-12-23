@@ -38,6 +38,8 @@ final class GradebookModel {
   var observing: Observing?
   /// The Grader, while it is open.
   var grading: Grader?
+  /// The column it was opened in, and whether the student it ends on is to be chosen there.
+  @ObservationIgnored var gradedFrom: (rowId: Door.RowId?, isChosen: Bool) = (nil, false)
   /// The keys pressed since it was asked for, until it is open.
   @ObservationIgnored var early: [GridKey]?
   /// There is a change to this class's scores that ⌘Z would take back.

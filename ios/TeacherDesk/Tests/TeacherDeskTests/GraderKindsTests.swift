@@ -54,6 +54,19 @@ extension GraderTests {
     defer { page.close() }
     let grader = try await page.open(0, "made-reading")
     #expect(page.spoken.words.contains(Rules.GraderLabels.noGrade) && grader.shown.comment == nil)
+    // The keyboard starts in the first number, and on the page for the next student.
+    let today = try #require(grader.shown.benchmark?.window)
+    #expect(grader.focus == .box(.number(today, .orfWrc)))
+    try page.press("5")
+    let first = grader.shown.cell
+    try await until { grader.typed != nil }
+    grader.step(\.next)
+    try await until { grader.shown.cell != first }
+    try await page.settle()
+    #expect(grader.focus == .page && grader.typed == nil)
+    grader.step(\.previous)
+    try await until { grader.shown.cell == first }
+    #expect(grader.shown.benchmark?.measures.first?.boxes.first?.text == "5")
     let window = try #require(grader.shown.benchmark?.windows.first { !$0.isPicked })
     grader.pick(window.key)
     try await until { grader.shown.benchmark?.window == window.key }
@@ -154,6 +167,32 @@ extension GraderTests {
     await model.finish()
     try await page.settle()
     #expect(page.grid.shown.sheet.rows.count == students.count - 2 && page.grid.marks.place == nil)
+  }
+
+  @Test("C2: Grade This Assessment in Class Results follows the page's rows, and closes on the results, now up to date")
+  func gradesFromResults() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let model = page.grid.model
+    model.sort(.lastDown)
+    try await until { page.grid.shown.sheet.rows.last?.student.id.rawValue == "st1" }
+    let rows = page.grid.shown.sheet.rows.map(\.student.id)
+    let work = try page.at(0, Self.points).cell.assessmentId
+    let column = try #require(page.grid.shown.place(of: .score(page.at(0, Self.points)))).column
+    model.pressAverage(Int(column))
+    try await until { model.results.openOn == work && page.spoken.canPress(Rules.ClassResultsLabels.grade) }
+    let (was, opening) = (model.results.shown?.spread?.median.words, model.results.opening)
+    try page.spoken.press(Rules.ClassResultsLabels.grade)
+    try await until { page.grader?.focus == .box(.score) }
+    try await page.settle()
+    #expect(page.grader?.shown.cell.studentId == rows[0])
+    for _ in 0..<15 { try page.press("1", "Enter") }
+    try await until { page.grader?.shown.cell.studentId == rows[15] }
+    try page.press("Escape")
+    try await page.isClosed()
+    await model.finish()
+    #expect(model.results.openOn == work && model.results.opening == opening && model.chosen == nil)
+    #expect(was == "Median 8" && model.results.shown?.spread?.median.words == "Median 1")
   }
 
   static let benchmark = """

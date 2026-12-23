@@ -70,7 +70,10 @@ struct ResultsPanel: View {
           .buttonStyle(.borderless)
           .help(Labels.close)
       }
-      HStack(spacing: Look.space2) {
+      Wrapping(across: Look.space2, down: Look.space2) {
+        Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
+          .buttonStyle(.borderedProminent)
+          .disabled(page?.shown?.sheet.rows.isEmpty != false)
         Link(Labels.edit, destination: work.details)
         if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
       }

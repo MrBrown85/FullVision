@@ -84,7 +84,7 @@ extension GradebookModel {
       asked = MenuQuestion(question: question) { [desk] in try? await desk.door.rules.takeBackConfirmed(work) }
     }
     switch chose.opens {
-    case .grade: gradeFromTop(work)
+    case .grade: gradeFromTop(work.assessmentId)
     case .results: await results.open(work)
     case .edit: return work.details
     case .print: return work.printed

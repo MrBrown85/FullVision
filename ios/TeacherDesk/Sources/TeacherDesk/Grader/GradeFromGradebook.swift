@@ -3,8 +3,9 @@ import TeacherKit
 /// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
 extension GradebookModel {
   /// Opens it to step through the students on screen, once the score still being typed is saved.
-  func grade(_ at: ScoreAt) {
+  func grade(_ at: ScoreAt, fromResults: Bool = false) {
     guard early == nil, grading == nil else { return }
+    gradedFrom = (at.rowId, !fromResults)
     (early, isTypingDown) = ([], false)
     leaveBox()
     inTurn { [self] in
@@ -19,14 +20,15 @@ extension GradebookModel {
     }
   }
 
-  /// Grade This Assessment, on its title: the first student on screen.
-  func gradeFromTop(_ work: Rules.Work) {
-    guard let first = work.shown.first else { return }
-    let columns = shown?.sheet.pieces.first { $0.assessment.id == work.assessmentId }?.columns
-    let cell = Door.Cell(classId: work.classId, studentId: first, assessmentId: work.assessmentId)
+  /// Grade This Assessment, on its title or in its Class Results: the first student on screen. Class Results leaves the
+  /// chosen score alone, here and when the Grader closes.
+  func gradeFromTop(_ assessmentId: Door.AssessmentId, fromResults: Bool = false) {
+    guard let sheet = shown?.sheet, let classId = desk.classId, let first = sheet.rows.first else { return }
+    let columns = sheet.pieces.first { $0.assessment.id == assessmentId }?.columns
+    let cell = Door.Cell(classId: classId, studentId: first.student.id, assessmentId: assessmentId)
     let at = ScoreAt(cell: cell, rowId: columns?.first?.row?.rowId)
-    go(to: .score(at))
-    grade(at)
+    if !fromResults { go(to: .score(at)) }
+    grade(at, fromResults: fromResults)
   }
 
   /// A key pressed after the score was, and before the Grader is up, is for the Grader: typed in the grid it would be
@@ -44,10 +46,10 @@ extension GradebookModel {
       await grader.finish()
       let place = grader.place
       await read()
-      guard case .score(let from)? = chosen, from.cell.assessmentId == place.assessmentId else { return }
+      guard desk.classId == place.classId else { return }
       let cell = Door.Cell(classId: place.classId, studentId: place.studentId, assessmentId: place.assessmentId)
-      let at = ScoreAt(cell: cell, rowId: from.rowId)
-      if shown?.place(of: .score(at)) != nil { go(to: .score(at)) }
+      let at = ScoreAt(cell: cell, rowId: gradedFrom.rowId)
+      if gradedFrom.isChosen, shown?.place(of: .score(at)) != nil { go(to: .score(at)) }
       if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
     }
   }
