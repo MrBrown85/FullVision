@@ -1,0 +1,125 @@
+// The cards of work marked with levels: one for each of a rubric's criteria, or for each competency.
+import type { CheckId, RowId } from '../../../data-api/ids.ts';
+import type { Marked, Marking, MarkingLevel, MarkingRow } from '../../../data-api/marking.ts';
+import type { Mark } from '../../../data-api/marks.ts';
+import { LABELS } from './labels.ts';
+
+interface CardCheck {
+  readonly id: CheckId;
+  readonly words: string;
+  readonly isTicked: boolean;
+}
+
+/** A button of a card's level bar, and the column under it. */
+interface CardLevel {
+  /** What picks it (levelPicked). */
+  readonly key: number;
+  readonly name: string;
+  /** "PRF", for when the names don't fit. '' on a rubric's own levels. */
+  readonly short: string;
+  /** "5" beside the name of a rubric's own level. '' on the four. */
+  readonly number: string;
+  /** 1 to 4: its colour. */
+  readonly level: number;
+  readonly isChosen: boolean;
+  readonly tip: string;
+  readonly spoken: string;
+  /** What the rubric says at it, shown under it when levelWords says so. */
+  readonly words: string;
+  readonly checks: readonly CardCheck[];
+}
+
+interface CardSign {
+  readonly label: string;
+  readonly isOn: boolean;
+  readonly isOff: boolean;
+}
+
+/** The − and + on the chosen level. */
+interface CardSigns {
+  readonly label: string;
+  readonly minus: CardSign;
+  readonly plus: CardSign;
+}
+
+interface CardChecklist {
+  /** The number ticked, or Checklist with none. */
+  readonly text: string;
+  readonly spoken: string;
+}
+
+export interface GraderCard {
+  readonly rowId: RowId;
+  readonly name: string;
+  readonly codes: readonly string[];
+  /** A competency's own words, or a single-point rubric's standard. */
+  readonly words: string;
+  /** What a screen reader calls the level bar. */
+  readonly barLabel: string;
+  /** In the class's order. */
+  readonly levels: readonly CardLevel[];
+  readonly signs: CardSigns | null;
+  readonly isNotScored: boolean;
+  readonly checklist: CardChecklist | null;
+}
+
+const SIGN_WORDS = { '-1': ' −', 0: '', 1: ' +' } as const;
+
+function levelOn(at: MarkingLevel, row: MarkingRow, marking: Marking, chosen: boolean, mark: Mark, marked: Marked) {
+  const own = row.levels.find(({ key }) => key === at.key);
+  const words = own?.words ?? '';
+  const name = marking.hasOwnLevels ? `${at.key} ${at.name} (counts as ${at.countsAs})` : at.name;
+  const sign = chosen && !marking.hasOwnLevels ? (mark.levels[row.id]?.plusMinus ?? 0) : 0;
+  return {
+    key: at.key,
+    name: at.name,
+    short: at.short,
+    number: marking.hasOwnLevels ? String(at.key) : '',
+    level: at.level,
+    isChosen: chosen,
+    tip: words ? `${name}: ${words}` : name,
+    spoken: name + SIGN_WORDS[sign],
+    words,
+    checks: (own?.checks ?? []).map(check => ({ ...check, isTicked: marked.ticked.includes(check.id) })),
+  };
+}
+
+function signsOf(at: MarkingLevel, sign: number, isLocked: boolean): CardSigns {
+  return {
+    label: `Fine-tune ${at.name}`,
+    minus: { label: `Low ${at.name}`, isOn: sign === -1, isOff: isLocked || !at.takesMinus },
+    plus: { label: `High ${at.name}`, isOn: sign === 1, isOff: isLocked || !at.takesPlus },
+  };
+}
+
+function checklistOf(name: string, levels: readonly CardLevel[]): CardChecklist | null {
+  const checks = levels.flatMap(level => level.checks);
+  const ticked = checks.filter(check => check.isTicked).length;
+  if (!checks.length) return null;
+  return { text: ticked ? String(ticked) : LABELS.checklist, spoken: `Checklist for ${name}, ${ticked} ticked` };
+}
+
+function cardOf(row: MarkingRow, marking: Marking, mark: Mark, marked: Marked): GraderCard {
+  const chosen = marking.levels.find(({ key }) => key === marked.keys[row.id]);
+  const levels = marking.levels.map(at => levelOn(at, row, marking, at === chosen, mark, marked));
+  const isSingle = marking.kind === 'singlePoint';
+  const hasSide = isSingle || marking.kind === 'competencies';
+  return {
+    rowId: row.id,
+    name: row.name,
+    codes: hasSide ? row.codes : [],
+    words: isSingle ? (levels.find(({ level }) => level === 3)?.words ?? '') : row.words,
+    barLabel: marking.hasOwnLevels ? LABELS.score : LABELS.level,
+    levels,
+    signs: chosen && !marking.hasOwnLevels ? signsOf(chosen, mark.levels[row.id]?.plusMinus ?? 0, mark.locked) : null,
+    isNotScored: hasSide && !chosen,
+    checklist: marking.kind === 'advanced' ? checklistOf(row.name, levels) : null,
+  };
+}
+
+export const cardsOf = (marking: Marking, mark: Mark, marked: Marked): readonly GraderCard[] =>
+  marking.rows.map(row => cardOf(row, marking, mark, marked));
+
+/** Only a Standard rubric's words show under its levels: an Advanced one has boxes there. */
+export const hasLevelWords = ({ kind, rows }: Marking): boolean =>
+  kind === 'standard' && rows.some(({ levels }) => levels.some(({ words }) => words));

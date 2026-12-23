@@ -166,6 +166,13 @@ extension Door {
     }
   }
 
+  public struct CheckId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
   public struct ClassChoice: Decodable, Hashable, Sendable, Identifiable {
     public let id: ClassId
     public let name: String
@@ -336,6 +343,12 @@ extension Door {
     public let count: Double
   }
 
+  public enum LevelWords: String, Codable, CaseIterable, Sendable {
+    case auto
+    case show
+    case hide
+  }
+
   public struct LinePoint: Decodable, Hashable, Sendable {
     public let across: Double
     public let up: Double
@@ -486,6 +499,13 @@ extension Door {
     public let readers: [Reader]
   }
 
+  public enum ReadingField: String, Codable, CaseIterable, Sendable {
+    case orfWrc
+    case orfErrors
+    case mazeCorrect
+    case mazeIncorrect
+  }
+
   public struct ReadingLevel: Decodable, Hashable, Sendable {
     public let level: Double
     public let name: String
@@ -509,6 +529,12 @@ extension Door {
     public let words: String
     public let accuracy: String
     public let levels: [ReadingCount]
+  }
+
+  public struct ReadingWindowName: Decodable, Hashable, Sendable {
+    public let key: WindowKey
+    public let name: String
+    public let isPicked: Bool
   }
 
   public enum Refusal: String, Codable, CaseIterable, Sendable {
@@ -628,6 +654,13 @@ extension Door {
     public let name: String
     public let gradingStyle: GradingStyle
     public let archived: Bool
+  }
+
+  public struct ScoreBox: Decodable, Hashable, Sendable {
+    public let text: String
+    public let outOf: String
+    public let percent: String
+    public let factored: String
   }
 
   public struct ScoreSpread: Decodable, Hashable, Sendable {
@@ -819,6 +852,12 @@ extension Door {
     public let questions: Count?
   }
 
+  public enum WindowKey: String, Codable, CaseIterable, Sendable {
+    case boy
+    case moy
+    case eoy
+  }
+
   public struct WorkCopy: Codable, Hashable, Sendable {
     public var classId: ClassId
     public var assessmentId: AssessmentId
@@ -861,6 +900,7 @@ extension Door {
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
   public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
   public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
+  public func pickWindow(_ assessmentId: AssessmentId, window: WindowKey) async throws { try await tell("pickWindow", assessmentId, window) }
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }
   public func readAccount() async throws -> Account? { try await ask("readAccount") }
@@ -928,6 +968,7 @@ extension Door {
   public func setComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("setComplete", cell, complete) }
   public func setFlagged(_ classId: ClassId, studentId: StudentId, flagged: Bool) async throws { try await tell("setFlagged", classId, studentId, flagged) }
   public func setLevel(_ cell: Cell, rowId: RowId, level: Level?) async throws -> Saved { try await ask("setLevel", cell, rowId, level) }
+  public func setLevelWords(_ words: LevelWords) async throws { try await tell("setLevelWords", words) }
   public func setNamesWidth(_ width: Double?) async throws { try await tell("setNamesWidth", width) }
   public func setNewestFirst(_ newestFirst: Bool) async throws { try await tell("setNewestFirst", newestFirst) }
   public func setPoints(_ cell: Cell, points: Double?) async throws -> Saved { try await ask("setPoints", cell, points) }

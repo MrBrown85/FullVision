@@ -10,14 +10,15 @@ import {
   getTagById,
   Grader,
   levelOrderFor,
+  normalizeScoreMod,
   PROF_CODES,
   RubricChecks,
   rubricStyle,
   RubricScale,
   scoreKeyInfo,
 } from './layer.ts';
-import type { Cell, Saved } from './marks.ts';
-import { readMark, refusal, save } from './marks.ts';
+import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
+import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
 import { pieceOf } from './piece.ts';
 import { undoably } from './typed.ts';
@@ -26,20 +27,20 @@ import { undoably } from './typed.ts';
 type MarkingKind = 'standard' | 'advanced' | 'singlePoint' | 'competencies';
 
 /** A level a row can be given: one of the four, or one of a rubric's own two to six. */
-export interface MarkingLevel {
+export interface MarkingLevel extends Level {
   /** What a key on the keyboard picks it by, and its number on a rubric with its own. */
   readonly key: number;
   readonly name: string;
   /** "PRF", for one of the four. */
   readonly short: string;
-  /** What is saved, and the colour. */
-  readonly level: number;
-  readonly plusMinus: number;
   /** "Proficient +". */
   readonly countsAs: string;
+  /** Whether it can be made finer. Emerging takes no −, Extending no +, and a rubric's own levels neither. */
+  readonly takesMinus: boolean;
+  readonly takesPlus: boolean;
 }
 
-export interface Check {
+interface Check {
   readonly id: CheckId;
   readonly words: string;
 }
@@ -65,7 +66,7 @@ export interface Marking {
   readonly kind: MarkingKind;
   /** The rubric's, '' for none. */
   readonly name: string;
-  /** Its levels are the rubric's own, which take no + or −. */
+  /** Its levels are the rubric's own. */
   readonly hasOwnLevels: boolean;
   /** In the class's order. */
   readonly levels: readonly MarkingLevel[];
@@ -120,18 +121,27 @@ const codeOf = (classId: ClassId, id: string): string => {
   return textOf(tag['code']) || (tag['id'] && !_isUuid(id) ? id : '');
 };
 
-const levelsOf = (classId: ClassId, rubric: Rubric): readonly MarkingLevel[] =>
-  RubricScale.keys(rubric, levelOrderFor(classId)).map(key => {
-    const { level, mod } = RubricScale.toStored(rubric, key) ?? { level: 0, mod: 0 };
+const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
+
+function levelsOf(classId: ClassId, rubric: Rubric): readonly MarkingLevel[] {
+  const isOwn = RubricScale.has(rubric);
+  return RubricScale.keys(rubric, levelOrderFor(classId)).flatMap(key => {
+    const stored = RubricScale.toStored(rubric, key);
+    const level = LEVELS.find(each => each === stored?.level);
+    if (!stored || !level) return [];
+    const plusMinus = stored.mod > 0 ? 1 : stored.mod < 0 ? -1 : 0;
     return {
       key,
       name: RubricScale.name(rubric, key),
-      short: RubricScale.has(rubric) ? '' : textOf(fieldsOf(PROF_CODES)[key]),
+      short: isOwn ? '' : textOf(fieldsOf(PROF_CODES)[key]),
       level,
-      plusMinus: mod,
+      plusMinus,
       countsAs: RubricScale.countsAs(rubric, key),
+      takesMinus: !isOwn && normalizeScoreMod(level, -1) === -1,
+      takesPlus: !isOwn && normalizeScoreMod(level, 1) === 1,
     };
   });
+}
 
 function criterionRow(classId: ClassId, criterion: Rubric['criteria'][number], keys: readonly number[]): MarkingRow {
   const codes = criterion.tagIds.map(id => {
@@ -192,6 +202,10 @@ export const readMarked = keptForStudent(
     };
   },
 );
+
+/** Gives a row a level, with its + or −, or clears it. */
+export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Saved =>
+  undoably(cell, () => setLevel(cell, rowId, level), rowId);
 
 /** Ticks a box or clears it, and gives the level the boxes now come to, unless the teacher picked another by hand. */
 export function typeTick(cell: Cell, rowId: RowId, checkId: CheckId, isOn: boolean): Saved {

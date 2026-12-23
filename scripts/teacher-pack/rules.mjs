@@ -34,6 +34,18 @@ import {
   withNewTag,
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
+import {
+  boxTicked,
+  commentLeft,
+  levelPicked,
+  markPicked,
+  numberLeft,
+  plusMinusPicked,
+  scoreLeft,
+  statusPicked,
+} from '../../features/grader/model/act.ts';
+import { readGrader } from '../../features/grader/model/grader.ts';
+import { graderKeyDoes } from '../../features/grader/model/keys.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -82,4 +94,14 @@ globalThis.FullVisionRules = {
   flaggedWords,
   reportTyped,
   report,
+  readGrader,
+  levelPicked,
+  plusMinusPicked,
+  boxTicked,
+  markPicked,
+  statusPicked,
+  scoreLeft,
+  numberLeft,
+  commentLeft,
+  graderKeyDoes,
 };

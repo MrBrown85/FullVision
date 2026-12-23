@@ -44,6 +44,7 @@ import {
   setRubricColumns,
   setTitlesHeight,
 } from '../../data-api/gradebook.ts';
+import { setLevelWords } from '../../data-api/grading.ts';
 import { readCellShown, readGrade } from '../../data-api/grades.ts';
 import {
   pointsProblem,
@@ -75,6 +76,7 @@ import {
   takeBackNow,
   takeBackSoon,
 } from '../../data-api/returns.ts';
+import { pickWindow } from '../../data-api/readings.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -135,6 +137,7 @@ globalThis.FullVisionDoor = {
   openDemo,
   openFullVision,
   openSignedIn,
+  pickWindow,
   pointsProblem,
   pointsTyped,
   readAccount,
@@ -202,6 +205,7 @@ globalThis.FullVisionDoor = {
   setComplete,
   setFlagged,
   setLevel,
+  setLevelWords,
   setNamesWidth,
   setNewestFirst,
   setPoints,
