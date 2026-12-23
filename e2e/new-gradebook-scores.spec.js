@@ -379,7 +379,7 @@ test('marks say what waits in a cell, and a hover line says more (E8)', async ({
     shows: '',
     icons: 2,
     name: /no score, sent, not graded, has photos$/,
-    line: /^Sent \w+ \d+.* · 2 photos\.$/,
+    line: /^Sent \w+ \d+.* · 2 photos\. Click to open in the grader\.$/,
   });
   const key = name => page.getByText(name, { exact: true }).last().locator('svg');
   const picture = async icon => (await icon.innerHTML()).replace(/\s/g, '');
@@ -389,26 +389,26 @@ test('marks say what waits in a cell, and a hover line says more (E8)', async ({
     shows: '3.0',
     icons: 1,
     name: /, has photos$/,
-    line: /^Sent .* 1 photo\.$/,
+    line: /^Sent .* 1 photo\. Click to open in the grader\.$/,
   });
   await waits('Jas Gill', LAB, {
     shows: '3.0',
     icons: 2,
     name: /, has photos, returned for revision$/,
-    line: /^Sent .* 1 photo\.$/,
+    line: /^Sent .* 1 photo\. Click to open in the grader\.$/,
   });
   const asked = await waits('Jordan Kim', LAB, {
     shows: '3.3',
     icons: 1,
     name: /, has photos, question waiting$/,
-    line: /^Asked you a question \w+ \d+.*\. Sent .* 1 photo\.$/,
+    line: /^Asked you a question \w+ \d+.*\. Sent .* 1 photo\. Click to open in the grader\.$/,
   });
   await expect(asked.locator('span:empty')).toBeVisible();
   await waits('Ethan Dubois', LAB, {
     shows: '2.0',
     icons: 0,
     name: /Developing$/,
-    line: 'Handed in on paper.',
+    line: 'Handed in on paper. Click to open in the grader.',
   });
 });
 
@@ -536,7 +536,7 @@ test('a double-click on a title types down its column, past Missing, to the last
 
   await typeDown('Light Refraction Lab');
   await onRow(0);
-  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
+  await expect(page.getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
 });
 
 test('a typed level goes to every competency, even the one the box held, and Return alone writes nothing (E14)', async ({

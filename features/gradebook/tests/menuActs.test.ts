@@ -77,7 +77,7 @@ it('gives the lines of a title’s menu, with the class’s average (G3 G5 G7 G8
   const menu = titleMenuAt(work, door());
   expect(names(menu.groups)).toEqual([
     ['Return 1 Graded'],
-    ['View Class Results', 'Edit Assessment Details', 'Print Rubrics'],
+    ['Grade This Assessment', 'View Class Results', 'Edit Assessment Details', 'Print Rubrics'],
     ['Mark Blank Cells Missing', 'Mark Blank Cells Excused', 'Undo Marking Blank Cells', 'Take Back Returned Work…'],
   ]);
   expect(menu.average).toBe('3.1');
@@ -92,6 +92,7 @@ it('returns in one click, offers marked blanks back, and asks before taking back
   expect(acts.markBlankCells).toHaveBeenCalledWith(classId, lab.id, work.shown, 'missing');
   titleChose(work, 'undoBlanks', acts);
   expect(acts.unmarkBlankCells).toHaveBeenCalledWith(classId, lab.id);
+  expect(titleChose(work, 'grade', acts).opens).toBe('grade');
   expect(titleChose(work, 'results', acts).opens).toBe('results');
   expect(titleChose(work, 'print', acts).opens).toBe('print');
   expect(titleChose(work, 'takeBack', acts).question).toMatchObject({ title: 'Take Back 1 Grade?', isDanger: true });

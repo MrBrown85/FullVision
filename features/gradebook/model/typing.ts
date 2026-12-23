@@ -10,10 +10,13 @@ export type Typed = { readonly opensWith: string } | { readonly tip: string };
 
 export const LEVEL_WORDS = 'Type a level from 1 to 4.';
 
-// Until the grader is built here: where to mark what a cell can't take.
-const COMPLETE_WORDS = 'Mark this Complete or Incomplete in Competencies.';
-export const BENCHMARK_WORDS = 'Enter these scores in today’s FullVision.';
-export const RUBRIC_WORDS = 'Scored on the rubric. Open it in today’s FullVision.';
+const COMPLETE_WORDS = 'Complete or Incomplete work is marked in the grader. Press Return to open it.';
+export const BENCHMARK_WORDS = 'Press Return to enter the scores.';
+export const RUBRIC_WORDS = 'Scored on the rubric. Press Return to open it.';
+
+/** Work no box in Scores takes, whatever is on it: it is marked in the Grader. */
+export const isForGrader = ({ scoring, onRubric }: Assessment): boolean =>
+  scoring === 'complete' || scoring === 'dibels' || onRubric;
 
 export const statusWords = ({ kind }: CellShown): string => (kind === 'missing' ? 'Marked Missing' : 'Excused');
 
@@ -52,9 +55,5 @@ export function scoreTyped(text: string, isTyped: boolean, scoring: 'points' | '
   const level = LEVELS.find(each => each === number);
   return level ? { scoring, level } : null;
 }
-
-/** Return's words on a score until the grader is built here. */
-export const NO_GRADER =
-  'The grader isn’t in the new FullVision yet. Type a score here, or grade in today’s FullVision.';
 
 export const clearedWords = (studentName: string): string => `Score cleared for ${studentName}`;

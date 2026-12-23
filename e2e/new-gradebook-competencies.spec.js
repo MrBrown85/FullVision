@@ -161,7 +161,7 @@ test('a rubric’s competency is not typed on, and → goes on to the next row (
   const cell = await choose(page, 0, 0);
   const shown = await cell.innerText();
   await page.keyboard.press('1');
-  await expect(page.getByText('Scored on the rubric. Open it in today’s FullVision.')).toBeVisible();
+  await expect(page.getByText('Scored on the rubric. Press Return to open it.')).toBeVisible();
   await expect(cell).toHaveText(shown);
   await choose(page, 0, (await codes(page).count()) - 1);
   await page.keyboard.press('ArrowRight');

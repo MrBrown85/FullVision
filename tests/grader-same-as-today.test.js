@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
-import { fakeHost, runPack } from './helpers/teacher-pack.js';
+import { fakeHost, runPack, serverWith, settle } from './helpers/teacher-pack.js';
+import { syntheticClass } from './eval-fixture.js';
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -278,6 +279,213 @@ describe('Undo and Redo', () => {
     expect(door.canUndo(change)).toBe(false);
     expect(door.undoChange(change)).toBe(null);
     expect(door.readMark(cell).levels[row]).toMatchObject({ level: 2 });
+  });
+});
+
+describe('Undo in a group', () => {
+  const GROUP = ['blank', 'same', 'other', 'apart', 'missing', 'lined'];
+  const RUBRIC_WORK = { title: 'Team Lab', rubricId: 'rub_sci8_lab' };
+  const POINTS_WORK = { title: 'Team Quiz', scoreMode: 'points', maxPoints: 20 };
+
+  /** A piece marked one by one, then made group work: a member with the group's grade, one with none, one with a grade of
+      their own, one graded separately, one Missing, and one with their own line, or their own total. */
+  function groupPiece({ ctx, cid }, id, work) {
+    const { Grader } = ctx;
+    const who = Object.fromEntries(['shown', ...GROUP].map((name, i) => [name, `st${i + 1}`]));
+    const save = more =>
+      ctx.saveAssessments(cid, [
+        ...ctx.getAssessments(cid).filter(a => a.id !== id),
+        { id, date: '2026-12-01', type: 'summative', tagIds: [], ...work, ...more },
+      ]);
+    save({});
+    const give = (sid, n) =>
+      work.rubricId ? Grader.setLevel(cid, sid, id, LAB, n) : Grader.setPoints(cid, sid, id, n * 4);
+    for (const name of ['shown', 'same', 'lined']) {
+      give(who[name], 2);
+      Grader.setOverallComment(cid, who[name], id, 'Ours.');
+      if (work.rubricId) Grader.setCriterionComment(cid, who[name], id, LAB, 'Work on the plan.');
+    }
+    give(who.other, 1);
+    give(who.apart, 4);
+    if (work.rubricId) Grader.setCriterionOwn(cid, who.lined, id, LAB, 'You led this.');
+    else Grader.setPoints(cid, who.lined, id, 8, 10);
+    Grader.setStatus(cid, who.missing, id, 'NS');
+    save({ collaboration: 'group', groups: [Object.values(who)], gradedSeparately: [who.apart] });
+    return who;
+  }
+
+  /** All that is kept of the piece, for everyone in the class. */
+  function whole({ ctx, cid }, id) {
+    const { gradedSeparately = [], groupGradeAside = {} } = ctx.getAssessments(cid).find(a => a.id === id);
+    const says = ({ score, mod, note, critNote, critOwn, outOf }) => [
+      score || 0,
+      mod || 0,
+      note,
+      critNote,
+      critOwn,
+      outOf,
+    ];
+    const cells = ctx.getStudents(cid).map(({ id: sid }) => {
+      const rows = (ctx.getScores(cid)[sid] || []).filter(entry => entry.assessmentId === id);
+      const held = rows.map(entry => [entry.tagId, ...says(entry)]).filter(row => row.slice(1).some(Boolean));
+      return [sid, held.sort(), ctx.getAssignmentStatus(cid, sid, id), [...ctx.getRubricCheckIds(cid, sid, id)].sort()];
+    });
+    return plain({ cells, gradedSeparately, aside: Object.keys(groupGradeAside) });
+  }
+
+  const undoes = (at, id, press, what) => {
+    const door = at.ctx.FullVisionDoor;
+    const before = whole(at, id);
+    press();
+    const after = whole(at, id);
+    expect(after, `${what} changes something`).not.toEqual(before);
+    door.undoLast(at.cid);
+    expect(whole(at, id), `${what}, undone`).toEqual(before);
+    door.redoLast(at.cid);
+    expect(whole(at, id), `${what}, done again`).toEqual(after);
+    door.undoLast(at.cid);
+    expect(whole(at, id), `${what}, undone again`).toEqual(before);
+  };
+
+  it('leaves every member, and who is graded separately, exactly as they were', async () => {
+    const at = await openIn('proficiency');
+    const rules = at.ctx.FullVisionRules;
+    const give = rebuilt(at);
+    const lab = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    const quiz = groupPiece(at, 'team-quiz', POINTS_WORK);
+    const box = at.ctx.getRubricById(at.cid, 'rub_sci8_lab').criteria[1].checks[0].id;
+    const cell = (studentId, assessmentId) => ({ classId: at.cid, studentId, assessmentId });
+    for (const name of ['shown', 'blank', 'same', 'other', 'apart', 'lined']) {
+      const [sid, taker] = [lab[name], quiz[name]];
+      undoes(at, 'team-lab', () => give.level(sid, 'team-lab', LAB, 3), `${name}: a level`);
+      undoes(at, 'team-lab', () => give.tick(sid, 'team-lab', 'crit_sci8_lab_data', box, true), `${name}: a tick`);
+      undoes(at, 'team-lab', () => give.comment(sid, 'team-lab', 'Better.'), `${name}: a comment`);
+      undoes(at, 'team-quiz', () => give.points(taker, 'team-quiz', '7'), `${name}: points`);
+      for (const [id, who] of [
+        ['team-lab', sid],
+        ['team-quiz', taker],
+      ])
+        for (const status of ['missing', 'excused', 'late'])
+          undoes(at, id, () => rules.statusPicked(cell(who, id), status), `${name}: ${status} on ${id}`);
+    }
+    undoes(at, 'team-lab', () => rules.statusPicked(cell(lab.missing, 'team-lab'), 'missing'), 'Missing taken off');
+  });
+
+  it('takes back nothing once another member’s grade has changed', async () => {
+    const at = await openIn('proficiency');
+    const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    rebuilt(at).level(who.shown, 'team-lab', LAB, 3);
+    at.ctx.Grader.gradeSeparately(at.cid, 'team-lab', who.blank);
+    at.ctx.Grader.setLevel(at.cid, who.blank, 'team-lab', LAB, 4);
+    const left = whole(at, 'team-lab');
+    expect(at.ctx.FullVisionDoor.undoLast(at.cid)).toBe(null);
+    expect(whole(at, 'team-lab')).toEqual(left);
+  });
+
+  it('keeps the grade set aside when the last member is marked Missing, and drops it on Undo', async () => {
+    const at = await openIn('proficiency');
+    const rules = at.ctx.FullVisionRules;
+    const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    const others = ['blank', 'same', 'other', 'lined'].map(name => who[name]);
+    for (const sid of others) at.ctx.Grader.setStatus(at.cid, sid, 'team-lab', 'EXC');
+    const last = { classId: at.cid, studentId: who.shown, assessmentId: 'team-lab' };
+    undoes(at, 'team-lab', () => rules.statusPicked(last, 'missing'), 'the last member Missing');
+  });
+});
+
+describe('Undo of a group’s comments, at the server', () => {
+  it('sends them taken off a member who had none', async () => {
+    const id = n => `e0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const [shown, blank, work, rubric, row] = [100, 101, 360, 800, 810].map(id);
+    const { gradebook, ...rest } = syntheticClass();
+    const piece = {
+      ...gradebook.assessments[0],
+      id: work,
+      title: 'Lab',
+      tag_ids: [],
+      has_rubric: true,
+      rubric_id: rubric,
+    };
+    const pair = { collab_mode: 'pairs', collab_config: { pairs: [[shown, blank]] } };
+    const host = serverWith({
+      ...rest,
+      gradebook: { ...gradebook, assessments: [...gradebook.assessments, { ...piece, ...pair }] },
+      rubrics: {
+        rubrics: [{ id: rubric, name: 'Guide', style: 'standard' }],
+        criteria: [{ id: row, rubric_id: rubric, name: 'Ideas', display_order: 0 }],
+        criterion_tags: [],
+        criterion_checks: [],
+        rubric_tags: [],
+      },
+    });
+    const { ctx } = await runPack({ pack: packDoorForMac, host });
+    ctx.FullVisionTeacher.setOnline(true);
+    const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+    const cid = await door.openFullVision();
+    ctx.Grader.gradeSeparately(cid, work, blank);
+    const cell = { classId: cid, studentId: shown, assessmentId: work };
+    rules.commentLeft(cell, 'Ours.');
+    ctx.Grader.setCriterionComment(cid, shown, work, row, 'Work on the plan.');
+    const pieces = ctx.getAssessments(cid).map(a => (a.id === work ? { ...a, gradedSeparately: [] } : a));
+    ctx.saveAssessments(cid, pieces); // back with the group, with nothing copied yet
+    const sent = async () => {
+      for (let tries = 0; tries < 100 && door.readSaving().state !== 'saved'; tries++) await settle(10);
+    };
+    rules.levelPicked(cell, row, 3);
+    await sent();
+    door.undoLast(cid);
+    await sent();
+    const lastSent = (call, field) =>
+      host.requests
+        .filter(({ path, body }) => path.endsWith(`/${call}`) && body.p_enrollment_id === blank && field in body)
+        .at(-1)?.body[field];
+    expect(ctx.getScoreComment(cid, blank, work)).toBe('');
+    expect(lastSent('save_score_comment', 'p_comment') || '').toBe('');
+    expect(lastSent('upsert_rubric_score', 'p_comment')).toBe('');
+    expect(host.requests.some(({ body }) => body?.p_enrollment_id === blank && body.p_comment === 'Ours.')).toBe(true);
+  });
+});
+
+describe('Undo with something else changed since', () => {
+  const cell = { studentId: 'st1', assessmentId: 'made-lab' };
+  const [ROW_1, ROW_2] = [LAB, 'crit_sci8_lab_data'];
+  async function open() {
+    const { ctx, cid } = await openIn('proficiency');
+    const made = {
+      id: 'made-lab',
+      title: 'New Lab',
+      date: '2026-12-01',
+      type: 'summative',
+      tagIds: [],
+      rubricId: 'rub_sci8_lab',
+    };
+    ctx.saveAssessments(cid, [...ctx.getAssessments(cid), made]);
+    const boxes = ctx.getRubricById(cid, 'rub_sci8_lab').criteria[1].checks.map(check => check.id);
+    return { ctx, boxes, door: ctx.FullVisionDoor, rules: ctx.FullVisionRules, at: { classId: cid, ...cell } };
+  }
+
+  it('leaves the boxes ticked and unticked on another row', async () => {
+    const { ctx, boxes, door, rules, at } = await open();
+    rules.boxTicked(at, ROW_2, boxes[0], true);
+    rules.levelPicked(at, ROW_1, 3);
+    const { change } = rules.levelPicked(at, ROW_1, 3);
+    rules.boxTicked(at, ROW_2, boxes[0], false);
+    ctx.Grader.setTick(at.classId, 'st1', 'made-lab', boxes[1], true); // in another tab
+    door.undoChange(change);
+    expect(ctx.getRubricCheckIds(at.classId, 'st1', 'made-lab')).toEqual([boxes[1]]);
+    expect(door.readMark(at).levels[ROW_1]).toMatchObject({ level: 3 });
+  });
+
+  it('takes back nothing over a student’s own line, or their own total, added since', async () => {
+    const { ctx, door, rules, at } = await open();
+    rules.levelPicked(at, ROW_1, 3);
+    ctx.Grader.setCriterionOwn(at.classId, 'st1', 'made-lab', ROW_1, 'You led this.');
+    expect(door.undoLast(at.classId)).toBe(null);
+    const quiz = { ...at, assessmentId: 'sci8q1' };
+    rules.scoreLeft(quiz, '7');
+    ctx.Grader.setPoints(at.classId, 'st1', 'sci8q1', 7, 8);
+    expect(door.undoLast(at.classId)).toBe(null);
+    expect(rules.readGrader({ ...quiz, order: [], byGroup: false }).score).toMatchObject({ text: '7', outOf: '8' });
   });
 });
 

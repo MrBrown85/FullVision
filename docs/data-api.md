@@ -14,6 +14,7 @@
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
 | `typed.ts`                                                   | A score, status or comment given or cleared so that Undo can take it back, and why it can't be saved                       |
+| `held.ts`                                                    | What a save can change, for every member of a group, copied before it and put back by Undo                                 |
 | `marking.ts`, `readings.ts`                                  | What work is marked on: a rubric in full with its boxes, or competencies; and a reading benchmark's numbers                |
 | `groups.ts`, `grading.ts`                                    | Whose grade is given together; the grade in words, the Score box, and what the work counts as                              |
 | `card.ts`                                                    | What the card on a student's name says                                                                                     |

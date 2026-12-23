@@ -229,7 +229,7 @@ export {
   scoreTagIds,
   UNLINKED_TAG_ID,
 } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments, saveAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -277,6 +277,7 @@ export { getScoreComment } from '../shared/data-report-notes.ts';
 export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
+  _groupWrite,
   collabGroupLabel,
   getAssignmentStatus,
   getAssignmentStatuses,

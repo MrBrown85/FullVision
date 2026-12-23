@@ -679,6 +679,7 @@ extension Rules {
   }
 
   public enum Opens: String, Codable, CaseIterable, Sendable {
+    case grade
     case results
     case edit
     case print
@@ -702,6 +703,7 @@ extension Rules {
   public struct Pressed: Decodable, Hashable, Sendable {
     public let isTaken: Bool
     public let box: Box?
+    public let opensGrader: Bool
     public let words: String
     public let isRefusal: Bool
     public let goesDown: Bool
@@ -1086,6 +1088,7 @@ extension Rules {
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
     case `return`
+    case grade
     case results
     case edit
     case print

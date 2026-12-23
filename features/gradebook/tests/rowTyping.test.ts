@@ -33,9 +33,9 @@ it('marks Complete with C or 1, and Incomplete with I or X (H12)', () => {
 it('says what to do where nothing can be typed (H14 I4)', () => {
   const onRubric = (key: string) =>
     rowTyped(key, madeAssessment('Lab'), madeColumn('QP1', { takes: 'nothing' }), madeShown());
-  expect(onRubric('3')).toEqual({ tip: 'Scored on the rubric. Open it in today’s FullVision.' });
+  expect(onRubric('3')).toEqual({ tip: 'Scored on the rubric. Press Return to open it.' });
   expect(onRubric('a')).toBeNull();
-  expect(typed('3', 'dibels')).toEqual({ tip: 'Enter these scores in today’s FullVision.' });
+  expect(typed('3', 'dibels')).toEqual({ tip: 'Press Return to enter the scores.' });
   const missing = { kind: 'missing', text: 'M' } as const;
   expect(typed('3', 'levels', missing)).toEqual({
     tip: 'Marked Missing. Take it off in Scores, in the cell menu, to score this work.',
@@ -51,7 +51,7 @@ it('takes no score from any key on Missing or Excused work, however it is scored
   ] as const)
     for (const scoring of ['levels', 'points', 'complete', 'dibels'] as const)
       for (const key of keys) {
-        const tip = scoring === 'dibels' ? /^Enter these scores/ : new RegExp(`^${words}\\. Take it off`);
+        const tip = scoring === 'dibels' ? /^Press Return to enter/ : new RegExp(`^${words}\\. Take it off`);
         const onIt = typed(key, scoring, { kind });
         if (typed(key, scoring)) expect(onIt, `${key} on ${scoring}`).toHaveProperty('tip', expect.stringMatching(tip));
         else expect(onIt, `${key} on ${scoring}`).toBeNull();

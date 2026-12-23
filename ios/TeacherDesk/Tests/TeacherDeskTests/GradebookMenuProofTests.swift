@@ -242,7 +242,7 @@ struct GradebookMenuProofTests {
     let was = try await page.saved(0, column)
     page.model.choose(place(0, column))
     try await page.press("3")
-    #expect(page.model.said?.words == "Scored on the rubric. Open it in today’s FullVision.")
+    #expect(page.model.said?.words == "Scored on the rubric. Press Return to open it.")
     #expect(page.grid.bubble?.said == page.model.said)
     #expect(try await page.saved(0, column) == was)
   }
