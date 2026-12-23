@@ -1,5 +1,5 @@
 #!/bin/sh
-# Type checking as you go (docs/testing.md, "Hooks"): a commit that stages a
-# file the type check reads runs it first, whoever makes the commit.
-# Turned on by `npm install` (package.json "prepare": git config core.hooksPath .githooks).
+# Before every commit, whoever or whatever makes it (docs/testing.md, "Hooks"): format what is staged, then run the
+# checks its files start. Turned on by `npm install` (package.json "prepare": git config core.hooksPath .githooks).
+bash scripts/format-staged.sh
 exec node scripts/hooks/typecheck.mjs --pre-commit

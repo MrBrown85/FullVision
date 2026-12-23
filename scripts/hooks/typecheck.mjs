@@ -56,7 +56,8 @@ export function watchedSwift(file) {
 /** Run the Swift checks in `root`. Returns '' when clean, else what failed. Null where they are not set up. */
 export function checkSwift(root) {
   // ios/lint.sh fetches SwiftLint on its first run. A hook never reaches for the network: it waits for that run.
-  const tools = path.join(root, 'ios/.tools');
+  const shared = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root });
+  const tools = path.join(String(shared).trim(), 'fv-tools');
   if (!existsSync(tools) || !readdirSync(tools).some(name => name.startsWith('swiftlint-'))) return null;
   const run = spawnSync('bash', ['ios/lint.sh'], { cwd: root, encoding: 'utf8' });
   if (run.error || run.status === 0) return '';
