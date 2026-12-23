@@ -32,18 +32,17 @@ const swiftName = name =>
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
-/** A page's fixed words (features/<page>/model/labels.ts, `LABELS`), as constants: `Rules.GradebookLabels.newestFirst`. */
+/** Fixed words as constants: a page's (features/<page>/model/labels.ts, `LABELS`) as `Rules.GradebookLabels.newestFirst`, and the shared parts' (ui/labels.ts) as `Rules.SharedLabels.undo`. */
 function labelsSwift() {
-  return readdirSync(resolve(ROOT, 'features'))
+  const pages = readdirSync(resolve(ROOT, 'features'))
     .filter(page => existsSync(resolve(ROOT, 'features', page, 'model/labels.ts')))
     .sort()
-    .flatMap(page => {
-      const labels = declared(`features/${page}/model/labels.ts`).words.get('LABELS') ?? [];
-      const lines = labels.map(
-        ({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`,
-      );
-      return ['', `  public enum ${capital(caseName(page))}Labels {`, ...lines, '  }'];
-    });
+    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
+  return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
+    const labels = declared(file).words.get('LABELS') ?? [];
+    const lines = labels.map(({ key, value }) => `    public static let ${key.name} = ${JSON.stringify(value.value)}`);
+    return ['', `  public enum ${name}Labels {`, ...lines, '  }'];
+  });
 }
 
 /** What a file declares by name: its types, its lists (`const ORDERS = [...] as const`), its labels (`const LABELS = {...} as const`) and its functions, and where

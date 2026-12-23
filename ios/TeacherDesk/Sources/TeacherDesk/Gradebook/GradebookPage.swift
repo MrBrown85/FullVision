@@ -40,7 +40,7 @@ struct GradebookPage: View {
       Button(asked.question.yes, role: asked.question.isDanger ? .destructive : nil) {
         Task { await asked.yes() }
       }
-      Button("Cancel", role: .cancel) {}
+      Button(Shared.cancel, role: .cancel) {}
     } message: { asked in
       Text(asked.question.message)
     }
@@ -125,7 +125,7 @@ private struct UndoMessage: View {
     HStack(spacing: 12) {
       Text(words)
       if let undo {
-        Button("Undo", action: undo)
+        Button(Shared.undo, action: undo)
           .buttonStyle(.plain)
           .font(.system(size: Look.textBase, weight: .semibold))
           .padding(.horizontal, 12)

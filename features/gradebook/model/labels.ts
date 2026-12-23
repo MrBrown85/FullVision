@@ -21,4 +21,5 @@ export const LABELS = {
   clearFilters: 'Clear Filters',
   showAllStudents: 'Show All Students',
   key: 'Key',
+  bonus: 'bonus',
 } as const;

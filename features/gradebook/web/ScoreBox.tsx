@@ -4,6 +4,7 @@ import type { Assessment } from '../../../data-api/assessments.ts';
 import type { CellShown } from '../../../data-api/grades.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pointsTyped } from '../../../data-api/rowGrades.ts';
+import { LABELS } from '../model/labels.ts';
 import type { Way } from '../model/moves.ts';
 import { boxDone } from '../model/act.ts';
 import { boxStart } from '../model/typing.ts';
@@ -96,7 +97,7 @@ function Percent({ cell, text }: { readonly cell: Cell; readonly text: string })
   return (
     <span className={css['percent']}>
       {typed?.percent}
-      {typed?.bonus && <span className={css['bonus']}>bonus</span>}
+      {typed?.bonus && <span className={css['bonus']}>{LABELS.bonus}</span>}
     </span>
   );
 }

@@ -440,6 +440,16 @@ extension Rules {
     public static let clearFilters = "Clear Filters"
     public static let showAllStudents = "Show All Students"
     public static let key = "Key"
+    public static let bonus = "bonus"
+  }
+
+  public enum SharedLabels {
+    public static let undo = "Undo"
+    public static let cancel = "Cancel"
+    public static let missingMark = "M"
+    public static let excusedMark = "EXC"
+    public static let lateMark = "L"
+    public static let separateMark = "S"
   }
 }
 
