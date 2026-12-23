@@ -267,17 +267,14 @@ Nothing a teacher can reach is on this list.
 - IE and No Letter Grade in place of a grade. The Gradebook always shows the year so far (November 3), and only a report's term has either, so they never appear. The one test that shows them sets a term by hand.
 - **A bug:** a double-click on a rubric column's title opens the grader, then leaves the column lit after it closes, until the next click.
 
-## Decided December 22
+## The Five Questions, Answered
 
-1. **Menus in Competencies.** The same cell and column menus in both views (H16, H17).
-2. **Tab at the end of a row.** It leaves the grid in both views (K9).
-3. **Typing down a column (E15).** It stays a double-click on the title. Nothing is added to the menu.
-4. **Redo.** ⌘⇧Z on both (J8).
-5. **Undo.** It looks only at the score that was edited, as today's page does (J3).
-6. **A number typed over the same number** is saved (E14).
+Colin answered them on 2026-12-22 (`docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md`).
 
-## Not Decided: One Question for Colin
+1. **Menus in Competencies:** the same cell and column menus as Scores (H16, H17).
+2. **Tab at the end of a row:** leaves the grid in both views (K9).
+3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today.
+4. **Redo:** ⌘⇧Z on both (J8).
+5. **Slanted titles on the Mac:** kept.
 
-Until he answers, the rebuild does what today's page does.
-
-1. **Slanted titles on the Mac.** Suggested: keep them, as on the web.
+Decided the same day: Undo looks only at the score that was edited (J3), and a number typed over the same number is saved (E14).
