@@ -4,6 +4,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { readClassOverall } from '../../../data-api/overall.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
+import { EDGE } from '../model/gridSize.ts';
 import { LABELS } from '../model/labels.ts';
 import { AverageCard } from './AverageCard.tsx';
 import css from './AverageRow.module.css';
@@ -36,7 +37,13 @@ function useAverages(columns: readonly GridColumn[], results: Results) {
 function Name(props: { readonly classId: ClassId; readonly width: number; readonly isTall: boolean }) {
   const overall = useDoor(() => readClassOverall(props.classId));
   return (
-    <div role="rowheader" aria-colindex={1} data-average-name className={css['name']} style={{ width: props.width }}>
+    <div
+      role="rowheader"
+      aria-colindex={1}
+      data-average-name
+      className={css['name']}
+      style={{ width: props.width - EDGE }}
+    >
       {LABELS.classAverage}
       <Grade grades={overall.text ? [overall] : []} word="" isLarge={props.isTall} />
     </div>

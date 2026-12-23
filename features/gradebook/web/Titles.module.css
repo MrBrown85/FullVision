@@ -111,7 +111,7 @@
 }
 
 .needs {
-  color: var(--score-2-text);
+  color: var(--mark-2-words);
   font-weight: 600;
 }
 

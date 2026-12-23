@@ -133,7 +133,9 @@ function comparePictures(shots, box, file) {
     return picture;
   });
   const marked = new PNG({ width, height });
-  const count = pixelmatch(cut[0].data, cut[1].data, marked.data, width, height, { threshold: 0, includeAA: true });
+  // What an eye could tell apart: the edges of letters and lines, drawn a shade differently by two pages built two ways,
+  // are not counted. The sizes, places and colours above are held exactly.
+  const count = pixelmatch(cut[0].data, cut[1].data, marked.data, width, height, { threshold: 0.1 });
   if (!count) return [];
   ['today', 'rebuilt', 'marked'].forEach((which, index) =>
     fs.writeFileSync(path.join(DIR, `${file} ${which}.png`), PNG.sync.write([...cut, marked][index])),

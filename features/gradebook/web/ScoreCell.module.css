@@ -155,3 +155,11 @@
   width: 10px;
   height: 10px;
 }
+
+/* In a short window the rows are short too: a score with an L or S beside it sits higher, clear of them. */
+@media (max-height: 700px) {
+  .cell:has(> div > .after) {
+    align-items: start;
+    padding-top: 1.5px;
+  }
+}
