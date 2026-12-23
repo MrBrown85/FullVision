@@ -1,7 +1,7 @@
 // @ts-check
 /* grade-kept.js — a .doc or Pages file a student handed in as it is, on the phone's grading card (Colin, Dec 1
    2026: "Pages and .doc files are kept for you as downloads too ... you can't comment on those in FullVision";
-   docs/plans/word-files-plan.md). The desktop grader's pane in the phone's card: what it is, a plain line that it
+   docs/status/word-files.md). The desktop grader's pane in the phone's card: what it is, a plain line that it
    can't be marked up, and its download. shared/kept-file.js holds the kind, the words, the icon and the download
    (its one listener saves the file, never shows it). Never behind a flag: a kept file that exists always shows.
    teacher-mobile/grade-writing.js puts it on the card where writing would be (html); the card's line says what

@@ -3,12 +3,16 @@ import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
-import { PAGES, SIGN_IN_PAGE } from './pages.ts';
+import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
+import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
 
 const root = createRootRoute({ notFoundComponent: () => <Navigate to="/dashboard" replace /> });
 
 const signIn = createRoute({ getParentRoute: () => root, path: SIGN_IN_PAGE, component: SignIn });
+
+// Outside the frame, which shows only No Classes Yet to a teacher with none.
+const settings = createRoute({ getParentRoute: () => root, path: SETTINGS_PAGE, component: SettingsPage });
 
 const home = createRoute({
   getParentRoute: () => root,
@@ -30,7 +34,7 @@ const pages = PAGES.map(({ path, name }) =>
 );
 
 export const router = createRouter({
-  routeTree: root.addChildren([signIn, home, frame.addChildren(pages)]),
+  routeTree: root.addChildren([signIn, settings, home, frame.addChildren(pages)]),
   // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
   // passed on here to be reported (shared/sentry-init.js).
   defaultErrorComponent: () => (

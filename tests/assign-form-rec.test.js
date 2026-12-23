@@ -1,6 +1,6 @@
 /**
  * The Student Work card's answers on New / Edit Assessment (teacher/assign-form-rec.ts, slice A7 of
- * docs/plans/audio-submissions-plan.md, redrawn in docs/plans/student-work-card-plan.md): the defaults, No taking a
+ * docs/plans/audio-submissions-plan.md, redrawn in docs/status/student-work-card.md): the defaults, No taking a
  * recording back, the ticks and Maximum Length (teacher/assign-form-card.ts), the group switches
  * (teacher/assign-form-groups.ts), "<First> Sees" (teacher/assign-form-peek.ts), and what saveAssessmentStudentWork
  * keeps and sends with each flag off and on.

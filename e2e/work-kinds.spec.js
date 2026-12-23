@@ -1,6 +1,6 @@
 /**
- * The five kinds of work a piece takes, in the app itself in Demo Mode (shared/data-work-kinds.ts; docs/plans/
- * student-work-card-plan.md, "Data"; migrations/2026120205_work_kinds.sql). No screen changes with this slice: the
+ * The five kinds of work a piece takes, in the app itself in Demo Mode (shared/data-work-kinds.ts; docs/status/
+ * student-work-card.md; migrations/2026120205_work_kinds.sql). No screen changes with this slice: the
  * form's ticks and the student page's buttons are later slices. What is checked here is that both pages load the
  * rule, that Demo Mode keeps the two new answers and gives them back after a reload, that a save leaving no kind on
  * is refused, and that the form as it stands today still saves a piece's Student Work without touching them.
@@ -97,7 +97,7 @@ test('the form saves the Files tick and leaves the two new answers as stored', a
   await page.evaluate(id => document.querySelector(`[data-action="editAssess"][data-aid="${id}"]`).click(), LAB);
   const card = page.locator('.af-card-work');
   await expect(card).toBeVisible();
-  // The Files tick (docs/plans/student-work-card-plan.md): Text Editor, turned off above, stays as stored.
+  // The Files tick (docs/status/student-work-card.md): Text Editor, turned off above, stays as stored.
   await expect(card.locator('.af-sw-kind[data-value="writing"]')).toHaveAttribute('aria-checked', 'false');
   await card.locator('.af-sw-kind[data-value="files"]').click();
   await page.locator('[data-action="saveEditAssess"]').click();

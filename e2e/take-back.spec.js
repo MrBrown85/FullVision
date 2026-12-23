@@ -4,7 +4,7 @@ import { mockAuth } from './helpers.js';
 import { PHONE, TODAY, serve } from './student-card-fake.js';
 import { fakeStudentSubmit, sampleCard, CECE, OMAR } from '../tests/helpers/fake-student-submit.js';
 
-/* Take Back a returned grade (docs/plans/take-back-return-plan.md; teacher/take-back-ui.ts,
+/* Take Back a returned grade (docs/decisions/2026-12-16-take-back-a-return.md; teacher/take-back-ui.ts,
    shared/data-take-back.ts). A signed-in teacher with the e2e fake server, and Cece's card served by the
    student-submit function's own handler, whose `page` is what student_submit.page sends for the teacher's data
    (StudentView.reply; tests/student-view.test.js holds the two equal, and the SQL rehearsal holds the SQL). What is

@@ -1,5 +1,5 @@
 // @ts-check
-/* Recently Deleted on the desktop (docs/plans/recently-deleted-plan.md, section 7; the mock-up Colin approved Dec 16):
+/* Recently Deleted on the desktop (docs/decisions/2026-12-17-recently-deleted.md; the mock-up Colin approved Dec 16):
    the Delete question both pages ask, its Undo toast and Ctrl/Cmd+Z, and the list the Assignments page's ⋯ menu opens,
    with Restore and Delete Forever. The data is shared/data-recently-deleted.js's. Text goes into HTML through esc. */
 

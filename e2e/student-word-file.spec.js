@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-fake.js';
 
 /* Word files become writing (s/send-word.ts, s/send-word-view.ts, s/send-word-from.ts, s/send-word-keep.ts,
-   shared/word-writing.ts; docs/plans/word-files-plan.md), as Colin approved them after the student reviews of
+   shared/word-writing.ts; docs/status/word-files.md), as Colin approved them after the student reviews of
    Dec 1 2026 (the board's artboards 63 to 67), in Demo Mode with Send Work on (#demo-card-send), against the built
    site with the live site's CSP. Nothing leaves the browser.
 

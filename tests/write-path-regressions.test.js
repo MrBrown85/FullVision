@@ -1,5 +1,5 @@
 /**
- * Write-path regressions — docs/write-path-plan.md, Phase 0.
+ * Write-path regressions.
  *
  * Each test reproduces one defect of the whole-array save model, where
  * saveX(cid, array) diffs the array against the localStorage copy taken when

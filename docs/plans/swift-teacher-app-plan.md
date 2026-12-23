@@ -1,6 +1,6 @@
 # The Teacher Phone App in Swift
 
-A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not in place of it. This plan is the iPhone part of one teacher app for iPhone, iPad and Mac (Colin, 2026-12-20; `docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). The iPad and Mac share large screens designed from `teacher/`, not stretched from these, and get a plan of their own. Planned with Colin on 2026-12-19, from what building the students' app taught (`swift-student-app-plan.md`, `docs/status/student-iphone-app.md`). Stage 0 is done (PR 2854); nothing else is built.
+A native iPhone app for teachers, beside the phone page (`teacher-mobile/`), not in place of it. This plan is the iPhone part of one teacher app for iPhone, iPad and Mac (Colin, 2026-12-20; `docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). The iPad and Mac share large screens designed from `teacher/`, not stretched from these, and get a plan of their own. Planned with Colin on 2026-12-19, from what building the students' app taught (`docs/status/student-iphone-app.md`). Stage 0 is done (PR 2854); nothing else is built.
 
 `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` still holds for the web. This is a second app, as the students' is.
 
@@ -113,7 +113,7 @@ The three calls the list found only by hand (`save_push_subscription`, `delete_p
 
 What the phone page does less well, and the app does from the start:
 
-- **Saved work that can't be lost.** The web moved its queue and class copies from localStorage (5 MB for the whole site) to IndexedDB, and a page that can't read its queue may send an older mark over a newer one (`docs/status/outbox-in-indexeddb.md`). The app's one store can't be emptied by the browser.
+- **Saved work that can't be lost.** The web moved its queue and class copies from localStorage (5 MB for the whole site) to IndexedDB, and a page that can't read its queue may send an older mark over a newer one (`docs/plans/outbox-indexeddb-plan.md`). The app's one store can't be emptied by the browser.
 - **Opens offline every time,** with no page cache to wait on.
 - **Apple's own parts** for what the web built by hand: the card stack, pull to refresh, the tab bar, keeping the screen on.
 - **The board photo squared up** by Apple's document scanner (`docs/status/phone-new-look.md` says the web needs a new library for it).

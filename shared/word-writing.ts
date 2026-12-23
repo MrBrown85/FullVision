@@ -1,5 +1,5 @@
 // @ts-check
-/* word-writing.js — a Word file turned into a student's writing (docs/plans/word-files-plan.md).
+/* word-writing.js — a Word file turned into a student's writing (docs/status/word-files.md).
  *
  * convert(file) reads a .docx on the student's own device and answers the
  * same JSON writing Write It Here makes ({v: 1, blocks}), or why it can't.

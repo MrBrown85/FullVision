@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -5,6 +6,8 @@ import { useClassResults } from '../features/class-results/web/useClassResults.t
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { Gradebook } from '../features/gradebook/web/Gradebook.tsx';
 import { useOffer } from '../features/gradebook/web/useOffer.ts';
+import type { ShownWork } from '../features/grades-print/model/choices.ts';
+import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
@@ -16,10 +19,11 @@ export function GradebookPage() {
   return classId && <ClassGradebook key={classId} classId={classId} />;
 }
 
-/** The Gradebook, with Class Results beside it and Add Observation over both. */
+/** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const offer = useOffer(classId);
+  const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const { panel, openOn, toggle } = useClassResults({
     classId,
     ways: {
@@ -39,9 +43,11 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
         results={{ openOn, toggle }}
+        onPrint={shown => setPrinting({ shown })}
       />
       {panel}
       {box}
+      {printing && <PrintGrades classId={classId} shown={printing.shown} onClose={() => setPrinting(null)} />}
     </>
   );
 }

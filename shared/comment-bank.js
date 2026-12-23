@@ -1,5 +1,5 @@
-/* comment-bank.js — the Term Questionnaire's Comment Bank (DECISIONS 14,
-   docs/questionnaire-plan.md). Data only; teacher/comment-bank.js fills and
+/* comment-bank.js — the Term Questionnaire's Comment Bank (DECISIONS,
+   "Term Questionnaire (2026-10-28)", 14). Data only; teacher/comment-bank.js fills and
    offers it.
 
    FullVision comment bank, version 1. Moved from tqAutoNarrative in teacher/report-questionnaire.js (src) into the four BC parts; 'new' = written for the four-part structure. Slots: {course}, the data slots, and the student by role: {He}/{he} {him} {His}/{his} {himself}; [a|b] = verb for one person | for they, agreeing with the {he} before it. The realiser (teacher/comment-realiser.js) names the student in the first sentence that mentions them and uses the pronouns after, or the name again when none are on file; a template never writes {name}. Data slots must exist for a sentence to be offered; 'when' must match.

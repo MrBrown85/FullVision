@@ -16,7 +16,9 @@ enum GridNames {
       if row == layout.rows {
         drawAverage(shown.sheet.classOverall, in: box, isTall: !layout.isScores)
       } else {
-        draw(shown.sheet.rows[row], row, marks, in: box, isTall: !layout.isScores)
+        let student = shown.sheet.rows[row]
+        draw(student, row, marks, in: box, isTall: !layout.isScores)
+        if marks.preview != .all, !student.waits.contains(marks.preview) { Ink.dim(box, over: Look.bg) }
       }
     }
     // The line beside the names, one for the whole column.

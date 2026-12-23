@@ -1,5 +1,5 @@
 // @ts-check
-/* student-card.js — the Students card (docs/plans/phone-look-plan.md, L5):
+/* student-card.js — the Students card (docs/status/phone-new-look.md, L5):
    the student's My Learning, drawn as the board "Tweak Students" has it.
 
    One card: the name (a tap for All Students), the overall level in words

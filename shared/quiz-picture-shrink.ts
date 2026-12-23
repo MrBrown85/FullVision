@@ -1,6 +1,6 @@
 // @ts-check
 /* A picture on a quiz question, made ready in the teacher's browser before it is kept (Quiz Answers Board, Stage 4,
-   slice T6; docs/plans/quiz-board-build-plan.md, "T6 Picture storage"; docs/decisions/2026-12-08-quiz-pictures.md).
+   slice T6; docs/plans/quizzes-plan.md; docs/decisions/2026-12-08-quiz-pictures.md).
 
    JPEG, PNG, WebP and HEIC are taken. The picture is drawn again at 1600 px on its long side (never enlarged) on white
    and saved as WebP; a browser that cannot save WebP from a canvas (Safari) saves a JPEG the same way. Drawing it again

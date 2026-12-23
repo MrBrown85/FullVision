@@ -23,15 +23,19 @@ leaveOutGrader();
 /** An address in today's FullVision, for what isn't built here yet. */
 export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
 
-/** The Gradebook, on one class. */
-export function Gradebook(props: {
+interface Props {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
   readonly onObserve: OnObserve;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
   readonly results: Results;
-}) {
+  /** Opens Print Grades. `filtered` is the work the filters leave, null when they leave it all. */
+  readonly onPrint: (filtered: readonly AssessmentId[] | null) => void;
+}
+
+/** The Gradebook, on one class. */
+export function Gradebook(props: Props) {
   const { classId, todayAt } = props;
   const page = useGradebook(classId);
   const [view, setView] = useState<View>(FIRST_CHOICES.view);
@@ -51,7 +55,7 @@ export function Gradebook(props: {
   return (
     <div className={css['page']}>
       <h1 className={css['title']}>Gradebook</h1>
-      <Toolbar classId={classId} page={page} view={view} onView={setView} onPreview={setPreview} todayAt={todayAt} />
+      <Toolbar {...props} page={page} view={view} onView={setView} onPreview={setPreview} />
       {page.empty ? (
         <EmptyPage text={page.empty.text}>
           <WayOut classId={classId} page={page} todayAt={todayAt} />

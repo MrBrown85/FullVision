@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's Fill in the Blanks (docs/plans/quiz-board-build-plan.md, Stage 4, slice T2; board Types2): the
+/* The Quiz Creator's Fill in the Blanks (docs/plans/quizzes-plan.md, Stage 4, slice T2; board Types2): the
    Sentence with each blank's answer in brackets, Make a Blank (brackets round the word selected or under the cursor),
    each blank's Also Accept (more answers, split at commas), the share of the points each blank earns, the Spelling row
    (Short Answer's, teacher/quiz-creator-short.js) and the Word Bank switch. Saved as save_quiz takes it

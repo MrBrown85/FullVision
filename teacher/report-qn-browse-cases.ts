@@ -2,7 +2,7 @@
 /* report-qn-browse-cases.js — Browse Sentences: the cases. Which case each
    sentence in a part is for, the student's own cases, and how a sentence
    frame is filled for another case. Moved from teacher/report-questionnaire.js
-   on 2026-11-13 (move only; the split plan is docs/plans/questionnaire-file-map.md).
+   on 2026-11-13 (move only; the split plan is docs/status/type-check-the-rest.md).
    It keeps no state of its own and reads the bank (CommentBank) and the grade
    scale (BC_LETTER_BANDS, PROF_LABELS) as globals. */
 // A bank sentence, its `when` words being numbers or words.

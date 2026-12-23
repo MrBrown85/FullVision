@@ -6,6 +6,7 @@ import type { FolderId } from '../../../data-api/ids.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Filters } from '../model/filters.ts';
 import { folderTick, NO_FILTERS, toggled, toggleFolder } from '../model/filters.ts';
+import { LABELS } from '../model/labels.ts';
 import css from './FilterPanel.module.css';
 
 interface Props {
@@ -22,21 +23,21 @@ export function FilterPanel(props: Props) {
   const panel = useInWindow();
   const isOff = !filters.categories.length && !filters.competencies.length && !filters.modules.length;
   return (
-    <div ref={panel} className={css['panel']} role="group" aria-label="Filter">
+    <div ref={panel} className={css['panel']} role="group" aria-label={LABELS.filter}>
       <div className={css['lists']}>
         <Choices
-          name="Category"
+          name={LABELS.category}
           choices={categories.map(({ id, name, pill }) => ({ id, name, colour: pill.words }))}
           ticked={filters.categories}
           onTicked={ticked => onFilters({ ...filters, categories: ticked })}
         />
         {competencies.folders.length + competencies.loose.length > 0 && (
-          <List name="Competencies">
+          <List name={LABELS.competencies}>
             <Competencies {...props} />
           </List>
         )}
         <Choices
-          name="Modules"
+          name={LABELS.modules}
           choices={modules}
           ticked={filters.modules}
           onTicked={ticked => onFilters({ ...filters, modules: ticked })}
@@ -52,7 +53,7 @@ export function FilterPanel(props: Props) {
             panel.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus();
           }}
         >
-          Clear Filters
+          {LABELS.clearFilters}
         </button>
       </div>
     </div>

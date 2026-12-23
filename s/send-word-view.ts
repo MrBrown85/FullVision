@@ -1,5 +1,5 @@
 // @ts-check
-/* send-word-view.js — what Check and Send draws for a Word file (docs/plans/word-files-plan.md; the board's row
+/* send-word-view.js — what Check and Send draws for a Word file (docs/status/word-files.md; the board's row
    "Word Files Become Writing", artboards 63 to 67, as Colin approved them after the student review of Dec 1 2026).
    s/send-word.js keeps the state; every text is escaped.
 

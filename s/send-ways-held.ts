@@ -1,6 +1,6 @@
 // @ts-check
-/* send-ways-held.js — when the teacher's ticks change while Check and Send is open (docs/plans/
-   student-work-card-plan.md, slice P1; the ticks themselves are s/send-ways.js).
+/* send-ways-held.js — when the teacher's ticks change while Check and Send is open (docs/status/
+   student-work-card.md, slice P1; the ticks themselves are s/send-ways.js).
 
    - A send the server refuses because a kind is off (`kind_off`) says one sentence, the same on every screen
      (KIND_OFF; s/rec-words.js has it too), starts a new send next time, and reads the piece again (`work` and

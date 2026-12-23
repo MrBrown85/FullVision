@@ -8,7 +8,7 @@ extension UTType {
   static let wordDocument = UTType(importedAs: "org.openxmlformats.wordprocessingml.document")
 }
 
-/// A Word file turned into the student's writing (shared/word-writing.ts, docs/plans/word-files-plan.md), on the phone,
+/// A Word file turned into the student's writing (shared/word-writing.ts, docs/status/word-files.md), on the phone,
 /// with Apple's own parts: Compression opens the file and XMLParser reads it. Title and headings, bold, italic and
 /// underline, bulleted and numbered lists, tables and links come across; tracked changes come as if accepted, and
 /// comments are left out. What cannot come across (pictures, equations) is counted, so the student is told.

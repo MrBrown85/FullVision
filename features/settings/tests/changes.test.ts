@@ -1,0 +1,49 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { AccountRefusal } from '../../../data-api/accountChanges.ts';
+import { changeEmail, changeName, changePassword } from '../model/changes.ts';
+
+const server = vi.hoisted(() => ({ refusal: null as AccountRefusal | null, asked: [] as string[][] }));
+vi.mock('../../../data-api/accountChanges.ts', () => {
+  const save = async (...asks: string[]) => {
+    server.asked.push(asks);
+    return server.refusal;
+  };
+  return { saveName: save, saveEmail: save, savePassword: save };
+});
+
+beforeEach(() => {
+  server.refusal = null;
+  server.asked = [];
+});
+
+it('saves a name without the spaces round it, and asks nothing for an empty one', async () => {
+  expect(await changeName(' Ms. Chen ')).toEqual({ news: 'Your name is changed.' });
+  expect(await changeName('  ')).toMatchObject({ at: 'name' });
+  expect(server.asked).toEqual([['Ms. Chen']]);
+});
+
+it('refuses the email they already have and two passwords that differ, before the server is asked', async () => {
+  expect(await changeEmail('Chen@school.ca ', 'secret', 'chen@school.ca')).toMatchObject({ at: 'email' });
+  expect(await changePassword('one-new', 'another', 'secret')).toMatchObject({ at: 'again' });
+  expect(server.asked).toEqual([]);
+});
+
+it('says a link was sent, not that the email is changed', async () => {
+  expect(await changeEmail(' new@school.ca', 'secret', 'old@school.ca')).toEqual({
+    news: 'We sent a link to new@school.ca.',
+  });
+  expect(server.asked).toEqual([['new@school.ca', 'secret']]);
+});
+
+it.each([
+  ['wrongPassword', 'current'],
+  ['samePassword', 'next'],
+  ['weakPassword', 'next'],
+  ['noAnswer', undefined],
+] as const)('puts a refusal beside its field: %s', async (refusal, at) => {
+  server.refusal = refusal;
+  const answer = await changePassword('new-one', 'new-one', 'secret');
+  expect(answer.at).toBe(at);
+  expect(answer.problem).toBeTruthy();
+  expect(answer.news).toBeUndefined();
+});

@@ -1,6 +1,6 @@
 # The Outbox in IndexedDB
 
-Decided 2026-12-10 (`docs/decisions/2026-12-10-outbox-in-indexeddb.md`). Status: `docs/status/outbox-in-indexeddb.md`.
+Decided 2026-12-10 (`docs/decisions/2026-12-10-outbox-in-indexeddb.md`).
 
 Slice 1 (the storage seam, #2604) and slice 2 (IndexedDB, #2680, released in #2691 on Dec 13 2026) are built. The code is the record of how: `shared/outbox-store.js`, `shared/outbox-idb.js`, `shared/outbox-idb-store.js`, `shared/outbox-notes.js`, `shared/outbox-mirror-idb.js`, `shared/outbox-old.js`. The full plan, with what each slice found and every start-up reader of the outbox, is in git history.
 
@@ -19,5 +19,6 @@ From 2027-01-12, 30 days after slice 2's release: remove the old localStorage va
 
 ## Risks
 
+- A page that cannot read `fv-outbox` shows the server's values. A teacher who sees a mark missing may type it again; a mark now keeps the newer change (`docs/decisions/2026-12-18-newer-mark-wins.md`), so the older one sent later no longer lands over it.
 - A release taken back to a build before slice 2 does not read IndexedDB: saves there wait until a build that reads it ships again. They are not lost.
 - A start-up reader added later that does not wait for `ready` sees an empty outbox and could reload a class over unsent marks. `e2e/outbox-idb.spec.js`, "a page whose outbox loads late", guards the readers that exist.

@@ -1,6 +1,6 @@
 // @ts-check
 /* A picture on a quiz question: the teacher's side, kept and sent (Quiz Answers Board, Stage 4, slice T6;
-   docs/plans/quiz-board-build-plan.md, "T6 Picture storage"; docs/decisions/2026-12-08-quiz-pictures.md;
+   docs/plans/quizzes-plan.md; docs/decisions/2026-12-08-quiz-pictures.md;
    migrations/2026120804_quiz_pictures.sql).
 
    A question names its picture in its body (`picture`, a version-4 UUID made on this device). The picture itself is a

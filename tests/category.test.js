@@ -182,7 +182,7 @@ describe('category-calc-mode', () => {
 
 describe('category-integrity', () => {
   /**
-   * Categories and the letter grade (docs/grading-compliance-plan.md 1.4).
+   * Categories and the letter grade (DECISIONS, "Grade calculation (2026-10-16)").
    * In a class with categories, work with no category counts toward no letter
    * grade. Deleting a category used to leave its work with none (category_id
    * is `on delete set null`). Like Schoology, the class manager now moves a
@@ -473,7 +473,7 @@ describe('category-required', () => {
 
 describe('category-weights-total', () => {
   /**
-   * Category weights must total exactly 100 (docs/grading-compliance-plan.md
+   * Category weights must total exactly 100 (DECISIONS, "Grade calculation (2026-10-16)"
    * D1, as in Microsoft Teams). The old rule was "at most 100", so a class
    * could run at 80% and the letter grade renormalized without saying so.
    * Edits stay in the class manager until Save, which sends the whole list in

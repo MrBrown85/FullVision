@@ -11,9 +11,11 @@ extension Rules {
   public typealias CellShown = Door.CellShown
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
+  public typealias ClassCompetencies = Door.ClassCompetencies
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
+  public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
@@ -64,6 +66,12 @@ extension Rules {
     public let told: Told?
   }
 
+  public struct Chip: Decodable, Hashable, Sendable {
+    public let key: String
+    public let text: String
+    public let without: Filters
+  }
+
   public struct Choices: Codable, Hashable, Sendable {
     public let view: View
     public let order: RowOrder
@@ -88,6 +96,17 @@ extension Rules {
   public struct EmptyPage: Decodable, Hashable, Sendable {
     public let text: String
     public let wayOut: WayOut?
+  }
+
+  public struct FilterLists: Codable, Hashable, Sendable {
+    public let categories: [Category]
+    public let modules: [Module]
+    public let competencies: ClassCompetencies
+    public init(categories: [Category], modules: [Module], competencies: ClassCompetencies) {
+      self.categories = categories
+      self.modules = modules
+      self.competencies = competencies
+    }
   }
 
   public struct Filters: Codable, Hashable, Sendable {
@@ -426,6 +445,10 @@ extension Rules {
     public static let search = "Search…"
     public static let searchStudents = "Search Students"
     public static let clearSearch = "Clear Search"
+    public static let filter = "Filter"
+    public static let category = "Category"
+    public static let modules = "Modules"
+    public static let removeFilter = "Remove Filter"
     public static let show = "Show"
     public static let newAssessment = "+ New Assessment"
     public static let newestFirst = "Newest First"
@@ -459,6 +482,7 @@ extension Rules {
   public func boxLeft(_ view: View, at: Place, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> BoxLeft { try await ask("boxLeft", view, at, key, hasShift, rows, columns) }
   public func cellChose(_ cell: Cell, action: CellAction) async throws -> CellChose { try await ask("cellChose", cell, action) }
   public func cellMenuAt(_ cell: Cell) async throws -> [[MenuLine]] { try await ask("cellMenuAt", cell) }
+  public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func keyPressed(_ view: View, cell: Cell, rowId: RowId?, key: String?) async throws -> Pressed { try await ask("keyPressed", view, cell, rowId, key) }
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }

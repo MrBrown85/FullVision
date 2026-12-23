@@ -128,7 +128,7 @@ export const AssignFormWork = (function () {
     );
   }
 
-  /* The card (docs/plans/student-work-card-plan.md): rows in assign-form-card.js; a quiz's card stays out of view. */
+  /* The card (docs/status/student-work-card.md): rows in assign-form-card.js; a quiz's card stays out of view. */
   // html-safe: built by AssignFormCard.listHtml and _workPeekHtml, which escape every value
   function _formWorkCardHtml(cid: string): string {
     var w = pageState._formWork;

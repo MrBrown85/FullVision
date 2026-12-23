@@ -1,6 +1,6 @@
 /**
- * The five kinds of work a piece takes, through the student-submit edge function (docs/plans/
- * student-work-card-plan.md, "Data"; migrations/2026120205_work_kinds.sql), with a stand-in database and bucket.
+ * The five kinds of work a piece takes, through the student-submit edge function (docs/status/
+ * student-work-card.md; migrations/2026120205_work_kinds.sql), with a stand-in database and bucket.
  *
  * The database holds every rule (student_submit._kind_off, _rec_ctx): migrations/local-test/work_kinds.py runs
  * each kind through each route on the real functions. Here: what the edge function does with the answers.
