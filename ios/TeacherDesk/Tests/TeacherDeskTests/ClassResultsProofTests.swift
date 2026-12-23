@@ -143,7 +143,28 @@ struct ClassResultsProofTests {
     #expect(page.model.results.openOn?.rawValue == Self.lab)
   }
 
-  @Test("C1 C4 C5 C6 C7 C9: the top says what the work is and how it went")
+  @Test("B3: it opens beside the page, which narrows for it and widens again")
+  func narrowsThePage() async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let page = try await GradebookWindow(desk)
+    defer { page.close() }
+    try await until { page.sheet?.rows.count == 27 }
+    let grid = try #require(page.grid)
+    let (whole, column) = (grid.frame.width, try #require(grid.column(of: Self.lab)))
+    grid.reveal(row: grid.shown.layout.rows, column: column)
+    grid.pressAverage(column)
+    try await until { grid.frame.width <= whole - 380 }
+    // The column they are for stays in view, though the page has lost its place.
+    try await until { grid.cells.visibleRect.contains(grid.cells.box(grid.shown.layout.rows, column)) }
+    // What is right of the toolbar goes with it.
+    try await until { page.buttonsInBar.last.map { $0.maxX < 1440 - 380 } ?? false }
+    grid.pressAverage(column)
+    try await until { grid.frame.width == whole }
+  }
+
+  @Test("C1 C3 C4 C5 C6 C7 C9: the top says what the work is and how it went")
   func saysHowItWent() async throws {
     let page = try await GridInWindow(OneMac())
     func open(_ id: String) async throws -> Rules.ResultsShown {
@@ -158,7 +179,9 @@ struct ClassResultsProofTests {
         == ["Class Average 3.0", "Median 3.0", "Range 2.0–4.0", "Scored 25 of 27"])
     #expect(lab.levels.map(\.students.count) == [0, 5, 16, 4] && lab.standing?.missing.count == 1)
     #expect(lab.trend?.label == "Earlier in Labs & Investigations" && lab.trend?.points.last?.day == "This One")
+    #expect(lab.prints == "Print Rubrics")
     let quiz = try await open(Self.quiz)
+    #expect(quiz.prints == "Print Scores")
     #expect(quiz.figures.first.map { $0.text + $0.more } == "7.4/10 · 74%" && quiz.lead == "27 of 27 Scored")
     let contract = try await open(Self.contract)
     #expect(contract.completionWords == "24 Complete, 1 Incomplete, 1 Unmarked, 1 Missing, 0 Excused")

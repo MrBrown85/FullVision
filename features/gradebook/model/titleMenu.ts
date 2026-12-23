@@ -1,5 +1,4 @@
 // The menu on an assessment's title: what it offers, and in what words. And the words of what it does.
-import type { Assessment } from '../../../data-api/assessments.ts';
 import { LABELS } from './labels.ts';
 
 export type TitleAction = 'return' | 'results' | 'edit' | 'print' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
@@ -15,18 +14,12 @@ export const returnName = (count: number): string => `Return ${count} Graded`;
 /** What Return asks first where its button names no one. */
 export const returnTitle = (count: number): string => `Return ${count} ${count === 1 ? 'Grade' : 'Grades'} Now?`;
 
-/** What its own print box is called. '' for a reading benchmark, whose class sheet prints from Assignments. */
-export function printName(scoring: Assessment['scoring']): string {
-  if (scoring === 'dibels') return '';
-  return scoring === 'levels' ? 'Print Rubrics' : 'Print Scores';
-}
-
 /** What the title's work has for the menu to act on. */
 interface About {
   readonly toReturn: number;
   readonly returned: number;
   readonly hasMarkedBlanks: boolean;
-  /** `printName`. */
+  /** `printName` (data-api/assessments.ts). */
   readonly prints: string;
 }
 

@@ -25,7 +25,8 @@ struct GradebookPage: View {
     .background(Look.bg)
     .overlay(alignment: .bottom) {
       if let told = model.told {
-        UndoMessage(words: told.words, undo: told.hasUndo ? { model.takeBack(desk) } : nil).id(told)
+        let hasUndo = told.hasUndo || model.undoTold != nil
+        UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack(desk) } : nil).id(told)
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
@@ -46,6 +47,9 @@ struct GradebookPage: View {
       Text(asked.question.message)
     }
     .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
+    .sheet(item: Bindable(model).observing) { note in
+      AddObservation(note: note).onDisappear { model.observed(note, desk) }
+    }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read(desk) }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit(desk) }
     .onGeometryChange(for: Bool.self) {
@@ -62,8 +66,12 @@ struct GradebookPage: View {
         if !isOpen { model.results.close() }
       }
     ) {
-      ResultsPanel(results: model.results) { model.markUnmarked($0, desk) }
-        .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
+      ResultsPanel(results: model.results) {
+        model.markUnmarked($0, desk)
+      } observe: {
+        model.observeListed($0, desk)
+      }
+      .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }

@@ -43,7 +43,7 @@ struct GradebookKeysProofTests {
       try await page.settle()
       #expect(asked.last == (try page.score(at)) && page.model.place == at && lit == [2, column])
     }
-    #expect(names == ["Edit Score", "Clear Score", "Mark Missing", "Excuse", "Mark Late"])
+    #expect(names == ["Edit Score", "Clear Score", "Mark Missing", "Excuse", "Mark Late", "Add Observation"])
     // A screen reader opens it too.
     let spoken = page.grid.cells.accessibilityCell(forColumn: column + 1, row: 2) as? GridElement
     #expect(spoken?.accessibilityPerformShowMenu() == true)

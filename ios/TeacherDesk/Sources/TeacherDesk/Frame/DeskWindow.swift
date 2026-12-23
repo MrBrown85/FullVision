@@ -73,7 +73,7 @@ private struct AccountQuestions: ViewModifier {
         presenting: desk.leaving
       ) { leaving in
         Button(leaving.isDemo ? "Leave Demo Mode" : "Sign Out Anyway", role: .destructive) {
-          Task { await desk.leave(for: leaving.card, isForced: true) }
+          Task { await desk.leave(for: leaving.card, losingNotes: true, isForced: leaving.isAll) }
         }
         Button("Cancel", role: .cancel) {}
       } message: {

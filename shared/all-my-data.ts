@@ -19,6 +19,7 @@ import { BULLETIN_REACTIONS } from './bulletin-reactions.ts';
 import { ReportScores } from './report-scores.ts';
 import './questionnaire-templates.ts';
 import { StudentVoice } from './student-voice.ts';
+import { ClassNotLoaded, wholeClass } from './whole-class.ts';
 import { WORK_HABIT_NAMES } from './work-habits.ts';
 
 /** What the app that runs the export does for it. */
@@ -307,13 +308,16 @@ export const AllMyData = (function () {
      (StudentVoice.entries), or left out; opts.bulletinSeen(cid, id): who has
      seen a bulletin and reacted (getBulletinSeen's answer), or left out;
      opts.quizzes(cid, aid): { quiz: list_quiz's answer, tries: list_quiz_tries'
-     answer } for a piece, or left out. */
+     answer } for a piece, or left out; opts.partly: the classes that may not be whole, or left out. */
   /* Photos of student work never go in this file, and nor do the records of
      what was sent (Colin, Q22; S8-F2). Where a class could hold any, the
      Contents sheet says so: a class whose student page is on (the build
      switch) and that takes work (Send Work). With either off the file is as
      it was. */
   var PHOTOS_NOTE = 'Photos of student work are not in this file.';
+
+  /* A class that is this device's copy, or had a part that could not be read (whole-class.ts). */
+  const partlyNote = (cid: string) => className(cid) + ' could not be checked. Its newest changes may be missing.';
 
   function studentWorkIn(cids: string[]) {
     return cids.some(function (cid) {
@@ -973,7 +977,7 @@ export const AllMyData = (function () {
         'Grades read exactly as FullVision shows them, following each class’s grading style.',
         'Withdrawn students are listed on the Summary sheet. Their records are in Class Settings, under Withdrawn, with Download Records.',
         'Deleted classes are not included.',
-      ].concat(studentWorkIn(cids) ? [PHOTOS_NOTE] : []),
+      ].concat(studentWorkIn(cids) ? [PHOTOS_NOTE] : [], (opts.partly || []).map(partlyNote)),
     };
     return ([contents] as ExSheet[]).concat(sheets);
   }
@@ -1159,75 +1163,59 @@ export const AllMyData = (function () {
       .catch(function () {});
   }
 
+  /* Answers whether all of the class is in hand. */
+  async function readClass(cid: string) {
+    const isWhole = await wholeClass(cid);
+    const hasVoice = await StudentVoice.load(cid).then(
+      () => true,
+      () => false,
+    );
+    await readBulletinSeen(cid);
+    await readQuizzes(cid);
+    return isWhole && hasVoice;
+  }
+
   var _running = false;
-  function run(page: ExportPage) {
-    if (_running) return Promise.resolve();
+  async function run(page: ExportPage) {
+    if (_running) return;
     _running = true;
-    var cids = classIds();
-    page.say('Loading classes…');
-    var chain = page.library();
-    cids.forEach(function (cid, i) {
-      chain = chain.then(function (lib) {
+    const cids = classIds();
+    const partly: string[] = [];
+    try {
+      page.say('Loading classes…');
+      const lib = await page.library();
+      for (const [i, cid] of cids.entries()) {
         page.say('Loading class ' + (i + 1) + ' of ' + cids.length + '…');
-        return loadClass(cid)
-          .then(function () {
-            return StudentVoice.load(cid).catch(function () {});
-          })
-          .then(function () {
-            return readBulletinSeen(cid);
-          })
-          .then(function () {
-            return readQuizzes(cid);
-          })
-          .then(function () {
-            return lib;
-          });
+        if (!(await readClass(cid))) partly.push(cid);
+      }
+      const teacher = await page.teacher();
+      page.say('Building the file…');
+      // The day where the classes are: in the evening in BC it is already tomorrow in UTC.
+      const date = courseToday(cids[0]);
+      const sheets = rows({
+        cids,
+        partly,
+        teacher,
+        date,
+        entries: StudentVoice.entries,
+        bulletinSeen: (cid, id) => (_seen[cid] || {})[id] || null,
+        quizzes: (cid, aid) => (_quizRead[cid] || {})[aid] || null,
       });
-    });
-    return chain
-      .then(function (lib) {
-        return page.teacher().then(function (name) {
-          return { lib: lib, name: name };
-        });
-      })
-      .then(function (got) {
-        var lib = got.lib;
-        var name = got.name;
-        page.say('Building the file…');
-        // The day where the classes are: in the evening in BC it is already tomorrow in UTC.
-        var date = courseToday(cids[0]);
-        var sheets = rows({
-          cids: cids,
-          teacher: name,
-          date: date,
-          entries: StudentVoice.entries,
-          bulletinSeen: function (cid, id) {
-            return (_seen[cid] || {})[id] || null;
-          },
-          quizzes: function (cid, aid) {
-            return (_quizRead[cid] || {})[aid] || null;
-          },
-        });
-        return workbook(sheets, lib)
-          .xlsx.writeBuffer()
-          .then(function (buf) {
-            page.save(
-              new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-              fileName(name, date),
-            );
-            page.say('');
-          });
-      })
-      .catch(function (e) {
-        console.warn('Download All My Data failed:', e);
-        page.say('The file could not be made. Please try again.');
-        setTimeout(function () {
-          page.say('');
-        }, 4000);
-      })
-      .then(function () {
-        _running = false;
-      });
+      const buf = await workbook(sheets, lib).xlsx.writeBuffer();
+      const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      page.save(new Blob([buf], { type }), fileName(teacher, date));
+      page.say('');
+    } catch (e) {
+      console.warn('Download All My Data failed:', e);
+      page.say(
+        e instanceof ClassNotLoaded
+          ? className(e.cid) + ' could not be loaded, so no file was made. Check your connection and try again.'
+          : 'The file could not be made. Please try again.',
+      );
+      setTimeout(() => page.say(''), 4000);
+    } finally {
+      _running = false;
+    }
   }
 
   return {

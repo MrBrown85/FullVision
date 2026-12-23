@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { blanksWords, printName, returnName, returnTitle, takeBackQuestion, titleMenu } from '../model/titleMenu.ts';
+import { printName } from '../../../data-api/assessments.ts';
+import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from '../model/titleMenu.ts';
 
 const names = (about: Partial<Parameters<typeof titleMenu>[0]>) =>
   titleMenu({ toReturn: 0, returned: 0, hasMarkedBlanks: false, prints: '', ...about }).map(group =>

@@ -524,6 +524,7 @@ interface ExQuizRead {
 /** What `rows()` is asked. */
 interface ExOpts {
   cids?: string[];
+  partly?: string[];
   teacher?: string;
   date?: string;
   entries?: ((cid: string, sid: string) => ExEntry[]) | null;

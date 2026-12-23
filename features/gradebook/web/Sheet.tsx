@@ -20,6 +20,7 @@ import type { useGridKeys } from './useGridKeys.ts';
 import type { useMenus } from './useMenus.ts';
 import { useNameCard } from './useNameCard.ts';
 import { useOnScreen } from './useOnScreen.ts';
+import { useStaysInView } from './useStaysInView.ts';
 
 interface Props extends GridSheet {
   readonly label: string;
@@ -94,6 +95,9 @@ export function Sheet(props: Props) {
   const { lit, card, on } = useHands(props);
   // Asked here, not in Drawn: a part inside the box is ready before the box is, and would measure nothing.
   const seen = useOnScreen(box, props);
+  // The average whose results are open, or else the chosen cell.
+  const average = columns.findIndex(({ assessment }) => assessment.id === props.results.openOn);
+  useStaysInView(box, props, average < 0 ? place : { row: students.length, column: average });
   return (
     <>
       <div

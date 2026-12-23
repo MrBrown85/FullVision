@@ -19,6 +19,7 @@ describe('the shorthand at the caret', () => {
 
 it('finds a tag by any of its words, and by its whole name first', () => {
   expect(tagsLike('res', TAGS)).toEqual([resilience, respect, awareness]);
+  expect(tagsLike('res', [awareness, respect])).toEqual([respect, awareness]);
   expect(tagsLike('collab', TAGS)).toEqual([collaboration, collaborating]);
   expect(tagsLike('respect', TAGS)).toEqual([respect]);
   expect(tagsLike('', TAGS)).toHaveLength(TAGS.length);
@@ -69,6 +70,19 @@ describe('a student named in a note about several', () => {
     expect(studentsLike('ana', CLASS)).toEqual([ana]);
     expect(studentsLike('zoe', CLASS)).toEqual([student]);
     expect(studentsLike('', CLASS)).toHaveLength(4);
+  });
+
+  it('is found by a name in any script, and one that fits nobody finds nobody', () => {
+    const [gur, li, kim] = [madeStudent('ਗੁਰਪ੍ਰੀਤ', 'ਸਿੰਘ'), madeStudent('小龙', '李'), madeStudent('민준', '김')];
+    const all = [ana, gur, li, kim];
+    expect([studentsLike('ਗੁਰ', all), studentsLike('李', all), studentsLike('김', all)]).toEqual([[gur], [li], [kim]]);
+    expect(parsed('Helped @ਗੁਰਪ੍ਰੀਤ', TAGS, all)).toMatchObject({ text: 'Helped', students: [gur] });
+    expect([studentsLike('王', all), studentsLike('★', all), tagsLike('★', TAGS), typesLike('?')]).toEqual([
+      [],
+      [],
+      [],
+      [],
+    ]);
   });
 
   it('joins it, and leaves the words, only when the name fits one', () => {

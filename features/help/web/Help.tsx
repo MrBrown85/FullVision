@@ -21,6 +21,8 @@ interface Props {
   /** What opened it. The keyboard goes back there. */
   readonly opener: HTMLElement | null;
   readonly todayAt: (path: string, asks?: Readonly<Record<string, string>>) => string;
+  /** Opens Report a Problem. */
+  readonly onReport: () => void;
 }
 
 /** Help beside the page, and its Keyboard Shortcuts, which ? opens on any page. */
@@ -69,7 +71,7 @@ interface PanelProps extends Props {
   readonly onKeys: () => void;
 }
 
-function Panel({ at, shown, inside, onShow, page, opener, todayAt, onGone, onKeys }: PanelProps) {
+function Panel({ at, shown, inside, onShow, page, opener, todayAt, onReport, onGone, onKeys }: PanelProps) {
   const id = useId();
   const { articles, hasFailed } = useArticles();
   const [search, setSearch] = useState('');
@@ -105,6 +107,7 @@ function Panel({ at, shown, inside, onShow, page, opener, todayAt, onGone, onKey
               todayAt={todayAt}
               onArticle={onArticle}
               onShortcuts={onKeys}
+              onReport={onReport}
             />
           )}
         </div>

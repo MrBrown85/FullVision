@@ -7,6 +7,7 @@ struct ResultsList: View {
   /// Puts away the students picked in a chart. Nil on a list that is always there.
   let clear: (() -> Void)?
   let mark: (Rules.TitleAction) -> Void
+  let observe: ([Door.StudentId]) -> Void
   @State private var showsAll = false
 
   var body: some View {
@@ -30,6 +31,9 @@ struct ResultsList: View {
           Button(Rules.ClassResultsLabels.markExcused) { mark(.excused) }
         }
         .controlSize(.large)
+      }
+      if !list.observe.isEmpty {
+        Button(list.observe) { observe(list.students.map(\.student.id)) }.controlSize(.large)
       }
     }
   }

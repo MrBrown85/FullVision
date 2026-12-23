@@ -106,7 +106,8 @@ test('saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8
   const [ours] = await Promise.all([page.waitForEvent('download'), choose(page)]);
   await expect(words(page)).toHaveCount(0);
 
-  expect(ours.suggestedFilename()).toMatch(/^FullVision – Demo Teacher – \d{4}-\d\d-\d\d\.xlsx$/);
+  // Safari's engine on GitHub's Linux writes a space in a file's name as _.
+  expect(ours.suggestedFilename()).toMatch(/^FullVision[ _]–[ _]Demo[ _]Teacher[ _]–[ _]\d{4}-\d\d-\d\d\.xlsx$/);
   expect(ours.suggestedFilename()).toBe(theirs.suggestedFilename());
   const mine = await readFile(page, await ours.path());
   expect(mine.map(({ name }) => name)).toEqual(today.map(({ name }) => name));

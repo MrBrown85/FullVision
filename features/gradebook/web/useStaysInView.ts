@@ -1,0 +1,30 @@
+import type { RefObject } from 'react';
+import { useEffectEvent, useLayoutEffect } from 'react';
+import { EDGE, scrolledTo } from '../model/gridSize.ts';
+import type { Place } from '../model/moves.ts';
+import type { GridSheet } from './useChosen.ts';
+
+/** The page has less room, for a panel beside it or a smaller window. What is looked at stays in view if it was. */
+export function useStaysInView(box: RefObject<HTMLElement | null>, sheet: GridSheet, place: Place | null): void {
+  const keep = useEffectEvent((element: HTMLElement, width: number, height: number) => {
+    const column = place && sheet.columns[place.column];
+    if (!place) return;
+    const across = (room: number) =>
+      column ? scrolledTo(column, element.scrollLeft, room - sheet.names) : element.scrollLeft;
+    const down = (room: number) =>
+      scrolledTo({ left: place.row * sheet.row, width: sheet.row }, element.scrollTop, room - sheet.titles - EDGE);
+    if (across(width) !== element.scrollLeft || down(height) !== element.scrollTop) return;
+    element.scrollTo({ left: across(element.clientWidth), top: down(element.clientHeight), behavior: 'instant' });
+  });
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    let [width, height] = [element.clientWidth, element.clientHeight];
+    const resized = new ResizeObserver(() => {
+      if (element.clientWidth < width || element.clientHeight < height) keep(element, width, height);
+      [width, height] = [element.clientWidth, element.clientHeight];
+    });
+    resized.observe(element);
+    return () => resized.disconnect();
+  }, [box]);
+}

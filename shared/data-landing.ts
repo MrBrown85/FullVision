@@ -45,7 +45,11 @@ export async function _bootstrapWithRetry(sb: FvSupabase) {
   var lastErr = null;
   for (var i = 0; i <= _BOOTSTRAP_RETRY_DELAYS_MS.length; i++) {
     try {
-      return await _attemptInitialBootstrap(sb);
+      if (navigator.onLine !== false) return await _attemptInitialBootstrap(sb);
+      // A sign-in that has run out is asked for again for half a minute, though nothing can answer.
+      const got = await _withTimeout(_attemptInitialBootstrap(sb), 1000, 'bootstrap');
+      if (!got.error) return got;
+      throw got.error;
     } catch (e) {
       lastErr = e;
       if (navigator.onLine === false) break;
@@ -435,21 +439,13 @@ export async function initAllCourses(
     await _loadSeedScript();
   }
 
-  // Who this device says is signed in: getSession reads the saved session,
-  // with no request unless its token has run out.
+  // Who this device says is signed in: getSession reads the saved session, with no request unless its token has run
+  // out. With no answer to that one, the saved session still says whose it is; one the server refused is gone.
   var uid: string | null | undefined = null;
-  if (!_demoMode && typeof getSupabase === 'function') {
-    const sb = getSupabase();
-    if (sb) {
-      try {
-        const {
-          data: { session },
-        } = await sb.auth.getSession();
-        if (session && session.user) uid = session.user.id;
-      } catch (e) {
-        console.warn('Supabase session check failed, falling back to localStorage:', e);
-      }
-    }
+  const sb = !_demoMode && typeof getSupabase === 'function' ? getSupabase() : null;
+  if (sb) {
+    const read = await _withTimeout(sb.auth.getSession(), navigator.onLine === false ? 1000 : 4000, 'getSession');
+    uid = (read.error ? window.v2Queue?.savedUser?.() : read.data?.session?.user)?.id;
   }
   // With this teacher's class list saved here, it is drawn while the
   // re-check and the server's list answer. With none, nothing is read or

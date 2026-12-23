@@ -10,6 +10,8 @@ export interface EmptyPage {
 
 /** How many there are in the class, and how many the filters and the search leave. */
 interface Counts {
+  /** Why the class could not be opened, which is not the same as empty. '' when it could. */
+  readonly problem: string;
   readonly students: number;
   readonly assessments: number;
   readonly shownStudents: number;
@@ -17,6 +19,7 @@ interface Counts {
 }
 
 export function emptyPage(counts: Counts, search: string): EmptyPage | null {
+  if (counts.problem) return { text: counts.problem, wayOut: null };
   const words = search.trim();
   if (!counts.students)
     return {

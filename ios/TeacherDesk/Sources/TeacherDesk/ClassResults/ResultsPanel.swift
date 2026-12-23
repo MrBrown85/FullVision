@@ -7,6 +7,8 @@ struct ResultsPanel: View {
   let results: ClassResults
   /// Mark Missing or Mark Excused, on everyone Unmarked.
   let mark: (Rules.TitleAction) -> Void
+  /// Record an Observation, about everyone in a list.
+  let observe: ([Door.StudentId]) -> Void
   @Environment(Desk.self) private var desk
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
@@ -24,7 +26,9 @@ struct ResultsPanel: View {
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           ForEach(shown.lists, id: \.key) { list in
-            ResultsList(list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil, mark: mark)
+            ResultsList(
+              list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil, mark: mark,
+              observe: observe)
           }
           if let names = shown.names { FoldedNames(names: names) }
           if let seen = shown.seen { ObservationsSeen(seen: seen) }
@@ -69,7 +73,11 @@ struct ResultsPanel: View {
           .buttonStyle(.borderless)
           .help(Labels.close)
       }
-      Link(Labels.edit, destination: work.details).buttonStyle(.bordered).controlSize(.large)
+      HStack(spacing: Look.space2) {
+        Link(Labels.edit, destination: work.details)
+        if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
+      }
+      .buttonStyle(.bordered).controlSize(.large)
     }
   }
 }

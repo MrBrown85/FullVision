@@ -22,7 +22,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | --- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
 | B1  | A click, Return or Space on a Class Average opens it; the same again closes it                          | `e/class-results`                      | ✓   | ✓   |
 | B2  | View Class Results in the title's menu opens it, with the column's average beside the line              | `e/class-results`                      | ✓   | ✓   |
-| B3  | It opens beside the page and the page narrows; at 1,100 px or less it opens over the page               | None found                             | ✓   |     |
+| B3  | It opens beside the page and the page narrows; at 1,100 px or less it opens over the page               | None found                             | ✓   | ✓   |
 | B4  | It slides in and out, or fades under Reduce Motion                                                      | None found                             | ✓   |     |
 | B5  | Its title takes the focus. × or Escape closes it and gives the focus back to what opened it             | `e/class-results`                      | ✓   | ✓   |
 | B6  | Escape closes an open menu or dialog first, and does nothing while the teacher is elsewhere on the page | `e/class-results`                      | ✓   | ✓   |
@@ -39,7 +39,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | C1  | The title, then its category, total, share of the course grade and due date, each only if it has one      | `e/class-results`, `u/class-results-calc`      | ✓   | ✓   |
 | C2  | Grade This Assessment, Edit Assessment Details                                                            | None found                                     |     |     |
-| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   |     |
+| C3  | Print Rubrics, or Print Scores; none on a reading benchmark                                               | `e/reports-print-drafts`                       | ✓   | ✓   |
 | C4  | Levels: Class Average, Median, Range and Scored, then the level bar and counts                            | `u/class-average-percents`                     | ✓   | ✓   |
 | C5  | Points: Class Average with its %, Median, Lowest and Highest; just the % where students' totals differ    | `u/class-average-percents`, `u/score-out-of-*` | ✓   | ✓   |
 | C6  | Complete/Incomplete: a ring of the five kinds round the average, and a count for each                     | `e/class-results`                              | ✓   | ✓   |
@@ -71,7 +71,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------- | --- | --- |
 | F1  | Below Proficient, weakest first, with each score and level: six, then Show All                        | `e/class-results`                  | ✓   | ✓   |
 | F2  | A name opens the student's page, with designations beside it as tags                                  | None found                         | ✓   | ✓   |
-| F3  | Record an Observation for These N: one note, added to each of them, with the work filled in           | None found                         | ✓   |     |
+| F3  | Record an Observation for These N: one note, added to each of them, with the work filled in           | None found                         | ✓   | ✓   |
 | F4  | Missing                                                                                               | None found                         | ✓   | ✓   |
 | F5  | Feedback Written: how many scored students have a comment, and Show the N Without Comments            | `u/class-results-calc`             | ✓   | ✓   |
 | F6  | Observations about the work: the newest three, and See All                                            | `u/class-results-calc`             | ✓   | ✓   |

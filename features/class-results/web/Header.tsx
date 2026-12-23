@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { readCategories } from '../../../data-api/assessments.ts';
+import { printName, readCategories } from '../../../data-api/assessments.ts';
 import { readBenchmark } from '../../../data-api/benchmark.ts';
 import { readCourseShare } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -43,10 +43,9 @@ export function Header(props: {
         <a className={css['way']} href={props.editPage}>
           {LABELS.edit}
         </a>
-        {/* As the title menu has it. A reading benchmark's class sheet prints from Assignments. */}
-        {assessment.scoring !== 'dibels' && (
+        {printName(assessment.scoring) && (
           <a className={css['way']} href={props.printPage}>
-            {assessment.scoring === 'levels' ? 'Print Rubrics' : 'Print Scores'}
+            {printName(assessment.scoring)}
           </a>
         )}
       </div>

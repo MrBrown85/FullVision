@@ -112,12 +112,7 @@ test('a video opens large over the page (G5)', async ({ page }) => {
 
 test('the foot leads to the rest of Help, and one article says where data lives (G6 G10)', async ({ page }) => {
   await helpButton(page).click();
-  const leads = [
-    ['Report a Problem', '/dashboard?report=1'],
-    ['All Help Articles', '/help'],
-  ];
-  for (const [name, path] of leads)
-    await expect(panel(page).getByRole('link', { name })).toHaveAttribute('href', TODAY + path);
+  await expect(panel(page).getByRole('link', { name: 'All Help Articles' })).toHaveAttribute('href', TODAY + '/help');
   for (const name of ['Glossary', 'What’s New']) {
     await button(page, name).last().click();
     await expect(heading(page, name.replace('’', "'"))).toBeVisible();

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Ref } from 'react';
 import { isDemo } from '../data-api/open.ts';
-import { readSaving, trySavingAgain } from '../data-api/saving.ts';
+import { isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -17,8 +17,9 @@ export function TopBar(props: {
   readonly isListOpen: boolean | null;
   readonly onToggleList: () => void;
   readonly helpButton: Ref<HTMLButtonElement>;
+  readonly onLeaving: (isLeaving: boolean) => void;
 }) {
-  const leaving = useLeaving();
+  const leaving = useLeaving(props.onLeaving);
   const help = useHelp();
   return (
     <nav className={css['bar']} aria-label="Main navigation">
@@ -43,7 +44,7 @@ export function TopBar(props: {
           </Link>
         ))}
       </div>
-      <SyncDot />
+      <SyncDot onSignIn={leaving.signIn} />
       <button
         ref={props.helpButton}
         type="button"
@@ -71,8 +72,9 @@ function NewVersion() {
   );
 }
 
-/** Where the saves are. A click tries again when there is a problem. Nothing else ever says a save failed. */
-function SyncDot() {
+/** Where the saves are. A click tries again when there is a problem, or goes to sign in when that is the
+    problem. Nothing else ever says a save failed. */
+function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
   const { state, words } = useDoor(readSaving);
   return (
     <div className={css['sync']} role="status">
@@ -82,7 +84,7 @@ function SyncDot() {
         title={words}
         aria-label={words}
         disabled={state !== 'problem'}
-        onClick={trySavingAgain}
+        onClick={() => (isSignedOut() ? onSignIn() : trySavingAgain())}
       >
         <span className={css['syncDot']} data-state={state} />
       </button>

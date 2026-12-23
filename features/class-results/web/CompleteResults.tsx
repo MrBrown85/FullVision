@@ -142,7 +142,7 @@ function ToFollowUp(props: Completion & { readonly onMark: (status: BlankStatus)
         <Column>
           <Section title={LABELS.incomplete} count={incomplete.length}>
             <StudentList ids={incomplete} />
-            <ObserveButton ids={incomplete} name="Record an Observation" />
+            <ObserveButton ids={incomplete} name={LABELS.record} />
           </Section>
         </Column>
       )}

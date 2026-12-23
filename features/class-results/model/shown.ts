@@ -1,6 +1,6 @@
 // The panel whole, for a screen in another engine (the Mac's): what the web's panel says, in its words and its order.
 import type { Assessment } from '../../../data-api/assessments.ts';
-import { readAssessment, readCategories } from '../../../data-api/assessments.ts';
+import { printName, readAssessment, readCategories } from '../../../data-api/assessments.ts';
 import { readBenchmark } from '../../../data-api/benchmark.ts';
 import type { WorkCopy } from '../../../data-api/copies.ts';
 import type { Shown } from '../../../data-api/grades.ts';
@@ -68,6 +68,8 @@ export type ResultsDoor = typeof DOOR;
 export interface ResultsShown {
   readonly title: string;
   readonly about: string;
+  /** `printName`. */
+  readonly prints: string;
   readonly look: ResultsLook;
   /** The part of a chart that is picked, while it holds anyone. */
   readonly picked: string | null;
@@ -104,7 +106,7 @@ interface Asked {
 }
 
 /** What depends on the kind of work. */
-type Body = Omit<ResultsShown, 'title' | 'about' | 'look' | 'average' | 'others' | 'trend' | 'seen'>;
+type Body = Omit<ResultsShown, 'title' | 'about' | 'prints' | 'look' | 'average' | 'others' | 'trend' | 'seen'>;
 
 const EMPTY: Body = {
   picked: null,
@@ -215,6 +217,7 @@ export function resultsAt(
   const own = { classId, assessmentId, className: '' };
   return {
     title: titleOf(work),
+    prints: printName(work.scoring),
     about: subtitle({ assessment: work, category, share: door.readCourseShare(classId, id), window }),
     look: look ?? FIRST_LOOK,
     average: { text: text || '—', level },

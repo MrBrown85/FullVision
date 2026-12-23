@@ -10,7 +10,9 @@ export function useStop(name: 'title' | 'average', count: number) {
   const stop = Math.min(at, count - 1);
   // The button the keyboard goes to is drawn wherever it is, and the grid scrolls to it.
   useLayoutEffect(() => {
-    if (isMoving.current) row.current?.querySelector<HTMLElement>(`[data-${name}='${stop}']`)?.focus();
+    const button = isMoving.current && row.current?.querySelector<HTMLElement>(`[data-${name}='${stop}']`);
+    // Firefox shows no ring, and so no card, on a move that began with a click, unless it is told to.
+    if (button) button.focus({ focusVisible: true });
     isMoving.current = false;
   }, [name, stop]);
   const onArrow = (event: KeyboardEvent) => {

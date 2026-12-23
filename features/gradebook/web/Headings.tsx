@@ -40,7 +40,7 @@ function useCodeStop(head: RefObject<HTMLElement | null>, count: number) {
     if (next === null) return;
     event.preventDefault();
     setStop(next);
-    head.current?.querySelector<HTMLElement>(`[data-column='${next}']`)?.focus();
+    head.current?.querySelector<HTMLElement>(`[data-column='${next}']`)?.focus({ focusVisible: true });
   };
   return { stop, setStop, onArrow };
 }

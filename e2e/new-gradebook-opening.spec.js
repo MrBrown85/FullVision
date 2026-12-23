@@ -2,7 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const cell = (page, who, work) => page.getByRole('gridcell', { name: `${who}, ${work}:` });
@@ -360,7 +360,9 @@ test('says what a class is missing, and how to add it (A8)', async ({ page }) =>
 test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
   page,
   context,
+  browserName,
 }) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
   // Ids the server gave: only their marks are sent, and only their class opens from a saved copy.
   const [id, ava, ben, work] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
   await mockAuth(page);

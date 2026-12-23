@@ -4,6 +4,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
+  _classStateText,
   COURSES,
   courseDisplayName,
   courseGradeMode,
@@ -43,6 +44,9 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
     archived: isCourseArchived(classId),
   };
 });
+
+/** Why the class could not be opened, which is not the same as empty. '' when it could. */
+export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
 
 interface ClassChoice {
   readonly id: ClassId;

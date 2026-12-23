@@ -28,11 +28,11 @@ struct GradebookMenuTests {
     try await until { model.box != nil }
     model.endBox("3", isTyped: true, key: "", shift: false, desk)
     try await until { model.box == nil }
-    // F1: the lines, less Add Observation, which the Mac does not have yet.
+    // F1: the lines.
     var menu = await model.cellMenu(at: at, desk)
     #expect(menu.groups.first?.map(\.name) == ["Edit Score", "Clear Score"])
     #expect(menu.groups.joined().contains { $0.name == "Mark Missing" })
-    #expect(!menu.groups.joined().contains { $0.id == "observe" })
+    #expect(menu.groups.joined().contains { $0.name == "Add Observation" })
     // F3: a status goes on, its line turns to taking it off, and choosing it again does.
     model.choose(.missing, at: at, desk)
     try await until { try await page.score(0, column).kind == .status }

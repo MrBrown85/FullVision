@@ -1,0 +1,80 @@
+.behind {
+  composes: behind from '../../../ui/Box.module.css';
+}
+
+.box {
+  width: min(520px, 100vw - var(--space-8));
+  max-height: calc(100vh - var(--space-8));
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.outcome {
+  font-size: var(--text-md);
+}
+
+/* Takes no room, but stays for a screen reader. */
+.outcome:empty {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.typed {
+  composes: edge from '../../../ui/TextBox.module.css';
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.small {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.foot > .small {
+  flex: 1;
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}

@@ -8,7 +8,7 @@ import { parsed } from './shorthand.ts';
 /** Those with the words in them, the ones with a word that starts so first. */
 export function startersLike(sought: string, starters: readonly Starter[]): readonly Starter[] {
   const start = folded(sought);
-  if (!start) return starters;
+  if (!start) return sought ? [] : starters;
   const leads = ({ text }: Starter) => text.split(/\s+/).some(word => folded(word).startsWith(start));
   const likely = starters.filter(({ text }) => folded(text).includes(start));
   return [...likely.filter(leads), ...likely.filter(starter => !leads(starter))];
