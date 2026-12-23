@@ -179,6 +179,7 @@ export {
   levelBarPercent,
   oneDecimal,
   pointsBands,
+  quizByLevel,
   quizCompetencyEvidence,
   studentPointsReading,
 } from '../shared/calc.ts';

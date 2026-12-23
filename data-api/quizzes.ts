@@ -19,10 +19,10 @@ import {
   studentPointsReading,
 } from './layer.ts';
 import { pieceOf } from './piece.ts';
-import type { QuizAnswer } from './quizAnswers.ts';
-import { answersOf, outOf, questionsOf } from './quizAnswers.ts';
+import type { QuizAnswer } from './quizMarks.ts';
+import { answersOf, outOf, questionsOf } from './quizMarks.ts';
 
-export interface QuizTry {
+interface QuizTry {
   readonly number: number;
   /** "7 / 10". */
   readonly points: string;
@@ -30,7 +30,7 @@ export interface QuizTry {
 }
 
 /** One competency. `waiting`: a written answer isn't assessed yet. `tooFew`: not enough questions to suggest a level. */
-export interface QuizLevel {
+interface QuizLevel {
   readonly id: CompetencyId;
   readonly name: string;
   readonly state: 'waiting' | 'tooFew' | 'level';
@@ -44,7 +44,7 @@ export interface QuizLevel {
 }
 
 /** Only a suggestion until `isSaved`. */
-export interface QuizScore {
+interface QuizScore {
   readonly score: string;
   readonly outOf: string;
   readonly percent: string;
@@ -144,10 +144,10 @@ function triesOf(questions: readonly Fields[], { sug: suggestion, row }: Fields)
   const { tries: marked, counted } = fieldsOf(suggestion);
   const sent = listOf(fieldsOf(row)['tries']).map(fieldsOf);
   const all = listOf(marked).map(fieldsOf);
-  const tries = all.map(({ try: number, attempt_id: id, earned, possible, questions: marks }) => ({
-    number: Number(number),
-    points: outOf(earned, possible),
-    answers: answersOf(questions, fieldsOf(sent.find(each => each['attempt_id'] === id)), fieldsOf(marks)),
+  const tries = all.map(marks => ({
+    number: Number(marks['try']),
+    points: outOf(marks['earned'], marks['possible']),
+    answers: answersOf(questions, fieldsOf(sent.find(each => each['attempt_id'] === marks['attempt_id'])), marks),
   }));
   const countedTry = numberOf(fieldsOf(counted)['try']);
   const waiting = all.filter(each => Number(each['waiting']) > 0).at(-1);

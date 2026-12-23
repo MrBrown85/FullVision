@@ -7,6 +7,7 @@ import {
   formatPoints,
   QuizModel,
   quizBlanksWords,
+  quizByLevel,
   quizMatchWords,
   quizNumberWords,
   quizOrderWords,
@@ -14,7 +15,7 @@ import {
 } from './layer.ts';
 
 /** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */
-export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
+const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
 
 export interface QuizAnswer {
   readonly id: QuestionId;
@@ -27,9 +28,9 @@ export interface QuizAnswer {
 }
 
 /** Not for a Complete/Incomplete quiz, which marks nothing right or wrong. */
-export interface AnswerMark {
+interface AnswerMark {
   readonly result: (typeof RESULTS)[number];
-  /** "2 / 3". */
+  /** "2 / 3". '' for a written answer assessed by level. */
   readonly points: string;
   /** 1 to 4 for a written answer given a level, 0 for any other. */
   readonly level: number;
@@ -89,14 +90,18 @@ function keyWords(question: Fields): string {
 /** With Full Points for everyone every answer counts as right, so this one is marked again without them. */
 const plainResult = (question: Fields, sent: Fields): unknown => fieldsOf(QuizModel.markPlain(question, [sent])).result;
 
-function markOf(question: Fields, sent: Fields, marked: unknown): AnswerMark {
-  const { earned, level, result: how } = fieldsOf(marked);
-  const isFullPoints = question['for_everyone'] === 'full_points';
+function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): AnswerMark {
+  const id = textOf(question['id']);
+  const { earned, level, result: how } = fieldsOf(fieldsOf(questions)[id]);
+  const isByLevel = quizByLevel(question); // it has no points, so none can be given
+  const isFullPoints = question['for_everyone'] === 'full_points' && !isByLevel;
   const result = oneOf(how, RESULTS) ?? 'waiting';
-  const isRight = (isFullPoints ? plainResult(question, sent) : result) === 'right';
+  // Fixed right once the quiz came back (Corrections): the student has the key's answer already.
+  const isFixed = fieldsOf(fixed)[id] === 'back';
+  const isRight = isFixed || (isFullPoints ? plainResult(question, sent) : result) === 'right';
   return {
     result,
-    points: outOf(earned, question['points']),
+    points: isByLevel ? '' : outOf(earned, question['points']),
     level: numberOf(level) ?? 0,
     levelName: scoreLevelText(level),
     rightAnswer: isRight || result === 'out' ? '' : keyWords(question),
@@ -104,8 +109,8 @@ function markOf(question: Fields, sent: Fields, marked: unknown): AnswerMark {
   };
 }
 
-/** One try's answers. `sent`: as the student sent it. `marks`: calc.ts's, by question. */
-export function answersOf(questions: readonly Fields[], sent: Fields, marks: Fields): readonly QuizAnswer[] {
+/** One try's answers. `sent`: as the student sent it. `marked`: as calc.ts marks it. */
+export function answersOf(questions: readonly Fields[], sent: Fields, marked: Fields): readonly QuizAnswer[] {
   const given = listOf(sent['answers']).map(fieldsOf);
   return questions.map((question, place) => {
     const one = given.find(each => each['question_id'] === question['id']);
@@ -114,7 +119,7 @@ export function answersOf(questions: readonly Fields[], sent: Fields, marks: Fie
       number: place + 1,
       prompt: textOf(question['prompt']),
       said: one ? wordsOf(question, one['answer']) : '',
-      mark: markOf(question, sent, marks[textOf(question['id'])]),
+      mark: markOf(question, sent, marked),
     };
   });
 }
