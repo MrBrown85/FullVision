@@ -98,6 +98,7 @@ struct GraderKeys: NSViewRepresentable {
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       stop()
+      grader.window = window
       guard let window else { return }
       window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
@@ -131,7 +132,7 @@ struct GraderKeys: NSViewRepresentable {
       next()
     }
 
-    private var editor: NSTextView? { window?.firstResponder as? NSTextView }
+    private var editor: NSTextView? { grader.editor }
 
     private var isReady: Bool {
       let isBox = if case .box = grader.focus { true } else { false }

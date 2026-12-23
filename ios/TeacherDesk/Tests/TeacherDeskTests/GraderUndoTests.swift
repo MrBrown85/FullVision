@@ -59,6 +59,12 @@ extension GraderTests {
 
   @Test("U4: ⌘Z in a box puts the saved words back, and what is on screen is what is saved")
   func undoesInABox() async throws {
+    // Another window of the app's, with a box of its own in a sheet: ⌘Z here is not for that one.
+    let (other, sheet, box) = (NSWindow(), NSWindow(), NSTextView())
+    sheet.contentView = box
+    other.beginSheet(sheet) { _ in }
+    sheet.makeFirstResponder(box)
+    defer { other.endSheet(sheet) }
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.points)

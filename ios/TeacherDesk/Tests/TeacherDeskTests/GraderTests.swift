@@ -16,7 +16,7 @@ struct GraderTests {
   static let points = "sci8q12"
   static let rubric = "sci8a3"
 
-  @Test("A1 A11 A12 A16 C14 T1 T5: a score opens it, 1 to 4 pick, → goes on, and it closes on that student's cell")
+  @Test("A1 A11 A12 A16 C14 T1 T5 T19: a score opens it, 1 to 4 pick, → goes on, and it closes on that student's cell")
   func gradesOneAfterAnother() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }

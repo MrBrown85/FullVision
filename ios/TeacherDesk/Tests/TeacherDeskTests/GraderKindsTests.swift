@@ -191,7 +191,7 @@ extension GraderTests {
     #expect(page.grid.shown.sheet.rows.count == students.count - 2 && page.grid.marks.place == nil)
   }
 
-  @Test("C2: Grade This Assessment in Class Results follows the page's rows, and closes on the results, now up to date")
+  @Test("C2 A9 A15: Grade This Assessment in Class Results follows the page's rows, and closes on them up to date")
   func gradesFromResults() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
