@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true",
+    "prepare": "git config core.hooksPath .githooks || true; node scripts/door-swift.mjs || true",
     "build": "bash scripts/build.sh",
     "build:e2e": "bash scripts/build-e2e.sh",
     "build:vite": "bash scripts/build-vite.sh",

@@ -1,0 +1,215 @@
+// Moves a branch begun before the shared lists were split by page (docs/new-code.md, "Lists Every Page Adds To") over to
+// the new places, and brings it up to date with main. Run it once on each such branch, with everything committed:
+//
+//   git fetch origin && git show origin/main:scripts/new-code/move-lists.mjs | node --input-type=module -
+//
+// What the branch adds to the Mac's door goes to features/<page>/mac/door.ts, the page being the one it changes most. To
+// name another, put it after the last dash.
+//
+// Git alone would call every line both sides moved a conflict. So the branch, and main as it was before the split, are both
+// rewritten here the way the split rewrote main, and merged from there: only what the branch itself changed is compared.
+// Take this file out when no branch is older than the split.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const HERE = process.cwd();
+const need = createRequire(path.join(HERE, 'package.json'));
+const load = name => import(pathToFileURL(need.resolve(name)).href);
+const { parseAst } = await load('vite');
+const prettier = (await load('prettier')).default;
+
+const LAYER = 'data-api/layer.ts';
+const PACK = 'scripts/teacher-pack';
+const MADE = ['Door', 'Rules'].map(name => `ios/TeacherKit/Sources/TeacherKit/Door/${name}+Made.swift`);
+/* The page's own file wins in these, and main's in the lists that are now written once for every page. */
+const PAGE_FILE = /^app\/\w+Page\.tsx$/;
+const MAINS = ['app/routes.tsx', 'app/inAppLinks.ts'];
+
+const git = (args, cwd = HERE) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const byName = (a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+
+/** The names of `import { a, b as c } from '…'`, or an export's, as they are written, with where each is from. */
+const listed = (text, start) =>
+  [...text.matchAll(new RegExp(`^${start} (type )?\\{([^}]*)\\} from '([^']+)';`, 'gm'))].map(m => ({
+    all: m[0],
+    type: m[1] ?? '',
+    names: m[2].split(',').map(name => name.trim()).filter(Boolean), // prettier-ignore
+    from: m[3],
+  }));
+
+const statement = (word, names, from) => `${word} { ${[...names].sort(byName).join(', ')} } from '${from}';`;
+const grouped = (word, pairs) =>
+  [...Map.groupBy(pairs, pair => pair.from)]
+    .sort(([a], [b]) => byName(a, b))
+    .map(([from, some]) => statement(word, new Set(some.map(pair => pair.name)), from))
+    .join('\n');
+
+/** Puts nodes of `text` in order of name, each with the comment above it. */
+function sorted(text, nodes, nameOf) {
+  if (nodes.length < 2) return text;
+  const lineAfter = at => text.indexOf('\n', at) + 1;
+  const parts = nodes.map((node, i) => ({
+    name: nameOf(node),
+    text: text.slice(i ? lineAfter(nodes[i - 1].end) : text.lastIndexOf('\n', node.start) + 1, lineAfter(node.end)),
+  }));
+  const from = text.lastIndexOf('\n', nodes[0].start) + 1;
+  return text.slice(0, from) + parts.sort((a, b) => byName(a.name, b.name)).map(p => p.text).join('') + text.slice(lineAfter(nodes.at(-1).end)); // prettier-ignore
+}
+
+/** The branch's page: the features/ folder it changes most. */
+function pageOf(root, before) {
+  const lines = new Map();
+  for (const row of git(['diff', '--numstat', before, '--', 'features'], root).split('\n').filter(Boolean)) {
+    const [more, , file] = row.split('\t');
+    lines.set(file.split('/')[1], (lines.get(file.split('/')[1]) ?? 0) + Number(more));
+  }
+  return [...lines].sort(([, a], [, b]) => b - a)[0]?.[0];
+}
+
+/** A tree of the repository, rewritten as the split rewrote main. `before` is main as it was before it. */
+export async function rewrite(root, before) {
+  const read = file => readFileSync(path.join(root, file), 'utf8');
+  const write = async (file, text) => {
+    const at = path.join(root, file);
+    mkdirSync(path.dirname(at), { recursive: true });
+    writeFileSync(at, await prettier.format(text, { ...(await prettier.resolveConfig(path.join(HERE, file))), filepath: at })); // prettier-ignore
+  };
+
+  // data-api/ takes each function from the file in shared/ it is in, once layer.ts has started them.
+  const home = new Map();
+  let layer = read(LAYER);
+  for (const { all, names, from } of listed(layer, 'export')) {
+    for (const name of names) home.set(name.split(' as ').at(-1), { name, from });
+    layer = layer.replace(all + '\n', '');
+  }
+  if (home.size) await write(LAYER, layer.replace(/\n*(\/\/[^\n]*\n)*\s*$/, '\n'));
+  for (const file of readdirSync(path.join(root, 'data-api')).map(name => `data-api/${name}`)) {
+    let text = read(file);
+    for (const word of ['import', 'export'])
+      for (const { all, type, names, from } of listed(text, word)) {
+        if (from !== './layer.ts') continue;
+        const moved = names.filter(name => home.has(name.replace(/^type /, '').split(' as ')[0]));
+        const kept = names.filter(name => !moved.includes(name));
+        const direct = moved.map(name => ({ name, from: home.get(name.replace(/^type /, '').split(' as ')[0]).from }));
+        const first = kept.length ? statement(word, kept, from) : `import './layer.ts';`;
+        text = text.replace(all, () =>
+          [first, grouped(`${word}${type && ' type'}`, direct)].filter(Boolean).join('\n'),
+        );
+      }
+    if (text !== read(file)) await write(file, text.replace(/(^import '\.\/layer\.ts';\n)([\s\S]*?)\1/m, '$1$2'));
+  }
+
+  // What the Mac is given: each page lists its own, in features/<page>/mac/. The door's names on main stay where they were.
+  const given = text => listed(text, 'import').flatMap(({ names, from }) => names.map(name => ({ name, from })));
+  /* Both lists are put back as main had them, so anything else a branch did to one would be lost. */
+  const rest = text => text.replace(/^import [^;]*;\n+/gm, '').replace(/^ {2}\w+,\n/gm, '');
+  const added = file => {
+    const [mine, mains] = [read(file), git(['show', `${before}:${file}`]) + '\n'];
+    if (rest(mine) !== rest(mains))
+      throw new Error(`${file} is changed beyond its list. Take that part out, and do it after.`);
+    writeFileSync(path.join(root, file), mains);
+    const had = new Set(given(mains).map(({ name }) => name));
+    return { all: given(mine), added: given(mine).filter(({ name }) => !had.has(name)) };
+  };
+  const giveMac = (page, file, some) =>
+    write(`features/${page}/mac/${file}.ts`, grouped('export', some.map(({ name, from }) => ({ name, from: from.replace(`../../features/${page}/`, '../').replace('../../data-api/', '../../../data-api/') })))); // prettier-ignore
+  const door = added(`${PACK}/door.mjs`).added;
+  if (door.length) await giveMac(process.argv[2] ?? pageOf(root, before), 'door', door);
+  for (const [page, rules] of Map.groupBy(added(`${PACK}/rules.mjs`).all, ({ from }) => from.split('/')[3]))
+    await giveMac(page, 'rules', rules);
+
+  // In order of name, so two pages' additions seldom land on the same line.
+  const sort = async (file, lang, pick) => {
+    let text = read(file);
+    for (const { nodes, nameOf } of pick(parseAst(text, { lang }).body).reverse()) text = sorted(text, nodes, nameOf);
+    await write(file, text);
+  };
+  const properties = name => body => {
+    const [{ init }] = body.flatMap(s => (s.declaration ?? s).declarations ?? []).filter(d => d.id.name === name);
+    return [{ nodes: init.expression.properties, nameOf: p => p.key.name }];
+  };
+  await sort('ui/Icon.tsx', 'tsx', properties('DRAWINGS'));
+  await sort('ui/labels.ts', 'ts', properties('LABELS'));
+  const exported = kind => body => body.filter(s => s.declaration?.type === kind);
+  await sort('data-api/ids.ts', 'ts', body => [
+    { nodes: exported('TSTypeAliasDeclaration')(body), nameOf: s => s.declaration.id.name },
+    { nodes: exported('VariableDeclaration')(body), nameOf: s => s.declaration.declarations[0].id.name },
+  ]);
+
+  for (const file of MADE) rmSync(path.join(root, file), { force: true });
+  await write('docs/data-api.md', read('docs/data-api.md').replace(/^\| File [^\n]*\n(\|[^\n]*\n)+\n?/m, ''));
+}
+
+/** `commit`, rewritten, as a commit of its own. */
+async function rewritten(commit, before) {
+  const root = mkdtempSync(path.join(tmpdir(), 'fv-move-'));
+  try {
+    git(['worktree', 'add', '--detach', '--force', root, commit]);
+    await rewrite(root, before);
+    git(['add', '-A'], root);
+    return git(['commit-tree', git(['write-tree'], root), '-p', commit, '-m', 'The shared lists, split by page']);
+  } finally {
+    git(['worktree', 'remove', '--force', root]);
+  }
+}
+
+/** The branch's own additions to app/pages.ts, put into main's: each after the last thing there that it names. */
+function pagesOf(mains, branchs) {
+  const parts = text => {
+    const body = parseAst(text, { lang: 'ts' }).body;
+    return body.map((s, i) => ({
+      text: text.slice(i ? body[i - 1].end : 0, s.end).trim(),
+      name: s.type === 'ImportDeclaration' ? s.source.value : (s.declaration?.id ?? s.declaration?.declarations[0].id).name, // prettier-ignore
+      isImport: s.type === 'ImportDeclaration',
+    }));
+  };
+  const out = parts(mains);
+  for (const part of parts(branchs).filter(p => !out.some(o => o.name === p.name))) {
+    const after = out.findLastIndex(o => !o.isImport && new RegExp(`\\b${o.name}\\b`).test(part.text));
+    out.splice(part.isImport ? 0 : after + 1, 0, part);
+  }
+  return out.map(p => p.text).join('\n\n') + '\n';
+}
+
+async function main() {
+  if (git(['status', '--porcelain', '--untracked-files=no'])) throw new Error('Commit your work first.');
+  const split = git(['log', '--first-parent', '--diff-filter=A', '--format=%H', process.env.SPLIT_ON ?? 'origin/main', '--', 'scripts/new-code/move-lists.mjs']).split('\n').at(-1); // prettier-ignore
+  if (!split) throw new Error('The split is not on main yet.');
+  if (spawnSync('git', ['merge-base', '--is-ancestor', split, 'HEAD']).status === 0)
+    return console.log('Moved already.');
+  const before = git(['rev-parse', `${split}^1`]);
+  if (spawnSync('git', ['merge', '--no-edit', before], { stdio: 'inherit' }).status !== 0)
+    throw new Error(
+      'That is an ordinary conflict with main as it was before the split. Settle it, commit, and run this again.',
+    );
+
+  const [base, ours] = [await rewritten(before, before), await rewritten('HEAD', before)];
+  const merged = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', `--merge-base=${base}`, ours, split], { encoding: 'utf8' }); // prettier-ignore
+  const [tree, ...conflicts] = merged.stdout.trim().split('\n');
+  const inTree = (commit, file) => spawnSync('git', ['show', `${commit}:${file}`], { encoding: 'utf8' });
+  spawnSync('git', ['merge', '--no-commit', '--no-ff', '-s', 'ours', split]);
+  git(['read-tree', '-u', '--reset', tree]);
+  const left = [];
+  for (const file of new Set([...conflicts, 'app/pages.ts', ...MAINS])) {
+    const [main, mine, old] = [split, ours, base].map(commit => inTree(commit, file).stdout);
+    if (PAGE_FILE.test(file) && !old) writeFileSync(file, mine);
+    else if (file === 'app/pages.ts') writeFileSync(file, pagesOf(main, mine));
+    else if (MAINS.includes(file)) writeFileSync(file, main);
+    else left.push(file);
+    git(['add', file]);
+  }
+  const wiring = git(['diff', '-U0', base, ours, '--', ...MAINS]).split('\n').filter(l => /^\+[^+]/.test(l)); // prettier-ignore
+  if (wiring.length) console.log(`\nThese are main's now (each page is wired there already). What you had added:\n${wiring.join('\n')}`); // prettier-ignore
+  if (left.length) return console.log(`\nSettle these, then git add and git commit:\n  ${left.join('\n  ')}`);
+  git(['commit', '--no-verify', '-m', 'Merge main: the shared lists, split by page']);
+  console.log(
+    '\nMoved. Next: git merge origin/main, node scripts/door-swift.mjs, npm run typecheck, npm run check:new.',
+  );
+}
+
+if (!process.env.MOVE_LISTS_IMPORT) await main();

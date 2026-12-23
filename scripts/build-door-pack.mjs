@@ -1,12 +1,14 @@
 // The door (data-api/) and the data layer behind it, packed into one file for the Mac and iPad app, whose engine is not a
 // browser, as scripts/build-teacher-pack.mjs packs the iPhone app's.
 //
-//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR
+//   node scripts/build-door-pack.mjs [--out DIR]   writes door-pack.js, print-page.html and curriculum.json into DIR,
+//                                                  and the Swift that asks it (door-swift.mjs)
 //   node scripts/build-door-pack.mjs --browser     prints the door alone, for a browser test
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from './build-teacher-pack.mjs';
+import { writeMadeSwift } from './door-swift.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOOR = 'scripts/teacher-pack/door.mjs';
@@ -58,6 +60,8 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   // The browser has the rest.
   process.stdout.write((await pack([DOOR])).text);
 } else {
+  // What the app calls this pack by, made from the same lists.
+  writeMadeSwift();
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
   const { text, css } = await packDoorForMac();

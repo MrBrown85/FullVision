@@ -1125,19 +1125,23 @@ extension Rules {
   }
 
   public enum SharedLabels {
-    public static let undo = "Undo"
     public static let cancel = "Cancel"
-    public static let missing = "Missing"
     public static let excused = "Excused"
-    public static let late = "Late"
-    public static let missingMark = "M"
     public static let excusedMark = "EXC"
-    public static let lateMark = "L"
-    public static let separateMark = "S"
     public static let hidden = "Hidden on screen."
-    public static let show = "Show"
     public static let hide = "Hide"
+    public static let late = "Late"
+    public static let lateMark = "L"
+    public static let missing = "Missing"
+    public static let missingMark = "M"
     public static let offline = "Offline. Changes will be saved when you reconnect."
+    public static let remove = "Remove"
+    public static let saved = "Saved"
+    public static let separateMark = "S"
+    public static let show = "Show"
+    public static let suggested = "Suggested, not saved"
+    public static let tryAgain = "Try Again"
+    public static let undo = "Undo"
     public static let updated = "FullVision Was Updated"
   }
 }

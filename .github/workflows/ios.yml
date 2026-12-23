@@ -33,6 +33,12 @@ on:
         'scripts/build-door-pack.mjs',
         'data-api/**',
         'features/*/model/**',
+        'features/*/mac/**',
+        'features/grades-print/web/printBox.ts',
+        'features/grades-print/web/SheetPage.*',
+        'app/base.css',
+        'scripts/door-swift.mjs',
+        'ui/labels.ts',
         'shared/**',
         'teacher/**',
         'teacher-mobile/**',
@@ -77,8 +83,10 @@ jobs:
             git diff --name-only HEAD^1 HEAD > changed.txt
             app='^(ios/|docs/api/|assets/sample-|\.github/workflows/ios\.yml$)'
             # What the teacher apps pack as they build, and the class the Mac's tests are served.
-            pack='^(scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|data-api/|features/[^/]+/model/|shared/'
+            pack='^(scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|data-api/|features/[^/]+/(model|mac)/|shared/'
             pack+='|teacher/|teacher-mobile/|s/bulletins-view\.ts$|vendor/supabase\.min\.js$|curriculum_by_course\.json$'
+            # Print Grades' sheets and their styles go in whole. The door's Swift, and the words it takes.
+            pack+='|features/grades-print/web/(printBox|SheetPage)\.|app/base\.css$|scripts/door-swift\.mjs$|ui/labels\.ts$'
             pack+='|tests/eval-fixture\.js$)'
             grep -q -E "$app" changed.txt || students=false
             grep -q -E "$app|$pack" changed.txt || teacher=false

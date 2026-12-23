@@ -3,6 +3,7 @@ import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
+import { WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { useRosterPanel } from './useRosterPanel.ts';
@@ -12,8 +13,7 @@ export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
-  // The Gradebook has every student's name in its own first column, and wants the room.
-  const hasList = useLocation({ select: ({ pathname }) => pathname !== '/gradebook' });
+  const hasList = useLocation({ select: ({ pathname }) => !WITHOUT_LIST.includes(pathname) });
   const beside = hasList && (
     <>
       {classId && (

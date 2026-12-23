@@ -1,6 +1,10 @@
 // Where the saves are: what the sync dot shows. Problems show there and nowhere else (CLAUDE.md, rule 5).
 import { fieldsOf, textOf } from './check.ts';
-import { _autoUpdate, getSyncDotState, holdUpdate, inDemoMode, retryFromSyncDot, v2Queue } from './layer.ts';
+import './layer.ts';
+import { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getSyncDotState, retryFromSyncDot } from '../shared/data-sync-status.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 
 export interface Saving {
   /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */

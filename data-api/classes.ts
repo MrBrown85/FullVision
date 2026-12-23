@@ -3,17 +3,12 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
-import {
-  _classStateText,
-  COURSES,
-  courseDisplayName,
-  courseGradeMode,
-  getActiveTerm,
-  getPickerCourses,
-  getReportingTerms,
-  isCourseArchived,
-  setActiveTerm,
-} from './layer.ts';
+import './layer.ts';
+import { courseGradeMode, getActiveTerm, setActiveTerm } from '../shared/calc.ts';
+import { _classStateText } from '../shared/class-state.ts';
+import { isCourseArchived } from '../shared/data-course-list.ts';
+import { courseDisplayName, getPickerCourses, getReportingTerms } from '../shared/data-courses-terms.ts';
+import { COURSES } from '../shared/data.ts';
 
 /** How the class shows a grade. */
 type GradingStyle = 'proficiency' | 'letter' | 'both';

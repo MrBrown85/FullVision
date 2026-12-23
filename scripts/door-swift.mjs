@@ -1,8 +1,11 @@
 // The door's types and calls in Swift, and the page rules' beside them, made from data-api/ and features/*/model
 // themselves, so the Mac and iPad app can't ask for something that isn't there, or miss a change to what it gets
-// (docs/data-api.md, "On the Mac"). tests/made-swift.test.js fails when either file is out of date.
+// (docs/data-api.md, "On the Mac").
 //
 //   node scripts/door-swift.mjs     writes Door+Made.swift and Rules+Made.swift in ios/TeacherKit/…/Door/
+//
+// Made, never committed: every page's pull request would collide on them. npm ci makes them, and so do ios/test-mac.sh and
+// ios/test.sh before they build.
 //
 // It reads what each file says, and works nothing out: a read, a save or a rule given to the Mac names the type of
 // everything it takes and gives. It stops, and says where, at a type it has no Swift for.
@@ -15,9 +18,13 @@ const ROOT = resolve(import.meta.dirname, '..');
 const FOLDER = 'ios/TeacherKit/Sources/TeacherKit/Door';
 export const MADE = `${FOLDER}/Door+Made.swift`;
 export const MADE_RULES = `${FOLDER}/Rules+Made.swift`;
-/** What the pack gives the app's engine by name: the door, and each page's rules. */
+/** What the pack gives the app's engine by name: the door, and what each page lists for itself (features/<page>/mac/). */
 const DOOR = 'scripts/teacher-pack/door.mjs';
-const RULES = 'scripts/teacher-pack/rules.mjs';
+const pagesOwn = list =>
+  readdirSync(resolve(ROOT, 'features'))
+    .sort()
+    .map(page => `features/${page}/mac/${list}.ts`)
+    .filter(file => existsSync(resolve(ROOT, file)));
 /** The engine itself hears these (door.mjs, at its end). A screen in Swift has no use for them. */
 const ENGINE_ONLY = new Set(['onChange', 'dataVersion']);
 const PLAIN = { TSStringKeyword: 'String', TSNumberKeyword: 'Double', TSBooleanKeyword: 'Bool' };
@@ -78,10 +85,30 @@ function declared(path) {
   return found;
 }
 
-/** What a pack file hands the app (`globalThis.FullVisionRules = {...}`), each with the file it is from. Swift calls it by
- * its name there, and is given the arguments of the function of that name, so the two have to be one. */
-export function given(text, pack) {
-  const { body } = parseAst(text, { lang: 'js' });
+/** What a list hands the app, each with the file it is from: the pack's (`globalThis.FullVisionDoor = {...}`) or a page's
+ * (`export { readSheet } from '../model/sheet.ts';`). Swift calls it by its name there, and is given the arguments of the
+ * function of that name, so the two have to be one. */
+export function given(text, file) {
+  const { body } = parseAst(text, { lang: file.endsWith('.ts') ? 'ts' : 'js' });
+  return (file.endsWith('.ts') ? pageGives(body, file) : packGives(body, file)).map(({ name, path }) => ({
+    name,
+    path: posix.join(posix.dirname(file), path),
+  }));
+}
+
+function pageGives(body, file) {
+  return body.flatMap(({ type, source, specifiers }) => {
+    if (type !== 'ExportNamedDeclaration' || !source)
+      throw new Error(`${file} is a list: each line of it is export { name } from '…'`);
+    return specifiers.map(({ local, exported }) => {
+      if (local.name !== exported.name)
+        throw new Error(`${file} gives ${exported.name}: it has to be the function of that name`);
+      return { name: exported.name, path: source.value };
+    });
+  });
+}
+
+function packGives(body, pack) {
   const from = new Map(
     body
       .filter(s => s.type === 'ImportDeclaration')
@@ -92,7 +119,7 @@ export function given(text, pack) {
     const source = from.get(value?.name);
     if (!key || source?.name !== key.name)
       throw new Error(`${pack} gives ${key?.name ?? 'a list'}: it has to be the imported function of that name`);
-    return { name: key.name, path: source.path.replace('../../', '') };
+    return { name: key.name, path: source.path };
   });
 }
 
@@ -272,12 +299,20 @@ export class Swift {
     return `  public func ${name}(${list}) async throws${gives} { try await ${isNothing ? 'tell' : 'ask'}(${asked}) }`;
   }
 
-  /** Every call a pack file gives, in order of name. */
-  calls(pack) {
-    return given(readFileSync(resolve(ROOT, pack), 'utf8'), pack)
-      .filter(({ name }) => !ENGINE_ONLY.has(name))
-      .sort((a, b) => (a.name < b.name ? -1 : 1))
-      .map(({ name, path }) => this.call(name, path));
+  /** Every call these lists give, in order of name. Two pages may list one function; a name is only ever one function. */
+  calls(files) {
+    const paths = new Map();
+    for (const file of files)
+      for (const { name, path } of given(readFileSync(resolve(ROOT, file), 'utf8'), file)) {
+        const had = paths.get(name) ?? path;
+        if (had !== path)
+          this.stop(`${name} is in ${had} and in ${path}: the Mac calls it by name, so give one another`);
+        paths.set(name, path);
+      }
+    return [...paths]
+      .filter(([name]) => !ENGINE_ONLY.has(name))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, path]) => this.call(name, path));
   }
 
   write(name, { kind, words, fields }) {
@@ -323,9 +358,9 @@ function stored(fields, isMade, word = isMade ? 'var' : 'let') {
 /** Both files, each whole. The door is read first, so a type a rule borrows from it is written there. */
 export function madeSwift() {
   const swift = new Swift();
-  const doorCalls = swift.calls(DOOR);
+  const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
-  const ruleCalls = swift.calls(RULES);
+  const ruleCalls = swift.calls(pagesOwn('rules'));
   const borrowed = [...swift.borrowed].sort().map(name => `  public typealias ${name} = Door.${name}`);
   const door = [
     '// Made from data-api/ by scripts/door-swift.mjs. Never edit it: change the door, then run the script.',
@@ -364,8 +399,14 @@ export function madeSwift() {
   return { door: door.join('\n'), rules: rules.join('\n') };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/** Writes both. One that says the same is left alone, so Xcode doesn't build it again. */
+export function writeMadeSwift() {
   const { door, rules } = madeSwift();
-  writeFileSync(resolve(ROOT, MADE), door);
-  writeFileSync(resolve(ROOT, MADE_RULES), rules);
+  for (const [file, text] of [
+    [resolve(ROOT, MADE), door],
+    [resolve(ROOT, MADE_RULES), rules],
+  ])
+    if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text);
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) writeMadeSwift();

@@ -2,20 +2,15 @@
 import { readAssessment } from './assessments.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { RowId } from './ids.ts';
-import {
-  _saveScoresOnce,
-  cellEntries,
-  clearCell,
-  courseToday,
-  getRubricCheckIds,
-  Grader,
-  isLinkedGroupMember,
-  isScoreEntered,
-  normalizeScoreMod,
-  putCellBack,
-  scoreTagIds,
-  scoreTypeFor,
-} from './layer.ts';
+import './layer.ts';
+import { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
+import { isScoreEntered, normalizeScoreMod, scoreTagIds } from '../shared/constants.ts';
+import { _saveScoresOnce } from '../shared/data-local-copies.ts';
+import { getRubricCheckIds } from '../shared/data-rubrics.ts';
+import { isLinkedGroupMember } from '../shared/data-scoring.ts';
+import { scoreTypeFor } from '../shared/data-write-scores.ts';
+import { courseToday } from '../shared/data.ts';
+import { Grader } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setComplete, setPoints } from './marks.ts';
 import { pieceOf } from './piece.ts';
