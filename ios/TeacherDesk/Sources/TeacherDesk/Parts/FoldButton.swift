@@ -33,5 +33,18 @@ struct FoldButton: NSViewRepresentable {
     required init?(coder: NSCoder) { nil }
 
     @objc private func fold() { press() }
+
+    override static var cellClass: AnyClass? {
+      get { Cell.self }
+      set {}
+    }
+  }
+
+  /// VoiceOver presses a button's cell. AppKit's own press holds the app up while it shows it.
+  private final class Cell: NSButtonCell {
+    override func accessibilityPerformPress() -> Bool {
+      (controlView as? Button)?.press()
+      return true
+    }
   }
 }
