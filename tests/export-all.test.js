@@ -8,8 +8,9 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
+import { createRequire } from 'module';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -102,6 +103,30 @@ describe('the workbook', () => {
     expect(ExportAll.sheetName('Science 8', taken)).toBe('Science 8');
     expect(ExportAll.sheetName('Science 8', taken)).toBe('Science 8 (2)');
     expect(ExportAll.sheetName('A very long class name that runs past thirty-one characters', {})).toHaveLength(31);
+  });
+});
+
+describe('the file', () => {
+  it('is named with the day it is where the class is, not the day in London', async () => {
+    seed();
+    const ExcelJS = createRequire(import.meta.url)('../vendor/exceljs.min.js');
+    const said = [];
+    const saved = [];
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T21:00:00-08:00') });
+    try {
+      await AllMyData.run({
+        teacher: async () => 'Colin Brown',
+        library: async () => ExcelJS,
+        say: words => said.push(words),
+        save: (file, name) => saved.push(name),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(saved).toEqual(['FullVision – Colin Brown – 2026-12-22.xlsx']);
+    // What shows meanwhile, and nothing once it is saved.
+    const each = ExportAll.classIds().map((_, i, all) => `Loading class ${i + 1} of ${all.length}…`);
+    expect(said).toEqual(['Loading classes…', ...each, 'Building the file…', '']);
   });
 });
 

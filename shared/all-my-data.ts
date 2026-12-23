@@ -965,7 +965,7 @@ export const AllMyData = (function () {
     var contents = {
       name: 'Contents',
       teacher: text(opts.teacher) || 'Teacher',
-      date: opts.date || day(new Date().toISOString()),
+      date: opts.date || courseToday(cids[0]),
       lines: sheets.map(function (s) {
         return [s.name, s.about];
       }),
@@ -1167,26 +1167,22 @@ export const AllMyData = (function () {
     page.say('Loading classes…');
     var chain = page.library();
     cids.forEach(function (cid, i) {
-      chain = chain
-        .then(function (lib) {
-          page.say('Loading class ' + (i + 1) + ' of ' + cids.length + '…');
-          return loadClass(cid)
-            .then(function () {
-              return StudentVoice.load(cid).catch(function () {});
-            })
-            .then(function () {
-              return readBulletinSeen(cid);
-            })
-            .then(function () {
-              return readQuizzes(cid);
-            })
-            .then(function () {
-              return lib;
-            });
-        })
-        .catch(function (e) {
-          throw e;
-        });
+      chain = chain.then(function (lib) {
+        page.say('Loading class ' + (i + 1) + ' of ' + cids.length + '…');
+        return loadClass(cid)
+          .then(function () {
+            return StudentVoice.load(cid).catch(function () {});
+          })
+          .then(function () {
+            return readBulletinSeen(cid);
+          })
+          .then(function () {
+            return readQuizzes(cid);
+          })
+          .then(function () {
+            return lib;
+          });
+      });
     });
     return chain
       .then(function (lib) {
@@ -1198,7 +1194,8 @@ export const AllMyData = (function () {
         var lib = got.lib;
         var name = got.name;
         page.say('Building the file…');
-        var date = day(new Date().toISOString());
+        // The day where the classes are: in the evening in BC it is already tomorrow in UTC.
+        var date = courseToday(cids[0]);
         var sheets = rows({
           cids: cids,
           teacher: name,
