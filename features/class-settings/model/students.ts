@@ -57,29 +57,24 @@ export function studentTable(
 ): StudentTable {
   const isSame = places?.all.length === students.length && students.every(({ key }) => places.all.includes(key));
   const now = isSame ? places : { all: students.map(keyOf), shown: students.filter(row => has(row, find)).map(keyOf) };
-  const count = (is: (row: StudentRow) => boolean, words: string) => {
-    const many = students.filter(is).length;
-    return many ? [`${many} ${words}`] : [];
-  };
+  // Only a class that has loaded is said to have none.
+  const isEmpty = !students.length && (state === 'here' || state === 'offline');
+  const [designated, ell] = [students.filter(row => row.designations.length), students.filter(row => row.ell)];
+  const counts = [designated.length && `${designated.length} with designations`, ell.length && `${ell.length} ELL`];
   return {
     rows: now.shown.flatMap(key => students.find(row => row.key === key) ?? []),
     places: now,
-    isEmpty: !students.length && (state === 'here' || state === 'offline'),
-    says: now.shown.length ? '' : students.length ? `No students match “${find.trim()}”.` : NONE[state],
-    note: [...count(row => row.designations.length > 0, 'with designations'), ...count(row => row.ell, 'ELL')].join(
-      ' · ',
-    ),
+    note: counts.filter(Boolean).join(' · '),
+    isEmpty,
+    says: now.shown.length ? '' : whyNone(isEmpty, students.length, find, state),
   };
 }
 
-/** Only a class that has loaded is said to have none. */
-const NONE: Readonly<Record<ClassState, string>> = {
-  here: 'No students in this class yet.',
-  offline: 'No students in this class yet.',
-  coming: 'Loading this class…',
-  unchecked: 'Loading this class…',
-  failed: NOT_READ.failed,
-};
+function whyNone(isEmpty: boolean, students: number, find: string, state: ClassState): string {
+  if (students) return `No students match “${find.trim()}”.`;
+  if (isEmpty) return 'No students in this class yet.';
+  return state === 'failed' ? NOT_READ.failed : 'Loading this class…';
+}
 
 const keyOf = (row: StudentRow): string => row.key;
 

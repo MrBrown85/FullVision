@@ -803,11 +803,6 @@ extension Door {
     public let withAll: HandedIn?
   }
 
-  public struct StudentChoices: Decodable, Hashable, Sendable {
-    public let designations: [Designation]
-    public let pronouns: [String]
-  }
-
   public enum StudentDetail: String, Codable, CaseIterable, Sendable {
     case lastName
     case firstName
@@ -996,6 +991,7 @@ extension Door {
   public func readCompletion(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Completion { try await ask("readCompletion", classId, assessmentId) }
   public func readCourseShare(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Double? { try await ask("readCourseShare", classId, assessmentId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
+  public func readDesignations() async throws -> [Designation] { try await ask("readDesignations") }
   public func readEveryClass() async throws -> [ClassDetails] { try await ask("readEveryClass") }
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
@@ -1010,6 +1006,7 @@ extension Door {
   public func readOverall(_ classId: ClassId, studentId: StudentId) async throws -> Overall { try await ask("readOverall", classId, studentId) }
   public func readPicker(_ open: ClassId) async throws -> [ClassChoice] { try await ask("readPicker", open) }
   public func readPointsShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> PointsShown? { try await ask("readPointsShown", classId, studentId, assessmentId) }
+  public func readPronouns() async throws -> [String] { try await ask("readPronouns") }
   public func readResultRows(_ classId: ClassId, assessmentId: AssessmentId, by: ResultsBy) async throws -> [ResultRow] { try await ask("readResultRows", classId, assessmentId, by) }
   public func readReturned(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Returned { try await ask("readReturned", classId, assessmentId, studentIds) }
   public func readRoster(_ classId: ClassId) async throws -> [Student] { try await ask("readRoster", classId) }
@@ -1029,7 +1026,6 @@ extension Door {
   public func readStanding(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Standing { try await ask("readStanding", classId, assessmentId) }
   public func readStarters() async throws -> [Starter] { try await ask("readStarters") }
   public func readStudentCard(_ classId: ClassId, studentId: StudentId) async throws -> StudentCard { try await ask("readStudentCard", classId, studentId) }
-  public func readStudentChoices() async throws -> StudentChoices { try await ask("readStudentChoices") }
   public func readStudentRows(_ classId: ClassId, order: StudentSort) async throws -> [StudentRow] { try await ask("readStudentRows", classId, order) }
   public func readStudents(_ classId: ClassId, order: StudentOrder) async throws -> [Student] { try await ask("readStudents", classId, order) }
   public func readTags(_ classId: ClassId) async throws -> [TagGroup] { try await ask("readTags", classId) }

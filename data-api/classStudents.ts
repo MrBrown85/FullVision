@@ -43,18 +43,10 @@ export interface StudentRow {
   readonly ell: boolean;
 }
 
-export interface StudentChoices {
-  /** The Ministry's designations. */
-  readonly designations: readonly Designation[];
-  /** The listed pronouns. Any other words can be typed. */
-  readonly pronouns: readonly string[];
-}
-
-/** What a student's boxes offer. */
-export const readStudentChoices = kept((): StudentChoices => ({
-  designations: toDesignations(Object.keys(BC_DESIGNATIONS)),
-  pronouns: PRONOUNS_OPTIONS,
-}));
+/** The Ministry's. */
+export const readDesignations = kept((): readonly Designation[] => toDesignations(Object.keys(BC_DESIGNATIONS)));
+/** The listed ones. Any other words can be typed. */
+export const readPronouns = (): readonly string[] => PRONOUNS_OPTIONS;
 
 function toRow(row: unknown): StudentRow {
   const student = fieldsOf(row);
@@ -126,15 +118,16 @@ export function saveStudentDetail(
 }
 
 /** Gives a student a designation or a language support, or takes it away. One they have is not given twice. */
-export const setDesignation = (
+export function setDesignation(
   classId: ClassId,
   studentId: StudentId,
   code: string,
   has: boolean,
-): StudentRefusal | null =>
-  change(classId, studentId, ({ designation: old, ...was }) => {
+): StudentRefusal | null {
+  return change(classId, studentId, ({ designation: old, ...was }) => {
     const others = listOf(was['designations']).filter(each => each !== code);
     const now = { ...was, designations: has ? [...others, code] : others };
     // As today: the tick for ELL leaves the old single designation where it is, and the chips drop it.
     return code === ELL && old !== undefined ? { ...now, designation: old } : now;
   });
+}

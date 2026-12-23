@@ -7,7 +7,13 @@
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, expect, it, vi } from 'vitest';
-import { readStudentChoices, readStudentRows, saveStudentDetail, setDesignation } from '../data-api/classStudents.ts';
+import {
+  readDesignations,
+  readPronouns,
+  readStudentRows,
+  saveStudentDetail,
+  setDesignation,
+} from '../data-api/classStudents.ts';
 import { readStudents } from '../data-api/students.ts';
 import { studentBoxes, studentTable } from '../features/class-settings/model/students.ts';
 
@@ -114,7 +120,7 @@ it.each([
     'ELL',
     '',
   ]);
-  expect(today.pronouns).toEqual(readStudentChoices().pronouns);
+  expect(today.pronouns).toEqual(readPronouns());
 });
 
 it('puts the students in an order that is not the one they were stored in, either way (D3)', () => {
@@ -243,7 +249,7 @@ it.each([
 });
 
 it('offers the Ministry’s twelve designations, in today’s order and words (D11)', () => {
-  const { designations } = readStudentChoices();
+  const designations = readDesignations();
   expect(designations.map(({ code, name, iep, modified }) => [code, name, iep, modified])).toEqual(
     Object.entries(BC_DESIGNATIONS).map(([code, is]) => [code, is.name, is.iep, is.modified]),
   );

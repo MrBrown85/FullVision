@@ -12,8 +12,6 @@ import css from './StudentsTab.module.css';
 import { StudentsTable } from './StudentsTable.tsx';
 import type { Looking, TabProps } from './TabProps.ts';
 
-const FIND = { label: 'Find a Student', placeholder: 'Find a Student', clearLabel: 'Clear Search' };
-
 /** Students: the class list, with each student's details typed in place. */
 export function StudentsTab({ of, today, looking, onLook }: TabProps) {
   const students = useDoor(() => readStudentRows(of.id, looking.order));
@@ -32,7 +30,13 @@ export function StudentsTab({ of, today, looking, onLook }: TabProps) {
     <div className={css['tab']}>
       <div className={css['bar']}>
         <div className={css['search']}>
-          <SearchBox {...FIND} text={looking.find} onType={find => look({ find })} />
+          <SearchBox
+            label="Find a Student"
+            placeholder="Find a Student"
+            clearLabel="Clear Search"
+            text={looking.find}
+            onType={find => look({ find })}
+          />
         </div>
         {sideways.more.any && <span className={css['note']}>Scroll sideways for more columns.</span>}
         {table.note && <span className={css['note']}>{table.note}</span>}

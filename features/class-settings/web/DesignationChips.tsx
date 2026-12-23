@@ -1,5 +1,5 @@
 import type { StudentRow } from '../../../data-api/classStudents.ts';
-import { readStudentChoices } from '../../../data-api/classStudents.ts';
+import { readDesignations } from '../../../data-api/classStudents.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { says } from '../model/students.ts';
 import css from './DesignationChips.module.css';
@@ -12,7 +12,7 @@ export function DesignationChips(props: {
 }) {
   const { row, onGive } = props;
   const has = row.designations;
-  const others = readStudentChoices().designations.filter(({ code }) => !has.some(each => each.code === code));
+  const others = readDesignations().filter(({ code }) => !has.some(each => each.code === code));
   return (
     <span className={css['chips']}>
       {has.map(({ code, name }) => (

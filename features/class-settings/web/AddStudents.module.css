@@ -7,12 +7,8 @@
   composes: outline from '../../../ui/Button.module.css';
 }
 
-/* One width whatever the font. */
 .add {
   composes: main from '../../../ui/Button.module.css';
-  justify-content: center;
-  width: 112px;
-  padding: 0;
 }
 
 .link {
@@ -22,8 +18,7 @@
 
 /* A finger's room, on an upright iPad and a touch laptop. */
 @media (pointer: coarse) {
-  .import,
-  .add {
+  .buttons > a {
     min-height: 44px;
   }
 }

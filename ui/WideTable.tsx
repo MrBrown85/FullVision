@@ -20,22 +20,17 @@ export interface Column<Order extends string> {
 /** Whether a table has columns past its edge, and past its right edge now, for a note beside it. */
 export function useSideways() {
   const [more, setMore] = useState({ any: false, right: false });
-  const watch = (box: HTMLDivElement | null) => {
-    if (!box) return undefined;
-    const measure = () => {
-      const any = box.scrollWidth > box.clientWidth + 1;
-      const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
-      setMore(was => (was.any === any && was.right === right ? was : { any, right }));
-    };
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(box);
-    box.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      sizes.disconnect();
-      box.removeEventListener('scroll', measure);
-    };
+  const measure = (box: HTMLElement) => {
+    const any = box.scrollWidth > box.clientWidth + 1;
+    const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
+    setMore(was => (was.any === any && was.right === right ? was : { any, right }));
   };
-  return { more, watch };
+  const watch = (box: HTMLDivElement) => {
+    const sizes = new ResizeObserver(() => measure(box));
+    sizes.observe(box);
+    return () => sizes.disconnect();
+  };
+  return { more, measure, watch };
 }
 
 /** A list too wide for the page, typed in place. It scrolls sideways under its first two columns, and its right edge
@@ -56,7 +51,7 @@ export function WideTable<Order extends string>(props: {
       data-more={sideways.more.right || undefined}
       style={{ '--columns': widths.join(' '), '--first': widths[0] }}
     >
-      <div ref={sideways.watch} className={css['scroll']}>
+      <div ref={sideways.watch} className={css['scroll']} onScroll={event => sideways.measure(event.currentTarget)}>
         <div className={css['head']}>
           {columns.map(({ head, sorts }) => (
             <span key={head}>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
-import { readStudentChoices, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
+import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
@@ -46,7 +46,7 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
       ))}
       {words && <p className={css['none']}>{words}</p>}
       <datalist id={PRONOUN_LIST}>
-        {readStudentChoices().pronouns.map(pronouns => (
+        {readPronouns().map(pronouns => (
           <option key={pronouns}>{pronouns}</option>
         ))}
       </datalist>
@@ -57,16 +57,16 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
 /** A student. When a change is refused, the row says so until one is saved, and typed words stay in their box. */
 function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
   const [isUnsaved, setIsUnsaved] = useState(false);
-  const save = (why: StudentRefusal | null) => {
+  const heard = (why: StudentRefusal | null) => {
     setIsUnsaved(why !== null && why !== 'blank first name');
     return why;
   };
-  const give = (code: string, has: boolean) => void save(setDesignation(classId, row.id, code, has));
+  const give = (code: string, has: boolean) => heard(setDesignation(classId, row.id, code, has));
   return (
     <WideRow>
       {studentBoxes().map(box => (
         <span key={box.id}>
-          <Box row={row} of={box} save={typed => save(saveStudentDetail(classId, row.id, box.id, typed))} />
+          <Box row={row} of={box} save={typed => heard(saveStudentDetail(classId, row.id, box.id, typed))} />
         </span>
       ))}
       <DesignationChips row={row} onGive={give} />
