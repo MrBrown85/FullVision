@@ -1,5 +1,6 @@
 import type { ClassId } from '../../../data-api/ids.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import { exportFile } from '../model/exportFile.ts';
 
 function saveExport(classId: ClassId): void {
@@ -15,7 +16,7 @@ function saveExport(classId: ClassId): void {
 export function MoreMenu({ classId }: { readonly classId: ClassId }) {
   return (
     <ActionMenu label="More" actions={[{ name: 'Export', onChoose: () => saveExport(classId) }]}>
-      ⋯
+      <Icon name="more" />
     </ActionMenu>
   );
 }

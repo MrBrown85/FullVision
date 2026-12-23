@@ -8,8 +8,6 @@ export function StatusCounts(props: {
   readonly missing: Students;
   readonly excused: Students;
   readonly late: Students;
-  /** "3 missing", not "3 Missing". */
-  readonly isLowerCase?: boolean;
 }) {
   return [
     { mark: <Missing />, count: props.missing.length, name: 'Missing' },
@@ -20,7 +18,7 @@ export function StatusCounts(props: {
       count > 0 && (
         <span key={name} className={css['count']}>
           {mark}
-          {count} {props.isLowerCase ? name.toLowerCase() : name}
+          {count} {name}
         </span>
       ),
   );

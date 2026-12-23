@@ -162,6 +162,13 @@ function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: st
   return 'clears' in typed ? clear(at, row, assessment, door) : saved(typed, at, row, door);
 }
 
+/** Return, until there is a grader to open: what to do here instead. '1' is a score on any work that can be typed. */
+function onReturn(cell: Cell, assessment: Assessment, row: Column | undefined, door: Acts): Pressed {
+  const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
+  const typed = row ? rowTyped('1', assessment, row, shown) : digitTyped('1', assessment, shown);
+  return { ...TAKEN, words: typed && 'tip' in typed ? typed.tip : NO_GRADER };
+}
+
 /** A key on a score. `rowId` is its column's in Competencies. A null key is Edit Score, from the cell's menu. Return and
     Space are the grader's. */
 export function keyPressed(
@@ -173,10 +180,12 @@ export function keyPressed(
 ): Pressed {
   const assessment = door.readAssessment(cell.classId, cell.assessmentId);
   if (!assessment) return NOTHING;
-  if (key === 'Enter' || key === ' ') return { ...TAKEN, words: NO_GRADER };
-  if (view === 'scores') return inScores(cell, assessment, key, door);
+  const isReturn = key === 'Enter' || key === ' ';
+  if (view === 'scores')
+    return isReturn ? onReturn(cell, assessment, undefined, door) : inScores(cell, assessment, key, door);
   const [columns = []] = door.readColumns(cell.classId, [cell.assessmentId], door.readRubricColumns(cell.classId), []);
   const row = columns.find(column => column.rowId === rowId);
+  if (isReturn) return onReturn(cell, assessment, row, door);
   return row ? inCompetencies(cell, assessment, row, key, door) : NOTHING;
 }
 
