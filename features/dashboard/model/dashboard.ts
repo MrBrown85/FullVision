@@ -1,11 +1,13 @@
 // What the Dashboard says of a class, card by card: one rule answers for the whole page, on the web and on the Mac.
-import { readClassProblem } from '../../../data-api/classes.ts';
+import type { ClassState } from '../../../data-api/classes.ts';
+import { readClassProblem, readClassState } from '../../../data-api/classes.ts';
 import type { ClassGrade, MissingLate } from '../../../data-api/glance.ts';
 import { readClassGrade, readMissingLate } from '../../../data-api/glance.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { GradingStart, WorkLoad, WorkSummary } from '../../../data-api/work.ts';
 import { readWorkLoad, readWorkSummary } from '../../../data-api/work.ts';
+import { LABELS } from './labels.ts';
 
 /** One part of the line under a number: "4 Not Returned", or words alone. */
 export interface CardNote {
@@ -41,9 +43,10 @@ export interface MissingLateCard extends Card {
 }
 
 export interface Dashboard {
-  /** Why the class could not be opened, '' when it could. */
+  /** Said in place of the cards: why the class could not be opened, or that it is still being read. '' with cards to show. */
   readonly problem: string;
-  readonly hasStudents: boolean;
+  /** Known to have none, not only none so far. */
+  readonly hasNoStudents: boolean;
   readonly average: AverageCard;
   /** Null while the class takes no work. */
   readonly toGrade: ToGradeCard | null;
@@ -55,8 +58,20 @@ const counted = (count: number, words: string): CardNote => ({ count, words, isO
 const some = (count: number, one: string, many: string): readonly CardNote[] =>
   count ? [counted(count, count === 1 ? one : many)] : [];
 
-function averageCard({ text, level, word }: ClassGrade): AverageCard {
-  return { value: text || '—', level, word, notes: text ? [] : [say('No scores yet.')], spoken: '' };
+/** Why a page with nothing to show can't say there is none. '' when it can. */
+const UNSURE: Readonly<Record<ClassState, string>> = {
+  here: '',
+  offline: '',
+  coming: LABELS.checking,
+  unchecked: LABELS.checking,
+  failed: LABELS.classFailed,
+};
+/** A card with nothing to show, in a class not known to have none. */
+const unsureCard = (unsure: string): Card => ({ value: '—', notes: [say(unsure)], spoken: '' });
+
+function averageCard({ text, level, word }: ClassGrade, unsure: string): AverageCard {
+  if (!text) return { ...unsureCard(unsure || 'No scores yet.'), level, word };
+  return { value: text, level, word, notes: [], spoken: '' };
 }
 
 /** A week is long enough to say so. */
@@ -82,8 +97,9 @@ function spoken(counts: string, notes: readonly CardNote[], does: string): strin
   return `${counts}, ${rest.toLowerCase()}: ${does}`;
 }
 
-function toGradeCard(work: WorkSummary, load: WorkLoad): ToGradeCard {
+function toGradeCard(work: WorkSummary, load: WorkLoad, unsure: string): ToGradeCard {
   const { toGrade, start } = work;
+  if (unsure && !toGrade && !work.notReturned && !work.questions) return { ...unsureCard(unsure), load, start };
   const isWhole = load !== 'partial';
   const notes = workNotes(work, isWhole);
   const says = spoken(
@@ -101,24 +117,35 @@ function missingNotes({ missing, late }: MissingLate): readonly CardNote[] {
   return [say(late ? 'All Late' : 'Nothing is missing or late.')];
 }
 
-function missingLateCard(found: MissingLate): MissingLateCard {
+function missingLateCard(found: MissingLate, unsure: string): MissingLateCard {
   const { students, assessments } = found;
   const total = found.missing + found.late;
+  if (unsure && !total) return { ...unsureCard(unsure), students, assessments };
   const notes = missingNotes(found);
   const does = 'open the Gradebook';
   const says = total ? spoken(`${total} missing or late`, notes, does) : `Nothing is missing or late: ${does}`;
   return { value: String(total), notes, spoken: says, students, assessments };
 }
 
-const DOOR = { readClassProblem, readStudents, readClassGrade, readWorkSummary, readWorkLoad, readMissingLate };
+const DOOR = {
+  readClassProblem,
+  readClassState,
+  readStudents,
+  readClassGrade,
+  readWorkSummary,
+  readWorkLoad,
+  readMissingLate,
+};
 
 export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   const work = door.readWorkSummary(classId);
+  const unsure = UNSURE[door.readClassState(classId)];
+  const isEmpty = !door.readStudents(classId, 'lastName').length;
   return {
-    problem: door.readClassProblem(classId),
-    hasStudents: door.readStudents(classId, 'lastName').length > 0,
-    average: averageCard(door.readClassGrade(classId)),
-    toGrade: work && toGradeCard(work, door.readWorkLoad(classId)),
-    missingLate: missingLateCard(door.readMissingLate(classId)),
+    problem: door.readClassProblem(classId) || (isEmpty ? unsure : ''),
+    hasNoStudents: isEmpty && !unsure,
+    average: averageCard(door.readClassGrade(classId), unsure),
+    toGrade: work && toGradeCard(work, door.readWorkLoad(classId), unsure),
+    missingLate: missingLateCard(door.readMissingLate(classId), unsure),
   };
 }

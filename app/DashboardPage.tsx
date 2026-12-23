@@ -1,10 +1,9 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
-import { isLocked, openClass, openClassId } from '../data-api/open.ts';
+import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
-import { useDoor } from '../data-api/useDoor.ts';
 import type { Ways } from '../features/dashboard/web/Dashboard.tsx';
 import { Dashboard } from '../features/dashboard/web/Dashboard.tsx';
 import { useTold } from '../features/grader/web/useTold.ts';
@@ -12,24 +11,16 @@ import { Opening } from './Opening.tsx';
 import { CLASS_SETTINGS_PAGE, todayAt } from './pages.ts';
 import { ListOpen } from './useRosterPanel.ts';
 import { useGrading } from './useGrading.tsx';
+import { ShownClass } from './useShownClass.ts';
 import { useTitle } from './useTitle.ts';
 
 /** The Dashboard of the open class. */
 export function DashboardPage() {
-  const classId = useShownClass();
+  const classId = use(ShownClass);
   const isAsked = useAddress();
   useTitle('FullVision — Dashboard');
   if (isAsked) return <Opening />;
   return classId && <ClassDashboard key={classId} classId={classId} />;
-}
-
-/** The open class, once it has loaded. Until then, the class that was open stays on screen. */
-function useShownClass(): ClassId | null {
-  const open = useDoor(openClassId);
-  const isLoading = useDoor(isLocked);
-  const [shown, setShown] = useState(open);
-  if (shown !== open && !isLoading) setShown(open);
-  return shown;
 }
 
 /** Opens the class the address names, then takes it off. True until that is done. */

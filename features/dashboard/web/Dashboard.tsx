@@ -42,7 +42,7 @@ export function Dashboard(props: Props) {
       <Toolbar {...props} />
       <div className={css['parts']}>
         {page.problem ? <Box title={page.problem} /> : <Cards {...props} page={page} />}
-        {!page.problem && !page.hasStudents && (
+        {page.hasNoStudents && (
           <Box title={LABELS.noStudents} text={LABELS.howToAdd}>
             <a className={css['main']} href={ways.addStudents}>
               {LABELS.addStudents}

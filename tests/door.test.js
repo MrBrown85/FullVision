@@ -1093,6 +1093,21 @@ describe('the work students sent', () => {
     expect(await look()).toEqual(['ready', 1]);
   });
 
+  it.each([
+    ['ready', 'has no quizzes', 404, 'PGRST202'],
+    ['partial', 'can’t say if it has', 500, 'XX000'],
+  ])('is %s when the server %s', async (load, _why, status, code) => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts);
+    const { request } = host;
+    host.request = (json, done, file) =>
+      json.includes('/rpc/list_quiz')
+        ? setTimeout(() => done(status, JSON.stringify({ code })), 0)
+        : request(json, done, file);
+    const { look } = await openOn(host);
+    expect(await look()).toEqual([load, 1]);
+  });
+
   it('asks for each quiz once, however many look at the same time', async () => {
     const host = workServer();
     Object.assign(host.answers, host.parts);
