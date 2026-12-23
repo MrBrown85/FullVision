@@ -1,7 +1,7 @@
 // The top of a student's page: what goes beside their name, and what each tab counts. It gives counts and titles only:
 // no note, and nothing a student wrote, leaves here.
 import { readAssessments } from './assessments.ts';
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { areOlderComing } from './classObservations.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -70,7 +70,8 @@ function toTags(codes: unknown): readonly DesignationTag[] {
 function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentHeader, 'level' | 'letter'> {
   const style = courseGradeMode(classId);
   const overall = getOverallProficiency(classId, studentId);
-  const level = roundLevel(overall);
+  // Marks left by deleted work can add up past 4, which is no level.
+  const level = roundLevel(overall) > 4 ? 0 : roundLevel(overall);
   const { letter } = fieldsOf(studentGradeBadges(classId, studentId));
   const { grade, pct } = fieldsOf(letter);
   const hasLetter = Boolean(letter) || style === 'letter' || (style === 'both' && overall > 0);
@@ -121,13 +122,11 @@ function isCounted(classId: ClassId, assessmentId: AssessmentId): boolean {
 
 function workOf(classId: ClassId, studentId: StudentId): TabCounts['work'] {
   if (!GraderWork.workShownInClass(classId)) return null;
-  const pieces = listOf(getAssessments(classId)).filter(
-    piece =>
-      GraderWork.workShown(classId, piece) && getStudentSubmission(classId, studentId, textOf(fieldsOf(piece)['id'])),
-  );
-  const toGrade = pieces.filter(
-    piece => GraderWork.workStateOf(classId, textOf(fieldsOf(piece)['id']), studentId) === 'tograde',
-  );
+  const pieces = listOf(getAssessments(classId))
+    .filter(piece => GraderWork.workShown(classId, piece))
+    .map(piece => textOf(fieldsOf(piece)['id']))
+    .filter(id => getStudentSubmission(classId, studentId, id));
+  const toGrade = pieces.filter(id => GraderWork.workStateOf(classId, id, studentId) === 'tograde');
   return { pieces: pieces.length, toGrade: toGrade.length };
 }
 
@@ -169,12 +168,19 @@ export const readTabCounts = kept((classId: ClassId, studentId: StudentId): TabC
 /** Milliseconds a student's answers stay fresh, as today's page has it. */
 const FRESH = 15_000;
 
-/** Asks the server for what students sent since: work, reflections and answers, which the figures count as they come. It
- * may be asked often: each is read again only once it is old. Nothing says it failed but the sync dot. */
-export function lookForSent(classId: ClassId): void {
+/** Asks the server for what students sent since: work, reflections and answers, which the figures count as they come.
+ * Each is read again only once it is old. Nothing says it failed but the sync dot. */
+function lookForSent(classId: ClassId): void {
   refreshStudentWork(classId).catch(() => null);
   if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
   else StudentVoice.load(classId, noteChoice).catch(() => null);
+}
+
+/** Looks now, and at each change to the class, until the function it answers with is called. Start it afresh when the
+ * teacher moves to another student or tab. */
+export function watchForSent(classId: ClassId): () => void {
+  lookForSent(classId);
+  return onChange(({ data }) => data && lookForSent(classId));
 }
 
 // The tab last opened, for every class and student. It is this device's alone, so it isn't saved with the account.

@@ -2,6 +2,7 @@
 // lines of docs/plans/student-parity.md it holds. Every figure is held to today's by tests/student-same-as-today.test.js.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
@@ -234,4 +235,41 @@ test('has nothing a screen reader trips on', async ({ page }) => {
     .disableRules('color-contrast')
     .analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+});
+
+test('signed in, a tab press asks again for what students sent, once it is old (A10 D7)', async ({ browser }) => {
+  const page = await browser.newPage();
+  // Server ids: only those are asked about.
+  const [cid, sid] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ([id, course, student]) => {
+      localStorage.setItem('gb-courses', JSON.stringify({ [id]: { ...course, id } }));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: id }));
+      localStorage.setItem('gb-students-' + id, JSON.stringify([student]));
+    },
+    [cid, TEST_COURSE, { ...TEST_STUDENTS[0], id: sid }],
+  );
+  await page.goto(at({ id: sid, course: cid, tab: 'overview' }));
+  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+  await page.evaluate(() => {
+    const { rpc } = window._supabase;
+    window.asked = 0;
+    window._supabase.rpc = (name, ...rest) => {
+      if (name === 'list_course_submissions_since') window.asked += 1;
+      return rpc(name, ...rest);
+    };
+  });
+  const asks = () => page.evaluate(() => window.asked);
+  await tab(page, /^Grades/).click();
+  await expect(chosen(page)).toContainText('Grades');
+  expect(await asks()).toBe(0);
+  await page.evaluate(() => {
+    const { now } = Date;
+    Date.now = () => now() + 31_000;
+  });
+  expect(await asks()).toBe(0);
+  await tab(page, /^Competencies/).click();
+  await expect.poll(asks).toBe(1);
+  await page.close();
 });

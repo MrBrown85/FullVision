@@ -16,6 +16,8 @@ import { tabsOf } from '../features/student/model/tabs.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
 const STUDENTS = 3;
+const TAGS = ['T1', 'T2', 'T3'];
+const isLevel = kind => kind === 'proficiency' || kind === 'rubric';
 const NOW = '2026-11-05T18:00:00Z';
 const each = arbitrary => fc.array(arbitrary, { minLength: STUDENTS, maxLength: STUDENTS });
 const often = fc.constantFrom(true, true, true, false);
@@ -23,6 +25,8 @@ const often = fc.constantFrom(true, true, true, false);
 /** One student on one piece of work. */
 const mark = fc.record({
   level: fc.option(fc.integer({ min: 1, max: 4 })),
+  mod: fc.constantFrom(-1, 0, 1),
+  ownTotal: fc.constantFrom(null, null, 16), // of the piece's 20
   part: fc.option(fc.double({ min: 0, max: 1, noNaN: true })),
   status: fc.constantFrom(null, null, 'NS', 'EXC', 'LATE'),
   isSent: fc.boolean(),
@@ -30,8 +34,9 @@ const mark = fc.record({
 });
 
 const assessment = fc.record({
-  scoreMode: fc.constantFrom('proficiency', 'points'),
-  tagIds: fc.subarray(['T1', 'T2']),
+  kind: fc.constantFrom('proficiency', 'proficiency', 'points', 'points', 'complete', 'rubric'),
+  isPair: fc.boolean(),
+  tagIds: fc.subarray(TAGS),
   isDraft: fc.constantFrom(false, false, false, true),
   category: fc.nat(2), // 0 is worth nothing, 2 is none
   takesWork: fc.boolean(),
@@ -48,7 +53,19 @@ const student = fc.record({
   isGoalBlank: fc.boolean(),
   aboutGoal: fc.boolean(),
   checkInGoal: fc.boolean(),
+  override: fc.constantFrom(null, null, null, 1, 3),
+  hasLeftover: fc.constantFrom(false, false, false, true),
 });
+
+/** What a teacher does once the page is open. */
+const CHANGES = {
+  status: cid => setAssignmentStatus(cid, 's0', 'a0', 'NS'),
+  score: cid => _cache.assessments[cid].length && upsertScore(cid, 's0', 'a0', 'T1', 1, '2026-10-01', 'summative', ''),
+  note: cid => saveQuickObs(cid, { s0: [{ id: 'new', text: 'New', dims: [], created: NOW }] }),
+  goal: cid => saveGoals(cid, { s0: { secT1: 'Try again' } }),
+  level: cid => saveOverrides(cid, { s0: { secT1: { level: 4, reason: 'Seen in class' } } }),
+  withdrawal: cid => withdrawStudent(cid, 's1'),
+};
 
 const madeUpClass = fc.record({
   gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
@@ -57,6 +74,11 @@ const madeUpClass = fc.record({
   sendWork: often,
   studentPage: often,
   reflect: often,
+  calcMethod: fc.constantFrom('average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'),
+  courses: fc.constantFrom('one', 'two', 'two, equally'),
+  folder: fc.constantFrom('none', 'as one', 'apart'),
+  terms: fc.constantFrom('none', 'under way', 'over'),
+  change: fc.constantFrom(...Object.keys(CHANGES)),
 });
 
 /** The class's two questionnaires, and each student's answer to the one question of each that is a goal. */
@@ -140,35 +162,91 @@ function seedStudents(cid, students) {
   _cache.observations[cid] = Object.fromEntries(students.map((one, i) => ['s' + i, notesOf(one, i)]));
 }
 
-function seed(cid, made) {
-  COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem: made.gradingSystem };
-  const section = id => ({ id: 'sec' + id, subject: 'SUB', name: 'Group ' + id, tags: [{ id, code: id, label: id }] });
-  _cache.learningMaps[cid] = { subjects: [{ id: 'SUB', name: 'Science' }], sections: ['T1', 'T2'].map(section) };
+/** Three competencies: one course or two, and the first two in a folder or not. */
+function seedClass(cid, { gradingSystem, calcMethod, studentPage, reflect, courses, folder, terms }) {
+  COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem, calcMethod };
+  const section = (id, i) => ({
+    id: 'sec' + id,
+    subject: i && courses !== 'one' ? 'SOC' : 'SCI',
+    name: 'Group ' + id,
+    tags: [{ id, code: id, label: id }],
+    ...(i < 2 && folder !== 'none' && { groupId: 'g1' }),
+  });
+  _cache.learningMaps[cid] = {
+    _customized: true,
+    subjects: [
+      { id: 'SCI', name: 'Science' },
+      { id: 'SOC', name: 'Socials' },
+    ],
+    competencyGroups: [{ id: 'g1', name: 'Folder', sortOrder: 0 }],
+    sections: TAGS.map(section),
+  };
   _cache.categories[cid] = [0, 60].map((weight, i) => ({ id: 'c' + i, name: 'Cat ' + i, weight, displayOrder: i }));
-  _cache.courseConfigs[cid] = { student_page_enabled: made.studentPage, reflect_on_feedback: made.reflect };
+  const term = {
+    ordinal: 1,
+    label: 'Term 1',
+    starts_on: '2020-09-01',
+    ends_on: terms === 'over' ? '2021-01-31' : '2099-01-31',
+  };
+  _cache.courseConfigs[cid] = {
+    calcMethod,
+    student_page_enabled: studentPage,
+    reflect_on_feedback: reflect,
+    coursesCountEqually: courses === 'two, equally',
+    foldersCountAsOne: folder === 'as one',
+    reportingTerms: terms === 'none' ? [] : [term],
+  };
+  const criteria = TAGS.map((id, i) => ({ id: 'C' + id, name: id, competencyId: id, tagIds: [id], displayOrder: i }));
+  _cache.rubrics[cid] = [{ id: 'R1', name: 'Lab', criteria }];
+}
+
+/** A student's scores on one piece, on each thing it is scored by. A pair shares the first one's level. */
+function scoresOn({ kind, tagIds, isPair, marks }, i, s) {
+  const { level, mod, part, ownTotal } = marks[isPair && s === 1 ? 0 : s];
+  const points = part === null ? null : Math.round(part * (ownTotal ?? 20) * 4) / 4;
+  const score =
+    { points, complete: part === null ? null : Number(part >= 0.5) }[kind] ?? (isLevel(kind) ? level : null);
+  if (score === null) return [];
+  const keys = kind === 'rubric' ? TAGS.map(id => 'C' + id) : tagIds.length ? tagIds : [UNLINKED_TAG_ID];
+  return keys.map(tagId => ({
+    assessmentId: 'a' + i,
+    tagId,
+    score,
+    mod: isLevel(kind) ? normalizeScoreMod(score, mod) : 0,
+    ...(kind === 'points' && ownTotal && { outOf: ownTotal }),
+    date: '2026-10-01',
+    note: '',
+  }));
+}
+
+/** Points from work since deleted, which read as an impossible level. */
+const LEFTOVER = { assessmentId: 'gone', tagId: 'T1', score: 17, date: '2026-10-01', note: '' };
+
+function seed(cid, made) {
+  seedClass(cid, made);
   seedStudents(cid, made.students);
-  _cache.assessments[cid] = made.assessments.map(({ scoreMode, tagIds, isDraft, category }, i) => ({
+  _cache.assessments[cid] = made.assessments.map(({ kind, tagIds, isDraft, isPair, category }, i) => ({
     id: 'a' + i,
     title: `Work & <b>${i}</b>`,
     date: '2026-10-01',
-    scoreMode,
-    maxPoints: 20,
-    tagIds,
+    scoreMode: kind === 'rubric' ? 'proficiency' : kind,
+    maxPoints: kind === 'complete' ? 1 : 20,
+    tagIds: kind === 'rubric' ? TAGS : tagIds,
+    ...(kind === 'rubric' && { rubricId: 'R1' }),
+    ...(isPair && { collaboration: 'pair', pairs: [['s0', 's1']] }),
     isDraft,
     categoryId: category < 2 ? 'c' + category : null,
   }));
   _cache.statuses[cid] = {};
   _cache.scores[cid] = {};
-  made.students.forEach((_, s) => {
-    _cache.scores[cid]['s' + s] = made.assessments.flatMap(({ scoreMode, tagIds, marks }, i) => {
-      const { level, part, status } = marks[s];
-      if (status) _cache.statuses[cid][`s${s}:a${i}`] = status;
-      const points = part === null ? null : Math.round(part * 80) / 4;
-      const score = scoreMode === 'points' ? points : level;
-      if (score === null) return [];
-      const keys = tagIds.length ? tagIds : [UNLINKED_TAG_ID];
-      return keys.map(tagId => ({ assessmentId: 'a' + i, tagId, score, date: '2026-10-01', note: '' }));
+  _cache.overrides[cid] = {};
+  made.students.forEach(({ override, hasLeftover }, s) => {
+    made.assessments.forEach(({ marks }, i) => {
+      if (marks[s].status) _cache.statuses[cid][`s${s}:a${i}`] = marks[s].status;
     });
+    const scores = made.assessments.flatMap((piece, i) => scoresOn(piece, i, s));
+    _cache.scores[cid]['s' + s] = hasLeftover ? [...scores, LEFTOVER] : scores;
+    if (override) _cache.overrides[cid]['s' + s] = { secT1: { level: override, reason: 'Seen in class' } };
   });
   seedSent(cid, made);
   seedAnswers(cid, made.students);
@@ -179,6 +257,9 @@ const said = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null);
 const all = selector => [...document.querySelectorAll(selector)];
 const one = selector => document.querySelector(selector);
 const tip = el => (el ? el.getAttribute('title') : null);
+
+/** The level a card's colour stands for: 0 for the grey of nothing scored. */
+const levelIn = card => Number(Object.keys(PROF_COLORS).find(l => card.getAttribute('style').includes(PROF_COLORS[l])));
 
 /** What today's page draws, read off it. */
 function today(cid, sid) {
@@ -192,7 +273,11 @@ function today(cid, sid) {
     isModified: Boolean(one('.sh-tag-mod')),
     facts: all('.sh-meta > :not(.sh-dot)').map(said),
     owed: ['Missing', 'Excused', 'Late'].map(name => tip(owed(name))),
-    level: one('.overall-card') && [said(one('.overall-val')), said(one('.overall-word'))],
+    level: one('.overall-card') && [
+      said(one('.overall-val')),
+      said(one('.overall-word')),
+      levelIn(one('.overall-card')),
+    ],
     letter: one('.letter-card') && [said(one('.letter-val')), said(one('.letter-pct'))],
     steps: ['Previous', 'Next'].map(step),
     tabs: all('.stu-tab').map(el => {
@@ -220,7 +305,7 @@ function rebuilt(cid, sid) {
     isModified: designations.some(({ isModified }) => isModified),
     facts: [student.pronouns, student.number, header.birthday].filter(Boolean),
     owed: [missing, excused, late].map(titles => titles.join('\n') || null),
-    level: level && [level.text, level.word],
+    level: level && [level.text, level.word, level.level],
     letter: letter && [letter.text, letter.percent],
     steps: [step('Previous', before), step('Next', after)],
     tabs: tabsOf(readTabCounts(cid, sid), header).map(({ name, figure, needs }) => [name, figure, needs]),
@@ -248,6 +333,12 @@ afterAll(() => {
   localStorage.clear();
 });
 
+/** Whether one of the student's pieces that count or not is so. */
+const hasPiece =
+  isSo =>
+  (drawn, { assessments }, levels, s) =>
+    assessments.some((piece, i) => isSo(piece, s, i));
+
 /** What the made-up classes must reach between them, or the test proves less than it says. */
 const REACHED = {
   'a level': ({ level }) => level && level[0] !== '—',
@@ -261,10 +352,30 @@ const REACHED = {
   'work late': ({ owed }) => owed[2],
   'missing work that counts for nothing': ({ owed, tabs }) => owed[0] && tabs[0][1] === '0 Missing',
   'no Work tab': ({ tabs }) => tabs.length === 5,
+  'IE while the course runs': ({ letter }, { terms }) => terms === 'under way' && letter?.[0] === 'IE',
+  'F once it is over': ({ letter }, { terms }) => terms === 'over' && letter?.[0] === 'F',
+  'an impossible level': ({ level }) => level && Number(level[0]) >= 4.5 && level[1] === 'No Evidence',
+  'a level that rounds up to Proficient': (drawn, made, levels) =>
+    made.gradingSystem !== 'letter' && levels.some(level => level >= 2.5 && level < 3),
+  'a level set by hand': (drawn, made, levels, s) => made.students[s].override,
+  ...Object.fromEntries(
+    ['one', 'two', 'two, equally'].map(how => ['courses: ' + how, (drawn, { courses }) => courses === how]),
+  ),
+  ...Object.fromEntries(['as one', 'apart'].map(how => ['a folder ' + how, (drawn, { folder }) => folder === how])),
+  ...Object.fromEntries(
+    ['points', 'complete', 'rubric'].map(kind => [
+      'scored ' + kind,
+      hasPiece((piece, s, i) => piece.kind === kind && scoresOn(piece, i, s).length),
+    ]),
+  ),
+  'a draft with a mark': hasPiece((piece, s, i) => piece.isDraft && scoresOn(piece, i, s).length),
+  'pair work': hasPiece((piece, s, i) => piece.isPair && s === 1 && scoresOn(piece, i, s).length),
+  'a + or −': hasPiece((piece, s, i) => scoresOn(piece, i, s).some(({ mod }) => mod)),
+  'a total of their own': hasPiece((piece, s, i) => scoresOn(piece, i, s).some(({ outOf }) => outOf)),
   'an end of the class': ({ steps }) => steps[0] === 'Previous student',
   ...Object.fromEntries(
     [
-      /^[1-9] Missing$/, /^Not Scored$/, /^[12] of 2 Scored$/, /^0 of 2 Proficient$/, /^[12] of 2 Proficient$/,
+      /^[1-9] Missing$/, /^Not Scored$/, /^[123] of 3 Scored$/, /^0 of 3 Proficient$/, /^[123] of 3 Proficient$/,
       /^1 Piece$/, /^[02-9] Pieces$/, /^[1-9] to Grade$/, /^1 Note$/, /^[023] Notes$/, /^1 Goal$/, /^4 Goals$/,
       /^[1-9] Reflections?$/, /^[1-9] to Answer$/,
     ].map(figure => [String(figure), ({ tabs }) => tabs.some(([, said]) => figure.test(said))]),
@@ -273,19 +384,35 @@ const REACHED = {
 
 let classes = 0;
 const reached = new Set();
-const same = fc.property(madeUpClass, made => {
+
+/** Each student of the class, on both pages. */
+function compare(cid) {
+  return readStudents(cid, 'firstName').map(({ id }) => {
+    const drawn = today(cid, id);
+    expect(drawn.name, 'today’s page drew the student').toBeTruthy();
+    expect(rebuilt(cid, id)).toEqual(drawn);
+    return [id, drawn];
+  });
+}
+
+const same = fc.asyncProperty(madeUpClass, async made => {
   const cid = 'stu' + classes++; // a new class each time: nothing kept from the last one
   seed(cid, made);
   setActiveCourse(cid);
-  for (let i = 0; i < STUDENTS; i++) {
-    const drawn = today(cid, 's' + i);
-    expect(drawn.name, 'today’s page drew the student').toBeTruthy();
-    expect(rebuilt(cid, 's' + i)).toEqual(drawn);
-    for (const [name, isIn] of Object.entries(REACHED)) if (isIn(drawn)) reached.add(name);
+  const before = compare(cid);
+  for (const [id, drawn] of before) {
+    const levels = TAGS.map(tag => getSectionProficiency(cid, id, 'sec' + tag));
+    for (const [name, isIn] of Object.entries(REACHED))
+      if (isIn(drawn, made, levels, Number(id.slice(1)))) reached.add(name);
   }
+  await null; // what today's page has read is dropped at the end of a turn
+  CHANGES[made.change](cid);
+  await null;
+  if (JSON.stringify(compare(cid)) !== JSON.stringify(before)) reached.add('after a change: ' + made.change);
 });
 
-it(`says the same as today's page on ${RUNS} made-up classes`, { timeout: 20000 + RUNS * 400 }, () => {
-  fc.assert(same, { numRuns: RUNS });
-  expect(Object.keys(REACHED).filter(name => !reached.has(name))).toEqual([]);
+it(`says the same as today's page on ${RUNS} made-up classes`, { timeout: 20000 + RUNS * 400 }, async () => {
+  await fc.assert(same, { numRuns: RUNS });
+  const wanted = [...Object.keys(REACHED), ...Object.keys(CHANGES).map(name => 'after a change: ' + name)];
+  expect(wanted.filter(name => !reached.has(name))).toEqual([]);
 });

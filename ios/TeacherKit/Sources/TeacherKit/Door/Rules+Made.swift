@@ -14,6 +14,7 @@ extension Rules {
   public typealias CellWaiting = Door.CellWaiting
   public typealias ChangeId = Door.ChangeId
   public typealias ClassCompetencies = Door.ClassCompetencies
+  public typealias ClassDetails = Door.ClassDetails
   public typealias ClassFigure = Door.ClassFigure
   public typealias ClassId = Door.ClassId
   public typealias Column = Door.Column
@@ -1150,6 +1151,9 @@ extension Rules {
   public func cellMenuAt(_ cell: Cell) async throws -> [[CellMenuLine]] { try await ask("cellMenuAt", cell) }
   public func changeTyped(_ what: Changing, typed: Typed, now: String) async throws -> Said { try await ask("changeTyped", what, typed, now) }
   public func chips(_ filters: Filters, has: FilterLists) async throws -> [Chip] { try await ask("chips", filters, has) }
+  public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
+  public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
+  public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }

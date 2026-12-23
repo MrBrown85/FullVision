@@ -4,10 +4,10 @@ import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import {
   keepLastTab,
-  lookForSent,
   readLastTab,
   readStudentHeader,
   readTabCounts,
+  watchForSent,
 } from '../../../data-api/studentPage.ts';
 import type { Student as OneStudent } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -33,8 +33,8 @@ export function Student(props: {
   const { classId, student, link, onTab } = props;
   const header = useDoor(() => readStudentHeader(classId, student.id));
   const counts = useDoor(() => readTabCounts(classId, student.id));
-  useEffect(() => lookForSent(classId), [classId, student.id]);
   const tab = openTab({ ...link, last: readLastTab(), hasWork: counts.work !== null });
+  useEffect(() => watchForSent(classId), [classId, student.id, tab]);
   const tabs = tabsOf(counts, header);
   const choose = (chosen: Key) => {
     const id = tabs.find(each => each.id === chosen)?.id;

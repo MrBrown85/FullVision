@@ -16,6 +16,9 @@ export const SETTINGS_PAGE = '/settings';
 /** One student. Reached from their name anywhere, not a tab. */
 export const STUDENT_PAGE = '/student';
 
+/** A class's own settings: `?manage=<tab>&class=<id>`, the asks today's address has. */
+export const CLASS_SETTINGS_PAGE = '/class-settings';
+
 /** Today's address too, which emails, Google and Sign Out come back to (shared/sign-in.ts, shared/supabase.ts). */
 export const SIGN_IN_PAGE = '/login.html';
 
