@@ -8,6 +8,8 @@ The list the rebuilt Dashboard is held to (`docs/decisions/2026-12-21-rebuild-in
 
 The grader, the Work Wall, Add Work, Class Settings and the Bulletins page open from here and get lists of their own. Colin's calls about this page are in `docs/DECISIONS.md`: "Dashboard cards", "The Dashboard's middle row", "Observations off the Dashboard", "The Dashboard's toolbar and Students bar" and "The Dashboard row fits the screen".
 
+**Its tests:** `e2e/new-dashboard*.spec.js`, `features/dashboard/tests/*.ts`, `tests/dashboard-same-as-today.test.js`.
+
 ## Opening the Page
 
 | #   | What it does                                                                                                                                                                                    | Today's proof                                                      | Web | Mac |
@@ -61,7 +63,7 @@ The grader, the Work Wall, Add Work, Class Settings and the Bulletins page open 
 | C10 | To Grade opens the grader on the first work waiting; with none it scrolls to the Inbox and rings it for a moment; with ⌘ it is a plain link to Assignments                                                   | `e/dashboard-to-grade-starts`, `u/dash-inbox`                                  |     |     |
 | C11 | Missing and Late counts work labelled Missing or Late, one for each student and assessment; an empty cell past its due date and a draft are not counted                                                      | `u/missing-labelled`, `u/class` (not drafts)                                   | ✓   |     |
 | C12 | Under it: "3 Missing · 2 Late", "All Missing", "All Late" or "Nothing is missing or late."                                                                                                                   | `u/class`, `u/dash-top-bar-d1`                                                 | ✓   |     |
-| C13 | Missing and Late opens the Gradebook with only the students and assessments that are marked so (the whole Gradebook at zero), and says so to a screen reader                                                 | `e/dashboard-layout`, `u/class`                                                |     |     |
+| C13 | Missing and Late opens the Gradebook with only the students and assessments that are marked so (the whole Gradebook at zero), and says so to a screen reader                                                 | `e/dashboard-layout`, `u/class`                                                | ✓   |     |
 | C14 | Next Report names the first report that hasn't ended, in the school's words, with "N of M ready" (comments approved), a bar and the end date; opens Write Comments                                           | `u/dash-next-report`                                                           |     |     |
 | C15 | After the last report it says ended; with no dates it says "No report dates set"                                                                                                                             | `u/dash-next-report`                                                           |     |     |
 | C16 | In a window under 760 px tall each card is two short lines, without the bars or the change; Next Report keeps its date                                                                                       | `u/dash-row-fit`, `e/dashboard-row` (the height, not what the cards leave out) |     |     |

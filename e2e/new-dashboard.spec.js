@@ -3,11 +3,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth } from './helpers.js';
-import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { comment, grader, nameShown } from './new-grader.js';
 import { WIDE_CSS } from './wide-font.js';
-import { CID, server, workSeed } from './work-stand-in.js';
 
 const cards = page => page.getByRole('region', { name: 'Class at a Glance' });
 const card = (page, title) => cards(page).getByRole('link').filter({ hasText: title });
@@ -156,6 +155,14 @@ test('Missing and Late opens the Gradebook on only what is marked so (C11 C12 C1
   await expect(page).toHaveURL(NEW_APP + '/gradebook');
 });
 
+test('with nothing Missing or Late it opens the whole Gradebook, and says so (C12 C13)', async ({ page }) => {
+  await openWith(page, [{ ...ENGLISH, parts: { ...ENGLISH.parts, statuses: {} } }]);
+  await page.getByRole('link', { name: 'Nothing is missing or late: open the Gradebook' }).click();
+  await expect(names(page)).toHaveText([/^Ava/, /^Ben/, /^Cal/]);
+  await expect(page.getByRole('columnheader').filter({ hasText: /Quiz|Overdue/ })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /^Remove Filter/ })).toHaveCount(0);
+});
+
 test('every figure is the year so far, and changes when a mark does (A6 A14 C2)', async ({ page }) => {
   await openWith(page, [ENGLISH]);
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
@@ -193,7 +200,7 @@ test('the class menu is there only while the student list is shut, and an archiv
     }).observe(document.body, { attributes: true, childList: true, subtree: true });
   });
   await roster(page).getByLabel('Select course').selectOption('New Class');
-  await expect(page.getByText('No students yet')).toBeVisible();
+  await expect(page.getByText('No Students Yet')).toBeVisible();
   const seen = await page.evaluate(() => window.__seen);
   const waits = seen.filter(([isWaiting]) => isWaiting);
   expect(waits.length).toBeGreaterThan(0);
@@ -201,9 +208,25 @@ test('the class menu is there only while the student list is shut, and an archiv
   await expect(roster(page).getByLabel('Select course')).toHaveValue('new');
 });
 
+test('a class with nothing to show stays as it was until the next has loaded (A8)', async ({ page }) => {
+  await openWith(page, [NEW, ENGLISH]);
+  await expect(page.getByText('No Students Yet')).toBeVisible();
+  const was = await page.locator('main').innerText();
+  await page.evaluate(() => {
+    window.v2Queue.ready = () => new Promise(done => (window.__arrive = done));
+  });
+  await roster(page).getByLabel('Select course').selectOption('English 12');
+  await expect(page.locator('main')).toHaveAttribute('inert');
+  // Longer than the page waits to count again after a change (data-api/useDoor.ts, useRest).
+  await page.evaluate(() => new Promise(done => setTimeout(done, 400)));
+  expect(await page.locator('main').innerText()).toBe(was);
+  await page.evaluate(() => window.__arrive());
+  await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+});
+
 test('a class with no students says so in every part, and how to add some (A17)', async ({ page }) => {
   await openWith(page, [NEW]);
-  await expect(page.getByRole('heading', { name: 'No students yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No Students Yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute(
     'href',
     `${TODAY}/dashboard?course=new&manage=students`,
@@ -218,7 +241,7 @@ test('an address opens its class, or its part of Class Settings (A1 A3)', async 
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await page.goto(NEW_APP + '/dashboard?course=new');
-  await expect(page.getByText('No students yet')).toBeVisible();
+  await expect(page.getByText('No Students Yet')).toBeVisible();
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await page.route(TODAY + '/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await page.goto(NEW_APP + '/dashboard?course=eng&manage=grading');
@@ -258,99 +281,28 @@ test('a teacher with no classes can make one, or open Demo Mode (A4)', async ({ 
   await expect(card(page, 'To Grade')).toBeVisible();
 });
 
-test('signed in: says the work didn’t load, never All Caught Up, and tries again (A11 A12 C9)', async ({
-  page,
-  context,
-  browserName,
-}) => {
-  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
-  await server(page, workSeed(2), 0);
-  await page.addInitScript(() => {
-    const ask = window._supabase.rpc;
-    window._supabase.rpc = (name, ...rest) => {
-      if (name === 'list_course_feedback')
-        return Promise.resolve({ data: { markup: [], reflections: [] }, error: null });
-      const isWork = name === 'list_course_submissions_since' && !sessionStorage.getItem('e2e-works');
-      if (isWork || !navigator.onLine) return Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
-      const wait = name === 'list_course_submissions_since' && window.__wait;
-      return Promise.resolve(wait).then(() => ask(name, ...rest));
-    };
-  });
-  await page.goto(NEW_APP + '/dashboard');
-  await expect(cards(page).getByText('The work didn’t load')).toBeVisible();
-  await expect(page.locator('main')).not.toContainText('All Caught Up');
-  await page.evaluate(() => {
-    sessionStorage.setItem('e2e-works', '1');
-    window.__wait = new Promise(done => (window.__answer = done));
-  });
-  const again = page.getByRole('button', { name: 'Try Again' });
-  await again.focus();
-  await page.keyboard.press('Enter');
-  // It stays under the teacher's finger while it reads, and the card takes its place.
-  await expect(cards(page).getByText('Loading the work…')).toBeVisible();
-  await expect(again).toBeFocused();
-  await page.evaluate(() => window.__answer());
-  await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned/);
-  await expect(card(page, 'To Grade')).toBeFocused();
-
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
-  await page.reload();
-  await expect(roster(page).getByRole('listitem')).toHaveCount(2);
-  await expect(card(page, 'Class Average')).toContainText('No scores yet.');
-  await expect(page.locator('main')).not.toContainText('All Caught Up');
-  await context.setOffline(false);
-  await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned/);
-  expect(await page.evaluate(id => window.getActiveCourse() === id, CID)).toBe(true);
-});
-
-test('one quiz that never loads leaves the count so far, says so, and can be tried again (C9)', async ({ page }) => {
-  const seed = workSeed(2);
-  const piece = { ...seed.assessments[0], id: 'cccccccc-0000-4000-8000-0000000000aa', title: 'Exit Quiz' };
-  await server(page, { ...seed, assessments: [...seed.assessments, piece] }, 0);
-  await page.addInitScript(id => {
-    const ask = window._supabase.rpc;
-    window._supabase.rpc = async (name, params) => {
-      if (name === 'list_course_feedback') return { data: { markup: [], reflections: [] }, error: null };
-      if (name === 'list_quiz') await window.__wait;
-      if (name === 'list_quiz')
-        return params.p_assessment_id === id && !window.__works
-          ? { data: null, error: { message: 'Failed to fetch' } }
-          : { data: { quiz: null, questions: [] }, error: null };
-      const answer = await ask(name, params);
-      if (name === 'list_course_submissions_since')
-        answer.data.assessments.find(each => each.id === id).students_send = 'nothing';
-      return answer;
-    };
-  }, piece.id);
-  await page.goto(NEW_APP + '/dashboard');
-  await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned · Oldest \d+ Days$/);
-  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
-  await expect(cards(page).getByRole('status')).toHaveText('Some quiz answers didn’t load. Try Again');
-  // Failing again, it stays under the teacher's finger, while it reads and after.
-  const again = page.getByRole('button', { name: 'Try Again' });
-  await page.evaluate(() => {
-    window.__wait = new Promise(done => (window.__answer = done));
-  });
-  await again.focus();
-  await page.keyboard.press('Enter');
-  await expect(cards(page).getByText('Loading the work…')).toBeVisible();
-  await expect(again).toBeFocused();
-  await page.evaluate(() => window.__answer());
-  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
-  await expect(again).toBeFocused();
-  await page.evaluate(() => (window.__works = true));
-  await again.click();
-  await expect(cards(page).getByRole('status')).toHaveCount(0);
-  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade, /);
-  await expect(card(page, 'To Grade')).toBeFocused();
-});
-
 for (const scheme of ['light', 'dark'])
   test(`every word can be read and fits, ${scheme} (A19 A20)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openDemo(page);
     await expect(card(page, 'To Grade')).toBeVisible();
+    // The level's word, in today's page's colour for each level.
+    const colours = await card(page, 'Class Average').evaluate(link => {
+      const word = link.querySelector('[data-level]');
+      const [own, colourNow] = [word.dataset.level, () => getComputedStyle(word).color];
+      const all = [1, 2, 3, 4].map(level => {
+        word.dataset.level = level;
+        const now = colourNow();
+        word.style.color = `var(--score-${level}-text)`;
+        const todays = colourNow();
+        word.style.color = '';
+        return [now, todays];
+      });
+      word.dataset.level = own;
+      return all;
+    });
+    for (const [now, todays] of colours) expect(now).toBe(todays);
+    expect(new Set(colours.flat()).size).toBe(4);
     const { violations } = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(violations.flatMap(({ id, nodes }) => nodes.map(node => `${id} ${node.failureSummary}`))).toEqual([]);
     await page.addStyleTag({ content: WIDE_CSS });

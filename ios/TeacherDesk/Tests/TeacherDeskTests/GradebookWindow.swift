@@ -14,8 +14,6 @@ final class GradebookWindow {
   private let window: PointedWindow
   /// The addresses its links opened.
   private(set) var opened: [URL] = []
-  /// The window whose search box a test types in.
-  private static var typedIn: NSWindow?
 
   init(
     _ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800, savePanel: SavePanel = SavePanel(),
@@ -44,7 +42,7 @@ final class GradebookWindow {
   }
 
   func close() {
-    if Self.typedIn === window { Self.typedIn = nil }
+    TypingTurn.end(window)
     window.close()
   }
 
@@ -64,11 +62,9 @@ final class GradebookWindow {
     views?.sendAction(views?.action, to: views?.target)
   }
 
-  /// Puts the keyboard in the search box. One window at a time: SwiftUI has one editor for every text box in the app, so
-  /// a box typed in takes it from every other window's.
+  /// Puts the keyboard in the search box, when no other window has it.
   func goToSearch() async throws {
-    while let other = Self.typedIn, other !== window { try await Task.sleep(for: .milliseconds(20)) }
-    Self.typedIn = window
+    try await TypingTurn.take(window)
     window.makeFirstResponder(search)
   }
   var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
@@ -76,12 +72,22 @@ final class GradebookWindow {
   /// A key as the keyboard sends it, to whatever the keyboard is in.
   func press(_ typed: String, code: UInt16 = 0, shift: Bool = false, in other: NSWindow? = nil) throws {
     let window = other ?? window
+    window.sendEvent(try key(typed, code, shift, in: window))
+  }
+
+  /// Return, once the button it presses can be pressed.
+  func pressReturn(in box: NSWindow) async throws {
+    let key = try key("\r", 36, false, in: box)
+    try await until { box.performKeyEquivalent(with: key) }
+  }
+
+  private func key(_ typed: String, _ code: UInt16, _ shift: Bool, in window: NSWindow) throws -> NSEvent {
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [],
       timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: window.windowNumber, context: nil, characters: typed, charactersIgnoringModifiers: typed,
       isARepeat: false, keyCode: code)
-    window.sendEvent(try #require(event))
+    return try #require(event)
   }
 
   func write(_ text: String) async throws {
@@ -233,7 +239,7 @@ extension GradebookWindow {
 }
 
 /// A window that is told where the pointer is: SwiftUI asks its window, and the Mac's own pointer is elsewhere.
-final class PointedWindow: NSWindow {
+final class PointedWindow: TestWindow {
   var pointer = NSPoint.zero
   override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }

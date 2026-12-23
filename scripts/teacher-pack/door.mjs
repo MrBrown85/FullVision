@@ -29,7 +29,7 @@ import {
 } from '../../data-api/results.ts';
 import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { readClassGrade, readMissingLate } from '../../data-api/glance.ts';
-import { lookForWork, readWorkLoad, readWorkSummary } from '../../data-api/work.ts';
+import { canLook, lookForWork, readWorkLoad, readWorkSummary } from '../../data-api/work.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
 import {
@@ -39,7 +39,15 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import {
+  readClass,
+  readClassState,
+  readPicker,
+  readTerms,
+  readTermShown,
+  showTerm,
+  showYear,
+} from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -249,6 +257,7 @@ globalThis.FullVisionDoor = {
   setStatus,
   setTitlesHeight,
   showTerm,
+  showYear,
   signOut,
   takeBackGrades,
   takeBackNow,

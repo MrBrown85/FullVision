@@ -1,5 +1,5 @@
-// A class's quiz answers, read at once for a count. A piece this device has marked "no quiz" isn't asked again here:
-// GraderQuiz's slow round does that.
+// A class's quiz answers, read at once for a count. A piece this device has marked "no quiz" may have been given one on
+// another device, so the newest few are asked again, as GraderQuiz does in its slow round (shared/grader-quiz.ts).
 // TEMPORARY until 2027-03-31: the Quizzes branch deletes this file and has data-api/work.ts call its loadEveryQuiz
 // (data-api/quizLoads.ts), which answers the same: false when any of them didn't come.
 import type { AssessmentId, ClassId } from './ids.ts';
@@ -21,6 +21,9 @@ import { fieldsOf, listOf } from './check.ts';
 
 /** How many are asked for at once, as GraderQuiz does. */
 const AT_ONCE = 3;
+/** Its slow round: how many "no quiz" pieces, and how old the answer must be. */
+const ASKED_AGAIN = 5;
+const OLD_MS = 180_000;
 
 /** Which pieces have a quiz, as GraderQuiz keeps it on the device: 1 or 0, and when it was asked. */
 const seenKey = (classId: ClassId): string => `fv-quiz-seen-${classId}`;
@@ -29,15 +32,18 @@ const readSeen = (classId: ClassId) => fieldsOf(_safeParseLS(seenKey(classId), n
 /** Pieces that may have a quiz whose answers this page doesn't hold. One that students send work to never does. */
 function unread(classId: ClassId): AssessmentId[] {
   const seen = readSeen(classId);
-  return readAssessments(classId)
-    .map(({ id }) => id)
-    .filter(
-      id =>
-        _isUuid(id) &&
-        listOf(seen[id])[0] !== 0 &&
-        fieldsOf(getAssessmentStudentWork(classId, id))['students_send'] === 'nothing' &&
-        !getQuizTries(classId, id),
-    );
+  const pieces = readAssessments(classId).filter(
+    ({ id }) =>
+      _isUuid(id) &&
+      fieldsOf(getAssessmentStudentWork(classId, id))['students_send'] === 'nothing' &&
+      !getQuizTries(classId, id),
+  );
+  const hasNone = ({ id }: { readonly id: AssessmentId }) => listOf(seen[id])[0] === 0;
+  const again = pieces
+    .filter(piece => hasNone(piece) && Date.now() - Number(listOf(seen[piece.id])[1]) >= OLD_MS)
+    .sort((a, b) => b.assigned.localeCompare(a.assigned))
+    .slice(0, ASKED_AGAIN);
+  return [...pieces.filter(piece => !hasNone(piece)), ...again].map(({ id }) => id);
 }
 
 async function readOne(classId: ClassId, id: AssessmentId): Promise<boolean> {

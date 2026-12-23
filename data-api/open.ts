@@ -57,6 +57,9 @@ export async function openDemo(): Promise<ClassId | null> {
     the saved class list first"). */
 export const isLocked = (): boolean => Object.values(_pageLocks).some(count => count > 0);
 
+/** Whether the class just picked is still on its way, with nothing of it to show. */
+export const isSwitching = (): boolean => (_pageLocks['switching'] ?? 0) > 0;
+
 export const isDemo = (): boolean => inDemoMode();
 
 /** Puts the sample class back as it was. Does nothing outside Demo Mode. */

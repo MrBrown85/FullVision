@@ -11,19 +11,18 @@ import { ShownClass, useShownClass } from './useShownClass.ts';
 /** What is round every page: the top bar, the student list and Help. */
 export function Frame() {
   const classId = useDoor(openClassId);
-  const shownId = useShownClass();
   const isWaiting = useDoor(isLocked);
   const list = useRosterPanel();
   // The Gradebook has every student's name in its own first column, and wants the room.
   const page = useLocation({ select: ({ pathname }) => pathname });
   const hasList = page !== '/gradebook';
   // The Dashboard keeps the class that was open until the next has loaded, and so does the list beside it.
-  const listed = page === '/dashboard' ? shownId : classId;
+  const shownId = useShownClass(page === '/dashboard');
   const beside = hasList && (
     <>
-      {listed && (
+      {shownId && (
         <div className={css['list']} data-open={list.isOpen}>
-          <Sidebar classId={listed} />
+          <Sidebar classId={shownId} />
         </div>
       )}
       {list.isOver && <div className={css['behind']} onPointerDown={list.close} />}

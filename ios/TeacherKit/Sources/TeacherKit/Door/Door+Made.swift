@@ -957,6 +957,7 @@ extension Door {
   }
 
   public enum WorkLoad: String, Codable, CaseIterable, Sendable {
+    case off
     case reading
     case failed
     case partial
@@ -1098,6 +1099,7 @@ extension Door {
   public func setStatus(_ cell: Cell, status: Status?) async throws -> Saved { try await ask("setStatus", cell, status) }
   public func setTitlesHeight(_ height: Double?) async throws { try await tell("setTitlesHeight", height) }
   public func showTerm(_ classId: ClassId, term: Double?) async throws { try await tell("showTerm", classId, term) }
+  public func showYear(_ classId: ClassId) async throws { try await tell("showYear", classId) }
   public func signOut(_ force: Bool) async throws -> String? { try await ask("signOut", force) }
   public func takeBackGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws { try await tell("takeBackGrades", classId, assessmentId, studentIds) }
   public func takeBackNow() async throws { try await tell("takeBackNow") }

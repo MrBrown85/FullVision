@@ -1121,6 +1121,36 @@ describe('the work students sent', () => {
     expect([host.asked('list_quiz'), host.asked('list_quiz_tries')]).toEqual([2, 1]);
   });
 
+  it('asks again about a piece marked “no quiz” a while ago, before it says all is caught up', async () => {
+    const [host, storage] = [workServer(), new Map()];
+    Object.assign(host.answers, host.parts, { list_quiz: () => ({ quiz: null, questions: [] }) });
+    const { classId, look } = await openOn(host, storage);
+    expect(await look()).toEqual(['ready', 1]);
+    expect(host.asked('list_quiz_tries')).toBe(0);
+    // Another device gives it a quiz. This one asks after three minutes, and not before.
+    Object.assign(host.answers, host.parts);
+    const key = `fv-quiz-seen-${classId}`;
+    const [[id]] = Object.entries(JSON.parse(storage.get(key)));
+    for (const [age, asked] of [
+      [170_000, 0],
+      [190_000, 1],
+    ]) {
+      storage.set(key, JSON.stringify({ [id]: [0, Date.now() - age] }));
+      expect(await (await openOn(host, storage)).look()).toEqual(['ready', 1]);
+      expect(host.asked('list_quiz_tries')).toBe(asked);
+    }
+  });
+
+  it('is off, not failed, for a class that takes no work, and ready once it does', async () => {
+    const host = workServer();
+    const { list_course_submissions_since: work } = host.parts;
+    Object.assign(host.answers, host.parts, {
+      list_course_submissions_since: () => ({ ...work(), course: { send_work: false } }),
+    });
+    const { look } = await openOn(host);
+    expect(await look()).toEqual(['off', undefined]);
+  });
+
   it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {
     const [host, storage] = [workServer(), new Map()];
     Object.assign(host.answers, host.parts);
