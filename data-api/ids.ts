@@ -13,6 +13,8 @@ export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
+/** A checkbox under one level of a rubric's row. */
+export type CheckId = Id<'check'>;
 /** What an observation is tagged with: a disposition, a Core Competency or a tag the class made. */
 export type TagId = Id<'tag'>;
 /** A sentence starter. */
@@ -36,6 +38,7 @@ export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'com
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
+export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');

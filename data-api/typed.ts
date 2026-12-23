@@ -1,4 +1,4 @@
-// A score typed straight into a cell of the Gradebook, or cleared from it. undo.ts takes either back.
+// A score typed straight into a cell of the Gradebook, or cleared from it, and every save undo.ts can take back.
 import { readAssessment } from './assessments.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { RowId } from './ids.ts';
@@ -7,7 +7,12 @@ import {
   cellEntries,
   clearCell,
   courseToday,
+  DIBELS_PERIODS,
+  getAssignmentStatus,
+  getAssignmentStatuses,
+  getDibelsScore,
   getRubricCheckIds,
+  getScoreComment,
   Grader,
   isLinkedGroupMember,
   isScoreEntered,
@@ -16,9 +21,10 @@ import {
   scoreTagIds,
   scoreTypeFor,
 } from './layer.ts';
-import type { Cell, LevelNumber, Saved } from './marks.ts';
-import { readMark, refusal, save, setComplete, setPoints } from './marks.ts';
+import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
+import { readMark, refusal, save, setComment, setComplete, setPoints, setStatus } from './marks.ts';
 import { pieceOf } from './piece.ts';
+import { isSame } from './same.ts';
 import { remember } from './undo.ts';
 
 /** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
@@ -48,31 +54,104 @@ function stateOf(cell: Cell, rowId: RowId | null): string {
   return JSON.stringify(marks.sort(([a], [b]) => String(a).localeCompare(String(b))));
 }
 
-/** Saves, and keeps what the cell held so it can be put back while nothing else has changed what was saved: on one row,
-    that row alone. */
-function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {
+/** A reading benchmark's numbers, by the window they are for. */
+const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
+  Object.fromEntries(
+    DIBELS_PERIODS.map(window => [window, fieldsOf(getDibelsScore(classId, studentId, assessmentId, window))]),
+  );
+
+/** All that one save can change, each part by name: the marks and their comments, the Overall Comment, each box ticked, the status, and a reading
+    benchmark's numbers in each window. */
+function partsOf(cell: Cell, rowId: RowId | null): Readonly<Record<string, string>> {
   const { classId, studentId, assessmentId } = cell;
-  // Missing or Excused work keeps the score it had until the status is off.
-  if (!refusal(cell) && readMark(cell).locked) return { saved: false, why: 'locked' };
-  const [before, ticks, was] = [entriesOf(cell), ticksOf(cell), stateOf(cell, rowId)];
+  return {
+    marks: stateOf(cell, rowId),
+    comment: getScoreComment(classId, studentId, assessmentId),
+    status: textOf(getAssignmentStatus(classId, studentId, assessmentId)),
+    ...Object.fromEntries(Object.entries(readingsOf(cell)).map(([window, row]) => [window, JSON.stringify(row)])),
+    ...Object.fromEntries(ticksOf(cell).map(tick => [tick, 'ticked'])),
+  };
+}
+
+const copyOf = (cell: Cell, rowId: RowId | null) => ({
+  parts: partsOf(cell, rowId),
+  entries: entriesOf(cell),
+  ticks: ticksOf(cell),
+  readings: readingsOf(cell),
+});
+type Copy = ReturnType<typeof copyOf>;
+
+/** Puts back what a save changed. The status goes first: Missing work takes no score. No zero is written with it, since
+    the marks are put back as they were. */
+function putBack(cell: Cell, rowId: RowId | null, was: Copy, changed: readonly string[]): void {
+  const { classId, studentId, assessmentId } = cell;
+  if (changed.includes('status')) {
+    const statuses = {
+      ...fieldsOf(getAssignmentStatuses(classId)),
+      [`${studentId}:${assessmentId}`]: was.parts['status'],
+    };
+    const set = Object.entries(statuses).filter(([, status]) => status);
+    Grader.undoMarkStudentCells(classId, studentId, Object.fromEntries(set.map(([key, code]) => [key, textOf(code)])));
+  }
+  for (const window of DIBELS_PERIODS.filter(each => changed.includes(each)))
+    Grader.setDibels(classId, studentId, assessmentId, window, was.readings[window] ?? {});
+  const now = copyOf(cell, rowId);
+  const ticksOff = was.ticks.filter(tick => !now.ticks.includes(tick));
+  // The way scores go back sends no comment that was taken out, so a comment goes back as one is saved.
+  if (changed.includes('comment'))
+    Grader.setOverallComment(classId, studentId, assessmentId, was.parts['comment'] ?? '');
+  else if (ticksOff.length || !isSame(was.entries, now.entries))
+    putCellBack(classId, studentId, assessmentId, rowId, was.entries, ticksOff);
+  for (const tick of now.ticks.filter(each => !was.ticks.includes(each)))
+    Grader.setTick(classId, studentId, assessmentId, tick, false);
+}
+
+/** Saves, and keeps what the cell held so it can be put back while nothing else has changed what was saved: on one row,
+    that row alone. A group's save is copied to its members, and so is this. */
+function remembered(cell: Cell, write: () => Saved, rowId: RowId | null, isHeld: () => boolean): Saved {
+  const { classId, studentId, assessmentId } = cell;
+  const was = copyOf(cell, rowId);
   const saved = write();
   if (!saved.saved) return saved;
-  const left = stateOf(cell, rowId);
-  const ticksOff = ticks.filter(tick => !ticksOf(cell).includes(tick));
-  if (left === was && !ticksOff.length) return saved; // nothing changed, so there is nothing to take back
+  const { parts: left } = copyOf(cell, rowId);
+  const changed = [...new Set([...Object.keys(was.parts), ...Object.keys(left)])].filter(
+    part => was.parts[part] !== left[part],
+  );
+  if (!changed.length) return saved; // there is nothing to take back
+  const isAs = (then: Copy['parts']): boolean => {
+    const now = partsOf(cell, rowId);
+    return ['marks', ...changed].every(part => now[part] === then[part]);
+  };
   remember({
     classId,
     cell: { classId, studentId, assessmentId, rowId },
-    stands: () => !refusal(cell) && stateOf(cell, rowId) === left,
-    isHeld: () => readMark(cell).locked,
+    stands: () => !refusal(cell) && isAs(left),
+    isHeld,
     takeBack: () => {
-      putCellBack(classId, studentId, assessmentId, rowId, before, ticksOff);
-      const back = stateOf(cell, rowId);
-      return () => stateOf(cell, rowId) === back && undoably(cell, write, rowId).saved;
+      putBack(cell, rowId, was, changed);
+      const back = partsOf(cell, rowId);
+      return () => isAs(back) && remembered(cell, write, rowId, isHeld).saved;
     },
   });
   return saved;
 }
+
+/** Saves a score so that it can be undone. Missing or Excused work keeps the score it had until the status is off. */
+export function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {
+  const isHeld = () => readMark(cell).locked;
+  if (!refusal(cell) && isHeld()) return { saved: false, why: 'locked' };
+  return remembered(cell, write, rowId, isHeld);
+}
+
+/** A status and a comment go on Missing and Excused work too, and so does their undo. */
+const isNeverHeld = () => false;
+
+/** Missing, Excused or Late, or null to take it off. */
+export const typeStatus = (cell: Cell, status: Status | null): Saved =>
+  remembered(cell, () => setStatus(cell, status), null, isNeverHeld);
+
+export const typeComment = (cell: Cell, comment: string): Saved =>
+  remembered(cell, () => setComment(cell, comment), null, isNeverHeld);
 
 /** Gives a level to some of the work's rows. It is dated the day of the work. On work with no date it is dated `undated`,
     or with '' it keeps the day it had, and a new one is dated today. */
