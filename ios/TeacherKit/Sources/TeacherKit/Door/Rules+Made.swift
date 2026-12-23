@@ -118,6 +118,7 @@ extension Rules {
       case draft
       case toGrade
       case photos
+      case revising
       case asked
     }
     public let mark: Mark

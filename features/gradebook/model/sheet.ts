@@ -18,7 +18,7 @@ import { readPointsShown, readRowShown } from '../../../data-api/rowGrades.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
-import { readCellWaiting, readWaiting } from '../../../data-api/waiting.ts';
+import { readCellWaiting, readWaiting, takesRevisions } from '../../../data-api/waiting.ts';
 import { averageLines } from './averageLines.ts';
 import { cellSpoken, cellTip } from './cellWords.ts';
 import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP, titleLine } from './columnTitle.ts';
@@ -45,6 +45,7 @@ const DOOR = {
   readRubricColumns,
   readColumns,
   readWaiting,
+  takesRevisions,
   readOverall,
   readClassOverall,
   readClassAverage,
@@ -311,7 +312,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
       overallTip: overallTip(order),
       nextOverall: nextOverallOrder(order),
     },
-    key: keyEntries(everything, waiting),
+    key: keyEntries(everything, waiting, door.takesRevisions(classId)),
     empty: emptyPage(counts, search),
   };
 }

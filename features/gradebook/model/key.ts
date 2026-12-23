@@ -15,6 +15,7 @@ const MARKS = [
   'draft',
   'toGrade',
   'photos',
+  'revising',
   'asked',
 ] as const;
 
@@ -30,6 +31,7 @@ const entry = (mark: KeyEntry['mark'], name: string): KeyEntry => ({ mark, name 
 export function keyEntries(
   assessments: readonly Assessment[],
   { toGrade, toReturn, questions }: Waiting,
+  hasRevisions: boolean,
 ): readonly KeyEntry[] {
   const all: readonly (KeyEntry | false | null)[] = [
     entry('level1', 'Emerging'),
@@ -44,6 +46,7 @@ export function keyEntries(
     toReturn && entry('draft', 'Draft: graded, not returned'),
     toGrade && entry('toGrade', 'To Grade'),
     toGrade && entry('photos', 'Has photos'),
+    hasRevisions && entry('revising', 'Returned for revision'),
     questions && entry('asked', 'Question waiting'),
   ];
   return all.filter(each => each !== false && each !== null);
