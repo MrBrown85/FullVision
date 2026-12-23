@@ -1,0 +1,44 @@
+.title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.shown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-6);
+  width: 100%;
+}
+
+/* The policy can be a few sentences. */
+.pair:last-child {
+  grid-column: 1 / -1;
+}
+
+.label {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.words {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: var(--text-md) / 1.5 var(--font-base);
+  resize: vertical;
+}
+
+.box::placeholder {
+  color: var(--text-3);
+}

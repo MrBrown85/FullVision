@@ -1,0 +1,277 @@
+// Class Settings in the new web app (features/class-settings/): its frame and Details. Each test names the lines of
+// docs/plans/class-settings-parity.md it holds.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { NEW_APP } from './new-app.js';
+import { FONTS, useFont } from './wide-font.js';
+
+// The wide font is a style the page's own rules would refuse.
+test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
+
+const PAGE = `${NEW_APP}/class-settings`;
+const list = page => page.getByRole('complementary', { name: 'Classes' });
+const row = (page, name) => list(page).getByRole('button', { name });
+const heading = (page, name) => page.getByRole('heading', { level: 1, name, exact: true });
+const tab = (page, name) => page.getByRole('tab', { name, exact: true });
+const description = page => page.getByLabel('Description');
+const calls = (page, name) =>
+  page.evaluate(wanted => window.__e2eRpcLog.filter(each => each.name === wanted).map(each => each.params), name);
+
+const id = n => `e2e00000-0000-4000-8000-00000000000${n}`;
+const [SCIENCE, ART, CLUB, OLD] = [1, 2, 3, 4].map(id);
+const pupil = n => ({ id: `s${n}`, firstName: `Ann${n}`, lastName: 'Adams', sortName: `Adams Ann${n}` });
+const CLASSES = {
+  [CLUB]: { name: 'Chess', block: 'Lunch club' },
+  [ART]: { name: 'Art 9', block: 'B' },
+  [OLD]: { name: 'Science 8 Last Year', block: 'C', archived: true },
+  [SCIENCE]: {
+    name: 'Science 8',
+    block: 'A',
+    gradeLevel: '8',
+    description: 'Room 204',
+    lateWorkPolicy: 'Hand it in within a week.',
+  },
+};
+
+/** A signed-in teacher with four classes, Science 8 open. `unread` can't be loaded until window.__e2eFailReads is let go. */
+async function signIn(page, { unread = [], asks = '' } = {}) {
+  await mockAuth(page);
+  await page.addInitScript(
+    ({ classes, open, map, pupils, failing }) => {
+      window.__e2eFailReads = failing;
+      if (localStorage.getItem('e2e-seeded')) return;
+      localStorage.setItem('e2e-seeded', '1');
+      const rows = Object.entries(classes).map(([cid, row]) => [
+        cid,
+        { id: cid, gradingSystem: 'proficiency', ...row },
+      ]);
+      localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(rows)));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: open }));
+      for (const [cid] of rows) {
+        localStorage.setItem(`gb-students-${cid}`, JSON.stringify(pupils));
+        localStorage.setItem(`gb-learningMaps-${cid}`, JSON.stringify(map));
+      }
+    },
+    { classes: CLASSES, open: SCIENCE, map: TEST_LEARNING_MAP, pupils: [pupil(1), pupil(2)], failing: unread },
+  );
+  await page.goto(PAGE + asks);
+  await expect(list(page)).toBeVisible();
+}
+
+test('lists every class in block order, archived ones apart, each with its students (B1-B5, B8, O11)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await expect(list(page).getByRole('button')).toHaveText([
+    /^A\s*Science 8\s*Block A · 2 Students$/,
+    /^B\s*Art 9\s*Block B · 2 Students$/,
+    /^C\s*Chess\s*Lunch club · 2 Students$/,
+    /^C\s*Science 8 Last Year\s*Archived$/,
+  ]);
+  await expect(list(page).getByRole('heading', { name: 'Archived' })).toBeVisible();
+  await expect(list(page).getByRole('link')).toHaveText(['+ New Class', 'Restore from Backup']);
+});
+
+test('opens on the open class and Details, and the address keeps the class and the tab (A1-A3, A7, B9)', async ({
+  page,
+}) => {
+  await signIn(page);
+  await expect(page).toHaveTitle('FullVision — Class Settings');
+  await expect(heading(page, 'Science 8')).toBeVisible();
+  await expect(page.getByText(/^Block A · Grade 8 · 2 Students · 0 Assessments · \d+ Competenc(y|ies)$/)).toBeVisible();
+  await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
+  await tab(page, 'Grading').click();
+  await row(page, 'Art 9').click();
+  await expect(heading(page, 'Art 9')).toBeVisible();
+  await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
+  await expect(heading(page, 'Art 9')).toBeVisible();
+  await expect(tab(page, 'Grading')).toHaveAttribute('aria-selected', 'true');
+  // Not built here: today's page, on the same class and tab.
+  await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
+    'href',
+    `https://fullvision.ca/dashboard?manage=grading&class=${ART}`,
+  );
+  await page.goto(`${NEW_APP}/dashboard?manage=nothing&course=${CLUB}`);
+  await expect(heading(page, 'Chess')).toBeVisible();
+  await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).toHaveTitle('FullVision — Dashboard');
+});
+
+test('old links to sentence starters and New Class go to today’s pages (A4)', async ({ page }) => {
+  await page.route('https://fullvision.ca/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
+  await signIn(page);
+  await page.goto(`${NEW_APP}/dashboard?manage=starters`);
+  await expect(page).toHaveURL('https://fullvision.ca/observations/starters');
+  await page.goto(`${NEW_APP}/dashboard?manage=new`);
+  await expect(page).toHaveURL('https://fullvision.ca/dashboard?manage=new');
+});
+
+test('looking at a class, an archived one too, opens it nowhere and notes nothing (A10)', async ({ page }) => {
+  await signIn(page);
+  await row(page, 'Science 8 Last Year').click();
+  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
+  await expect(page.locator('header').getByText('Archived', { exact: true })).toBeVisible();
+  await expect(row(page, 'Science 8 Last Year')).toContainText('2 Students · Archived');
+  await expect(description(page)).toBeEditable();
+  await row(page, 'Art 9').click();
+  await expect(heading(page, 'Art 9')).toBeVisible();
+  const noted = (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
+  expect(noted.filter(cid => cid !== SCIENCE)).toEqual([]);
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click();
+  await expect(page.getByLabel('Select course')).toHaveValue(SCIENCE);
+});
+
+test('Open Gradebook makes the class the open one (B11, P1)', async ({ page }) => {
+  await signIn(page);
+  await row(page, 'Art 9').click();
+  await page.getByRole('button', { name: 'Open Gradebook' }).click();
+  await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
+  await expect(page.getByLabel('Select course')).toHaveValue(ART);
+});
+
+test('a class picked before it is read says it is loading, with nothing to edit (B5, B7)', async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(late => {
+    const { rpc } = window._supabase;
+    const answered = new Promise(resolve => (window.__answer = resolve));
+    window._supabase.rpc = async (name, asks) => {
+      if (asks?.p_course_id === late) await answered;
+      return rpc(name, asks);
+    };
+  }, OLD);
+  await page.reload();
+  await row(page, 'Science 8 Last Year').click();
+  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
+  await expect(page.locator('main').getByRole('status')).toHaveText('Loading this class…');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.evaluate(() => window.__answer());
+  await expect(description(page)).toBeVisible();
+});
+
+test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
+  await signIn(page, { unread: [ART] });
+  await row(page, 'Art 9').click();
+  await expect(page.getByRole('alert')).toContainText('This class could not be loaded.');
+  await expect(row(page, 'Art 9')).toContainText('Not Loaded');
+  await expect(description(page)).toHaveCount(0);
+  await page.evaluate(() => (window.__e2eFailReads = null));
+  await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(description(page)).toBeVisible();
+  await expect(row(page, 'Art 9')).toContainText('2 Students');
+});
+
+test('shows what reaches students as it is, and changes the description on leaving it (O1, O6)', async ({ page }) => {
+  await signIn(page);
+  await expect(page.locator('dl')).toHaveText(
+    /Class Name\s*Science 8\s*Grade Level\s*8\s*Block\s*Block A\s*Late Work Policy\s*Hand it in within a week\./,
+  );
+  await description(page).fill('  Room 310 ');
+  expect(await calls(page, 'update_course')).toEqual([]);
+  await description(page).blur();
+  await expect(description(page)).toHaveValue('Room 310');
+  await expect.poll(() => calls(page, 'update_course')).toHaveLength(1);
+  const [sent] = await calls(page, 'update_course');
+  expect(sent).toMatchObject({ p_course_id: SCIENCE, p_patch: { description: 'Room 310' } });
+  expect(Object.keys(sent.p_patch).filter(key => !key.startsWith('_'))).toEqual(['description']);
+  // Leaving it as it was sends nothing more.
+  await description(page).focus();
+  await description(page).blur();
+  expect(await calls(page, 'update_course')).toHaveLength(1);
+});
+
+test('what is typed is saved by every way out, and stays while the list redraws (A16, A17, AB2)', async ({ page }) => {
+  await signIn(page);
+  await description(page).fill('Half a thought');
+  await page.evaluate(cid => window.updateCourse(cid, { name: 'Art 10' }), ART);
+  await expect(row(page, 'Art 10')).toBeVisible();
+  await expect(description(page)).toHaveValue('Half a thought');
+  await expect(description(page)).toBeFocused();
+  await row(page, 'Art 10').click();
+  await expect(description(page)).toHaveValue('');
+  await row(page, 'Science 8 Block A').click();
+  await expect(description(page)).toHaveValue('Half a thought');
+  // Back takes the box away with the cursor still in it.
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
+  await page.goBack();
+  await description(page).fill('A whole one');
+  await page.goForward();
+  await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
+  await page.goBack();
+  await expect(description(page)).toHaveValue('A whole one');
+});
+
+test('words saved on another device show in place of those being typed over (A18)', async ({ page }) => {
+  await signIn(page);
+  await description(page).fill('Mine');
+  await page.evaluate(cid => window.updateCourse(cid, { description: 'Theirs' }), SCIENCE);
+  await expect(description(page)).toHaveValue('Theirs');
+});
+
+test('offline, a change shows at once and is sent later (A23)', async ({ page, context }) => {
+  await signIn(page);
+  await expect(row(page, 'Chess')).toContainText('2 Students');
+  await context.setOffline(true);
+  await description(page).fill('Room 12');
+  await description(page).blur();
+  await expect(description(page)).toHaveValue('Room 12');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await calls(page, 'update_course')).toEqual([]);
+  await context.setOffline(false);
+  await expect.poll(async () => (await calls(page, 'update_course'))[0]?.p_patch.description).toBe('Room 12');
+});
+
+test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB3)', async ({ page }) => {
+  await signIn(page);
+  await tab(page, 'Details').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab(page, 'Competencies')).toBeFocused();
+  await expect(tab(page, 'Competencies')).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/manage=competencies/);
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, 'Details')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Change These in Today’s FullVision' })).toBeFocused();
+});
+
+test.describe('in Demo Mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(NEW_APP + '/login.html?demo=1');
+    await expect(page.getByRole('complementary').getByRole('listitem')).toHaveCount(27);
+    await page.goto(PAGE);
+    await expect(description(page)).toBeVisible();
+  });
+
+  test('keeps a change on this device (A12, AB10)', async ({ page }) => {
+    await description(page).fill('Room 204');
+    await description(page).blur();
+    await page.reload();
+    await expect(description(page)).toHaveValue('Room 204');
+  });
+
+  for (const colorScheme of ['light', 'dark'])
+    test(`has no accessibility fault, ${colorScheme} (A13, AB8)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      const found = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(found.violations.flatMap(({ id: rule, nodes }) => nodes.map(n => `${rule}: ${n.target}`))).toEqual([]);
+    });
+
+  for (const font of FONTS)
+    test(`fits from a phone to a wide screen in the ${font} font (A14, A15, B17)`, async ({ page }) => {
+      await useFont(page, font);
+      for (const width of [375, 768, 1024, 1280, 1440, 1680]) {
+        await page.setViewportSize({ width, height: 800 });
+        const over = await page
+          .locator('main')
+          .evaluate(main =>
+            [main, ...main.querySelectorAll('section, header, aside, [role=tablist]')]
+              .filter(each => each.scrollWidth > each.clientWidth + 1)
+              .map(each => each.className),
+          );
+        expect(over, `${width} px`).toEqual([]);
+        await expect(list(page).getByRole('link', { name: '+ New Class' })).toBeInViewport({ ratio: 1 });
+      }
+    });
+});
