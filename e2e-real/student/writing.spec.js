@@ -2,9 +2,9 @@ import { test, expect, pieceCard } from '../helpers/student-page.js';
 import { handedIn, makeCard, setupStudentClass } from '../helpers/student.js';
 
 /**
- * Write Your Work, against the live server: the student types in Write It Here, the draft is saved on the server
+ * Write Your Work, against the live server: the student types in Write in FullVision, the draft is saved on the server
  * (writing-save; the page keeps none on the device, s/writing-drafts.ts), so it is still there after a reload; then
- * Hand It In (writing-send), and the teacher's own reads (list_course_submissions, get_submission_writing) have the
+ * Hand In (writing-send), and the teacher's own reads (list_course_submissions, get_submission_writing) have the
  * writing.
  */
 
@@ -13,7 +13,7 @@ const LINE = 'I will grow beans in three kinds of light.';
 
 async function checkAndHandIn(s) {
   const card = await pieceCard(s, TITLE);
-  await card.getByRole('button', { name: 'Hand In My Work' }).click();
+  await card.getByRole('button', { name: 'Hand In Work' }).click();
   await expect(s.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
 }
 
@@ -23,7 +23,7 @@ test('typed work: the draft saves, survives a reload, and is handed in', async (
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
 
   await checkAndHandIn(s);
-  await s.getByRole('button', { name: 'Write It Here' }).click();
+  await s.getByRole('button', { name: 'Write in FullVision' }).click();
   const sheet = s.getByRole('textbox', { name: 'Your writing' });
   await expect(sheet).toBeFocused();
   // The editor says Saved before anything is typed: wait for the server to answer the save of the whole line.
@@ -39,11 +39,11 @@ test('typed work: the draft saves, survives a reload, and is handed in', async (
   await s.reload();
   await expect(s.locator('.sp-segment').first()).toBeVisible();
   await checkAndHandIn(s);
-  const writing = s.getByRole('region', { name: 'Your Writing' });
+  const writing = s.getByRole('region', { name: 'Writing', exact: true });
   // One line of writing: the card shows it as its first line (cut short on the screen, whole in the page).
   await expect(writing.locator('.sp-wr-card-title')).toHaveText(LINE);
 
-  await s.getByRole('button', { name: 'Hand It In' }).click();
+  await s.getByRole('button', { name: 'Hand In', exact: true }).click();
   await expect(s.getByRole('heading', { name: 'Handed In' })).toBeVisible();
 
   const subs = await handedIn(page, ctx, aid);

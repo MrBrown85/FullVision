@@ -1,7 +1,8 @@
 import path from 'node:path';
 import base from '../../playwright.config.js';
 
-/* Today's Gradebook beside the rebuilt one, measured part by part and pixel by pixel. By hand, never on a pull request:
+/* Today's Gradebook beside the rebuilt one, measured part by part and pixel by pixel. Nightly, and by hand before a change to the
+   rebuilt page merges; never on a pull request:
 
      PORT=8451 npx playwright test --config=e2e-visual/gradebook-match/playwright.config.js
 

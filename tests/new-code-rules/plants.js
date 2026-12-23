@@ -290,4 +290,46 @@ export const PLANTS = [
     `// TEMPORARY until 2026-01-31: the old list\nexport const old = true;\n`,
     'ended on 2026-01-31',
   ),
+  plant(
+    'two values compared loosely',
+    'data-api/loose.ts',
+    `export const same = (a: string | null): boolean => a == 'x';\n`,
+    'eqeqeq',
+  ),
+  plant(
+    'an unchecked value read into',
+    'data-api/reads.ts',
+    `export const size = (): number => {\n  return Number(JSON.parse('{}').size);\n};\n`,
+    'no-unsafe-member-access',
+  ),
+  plant(
+    'an unchecked value handed on',
+    'data-api/hands.ts',
+    `export const shown = (): string => encodeURIComponent(JSON.parse('1'));\n`,
+    'no-unsafe-argument',
+  ),
+  plant(
+    'an unchecked value returned',
+    'data-api/returns.ts',
+    `export const kept = (): string => JSON.parse('1');\n`,
+    'no-unsafe-return',
+  ),
+  plant(
+    'something thrown that is not an error',
+    'data-api/throws.ts',
+    `export function stop(): never {\n  throw 'stopped';\n}\n`,
+    'only-throw-error',
+  ),
+  plant(
+    'a comment CSS does not have',
+    'ui/Slashes.module.css',
+    `// The box.\n.slashes {\n  padding: var(--space-3);\n}\n`,
+    'no-invalid-double-slash-comments',
+  ),
+  plant(
+    'a style that does not exist',
+    'ui/Unknown.module.css',
+    `.unknown {\n  colour: var(--text);\n}\n`,
+    'property-no-unknown',
+  ),
 ];

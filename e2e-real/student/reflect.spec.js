@@ -33,8 +33,8 @@ test('a reflection: answered on the page, the teacher has the answer', async ({ 
   await expect(s.getByRole('heading', { level: 2, name: 'Weekly Check In' }).locator('visible=true')).toBeVisible();
   await s.getByRole('button', { name: 'Start' }).locator('visible=true').first().click();
   await s.getByLabel(PROMPT).fill(ANSWER);
-  await s.getByRole('button', { name: 'Send to My Teacher' }).click();
-  await expect(s.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await s.getByRole('button', { name: 'Submit Reflection' }).click();
+  await expect(s.getByRole('heading', { name: 'Submitted', exact: true })).toBeVisible();
 
   const responses = await teacherRead(page, 'list_course_responses', ctx.courseId);
   const mine = ((responses || {})[made.id] || {})[ctx.enrollmentId] || [];
