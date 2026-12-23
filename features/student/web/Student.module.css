@@ -26,6 +26,23 @@
   composes: outline from '../../../ui/Button.module.css';
 }
 
+.step[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.bar > a {
+  margin-left: var(--space-3);
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bar > a:hover {
+  text-decoration: underline;
+}
+
 .scroll {
   flex: 1;
   overflow-y: auto;

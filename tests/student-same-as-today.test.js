@@ -398,7 +398,14 @@ function compare(cid) {
   return readStudents(cid, 'firstName').map(({ id }) => {
     const drawn = today(cid, id);
     expect(drawn.name, 'today’s page drew the student').toBeTruthy();
-    expect(rebuilt(cid, id)).toEqual(drawn);
+    // The one difference (docs/decisions/2026-12-23-missing-counts-everything.md): today's tab leaves out missing work
+    // that counts toward no grade, so it is short of its own header by just that work.
+    const all = drawn.owed[0]?.split('\n').length ?? 0;
+    const isMissing = a => getAssignmentStatus(cid, id, a.id) === 'NS';
+    const uncounted = getAssignedAssessments(cid).filter(a => isMissing(a) && !countsTowardGrades(cid, a)).length;
+    expect(drawn.tabs[0]).toEqual(['Overview', `${all - uncounted} Missing`, all > uncounted ? 'missing' : null]);
+    const tabs = [['Overview', `${all} Missing`, all ? 'missing' : null], ...drawn.tabs.slice(1)];
+    expect(rebuilt(cid, id)).toEqual({ ...drawn, tabs });
     return [id, drawn];
   });
 }

@@ -86,25 +86,13 @@
   gap: var(--space-4);
 }
 
-.owed {
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  text-align: right;
-}
-
-.owed b {
-  display: block;
-  color: var(--text);
-  font-size: var(--text-md);
-  line-height: 1.2;
-}
-
-.owed[data-status='Missing'] b {
-  color: var(--notice-text);
-}
-
-.owed[data-status='Late'] b {
-  color: var(--score-2);
+/* Heard, not seen. */
+.heard {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 
 /* A level takes its own colour, and a tint of it behind. */

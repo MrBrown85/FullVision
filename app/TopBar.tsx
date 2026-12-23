@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { LABELS } from '../ui/labels.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
-import { PAGES, STUDENT_PAGE, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, PAGES, STUDENT_PAGE, todayAt } from './pages.ts';
 import css from './TopBar.module.css';
 import { useHelp } from './useHelp.tsx';
 import { useLeaving } from './useLeaving.ts';
@@ -59,8 +59,9 @@ export function TopBar(props: {
 }
 
 function PageTabs() {
-  // A student belongs to the Dashboard, so its tab stays lit.
-  const lit = useLocation({ select: ({ pathname }) => (pathname === STUDENT_PAGE ? '/dashboard' : null) });
+  // A student and Class Settings belong to the Dashboard, so its tab stays lit.
+  const isUnder = useLocation({ select: ({ pathname }) => [STUDENT_PAGE, CLASS_SETTINGS_PAGE].includes(pathname) });
+  const lit = isUnder ? '/dashboard' : null;
   return (
     <div className={css['tabs']}>
       {PAGES.map(({ path, name }) => (

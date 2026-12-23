@@ -20,6 +20,7 @@ interface Shown {
   readonly link: { readonly tab: string; readonly observation: string };
   readonly dashboard: string;
   readonly commentsPage: string;
+  readonly todayPage: string;
   readonly onTab: (tab: StudentTabId) => void;
   readonly onStudent: (studentId: StudentId, tab: StudentTabId) => void;
   readonly children: (tab: StudentTabId) => ReactNode;
@@ -51,6 +52,8 @@ export function Student(props: Shown) {
         <Breadcrumb dashboard={props.dashboard} here={student.name} />
         <Step way="Previous" to={before} onStep={step} />
         <Step way="Next" to={after} onStep={step} />
+        {figures.hasStudentPage && <a href={props.todayPage}>View as Student in Today’s FullVision</a>}
+        <a href={props.todayPage}>Edit Student in Today’s FullVision</a>
       </div>
       <div className={css['scroll']}>
         <Header student={student} figures={figures} commentsPage={props.commentsPage} />
@@ -88,7 +91,7 @@ function Step(props: {
       className={css['step']}
       title={to ? words : undefined}
       aria-label={words}
-      disabled={!to}
+      aria-disabled={!to} // not `disabled`, which would drop the keyboard's place at the end of the class
       onClick={() => to && props.onStep(to.id)}
     >
       {way === 'Next' ? '›' : '‹'}

@@ -63,7 +63,8 @@ function profile({ goals, reflections }: StudentFigures) {
 
 /** Every tab but Work, which shows only where there is or can be some. */
 export function tabsOf(says: StudentFigures): readonly StudentTab[] {
-  const { missingCounted: missing, work } = says;
+  const { work } = says;
+  const missing = says.missing.length;
   const figures = {
     overview: { figure: `${missing} Missing`, needs: missing ? ('missing' as const) : null },
     comps: plain(competencies(says, says.level === null)),

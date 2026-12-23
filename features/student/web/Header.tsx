@@ -4,6 +4,7 @@ import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { useCopied } from '../../../ui/useCopied.ts';
 import { designationTip } from '../model/header.ts';
 import css from './Header.module.css';
+import { Owed } from './Owed.tsx';
 
 /** Who the student is, the work they owe, their grade, and Write Comments. */
 export function Header(props: {
@@ -68,28 +69,23 @@ function Tags({ of }: { readonly of: Student['designations'] }) {
   );
 }
 
-/** How much of their work is this, if any. The titles are under the pointer. */
-function Owed({ name, titles }: { readonly name: string; readonly titles: readonly string[] }) {
-  if (!titles.length) return null;
-  return (
-    <p className={css['owed']} data-status={name} title={titles.join('\n')}>
-      <b>{titles.length}</b> {name}
-    </p>
-  );
-}
-
 /** A click copies it, and says so for a moment. */
 function StudentNumber({ number }: { readonly number: string }) {
   const [isCopied, copy] = useCopied(number);
   return (
-    <button
-      type="button"
-      className={css['number']}
-      title="Copy student number"
-      aria-label={isCopied ? 'Copied!' : `Student number ${number}, copy`}
-      onClick={copy}
-    >
-      {isCopied ? 'Copied!' : number}
-    </button>
+    <>
+      <button
+        type="button"
+        className={css['number']}
+        title="Copy student number"
+        aria-label={isCopied ? 'Copied!' : `Student number ${number}, copy`}
+        onClick={copy}
+      >
+        {isCopied ? 'Copied!' : number}
+      </button>
+      <span role="status" className={css['heard']}>
+        {isCopied && 'Copied!'}
+      </span>
+    </>
   );
 }

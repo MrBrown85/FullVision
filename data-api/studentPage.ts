@@ -6,7 +6,6 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
   _safeLSSet,
-  countsTowardGrades,
   courseGradeMode,
   formatDate,
   getAssessments,
@@ -15,6 +14,7 @@ import {
   getOverallProficiency,
   getQuestionsWaiting,
   getReflectOnFeedback,
+  getReturnSettings,
   getSectionProficiency,
   getSections,
   getStudentQuickObs,
@@ -31,7 +31,6 @@ import {
   studentGradeBadges,
   StudentVoice,
 } from './layer.ts';
-import { pieceOf } from './piece.ts';
 
 interface LevelNow {
   readonly text: string;
@@ -55,6 +54,8 @@ interface Reflected {
 }
 
 export interface StudentFigures {
+  /** The class's Student Page is on, so there is something to view as the student. */
+  readonly hasStudentPage: boolean;
   /** "Mar 4, 2012", '' when not set. */
   readonly birthday: string;
   /** The titles of their work with each status, in the class's order. */
@@ -65,8 +66,6 @@ export interface StudentFigures {
   readonly level: LevelNow | null;
   /** "B" and "78%", or two dashes. Null in a Proficiency class, and in a Both class with no grade at all. */
   readonly letter: LetterNow | null;
-  /** How much of `missing` is in a category that counts. */
-  readonly missingCounted: number;
   readonly competencies: number;
   /** Of those, the ones with a level, and the ones at Proficient or Extending. */
   readonly scored: number;
@@ -99,18 +98,11 @@ function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, '
 }
 
 function owedBy(classId: ClassId, studentId: StudentId) {
-  const work = readAssessments(classId).map(({ id, title }) => {
-    const { categoryId, category_id } = pieceOf(classId, id) ?? {};
-    const counts = countsTowardGrades(classId, { categoryId: textOf(categoryId || category_id), category_id: null });
-    return { title, counts, status: textOf(getAssignmentStatus(classId, studentId, id)) };
-  });
-  const titlesOf = (status: string) => work.filter(each => each.status === status).map(({ title }) => title);
-  return {
-    missing: titlesOf('NS'),
-    excused: titlesOf('EXC'),
-    late: titlesOf('LATE'),
-    missingCounted: work.filter(({ status, counts }) => status === 'NS' && counts).length,
-  };
+  const titlesOf = (status: string) =>
+    readAssessments(classId)
+      .filter(({ id }) => getAssignmentStatus(classId, studentId, id) === status)
+      .map(({ title }) => title);
+  return { missing: titlesOf('NS'), excused: titlesOf('EXC'), late: titlesOf('LATE') };
 }
 
 function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] {
@@ -143,6 +135,7 @@ export const readStudentFigures = kept((classId: ClassId, studentId: StudentId):
   const competencyIds = listOf(getSections(classId)).map(section => textOf(fieldsOf(section)['id']));
   const levels = competencyIds.map(id => getSectionProficiency(classId, studentId, id)).filter(level => level > 0);
   return {
+    hasStudentPage: getReturnSettings(classId).student_page,
     birthday: formatDate(textOf(student['dateOfBirth'])),
     ...owedBy(classId, studentId),
     ...gradeOf(classId, studentId),

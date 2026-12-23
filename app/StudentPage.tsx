@@ -55,6 +55,7 @@ function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: 
       link={{ tab: link.get('tab') ?? '', observation }}
       dashboard="/dashboard"
       commentsPage={todayAt('/reports', { course: classId, tab: 'questionnaire', student: student.id })}
+      todayPage={todayAt(STUDENT_PAGE, asks)}
       onTab={tab => go(studentAt(classId, student.id, tab), true)}
       onStudent={(next, tab) => go(studentAt(classId, next, tab), false)}
     >

@@ -835,13 +835,13 @@ extension Door {
   }
 
   public struct StudentFigures: Codable, Hashable, Sendable {
+    public var hasStudentPage: Bool
     public var birthday: String
     public var missing: [String]
     public var excused: [String]
     public var late: [String]
     public var level: LevelNow?
     public var letter: LetterNow?
-    public var missingCounted: Double
     public var competencies: Double
     public var scored: Double
     public var proficient: Double
@@ -850,14 +850,14 @@ extension Door {
     public var notes: Double
     public var goals: Double
     public var reflections: Reflected?
-    public init(birthday: String, missing: [String], excused: [String], late: [String], level: LevelNow?, letter: LetterNow?, missingCounted: Double, competencies: Double, scored: Double, proficient: Double, assessments: Double, work: WorkIn?, notes: Double, goals: Double, reflections: Reflected?) {
+    public init(hasStudentPage: Bool, birthday: String, missing: [String], excused: [String], late: [String], level: LevelNow?, letter: LetterNow?, competencies: Double, scored: Double, proficient: Double, assessments: Double, work: WorkIn?, notes: Double, goals: Double, reflections: Reflected?) {
+      self.hasStudentPage = hasStudentPage
       self.birthday = birthday
       self.missing = missing
       self.excused = excused
       self.late = late
       self.level = level
       self.letter = letter
-      self.missingCounted = missingCounted
       self.competencies = competencies
       self.scored = scored
       self.proficient = proficient

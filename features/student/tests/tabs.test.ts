@@ -4,13 +4,13 @@ import { openTab, tabsOf } from '../model/tabs.ts';
 
 const LINK = { tab: '', observation: '', last: '', hasWork: true, hadWork: true };
 const NONE: StudentFigures = {
+  hasStudentPage: false,
   birthday: '',
   missing: [],
   excused: [],
   late: [],
   level: { text: '3.0', word: 'Proficient', level: 3 },
   letter: null,
-  missingCounted: 0,
   competencies: 27,
   scored: 0,
   proficient: 0,
@@ -58,7 +58,13 @@ it('says one figure on each tab, as a badge when it needs the teacher (D4 D5 D6 
     evidence: ['0 Notes', null],
     profile: ['0 Goals', null],
   });
-  const busy = { missingCounted: 2, scored: 20, proficient: 19, work: { pieces: 3, toGrade: 1 }, goals: 2 };
+  const busy = {
+    missing: ['Lab Report', 'Quiz 2'],
+    scored: 20,
+    proficient: 19,
+    work: { pieces: 3, toGrade: 1 },
+    goals: 2,
+  };
   expect(figuresOf({ ...busy, notes: 1, assessments: 1, reflections: { count: 0, waiting: 0 } })).toEqual({
     overview: ['2 Missing', 'missing'],
     comps: ['19 of 27 Proficient', null],

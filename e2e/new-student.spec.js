@@ -92,6 +92,14 @@ test('goes from student to student by the list and the arrows, on the same tab (
   await step(page, 'Previous').click();
   await expect(heading(page)).toHaveText('Cece Adeyemi');
 
+  const names = roster(page).getByRole('link');
+  await names.nth(-2).click();
+  await step(page, 'Next').press('Enter');
+  await expect(names.last()).toHaveAttribute('aria-current', 'page');
+  await expect(step(page, 'Next')).toBeFocused(); // at the end, and the keyboard keeps its place
+  await page.goBack();
+  await page.goBack();
+
   await roster(page).getByRole('link').last().click();
   await expect(step(page, 'Next')).toBeDisabled();
   await expect(chosen(page)).toContainText('Competencies');
@@ -166,6 +174,7 @@ test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async
 
   await page.getByRole('button', { name: 'Student number STU-201, copy' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  await expect(main(page).getByRole('status').filter({ hasText: 'Copied!' })).toBeAttached();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('STU-201');
   await expect(page.getByRole('button', { name: 'Student number STU-201, copy' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Write Comments' })).toHaveAttribute(
@@ -187,11 +196,63 @@ test('counts work missing, excused and late, only when there is some (C6 D4)', a
   const some = () => ({ 'st1:sci8a1': 'NS', 'st1:sci8a2': 'NS', 'st1:sci8a3': 'EXC', 'st1:sci8a4': 'LATE' });
   await openWith(page, 'statuses-sci8', some, { id: 'st1', course: 'sci8' });
   await expect(tab(page, /^Overview/)).toHaveText('Overview2 Missing');
-  const missing = main(page).getByRole('banner').or(main(page).locator('header')).getByText('2 Missing');
-  await expect(missing).toBeVisible();
-  const tip = (await missing.getAttribute('title')).split('\n');
-  expect(tip).toHaveLength(2);
-  expect(titles).toEqual(expect.arrayContaining(tip));
+  const missing = main(page).getByRole('button', { name: '2 Missing' });
+  const list = page.getByRole('tooltip');
+  const isOpen = async () => {
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    for (const title of await list.getByRole('listitem').allTextContents()) expect(titles).toContain(title);
+  };
+  await missing.hover();
+  await isOpen();
+  await heading(page).hover();
+  await expect(list).toHaveCount(0);
+  await missing.focus();
+  await isOpen();
+  await expect(missing).toHaveAccessibleDescription(/\S/);
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await isOpen();
+  await page.keyboard.press('Tab');
+  await expect(list.getByRole('listitem')).toHaveCount(1); // Excused has the keyboard now
+});
+
+test('a finger’s press opens the missing work, and one elsewhere puts it away (C6)', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true });
+  await openDemo(page);
+  await openWith(page, 'statuses-sci8', () => ({ 'st1:sci8a1': 'NS' }), { id: 'st1', course: 'sci8' });
+  await main(page).getByRole('button', { name: '1 Missing' }).tap();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await heading(page).tap();
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.close();
+});
+
+test('counts missing work in a 0% category on the tab as in the header (D4)', async ({ page }) => {
+  await page.evaluate(() => {
+    const work = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+    work[0].categoryId = 'zero';
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(work));
+    localStorage.setItem('gb-categories-sci8', JSON.stringify([{ id: 'zero', name: 'Practice', weight: 0 }]));
+    localStorage.setItem('gb-statuses-sci8', JSON.stringify({ ['st1:' + work[0].id]: 'NS' }));
+  });
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await expect(main(page).getByRole('button', { name: '1 Missing' })).toBeVisible();
+  await expect(tab(page, /^Overview/)).toHaveText('Overview1 Missing');
+});
+
+test('leads to today’s page for View as Student, with the Student Page on, and Edit Student (B3 B4)', async ({
+  page,
+}) => {
+  const link = name => main(page).getByRole('link', { name: `${name} in Today’s FullVision` });
+  const today = /\/student\?course=sci8&id=st1$/;
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await page.evaluate(() => setStudentPageSwitch('sci8', true));
+  await expect(link('View as Student')).toHaveAttribute('href', today);
+  await expect(link('Edit Student')).toHaveAttribute('href', today);
+  await page.evaluate(() => setStudentPageSwitch('sci8', false));
+  await expect(link('View as Student')).toHaveCount(0);
+  await expect(link('Edit Student')).toBeVisible();
 });
 
 test('the arrow keys, Home and End open tabs and keep the keyboard (D1 D2)', async ({ page }) => {

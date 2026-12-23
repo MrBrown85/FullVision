@@ -144,7 +144,6 @@ export {
   setActiveTerm,
 } from '../shared/calc.ts';
 export {
-  countsTowardGrades,
   getActiveTerm,
   levelFigure,
   studentGradeSummary,
