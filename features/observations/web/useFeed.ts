@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  readClassObservations,
-  readObservationsState,
-  readMayHaveOlder,
-  readToday,
-} from '../../../data-api/classObservations.ts';
-import { readTerms } from '../../../data-api/classes.ts';
+import { readClassObservations, readMayHaveOlder, readToday } from '../../../data-api/classObservations.ts';
+import { readClassState, readTerms } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readMap, readTags } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -21,7 +16,7 @@ const SEARCH_WAIT = 120;
 
 /** The class as it is now. */
 function useNoticed(classId: ClassId): Noticed {
-  const state = useDoor(() => readObservationsState(classId));
+  const state = useDoor(() => readClassState(classId));
   const mayHaveOlder = useDoor(() => readMayHaveOlder(classId));
   const notes = useDoor(() => readClassObservations(classId));
   const students = useDoor(() => readStudents(classId, 'lastName'));

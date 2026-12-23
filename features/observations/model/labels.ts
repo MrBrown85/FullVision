@@ -51,4 +51,5 @@ export const LABELS = {
   privateTip: 'Private: never printed or sent home',
   showMore: 'Show More',
   tryAgain: 'Try Again',
+  checking: 'Checking for updates…',
 } as const;

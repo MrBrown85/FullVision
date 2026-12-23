@@ -10,7 +10,7 @@ Every line, and the facts in the questions, had a second reading against the cod
 
 A class **holds grades** when its students have their page and Return Grades is When I Return Them. The other choice is As Soon As I Save.
 
-Add Work, Print, the quiz's own card and the Assignments page's class list get lists of their own.
+Add Work for the Class is in `add-work-parity.md`. Print, the quiz's own card and the Assignments page's class list get lists of their own.
 
 ## Opening and Closing
 
