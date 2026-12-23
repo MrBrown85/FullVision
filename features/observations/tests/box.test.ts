@@ -13,6 +13,7 @@ const door: BoxDoor = {
   readAssessments: () => [],
   readMap: () => [],
   addTag: () => null,
+  addStarter: () => null,
   addObservation: () => 'added',
 };
 const about = {

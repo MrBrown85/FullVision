@@ -41,7 +41,7 @@ export function AddObservation(props: Props) {
                 {aboutWords(students, assessment && (assessment.title || 'Untitled'), canChange)}
               </p>
             </div>
-            <CloseButton label="Close" onClose={props.onClose} />
+            <CloseButton label={LABELS.close} onClose={props.onClose} />
           </header>
           <Strip {...props} />
         </Dialog>

@@ -45,8 +45,7 @@ export function SaveStarter({ writing, onClose }: { readonly writing: Writing; r
         <p className={css['words']}>{LABELS.leaveOutNames}</p>
         <Sets starter={starter} tags={tags} />
         <p className={css['words']}>
-          Saves to My Sentence Starters for all your classes. Your observation{forWhom(who.students)} isn’t added until
-          you press Add.
+          {LABELS.savesStarter} Your observation{forWhom(who.students)} isn’t added until you press Add.
         </p>
         <Answers yes={LABELS.saveStarter} no="Cancel" onAnswer={answer} />
       </div>

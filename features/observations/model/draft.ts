@@ -2,17 +2,17 @@
 // (web/useNote.ts) and the Mac both ask here, so a note is kept and sent the same way on each.
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Added, NewStarter } from '../../../data-api/observations.ts';
-import { addObservation, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
+import { addObservation, addStarter, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { Note, Picks } from './note.ts';
 import { blankNote, withPicks, withStarter } from './note.ts';
 import type { Token } from './shorthand.ts';
 import { finished, parsed, replaced } from './shorthand.ts';
-import { starterFrom, starterIn } from './starters.ts';
+import { holds, starterFrom, starterIn } from './starters.ts';
 import type { Suggestion } from './suggestions.ts';
 
-export const DOOR = { readStudents, readTags, readStarters, addObservation, addTag };
+export const DOOR = { readStudents, readTags, readStarters, addObservation, addTag, addStarter };
 export type DraftDoor = typeof DOOR;
 
 /** What the box was opened on. */
@@ -132,6 +132,13 @@ export function starterOf(draft: Draft, door: DraftDoor = DOOR): NewStarter {
   const { text, ...picks } = starterFrom(draft.text, students, tagsFor(draft, door), namedFor(draft, door));
   const { type, context, tagIds } = withPicks(draft.note, picks);
   return { text, type, context, tagIds: tagIds.filter(id => !id.startsWith('tag:')) };
+}
+
+/** Keeps a starter. The words in the box now count as written from it. Null when the device is full. */
+export function starterKept(draft: Draft, starter: NewStarter, door: DraftDoor = DOOR): Draft | null {
+  if (!door.addStarter(starter)) return null;
+  const sentence = holds(draft.text, starter.text) ? starter.text : draft.note.sentence;
+  return { ...draft, note: { ...draft.note, sentence } };
 }
 
 export interface Sent {

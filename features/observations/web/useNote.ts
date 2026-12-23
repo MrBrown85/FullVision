@@ -2,17 +2,25 @@ import { useMemo, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import type { ClassId, StudentId, TagId } from '../../../data-api/ids.ts';
 import type { Added, NewStarter, Starter } from '../../../data-api/observations.ts';
-import { addStarter, readStarters, readTags } from '../../../data-api/observations.ts';
+import { readStarters, readTags } from '../../../data-api/observations.ts';
 import { keepUnsaved } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Draft, Written } from '../model/draft.ts';
-import { draftAdded, draftTook, draftTyped, isBegun, keyOf, openDraft, withNewTag } from '../model/draft.ts';
+import {
+  draftAdded,
+  draftTook,
+  draftTyped,
+  isBegun,
+  keyOf,
+  openDraft,
+  starterKept,
+  withNewTag,
+} from '../model/draft.ts';
 import type { Note } from '../model/note.ts';
 import { refusedWords, toggled } from '../model/note.ts';
 import type { Token } from '../model/shorthand.ts';
-import { holds } from '../model/starters.ts';
 import type { Suggestion } from '../model/suggestions.ts';
 
 /** Who, and what work, an observation is about. The teacher can't change the work. */
@@ -117,9 +125,9 @@ export function useNote(classId: ClassId, about: About, onDone: () => void) {
     if (added === 'added' && !toFlag.length) onDone();
   };
   const saveStarter = (starter: NewStarter) => {
-    if (!addStarter(starter)) return outcome.refuse('no room');
-    // The words in the box now count as written from it.
-    if (holds(draft.text, starter.text)) picks.set({ sentence: starter.text });
+    const kept = starterKept(draft, starter);
+    if (kept) picks.change(kept);
+    else outcome.refuse('no room');
   };
   const tagged = note.tagIds.flatMap(id => choices.tags.filter(tag => tag.id === id));
   const { assessment } = about;

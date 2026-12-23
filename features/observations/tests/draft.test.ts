@@ -1,7 +1,16 @@
 import { expect, it, vi } from 'vitest';
-import { toAssessmentId, toClassId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toClassId, toStarterId } from '../../../data-api/ids.ts';
 import type { DraftDoor, Subject } from '../model/draft.ts';
-import { draftAdded, draftTook, draftTyped, isBegun, keyOf, openDraft } from '../model/draft.ts';
+import {
+  draftAdded,
+  draftTook,
+  draftTyped,
+  isBegun,
+  keyOf,
+  openDraft,
+  starterKept,
+  starterOf,
+} from '../model/draft.ts';
 import { madeStarter, madeStudent, respect, TAGS } from './made.ts';
 
 const [ana, ben, cy] = [madeStudent('Ana', 'Lee'), madeStudent('Ben', 'Cruz'), madeStudent('Cy', 'Wong')];
@@ -16,6 +25,7 @@ const made = () => {
     readTags: () => [{ name: 'Tags', tags: TAGS }],
     readStarters: () => [],
     addTag: () => null,
+    addStarter: () => toStarterId('own'),
     addObservation,
   };
   return { door, addObservation };
@@ -74,4 +84,16 @@ it('keeps the note for those it was refused for, and asks for a student when the
   const sent = draftAdded(typed(list, 'Late'), [], door);
   expect(sent).toMatchObject({ added: 'not found', draft: { text: 'Late', studentIds: [ben.id] } });
   expect(draftAdded({ ...typed(list, 'Late'), studentIds: [] }, [], door)).toMatchObject({ added: null });
+});
+
+it('makes a starter for anyone, and the note then counts as written from it', () => {
+  const { door } = made();
+  const draft = typed(one, 'Ana helped a classmate #respect ');
+  const starter = starterOf(draft, door);
+  expect(starter).toMatchObject({ tagIds: [respect.id] });
+  expect(starter.text).not.toContain('Ana');
+  expect(starterKept(draft, { ...starter, text: 'helped a classmate' }, door)?.note.sentence).toBe(
+    'helped a classmate',
+  );
+  expect(starterKept(draft, starter, { ...door, addStarter: () => null })).toBeNull();
 });

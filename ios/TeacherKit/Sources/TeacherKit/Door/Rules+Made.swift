@@ -1063,9 +1063,12 @@ extension Rules {
     public static let saveAsStarter = "Save as Starter"
     public static let saveStarter = "Save Starter"
     public static let leaveOutNames = "Leave out student names so it works for anyone."
+    public static let savesStarter = "Saves to My Sentence Starters for all your classes."
     public static let concernAdded = "Concern added."
     public static let flag = "Flag"
     public static let notNow = "Not Now"
+    public static let close = "Close"
+    public static let record = "Record an Observation"
   }
 
   public enum SharedLabels {
@@ -1096,7 +1099,6 @@ extension Rules {
   public func firstChoices() async throws -> Choices { try await ask("firstChoices") }
   public func flaggedWords(_ students: [Student]) async throws -> String { try await ask("flaggedWords", students) }
   public func headingAfter(_ at: Double, key: String, count: Double) async throws -> Double? { try await ask("headingAfter", at, key, count) }
-  public func holds(_ text: String, sentence: String) async throws -> Bool { try await ask("holds", text, sentence) }
   public func isBegun(_ draft: Draft) async throws -> Bool { try await ask("isBegun", draft) }
   public func keepPrintChoices(_ classId: ClassId, choices: PrintChoices) async throws { try await tell("keepPrintChoices", classId, choices) }
   public func keyOf(_ about: Subject) async throws -> String { try await ask("keyOf", about) }
@@ -1117,6 +1119,7 @@ extension Rules {
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
+  public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }

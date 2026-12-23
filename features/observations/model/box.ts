@@ -55,7 +55,7 @@ export function noteShown(draft: Draft, door: BoxDoor = DOOR): NoteShown {
   const { classId, workId, canChange } = draft.about;
   const everyone = door.readStudents(classId, 'lastName');
   const work = newestWork(door.readAssessments(classId)).map(({ id, title }) => ({ id, name: title || 'Untitled' }));
-  const students = everyone.filter(({ id }) => draft.studentIds.includes(id));
+  const students = everyone.filter(({ id }) => draft.about.studentIds.includes(id));
   return {
     about: aboutWords(students, work.find(({ id }) => id === workId)?.name ?? null, canChange),
     everyone,

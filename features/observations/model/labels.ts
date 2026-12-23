@@ -21,7 +21,10 @@ export const LABELS = {
   saveAsStarter: 'Save as Starter',
   saveStarter: 'Save Starter',
   leaveOutNames: 'Leave out student names so it works for anyone.',
+  savesStarter: 'Saves to My Sentence Starters for all your classes.',
   concernAdded: 'Concern added.',
   flag: 'Flag',
   notNow: 'Not Now',
+  close: 'Close',
+  record: 'Record an Observation',
 } as const;
