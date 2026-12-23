@@ -1,7 +1,7 @@
 // The page of everything noticed in a class: its newest notes by day, and what each card may say.
-import type { ClassObservation, NotesState } from '../../../data-api/classObservations.ts';
+import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
-import type { Term } from '../../../data-api/classes.ts';
+import type { ClassState, Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -12,7 +12,7 @@ export const STEP = 50;
 
 /** The class as it is now. */
 export interface Noticed {
-  readonly state: NotesState;
+  readonly state: ClassState;
   /** `readMayHaveOlder` */
   readonly mayHaveOlder: boolean;
   /** The newest first. */

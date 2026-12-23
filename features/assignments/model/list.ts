@@ -1,0 +1,237 @@
+// The Assignments page's list: the class's assessments in the teacher's order, in their module folders, and what each
+// card says. The words are today's (teacher/assign-dibels.ts, assign-form-tips.ts, assign-draft.ts).
+import type { Assignment } from '../../../data-api/classAssignments.ts';
+import { NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
+import type { ClassState } from '../../../data-api/classes.ts';
+import type { Module } from '../../../data-api/competencies.ts';
+import type { AssessmentId } from '../../../data-api/ids.ts';
+import { LABELS } from './labels.ts';
+
+/** The class as it is now. */
+export interface Listed {
+  readonly state: ClassState;
+  readonly assignments: readonly Assignment[];
+  readonly modules: readonly Module[];
+  /** The folders left closed, with the teacher's settings (`readClosedModules`). */
+  readonly closed: readonly string[];
+  /** "2026-10-16", where the class is. */
+  readonly today: string;
+  readonly studentsHavePage: boolean;
+}
+
+/** What the teacher has opened and closed on this visit. */
+export interface Asked {
+  readonly open: ReadonlySet<AssessmentId>;
+  /** The folders pressed, by key: whether each was left closed. */
+  readonly folders: ReadonlyMap<string, boolean>;
+}
+
+export const NOTHING_ASKED: Asked = { open: new Set(), folders: new Map() };
+
+/** Something a card says of its work in a word or two, with what that means for a tip. */
+export interface Chip {
+  readonly look:
+    | 'category'
+    | 'needs'
+    | 'outline'
+    | 'core'
+    | 'quiet'
+    | 'draft'
+    | 'sees'
+    | 'missing'
+    | 'toGrade'
+    | 'toReturn'
+    | 'plain';
+  readonly name: string;
+  /** The tip's first line, where it is not the chip's own name. */
+  readonly about: string;
+  readonly tip: string;
+  /** Its own colours, '' for its look's. */
+  readonly fill: string;
+  readonly words: string;
+  readonly edge: string;
+}
+
+export interface Card {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly isDraft: boolean;
+  readonly isOpen: boolean;
+  readonly chips: readonly Chip[];
+  /** "Oct 10, 2026 → Oct 17, 2026": assigned, then due. */
+  readonly dates: string;
+  readonly counts: readonly Chip[];
+  /** What an open card says: its description, or what a Draft is. */
+  readonly body: string;
+}
+
+/** The key of the folder for work in no module. */
+export const UNGROUPED = '__none__';
+
+export interface Folder {
+  readonly key: string;
+  readonly name: string;
+  /** '' for Ungrouped Assignments, which is a plain heading. */
+  readonly colour: string;
+  /** "3 Assignments" */
+  readonly count: string;
+  readonly isOpen: boolean;
+  readonly cards: readonly Card[];
+}
+
+interface Empty {
+  readonly title: string;
+  readonly hint: string;
+  readonly canTryAgain: boolean;
+}
+
+export interface List {
+  /** Above everything else. Null when there are assessments, and while they are on their way. */
+  readonly empty: Empty | null;
+  /** None in a class with no modules: its cards are `loose`. */
+  readonly folders: readonly Folder[];
+  readonly loose: readonly Card[];
+}
+
+const FAILED: Empty = {
+  title: 'Assignments Didn’t Load',
+  hint: 'Check your internet connection, then try again. Nothing you saved is lost.',
+  canTryAgain: true,
+};
+const NONE: Empty = {
+  title: 'No Assessments Yet',
+  hint: 'Create your first assessment to start grading.',
+  canTryAgain: false,
+};
+const EMPTY = { failed: FAILED, here: NONE, coming: null };
+
+const chip = (look: Chip['look'], name: string, tip = '', more: Partial<Chip> = {}): Chip => ({
+  look,
+  name,
+  about: name,
+  tip,
+  fill: '',
+  words: '',
+  edge: '',
+  ...more,
+});
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+function categoryChip({ category }: Assignment): Chip {
+  if (!category) return chip('needs', NEEDS_CATEGORY.name, NEEDS_CATEGORY.tip);
+  const { name, weight, fill, words } = category;
+  const worth = weight ? `Category worth ${weight}% of the course grade.` : LABELS.noWeightTip;
+  const none = category.isGone ? LABELS.goneCategoryTip : LABELS.noCategoryTip;
+  return chip('category', name, weight === null ? none : worth, { fill, words });
+}
+
+/** How it is scored, unless its rubric's chip already says so. */
+function scoringChip({ scoring, points, rubric }: Assignment): readonly Chip[] {
+  if (scoring === 'points') return [chip('outline', `${points} Points`, LABELS.pointsTip)];
+  if (scoring === 'complete') return [chip('outline', LABELS.complete, LABELS.completeTip)];
+  if (scoring === 'dibels') return [chip('outline', LABELS.dibels, LABELS.dibelsTip)];
+  return rubric === null ? [chip('outline', LABELS.competencies, LABELS.competenciesTip)] : [];
+}
+
+/** Draft, or on assigned work whose day hasn't come, "Students See It Nov 20". */
+function seenChip({ isDraft, assigned }: Assignment, { today, studentsHavePage }: Listed): readonly Chip[] {
+  if (isDraft) return [chip('draft', LABELS.draft, LABELS.draftTip)];
+  return assigned > today && studentsHavePage ? [chip('sees', `Students See It ${shortDay(assigned, today)}`)] : [];
+}
+
+function chipsOf(work: Assignment, listed: Listed): readonly Chip[] {
+  const { rubric, factor, factorTimes } = work;
+  return [
+    categoryChip(work),
+    ...(rubric === null ? [] : [chip('outline', rubric, LABELS.rubricTip)]),
+    ...scoringChip(work),
+    ...(factor
+      ? [chip('outline', `Factor ${factor}`, `Counts ${factorTimes} times as much as work at Factor 1×.`)]
+      : []),
+    ...work.coreCompetencies.map(({ code, name, colour, words }) =>
+      chip('core', code, LABELS.coreCompetency, { about: name, edge: colour, words }),
+    ),
+    ...(work.together ? [chip('quiet', work.together)] : []),
+    ...seenChip(work, listed),
+  ];
+}
+
+function countsOf({ counts }: Assignment): readonly Chip[] {
+  const { missing, toGrade, toReturn, returned } = counts;
+  return [
+    missing && chip('missing', `${missing} missing`, `${plural(missing, 'student', 'students')} labelled Missing`),
+    toGrade && chip('toGrade', `${toGrade} to grade`),
+    toReturn && chip('toReturn', `${toReturn} to return`),
+    returned && chip('plain', `${returned} returned`),
+  ].filter(each => each !== 0);
+}
+
+/** An open Draft has no grading: it says why, and from when students would see it. */
+function bodyOf({ isDraft, description, assigned }: Assignment, today: string): string {
+  if (!isDraft) return description;
+  const when = assigned > today ? ` Once assigned, students see it from ${shortDay(assigned, today)}.` : '';
+  return LABELS.draftBody + when;
+}
+
+function toCard(work: Assignment, listed: Listed, asked: Asked): Card {
+  const isOpen = asked.open.has(work.id);
+  return {
+    id: work.id,
+    title: work.title,
+    isDraft: work.isDraft,
+    isOpen,
+    chips: chipsOf(work, listed),
+    dates: [work.assignedLong, work.dueLong].filter(Boolean).join(' → '),
+    counts: countsOf(work),
+    body: isOpen ? bodyOf(work, listed.today) : '',
+  };
+}
+
+/** A folder shows itself open while a card in it is open. Empty Ungrouped is only a heading. */
+function toFolder(key: string, name: string, colour: string, cards: readonly Card[], listed: Listed, asked: Asked) {
+  const isClosed = asked.folders.get(key) ?? listed.closed.includes(key);
+  const isOpenAsLeft = !isClosed && (key !== UNGROUPED || cards.length > 0);
+  return {
+    key,
+    name,
+    colour,
+    count: plural(cards.length, 'Assignment', 'Assignments'),
+    isOpen: isOpenAsLeft || cards.some(card => card.isOpen),
+    cards,
+  };
+}
+
+export function listOf(listed: Listed, asked: Asked): List {
+  const { assignments, modules } = listed;
+  const cards = assignments.map(work => ({ in: work.moduleId, card: toCard(work, listed, asked) }));
+  const empty = assignments.length ? null : EMPTY[listed.state];
+  if (!modules.length) return { empty, folders: [], loose: cards.map(({ card }) => card) };
+  const known = new Set<string>(modules.map(({ id }) => id));
+  const inFolder = (key: string) =>
+    cards
+      .filter(each => (each.in !== null && known.has(each.in) ? each.in : UNGROUPED) === key)
+      .map(({ card }) => card);
+  return {
+    empty,
+    folders: [
+      ...modules.map(({ id, name, colour }) => toFolder(id, name, colour, inFolder(id), listed, asked)),
+      toFolder(UNGROUPED, LABELS.ungrouped, '', inFolder(UNGROUPED), listed, asked),
+    ],
+    loose: [],
+  };
+}
+
+/** A card's header pressed: it opens, or closes. */
+export function pressCard(asked: Asked, id: AssessmentId): Asked {
+  const open = new Set(asked.open);
+  if (!open.delete(id)) open.add(id);
+  return { ...asked, open };
+}
+
+/** A folder's header pressed: one showing open closes, and the cards open in it close too, so none holds it open. */
+export function pressFolder(asked: Asked, { key, isOpen, cards }: Folder): Asked {
+  const open = new Set(asked.open);
+  if (isOpen) for (const { id } of cards) open.delete(id);
+  return { open, folders: new Map(asked.folders).set(key, isOpen) };
+}

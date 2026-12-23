@@ -213,10 +213,11 @@ export {
   scoreLevelText,
 } from '../shared/constants.ts';
 export { isPrivateObservation, isReflectionObservation, REFLECTION_OBS_CONTEXT } from '../shared/constants.ts';
+export { NEEDS_CATEGORY_LABEL, NEEDS_CATEGORY_TIP, tintText } from '../shared/constants.ts';
 export { courseLoadFailed } from '../shared/data-class-loading.ts';
 export { getTermRatings } from '../shared/data-term-ratings.ts';
 export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from '../shared/constants.ts';
-export { getAssignedAssessments } from '../shared/data-assessments.ts';
+export { getAssessments, getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
   courseBlockLabel,
@@ -275,7 +276,7 @@ export {
 export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
 export { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
-export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+export { getDashboardPrefs, getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
 export { cellEntries, clearCell, putCellBack } from '../shared/cell-copy.ts';
 export { studentCard } from '../shared/student-card.ts';
@@ -286,6 +287,7 @@ export {
   cssColor,
   displayName,
   displayNameFirst,
+  formatDate,
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';

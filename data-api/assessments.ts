@@ -79,7 +79,7 @@ export interface Category {
   readonly weight: number;
 }
 
-function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
+export function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
   if (isDibelsScored(piece)) return 'dibels';
   if (isCompletionScored(piece)) return 'complete';
   return isPointsScored(piece) ? 'points' : 'levels';

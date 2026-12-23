@@ -1,0 +1,23 @@
+// The Assignments page's fixed words.
+export const LABELS = {
+  assignments: 'Assignments',
+  newAssessment: 'New Assessment in Today’s FullVision',
+  openInTodays: 'Open in Today’s FullVision',
+  ungrouped: 'Ungrouped Assignments',
+  draft: 'Draft',
+  draftTip: 'Only you see it until you assign it',
+  draftBody: 'Students can’t see this yet, and it isn’t in the gradebook.',
+  rubricTip: 'The rubric used to grade this work.',
+  pointsTip: 'Scored in points.',
+  complete: 'Complete/Incomplete',
+  completeTip: 'Scored Complete or Incomplete.',
+  dibels: 'DIBELS',
+  dibelsTip: 'A DIBELS 8 benchmark. It counts toward no grade.',
+  competencies: 'Competencies',
+  competenciesTip: 'Scored on each competency, with no rubric.',
+  coreCompetency: 'Core Competency',
+  noCategoryTip: 'This work has no category.',
+  goneCategoryTip: 'This work’s category can’t be found.',
+  noWeightTip: 'Category worth 0%, so this work doesn’t count toward the course grade.',
+  tryAgain: 'Try Again',
+} as const;

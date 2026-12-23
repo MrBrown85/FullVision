@@ -1,0 +1,172 @@
+// A class's assessments as the Assignments page lists them: Drafts too, in the teacher's own order, with what each card
+// counts (the web only, so far). The Gradebook's are in assessments.ts, which leaves Drafts out.
+import type { Scoring } from './assessments.ts';
+import { scoringOf } from './assessments.ts';
+import { kept } from './changes.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import type { AssessmentId, ClassId, ModuleId, StudentId } from './ids.ts';
+import { toAssessmentId, toModuleId } from './ids.ts';
+import {
+  assessmentNeedsCategory,
+  categoryTintByIndex,
+  CORE_COMPETENCIES,
+  formatDate,
+  formatFactor,
+  formatPoints,
+  formatShortDate,
+  getAssessments,
+  getAssessmentWeight,
+  getAssignmentStatus,
+  getCategories,
+  getDashboardPrefs,
+  getReturnSettings,
+  getRubricById,
+  GraderWork,
+  GradeState,
+  isDibelsScored,
+  NEEDS_CATEGORY_LABEL,
+  NEEDS_CATEGORY_TIP,
+  pieceTotal,
+  tintText,
+} from './layer.ts';
+import { everyone } from './students.ts';
+import { holdsGrades } from './waiting.ts';
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** The pill of its category. `weight` is its share of the grade, null when it has none or the one it had is gone. */
+interface CategoryPill {
+  readonly name: string;
+  readonly fill: string;
+  readonly words: string;
+  readonly weight: number | null;
+  readonly isGone: boolean;
+}
+
+interface CoreCompetency {
+  readonly code: string;
+  readonly name: string;
+  readonly colour: string;
+  readonly words: string;
+}
+
+/** How many students, of the whole class. */
+export interface CardCounts {
+  /** Labelled Missing, whatever the due date. */
+  readonly missing: number;
+  /** Work in and not graded. A pair or group graded together counts once. */
+  readonly toGrade: number;
+  /** Graded, and not returned. Only in a class that holds grades, as `returned` is. */
+  readonly toReturn: number;
+  readonly returned: number;
+}
+
+export interface Assignment {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly description: string;
+  /** Only the teacher sees it until it is assigned. */
+  readonly isDraft: boolean;
+  readonly moduleId: ModuleId | null;
+  /** The day it was assigned, as YYYY-MM-DD. '' when not set. */
+  readonly assigned: string;
+  /** "Oct 10, 2026". '' when not set. */
+  readonly assignedLong: string;
+  readonly dueLong: string;
+  /** Null when the class has categories and this needs one. */
+  readonly category: CategoryPill | null;
+  readonly scoring: Scoring;
+  /** What points work is out of: "20". */
+  readonly points: string;
+  /** Its rubric's name. Null with none. */
+  readonly rubric: string | null;
+  /** "2×" and "2", when it counts more or less than once. '' when it counts once, and on a reading benchmark. */
+  readonly factor: string;
+  readonly factorTimes: string;
+  readonly coreCompetencies: readonly CoreCompetency[];
+  readonly together: '' | 'Pair' | 'Group';
+  readonly counts: CardCounts;
+}
+
+/** What a card says of work that needs a category, and why. */
+export const NEEDS_CATEGORY = { name: NEEDS_CATEGORY_LABEL, tip: NEEDS_CATEGORY_TIP } as const;
+
+function categoryOf(classId: ClassId, piece: Fields): CategoryPill | null {
+  if (assessmentNeedsCategory(classId, piece)) return null;
+  const id = piece['categoryId'] || piece['category_id'];
+  const all = listOf(getCategories(classId)).map(fieldsOf);
+  const at = id ? all.findIndex(category => category['id'] === id) : -1;
+  const name = id ? textOf(all[at]?.['name']) || 'Unknown Category' : 'No Category';
+  const { bg, fg } = categoryTintByIndex(at, name);
+  return {
+    name,
+    fill: bg,
+    words: fg,
+    weight: at < 0 ? null : (numberOf(all[at]?.['weight']) ?? 0),
+    isGone: at < 0 && !!id,
+  };
+}
+
+function countsOf(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): CardCounts {
+  const id = textOf(piece['id']);
+  // A reading benchmark is never returned: GradeState.stateOf gives it no state, so both counts are 0 on it.
+  const returned = studentIds.filter(sid => GradeState.stateOf(classId, sid, id) === GradeState.RETURNED);
+  return {
+    missing: studentIds.filter(sid => getAssignmentStatus(classId, sid, id) === 'NS').length,
+    toGrade: GraderWork.workOn(classId, piece) ? GraderWork.workCounts(classId, id, studentIds).tograde : 0,
+    toReturn: holds ? GraderWork.draftsIn(classId, id, studentIds).length : 0,
+    returned: holds ? returned.length : 0,
+  };
+}
+
+function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): Assignment {
+  const factor = isDibelsScored(piece) ? 1 : getAssessmentWeight(piece);
+  const together = textOf(piece['collaboration']);
+  const rubric: unknown = piece['rubricId'] ? getRubricById(classId, textOf(piece['rubricId'])) : null;
+  return {
+    id: toAssessmentId(piece['id']),
+    title: textOf(piece['title']),
+    description: textOf(piece['description']),
+    isDraft: Boolean(piece['isDraft']),
+    moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
+    assigned: textOf(piece['dateAssigned'] || piece['date']).slice(0, 10),
+    assignedLong: formatDate(textOf(piece['dateAssigned'] || piece['date'])),
+    dueLong: formatDate(textOf(piece['dueDate'])),
+    category: categoryOf(classId, piece),
+    scoring: scoringOf(piece),
+    points: formatPoints(pieceTotal(piece) || 100),
+    rubric: rubric ? textOf(fieldsOf(rubric)['name']) : null,
+    factor: factor === 1 ? '' : formatFactor(factor),
+    factorTimes: formatPoints(factor),
+    coreCompetencies: listOf(piece['coreCompetencyIds']).flatMap(code => {
+      const found = CORE_COMPETENCIES.find(each => each.id === code);
+      return found ? [{ code: found.id, name: found.label, colour: found.color, words: tintText(found.color) }] : [];
+    }),
+    together: together === 'pair' ? 'Pair' : together === 'group' ? 'Group' : '',
+    counts: countsOf(classId, piece, studentIds, holds),
+  };
+}
+
+/** A teacher's drag gives each a place from 1. One never placed has 0, and sits on top, the newest first. */
+function inTheirOrder(pieces: readonly Fields[]): readonly Fields[] {
+  const placeOf = (piece: Fields) => numberOf(piece['display_order']) ?? 0;
+  return [...pieces].sort((a, b) => placeOf(a) - placeOf(b) || textOf(b['date']).localeCompare(textOf(a['date'])));
+}
+
+export const readAssignments = kept((classId: ClassId): readonly Assignment[] => {
+  const studentIds = everyone(classId).map(({ id }) => id);
+  const holds = holdsGrades(classId);
+  const pieces = listOf(getAssessments(classId)).map(fieldsOf);
+  return inTheirOrder(pieces).map(piece => toAssignment(classId, piece, studentIds, holds));
+});
+
+/** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. */
+export const readClosedModules = kept((classId: ClassId): readonly string[] =>
+  listOf(fieldsOf(fieldsOf(getDashboardPrefs())['closedModules'])[classId]).map(textOf),
+);
+
+/** Whether the class's students have their page, so work dated ahead is not yet seen. */
+export const readStudentsHavePage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId).student_page);
+
+/** "Nov 20", with the year in another school year than `today`'s. Both as YYYY-MM-DD. */
+export const shortDay = (day: string, today: string): string => textOf(formatShortDate(day, today));

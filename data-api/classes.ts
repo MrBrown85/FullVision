@@ -8,12 +8,14 @@ import {
   COURSES,
   courseDisplayName,
   courseGradeMode,
+  courseLoadFailed,
   getActiveTerm,
   getPickerCourses,
   getReportingTerms,
   isCourseArchived,
   setActiveTerm,
 } from './layer.ts';
+import { isLocked } from './open.ts';
 
 /** How the class shows a grade. */
 type GradingStyle = 'proficiency' | 'letter' | 'both';
@@ -47,6 +49,15 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
 
 /** Why the class could not be opened, which is not the same as empty. '' when it could. */
 export const readClassProblem = (classId: ClassId): string => _classStateText(classId);
+
+/** here: all that is known of. coming: a class is opening. failed: it could not be loaded. */
+export type ClassState = 'here' | 'coming' | 'failed';
+
+/** Whether what the class holds is here. Until it is, having none says nothing. `trySavingAgain` asks for it again. */
+export function readClassState(classId: ClassId): ClassState {
+  if (_classStateText(classId) || courseLoadFailed(classId)) return 'failed';
+  return isLocked() ? 'coming' : 'here';
+}
 
 interface ClassChoice {
   readonly id: ClassId;
