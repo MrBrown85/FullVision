@@ -5,10 +5,9 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { pointsFigures } from '../model/figures.ts';
 import { picked, spreadPicks } from '../model/picks.ts';
 import { scoredLead } from '../model/words.ts';
-import { Band, Chips, Figures } from './Band.tsx';
+import { Figures } from './Band.tsx';
 import type { BodyProps } from './body.ts';
-import { Compare } from './Compare.tsx';
-import { Lists } from './Lists.tsx';
+import { MarkedResults } from './MarkedResults.tsx';
 import { useResults } from './resultsContext.ts';
 import { Spread } from './Spread.tsx';
 
@@ -20,12 +19,14 @@ export function PointsResults({ assessment, look, onLook }: BodyProps) {
   const [key, setKey] = useState<string | null>(null);
   const pick = spread && picked(spreadPicks(spread), key);
   return (
-    <>
-      <Band>
-        <Whole />
-        <Chips standing={standing} lead={scoredLead(standing)} />
-        <Compare assessment={assessment} />
-      </Band>
+    <MarkedResults
+      assessment={assessment}
+      standing={standing}
+      whole={<Whole />}
+      lead={scoredLead(standing)}
+      picked={pick}
+      onClear={() => setKey(null)}
+    >
       {spread && (
         <Spread
           spread={spread}
@@ -38,8 +39,7 @@ export function PointsResults({ assessment, look, onLook }: BodyProps) {
           onPick={next => setKey(next === pick?.key ? null : next)}
         />
       )}
-      <Lists standing={standing} picked={pick} onClear={() => setKey(null)} />
-    </>
+    </MarkedResults>
   );
 }
 
