@@ -125,7 +125,7 @@ function Tray(props: {
   return (
     <div className={css['tray']}>
       <div className={css['drop']} data-over={props.isOver}>
-        <Icon name="tray" />
+        <Icon name="upload" />
         <p className={css['dropTitle']}>{LABELS.dropTitle}</p>
         <p>{LABELS.dropHint}</p>
         <div className={css['choose']}>

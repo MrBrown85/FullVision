@@ -99,6 +99,7 @@ function Placed(props: {
           chosen={props.studentId}
           onChoose={props.onMove}
           placement="bottom start"
+          isLink
         >
           {LABELS.moveTo}
         </ChoiceMenu>

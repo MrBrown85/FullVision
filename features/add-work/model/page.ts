@@ -22,7 +22,7 @@ export interface BeingRead {
 interface PlacedFile {
   readonly id: string;
   readonly name: string;
-  /** "3 pages" */
+  /** "3 Pages" */
   readonly pages: string;
 }
 
@@ -40,7 +40,7 @@ export interface WorkRow {
   readonly addHere: string;
   readonly moveHere: string;
   readonly note: string;
-  /** "2 photos, Oct 30" */
+  /** "2 Photos, Oct 30" */
   readonly alreadyIn: string;
 }
 
@@ -67,14 +67,14 @@ interface NobodyHere {
 }
 
 export interface AddWorkPage {
-  /** "Cell Lab · Science 8 · 28 students" */
+  /** "Cell Lab · Science 8 · 28 Students" */
   readonly about: string;
   readonly nobody: NobodyHere | null;
   /** What is already in didn't come, so no row says that nothing is. */
   readonly isWorkMissing: boolean;
   readonly rows: readonly WorkRow[];
   readonly waiting: readonly WaitingFile[];
-  /** "3 files", '' for none. */
+  /** "3 Files", '' for none. */
   readonly waitingCount: string;
   readonly waitingHint: string;
   /** "Reading 3 of 28…" */
@@ -83,6 +83,7 @@ export interface AddWorkPage {
   readonly counts: string;
 }
 
+/** A count on its own has a capital; one in a sentence has none. */
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 const NONE: NobodyHere = { title: 'No Students Yet', hint: 'Add students to the class first.', canTryAgain: false };
@@ -112,14 +113,14 @@ function alreadyIn(work: WorkIn | null): string {
   if (!work) return 'Nothing in';
   const { isOnPaper, photos, links, day } = work;
   if (isOnPaper) return 'Handed in on paper';
-  const what = photos ? plural(photos, 'photo') : links ? plural(links, 'link') : 'Handed in';
+  const what = photos ? plural(photos, 'Photo') : links ? plural(links, 'Link') : 'Handed in';
   return day ? `${what}, ${day}` : what;
 }
 
 const placed = ({ id, name, pages }: PileFile): PlacedFile => ({
   id,
   name: name || 'File',
-  pages: pages ? plural(pages, 'page') : '',
+  pages: pages ? plural(pages, 'Page') : '',
 });
 
 function waitingFile(file: PileFile, byId: ReadonlyMap<StudentId, Receiver>): WaitingFile {
@@ -177,14 +178,14 @@ export function readAddWork(classId: ClassId, assessmentId: AssessmentId, pile: 
   const usable = waiting.filter(({ refusal }) => !refusal).length;
   const notIn = isWorkKnown ? rows.filter(row => !row.files.length && !byId.get(row.studentId)?.work).length : 0;
   const title = readAssessment(classId, assessmentId)?.title;
-  const people = receivers.length ? plural(receivers.length, 'student') : '';
+  const people = receivers.length ? plural(receivers.length, 'Student') : '';
   return {
     about: [title, readClass(classId)?.name, people].filter(Boolean).join(' · '),
     nobody: receivers.length ? null : whyNobody(classId),
     isWorkMissing: receivers.length > 0 && workState === 'failed',
     rows,
     waiting: waiting.map(file => waitingFile(file, byId)),
-    waitingCount: usable ? plural(usable, 'file') : '',
+    waitingCount: usable ? plural(usable, 'File') : '',
     waitingHint: waiting.length ? LABELS.dragHint : LABELS.noneWaiting,
     reading: reading.all ? `Reading ${Math.min(reading.done + 1, reading.all)} of ${reading.all}…` : '',
     counts: countsOf(rows.filter(({ files }) => files.length).length, usable, notIn),

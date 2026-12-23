@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { Icon } from '../../../ui/Icon.tsx';
 import type { StudentChoice } from '../model/find.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WaitingFile } from '../model/page.ts';
@@ -128,6 +129,7 @@ function Acts(props: {
         ))}
         <button type="button" className={css['act']} onClick={isRefused ? props.onDismiss : props.onFind}>
           {isRefused ? LABELS.dismiss : offers.length ? LABELS.someoneElse : LABELS.chooseStudent}
+          {!isRefused && !offers.length && <Icon name="chevron" />}
         </button>
       </div>
     </>

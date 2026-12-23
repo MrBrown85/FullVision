@@ -101,6 +101,9 @@
 }
 
 .act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   max-width: 100%;
   height: 28px;
   padding: 0 10px;

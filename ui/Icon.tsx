@@ -125,6 +125,17 @@ const DRAWINGS = {
       </>
     ),
   },
+  upload: {
+    size: 26,
+    on: 24,
+    line: 1.8,
+    shape: (
+      <>
+        <path d="M12 15V4M7 9l5-5 5 5" />
+        <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+      </>
+    ),
+  },
   camera: {
     size: 11,
     on: 24,

@@ -47,8 +47,8 @@ test.describe('in Demo Mode', () => {
     page,
   }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Work for the Class');
-    await expect(page.getByText(/ · \d+ students$/)).toBeVisible();
-    await expect(page.getByText(/\d+ photos?, \w+/).first()).toBeVisible();
+    await expect(page.getByText(/ · \d+ Students$/)).toBeVisible();
+    await expect(page.getByText(/\d+ Photos?, \w+/).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to Assignments' })).toHaveAttribute('href', '/assignments');
     await expect(page.getByText('This page can’t save work yet.')).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -109,10 +109,19 @@ test.describe('in Demo Mode', () => {
     await choose(page, button(page, 'Choose Files…'), [
       { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
     ]);
-    await expect(row(page, first).getByText('2 pages')).toBeVisible();
+    await expect(row(page, first).getByText('2 Pages')).toBeVisible();
     const worker = await (await page.request.get(NEW_APP + '/sw.js')).text();
     expect(worker).toContain('/vendor/exceljs.min.js');
     expect(worker).not.toContain('pdfjs');
+  });
+
+  test('with no internet the PDF reader’s own line shows, not one that blames the file', async ({ page }) => {
+    await page.route('**/vendor/pdfjs/**', route => route.abort());
+    const [first] = await page.getByRole('rowheader').allTextContents();
+    await choose(page, button(page, 'Choose Files…'), [
+      { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+    ]);
+    await expect(waits(page, `${first}.pdf`)).toContainText("The PDF reader couldn't load. Check the connection");
   });
 
   test('one PDF named for nobody is the scan: it isn’t read, and today’s app can split it', async ({ page }) => {

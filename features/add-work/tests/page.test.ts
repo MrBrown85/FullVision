@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 it('names the assessment, the class and how many students (A8)', () => {
-  expect(page().about).toBe('Cell Lab · Science 8 · 3 students');
+  expect(page().about).toBe('Cell Lab · Science 8 · 3 Students');
 });
 
 it('says what each student has in (B6)', () => {
@@ -45,9 +45,9 @@ it('says what each student has in (B6)', () => {
   ];
   vi.mocked(readReceivers).mockReturnValue(works.map(work => receiver(maple, 'Maple Stone', { work })));
   expect(page().rows.map(({ alreadyIn }) => alreadyIn)).toEqual([
-    '2 photos, Oct 30',
-    '1 photo',
-    '1 link, Oct 30',
+    '2 Photos, Oct 30',
+    '1 Photo',
+    '1 Link, Oct 30',
     'Handed in, Oct 30',
     'Handed in on paper',
     'Nothing in',
@@ -99,7 +99,7 @@ it('offers a button for each student who fits, or asks about one, and never offe
     ['Save it as a PDF first.', ''],
   ]);
   expect(waiting.map(({ isRefused }) => isRefused)).toEqual([false, false, false, true]);
-  expect(waitingCount).toBe('3 files');
+  expect(waitingCount).toBe('3 Files');
 });
 
 it('counts who is ready, what waits, and who stays Not In (B8 C2 F17)', () => {
@@ -107,7 +107,7 @@ it('counts who is ready, what waits, and who stays Not In (B8 C2 F17)', () => {
   expect(page(pile).counts).toBe('1 ready to add · 1 file waiting · 2 students with nothing to add stay Not In');
   expect(page(pile).waitingHint).toBe('Drag each onto a student, or choose one.');
   expect(page().waitingHint).toBe('Files that don’t match a student wait here.');
-  expect(page(pile).rows[2]).toMatchObject({ files: [{ pages: '2 pages' }], choose: 'Add More…' });
+  expect(page(pile).rows[2]).toMatchObject({ files: [{ pages: '2 Pages' }], choose: 'Add More…' });
   vi.mocked(readReceivers).mockReturnValue(EVERYONE.slice(1));
   expect(page(pile).counts).toMatch(/· 1 student with nothing to add stays Not In$/);
 });

@@ -3,7 +3,7 @@ export const LABELS = {
   addWork: 'Add Work for the Class',
   back: 'Back to Assignments',
   inToday: 'Add Work in Today’s FullVision',
-  notSaved: 'This page can’t save work yet. Files placed here are only a trial, and are let go when you leave.',
+  notSaved: 'This page can’t save work yet. Files you place here are lost when you leave.',
   students: 'Students',
   student: 'Student',
   workToAdd: 'Work to Add',

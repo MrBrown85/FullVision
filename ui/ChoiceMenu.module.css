@@ -26,6 +26,16 @@
   background: var(--overlay-hover);
 }
 
+.button[data-link] {
+  min-height: 24px;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.button[data-link]:hover {
+  text-decoration: underline;
+}
+
 /* The words shorten; an icon keeps its size. */
 .button svg {
   flex: none;
