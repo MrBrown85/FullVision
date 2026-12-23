@@ -10,6 +10,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
+import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** The Gradebook of the open class. Another class starts it afresh: its own search, filters and order. */
@@ -24,6 +25,8 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
+  const help = useHelp();
+  const hasSide = help.at === null;
   const { panel, openOn, toggle } = useClassResults({
     classId,
     ways: {
@@ -35,6 +38,11 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
     onMarked: (count, status) => offer.tell(blanksWords(count, status)),
   });
+  /** Class Results takes the side from Help, and is back as it was when Help is closed. */
+  const toggleResults: typeof toggle = (work, opener) => {
+    help.show(null);
+    if (hasSide || work !== openOn) toggle(work, opener);
+  };
   return (
     <>
       <Gradebook
@@ -42,10 +50,10 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         todayAt={todayAt}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         offer={offer}
-        results={{ openOn, toggle }}
+        results={{ openOn: hasSide ? openOn : null, toggle: toggleResults }}
         onPrint={shown => setPrinting({ shown })}
       />
-      {panel}
+      {hasSide && panel}
       {box}
       {printing && <PrintGrades classId={classId} shown={printing.shown} onClose={() => setPrinting(null)} />}
     </>
