@@ -8,6 +8,8 @@ The list the rebuilt Dashboard is held to (`docs/decisions/2026-12-21-rebuild-in
 
 The grader, the Work Wall, Add Work, Class Settings and the Bulletins page open from here and get lists of their own. Colin's calls about this page are in `docs/DECISIONS.md`: "Dashboard cards", "The Dashboard's middle row", "Observations off the Dashboard", "The Dashboard's toolbar and Students bar" and "The Dashboard row fits the screen".
 
+**Its tests:** `e2e/new-dashboard.spec.js`, `features/dashboard/tests/*.ts`, `tests/dashboard-same-as-today.test.js`.
+
 ## Opening the Page
 
 | #   | What it does                                                                                                                                                                                    | Today's proof                                                      | Web | Mac |

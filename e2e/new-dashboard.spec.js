@@ -201,6 +201,22 @@ test('the class menu is there only while the student list is shut, and an archiv
   await expect(roster(page).getByLabel('Select course')).toHaveValue('new');
 });
 
+test('a class with nothing to show stays as it was until the next has loaded (A8)', async ({ page }) => {
+  await openWith(page, [NEW, ENGLISH]);
+  await expect(page.getByText('No students yet')).toBeVisible();
+  const was = await page.locator('main').innerText();
+  await page.evaluate(() => {
+    window.v2Queue.ready = () => new Promise(done => (window.__arrive = done));
+  });
+  await roster(page).getByLabel('Select course').selectOption('English 12');
+  await expect(page.locator('main')).toHaveAttribute('inert');
+  // Longer than the page waits to count again after a change (data-api/useDoor.ts, useRest).
+  await page.evaluate(() => new Promise(done => setTimeout(done, 400)));
+  expect(await page.locator('main').innerText()).toBe(was);
+  await page.evaluate(() => window.__arrive());
+  await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+});
+
 test('a class with no students says so in every part, and how to add some (A17)', async ({ page }) => {
   await openWith(page, [NEW]);
   await expect(page.getByRole('heading', { name: 'No students yet' })).toBeVisible();
@@ -277,7 +293,7 @@ test('signed in: says the work didn’t load, never All Caught Up, and tries aga
     };
   });
   await page.goto(NEW_APP + '/dashboard');
-  await expect(cards(page).getByText('The work didn’t load')).toBeVisible();
+  await expect(cards(page).getByText('Work Didn’t Load')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('All Caught Up');
   await page.evaluate(() => {
     sessionStorage.setItem('e2e-works', '1');

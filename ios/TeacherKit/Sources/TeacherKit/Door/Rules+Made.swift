@@ -1304,10 +1304,10 @@ extension Rules {
     public static let openToday = "Open It in Today’s FullVision"
     public static let noStudents = "No students yet"
     public static let howToAdd = "Add them one at a time, or from a class list."
-    public static let notLoaded = "The work didn’t load"
+    public static let notLoaded = "Work Didn’t Load"
     public static let someNotLoaded = "Some quiz answers didn’t load."
     public static let checking = "Checking for updates…"
-    public static let classFailed = "This class could not be loaded."
+    public static let classFailed = "This Class Didn’t Load"
     public static let loading = "Loading the work…"
     public static let elsewhere = "The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
   }

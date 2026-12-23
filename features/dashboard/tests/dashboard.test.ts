@@ -126,7 +126,7 @@ it.each(['here', 'offline'] as const)('says there is none in a class that is %s 
 it.each([
   ['coming', 'Checking for updates…'],
   ['unchecked', 'Checking for updates…'],
-  ['failed', 'This class could not be loaded.'],
+  ['failed', 'This Class Didn’t Load'],
 ] as const)('never says there is none in a class that is %s, and shows what there is', (state, words) => {
   expect(lines({ state })).toEqual([`— ${words}`, `— ${words}`, `— ${words}`]);
   expect(page({ state })).toMatchObject({ problem: words, hasNoStudents: false });

@@ -11,10 +11,10 @@ export const LABELS = {
   openToday: 'Open It in Today’s FullVision',
   noStudents: 'No students yet',
   howToAdd: 'Add them one at a time, or from a class list.',
-  notLoaded: 'The work didn’t load',
+  notLoaded: 'Work Didn’t Load',
   someNotLoaded: 'Some quiz answers didn’t load.',
   checking: 'Checking for updates…',
-  classFailed: 'This class could not be loaded.',
+  classFailed: 'This Class Didn’t Load',
   loading: 'Loading the work…',
   elsewhere:
     'The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',
