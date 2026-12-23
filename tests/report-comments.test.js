@@ -15,13 +15,21 @@ import {
   readReportShown,
   showReport,
 } from '../data-api/reportComments.ts';
-import { readTermShown } from '../data-api/classes.ts';
+import { readClassState, readTermShown } from '../data-api/classes.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
 
 const cid = 'commented';
 const other = 'commented-too';
+const before = { _useSupabase, __FV_CLASS_BUNDLE: window.__FV_CLASS_BUNDLE };
+
+const setOnline = online => {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
+  vi.spyOn(v2Queue, 'stats').mockReturnValue({ queued: 0, online });
+};
 
 beforeEach(() => {
+  setOnline(true);
   vi.useFakeTimers();
   localStorage.clear();
   setActiveCourse(cid);
@@ -35,10 +43,17 @@ beforeEach(() => {
   }
 });
 afterEach(async () => {
+  Object.assign(window, before);
+  vi.restoreAllMocks();
+  setOnline(true);
+  _pageLocks.switching = 0;
+  ClassCopies.remove('students', cid);
   showReport(cid, null);
   for (const id of [cid, other]) {
     delete _loadError[id];
     delete _classFresh[id];
+    delete _refreshState[id];
+    delete _classLoads[id];
     delete _classUnavailable[id];
     delete COURSES[id];
   }
@@ -57,36 +72,41 @@ function expectRest(rest) {
   expect(readComments(cid, 2)[1]).toMatchObject(rest);
 }
 
-it('says nothing of a comment that did not load, not even that there is none', () => {
-  expectRest(NONE);
-  _loadError[cid] = { at: 0, message: 'offline' };
-  expectRest(NOT_KNOWN);
-  delete _loadError[cid];
-  expectRest(NONE);
-});
-
-it('says nothing of one still loading: another class opening, or this copy not checked, lock or no lock', () => {
-  setPageLock('switching', true);
-  expectRest(NOT_KNOWN);
-  setPageLock('switching', false);
-  expectRest(NONE);
-  _classFresh[cid] = false; // the lock lets go after 3 seconds, answered or not
-  expectRest(NOT_KNOWN);
-});
-
-it('tells the screens once the server answers, though the answer changes nothing', async () => {
+/** The server holds this class, and has not yet said whether this device's copy of it is current. */
+function unanswered() {
+  window._useSupabase = true;
+  window.__FV_CLASS_BUNDLE = true;
+  _classLoads[cid] = true;
   _classFresh[cid] = false;
-  expectRest(NOT_KNOWN);
-  await vi.advanceTimersByTimeAsync(2000);
-  let told = 0;
-  const stop = onChange(() => told++);
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(told).toBe(0);
-  _classFresh[cid] = true;
-  await vi.advanceTimersByTimeAsync(1000);
-  stop();
-  expect(told).toBe(1);
+}
+
+/** Each of the class's states (data-api/classes.ts), and what may be said of a comment that isn't on this device. */
+const STATES = {
+  here: [() => {}, NONE],
+  offline: [
+    () => {
+      unanswered();
+      ClassCopies.set('students', cid, '[]');
+      setOnline(false);
+    },
+    NONE,
+  ],
+  coming: [() => setPageLock('switching', true), NOT_KNOWN],
+  unchecked: [
+    () => {
+      unanswered();
+      _refreshState[cid] = { running: new Promise(() => {}) };
+    },
+    NOT_KNOWN,
+  ],
+  failed: [() => (_loadError[cid] = { at: 0, message: 'no answer' }), NOT_KNOWN],
+};
+it.each(Object.keys(STATES))('in a class that is %s, says there is no comment only when that is known', state => {
+  const [become, rest] = STATES[state];
   expectRest(NONE);
+  become();
+  expect(readClassState(cid)).toBe(state);
+  expectRest(rest);
 });
 
 it('keeps each class’s comments and each report’s apart', () => {

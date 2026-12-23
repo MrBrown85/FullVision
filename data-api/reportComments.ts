@@ -4,7 +4,8 @@ import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { mayHaveOldPronouns } from './pronouns.ts';
 import { readToday } from './classObservations.ts';
-import { readTerms } from './classes.ts';
+import type { ClassState } from './classes.ts';
+import { readClassState, readTerms } from './classes.ts';
 import { plainText, withDeadline } from './commentShown.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
@@ -17,8 +18,7 @@ import {
   getViewPref,
   reportingTermReportNames,
 } from './layer.ts';
-import type { ClassState } from './open.ts';
-import { openClassId, readClassState } from './open.ts';
+import { openClassId } from './open.ts';
 import { readStudents } from './students.ts';
 
 /** Report N goes home at the end of the class's term N. */
@@ -85,7 +85,8 @@ export function readReportShown(classId: ClassId): number {
   return readReports(classId).find(({ number }) => number === report)?.number ?? reportNow(classId);
 }
 
-/** Null goes back to now's. No other page's grades follow it. */
+/** Null goes back to now's. The page must ask for that as it opens or closes: each visit starts on now's. No other
+    page's grades follow it. */
 export function showReport(classId: ClassId, report: number | null): void {
   picked = report === null ? null : { classId, report };
   noteChoice();
@@ -105,6 +106,7 @@ function readRow(saved: unknown) {
 /** `today`: a deadline passes at midnight, with nothing saved. */
 const readKept = kept((classId: ClassId, report: string, state: ClassState, _today: string) => {
   const all = fieldsOf(getTermRatings(classId));
+  const maySayNone = state === 'here' || state === 'offline';
   return readStudents(classId, 'lastName').map(({ id, pronouns }): StudentComment => {
     const own = fieldsOf(all[id]);
     const { row, words, isApproved } = readRow(own[`term-${report}`]);
@@ -112,7 +114,7 @@ const readKept = kept((classId: ClassId, report: string, state: ClassState, _tod
     const text = isApproved ? words : withDeadline(classId, words, textOf(row['ieDeadline']));
     const set = fieldsOf(fieldsOf(row['draftMeta'])['pronouns']);
     const keptWords = ['subj', 'obj', 'poss', 'refl'].map(key => textOf(set[key]));
-    const isKnown = isWritten || state === 'here';
+    const isKnown = isWritten || maySayNone;
     const earlier = readEarlier(own, Number(report));
     return {
       studentId: id,
@@ -121,7 +123,7 @@ const readKept = kept((classId: ClassId, report: string, state: ClassState, _tod
       isApproved: isKnown ? isApproved : null,
       approvedOn: isKnown && isApproved ? dayOf(row['approvedAt']) : '',
       mayHaveOldPronouns: !isApproved && mayHaveOldPronouns(text, pronouns, keptWords),
-      earlier: earlier.length || state === 'here' ? earlier : null,
+      earlier: earlier.length || maySayNone ? earlier : null,
     };
   });
 });
@@ -144,8 +146,10 @@ export const readComments = (classId: ClassId, report: number): readonly Student
  * (docs/plans/per-course-reporting-plan.md), and until then Reporting opens in today's FullVision. */
 export const readHasCourses = (classId: ClassId): boolean => listOf(getSubjects(classId)).length > 1;
 
+type Support = 'ELL' | 'IEP';
+
 /** What a student's report may go by in place of a letter grade: a class with no letters has none. */
-export const readSupports = kept((classId: ClassId, studentId: StudentId): readonly ('ELL' | 'IEP')[] => {
+export const readSupports = kept((classId: ClassId, studentId: StudentId): readonly Support[] => {
   if (courseGradeMode(classId) === 'proficiency') return [];
   const student = listOf(getStudents(classId)).find(row => fieldsOf(row)['id'] === studentId);
   const codes = listOf(fieldsOf(student)['designations']).map(textOf);

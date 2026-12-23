@@ -40,6 +40,12 @@ tested() {
   done
   return 1
 }
+# The packages' downloads one at a time, before the two test runs start together. Both need Sentry's frameworks, and
+# on a Mac that has never built them (GitHub's, Dec 23 2026) the two runs downloaded them into Swift's one shared
+# cache at once: the second found each file "already exists in file system" and the build stopped.
+for package in TeacherKit TeacherDesk; do
+  xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
+done
 jobs=()
 for package in TeacherKit TeacherDesk; do
   tested "$package" --skip GradebookSpeedTests &

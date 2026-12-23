@@ -1,18 +1,19 @@
 // The page of everything noticed in a class: its newest notes by day, and what each card may say.
-import type { ClassObservation, NotesState } from '../../../data-api/classObservations.ts';
+import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
-import type { Term } from '../../../data-api/classes.ts';
+import type { ClassState, Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { contextName } from './kinds.ts';
+import { LABELS } from './labels.ts';
 
 /** How many show at first, and how many more each time. */
 export const STEP = 50;
 
 /** The class as it is now. */
 export interface Noticed {
-  readonly state: NotesState;
+  readonly state: ClassState;
   /** `readMayHaveOlder` */
   readonly mayHaveOlder: boolean;
   /** The newest first. */
@@ -83,7 +84,8 @@ const NONE: Empty = {
   hint: 'Select a student and capture what you notice.',
   canTryAgain: false,
 };
-const EMPTY = { failed: FAILED, here: NONE, coming: null };
+const CHECKING: Empty = { title: LABELS.checking, hint: '', canTryAgain: false };
+const EMPTY = { failed: FAILED, offline: NONE, here: NONE, unchecked: CHECKING, coming: null };
 
 const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
 const longDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });

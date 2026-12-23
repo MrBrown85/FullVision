@@ -37,7 +37,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -82,6 +82,16 @@ import {
   takeBackNow,
   takeBackSoon,
 } from '../../data-api/returns.ts';
+import {
+  keepLastStudent,
+  readComments,
+  readHasCourses,
+  readLastStudent,
+  readReports,
+  readReportShown,
+  readSupports,
+  showReport,
+} from '../../data-api/reportComments.ts';
 import {
   readRoster,
   readRosterBadges,
@@ -130,6 +140,7 @@ globalThis.FullVisionDoor = {
   isOffline,
   isTakingBack,
   isTooOld,
+  keepLastStudent,
   keepReturned,
   lastChange,
   lookForQuizzes,
@@ -158,7 +169,9 @@ globalThis.FullVisionDoor = {
   readClassesIn,
   readClassFigure,
   readClassOverall,
+  readClassState,
   readColumns,
+  readComments,
   readCompetencies,
   readCompletion,
   readCourseShare,
@@ -166,6 +179,8 @@ globalThis.FullVisionDoor = {
   readEveryClass,
   readFeedback,
   readGrade,
+  readHasCourses,
+  readLastStudent,
   readLevelCounts,
   readMaking,
   readMap,
@@ -177,6 +192,8 @@ globalThis.FullVisionDoor = {
   readOverall,
   readPicker,
   readPointsShown,
+  readReports,
+  readReportShown,
   readResultRows,
   readReturned,
   readRoster,
@@ -197,6 +214,7 @@ globalThis.FullVisionDoor = {
   readStarters,
   readStudentCard,
   readStudents,
+  readSupports,
   readTags,
   readTeacherName,
   readTerms,
@@ -223,6 +241,7 @@ globalThis.FullVisionDoor = {
   setRubricColumns,
   setStatus,
   setTitlesHeight,
+  showReport,
   showTerm,
   signOut,
   takeBackGrades,
