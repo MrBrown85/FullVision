@@ -1,0 +1,237 @@
+// The rebuilt Student page (features/student/): its header, the students either side, and its tabs. Each test names the
+// lines of docs/plans/student-parity.md it holds. Every figure is held to today's by tests/student-same-as-today.test.js.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const main = page => page.getByRole('main');
+const heading = page => main(page).getByRole('heading', { level: 1 });
+const roster = page => page.getByRole('complementary', { name: 'Student roster' });
+const row = (page, name) => roster(page).getByRole('link', { name });
+const tab = (page, name) => page.getByRole('tab', { name });
+const chosen = page => page.getByRole('tab', { selected: true });
+const step = (page, way) => page.getByRole('button', { name: new RegExp(`^${way} student`) });
+const at = asks => `${NEW_APP}/student?${new URLSearchParams(asks)}`;
+const asked = (page, name) => new URL(page.url()).searchParams.get(name);
+
+/** Changes what one of the class's saved parts holds, then opens this link. */
+async function openWith(page, part, change, asks) {
+  await page.evaluate(
+    ([key, code]) => {
+      const held = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify(new Function('held', `return (${code})(held)`)(held) ?? held));
+    },
+    [`gb-${part}`, String(change)],
+  );
+  await page.goto(at(asks));
+}
+
+test.beforeEach(({ page }) => openDemo(page));
+
+test('a link opens its student on the tab it names, or the last one opened here (A1 A2 A3 D3)', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await expect(heading(page)).toHaveText('Cece Adeyemi');
+  await expect(page).toHaveTitle('FullVision — Cece Adeyemi');
+  await expect(chosen(page)).toContainText('Overview');
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).first(),
+  ).toHaveAttribute('aria-current', 'page');
+
+  await tab(page, /^Grades/).click();
+  expect(asked(page, 'tab')).toBe('grades');
+  await page.reload();
+  await expect(chosen(page)).toContainText('Grades');
+  await page.goto(at({ id: 'st2', course: 'sci8' }));
+  await expect(chosen(page)).toContainText('Grades');
+  for (const [asks, name] of [
+    [{ tab: 'comps' }, 'Competencies'],
+    [{ tab: 'goals' }, 'Learner Profile'],
+    [{ tab: 'breakdown' }, 'Grades'],
+    [{ ob: 'any' }, 'Observations'],
+  ]) {
+    await page.goto(at({ id: 'st2', course: 'sci8', ...asks }));
+    await expect(chosen(page)).toContainText(name);
+  }
+  await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
+    'href',
+    /\/student\?course=sci8&id=st2&tab=evidence&ob=any$/,
+  );
+});
+
+test('says so when the student isn’t in the class (A5)', async ({ page }) => {
+  await page.goto(at({ id: 'nobody', course: 'sci8' }));
+  await expect(heading(page)).toHaveText('Student not found');
+  await expect(main(page)).toContainText('This student may have been removed or the link is outdated.');
+  await main(page).getByRole('link', { name: 'Back to Dashboard' }).click();
+  await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
+});
+
+test('goes from student to student by the list and the arrows, on the same tab (A6 B1 B2)', async ({ page }) => {
+  await row(page, 'Cece Adeyemi').click();
+  await expect(row(page, 'Cece Adeyemi')).toHaveAttribute('aria-current', 'page');
+  await expect(step(page, 'Previous')).toBeDisabled();
+  await tab(page, /^Competencies/).click();
+
+  const next = await step(page, 'Next').getAttribute('aria-label');
+  await expect(step(page, 'Next')).toHaveAttribute('title', next);
+  await step(page, 'Next').click();
+  await expect(heading(page)).toHaveText(next.replace('Next student: ', ''));
+  await expect(chosen(page)).toContainText('Competencies');
+  await step(page, 'Previous').click();
+  await expect(heading(page)).toHaveText('Cece Adeyemi');
+
+  await roster(page).getByRole('link').last().click();
+  await expect(step(page, 'Next')).toBeDisabled();
+  await expect(chosen(page)).toContainText('Competencies');
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Cece Adeyemi');
+
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Dashboard' }).press('Enter');
+  await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
+});
+
+test('a link opens another class first, and picking a class goes to its Dashboard (A1 A7)', async ({ page }) => {
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter(name => name.endsWith('-sci8')))
+      localStorage.setItem(key.replace(/sci8$/, 'twin'), localStorage.getItem(key));
+    const course = (id, name) => ({ id, name, gradingSystem: 'proficiency' });
+    const both = { sci8: course('sci8', 'First Class'), twin: course('twin', 'Second Class') };
+    localStorage.setItem('gb-courses', JSON.stringify(both));
+  });
+  const picked = page.getByLabel('Select course').getByRole('option', { selected: true });
+  await page.goto(at({ id: 'st1', course: 'twin' }));
+  await expect(heading(page)).toHaveText('Cece Adeyemi');
+  await expect(picked).toHaveText('Second Class');
+  await page.getByLabel('Select course').selectOption('First Class');
+  await expect(page).toHaveURL(`${NEW_APP}/dashboard`);
+  await expect(picked).toHaveText('First Class');
+});
+
+test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
+  await expect(chosen(page)).toBeVisible();
+  const shown = await main(page).locator('header, [role=tablist]').allInnerTexts();
+  await page.getByRole('navigation').getByRole('link', { name: 'Observations', exact: true }).click();
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await page.evaluate(() => setActiveTerm('sci8', 1));
+  await row(page, 'Cece Adeyemi').click();
+  await expect(chosen(page)).toBeVisible();
+  await expect.poll(() => main(page).locator('header, [role=tablist]').allInnerTexts()).toEqual(shown);
+  expect(await page.evaluate(() => getActiveTerm('sci8'))).toBeNull();
+});
+
+test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async ({ page, context, browserName }) => {
+  // Each browser knows its own permissions; Firefox has none for the clipboard.
+  const allowed = { chromium: ['clipboard-read', 'clipboard-write'], webkit: ['clipboard-read'], firefox: [] };
+  await context.grantPermissions(allowed[browserName], { origin: NEW_APP });
+  const change = all => void Object.assign(all[0], { designations: ['A', 'ELL'], dateOfBirth: '2012-04-11' });
+  await openWith(page, 'students-sci8', change, { id: 'st1', course: 'sci8' });
+  const tag = main(page).getByText('A Physically Dependent', { exact: true });
+  await expect(tag).toHaveAttribute('title', 'A — Physically Dependent · IEP Required · Modified Program');
+  for (const words of ['IEP', 'Modified', 'ELL English Language Learner', 'she/her', 'Apr 11, 2012'])
+    await expect(main(page).getByText(words, { exact: true })).toBeVisible();
+  await expect(main(page)).not.toContainText('@');
+
+  await page.getByRole('button', { name: 'Student number STU-201, copy' }).click();
+  await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('STU-201');
+  await expect(page.getByRole('button', { name: 'Student number STU-201, copy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Write Comments' })).toHaveAttribute(
+    'href',
+    /\/reports\?course=sci8&tab=questionnaire&student=st1$/,
+  );
+});
+
+test('counts work missing, excused and late, only when there is some (C6 D4)', async ({ page }) => {
+  await openWith(page, 'statuses-sci8', () => ({}), { id: 'st1', course: 'sci8' });
+  await expect(tab(page, /^Overview/)).toHaveText('Overview0 Missing');
+  await expect(
+    main(page)
+      .getByText(/^\d+ (Missing|Excused|Late)$/)
+      .filter({ visible: true }),
+  ).toHaveCount(1);
+
+  const titles = await page.evaluate(() => JSON.parse(localStorage.getItem('gb-assessments-sci8')).map(a => a.title));
+  const some = () => ({ 'st1:sci8a1': 'NS', 'st1:sci8a2': 'NS', 'st1:sci8a3': 'EXC', 'st1:sci8a4': 'LATE' });
+  await openWith(page, 'statuses-sci8', some, { id: 'st1', course: 'sci8' });
+  await expect(tab(page, /^Overview/)).toHaveText('Overview2 Missing');
+  const missing = main(page).getByRole('banner').or(main(page).locator('header')).getByText('2 Missing');
+  await expect(missing).toBeVisible();
+  const tip = (await missing.getAttribute('title')).split('\n');
+  expect(tip).toHaveLength(2);
+  expect(titles).toEqual(expect.arrayContaining(tip));
+});
+
+test('the arrow keys, Home and End open tabs and keep the keyboard (D1 D2)', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
+  await chosen(page).click();
+  const names = await page.getByRole('tab').allTextContents();
+  for (const [key, index] of [
+    ['ArrowLeft', names.length - 1],
+    ['ArrowRight', 0],
+    ['ArrowRight', 1],
+    ['End', names.length - 1],
+    ['Home', 0],
+  ]) {
+    await page.keyboard.press(key);
+    await expect(chosen(page)).toHaveText(names[index]);
+    await expect(chosen(page)).toBeFocused();
+  }
+});
+
+test('Work shows while the class takes work, and Overview opens when it goes (D7 D8 D9)', async ({ page }) => {
+  const on = held => ({ ...held, course: { ...held.course, send_work: true } });
+  await openWith(page, 'student-work-sci8', on, { id: 'st1', course: 'sci8', tab: 'work' });
+  await expect(chosen(page)).toHaveText(/^Work(\d+ Pieces?|\d+ to Grade)$/);
+  await page.evaluate(() => {
+    saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] });
+    setActiveTerm('sci8', null);
+  });
+  await expect(tab(page, /^Work/)).toHaveCount(0);
+  await expect(chosen(page)).toContainText('Overview');
+});
+
+test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their panel (B5 D13 K6)', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
+  await expect(chosen(page)).toBeVisible();
+  const box = locator => locator.boundingBox();
+  const [edge, header, open, panel] = await Promise.all(
+    [main(page), main(page).locator('header'), chosen(page), page.getByRole('tabpanel')].map(box),
+  );
+  expect(header.x - edge.x).toBe(12);
+  expect(panel.x).toBe(header.x);
+  expect(edge.x + edge.width - (panel.x + panel.width)).toBeLessThanOrEqual(12 + 16); // a scroll bar may take some
+  expect(open.y + open.height - panel.y).toBe(1);
+
+  for (const width of [834, 600, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await expect.poll(over).toBeLessThanOrEqual(0);
+    const cut = await page.getByRole('tab').evaluateAll(
+      tabs =>
+      tabs.flatMap(each => [...each.children]).filter(part => part.scrollWidth > part.clientWidth + 1).length, // prettier-ignore
+    );
+    expect(cut, `cut off at ${width}`).toBe(0);
+  }
+  const [crumbs, next] = [
+    await box(page.getByRole('navigation', { name: 'Breadcrumb' })),
+    await box(step(page, 'Next')),
+  ];
+  expect(next.y).toBeGreaterThanOrEqual(crumbs.y + crumbs.height);
+  await tab(page, /^Learner Profile/).scrollIntoViewIfNeeded();
+  await expect(tab(page, /^Learner Profile/)).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => new Promise(requestAnimationFrame)); // a hand's scroll is over before its tap
+  await tab(page, /^Learner Profile/).click();
+  await expect(chosen(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('has nothing a screen reader trips on', async ({ page }) => {
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await expect(chosen(page)).toBeVisible();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa'])
+    .disableRules('color-contrast')
+    .analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+});
