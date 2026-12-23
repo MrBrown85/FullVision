@@ -37,6 +37,12 @@ public final class Desk {
   var isReporting = false
   /// What is typed in it, kept while a teacher whose session ended signs in again.
   var reportTyped = ""
+  /// To Grade is counted on the Dock icon (Frame/IconCount.swift).
+  var isIconCounted = false
+  /// macOS doesn't allow it, which has to be said.
+  var isIconRefused = false
+  @ObservationIgnored var iconCount: Task<Void, Never>?
+  @ObservationIgnored var dock = DockIcon()
   /// Signing out would lose something, and has to be answered.
   var leaving: Leaving?
   /// Changes are on their way out before signing out, and the page takes no more.
@@ -159,6 +165,7 @@ public final class Desk {
       isListOpen = (try? await door.readRosterOpen()) ?? true
       guard self.door.isSame(as: door) else { return }
       phase = .open
+      startIconCount()
     } catch { if engine === mine { fail(error) } }
   }
 
@@ -173,6 +180,7 @@ public final class Desk {
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     finish = {}
+    stopIconCount()
   }
 
   /// The data layer hears that the teacher has a new token, and sends what waited for one.
@@ -229,6 +237,7 @@ public final class Desk {
     if let locked, isLocked != locked { isLocked = locked }
     if teacherName != name { teacherName = name }
     version += 1
+    countIcon()
   }
 }
 

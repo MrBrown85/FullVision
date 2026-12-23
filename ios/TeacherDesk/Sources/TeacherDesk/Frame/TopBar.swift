@@ -22,6 +22,7 @@ struct TopBar: ToolbarContent {
           SettingsLink { Text("Settings…") }
           ReportAProblem(desk: desk)
           DownloadAllMyData()
+          IconCountSwitch(desk: desk)
           if desk.isDemo { ResetDemo() }
           Button("Sign Out", role: .destructive) { Task { await desk.leave() } }
         }

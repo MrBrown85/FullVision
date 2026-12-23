@@ -22,6 +22,7 @@ public struct DeskWindow: View {
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
     .modifier(AccountQuestions())
+    .modifier(IconRefused())
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
