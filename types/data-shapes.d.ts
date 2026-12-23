@@ -64,6 +64,9 @@ interface DataSectionOverride {
   calculated?: number | null;
 }
 
+/** A create that waits in the save queue for its server id (the id map, fv-idmap-v1). */
+type PendingCreate = import('../shared/data-pending-ids.ts').PendingCreate;
+
 /** What a write's reply carries to _onFeedbackWriteEvent (shared/data-feedback-live.ts). */
 type FbData = Parameters<typeof import('../shared/data-feedback-live.ts')._onFeedbackWriteEvent>[3];
 
@@ -558,7 +561,7 @@ interface FvGradebookCell {
 interface FvGradebookPayload {
   course?: { categories_version?: number | null } | null;
   categories?: FvCategoryRow[];
-  students?: import('../shared/data.ts').RosterRow[];
+  students?: import('../shared/data-from-server.ts').RosterRow[];
   assessments?: FvAssessmentRow[];
   modules?: {
     id: string;

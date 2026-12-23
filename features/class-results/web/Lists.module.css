@@ -1,0 +1,34 @@
+.score {
+  color: var(--level-words);
+}
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.seen {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--overlay-hover);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+}

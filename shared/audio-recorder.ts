@@ -3,8 +3,10 @@
    "The audio engine"). No data access and no screens: a screen calls
    AudioRecorder.start and gets the file back from stop().
 
-   - The type is the first the device records of audio/webm;codecs=opus,
-     audio/ogg;codecs=opus and audio/mp4, at 32 kbps.
+   - The type is the first the device records of MP4 with AAC, audio/webm;codecs=opus,
+     audio/ogg;codecs=opus and audio/mp4, at 32 kbps. MP4 with AAC comes first because the students'
+     iPhone app plays it as it is, and iOS cannot open WebM at all
+     (docs/decisions/2026-12-19-recordings-are-mp4.md).
    - Every 3 s the newest piece goes into IndexedDB (AudioRecStore), so after
      a phone call, a crash or a closed tab AudioRecorder.recover(key) gives
      back what was saved. The pieces stay until discard(key): call it once
@@ -26,10 +28,11 @@
    MediaRecorder records audio/mp4 (AAC) since 14.1; WebKit shipped WebM
    (Opus) recording in Safari 18.4 (macOS 15.4, iOS 18.4), and reports say
    Ogg Opus with it, so the type is found with MediaRecorder.isTypeSupported
-   and never from the version. Chrome records WebM/Opus; Firefox Ogg and
-   WebM/Opus. A timeslice gives pieces that join into one playable file. */
+   and never from the version. Chrome records WebM/Opus, and MP4 with AAC (Chromium 159 and
+   WebKit both say so, checked Dec 19 2026); Firefox Ogg and WebM/Opus. A timeslice gives pieces that
+   join into one playable file. */
 export const AudioRecorder = (function () {
-  var TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  var TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
   var BITS = 32000;
   var PIECE_MS = 3000;
   var LEVEL_MS = 66;

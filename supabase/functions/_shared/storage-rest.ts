@@ -67,6 +67,7 @@
 //
 // No Deno imports: `fetcher` is fetch, so the tests can run it under Node.
 
+import type { KeptKind } from './kept-file-check.ts';
 export const BUCKET = 'student-photos';
 /** The teachers' handout files (2026111706): private, 20 MB, text/html, text/plain, application/epub+zip (and, 2026112408, application/pdf). */
 export const FILE_BUCKET = 'handout-files';
@@ -110,15 +111,15 @@ export const ORIGINAL_TYPE = 'application/vnd.openxmlformats-officedocument.word
 
 /** A file kept in ORIGINAL_BUCKET: <course>/<submission>.docx, a Word file's original (2026113001), or .doc or
     .pages, a file handed in as it is (2026120106). */
-export const ORIGINAL_PATH = new RegExp(`^(${ID})/(${ID})\\.(docx|doc|pages)$`);
+export const ORIGINAL_PATH = new RegExp(`^(${ID})/(${ID})\\.(docx|doc|pages|pptx|ppt|xlsx|xls|key|numbers)$`);
 
 /** A kept file's parts, or null when it is not one. */
 export function originalPathParts(
   path: unknown,
-): { course: string; submission: string; kind: 'docx' | 'doc' | 'pages' } | null {
+): { course: string; submission: string; kind: 'docx' | KeptKind } | null {
   if (typeof path !== 'string') return null;
   const m = ORIGINAL_PATH.exec(path);
-  return m ? { course: m[1], submission: m[2], kind: m[3] as 'docx' | 'doc' | 'pages' } : null;
+  return m ? { course: m[1], submission: m[2], kind: m[3] as 'docx' | KeptKind } : null;
 }
 
 /** Students' recordings (2026120101): private, 100 MB, audio types only; a teacher reads a sent part through its

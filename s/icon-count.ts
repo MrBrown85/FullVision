@@ -58,7 +58,8 @@ import type { StudentPageState } from './student.ts'; // @ts-check
       if (c && c.toDo! > 0) n += c.toDo!;
     });
     (Array.isArray(page.assessments) ? page.assessments : []).forEach(function (a) {
-      if (a && a.unseen) n++;
+      // An Excused piece's grade is never marked New on the page, so it is not counted here either.
+      if (a && a.unseen && a.status !== 'EXC') n++;
     });
     var news = typeof SP.bulletinNews === 'function' ? SP.bulletinNews(state) : null;
     Object.keys(news || {}).forEach(function (k) {

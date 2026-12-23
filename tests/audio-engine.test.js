@@ -234,8 +234,9 @@ describe('AudioRecorder', () => {
   const R = globalThis.AudioRecorder;
 
   it('picks WebM Opus, then Ogg Opus, then MP4', () => {
-    expect(R.pickMime(() => true)).toBe('audio/webm;codecs=opus');
-    expect(R.pickMime(t => t !== 'audio/webm;codecs=opus')).toBe('audio/ogg;codecs=opus');
+    expect(R.pickMime(() => true)).toBe('audio/mp4;codecs=mp4a.40.2');
+    expect(R.pickMime(t => !t.includes('mp4a'))).toBe('audio/webm;codecs=opus');
+    expect(R.pickMime(t => !/mp4a|webm/.test(t))).toBe('audio/ogg;codecs=opus');
     expect(R.pickMime(t => t === 'audio/mp4')).toBe('audio/mp4');
     expect(R.pickMime(() => false)).toBeNull();
     // A browser that throws for a type it does not know.

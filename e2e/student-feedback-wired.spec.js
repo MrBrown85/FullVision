@@ -34,14 +34,14 @@ test('a real card reflects on returned work through the server', async ({ page }
 
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tabs-bottom [data-tab="learning"]').click();
   await page.locator('.sp-ml-row[data-act="feedback"][data-piece="' + WORK.energy + '"]').click();
   await page.locator('[data-act="reflect-open"]').click();
   await page.locator('[data-act="reflect-sense"][data-value="yes"]').click();
   await page.locator('#sp-reflect-plan').fill('Next time I’ll label every part first.');
   await page.locator('[data-act="reflect-send"]').click();
-  await expect(page.locator('#sp-reflect-title')).toHaveText('Reflection Sent');
+  await expect(page.locator('#sp-reflect-title')).toHaveText('Reflection Submitted');
   await expect(page.locator('.sp-reflect-plan .sp-plan-words')).toHaveText('Next time I’ll label every part first.');
 
   const routes = posts.map(p => p.body.route);

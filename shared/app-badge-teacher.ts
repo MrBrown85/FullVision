@@ -192,9 +192,9 @@ export const AppBadgeTeacher = (function () {
      (queued like any write; a phone it never hears about stops on its own,
      the push service answers 410 and the server deletes the row). */
   function disconnect() {
-    remember(SENT_KEY, null);
     return w.AppBadge.pushUnsubscribe()
       .then(function (sub: PushSubscription | null) {
+        remember(SENT_KEY, null); // only now: until then sign-out has one to end
         var s = w.AppBadge.subscriptionOf(sub);
         if (!s || !live()) return;
         return _rpcOrNoop('delete_push_subscription', { p_endpoint: s.endpoint }, { key: 'app-badge-push' });
@@ -206,7 +206,8 @@ export const AppBadgeTeacher = (function () {
      cleared, and this device off push while the session can still say so. */
   function signingOut() {
     if (w.AppBadge) w.AppBadge.clear();
-    if (demo() || !w.AppBadge) return Promise.resolve();
+    // Never switched on here: there is no subscription to end, and asking for one can wait on the browser.
+    if (demo() || !w.AppBadge || (!kept() && !sent())) return Promise.resolve();
     // Never holds sign-out up for long: a worker that does not answer is left to the push service's 410.
     var late = new Promise(function (done) {
       setTimeout(done, 3000);
@@ -214,27 +215,33 @@ export const AppBadgeTeacher = (function () {
     return Promise.race([disconnect(), late]);
   }
 
-  /** The switch was flipped: on asks the permission (on the tap), counts and subscribes; off clears and unsubscribes.
+  /** On asks the permission (on the tap), counts and subscribes; off clears and unsubscribes. `settled` is called once
+   * the switch can be drawn again, before the server is told.
    **/
-  function flipped(input: HTMLInputElement) {
-    input.disabled = true;
-    var done = function () {
-      input.disabled = false;
-      redraw(input);
-    };
-    if (!input.checked) {
+  function turn(isOn: boolean, settled: () => void) {
+    if (!isOn) {
       keep(false);
       w.AppBadge.turnOff();
-      done();
+      settled();
       return disconnect();
     }
     // Asked now, inside the tap: iPhone asks only then.
     return w.AppBadge.turnOn().then(function (said: string) {
       keep(said === 'on');
       if (said === 'on') sync();
-      done();
+      settled();
       return said === 'on' ? connect() : undefined;
-    }, done);
+    }, settled);
+  }
+
+  /** The switch was flipped.
+   **/
+  function flipped(input: HTMLInputElement) {
+    input.disabled = true;
+    return turn(input.checked, function () {
+      input.disabled = false;
+      redraw(input);
+    });
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -270,6 +277,8 @@ export const AppBadgeTeacher = (function () {
     sync: sync,
     toGrade: toGrade,
     row: row,
+    on: on,
+    turn: turn,
     flipped: flipped,
     connect: connect,
     signingOut: signingOut,

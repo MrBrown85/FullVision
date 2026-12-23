@@ -290,7 +290,7 @@ test('a teacher turns Show My Learning on for a Letter class; the card shows it,
   await serve(card, fn);
   await card.goto('/s/#P3R8-WDK4');
   await card.getByLabel('Student Number').fill('0123456');
-  await card.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await card.getByRole('button', { name: 'Yes' }).click();
   const tab = card.locator('[data-act="tab"][data-tab="learning"]:visible').first();
   await expect(tab).toBeVisible();
   await tab.click();

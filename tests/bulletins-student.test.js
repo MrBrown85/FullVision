@@ -196,7 +196,7 @@ describe('the opening rule', () => {
     expect(tabs(page)).toEqual(['bulletins', 'assignments', 'learning', 'questionnaires']);
     expect(current(page)).toBe('assignments');
     await page.click('.sp-tabs-bottom [data-tab="bulletins"]');
-    expect(page.root().querySelector('.sp-empty').textContent).toBe('Bulletins from your teacher will show here.');
+    expect(page.root().querySelector('.sp-empty').textContent).toBe('Bulletins from your teacher appear here.');
   });
 
   /* Decided (review of PR 1589): an answer that comes after the class is drawn never changes the
@@ -521,21 +521,21 @@ describe('a link asks first', () => {
 });
 
 describe('reactions', () => {
-  it('three words, one tap; the student’s own choice shown; a tap on it takes it back', async () => {
+  it('Messages’ six emoji, one tap; the student’s own choice shown; a tap on it takes it back', async () => {
     const w = world({ list: [bulletin(B1, { reactions_on: true }), bulletin(B2)] });
     const page = await signIn(w);
-    const words = [...page.root().querySelectorAll('.sp-bulletin-react')].map(b => b.textContent);
-    expect(words).toEqual(['Got It', 'Done', 'I Have a Question']);
+    const words = [...page.root().querySelectorAll('.sp-bulletin-react')].map(b => b.getAttribute('aria-label'));
+    expect(words).toEqual(['Heart', 'Thumbs Up', 'Thumbs Down', 'Ha Ha', 'Exclamation Marks', 'Question Mark']);
     expect(page.root().querySelectorAll('[data-bulletin="' + B2 + '"] .sp-bulletin-react')).toHaveLength(0);
-    await page.click('.sp-bulletin-react[data-word="got_it"]');
-    expect(w.db.reacts).toEqual([[B1, 'got_it']]);
-    expect(page.root().querySelector('.sp-bulletin-react[data-word="got_it"]').getAttribute('aria-pressed')).toBe(
+    await page.click('.sp-bulletin-react[data-word="thumbs_up"]');
+    expect(w.db.reacts).toEqual([[B1, 'thumbs_up']]);
+    expect(page.root().querySelector('.sp-bulletin-react[data-word="thumbs_up"]').getAttribute('aria-pressed')).toBe(
       'true',
     );
     await page.click('.sp-bulletin-react[data-word="question"]');
     await page.click('.sp-bulletin-react[data-word="question"]');
     expect(w.db.reacts).toEqual([
-      [B1, 'got_it'],
+      [B1, 'thumbs_up'],
       [B1, 'question'],
       [B1, null],
     ]);
@@ -548,17 +548,21 @@ describe('reactions', () => {
     const w = world({ list: [bulletin(B1, { reactions_on: true })] });
     const page = await signIn(w);
     w.db.fail['bulletin-react'] = { ok: false, error: 'network' };
-    await page.click('.sp-bulletin-react[data-word="done"]');
-    expect(page.root().querySelector('.sp-bulletin-react[data-word="done"]').getAttribute('aria-pressed')).toBe('true');
+    await page.click('.sp-bulletin-react[data-word="heart"]');
+    expect(page.root().querySelector('.sp-bulletin-react[data-word="heart"]').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     expect(page.root().querySelector('[role="alert"]')).toBeNull();
     delete w.db.fail['bulletin-react'];
     page.runTicks();
     await page.settle();
-    expect(w.db.reacts).toEqual([[B1, 'done']]);
+    expect(w.db.reacts).toEqual([[B1, 'heart']]);
     w.db.fail['bulletin-react'] = { ok: false, error: 'reactions_off' };
-    await page.click('.sp-bulletin-react[data-word="got_it"]');
-    expect(page.root().querySelector('.sp-bulletin-react[data-word="done"]').getAttribute('aria-pressed')).toBe('true');
-    expect(page.root().querySelector('.sp-bulletin-react[data-word="got_it"]').getAttribute('aria-pressed')).toBe(
+    await page.click('.sp-bulletin-react[data-word="thumbs_up"]');
+    expect(page.root().querySelector('.sp-bulletin-react[data-word="heart"]').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(page.root().querySelector('.sp-bulletin-react[data-word="thumbs_up"]').getAttribute('aria-pressed')).toBe(
       'false',
     );
   });
@@ -688,7 +692,7 @@ describe('Demo Mode', () => {
     page.onScreen(() => true);
     page.advance(700);
     await page.T.tellBulletinsSeen();
-    await page.click('.sp-bulletin-react[data-word="got_it"]');
+    await page.click('.sp-bulletin-react[data-word="thumbs_up"]');
     await page.settle();
     expect(page.calls).toEqual([]);
     expect(badge(page, 'bulletins')).toBe('');
@@ -751,7 +755,7 @@ describe('Demo Mode', () => {
     page.onScreen(() => true);
     page.advance(700);
     await page.T.tellBulletinsSeen();
-    await page.click('.sp-bulletin-react[data-word="got_it"]');
+    await page.click('.sp-bulletin-react[data-word="thumbs_up"]');
     expect(badge(page, 'bulletins')).toBe('');
     await page.click('[data-act="settings-open"]');
     await page.click('[data-act="logout-ask"]');

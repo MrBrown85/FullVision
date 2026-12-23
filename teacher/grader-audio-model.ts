@@ -98,8 +98,10 @@ export const GraderAudioModel = (function () {
     return list.slice().sort((x, y) => x.at - y.at);
   }
 
+  /** A level's moment with no words. Words typed into one make it an ordinary comment under the same id, which the
+      box being typed in holds.*/
   function isMark(c: RecComment | undefined) {
-    return !!c && String(c.id).indexOf(MARK) === 0;
+    return !!c && String(c.id).indexOf(MARK) === 0 && !String(c.text || '').trim();
   }
 
   function newId() {
@@ -115,15 +117,7 @@ export const GraderAudioModel = (function () {
   }
 
   function edit(list: RecComment[], id: string, patch: { at?: number; crit?: string | null; text?: string }) {
-    return sorted(
-      list.map(c => {
-        if (c.id !== id) return c;
-        var next = Object.assign({}, c, patch);
-        // Words typed into a mark make it an ordinary comment; the criterion's chip then follows the first one.
-        if (isMark(c) && String(next.text || '').trim()) next.id = newId();
-        return next;
-      }),
-    );
+    return sorted(list.map(c => (c.id === id ? Object.assign({}, c, patch) : c)));
   }
 
   function remove(list: RecComment[], id: string) {
@@ -131,11 +125,13 @@ export const GraderAudioModel = (function () {
   }
 
   /**
-   * The criterion marked with the moment `at` (a level was chosen then).
+   * The criterion marked with the moment `at` (a level was chosen then). An earlier mark goes, unless it has words.
    **/
   function mark(list: RecComment[], crit: string, at: number) {
     var id = MARK + crit;
-    var rest = list.filter(c => c.id !== id);
+    const rest = list
+      .filter(c => c.id !== id || !isMark(c))
+      .map(c => (c.id === id ? Object.assign({}, c, { id: newId() }) : c));
     return add(rest, { id: id, at: at, crit: crit, text: '' });
   }
 

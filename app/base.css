@@ -1,0 +1,86 @@
+:root {
+  --bar-h: 52px;
+  --control-h: 32px;
+  --sidebar-w: 240px;
+}
+
+@media (max-width: 1200px) {
+  :root {
+    --sidebar-w: 180px;
+  }
+}
+
+/* The list opens over the page at this width, so it has the room for whole names. */
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-w: min(280px, calc(100vw - 48px));
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font: var(--text-md) / 1.5 var(--font-base);
+  color: var(--text);
+  background: var(--bg);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+/* Anything with a level has its colours: 1 to 4, or 0 for none. The fill, the pale fill, and the words on it. */
+[data-level] {
+  --level: var(--text-3);
+  --level-soft: var(--bg);
+  --level-words: var(--text-3);
+}
+
+[data-level='1'] {
+  --level: var(--mark-1);
+  --level-soft: var(--mark-1-soft);
+  --level-words: var(--mark-1-words);
+}
+
+[data-level='2'] {
+  --level: var(--mark-2);
+  --level-soft: var(--mark-2-soft);
+  --level-words: var(--mark-2-words);
+}
+
+[data-level='3'] {
+  --level: var(--mark-3);
+  --level-soft: var(--mark-3-soft);
+  --level-words: var(--mark-3-words);
+}
+
+[data-level='4'] {
+  --level: var(--mark-4);
+  --level-soft: var(--mark-4-soft);
+  --level-words: var(--mark-4-words);
+}

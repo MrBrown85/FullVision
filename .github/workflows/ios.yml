@@ -1,0 +1,222 @@
+# The iPhone apps (ios/), the students' and the teachers', and the teachers' Mac app: builds them and runs their tests,
+# only for a change they can feel. The teacher apps pack the web's data layer and page rules (scripts/build-teacher-pack.mjs
+# and build-door-pack.mjs), so a change to what goes in a pack runs the Mac app and the teachers' iPhone app too.
+# iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
+# and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
+#
+# A pull request gets the quick check: the Mac app's tests, the students' app, and the teachers' app's tests with one
+# screen test (it signs in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so
+# they run after the merge, on main, and every night; a red run there is fixed next, as with the browser tests
+# (Colin, Dec 22 2026: "do both", the short check and his own Mac).
+#
+# Where the Mac jobs run is the repository variable MAC_RUNNER: `self-hosted` is Colin's own Mac, registered as a
+# runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
+# so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
+# external contributors" stays on while MAC_RUNNER is self-hosted.
+# The Mac has five runners, so the jobs run side by side, and each names a simulator of its own in FV_SIMULATOR
+# (its .env file): two jobs cannot share one.
+# A pull request from a fork runs on GitHub's Macs whatever the variable says; the setting is what stops a fork that
+# rewrites this file.
+name: iPhone app
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      [
+        'ios/**',
+        'docs/api/**',
+        'assets/sample-*/**',
+        'scripts/teacher-pack/**',
+        'scripts/build-teacher-pack.mjs',
+        'scripts/build-door-pack.mjs',
+        'data-api/**',
+        'features/*/model/**',
+        'shared/**',
+        'teacher/**',
+        'teacher-mobile/**',
+        's/bulletins-view.ts',
+        'vendor/supabase.min.js',
+        'curriculum_by_course.json',
+        'tests/eval-fixture.js',
+        '.github/workflows/ios.yml',
+      ]
+  schedule:
+    - cron: '30 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ios-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      students: ${{ steps.diff.outputs.students }}
+      teacher: ${{ steps.diff.outputs.teacher }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Does the pull request touch the apps?
+        id: diff
+        run: |
+          set -euo pipefail
+          students=true
+          teacher=true
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # The checkout is the merge into the base, so its first parent is the base.
+            git diff --name-only HEAD^1 HEAD > changed.txt
+            app='^(ios/|docs/api/|assets/sample-|\.github/workflows/ios\.yml$)'
+            # What the teacher apps pack as they build, and the class the Mac's tests are served.
+            pack='^(scripts/teacher-pack/|scripts/build-(teacher|door)-pack\.mjs$|data-api/|features/[^/]+/model/|shared/'
+            pack+='|teacher/|teacher-mobile/|s/bulletins-view\.ts$|vendor/supabase\.min\.js$|curriculum_by_course\.json$'
+            pack+='|tests/eval-fixture\.js$)'
+            grep -q -E "$app" changed.txt || students=false
+            grep -q -E "$app|$pack" changed.txt || teacher=false
+          fi
+          echo "students=$students" | tee -a "$GITHUB_OUTPUT"
+          echo "teacher=$teacher" | tee -a "$GITHUB_OUTPUT"
+
+  mac-app:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.teacher == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # On Colin's Mac the last build is still there, and the next one starts from it.
+          clean: false
+
+      - &node
+        name: Set up Node (the teacher apps pack the web's data layer as they build)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          # Colin's Mac keeps npm's downloads itself; sending its whole 5 GB store to GitHub took 14 minutes.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+
+      - &install
+        name: Install dependencies
+        run: npm ci
+
+      - name: Format and SwiftLint
+        run: bash ios/lint.sh
+
+      - name: Test and build the Mac app
+        run: bash ios/test-mac.sh
+
+  students-app:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.students == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - *checkout
+
+      - name: Build and test in the simulator
+        run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" students
+
+      # xcodebuild -quiet names a failing Swift test but not what it expected (Dec 20 2026).
+      - &failures
+        name: What the failing tests said
+        if: failure()
+        run: |
+          for result in ios/build/Logs/Test/*.xcresult; do
+            xcrun xcresulttool get test-results summary --path "$result" --compact |
+              jq -r '.testFailures[]? | "\(.testIdentifierString): \(.failureText)"'
+          done
+
+      # To keep the shares even, and to see which test ran twice.
+      - &times
+        name: How long each test took
+        if: always()
+        run: |
+          for result in ios/build/Logs/Test/*.xcresult; do
+            xcrun xcresulttool get test-results tests --path "$result" --compact |
+              jq -r '.. | objects | select(.nodeType? == "Test Case" or .nodeType? == "Repetition") |
+                "\(.durationInSeconds // .duration) \(.nodeType) \(.name)"'
+          done
+
+  teachers-app:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.teacher == 'true' && github.event_name == 'pull_request'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *node
+      - *install
+
+      - name: Build and test in the simulator, with the one screen test
+        run: >-
+          bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers
+          -only-testing:TeacherAppTests -only-testing:TeacherAppUITests/FrameUITests
+
+      - *failures
+      - *times
+
+  # After a merge and every night: every screen test. The first two shares name theirs, by how long they take; the last
+  # runs all the rest, so a new test is never left out.
+  teachers-app-all:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.teacher == 'true' && github.event_name != 'pull_request'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - share: 1
+            tests: -only-testing:TeacherAppUITests/ObserveUITests
+          - share: 2
+            tests: >-
+              -only-testing:TeacherAppUITests/GradeUITests -only-testing:TeacherAppUITests/BulletinsUITests
+          - share: 3
+            tests: >-
+              -skip-testing:TeacherAppUITests/ObserveUITests -skip-testing:TeacherAppUITests/GradeUITests
+              -skip-testing:TeacherAppUITests/BulletinsUITests
+    steps:
+      - *checkout
+      - *node
+      - *install
+
+      - name: Build and test in the simulator
+        run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers ${{ matrix.tests }}
+
+      - *failures
+      - *times
+
+  iphone-app:
+    runs-on: ubuntu-latest
+    needs: [ios-changes, mac-app, students-app, teachers-app, teachers-app-all]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: The apps passed, or were not touched
+        env:
+          STUDENTS: ${{ needs.ios-changes.outputs.students }}
+          TEACHER: ${{ needs.ios-changes.outputs.teacher }}
+        run: |
+          echo '${{ toJSON(needs) }}'
+          test "${{ needs.ios-changes.result }}" = success
+          ran() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
+          test "${{ needs.students-app.result }}" = "$(ran "$STUDENTS")"
+          test "${{ needs.mac-app.result }}" = "$(ran "$TEACHER")"
+          quick=$TEACHER
+          [ "${{ github.event_name }}" = pull_request ] || quick=false
+          all=$TEACHER
+          [ "${{ github.event_name }}" = pull_request ] && all=false
+          test "${{ needs.teachers-app.result }}" = "$(ran "$quick")"
+          test "${{ needs.teachers-app-all.result }}" = "$(ran "$all")"

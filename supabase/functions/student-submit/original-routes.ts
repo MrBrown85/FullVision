@@ -1,4 +1,4 @@
-// The Word file a piece of writing came from, kept for the class's teacher (docs/plans/word-files-plan.md; Colin,
+// The Word file a piece of writing came from, kept for the class's teacher (docs/status/word-files.md; Colin,
 // Dec 1 2026: "keep the original word file as a download for teachers"). The database side is
 // migrations/2026113001_word_files.sql. Every byte of an original passes through here or through a link made
 // here: its bucket (work-originals) is closed to every role but this function's service key.
@@ -25,6 +25,7 @@
 // its parts are checked; a log line with the route, the outcome and counts, never a name, an id, a path or a
 // byte of a file. Kept free of Deno and database imports, as handler.ts is.
 import { MAX_BYTES, inspectDocx } from '../_shared/docx-check.ts';
+import { KEPT_TYPES } from '../_shared/kept-file-check.ts';
 import { sha256Hex } from '../_shared/jpeg-check.ts';
 import { ORIGINAL_BUCKET, originalPathParts } from '../_shared/storage-rest.ts';
 import { tokenShape } from '../_shared/teacher-auth.ts';
@@ -71,7 +72,7 @@ export const SQL = {
 // Refusals passed on by name; any other is not_found.
 export const ERRORS = {
   // kind_off: the piece does not take a Word file (Text Editor off). Passed on by name for when the database says
-  // it: not yet (docs/plans/student-work-card-plan.md, slice D2).
+  // it: not yet (docs/status/student-work-card.md, slice D2).
   student: [...CHANGE_ERRORS, 'has_original', 'gone', 'not_word', 'too_many', 'kind_off'],
   teacher: ['not_found', 'has_original', 'gone', 'not_word'],
 } as const;
@@ -79,7 +80,7 @@ export const ERRORS = {
 const unauthorized = (): SendAnswer => ({ status: 401, body: { ok: false, error: 'unauthorized' } });
 
 /* A name for the downloaded file: the piece and the student, with nothing a file name cannot hold, ending with
-   the kind kept (2026120106: .doc and .pages too; anything else, .docx). */
+   the kind kept (2026120106: .doc and .pages too; 2026121901: PowerPoint, Excel, Keynote, Numbers; else .docx). */
 export function fileName(title: unknown, first: unknown, last: unknown, kind?: unknown): string {
   const clean = (v: unknown) =>
     String(typeof v === 'string' ? v : '')
@@ -88,7 +89,7 @@ export function fileName(title: unknown, first: unknown, last: unknown, kind?: u
       .trim();
   const who = [clean(first), clean(last)].filter(Boolean).join(' ');
   const base = [clean(title) || 'Writing', who].filter(Boolean).join(' - ').slice(0, 120);
-  return base + (kind === 'doc' || kind === 'pages' ? '.' + kind : '.docx');
+  return base + (typeof kind === 'string' && Object.hasOwn(KEPT_TYPES, kind) ? '.' + kind : '.docx');
 }
 
 export type OriginalOptions = Pick<SendOptions, 'db' | 'store' | 'log' | 'whoIs'> & { removal: Removal };

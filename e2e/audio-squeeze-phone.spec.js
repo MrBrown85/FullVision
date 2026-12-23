@@ -95,9 +95,9 @@ test('on a phone a compressed file over 100 MB says to send it from a computer',
   ftruncateSync(fd, 101 * 1024 * 1024); // the sound's own head, then 101 MB in all
   closeSync(fd);
   await choose(page, path);
-  const note = page.getByRole('alert').filter({ hasText: 'Send This One From a Computer' });
+  const note = page.getByRole('alert').filter({ hasText: 'Upload From a Computer' });
   await expect(note).toContainText(
-    'This one is too long to send from a phone. Send it from a computer, or send a shorter part.',
+    'This file is too long to upload from a phone. Upload it from a computer, or choose a shorter part.',
   );
   await expect(note.getByText('Choose Another File')).toBeVisible();
   expect(await added(page)).toEqual([]);
@@ -118,8 +118,8 @@ test('a WAV longer than 3 hours is refused from its header, before any squeezing
   page.on('request', r => /audio-squeeze-worker/.test(r.url()) && asked.push(r.url()));
   await start(page);
   await choose(page, path);
-  const note = page.getByRole('alert').filter({ hasText: 'That Recording Is Too Long' });
-  await expect(note).toContainText('One part can be up to 3 hours. Send it in shorter parts.');
+  const note = page.getByRole('alert').filter({ hasText: 'Recording Too Long' });
+  await expect(note).toContainText('One part can be up to 3 hours. Add it in shorter parts.');
   expect(await added(page)).toEqual([]);
   expect(asked).toEqual([]);
 });
@@ -131,9 +131,9 @@ async function recordTake(page) {
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled();
   const take = await page.evaluate(() => window.AudioRecorder.support().mime);
-  await page.getByRole('button', { name: 'Keep This Part' }).click();
+  await page.getByRole('button', { name: 'Keep Part' }).click();
   await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
   return take;
 }
@@ -157,8 +157,8 @@ const synthMic = page =>
   });
 
 /* An older iPhone records MP4 with AAC: Safari's MediaRecorder took WebM and Ogg only from 18.4. Here WebKit is
-   told it cannot record those, so its own recorder makes a real MP4 take, as an older iPhone would. Chromium cannot
-   record MP4 at all, so these run in WebKit only. */
+   told it cannot record those, so its own recorder makes a real MP4 take, as an older iPhone would. Every device now
+   records MP4 with AAC first where it can (docs/decisions/2026-12-19-recordings-are-mp4.md). */
 const olderIphone = page =>
   page.addInitScript(() => {
     const can = MediaRecorder.isTypeSupported.bind(MediaRecorder);
@@ -180,12 +180,12 @@ test('an MP4 take on a phone goes up exactly as it was recorded', async ({ page 
   expect(up.mime).toMatch(/mp4|aac/);
 });
 
-test('an MP4 take on a larger device becomes Opus before it goes up', async ({ page }) => {
+test('an MP4 take on a larger device also goes up exactly as it was recorded', async ({ page }) => {
   await synthMic(page);
   await olderIphone(page);
   await start(page, { memory: 8 });
   await mp4Only(page);
-  await recordTake(page);
+  const mime = await recordTake(page);
   const [up] = await added(page);
-  expect(up.mime).toBe('audio/webm');
+  expect(up.mime.split(';')[0]).toBe(mime.split(';')[0]);
 });

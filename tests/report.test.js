@@ -520,8 +520,9 @@ describe('report-calc-callers', () => {
   const REPORT_FILE =
     /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.(js|ts)$/;
   const FILES = readdirSync(resolve(ROOT, 'teacher'))
-    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts') && !/^report-scores\.(js|ts)$/.test(name))
+    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts'))
     .map(name => 'teacher/' + name)
+    .concat('shared/all-my-data.ts')
     .sort();
 
   // calc.js functions that read no score (as tests/report-score-seam.test.js lists them).
@@ -2586,13 +2587,13 @@ describe('report-problem', () => {
 
     it('sends through the outbox as submit_support_report, idempotently', async () => {
       expect(FV_IDEMPOTENT_RPCS.submit_support_report).toBe(true);
-      const src = appSource(resolve(root, 'shared/data.ts'));
+      const src = appSource(resolve(root, 'shared/data-server-calls.ts'));
       expect(src).toContain("_rpcOrNoop('submit_support_report', {");
       expect(typeof window.submitSupportReport).toBe('function');
     });
 
     it('caps each field at the database limits before sending', () => {
-      const src = appSource(resolve(root, 'shared/data.ts'));
+      const src = appSource(resolve(root, 'shared/data-server-calls.ts'));
       const body = src.slice(src.indexOf('const submitSupportReport = function'));
       expect(body).toContain('.slice(0, 200)');
       expect(body).toContain('.slice(0, 5000)');

@@ -1,0 +1,36 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.input {
+  composes: edge from './TextBox.module.css';
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: var(--text-md);
+  line-height: normal;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--score-1-text);
+}
+
+.problem {
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}

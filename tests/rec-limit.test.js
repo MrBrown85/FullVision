@@ -36,14 +36,14 @@ describe('RecLimit.words', () => {
     const at = L.words(5 * MIN, 0, 5 * MIN);
     expect(at).toEqual({
       kind: 'over',
-      text: 'You reached 5 min. You can keep going.',
-      say: 'You reached 5 min. You can keep going.',
+      text: 'You reached 5 min. You can continue.',
+      say: 'You reached 5 min. You can continue.',
     });
-    expect(L.words(5 * MIN, 0, 5 * MIN + 59999).text).toBe('You reached 5 min. You can keep going.');
-    expect(L.words(5 * MIN, 0, 6 * MIN).text).toBe('1 min past 5 min. You can keep going.');
-    expect(L.words(5 * MIN, 0, 7 * MIN + 30000).text).toBe('2 min past 5 min. You can keep going.');
+    expect(L.words(5 * MIN, 0, 5 * MIN + 59999).text).toBe('You reached 5 min. You can continue.');
+    expect(L.words(5 * MIN, 0, 6 * MIN).text).toBe('1 min past 5 min. You can continue.');
+    expect(L.words(5 * MIN, 0, 7 * MIN + 30000).text).toBe('2 min past 5 min. You can continue.');
     // Earlier parts past the limit already: over from the start.
-    expect(L.words(5 * MIN, 6 * MIN, 0).text).toBe('1 min past 5 min. You can keep going.');
+    expect(L.words(5 * MIN, 6 * MIN, 0).text).toBe('1 min past 5 min. You can continue.');
   });
 });
 

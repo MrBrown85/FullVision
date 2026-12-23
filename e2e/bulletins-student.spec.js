@@ -101,7 +101,7 @@ async function open(page, opts = {}) {
   await page.goto('/s/#' + (opts.hash || 'demo-card'));
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-view').first().waitFor();
   if (opts.size && opts.size !== 'normal') {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -149,7 +149,7 @@ test.describe('on a phone, 390 px', () => {
     await expect(bar(page).locator('[data-tab="bulletins"] .sp-tab-badge')).toHaveText('2');
     await expect(page.locator('.sp-bulletin-day')).toHaveText(['Monday', 'Yesterday', 'Today']);
     await expect(page.locator('.sp-bulletin-time')).toHaveText(['8:42 a.m.', '2:30 p.m.', '9:58 a.m.', '10:15 a.m.']);
-    await expect(page.locator('.sp-bulletin-kind')).toHaveText(['Reminder · Until Sun, Nov 22', 'Photo of the Board']);
+    await expect(page.locator('.sp-bulletin-kind')).toHaveText(['Reminder · Until Sun, Nov 22', 'Photo']);
     // At the top of the page (Colin, Dec 5 2026): the reminder's bar just under the header, the oldest bulletin under it.
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const head = await page.locator('.sp-head').boundingBox();
@@ -172,7 +172,7 @@ test.describe('on a phone, 390 px', () => {
     page,
   }) => {
     const posts = await open(page);
-    const tick = page.getByRole('button', { name: 'Hide This Reminder' });
+    const tick = page.getByRole('button', { name: 'Hide Reminder' });
     await tick.click();
     await expect(page.locator('.sp-bulletin-pinbar')).toHaveCount(0);
     await expect(page.locator('.sp-bulletin-reminder')).toHaveCount(1);
@@ -182,8 +182,8 @@ test.describe('on a phone, 390 px', () => {
 
   test('a reaction: one tap, the student’s own choice, and nothing sent in Demo Mode', async ({ page }) => {
     const posts = await open(page);
-    const got = page.locator('.sp-bulletin-react[data-word="got_it"]');
-    await expect(page.locator('.sp-bulletin-react')).toHaveText(['Got It', 'Done', 'I Have a Question']);
+    const got = page.locator('.sp-bulletin-react[data-word="thumbs_up"]');
+    await expect(page.locator('.sp-bulletin-react')).toHaveText(['❤️', '👍', '👎', '😂', '‼️', '❓']);
     await got.click();
     await expect(got).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.sp-bulletin-react[data-word="question"]').click();
@@ -266,7 +266,7 @@ test.describe('on a phone, 390 px', () => {
     await page.locator('#sp-code').fill('ABCD-EFGH');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await expect(page.locator('.sp-head-title')).toHaveText('Humanities 8');
     await expect(bar(page).locator('[data-tab="assignments"]')).toHaveAttribute('aria-current', 'page');
     await expect(bar(page).locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
@@ -622,7 +622,7 @@ test.describe('Switch Class at 320 px', () => {
         await page.locator('#sp-code').fill('ABCD-EFGH');
         await page.getByRole('button', { name: 'Continue' }).click();
         await page.getByLabel('Student Number').fill('1234567');
-        await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+        await page.getByRole('button', { name: 'Yes' }).click();
         await expect(page.locator('.sp-head-title')).toHaveText('Humanities 8');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await page.locator('.sp-set .sp-class', { hasText: 'Science 8' }).click();

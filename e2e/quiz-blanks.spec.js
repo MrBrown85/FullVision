@@ -108,7 +108,7 @@ test.describe('the student’s Fill in the Blanks', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('[data-act="quiz-back"]').click();
         await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-        await page.getByRole('button', { name: /^Carry On at Question \d+$/ }).click();
+        await page.getByRole('button', { name: /^Continue at Question \d+$/ }).click();
         await expect(page.locator('input[data-kind="blanks"]').first()).toHaveValue('');
         await expect(page.locator('input[data-kind="blanks"]').nth(1)).toHaveValue('Chloroplasts');
         expect(errors).toEqual([]);

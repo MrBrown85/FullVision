@@ -26,6 +26,7 @@
    teacher/page-gradebook.js opens it and passes its own menu pieces
    (`h`): item, place, wire, dismiss, undoStack, redraw, showOnly, only. */
 import { esc } from '../shared/html.ts';
+import { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/row-marks.ts';
 
 export const GradebookStudentMenu = (function () {
   'use strict';
@@ -52,22 +53,6 @@ export const GradebookStudentMenu = (function () {
 
   var _toast: import('../types/strict/L1-15').GsmMarked | null = null; // the use the Undo toast on screen is for
 
-  /* The last use on one student's row, kept on this device for Undo Last
-     Marking: [{ aid, was, now }]. */
-  function _stored(cid: string, sid: string): import('../types/strict/L1-15').GsmChange[] {
-    try {
-      return JSON.parse(localStorage.getItem('gb_rowStatus_' + cid + '_' + sid) || '[]');
-    } catch (e) {
-      return [];
-    }
-  }
-  function _store(cid: string, sid: string, changes: import('../types/strict/L1-15').GsmChange[]) {
-    try {
-      if (changes.length) localStorage.setItem('gb_rowStatus_' + cid + '_' + sid, JSON.stringify(changes));
-      else localStorage.removeItem('gb_rowStatus_' + cid + '_' + sid);
-    } catch (e) {}
-  }
-
   // A piece's date as its column shows it, under its title (the month lines and the copied list).
   function _day(a: FvAssessment) {
     return String(a.date || a.dueDate || '').slice(0, 10);
@@ -81,42 +66,24 @@ export const GradebookStudentMenu = (function () {
     document.querySelectorAll('#gb-data tr[data-sid="' + sid + '"] td[data-aid]').forEach(function (td) {
       shown[(td as HTMLElement).dataset.aid || ''] = true;
     });
-    var out: Record<string, FvAssessment[]> = { blank: [], missing: [], both: [], excused: [], late: [] };
-    getAssessments(cid).forEach(function (a: FvAssessment) {
-      if (!shown[a.id]) return;
-      var status = getAssignmentStatus(cid, sid, a.id);
-      if (status === 'NS') {
-        out.missing.push(a);
-        out.both.push(a);
-      } else if (status === 'EXC') out.excused.push(a);
-      else if (status === 'LATE') out.late.push(a);
-      else if (assessmentCellValue(cid, sid, a).kind === 'none' && canFillBlank(cid, sid, a.id, 'NS')) {
-        out.blank.push(a);
-        out.both.push(a);
-      }
-    });
-    return out;
+    var aids = Object.keys(shown);
+    return {
+      blank: rowCells(cid, sid, aids, ['blank']),
+      missing: rowCells(cid, sid, aids, ['missing']),
+      both: rowCells(cid, sid, aids, ['blank', 'missing']),
+      excused: rowCells(cid, sid, aids, ['excused']),
+      late: rowCells(cid, sid, aids, ['late']),
+    };
   }
 
   /* ── One use, and its undo ──────────────────────────────────── */
-
-  function _holds(statuses: Record<string, string>, sid: string, change: import('../types/strict/L1-15').GsmChange) {
-    return (statuses[sid + ':' + change.aid] || null) === change.now;
-  }
 
   /* Puts back what one use changed, where the cell still holds what the use
      left, from the toast, Cmd+Z or Undo Last Marking. */
   function _undo(h: import('../types/strict/L1-15').GsmPieces, use: import('../types/strict/L1-15').GsmUse) {
     var i = h.undoStack.indexOf(use);
     if (i >= 0) h.undoStack.splice(i, 1);
-    var statuses = getAssignmentStatuses(use.cid);
-    use.changes.forEach(function (c) {
-      if (!_holds(statuses, use.sid, c)) return;
-      if (c.was) statuses[use.sid + ':' + c.aid] = c.was;
-      else delete statuses[use.sid + ':' + c.aid];
-    });
-    G.Grader.undoMarkStudentCells(use.cid, use.sid, statuses);
-    _store(use.cid, use.sid, []);
+    unmarkRow(use.cid, use.sid, use.changes);
     if (_toast === use) {
       _toast = null;
       if (typeof G.dismissUndoToast === 'function') G.dismissUndoToast();
@@ -131,23 +98,19 @@ export const GradebookStudentMenu = (function () {
     cid: string,
     student: FvStudent,
     list: FvAssessment[],
-    to: string | null,
+    to: 'NS' | 'EXC' | null,
     say: (n: number) => string,
   ) {
     var sid = student.id;
-    var statuses = getAssignmentStatuses(cid);
-    var changes: import('../types/strict/L1-15').GsmChange[] = [];
-    list.forEach(function (a) {
-      var key = sid + ':' + a.id;
-      var was = statuses[key] || null;
-      if (was === to) return;
-      if (to) statuses[key] = to;
-      else delete statuses[key];
-      changes.push({ aid: a.id, was: was, now: to });
-    });
+    var changes = markRow(
+      cid,
+      sid,
+      list.map(function (a) {
+        return a.id;
+      }),
+      to,
+    );
     if (!changes.length) return;
-    G.Grader.markStudentCells(cid, sid, statuses);
-    _store(cid, sid, changes);
     h.redraw(cid);
     var use: import('../types/strict/L1-15').GsmMarked = {
       cid: cid,
@@ -155,10 +118,7 @@ export const GradebookStudentMenu = (function () {
       statuses: [], // page-gradebook.js reads a use with `statuses` as a bulk one
       changes: changes,
       still: function () {
-        var st = getAssignmentStatuses(cid);
-        return changes.every(function (c) {
-          return _holds(st, sid, c);
-        });
+        return rowStands(cid, sid, changes);
       },
       back: function () {
         _undo(h, use);
@@ -184,7 +144,7 @@ export const GradebookStudentMenu = (function () {
       var use = h.undoStack[i] as import('../types/strict/L1-15').GsmUse;
       if (use.back && use.cid === cid && use.sid === sid) return _undo(h, use);
     }
-    _undo(h, { cid: cid, sid: sid, changes: _stored(cid, sid) });
+    _undo(h, { cid: cid, sid: sid, changes: rowMarked(cid, sid) });
   }
 
   /* The student's missing work as lines to paste into a message: who and
@@ -235,7 +195,7 @@ export const GradebookStudentMenu = (function () {
     var line = function (
       label: string,
       list: FvAssessment[],
-      to: string | null,
+      to: 'NS' | 'EXC' | null,
       say: (n: number) => string,
     ): import('../types/strict/L1-15').GsmLine {
       var key = 'row' + n++;
@@ -248,7 +208,7 @@ export const GradebookStudentMenu = (function () {
       };
     };
     // The same cells a category at a time, then a month at a time.
-    var narrowed = function (list: FvAssessment[], to: string | null, say: (n: number) => string) {
+    var narrowed = function (list: FvAssessment[], to: 'NS' | 'EXC' | null, say: (n: number) => string) {
       var cats = (getCategories(cid) || [])
         .map(function (cat: FvCategory) {
           return line(
@@ -328,7 +288,7 @@ export const GradebookStudentMenu = (function () {
       parent('missing', LINE_ICONS.missing, 'Mark Missing') +
       parent('excuse', LINE_ICONS.excused, 'Excuse') +
       parent('clear', LINE_ICONS.clear, 'Clear') +
-      (_stored(cid, sid).length ? h.item('undoLast', LINE_ICONS.undo, 'Undo Last Marking') : '') +
+      (rowMarked(cid, sid).length ? h.item('undoLast', LINE_ICONS.undo, 'Undo Last Marking') : '') +
       list(
         'missing',
         'Mark Missing',

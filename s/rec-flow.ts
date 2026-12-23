@@ -332,7 +332,7 @@ export const RecFlow = (function () {
   }
 
   /**
-   * Record It Again, on Listen Back: this take goes, a new one starts.
+   * Record Again, on Listen Back: this take goes, a new one starts.
    **/
   function again(S: StudentPageState, R: RecScreen) {
     window.RecPlay.stop();
@@ -359,7 +359,6 @@ export const RecFlow = (function () {
     up.progress = 0;
     var take = up.take!;
     return Promise.resolve<unknown>(take.ready)
-      .then(() => (window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up)) as Promise<void>)
       .then(() =>
         window.RecData.addPart(
           R.aid,
@@ -395,7 +394,7 @@ export const RecFlow = (function () {
   }
 
   /**
-   * Keep This Part: the take goes up while the student carries on.
+   * Keep Part: the take goes up while the student carries on.
    *
    */
   function keep(S: StudentPageState, R: RecScreen, o?: { record?: boolean }) {
@@ -432,7 +431,7 @@ export const RecFlow = (function () {
   }
 
   /**
-   * Start This Part Over: what was saved goes.
+   * Restart Part: what was saved goes.
    **/
   function startOver(S: StudentPageState, R: RecScreen) {
     window.RecPlay.stop();

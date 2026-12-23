@@ -1,0 +1,52 @@
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router';
+import { Failed } from './Failed.tsx';
+import { Frame } from './Frame.tsx';
+import { GradebookPage } from './GradebookPage.tsx';
+import { NotBuilt } from './NotBuilt.tsx';
+import { PAGES, SETTINGS_PAGE, SIGN_IN_PAGE } from './pages.ts';
+import { SettingsPage } from './SettingsPage.tsx';
+import { SignIn } from './sign-in/SignIn.tsx';
+import { HelpKeeper } from './useHelp.tsx';
+
+const root = createRootRoute({
+  component: () => (
+    <HelpKeeper>
+      <Outlet />
+    </HelpKeeper>
+  ),
+  notFoundComponent: () => <Navigate to="/dashboard" replace />,
+});
+
+const signIn = createRoute({ getParentRoute: () => root, path: SIGN_IN_PAGE, component: SignIn });
+
+// Outside the frame, which shows only No Classes Yet to a teacher with none.
+const settings = createRoute({ getParentRoute: () => root, path: SETTINGS_PAGE, component: SettingsPage });
+
+const home = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  beforeLoad: () => {
+    // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
+    throw redirect({ to: '/dashboard' });
+  },
+});
+
+const frame = createRoute({ getParentRoute: () => root, id: 'frame', component: Frame });
+
+const pages = PAGES.map(({ path, name }) =>
+  createRoute({
+    getParentRoute: () => frame,
+    path,
+    component: path === '/gradebook' ? GradebookPage : () => <NotBuilt path={path} name={name} />,
+  }),
+);
+
+export const router = createRouter({
+  routeTree: root.addChildren([signIn, settings, home, frame.addChildren(pages)]),
+  // A page that breaks leaves the top bar and the student list working. The router keeps the error to itself, so it is
+  // passed on here to be reported (shared/sentry-init.js).
+  defaultErrorComponent: () => (
+    <Failed title="This Page Didn’t Open">Something went wrong. Nothing you saved is lost.</Failed>
+  ),
+  defaultOnCatch: error => reportError(error),
+});

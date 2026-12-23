@@ -3,7 +3,6 @@
 declare var BULLETIN_WORDS_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_WORDS_MAX;
 declare var BULLETIN_NAME_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_NAME_MAX;
 declare var BULLETIN_PAGES_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_PAGES_MAX;
-declare var BULLETIN_REACTION_WORDS: typeof import('../../../shared/data-bulletins.ts').BULLETIN_REACTION_WORDS;
 declare var BULLETIN_BUCKET: typeof import('../../../shared/data-bulletins.ts').BULLETIN_BUCKET;
 declare var _bltMem: typeof import('../../../shared/data-bulletins.ts')._bltMem;
 declare var _bltFlows: typeof import('../../../shared/data-bulletins.ts')._bltFlows;
@@ -58,5 +57,6 @@ type BulletinWaiting = import('../../../shared/data-bulletins.ts').BulletinWaiti
 type BulletinRow = import('../../../shared/data-bulletins.ts').BulletinRow;
 type BulletinFileRow = import('../../../shared/data-bulletins.ts').BulletinFileRow;
 type BulletinReactions = import('../../../shared/data-bulletins.ts').BulletinReactions;
+type BulletinReactionWord = import('../../../shared/data-bulletins.ts').BulletinReactionWord;
 type BulletinDraft = import('../../../shared/data-bulletins.ts').BulletinDraft;
 type BulletinPayload = import('../../../shared/data-bulletins.ts').BulletinPayload;

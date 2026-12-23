@@ -31,6 +31,7 @@
    `fresh`: it was not seen when this class was opened (the New line sits
    before the first one). Nothing here is a grade (plan rule 14). */
 import { StudentBulletinsTabs } from './bulletins-tabs.ts';
+import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
 
 export const StudentBulletinsView = (function () {
   'use strict';
@@ -42,12 +43,6 @@ export const StudentBulletinsView = (function () {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  // The three words a student may react with, as the server takes them (the contract, bulletin_react).
-  var WORDS = [
-    { id: 'got_it', label: 'Got It' },
-    { id: 'done', label: 'Done' },
-    { id: 'question', label: 'I Have a Question' },
-  ];
   // The only addresses a page is drawn from: this device's own copy, or Demo Mode's pictures.
   var PAGE_URL =
     /^(blob:[^"'<>\s]+|(\.\.)?\/assets\/sample-bulletins\/[\w.-]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/;
@@ -116,7 +111,7 @@ export const StudentBulletinsView = (function () {
     if (b.kind === 'reminder')
       return b.pinned_until ? 'Reminder' + SEP + 'Until ' + dateLabel(b.pinned_until) : 'Reminder';
     var files = b.files || [];
-    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo of the Board';
+    if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo';
     return '';
   }
 
@@ -266,7 +261,7 @@ export const StudentBulletinsView = (function () {
     if (!b.reactions_on) return '';
     return (
       '<div class="sp-bulletin-reacts" role="group" aria-label="React">' +
-      WORDS.map(function (w) {
+      BULLETIN_REACTIONS.map(function (w) {
         var on = b.reaction === w.id;
         return (
           '<button type="button" class="sp-bulletin-react' +
@@ -277,10 +272,12 @@ export const StudentBulletinsView = (function () {
           w.id +
           '" aria-pressed="' +
           (on ? 'true' : 'false') +
+          '" aria-label="' +
+          esc(w.name) +
           '"' +
           (preview ? ' disabled' : '') +
           '>' +
-          esc(w.label) +
+          w.emoji +
           '</button>'
         );
       }).join('') +
@@ -369,7 +366,7 @@ export const StudentBulletinsView = (function () {
         ? ''
         : '<button type="button" class="sp-bulletin-pinbar-tick" data-act="bulletin-pin-done" data-bulletin="' +
           esc(b.id) +
-          '" aria-label="Hide This Reminder">' +
+          '" aria-label="Hide Reminder">' +
           TICK +
           '</button>') +
       '</div>'
@@ -417,7 +414,7 @@ export const StudentBulletinsView = (function () {
           '" alt="' +
           esc(title + ', page ' + (i + 1)) +
           '"></figure>'
-        : '<figure class="sp-bulletin-viewer-page sp-bulletin-viewer-wait"><p class="sp-lead sp-msg-calm" role="status">Getting this page…</p></figure>') +
+        : '<figure class="sp-bulletin-viewer-page sp-bulletin-viewer-wait"><p class="sp-lead sp-msg-calm" role="status">Loading Page…</p></figure>') +
       (n > 1
         ? '<div class="sp-bulletin-viewer-bar">' +
           turn(i - 1, 'Previous Page', '') +
@@ -447,7 +444,7 @@ export const StudentBulletinsView = (function () {
     if (!list.length) {
       return (
         '<div class="sp-bulletin-tab"><h1 class="sp-page-title" tabindex="-1">Bulletins</h1>' +
-        '<p class="sp-lead sp-empty">Bulletins from your teacher will show here.</p></div>'
+        '<p class="sp-lead sp-empty">Bulletins from your teacher appear here.</p></div>'
       );
     }
     var now = nowOf(model);

@@ -44,7 +44,7 @@ async function open(page, later) {
   });
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await expect(page.getByRole('button', { name: /^To Do/ })).toBeVisible();
   return { errors, posts };
 }
@@ -64,6 +64,20 @@ test('back to the tab: new work shows on Coming Up, and the student is still on 
   await expect(page.getByRole('button', { name: 'Coming Up 2' })).toBeVisible();
   await expect(page.locator('[data-act="segment"][data-segment="upcoming"]')).toHaveAttribute('aria-pressed', 'true');
   expect(pageReads(posts)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('back to the tab with Sign Out? open: the focus stays on its Cancel', async ({ page }) => {
+  const { errors } = await open(page, 'changed');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.sp-set [data-act="logout-ask"]').click();
+  const cancel = page.locator('.sp-logout .sp-btn[data-act="logout-cancel"]');
+  await cancel.focus();
+  await soon(page);
+  await lookBack(page);
+  // Drawn again under the sheet, with the teacher's new work.
+  await expect(page.locator('[data-act="segment"][data-segment="upcoming"]')).toContainText('2');
+  await expect(cancel).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -109,7 +123,7 @@ test('Demo Mode asks nothing', async ({ page }) => {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /^Coming Up/ }).waitFor();
   await soon(page);

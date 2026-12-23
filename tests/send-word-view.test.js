@@ -12,13 +12,13 @@ function load(touch) {
     String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const window = {
     WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
-    SendWriting: { labelHtml: late => (late ? 'Hand It In Late' : 'Hand It In') },
+    SendWriting: { labelHtml: late => (late ? 'Hand In Late' : 'Hand In') },
     SendWordFrom: {
       touch: () => touch,
       copySteps: () =>
         touch
-          ? 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.'
-          : 'Select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C). Come back and click Paste It Here.',
+          ? 'Press and hold the words, tap Select All, then Copy. Return here and choose Paste Here.'
+          : 'Select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C). Return here and choose Paste Here.',
       html: () => '',
       icon: paths => '<svg>' + paths + '</svg>',
     },
@@ -36,20 +36,15 @@ const pick = label => '<label>' + label + '</label>';
 const how = (view, reason) =>
   text(view.extrasHtml({ wordCant: { name: 'f.docx', reason } }, '', pick).match(/sp-wd-cant-how">([^<]*)</)[1]);
 
-describe('Help, in the header of Check and Hand In', () => {
-  it('is one circled question mark named Help where a Word file is taken, and nothing where it is not', () => {
-    const view = load(true);
-    expect(view.helpHtml(true)).toMatch(/^<button [^>]*data-act="word-help"[^>]*aria-label="Help"><svg/);
-    expect(view.helpHtml(false)).toBe('');
-  });
+describe('The line under the ways in', () => {
   it('the line under the ways in is only its words: no It’s in Google Docs or It’s in Word', () => {
-    const html = load(true).hintHtml('Photos or Word files.');
-    expect(text(html)).toBe('Photos or Word files.');
+    const html = load(true).hintHtml('Photos, or Word, PowerPoint or Excel files.');
+    expect(text(html)).toBe('Photos, or Word, PowerPoint or Excel files.');
     expect(html).not.toContain('word-from');
   });
 });
 
-describe('Check Your Writing (64)', () => {
+describe('Check Writing (64)', () => {
   const word = more =>
     Object.assign(
       { name: 'My Letter Final.docx', words: 612, pages: [], doc: {}, saved: true, left: 0, equations: 0 },
@@ -63,10 +58,10 @@ describe('Check Your Writing (64)', () => {
     }
   });
 
-  it('names what was left out on its own line above, with Hand In a PDF, and not in What Changed', () => {
+  it('names what was left out on its own line above, with Hand In PDF, and not in What Changed', () => {
     const html = check(word({ equations: 1, left: 2 }));
     expect(text(html.match(/sp-wd-warn-words">(.*?)<\/span>/)[1])).toBe(
-      '1 equation didn’t come across. 2 pictures were left out.',
+      '1 equation not included. 2 pictures were left out.',
     );
     expect(html.indexOf('sp-wd-warn')).toBeLessThan(html.indexOf('<summary>'));
     expect(html).not.toMatch(/pictures? (was|were) left out\.<\/li>/);
@@ -80,29 +75,29 @@ describe('Check Your Writing (64)', () => {
 describe("Files That Can't Turn Into Writing (65)", () => {
   it('a locked file, on a phone and with a mouse', () => {
     expect(how(load(true), 'locked')).toBe(
-      'Your school or a password locked it. Open it, then press and hold the words, tap Select All, then Copy.',
+      'A school setting or a password locked it. Open it, then press and hold the words, tap Select All, then Copy.',
     );
     expect(how(load(false), 'locked')).toBe(
-      'Your school or a password locked it. Open it, then select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C).',
+      'A school setting or a password locked it. Open it, then select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C).',
     );
   });
 
-  it('a file too long, with Choose a PDF Instead second', () => {
+  it('a file too long, with Choose PDF second', () => {
     const view = load(true);
     expect(how(view, 'too_long')).toBe(
-      'That is about 10,000 words. Copy just the part your teacher asked for, or send the whole thing as a PDF.',
+      'That is about 10,000 words. Copy only the part your teacher asked for, or hand in the whole file as a PDF.',
     );
     const html = view.extrasHtml({ wordCant: { name: 'Research Notes.docx', reason: 'too_long' } }, '', pick);
-    expect(html.indexOf('Paste It Here')).toBeLessThan(html.indexOf('Choose a PDF Instead'));
+    expect(html.indexOf('Paste Here')).toBeLessThan(html.indexOf('Choose PDF'));
   });
 
-  it('a locked file offers Paste It Here, then Choose Another File', () => {
+  it('a locked file offers Paste Here, then Choose Another File', () => {
     const html = load(true).extrasHtml({ wordCant: { name: 'Essay (Protected).docx', reason: 'locked' } }, '', pick);
-    expect(html.indexOf('Paste It Here')).toBeLessThan(html.indexOf('Choose Another File'));
+    expect(html.indexOf('Paste Here')).toBeLessThan(html.indexOf('Choose Another File'));
   });
 });
 
-describe('Replace Your Writing? (67)', () => {
+describe('Replace Writing? (67)', () => {
   const ask = savedAt =>
     text(load(true).extrasHtml({ wordAsk: { name: 'My Letter Final (2).docx', savedAt } }, '', pick));
 
@@ -121,7 +116,7 @@ describe('Replace Your Writing? (67)', () => {
   });
 });
 
-describe('Paste It Here, when the piece has left the page', () => {
+describe('Paste Here, when the piece has left the page', () => {
   function loadWord() {
     const opened = [];
     const window = {

@@ -61,7 +61,7 @@ async function upcomingCard(page) {
 }
 
 describe('a comment with no grade', () => {
-  it('keeps the piece on Assignments, with Hand In My Work first and See Your Feedback under it', async () => {
+  it('keeps the piece on Assignments, with Hand In Work first and View Feedback under it', async () => {
     const page = await open(pageWith(copy({ comment: COMMENT })));
     const p = fair(page);
     expect(p.kind).toBe('due');
@@ -70,9 +70,9 @@ describe('a comment with no grade', () => {
     await upcomingCard(page);
     const send = q(page, card + ' [data-act="send-open"]');
     const fb = q(page, card + ' [data-act="feedback"]');
-    expect(words(send)).toBe('Hand In My Work');
+    expect(words(send)).toBe('Hand In Work');
     expect(send.className).toContain('sp-btn-primary');
-    expect(words(fb)).toBe('See Your Feedback');
+    expect(words(fb)).toBe('View Feedback');
     // One primary button on a card.
     expect(fb.className).toContain('sp-btn-tint');
     expect(fb.className).not.toContain('sp-btn-primary');
@@ -84,7 +84,7 @@ describe('a comment with no grade', () => {
     ).not.toContain(WORK.fair);
   });
 
-  it('See Your Feedback shows the comment, says No Grade Yet, and has no Your Result', async () => {
+  it('View Feedback shows the comment, says No Grade Yet, and has no Your Result', async () => {
     const page = await open(pageWith(copy({ comment: COMMENT })));
     await upcomingCard(page);
     await page.click(card + ' [data-act="feedback"]');
@@ -100,11 +100,11 @@ describe('a comment with no grade', () => {
     expect(q(page, card)).not.toBeNull();
   });
 
-  it('on a rubric with no level given, the card still offers See the Rubric', async () => {
+  it('on a rubric with no level given, the card still offers View Rubric', async () => {
     const page = await open(pageWith(copy({ comment: COMMENT }), true));
     expect(fair(page).feedbackOnly).toBe(true);
     await upcomingCard(page);
-    expect(words(q(page, card + ' .sp-rubric-link'))).toBe('See the Rubric');
+    expect(words(q(page, card + ' .sp-rubric-link'))).toBe('View Rubric');
     expect(q(page, card + ' [data-act="feedback"]')).not.toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe('a comment with no grade', () => {
     ]);
   });
 
-  it('a piece never returned is unchanged: no feedback, no See Your Feedback', async () => {
+  it('a piece never returned is unchanged: no feedback, no View Feedback', async () => {
     const page = await open(samplePage(TODAY));
     const p = fair(page);
     expect(p.kind).toBe('due');

@@ -10,6 +10,7 @@
 
    A plain script's worth of code in a module: it reads shared/data.js and its neighbours through their globals, as
    they do each other, and gives the page one name. */
+import { _persistFollowUpCreate, _persistObservationCreate } from './data-observations.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';
 import { noteDeviceOnlyLayout } from './device-only-count.ts';
 import type { Bag, Json } from './device-only-held.ts';
@@ -25,6 +26,8 @@ export interface ReplayHeld {
   goals?: Record<string, Record<string, unknown>>;
   reflections?: Record<string, Record<string, unknown>>;
   coreSelf?: Record<string, Record<string, Record<string, import('../types/strict/L5-29').CoreSelfEntry>>>;
+  overrides?: Record<string, Record<string, DataSectionOverride>>;
+  observations?: Record<string, FvObservation[]>;
   flags?: Record<string, boolean>;
   termRatings?: Record<string, Record<string, ReplayRating>>;
   reportConfig?: Record<string, unknown> | null;
@@ -39,7 +42,10 @@ interface ReplayRating {
 }
 
 /** The window.v2 calls replay makes. */
-interface ReplayApi extends Pick<V2Api, 'saveCoreSelfAssessment' | 'saveTermRating' | 'saveTermAttendance'> {
+interface ReplayApi extends Pick<
+  V2Api,
+  'saveCoreSelfAssessment' | 'saveSectionOverride' | 'saveTermRating' | 'saveTermAttendance'
+> {
   saveGoal(sid: string, sec: string, text: unknown): unknown;
   saveReflection(sid: string, sec: string, text: unknown, confidence: unknown): unknown;
 }
@@ -109,7 +115,6 @@ export const StudentRecordsSync = {
 
   /** A class made on this device has reached the server: what was saved in it while its create waited is sent,
    * each behind its student's (and its section's) own save (shared/data.js, _moveCourseDataLocalToCanonical).
-   * Level overrides and observations are not sent here.
    *@param held the class's parts, as this device kept them */
   replay(cid: string, held: ReplayHeld) {
     if (!_writesEnabled() || !window.v2) return;
@@ -130,6 +135,18 @@ export const StudentRecordsSync = {
         Object.keys(cores || {}).forEach(core => {
           const e = cores[core] || {};
           v2.saveCoreSelfAssessment(sid, core, term, e.level, e.text!, e.goal!);
+        }),
+      );
+      each(
+        held.overrides,
+        (sid, sec, o) => o && Number(o.level) > 0 && v2.saveSectionOverride(sid, sec, Number(o.level), o.reason || ''),
+      );
+      // An observation with a server id is there already. Its follow-ups wait behind it.
+      Object.keys(held.observations || {}).forEach(sid =>
+        (held.observations![sid] || []).forEach(ob => {
+          if (!ob || _isUuid(ob.id)) return;
+          _persistObservationCreate(cid, sid, ob);
+          (ob.followUps || []).forEach(f => f && !_isUuid(f.id) && _persistFollowUpCreate(cid, ob.id, f));
         }),
       );
       Object.keys(held.flags || {}).forEach(

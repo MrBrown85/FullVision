@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-marks-edit.js — Highlight, Superscript and Subscript in Write It Here (W1 of
+/* writing-marks-edit.js — Highlight, Superscript and Subscript in Write in FullVision (W1 of
    docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks.
 
    Words selected: the page is put in the rule's shape first (WritingEdit.read and draw, the selection kept as

@@ -371,7 +371,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // two is sent or changed whatever that copy says, so add it and move on.
     expect(found).toEqual({
       // the class move's replay; Demo Mode's switch and the two settings' own writer
-      'shared/data.ts': 1,
+      'shared/data-local-to-server.ts': 1,
       'shared/data-draft-returned.ts': 2,
       'shared/data-config-settings.ts': 1, // its definition
       'shared/data-courses-terms.ts': 1, // the report-terms save
@@ -396,7 +396,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // no other file names update_course.
     const SENDERS = [
       'shared/data-class-bundle.ts',
-      'shared/data.ts',
+      'shared/data-server-calls.ts',
       'shared/data-draft-returned.ts',
       'shared/data-config-settings.ts',
       'shared/data-courses-terms.ts',
@@ -439,7 +439,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
     const src =
       read('shared/data-class-bundle.ts') +
       '\n' +
-      read('shared/data.ts') +
+      read('shared/data-server-calls.ts') +
       '\n' +
       read('shared/data-draft-returned.ts') +
       '\n' +

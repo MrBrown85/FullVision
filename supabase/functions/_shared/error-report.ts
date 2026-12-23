@@ -10,7 +10,8 @@
 // What is a fault: a request whose outcome is one of FAULTS. A database or
 // code error ('error'), a secret the function was deployed without
 // ('no_ip_key', 'no_card_key', 'server'), Supabase Auth unreachable
-// ('auth_error'), or a deploy outside ca-central-1 ('wrong_region'). A
+// ('auth_error'), a deploy outside ca-central-1 ('wrong_region'), or a page
+// whose results would not work out ('results'). A
 // student's ordinary refusal (a wrong code, not found, too many tries, a bad
 // request) is not one and sends nothing.
 //
@@ -53,6 +54,7 @@ export const FAULTS: ReadonlySet<string> = new Set([
   'server',
   'auth_error',
   'wrong_region',
+  'results',
 ]);
 
 export const PER_ROUTE_MS = 60_000;

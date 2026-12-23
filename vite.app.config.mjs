@@ -1,0 +1,117 @@
+// The new web app's build (docs/decisions/2026-12-21-rebuild-in-react-and-swift.md). The app teachers use today is built
+// by vite.config.mjs, and nothing here ships with it.
+//
+//   npx vite --config vite.app.config.mjs           the new app at http://localhost:8350
+//   npx vite build --config vite.app.config.mjs     into dist-app/
+import { copyFileSync, cpSync, mkdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { defineConfig, loadEnv } from 'vite';
+import { copyHelpMedia, helpArticles } from './scripts/new-app-help.mjs';
+import { headersFile, headersFor, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
+import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
+
+const ROOT = import.meta.dirname;
+const OUT = resolve(ROOT, 'dist-app');
+
+/** The files that are asked for by address. */
+const AS_WRITTEN = [
+  'shared/sentry-init.js',
+  'vendor/sentry/bundle.min.js',
+  'vendor/supabase.min.js',
+  'vendor/exceljs.min.js',
+  'curriculum_data.js',
+  'curriculum_by_course.json',
+  'favicon.svg',
+];
+const copyAsWritten = {
+  name: 'fv-as-written',
+  apply: /** @type {const} */ ('build'),
+  async closeBundle() {
+    for (const file of AS_WRITTEN) {
+      mkdirSync(resolve(OUT, file, '..'), { recursive: true });
+      copyFileSync(resolve(ROOT, file), resolve(OUT, file));
+    }
+    // By the names app/manifest.json has for them. Not in assets/, where a name changes with its file.
+    cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
+    copyHelpMedia(ROOT, OUT);
+    await buildWorker(ROOT, OUT);
+  },
+};
+
+/** Every address is the one page; the router reads it. */
+/** @type {import('vite').Connect.NextHandleFunction} */
+const toOnePage = (req, _res, next) => {
+  const path = (req.url || '/').split('?')[0];
+  if (req.headers.accept?.includes('text/html') && (path === '/login.html' || !/\.\w+$/.test(path)))
+    req.url = '/app/index.html';
+  next();
+};
+const onePage = {
+  name: 'fv-one-page',
+  /** @param {import('vite').ViteDevServer} server */
+  configureServer: server => void server.middlewares.use(toOnePage),
+  /** @param {import('vite').PreviewServer} server */
+  configurePreviewServer: server => void server.middlewares.use(toOnePage),
+};
+
+/** The site's settings and rules (scripts/new-app-site.mjs), from .env or the environment. */
+const settings = () => siteFrom({ ...loadEnv('production', ROOT, ['SUPABASE_', 'FV_TRIAL']), ...process.env });
+const site = {
+  name: 'fv-site',
+  /** @param {import('vite').ViteDevServer} server */
+  configureServer(server) {
+    server.middlewares.use('/env.js', (_req, res) => {
+      res.setHeader('Content-Type', 'text/javascript');
+      // With no keys there is Demo Mode.
+      res.end(process.env.SUPABASE_URL || loadEnv('', ROOT, 'SUPABASE_').SUPABASE_URL ? settingsFile(settings()) : '');
+    });
+  },
+  /** @param {import('vite').PreviewServer} server */
+  configurePreviewServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      for (const [name, value] of Object.entries(headersFor(settings()))) res.setHeader(name, value);
+      next();
+    });
+  },
+  /** These keep their names, so the page asks for each by its contents: a new page never runs an old copy of one.
+      @param {string} html @param {{ server?: import('vite').ViteDevServer }} page */
+  transformIndexHtml(html, { server }) {
+    if (server) return html;
+    return (
+      html
+        // How a page left open tells that its release is gone (shared/stale-release.ts).
+        .replace('<script type="module"', '<script data-fv-entry type="module"')
+        .replace('"/env.js"', `"/env.js?v=${fingerprint(settingsFile(settings()))}"`)
+        .replace(
+          /"\/((?:vendor|shared)\/[^"]+\.js)"/g,
+          (_, file) => `"/${file}?v=${fingerprint(readFileSync(resolve(ROOT, file)))}"`,
+        )
+    );
+  },
+  /** @this {import('rolldown').PluginContext} */
+  generateBundle() {
+    const files = {
+      'env.js': settingsFile(settings()),
+      _headers: headersFile(settings()),
+      _redirects: REDIRECTS,
+      '404.html': NOT_HERE,
+    };
+    for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
+  },
+};
+
+export default defineConfig({
+  publicDir: false,
+  plugins: [
+    onePage,
+    site,
+    helpArticles,
+    react(),
+    babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
+    copyAsWritten,
+  ],
+  server: { port: 8350, strictPort: true },
+  build: { outDir: OUT, emptyOutDir: true, sourcemap: true, rolldownOptions: { input: 'app/index.html' } },
+});

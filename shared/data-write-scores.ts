@@ -19,6 +19,43 @@ export function scoreTypeFor(assessment: Partial<FvAssessment> | null | undefine
   return assessment.type || 'formative';
 }
 
+/* Keep a class's scores after a change to one student's, and give back that student when the change can have moved no
+   one else's grade (bumpGradeData): the scores are the ones the class's grades were worked out from. */
+export function _keepScores(cid: string, sid: string, scores: Record<string, FvScoreEntry[]>) {
+  const same = _cache.scores[cid] === scores;
+  _cache.scores[cid] = scores;
+  return same ? sid : undefined;
+}
+
+/* While one typed mark saves (_saveScoresOnce): each text the class's scores would have been saved as, and each change's
+   send to the server, which waits until the last text is saved. */
+export let _heldScores: { texts: string[]; sends: (() => boolean)[] } | null = null;
+export function _holdScores(held: typeof _heldScores) {
+  return (_heldScores = held);
+}
+
+/* Queues one saved score for the server and tells this teacher's other tabs. False when the outbox had no room: the
+   server won't get this score, so the baseline mustn't say it has, and the caller hears it didn't save. */
+function _sendScore(
+  cid: string,
+  sid: string,
+  aid: string,
+  tid: string,
+  scoreVal: number | null,
+  note: string,
+  nextMod: number,
+  scores: Record<string, FvScoreEntry[]>,
+) {
+  var refusals = _writeRefusals;
+  if (_writesEnabled()) {
+    _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
+    if (_writeRefusals !== refusals) return false;
+    _rememberScoreCell(cid, sid, aid, tid, scores);
+  }
+  _broadcastChange(cid, 'scores');
+  return true;
+}
+
 export function _upsertScoreOne(
   cid: string,
   sid: string,
@@ -61,24 +98,15 @@ export function _upsertScoreOne(
     if (nextMod) entry.mod = nextMod;
     scores[sid].push(entry);
   }
-  _cache.scores[cid] = scores;
-  if (typeof clearProfCache === 'function') clearProfCache();
+  const only = _keepScores(cid, sid, scores);
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
   _gradeAfter(cid, gradesWere, scores);
   // A realtime refresh that started before this edit must not overwrite it.
-  _markLocalWrite('scores', cid);
+  _markLocalWrite('scores', cid, only);
 
-  var refusals = _writeRefusals;
-  if (_writesEnabled()) {
-    _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
-    // The outbox had no room: the server won't get this score, so the
-    // baseline mustn't say it has, and the caller hears it didn't save.
-    if (_writeRefusals !== refusals) return false;
-    _rememberScoreCell(cid, sid, aid, tid, scores);
-  }
-  _broadcastChange(cid, 'scores');
-  return lsOk;
+  const send = () => _sendScore(cid, sid, aid, tid, scoreVal, note, nextMod, scores) && lsOk;
+  return _heldScores ? _heldScores.sends.push(send) > 0 : send();
 }
 
 /* Advance the scores baseline for one cell only. Taking the whole cache

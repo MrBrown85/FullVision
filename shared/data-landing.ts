@@ -38,20 +38,23 @@ export async function _attemptInitialBootstrap(sb: FvSupabase) {
   };
 }
 
-/* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt
-   plus retries at 1s/2s/4s. On final failure, throws the last error. */
+/* _attemptInitialBootstrap, tried again after 1s, 2s and 4s. Offline it isn't:
+   the saved class opens at once, and coming back online asks again
+   (_revalidateActiveClass). On final failure, throws the last error. */
 export async function _bootstrapWithRetry(sb: FvSupabase) {
   var lastErr = null;
-  var attempts = 1 + _BOOTSTRAP_RETRY_DELAYS_MS.length;
-  for (var i = 0; i < attempts; i++) {
+  for (var i = 0; i <= _BOOTSTRAP_RETRY_DELAYS_MS.length; i++) {
     try {
-      return await _attemptInitialBootstrap(sb);
+      if (navigator.onLine !== false) return await _attemptInitialBootstrap(sb);
+      // A sign-in that has run out is asked for again for half a minute, though nothing can answer.
+      const got = await _withTimeout(_attemptInitialBootstrap(sb), 1000, 'bootstrap');
+      if (!got.error) return got;
+      throw got.error;
     } catch (e) {
       lastErr = e;
+      if (navigator.onLine === false) break;
       if (i < _BOOTSTRAP_RETRY_DELAYS_MS.length) {
-        await new Promise(function (r) {
-          setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]);
-        });
+        await new Promise(r => setTimeout(r, _BOOTSTRAP_RETRY_DELAYS_MS[i]));
       }
     }
   }
@@ -77,7 +80,7 @@ export function _scheduleRecoveryProbe() {
   }, _RECOVERY_PROBE_INTERVAL_MS);
 }
 
-export async function _attemptRecoveryProbe() {
+export async function _attemptRecoveryProbe(ask = _attemptInitialBootstrap) {
   if (!_supabaseDegraded || _recoveryProbeInFlight) return;
   _recoveryProbeInFlight = true;
   try {
@@ -86,8 +89,9 @@ export async function _attemptRecoveryProbe() {
       _scheduleRecoveryProbe();
       return;
     }
-    const data = await _attemptInitialBootstrap(sb);
+    const data = await ask(sb);
     _exitDegradedMode(data);
+    document.dispatchEvent(new Event('fv:reconnected')); // the open class came from its saved copy: check it
   } catch (e) {
     console.warn('Supabase recovery probe failed; will retry:', e);
     _scheduleRecoveryProbe();
@@ -96,15 +100,15 @@ export async function _attemptRecoveryProbe() {
   }
 }
 
-/* Manual retry — a click on the sync dot while sync is paused. Cancels the
-   pending timer and probes immediately. */
+/* Asked now, not at the next timed probe: a click on the paused sync dot, or the connection back. With
+   start-up's four tries, as a laptop just opened says it is online before anything answers. */
 export function retrySupabaseRecovery() {
   if (!_supabaseDegraded) return Promise.resolve();
   if (_recoveryProbeTimer) {
     clearTimeout(_recoveryProbeTimer);
     _recoveryProbeTimer = null;
   }
-  return _attemptRecoveryProbe();
+  return _attemptRecoveryProbe(_bootstrapWithRetry);
 }
 
 export function _exitDegradedMode(bootstrapData: import('../types/strict/L3-25').BootstrapData | null | undefined) {
@@ -311,7 +315,7 @@ export function _takeBootstrap(
 
 /* ── Start-up draws the saved class list first ────────────────
    Colin's ruling of 2026-11-13 (docs/DECISIONS.md, "Start-up draws the saved
-   class list first"; docs/class-loading-plan.md, D9). The desktop asks its
+   class list first"). The desktop asks its
    sign-in re-check (requireAuth: getUser) and hands the promise to
    initAllCourses. With this teacher's class list saved on this device, the
    server's list is asked for beside the re-check and the saved list and
@@ -435,21 +439,13 @@ export async function initAllCourses(
     await _loadSeedScript();
   }
 
-  // Who this device says is signed in: getSession reads the saved session,
-  // with no request unless its token has run out.
+  // Who this device says is signed in: getSession reads the saved session, with no request unless its token has run
+  // out. With no answer to that one, the saved session still says whose it is; one the server refused is gone.
   var uid: string | null | undefined = null;
-  if (!_demoMode && typeof getSupabase === 'function') {
-    const sb = getSupabase();
-    if (sb) {
-      try {
-        const {
-          data: { session },
-        } = await sb.auth.getSession();
-        if (session && session.user) uid = session.user.id;
-      } catch (e) {
-        console.warn('Supabase session check failed, falling back to localStorage:', e);
-      }
-    }
+  const sb = !_demoMode && typeof getSupabase === 'function' ? getSupabase() : null;
+  if (sb) {
+    const read = await _withTimeout(sb.auth.getSession(), navigator.onLine === false ? 1000 : 4000, 'getSession');
+    uid = (read.error ? window.v2Queue?.savedUser?.() : read.data?.session?.user)?.id;
   }
   // With this teacher's class list saved here, it is drawn while the
   // re-check and the server's list answer. With none, nothing is read or
@@ -493,7 +489,7 @@ export async function initAllCourses(
 
   // Fall back to localStorage when Supabase is unavailable or the RPC load failed.
   if (!_useSupabase || _cache.courses === null) {
-    _cache.courses = _loadCoursesFromLS();
+    _cache.courses = _loadCoursesFromLS(!!uid);
     _cache.config = _safeParseLS('gb-config', {});
   }
 

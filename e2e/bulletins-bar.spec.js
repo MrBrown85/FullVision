@@ -154,7 +154,7 @@ test('the open box: grey fields, the buttons along the bottom and Post at its fi
   await expect(box(page)).not.toContainText('Students see Got It');
 });
 
-test('Let Students React is a row with a switch: off shows no chips, on shows three', async ({ page }) => {
+test('Let Students React is a row with a switch: off shows no chip, on shows the six emoji', async ({ page }) => {
   await openDemo(page);
   await bar(page).locator('.bulletin-bar-open').click();
   const sw = switchEl(page);
@@ -176,10 +176,10 @@ test('Let Students React is a row with a switch: off shows no chips, on shows th
   await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   const chips = box(page).locator('.bulletin-react-chip');
-  await expect(chips).toHaveText(['Got It', 'Done', 'I Have a Question']);
-  expect(await heights(page, '#bulletin-compose .bulletin-react-chip')).toEqual([24, 24, 24]);
+  await expect(chips).toHaveText(['❤️ 👍 👎 😂 ‼️ ❓']);
+  expect(await heights(page, '#bulletin-compose .bulletin-react-chip')).toEqual([24]);
   expect(await chips.first().evaluate(el => getComputedStyle(el).borderRadius)).toBe('8px');
-  // The chips sit after the label, before the switch.
+  // The chip sits after the label, before the switch.
   const c0 = await chips.first().boundingBox();
   expect(c0.x).toBeGreaterThan(label.x + label.width);
   expect(c0.x + c0.width).toBeLessThan(sb.x);

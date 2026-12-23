@@ -1,7 +1,7 @@
 // @ts-check
 /* The teacher's feedback beyond the grade, on the student's page (S9-F3:
-   See Your Work, with Show Marks; the artboard's "Student: Returned Photo
-   With Marks" and the See Your Work row on Your Feedback).
+   View Work, with Show Marks; the artboard's "Student: Returned Photo
+   With Marks" and the View Work row on Your Feedback).
 
    Demo Mode only, at #demo-card-send (the sample class with Send Work on;
    #demo-card keeps it off, as every class starts). Nothing is asked of the
@@ -26,7 +26,7 @@
 
    A real student's page (S9-W1, S10-W1) asks the server's routes in their
    place (see "A real card" below): `feedback` once the class's work is in
-   and it takes work, `markup` and `file-links` for See Your Work, `reflect`,
+   and it takes work, `markup` and `file-links` for View Work, `reflect`,
    `reply` and `answer-seen`; `feedback`'s revisions with their pages
    through `file-links` (S11-W1); `group-work` once `feedback` has answered
    and `group-links` for a group piece's pages (S12-W1). Everything it
@@ -36,7 +36,7 @@
 
    Every answer is checked against the screen that asked before it draws:
    StudentPage.whileCurrent drops it after Done, a new card or another
-   class, and See Your Work must still be open on the same piece, for the
+   class, and View Work must still be open on the same piece, for the
    same student, from the same ask. */
 import { FbRubric } from './fb-rubric.ts';
 
@@ -60,7 +60,7 @@ import { FbRubric } from './fb-rubric.ts';
      Research Poster is a draft never returned: its marks are the teacher's
      only. `by` is who handed the pages in; `handedIn` puts a piece's pages
      in the `work` reply (s/send.js), as the server counts a returned
-     piece's work (DECISIONS, "See Your Work from My Learning (2026-11-18)"). */
+     piece's work (DECISIONS, "View Work from My Learning (2026-11-18)"). */
   var SAMPLE = '../assets/sample-work/';
   var LAB_GIVEN = {
     v: 1,
@@ -296,7 +296,7 @@ import { FbRubric } from './fb-rubric.ts';
      this keeps the first version's). What Cece sends or unsends is kept in
      memory until Done. The stand-in answers as Batch C's student functions
      are written to (shared/data.js, "Revisions"): a revision only on an open
-     request, Unsend and Replace only until grading starts, Late after
+     request, Withdraw and Replace only until grading starts, Late after
      Revise By. The grade is always kept: there is no Hide in this build
      (Colin, Nov 11). */
   function isoDay(offset: number) {
@@ -678,13 +678,13 @@ import { FbRubric } from './fb-rubric.ts';
       );
       var had = !!ownGroups(state);
       state.realGroups = on ? { student: student, reply: res as FbGroups } : null;
-      if (on || had) repaint();
+      if (on || had) (StudentPage as StudentPageFull).repaintPage();
     });
   }
 
   /* ── A revision's pages (S11-W1) ──────────────────────────────
      The first version's pages and the revision's, for Needs Revision and
-     Before and After: `file-links` (`group-links` for a group piece) gives
+     Compare Versions: `file-links` (`group-links` for a group piece) gives
      every handed-in page with its version; each thumbnail is fetched at
      once and shown from a blob: address, as s/send.js shows a Sent card's.
      Asked once for each version of a revision, and only for a piece with a
@@ -802,7 +802,7 @@ import { FbRubric } from './fb-rubric.ts';
           return x === true;
         })
       ) {
-        repaint();
+        (StudentPage as StudentPageFull).repaintPage();
       }
     });
   }
@@ -844,27 +844,6 @@ import { FbRubric } from './fb-rubric.ts';
     return Promise.all(asks);
   }
 
-  function repaint() {
-    if (!S || S.screen !== 'assignments' || S.sendAsk || StudentPage.later(repaint)) return;
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var sel = '';
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var piece = el.getAttribute('data-piece');
-      sel =
-        '[data-act="' +
-        el.getAttribute('data-act') +
-        '"]' +
-        (piece ? '[data-piece="' + String(piece).replace(/["\\]/g, '') + '"]' : '');
-    } else if (el && el.classList && el.classList.contains('sp-page-title')) {
-      sel = '.sp-page-title';
-    }
-    StudentPage.paint();
-    var back = (
-      sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null
-    ) as HTMLElement | null;
-    if (back && back.focus) back.focus({ preventScroll: true });
-  }
-
   /* `feedback`, once the class's `work` has answered that it takes work
      (s/send.js's loadWork; Mark Up is a part of Send Work) or that it has
      Reflect on Feedback on (Batch E, E1). A class with neither, or a
@@ -884,7 +863,7 @@ import { FbRubric } from './fb-rubric.ts';
       var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res as FbReply));
       var had = !!ownFeedback(state);
       state.realFeedback = on ? { student: student, reply: res as FbReply } : null;
-      if (on || had) repaint();
+      if (on || had) (StudentPage as StudentPageFull).repaintPage();
       // A function from before Batch C (bad_request), or no answer: nothing more is asked.
       if (!res || res.ok !== true) return;
       return Promise.resolve(again === true ? null : loadGroups(state, student)).then(function () {
@@ -972,11 +951,11 @@ import { FbRubric } from './fb-rubric.ts';
     );
   }
 
-  /* ── See Your Work: fetching a piece's pages ───────────────── */
+  /* ── View Work: fetching a piece's pages ───────────────── */
 
   /* The pages to show, in order, each with the given marks on it (or none).
      The student's own pages are the newest version handed in (a revision's,
-     once sent): `file-links` lists every version, as Before and After needs.
+     once sent): `file-links` lists every version, as Compare Versions needs.
      A group's pages (`group-links`) come in the order the server sends,
      each member's work in turn, the student's own newest version only. */
   function pagesFrom(links: FbLinksReply | null | undefined, marks: FbMarkupReply | null | undefined): FbShownPage[] {
@@ -1032,7 +1011,7 @@ import { FbRubric } from './fb-rubric.ts';
     });
   }
 
-  // Is See Your Work still open on piece `id`, for this student, from this ask?
+  // Is View Work still open on piece `id`, for this student, from this ask?
   function current(id: string, student: string, mine: number) {
     return (
       !!S &&
@@ -1099,7 +1078,7 @@ import { FbRubric } from './fb-rubric.ts';
       }
       return;
     }
-    // app.js has opened See Your Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
+    // app.js has opened View Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
     let have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
     if ((act === 'work' || act === 'feedback') && S.work && !have) return load(S.work);
     if (act === 'work-retry' && S.work && S.work === ((el && el.getAttribute('data-piece')) || '')) {

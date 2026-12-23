@@ -1,0 +1,86 @@
+import Foundation
+import JavaScriptCore
+
+/// FullVisionHost.files and FullVisionHost.fetch (scripts/teacher-pack/files.mjs and host.mjs), and how a screen gives
+/// the data layer a picture and shows one it has.
+extension Engine {
+  /// A picture for the data layer, as JavaScript: `addStudentWorkPages(…, [{ blob: \(file), … }])`.
+  public func file(_ data: Data, type: String = "image/jpeg") -> String {
+    "FullVisionTeacher.file('\(store.put(data, type: type))', \(data.count), '\(type)')"
+  }
+
+  /// The bytes at an address the data layer gives a screen: a file of the app's, or one of the sample class's.
+  public func picture(_ address: String) -> Data? {
+    if address.hasPrefix(Self.fileScheme) { return store.file(String(address.dropFirst(Self.fileScheme.count)))?.data }
+    return sample(address)
+  }
+
+  static let fileScheme = "fullvision-file:"
+
+  /// A file of Demo Mode's class (assets/sample-…), packed into the app.
+  private func sample(_ address: String) -> Data? {
+    let parts = address.split(separator: "/")
+    guard parts.count == 3, parts[0] == "assets", parts[1].hasPrefix("sample-"), !parts.contains("..") else {
+      return nil
+    }
+    return resources.resourceURL.flatMap { try? Data(contentsOf: $0.appending(path: parts.joined(separator: "/"))) }
+  }
+
+  func installFiles() {
+    let store = self.store
+    let put: @convention(block) (String, String) -> String = { store.put(Data(base64Encoded: $0) ?? Data(), type: $1) }
+    let read: @convention(block) (String) -> Any = { store.file($0)?.data.base64EncodedString() ?? NSNull() }
+    let text: @convention(block) (String) -> Any = {
+      store.file($0).flatMap { String(bytes: $0.data, encoding: .utf8) } ?? NSNull()
+    }
+    let release: @convention(block) (String) -> Void = { store.release($0) }
+    let waiting: @convention(block) () -> String = { store.waiting() }
+    let keep: @convention(block) (String) -> String = { store.keep($0) }
+    let save: @convention(block) (String) -> Void = { store.save($0) }
+    let of: @convention(block) (String) -> Any = { store.files(of: $0) ?? NSNull() }
+    let drop: @convention(block) (String) -> Void = { store.drop($0) }
+    let clear: @convention(block) () -> Void = { store.clearFiles() }
+    let parts: [String: Any] = [
+      "put": put, "read": read, "text": text, "release": release, "waiting": waiting, "keep": keep, "save": save,
+      "of": of, "drop": drop, "clear": clear,
+    ]
+    let files = JSValue(newObjectIn: context)
+    for (name, block) in parts { files?.setObject(block, forKeyedSubscript: name as NSString) }
+    let host = context.objectForKeyedSubscript("FullVisionHost")
+    host?.setObject(files, forKeyedSubscript: "files" as NSString)
+    host?.setObject(fetch(), forKeyedSubscript: "fetch" as NSString)
+  }
+
+  private func fetch() -> @convention(block) (String, JSValue, JSValue) -> Void {
+    { [unowned self] json, done, file in
+      let reply = Box(done)
+      let body = named(file)
+      Task { [weak self] in
+        guard let self else { return }
+        let answer = await load(json, body: body?.data)
+        let name = answer.map { store.put($0.data, type: $0.type) }
+        self.answer(
+          reply,
+          [answer?.status ?? 0, name.map { $0 as Any } ?? NSNull(), answer?.data.count ?? 0, answer?.type ?? ""])
+      }
+    }
+  }
+
+  private func load(_ json: String, body: Data?) async -> Network.Loaded? {
+    guard let all = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any],
+      let address = all["url"] as? String
+    else { return nil }
+    if address.hasPrefix("/") {
+      let data = sample(address)
+      return Network.Loaded(status: data == nil ? 404 : 200, data: data ?? Data(), type: "")
+    }
+    return await Network.load(
+      address, method: all["method"] as? String ?? "GET", headers: all["headers"] as? [String: String] ?? [:],
+      body: body ?? (all["text"] as? String).map { Data($0.utf8) })
+  }
+
+  /// The app's file JavaScript named, or nil when it named none.
+  func named(_ file: JSValue) -> Store.File? {
+    file.isString ? store.file(file.toString()) : nil
+  }
+}

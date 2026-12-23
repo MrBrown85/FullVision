@@ -14,10 +14,10 @@ const DOORWAY = 'shared/class-copies.ts';
    it here, count it and say why it cannot be a copy's. */
 const BY_HAND = {
   // The data layer's own reader and writer. A copy comes to them through the doorway (_readCopy, _saveCopy).
-  'shared/data.ts: _safeParseLS': [1, 'its callers are read as uses themselves'],
-  'shared/data.ts: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
-  'shared/data.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
-  'shared/data.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
+  'shared/data-local-copies.ts: _safeParseLS': [1, 'its callers are read as uses themselves'],
+  'shared/data-local-copies.ts: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
+  'shared/data-local-copies.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
+  'shared/data-local-copies.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
   'shared/data-utilities.ts: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
   'shared/data-courses-terms.ts: _clearCourseLocalState': [
     1,
@@ -46,7 +46,7 @@ const BY_HAND = {
   'shared/data-bank-review.ts: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
   'shared/device-only-held.ts: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
-  'shared/offline-queue.ts: currentOwner': [3, 'sb-…-auth-token'],
+  'shared/offline-queue.ts: savedUser': [3, 'sb-…-auth-token'],
   'shared/offline-queue.ts: read': [1, 'the outbox'],
   'shared/offline-queue.ts: save': [1, 'the outbox'],
   'shared/offline-queue.ts: clear': [2, 'the outbox'],

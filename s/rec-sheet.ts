@@ -2,9 +2,9 @@
 import type { RecScreen } from './rec.ts';
 /* rec-sheet.js — a part opened (artboard 30): its play button, its sound as
    bars, and what can be done to it: Rename, Edit (Trim and Cut) once the
-   editing slice is in, Record It Again, Move Up, Move Down, Delete This Part.
+   editing slice is in, Record Again, Move Up, Move Down, Delete Part.
    Anyone in the group can rename or move a part; only the person who
-   recorded it gets Record It Again and Delete (Colin's rulings). Delete asks
+   recorded it gets Record Again and Delete (Colin's rulings). Delete asks
    once, in the sheet. Pure drawing. */
 import { esc } from '../shared/html.ts';
 
@@ -38,10 +38,10 @@ export const RecSheet = (function () {
     var rows = [action('rec-rename', 'rename', 'Rename')];
     if (window.RecGroup && window.RecGroup.is(rec)) rows.push(window.RecGroup.sheetAction(R, p));
     if (mine && window.RecEdit) rows.push(action('rec-edit', 'edit', 'Edit (Trim and Cut)'));
-    if (mine) rows.push(action('rec-redo', 'mic', 'Record It Again'));
+    if (mine) rows.push(action('rec-redo', 'mic', 'Record Again'));
     rows.push(action('rec-up', 'up', 'Move Up', { off: i === 0 }));
     rows.push(action('rec-down', 'down', 'Move Down', { off: i === rec.parts.length - 1 }));
-    if (mine) rows.push(action('rec-delete', 'trash', 'Delete This Part', { danger: true }));
+    if (mine) rows.push(action('rec-delete', 'trash', 'Delete Part', { danger: true }));
     return '<div class="sp-rec-acts">' + rows.join('') + '</div>';
   }
 
@@ -49,10 +49,10 @@ export const RecSheet = (function () {
   function ask(p: RecPart) {
     return (
       '<div class="sp-rec-ask"><p class="sp-rec-ask-q" id="sp-rec-ask-q">' +
-      esc('Delete ' + (p.name || 'this part') + '? It cannot be brought back.') +
+      esc('Delete ' + (p.name || 'this part') + '? This cannot be undone.') +
       '</p>' +
-      U.btn('danger', 'rec-delete-yes', 'trash', 'Delete This Part') +
-      U.btn('line', 'rec-delete-no', 'close', 'Keep It') +
+      U.btn('danger', 'rec-delete-yes', 'trash', 'Delete Part') +
+      U.btn('line', 'rec-delete-no', 'close', 'Cancel') +
       '</div>'
     );
   }

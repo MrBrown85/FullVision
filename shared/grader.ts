@@ -7,10 +7,8 @@
  * shared/data.js writer the screen called before, with the same arguments,
  * and returns what the writer returns. data.js runs the Draft and Returned
  * rule on the write (shared/grade-state.js), and a screen reads the state a
- * piece is in from GradeState.stateOf. The other rules that go with the
- * actions (locks, the points
- * limit, the To Grade and To Return counts) move in behind them in later
- * PRs, with Return for Revision and Return N Graded.
+ * piece is in from GradeState.stateOf. The To Grade and To Return counts
+ * are here too, in GraderWork.
  *
  * Clearing is the same action with nothing in it: level 0, points null, a
  * null mark, a null status.
@@ -25,9 +23,10 @@
  * when any other file calls one of the score writers in data.js.
  */
 import { GradeState } from './grade-state.ts';
+import { KeptFile } from './kept-file.ts';
 import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.ts';
 
-export const Grader = (function () {
+export const { Grader, GraderWork } = (function () {
   'use strict';
 
   /* Every action ends here: GradeState hears of the save, and the writer's
@@ -1040,8 +1039,8 @@ export const Grader = (function () {
   }
 
   /* What Unsubmit asks, on the desktop grader and the phone's card alike:
-     { title, message, danger }. Photos or links go for good, and it says
-     so (ruling 102, item 9). Work handed in on paper, or with no pages
+     { title, message, danger }. Photos, links or a kept file go for good, and
+     it says so (ruling 102, item 9). Work handed in on paper, or with no pages
      left, loses only the handed-in mark, so it asks lightly. */
   function unsubmitAsk(a: FvAssessment | null | undefined, st: FvStudent, sub: FvWorkSubmission | null | undefined) {
     var files = (sub && sub.files) || [];
@@ -1052,12 +1051,14 @@ export const Grader = (function () {
     var who = p ? p.subj : first;
     var stays = (p ? p.poss : first + '’s') + ' grade and your comments stay.';
     var title = 'Unsubmit ' + first + '’s Work?';
+    const kept = sub && KeptFile.kindOf(sub as GraderWorkSub);
     if (!files.length && !links)
       return {
         title: title,
-        message:
-          first + '’s work on ' + piece + ' goes back to not handed in, and ' + who + ' can send it again. ' + stays,
-        danger: false,
+        message: kept
+          ? `${first}’s ${KeptFile.KINDS[kept].app} file for ${piece} is deleted, and ${who} can send it again. ${stays} A deleted file can’t come back.`
+          : first + '’s work on ' + piece + ' goes back to not handed in, and ' + who + ' can send it again. ' + stays,
+        danger: !!kept,
       };
     if (!files.length)
       return {
@@ -1075,13 +1076,9 @@ export const Grader = (function () {
           stays,
         danger: true,
       };
-    var theirs = files.filter(function (f: { added_by?: string }) {
-      return f.added_by !== 'teacher';
-    }).length;
+    const theirs = files.filter(f => f.added_by !== 'teacher').length;
     var yours = files.length - theirs;
-    var photos = function (n: number) {
-      return n + (n === 1 ? ' photo' : ' photos');
-    };
+    const photos = (n: number) => n + (n === 1 ? ' photo' : ' photos');
     var what = theirs
       ? first +
         '’s ' +
@@ -1098,8 +1095,7 @@ export const Grader = (function () {
         ' deleted, and ' +
         who +
         ' can send it again. ' +
-        stays +
-        ' Deleted photos can’t come back.',
+        `${stays}${kept ? ` The ${KeptFile.KINDS[kept].app} file goes with them.` : ''} Deleted photos can’t come back.`,
       danger: true,
     };
   }
@@ -1236,7 +1232,7 @@ export const Grader = (function () {
 
   /* Reads, and Unsubmit, which writes no grade, so they sit apart from
      the grade actions (tests/grader.test.js holds Grader to those). */
-  window.GraderWork = {
+  const GraderWork = {
     returnArea: returnArea,
     revisionsOnInClass: revisionsOnInClass,
     revisionStateOf: revisionStateOf,
@@ -1259,7 +1255,7 @@ export const Grader = (function () {
     quizConfirmPlan: quizConfirmPlan,
   };
 
-  return {
+  const Grader = {
     setLevel: setLevel,
     setPlusMinus: setPlusMinus,
     setPoints: setPoints,
@@ -1306,6 +1302,8 @@ export const Grader = (function () {
     returnForRevision: returnForRevisionAction,
     cancelRevision: cancelRevisionAction,
   };
+  return { Grader, GraderWork };
 })();
 
 window.Grader = Grader; // bridge until the classic files that read it import it
+window.GraderWork = GraderWork; // the same

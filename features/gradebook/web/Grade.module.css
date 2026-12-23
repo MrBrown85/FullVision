@@ -1,0 +1,36 @@
+.grade {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-end;
+  margin-left: var(--space-2);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.grade[data-large] {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.grade > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.word {
+  font-weight: 600;
+}
+
+.grade[data-large] .word {
+  font-size: 12px;
+}
+
+.grade [data-level] {
+  color: var(--level);
+}

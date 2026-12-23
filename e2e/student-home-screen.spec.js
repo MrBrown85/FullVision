@@ -13,7 +13,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await expect(page.locator('.sp-view .sp-tabs').locator('visible=true')).toBeVisible();
 }
 
@@ -91,7 +91,7 @@ test('the Add to Home Screen card shows on the sign-in screen until Not Now', as
 test('the card shows once more after sign-in, with its one line', async ({ page }) => {
   await asIphone(page, false);
   await demo(page);
-  await expect(page.locator('.sp-a2hs')).toContainText('You\u2019ll sign in once in the app.');
+  await expect(page.locator('.sp-a2hs')).toContainText('Sign in once in the app.');
 });
 
 test('opened from the Home Screen the card never shows', async ({ page }) => {

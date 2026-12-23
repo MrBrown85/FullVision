@@ -73,11 +73,11 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
     'Assignment Close Date (optional)',
     'Can Students Read Your Feedback?',
   ]);
-  // Who Sends the Work? is off the form (docs/plans/student-work-card-plan.md, call 5).
+  // Who Sends the Work? is off the form (docs/status/student-work-card.md).
   await expect(card.locator('[data-field="group_work"]')).toHaveCount(0);
   await expect(on('late')).toHaveText('Yes');
   await expect(on('students_see_markup')).toHaveText('Yes');
-  await expect(card.locator('.af-work-peek')).toContainText('Choose a File');
+  await expect(card.locator('.af-work-peek')).toContainText('Choose File');
   await card.locator('#af-accept-until').fill('2026-12-04');
   await card.locator('#af-accept-until').dispatchEvent('change');
   await expect(card.locator('#af-accept-until')).toHaveValue('2026-12-04');

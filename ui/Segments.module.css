@@ -1,0 +1,104 @@
+.track {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--space-3);
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: calc(var(--control-h) - 14px);
+  white-space: nowrap;
+  transition: color var(--duration-micro) ease;
+}
+
+.track[role='tablist'] > .segment {
+  padding: 5px 14px;
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment[data-on] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.segment:focus-visible {
+  outline-offset: 0;
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--seg-thumb);
+  box-shadow: var(--shadow-sm);
+  transform-origin: 0 50%;
+}
+
+/* Holds the room its bold needs, so choosing one moves nothing beside it. */
+.name {
+  position: relative;
+  display: inline-grid;
+}
+
+.name > span,
+.name::after {
+  grid-area: 1 / 1;
+}
+
+.name::after {
+  content: attr(data-name);
+  height: 0;
+  font-weight: 600;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* The 0.1em is for wider letter-spacing, with a hair to spare for rounding. */
+.badge[data-digits='2'] {
+  min-width: calc(2ch + 0.1em + 10px);
+}
+
+/* Over the page's surface whatever is under it: in dark mode the pill's amber is see-through. */
+.badge[data-look='amber'] {
+  background: linear-gradient(var(--demo-pill-bg), var(--demo-pill-bg)), var(--surface);
+  color: var(--demo-pill-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segment:active {
+    transform: translateY(1px);
+  }
+}

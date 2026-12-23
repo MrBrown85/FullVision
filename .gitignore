@@ -12,7 +12,9 @@ node_modules/
 dist/
 # The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
 dist-vite/
-dist-old/
+dist-app/
+# The built catalogue of shared parts (npx storybook build; docs/new-code.md)
+storybook-static/
 *.map
 
 # Project-specific excludes
@@ -52,3 +54,13 @@ help/index.json
 # The converter's ledger (node scripts/modules/convert.mjs --survey): written on each Mac, never committed, because
 # every batch rewrote it and two batches always conflicted on it. Nothing reads it but the next --survey.
 scripts/modules/refusals.json
+
+# The grade math packed for the student-submit edge function (scripts/build-student-math.mjs), built before a check or a
+# deploy
+supabase/functions/_shared/student-math.gen.js
+
+# The iPhone app (ios/): what Xcode builds
+ios/build/
+ios/**/.build/
+ios/**/xcuserdata/
+ios/.tools/

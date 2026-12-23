@@ -1,0 +1,50 @@
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-bottom: auto;
+}
+
+.newest {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.newest[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--pressed-fill);
+  color: var(--active);
+}
+
+.sorts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sort {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: normal;
+  text-align: left;
+}
+
+.sort:hover {
+  color: var(--active);
+}
+
+.order {
+  display: block;
+  color: var(--text-3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.arrow {
+  margin-left: 2px;
+  color: var(--active);
+  font-size: var(--text-2xs);
+}

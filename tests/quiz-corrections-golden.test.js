@@ -1,5 +1,5 @@
 /**
- * Corrections' grade math (H3 of docs/plans/quiz-board-build-plan.md; migration 2026120802;
+ * Corrections' grade math (docs/decisions/2026-12-08-quiz-corrections.md; migration 2026120802;
  * docs/decisions/2026-12-08-quiz-corrections.md; shared/calc.ts _quizFixed): one golden case per rule, each worked
  * out by hand on the overrides' ten-point quiz.
  *

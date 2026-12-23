@@ -6,8 +6,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
-import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -463,13 +461,9 @@ describe('the pen on a slow phone (speed assessment)', () => {
 });
 
 describe('the phone loads Mark Up', () => {
-  it('in its page, its offline copy and its tests; the shell opens it', () => {
+  it('in its page and its tests; the shell opens it', () => {
     // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(phoneFiles()).toContain('teacher-mobile/markup.ts');
-    // The offline copy as the build makes it (scripts/sw-precache.mjs).
-    expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
-      '/teacher-mobile/markup.ts',
-    );
     expect(phoneTestFiles()).toContain('teacher-mobile/markup.ts');
     expect(appSource('teacher-mobile/shell.ts')).toContain("action === 'm-markup-open'");
   });

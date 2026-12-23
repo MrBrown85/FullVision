@@ -1,17 +1,21 @@
 // @ts-check
 /* send-kept.js — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
    artboard 65; Colin, Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send
-   Just the File; you can't comment on those in FullVision"; docs/plans/word-files-plan.md). Behind the build flag
+   Just the File; you can't comment on those in FullVision"; docs/status/word-files.md). Behind the build flag
    keepFile: with it off, card() answers null and the card is as it was.
 
    - card(send, reason): the card's words and its second button for a Pages or .doc file: "Your teacher gets this
      file, but it can't become writing here, so your teacher can't comment on it. For comments, open it in Pages."
-     and the copy steps, with Paste It Here first and Send Just the File second. Only for a new send or a Replace
+     and the copy steps, with Paste Here first and Send Just the File second. Only for a new send or a Replace
      with no photos chosen yet (a revision, or photos already in, keeps Choose Another File).
    - press('word-keep-send', send, host): the file handed in as it is, with no pages and no writing. Demo Mode
      keeps it on the device (nothing is sent); a real card through the edge function: file-start, the file to its
      one-time link, file-finish (supabase/functions/student-submit/kept-routes.ts), which checks the bytes before
-     it is handed in. Then Sent to Your Teacher, as any send.
+     it is handed in. Then Handed In, as any send.
+   - chosen(send, files, p): a PowerPoint, Excel, Keynote or Numbers file chosen on Check and Send (2026121901;
+     Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need
+     to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In File and
+     Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose File adds for them.
    s/send-word.js and s/send-word-view.js call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
 
@@ -29,20 +33,44 @@ export const SendKept = (function () {
     pages: { kind: 'pages', app: 'Pages', type: 'application/vnd.apple.pages' },
     old_doc: { kind: 'doc', app: 'Word', type: 'application/msword' },
   };
+  // Handed in as they are, never writing (2026121901): what the server calls each, by the file's ending.
+  const ALONE: Record<string, KeptKind & { what: string }> = {
+    pptx: {
+      kind: 'pptx',
+      app: 'PowerPoint',
+      what: 'A PowerPoint File',
+      type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    },
+    ppt: { kind: 'ppt', app: 'PowerPoint', what: 'A PowerPoint File', type: 'application/vnd.ms-powerpoint' },
+    xlsx: {
+      kind: 'xlsx',
+      app: 'Excel',
+      what: 'An Excel File',
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    },
+    xls: { kind: 'xls', app: 'Excel', what: 'An Excel File', type: 'application/vnd.ms-excel' },
+    key: { kind: 'key', app: 'Keynote', what: 'A Keynote File', type: 'application/vnd.apple.keynote' },
+    numbers: { kind: 'numbers', app: 'Numbers', what: 'A Numbers File', type: 'application/vnd.apple.numbers' },
+  };
+  const ALONE_ACCEPT = Object.keys(ALONE)
+    .map(function (k) {
+      return '.' + k + ',' + ALONE[k]!.type;
+    })
+    .join(',');
   var MAX_BYTES = 20 * 1024 * 1024;
   var SEND_ICON = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>';
   var SAYS: Record<string, string> = {
-    already_sent: 'This is already in. Your teacher has it.',
-    work_closed: 'This one is closed. Hand it in on paper.',
-    grading_started: 'Your teacher has started grading this. Ask your teacher instead.',
-    class_full: 'Your class has no room for more files. Tell your teacher.',
-    one_at_a_time: 'Another file of yours is still sending. Try again when it is in.',
-    student_full: 'You have no room for more files. Tell your teacher.',
-    too_many: 'That was a lot of tries. Wait a few minutes, then try again.',
-    not_kept: 'That file couldn’t be kept. Paste it here instead, or choose another file.',
-    expired: 'That took too long. Try again.',
+    already_sent: 'This work is already handed in.',
+    work_closed: 'This assignment is closed. Hand it in on paper.',
+    grading_started: 'Grading has started. Ask your teacher.',
+    class_full: 'The class has no space for more files. Tell your teacher.',
+    one_at_a_time: 'Another file is still uploading. Try again when it finishes.',
+    student_full: 'There is no space for more files. Tell your teacher.',
+    too_many: 'Too many attempts. Wait a few minutes, then try again.',
+    not_kept: 'This file could not be saved. Choose another file.',
+    expired: 'The upload took too long. Try again.',
   };
-  var NOT_SENT = 'It didn’t send. Check your connection, then try again.';
+  var NOT_SENT = 'The file was not handed in. Check the internet connection, then try again.';
   var SESSION_OVER = ['signed_out', 'card_stopped', 'card_expired', 'card_locked', 'closed'];
 
   function on() {
@@ -50,36 +78,114 @@ export const SendKept = (function () {
     return !!(f && f.on('keepFile'));
   }
 
+  function kindFor(reason: string) {
+    return KINDS[reason] || ALONE[reason];
+  }
+
   function takes(send: StudentSendJob, reason: string) {
     var c = send && send.wordCant;
-    var k = KINDS[reason];
+    const k = kindFor(reason);
     return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
+  }
+
+  /** Whether piece `p` takes a file handed in as it is: where it takes files or writing.*/
+  function takesAlone(p: SvPiece) {
+    const W = window.SendWays;
+    return !!(on() && W && (W.takes(p, 'files') || W.takes(p, 'writing')));
+  }
+
+  /** What Choose File adds for these files on piece `p`: ',.pptx,…' or ''.*/
+  function accept(p: SvPiece) {
+    return takesAlone(p) ? ',' + ALONE_ACCEPT : '';
+  }
+
+  /** The kind of a file handed in as it is, by its ending, or ''.*/
+  function aloneKind(f: File) {
+    const m = /\.([a-z]+)$/i.exec(String((f && f.name) || ''));
+    const ext = m ? m[1].toLowerCase() : '';
+    return Object.hasOwn(ALONE, ext) ? ext : '';
+  }
+
+  /** Files chosen on Check and Send: with a PowerPoint, Excel, Keynote or Numbers file among them, its card (the
+      other files are not added); otherwise false and the files go on as before.*/
+  function chosen(send: StudentSendJob, files: File[], p: SvPiece) {
+    const alone = files.filter(aloneKind);
+    if (!alone.length || !takesAlone(p)) return false;
+    if (files.length > 1) {
+      send.message =
+        alone.length > 1 ? 'Choose one file at a time.' : 'Hand in ' + aloneName(alone[0]) + ' on its own.';
+      StudentPage.paint('.sp-send-msg');
+      return true;
+    }
+    const f = alone[0];
+    send.keptMessage = '';
+    send.wordCant = { name: String(f.name || 'File'), reason: aloneKind(f), file: f };
+    StudentPage.paint('.sp-wd-cant');
+    return true;
+  }
+
+  function aloneName(f: File) {
+    const k = ALONE[aloneKind(f)];
+    return k ? 'your ' + k.app + ' file' : 'that file';
+  }
+
+  /** The words for a file handed in as it is, when it can't be here: too big, a revision, or with pages.*/
+  function aloneCant(send: StudentSendJob, k: KeptKind & { what: string }) {
+    const c = send.wordCant;
+    if (c && c.file && c.file.size > MAX_BYTES) return 'It is larger than 20 MB. Save it as a PDF and choose the PDF.';
+    if (send.revision) {
+      const a = k.what.replace(/ File$/, ' file');
+      return (
+        'A revision cannot be ' + a.charAt(0).toLowerCase() + a.slice(1) + '. Save it as a PDF and choose that instead.'
+      );
+    }
+    return 'Hand it in on its own. Remove the pages above first, or save it as a PDF and choose the PDF.';
   }
 
   /** The card's words after its name, and its second button, for a Pages or .doc file; null for any other.
      @param steps (the copy steps for this device) */
   function card(send: StudentSendJob, reason: string, steps: string) {
+    const alone = ALONE[reason];
+    if (alone && on()) {
+      const can = takes(send, reason);
+      return {
+        alone: true,
+        what: alone.what,
+        how: can ? 'Your teacher receives this file unchanged, to open in ' + alone.app + '.' : aloneCant(send, alone),
+        second: can ? sendButton(send, 'Hand In File', 'sp-btn-primary') : '',
+      };
+    }
     if (!takes(send, reason)) return null;
     var k = KINDS[reason]!;
     return {
+      alone: false,
+      what: '',
       how:
-        'Your teacher gets this file, but it can’t become writing here, so your teacher can’t comment on it. ' +
+        'Your teacher receives this file, but it cannot be converted to writing here, so your teacher cannot comment on it. ' +
         'For comments, open it in ' +
         k.app +
         '. ' +
         steps,
-      second:
-        '<button type="button" class="sp-btn sp-btn-tint sp-wd-again sp-wd-keep-send" data-act="word-keep-send"' +
-        (send.busy ? ' disabled' : '') +
-        '>' +
-        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-        SEND_ICON +
-        '</svg><span>' +
-        esc(send.busy ? 'Handing In…' : 'Hand In Just the File') +
-        '</span></button>' +
-        (send.keptMessage ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.keptMessage) + '</p>' : ''),
+      second: sendButton(send, 'Hand In File Only', 'sp-btn-tint'),
     };
+  }
+
+  /** The button that hands the file in, and the sentence when it didn't go.*/
+  function sendButton(send: StudentSendJob, label: string, look: string) {
+    return (
+      '<button type="button" class="sp-btn ' +
+      look +
+      ' sp-wd-again sp-wd-keep-send" data-act="word-keep-send"' +
+      (send.busy ? ' disabled' : '') +
+      '>' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      SEND_ICON +
+      '</svg><span>' +
+      esc(send.busy ? 'Handing In…' : label) +
+      '</span></button>' +
+      (send.keptMessage ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.keptMessage) + '</p>' : '')
+    );
   }
 
   function newId() {
@@ -96,7 +202,7 @@ export const SendKept = (function () {
     return [d.getFullYear(), ('0' + (d.getMonth() + 1)).slice(-2), ('0' + d.getDate()).slice(-2)].join('-');
   }
 
-  /** Handed in: Sent to Your Teacher.*/
+  /** Handed in: Handed In.*/
   function done(send: StudentSendJob) {
     send.busy = false;
     send.wordCant = null;
@@ -188,9 +294,9 @@ export const SendKept = (function () {
    * Send Just the File pressed.
    **/
   function go(send: StudentSendJob, host: StudentSendHost) {
-    var c = send.wordCant;
+    const c = send.wordCant;
     if (send.busy || !c || !takes(send, c.reason)) return Promise.resolve();
-    var k = KINDS[c.reason]!;
+    const k = kindFor(c.reason)!;
     send.busy = true;
     send.keptMessage = '';
     StudentPage.paint();
@@ -210,7 +316,14 @@ export const SendKept = (function () {
 
   // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.js's CLASS_ROUTES takes them in,
   // so this file loads before it.
-  return { on: on, card: card, press: press, ROUTES: { 'file-start': 1, 'file-finish': 1 } };
+  return {
+    on: on,
+    card: card,
+    press: press,
+    accept: accept,
+    chosen: chosen,
+    ROUTES: { 'file-start': 1, 'file-finish': 1 },
+  };
 })();
 
 window.SendKept = SendKept; // bridge until the classic files that read it import it

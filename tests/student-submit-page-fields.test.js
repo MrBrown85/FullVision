@@ -357,6 +357,65 @@ describe('student-submit: a wrong type from the database is never passed on', ()
     }
   });
 
+  it('students_see_factored (2026111808): true or false, and absent where the database sent none', () => {
+    const sent = clone(NEW_PAGE);
+    expect('students_see_factored' in cardReply(CARD_ROUTES.page, sent).assessments[0]).toBe(false);
+    for (const value of [true, false, 'true', 1, null, [true], { on: true }]) {
+      sent.assessments[0].students_see_factored = value;
+      const got = cardReply(CARD_ROUTES.page, sent).assessments[0].students_see_factored;
+      expect(got, JSON.stringify(value)).toBe(value === true);
+    }
+  });
+
+  it('out_of (2026120504), on grade and previous: a number above 0, else left out', () => {
+    const sent = clone(NEW_PAGE);
+    sent.assessments[0].previous = clone(sent.assessments[0].grade);
+    const copies = () => {
+      const a = cardReply(CARD_ROUTES.page, sent).assessments[0];
+      return [a.grade, a.previous];
+    };
+    copies().forEach(c => expect('out_of' in c).toBe(false));
+    for (const value of [9, 8.5]) {
+      sent.assessments[0].grade.out_of = sent.assessments[0].previous.out_of = value;
+      expect(copies().map(c => c.out_of)).toEqual([value, value]);
+    }
+    for (const value of [0, -9, ...NOT_NUMBER, null]) {
+      sent.assessments[0].grade.out_of = sent.assessments[0].previous.out_of = value;
+      copies().forEach(c => expect('out_of' in c, String(value)).toBe(false));
+    }
+  });
+
+  it('a rubric’s scale (2026111901): its columns, named fields only, or null; absent where the database sent none', () => {
+    const sent = clone(NEW_PAGE);
+    const got = () => cardReply(CARD_ROUTES.page, sent).rubrics[0];
+    expect('scale' in got()).toBe(false);
+    expect('level_5_descriptor' in got().criteria[0]).toBe(false);
+    const two = [
+      { k: 1, name: 'Not Yet', level: 1, mod: 1 },
+      { k: 2, name: 'Meets', level: 3, mod: 0 },
+    ];
+    sent.rubrics[0].scale = two.map(c => ({ ...c, draft: 'DRAFT-ONLY' }));
+    sent.rubrics[0].criteria[0].level_5_descriptor = 'Five';
+    sent.rubrics[0].criteria[0].level_6_descriptor = null;
+    expect(got().scale).toEqual(two);
+    expect(got().criteria[0]).toMatchObject({ level_5_descriptor: 'Five', level_6_descriptor: null });
+    // A column that is not one is left behind; a wrong name or ± is sent as its empty value.
+    sent.rubrics[0].scale = [
+      ...two,
+      { k: 7, name: 'X', level: 4, mod: 0 },
+      { k: '3', name: 'X', level: 4, mod: 0 },
+      { k: 3, name: 'X', level: 2.5, mod: 0 },
+      'DRAFT-ONLY',
+      null,
+      { k: 4, name: { text: 'DRAFT-ONLY' }, level: 4, mod: 'DRAFT-ONLY' },
+    ];
+    expect(got().scale).toEqual([...two, { k: 4, name: '', level: 4, mod: 0 }]);
+    for (const value of [null, 'DRAFT-ONLY', 6, true, { 0: two[0] }]) {
+      sent.rubrics[0].scale = value;
+      expect(got().scale, JSON.stringify(value)).toBeNull();
+    }
+  });
+
   it('to_do: a whole number, 0 or more, else 0, on page and on verify', async () => {
     for (const value of NOT_COUNT) {
       const sent = clone(NEW_PAGE);

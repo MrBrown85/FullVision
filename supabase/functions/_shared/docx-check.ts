@@ -1,4 +1,4 @@
-// Whether stored bytes are a Word document this app keeps (2026113001; docs/plans/word-files-plan.md): the
+// Whether stored bytes are a Word document this app keeps (2026113001; docs/status/word-files.md): the
 // server's own look at a file a browser uploaded, before the database marks it ready. Nothing is opened, run or
 // shown; only the zip's directory and one small part are read.
 //

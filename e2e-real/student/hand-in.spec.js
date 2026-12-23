@@ -4,14 +4,14 @@ import { handedIn, makeCard, setupStudentClass, teacherRead } from '../helpers/s
 /**
  * Hand In and revisions, against the live server: the student hands in a photo on the real page (send-start, the
  * photo and its thumbnail uploaded to the bucket, send-finish), and the teacher's own read
- * (list_course_submissions) has it. Unsend takes it back. Then Return for Revision, the student's Needs Revision
- * card, and Hand In My Revision (revise-start, revise-finish): the flow that broke on Dec 10 2026, when the live
+ * (list_course_submissions) has it. Withdraw takes it back. Then Return for Revision, the student's Needs Revision
+ * card, and Hand In Revision (revise-start, revise-finish): the flow that broke on Dec 10 2026, when the live
  * database refused the function's sign-in while every fake-server test passed.
  */
 
 const TITLE = 'Cell Diagram';
 
-test('Hand In a photo: the teacher has it; Unsend: it is gone', async ({ page, openStudent }) => {
+test('Hand In a photo: the teacher has it; Withdraw: it is gone', async ({ page, openStudent }) => {
   const ctx = await setupStudentClass(page, 'handin', { titles: [TITLE] });
   const aid = ctx.pieces[TITLE];
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
@@ -26,19 +26,19 @@ test('Hand In a photo: the teacher has it; Unsend: it is gone', async ({ page, o
   expect(subs[0]).toMatchObject({ state: 'sent', sent_by: 'student', version: 1, on_paper: false });
   expect(subs[0].files, 'one page, with its thumbnail').toHaveLength(1);
   expect(subs[0].files[0].thumb_path).toBeTruthy();
-  // Unsend deletes the file, so pressing Unsend before that fetch lands gets a 400 from the bucket in the
+  // Withdraw deletes the file, so pressing Withdraw before that fetch lands gets a 400 from the bucket in the
   // console, and `errors` below is not empty (Dec 15 2026).
   expect((await thumb).ok(), 'the thumbnail came back').toBe(true);
 
-  await card.getByRole('button', { name: 'See or Change It' }).click();
-  await s.getByRole('button', { name: 'Unsend' }).click();
-  await s.getByRole('alertdialog').getByRole('button', { name: 'Unsend' }).click();
-  await expect((await pieceCard(s, TITLE)).getByRole('button', { name: 'Hand In My Work' })).toBeVisible();
-  expect(await handedIn(page, ctx, aid), 'unsent: the teacher has nothing').toEqual([]);
+  await card.getByRole('button', { name: 'View or Change Work' }).click();
+  await s.getByRole('button', { name: 'Withdraw' }).click();
+  await s.getByRole('alertdialog').getByRole('button', { name: 'Withdraw' }).click();
+  await expect((await pieceCard(s, TITLE)).getByRole('button', { name: 'Hand In Work' })).toBeVisible();
+  expect(await handedIn(page, ctx, aid), 'withdrawn: the teacher has nothing').toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('Return for Revision: Needs Revision, Hand In My Revision, the teacher has the new version', async ({
+test('Return for Revision: Needs Revision, Hand In Revision, the teacher has the new version', async ({
   page,
   openStudent,
 }) => {
@@ -68,7 +68,7 @@ test('Return for Revision: Needs Revision, Hand In My Revision, the teacher has 
   const card = await pieceCard(s, TITLE);
   await expect(card.locator('.sp-flag-revise')).toHaveText('Needs Revision');
   await expect(card).toContainText('Label the nucleus and the cell wall.');
-  await handInPhoto(s, TITLE, 'Hand In My Revision');
+  await handInPhoto(s, TITLE, 'Hand In Revision');
 
   const subs = await handedIn(page, ctx, aid);
   expect(

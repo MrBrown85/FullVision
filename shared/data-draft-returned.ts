@@ -473,8 +473,8 @@ export function _gradeReturnsElsewhere(e: StorageEvent) {
 export function getGradeReturn(cid: string, sid: string, aid: string) {
   return (getGradeReturns(cid)[aid] || {})[sid] || null;
 }
-export function _saveGradeReturns(cid: string, rows: GsRows) {
-  _saveCourseField('gradeReturns', cid, rows);
+export function _saveGradeReturns(cid: string, rows: GsRows, onlyStudent?: string) {
+  _saveCourseField('gradeReturns', cid, rows, onlyStudent);
   // Returned-only numbers follow the rows.
   // Revisions (S11, Demo Mode): a Return closes a request, or ends a hide, for good.
   _revisionsAfterRowSave(cid);

@@ -499,7 +499,7 @@ describe('data-assessments-v2-dispatch', () => {
 
 describe('data-cache-first', () => {
   /**
-   * Saved copy first (docs/class-loading-plan.md, Phase 4).
+   * Saved copy first.
    *
    * A class this device has saved opens from that copy without waiting for
    * the server; a request carrying the copy's version then asks whether it
@@ -2545,7 +2545,7 @@ describe('data-list-course-student-profiles-hydration', () => {
 
 describe('data-load-safety', () => {
   /**
-   * Class load safety (docs/class-loading-plan.md, Phase 1).
+   * Class load safety.
    *
    * Showing a saved copy before the server answers is only safe if a load can
    * never make that copy worse. These cover the ways a load used to: a failed

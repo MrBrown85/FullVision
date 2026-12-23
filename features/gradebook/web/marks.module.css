@@ -1,0 +1,44 @@
+.separate {
+  display: inline-block;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: 4px;
+  background: var(--mark-separate);
+  color: var(--on-mark);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.toGrade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--active-fill);
+  color: var(--on-fill);
+  vertical-align: middle;
+}
+
+.photos {
+  display: inline-flex;
+  color: var(--active);
+}
+
+.revising {
+  display: inline-flex;
+  color: var(--text-2);
+}
+
+.asked {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mark-question);
+  box-shadow: 0 0 0 1.5px var(--surface);
+}

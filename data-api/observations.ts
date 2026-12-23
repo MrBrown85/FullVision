@@ -1,0 +1,177 @@
+// What a teacher notices about a student: what an observation can say of itself, and adding one. A class's own tags, and
+// the teacher's sentence starters, are added here too.
+import { may } from './access.ts';
+import { readAssessment } from './assessments.ts';
+import { kept } from './changes.ts';
+import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
+import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
+import { toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
+import {
+  addCustomTag,
+  addObservationTemplate,
+  addQuickOb,
+  CORE_COMPETENCIES,
+  cssColor,
+  getAllQuickObs,
+  getCustomTags,
+  getObservationTemplatesByUse,
+  getSections,
+  LEARNING_DIMS,
+  obsTagColor,
+  RELATIONAL_DIMS,
+  resolveTag,
+} from './layer.ts';
+import { readStudents } from './students.ts';
+
+/** Concerns and notes are private: they never print or go home. */
+const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
+const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
+export type ObservationType = (typeof TYPES)[number];
+export type ObservationContext = (typeof CONTEXTS)[number];
+
+export interface Tag {
+  readonly id: TagId;
+  readonly name: string;
+  readonly colour: string;
+}
+
+export interface TagGroup {
+  readonly name: string;
+  readonly tags: readonly Tag[];
+}
+
+/** One of the teacher's own sentences, and what it sets with it. The same in every class. */
+export interface Starter {
+  readonly id: StarterId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+  readonly context: ObservationContext | null;
+  readonly tags: readonly Tag[];
+}
+
+/** One thing on the learning map. */
+interface MapLine {
+  readonly id: RowId;
+  readonly name: string;
+}
+
+export interface MapSection {
+  readonly name: string;
+  readonly lines: readonly MapLine[];
+}
+
+const toTag = (key: string): Tag => ({
+  id: toTagId(key),
+  name: textOf(fieldsOf(resolveTag(key))['label']),
+  colour: textOf(cssColor(obsTagColor(key))),
+});
+
+/** What the class can tag with. A group with nothing in it is left out. */
+export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
+  const groups = [
+    { name: 'Learning dispositions', keys: LEARNING_DIMS },
+    { name: 'Relational and identity', keys: RELATIONAL_DIMS },
+    { name: 'Core competencies', keys: CORE_COMPETENCIES.map(({ id }) => `cc:${id}`) },
+    { name: 'Custom tags', keys: getCustomTags(classId).map(name => `tag:${name}`) },
+  ];
+  return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
+});
+
+function toStarter(row: unknown): Starter {
+  const { id, text, sentiment, context, dims } = fieldsOf(row);
+  return {
+    id: toStarterId(id),
+    text: textOf(text),
+    type: oneOf(sentiment, TYPES),
+    context: oneOf(context, CONTEXTS),
+    tags: listOf(dims).map(textOf).filter(Boolean).map(toTag),
+  };
+}
+
+/** The most used first. */
+export const readStarters = kept((): readonly Starter[] =>
+  listOf(getObservationTemplatesByUse())
+    .filter(row => fieldsOf(row)['text'])
+    .map(toStarter),
+);
+
+/** The class's learning map, for linking an observation to one line of it. */
+export const readMap = kept((classId: ClassId): readonly MapSection[] =>
+  listOf(getSections(classId)).flatMap(row => {
+    const { name, shortName, tags, outcome } = fieldsOf(row);
+    const lines = (Array.isArray(tags) ? listOf(tags) : listOf(outcome && [outcome])).map(line => {
+      const { id, label, text, code } = fieldsOf(line);
+      return { id: toRowId(id), name: textOf(label) || textOf(text) || textOf(code) || textOf(id) };
+    });
+    return lines.length ? [{ name: textOf(name) || textOf(shortName) || 'Competencies', lines }] : [];
+  }),
+);
+
+/** One already added. */
+export interface Observation {
+  readonly id: ObservationId;
+  readonly studentId: StudentId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+}
+
+/** Those about a piece of work, the newest first. */
+export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
+  listOf(getAllQuickObs(classId))
+    .map(fieldsOf)
+    .filter(row => fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId)
+    .map(row => ({
+      id: toObservationId(row['id']),
+      studentId: toStudentId(row['studentId']),
+      text: textOf(row['text']),
+      type: oneOf(row['sentiment'], TYPES),
+    })),
+);
+
+/** A sentence, and what goes with it. */
+export interface NewStarter {
+  readonly text: string;
+  readonly type: ObservationType | null;
+  readonly context: ObservationContext | null;
+  readonly tagIds: readonly TagId[];
+}
+
+export interface NewObservation extends NewStarter {
+  readonly studentId: StudentId;
+  readonly assessmentId: AssessmentId | null;
+  /** The line of the learning map it is about. */
+  readonly mapLineId: RowId | null;
+  /** The starter its words came from, which counts how often each is used. */
+  readonly starterId: StarterId | null;
+}
+
+/** no room: this device is full, so it may be lost when FullVision closes. */
+export type Added = 'added' | 'not allowed' | 'not found' | 'no words' | 'no room';
+
+export function addObservation(classId: ClassId, observation: NewObservation): Added {
+  const { studentId, assessmentId, mapLineId, type, context, tagIds, starterId } = observation;
+  if (!may(classId, 'edit')) return 'not allowed';
+  const piece = assessmentId && readAssessment(classId, assessmentId);
+  const isKnown = readStudents(classId, 'lastName').some(({ id }) => id === studentId);
+  if (!isKnown || (assessmentId && !piece)) return 'not found';
+  if (!observation.text.trim()) return 'no words';
+  const work = piece ? { assessmentId: piece.id, assessmentTitle: piece.title } : null;
+  const link = mapLineId && { competencyId: mapLineId };
+  const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
+  return isKept === false ? 'no room' : 'added';
+}
+
+/** Adds a tag of the class's own. One it already has is used again. */
+export function addTag(classId: ClassId, name: string): TagId | null {
+  if (!may(classId, 'edit') || !name.trim()) return null;
+  return toTagId(`tag:${addCustomTag(classId, name)}`);
+}
+
+/** Adds a sentence starter, for all the teacher's classes. A class's own tags stay with the class. Null when the device
+ * is full, or it says nothing. */
+export function addStarter(starter: NewStarter): StarterId | null {
+  const { text, type, context, tagIds } = starter;
+  const dims = tagIds.filter(id => !id.startsWith('tag:'));
+  const { id } = fieldsOf(addObservationTemplate(null, { text, sentiment: type, context, dims }));
+  return id ? toStarterId(id) : null;
+}

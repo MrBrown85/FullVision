@@ -74,6 +74,8 @@ export function _sendWithdrawnNeverSent(cid: string) {
     goals: of(getGoals(cid)),
     reflections: of(getReflections(cid)),
     coreSelf: of(getCoreSelf(cid)),
+    overrides: of(getOverrides(cid)),
+    observations: of(getQuickObs(cid)),
     flags: of(getFlags(cid)),
     termRatings: of(getTermRatings(cid)),
   });

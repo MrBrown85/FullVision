@@ -1,0 +1,14 @@
+.folder {
+  margin-top: 2px;
+  opacity: 0.75;
+}
+
+.iCan {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  list-style: disc;
+}
+
+.iCan li {
+  margin: 2px 0;
+}

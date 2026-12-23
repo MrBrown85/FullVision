@@ -2,7 +2,7 @@
 /* shared/offline-queue.js — the outbox every write goes through
  *
  * shared/data.js hands each write RPC to push(); nothing writes to Supabase
- * any other way (docs/write-path-plan.md, Phase 1). An entry stays here until
+ * any other way (docs/ARCHITECTURE.md, "Writes"). An entry stays here until
  * the server accepts it, so a write that fails on a network blip, while
  * offline, or while cloud sync is paused is sent later instead of lost.
  *
@@ -511,22 +511,23 @@ export const v2Queue = (function () {
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
-  /* The signed-in user's id, read synchronously from the Supabase session
+  /* The signed-in user, read synchronously from the Supabase session
      that supabase-js keeps in localStorage (sb-<project>-auth-token). */
-  function currentOwner(): string | null {
+  function savedUser(): { id: string } | null {
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
         if (!key || !/^sb-.*-auth-token$/.test(key)) continue;
         var session = JSON.parse(localStorage.getItem(key) as string);
         var user = session && (session.user || (session.currentSession && session.currentSession.user));
-        if (user && user.id) return user.id;
+        if (user && user.id) return user;
       }
     } catch (e) {
       /* unreadable session → treat as signed out */
     }
     return null;
   }
+  const currentOwner = (): string | null => savedUser()?.id || null;
 
   function _isForeign(entry: QueueEntry | null | undefined, owner: string | null): boolean {
     return !!(entry && entry.owner && owner && entry.owner !== owner);
@@ -1845,6 +1846,7 @@ export const v2Queue = (function () {
     enqueue: enqueue,
     flush: flush,
     stats: stats,
+    savedUser: savedUser,
     has: has,
     queued: queued,
     queuedEach: queuedEach,
@@ -1865,9 +1867,7 @@ export const v2Queue = (function () {
     release: release,
     subscribe: subscribe,
     // Resolves once the outbox is loaded (_onLoaded): at once from localStorage.
-    ready: function () {
-      return _ready;
-    },
+    ready: () => _ready,
     // fn now if the outbox has loaded, else once it has: for a reader that need not hold the page up meanwhile.
     whenLoaded: (fn: () => void) => (_loaded ? fn() : void _ready.then(fn)),
     // On IndexedDB, once this copy has every save another tab had begun (it told this one of it, say); else null.

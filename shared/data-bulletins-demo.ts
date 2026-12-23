@@ -6,6 +6,7 @@
 
 /* ── Demo Mode: kept on this device ─────────────────────────────────────── */
 
+import { eachReaction, reactionIds } from './bulletin-reactions.ts';
 import { _bltToday } from './bulletins-refusals.ts';
 
 export function _bltDemoKey(cid: string) {
@@ -15,7 +16,7 @@ export function _bltDemoKey(cid: string) {
 /** A sample bulletin as seed-data writes it: the server's row, with who saw it and who reacted. */
 export type BulletinSeedRow = Omit<BulletinRow, 'seen' | 'reactions'> & {
   seen?: string[];
-  reactions?: Partial<Record<keyof BulletinReactions, string[]>>;
+  reactions?: Partial<Record<string, string[]>>;
 };
 export type BulletinDemoStore = {
   bulletins: BulletinRow[];
@@ -54,11 +55,7 @@ export function saveDemoBulletinsSeed(cid: string, rows: BulletinSeedRow[]): boo
     delete row.reactions;
     store.bulletins.push(row as BulletinRow);
     store.seen[r.id] = seen;
-    store.reactions[r.id] = {
-      got_it: (reactions.got_it || []).map(String),
-      done: (reactions.done || []).map(String),
-      question: (reactions.question || []).map(String),
-    };
+    store.reactions[r.id] = reactionIds(reactions);
   });
   _bltDemoSave(cid, store);
   return true;
@@ -111,7 +108,8 @@ export function _bltDemoBulletin(
   };
   b.seen = seen.length;
   b.can_see = groups.can_see.length;
-  b.reactions = { got_it: inCan(r.got_it), done: inCan(r.done), question: inCan(r.question) };
+  const given = reactionIds(r);
+  b.reactions = eachReaction(w => inCan(given[w]));
   // As the server computes it: pinned only while its last day has not gone by.
   if (b.pinned && b.pinned_until && b.pinned_until < _bltToday(cid)) b.pinned = false;
   return b;
@@ -232,7 +230,7 @@ export function _bltDemoPost(
     );
     store.bulletins.push(row as BulletinRow);
     store.seen[id] = [];
-    store.reactions[id] = { got_it: [], done: [], question: [] };
+    store.reactions[id] = reactionIds(null);
     _bltDemoSave(cid, store);
     _bltDemoRead(cid);
     _bltChanged(cid);

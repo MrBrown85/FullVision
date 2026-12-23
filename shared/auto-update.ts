@@ -15,7 +15,7 @@
  * in the outbox and no write has failed (a reload gives a failed write one
  * last try and then drops it); and nothing is being edited: no focused field,
  * no open dialog or sheet, no typed text that hasn't been saved, no unsaved
- * report narrative. Otherwise it waits and tries again.
+ * report narrative, nothing held (holdUpdate). Otherwise it waits and tries again.
  */
 
 export var AUTO_UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
@@ -28,6 +28,8 @@ export var _autoUpdate = {
   shownAt: 0, // when the tab last became visible
   inputAt: 0, // when the teacher last clicked, tapped or typed
   checkedAt: 0,
+  // Words a page keeps in memory and no field shows, such as a note left half written in a box since closed.
+  held: new Set<string>(),
   /** @type {ReturnType<typeof setInterval> | null} */ retryTimer: null as ReturnType<typeof setInterval> | null,
 };
 
@@ -72,11 +74,17 @@ export function _autoUpdateIsDirtyField(el: {
   return String(el.value == null ? '' : el.value) !== String(el.defaultValue == null ? '' : el.defaultValue);
 }
 
+export function holdUpdate(what: string, isHeld: boolean): void {
+  if (isHeld) _autoUpdate.held.add(what);
+  else _autoUpdate.held.delete(what);
+}
+
 /* The teacher is in the middle of something a reload would lose. */
 export function _autoUpdateEditing() {
+  if (_autoUpdate.held.size) return true;
   var doc = document;
   if (_autoUpdateIsField(doc.activeElement)) return true;
-  if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible')) return true;
+  if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible, [data-rac][role$="dialog"]')) return true;
   var rq = window.ReportQuestionnaire;
   if (rq && rq.tqNarrativeDirty) return true;
   var fields = doc.querySelectorAll('input, textarea');

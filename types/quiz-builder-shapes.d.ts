@@ -324,7 +324,7 @@ type QzCell = QzSuggestions['competencies'][number] & {
   newer: boolean;
 };
 
-/** One student on the results screen (teacher/quiz-results.ts model). */
+/** One student on the results screen (shared/quiz-model.ts). */
 interface QzResultsStudent {
   sid: string;
   name: string;
@@ -430,7 +430,7 @@ interface QzLayout {
   once: QzAnswerRow[];
 }
 
-/** What the results screen draws (teacher/quiz-results.ts model). */
+/** What the results screen draws (shared/quiz-model.ts). */
 interface QzResultsModel {
   cid: string;
   aid: string;

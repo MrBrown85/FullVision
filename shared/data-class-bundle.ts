@@ -3,7 +3,7 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
-/* ── One request per class (docs/class-loading-plan.md, Phase 3) ──────────
+/* ── One request per class (docs/ARCHITECTURE.md, "Reads") ──────────
    get_class_bundle returns what the separate per-class reads (_doInitData and
    the _hydrate* functions in shared/data.js) return, in one response. Each section keeps the shape of the call it replaces and goes
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
@@ -12,6 +12,7 @@ import { ClassCopies } from './class-copies.ts';
 import { _clearClassUnavailable, commitClassCopy } from './class-state.ts';
 import { _bundleScoreOf } from './score-own-total.ts';
 import { _setServerStudentPage } from './data-draft-returned.ts';
+import { tellData } from './data-heard.ts';
 import { noteDeviceOnlyLoad } from './device-only-count.ts';
 import { StudentRecordsSync } from './student-records-sync.ts';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.ts';
@@ -243,7 +244,7 @@ function _recordClassSaved(cid: string, serverVersion: unknown) {
   _classReadFromServer(cid);
 }
 
-/* ── Saved copy first (docs/class-loading-plan.md, Phase 4) ───────────────
+/* ── Saved copy first (docs/ARCHITECTURE.md, "The data layer") ───────────────
    A class this device has saved opens from that copy at once; a request
    carrying its version then asks whether anything changed, and only a
    changed class is downloaded. gb-bundle-meta-<cid> records the copy's
@@ -424,22 +425,21 @@ export function _startClassCheck(cid: string) {
   });
 }
 
-/* Print and export use the server's current data: wait for the check, and
-   report whether the class is known to be current. */
+/* For print and export: is the class as the server has it now? Offline, never known: another device may differ. */
 export function ensureClassFresh(cid: string) {
-  if (!cid || !_useSupabase || !_classBundleEnabled() || _classFresh[cid]) return Promise.resolve(true);
+  if (!cid || !_useSupabase || !_classBundleEnabled()) return Promise.resolve(true);
+  if (_classFresh[cid] || navigator.onLine === false) return Promise.resolve(navigator.onLine !== false);
   return _handleExternalCourseUpdate(cid, 'gradebook').then(function () {
     return !!_classFresh[cid];
   });
 }
 
-/* Page locks. "switching" covers a class loading with nothing to show yet
-   (the old class stays on screen); "checking" covers a saved copy waiting
-   for the server's answer. While either holds, #main is inert, which blocks
-   the keyboard as well as the mouse. */
+/* Page locks: "switching", a class loading with nothing to show yet (the old one stays on screen); "checking", a saved
+   copy waiting for the server's answer. Either makes #main inert, to the keyboard as well as the mouse. */
 export var _pageLocks: Record<string, number> = { switching: 0, checking: 0 };
 export function setPageLock(kind: string, on: unknown) {
   _pageLocks[kind] = Math.max(0, (_pageLocks[kind] || 0) + (on ? 1 : -1));
+  tellData('data'); // the new screens lock their own page (data-api/open.ts, isLocked)
   var body = typeof document !== 'undefined' ? document.body : null;
   if (!body || !body.classList) return;
   var cls = kind === 'switching' ? 'fv-switching-course' : 'fv-checking-class';

@@ -7,6 +7,8 @@
 import { ClassCopies } from './class-copies.ts';
 import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.ts';
 import { Grader } from './grader.ts';
+import { QUESTIONNAIRE_TEMPLATES } from './questionnaire-templates.ts';
+import { QuizModel } from './quiz-model.ts';
 import { QuizPiece } from './quiz-piece.ts';
 import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.ts';
 import { quizBlankIds, quizBlanksForm } from './quiz-blanks.ts';
@@ -3791,7 +3793,7 @@ export function seedIfNeeded() {
   // once per device, separately from the class, so a demo seeded before
   // these existed gets them too.
   (function seedStudentVoice() {
-    if (!COURSES.sci8 || typeof QUESTIONNAIRE_TEMPLATES === 'undefined') return;
+    if (!COURSES.sci8) return;
     if (localStorage.getItem('gb-questionnaires-sci8') != null) return;
     var tpl = function (id) {
       return QUESTIONNAIRE_TEMPLATES.find(function (t) {
@@ -4877,7 +4879,7 @@ export function seedDemoRevisions() {
 /* ── Sample bulletins (Bulletins, behind the build switch) ─────────
    Three bulletins for the sample class, from the Bulletins board: a pinned
    reminder linked to Cell Microscope Lab, an announcement with a two-page
-   PDF, a link and reactions, and a Photo of the Board. Who has seen each is the
+   PDF, a link and reactions, and a Photo. Who has seen each is the
    students' ids, so "Seen by 19 of 27" works; pause one student in Class
    Settings and the count follows. The pictures are drawn, in
    assets/sample-bulletins. Written once per class, the first time Bulletins is
@@ -4974,7 +4976,7 @@ export function seedDemoBulletins() {
     // Eight students have not opened it.
     seen: except(['st3', 'st6', 'st7', 'st12', 'st15', 'st18', 'st22', 'st24']),
     reactions: {
-      got_it: [
+      thumbs_up: [
         'st1',
         'st5',
         'st8',
@@ -4990,7 +4992,7 @@ export function seedDemoBulletins() {
         'st23',
         'st25',
       ].filter(has),
-      question: ['st2', 'st4'].filter(has),
+      heart: ['st2', 'st4'].filter(has),
     },
   });
   var board = Object.assign(base(3), {
@@ -5337,7 +5339,7 @@ export function seedDemoQuizResults() {
 
 /* ── Sample quizzes with overrides (Quiz Answers Board, G2) ────────
    Three answered quizzes in Science 8 that show what the overrides do
-   (docs/plans/quiz-board-build-plan.md, G2; migration 2026120501): one
+   (docs/decisions/2026-12-05-quiz-grading-math.md; migration 2026120501): one
    scored by competencies, one by points (as a Letter class scores a quiz:
    one Score) and one Complete/Incomplete. Each has a question Dropped or
    given Full Points, an accepted answer, an answer that Doesn't Count, a
@@ -6124,9 +6126,9 @@ export const DEMO_QUIZ_LEVEL = [
   [],
 ];
 
-/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+/* The quizzes' data layer: the desktop app and, since G8, the teacher's phone load both (the phone counts
    quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
-export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizTries);
 
 export function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
@@ -6196,7 +6198,7 @@ export function seedDemoQuizTypesReturned() {
   ].map(s => s[0]);
   if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
   const tries = aid => QuizTries.get('sci8', aid).students;
-  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  if (!aids.every(aid => QuizModel.model('sci8', aid) && tries(aid).length)) return;
   _safeLSSet(key, '1');
   if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
   aids.forEach(aid => {
@@ -6204,7 +6206,7 @@ export function seedDemoQuizTypesReturned() {
     const byLevel = {};
     quiz.questions.forEach(q => (byLevel[q.id] = q.kind === 'text' && quizByLevel(q)));
     if (aid !== DEMO_QUIZ_TYPES_WAITING)
-      QuizResults.model('sci8', aid).students.forEach(s =>
+      QuizModel.model('sci8', aid).students.forEach(s =>
         s.sug.tries.forEach(t =>
           Object.keys(t.questions)
             .filter(qid => t.questions[qid].result === 'waiting')
@@ -6219,7 +6221,7 @@ export function seedDemoQuizTypesReturned() {
     Grader.confirmQuiz(
       'sci8',
       aid,
-      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+      GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
     );
     Grader.returnGrades(
       'sci8',
@@ -6241,7 +6243,7 @@ export function seedDemoQuizReturned() {
   const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
   if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
   const tries = aid => QuizTries.get('sci8', aid).students;
-  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  if (!aids.every(aid => QuizModel.model('sci8', aid) && tries(aid).length)) return;
   _safeLSSet(key, '1');
   if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
   aids.forEach(aid => {
@@ -6255,7 +6257,7 @@ export function seedDemoQuizReturned() {
     Grader.confirmQuiz(
       'sci8',
       aid,
-      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+      GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
     );
     Grader.returnGrades(
       'sci8',
@@ -6311,7 +6313,7 @@ export function _seedDemoQuizFixes() {
   Grader.confirmQuiz(
     'sci8',
     aid,
-    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+    GraderWork.quizConfirmPlan('sci8', aid, QuizModel.confirmRows(QuizModel.model('sci8', aid))),
   );
   Grader.returnGrades(
     'sci8',

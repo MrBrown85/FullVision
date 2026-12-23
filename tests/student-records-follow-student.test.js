@@ -1,5 +1,5 @@
 /**
- * A student's goals, reflections, self-assessments and term ratings follow the student to the server (the server
+ * A student's goals, reflections, self-assessments, hand-set levels and term ratings follow the student to the server (the server
  * move, step 1, item C).
  *
  * Before: each was sent only when the student already had a server id, so one typed for a student added offline
@@ -126,10 +126,44 @@ describe('a student added offline', () => {
     expect(getGoalDates(CID)[sid]).toEqual({ [section]: '2026-12-16T17:00:00.000Z' });
   });
 
+  it('a level set by hand waits on the student, and is kept once the server knows them', async () => {
+    setOnline(false);
+    addStudent(CID);
+    await settle();
+    setSectionOverride(CID, STU, SEC, 3, 'Seen in class');
+    await settle();
+    expect(entry('upsert_section_override').blocked_on).toEqual([STU]);
+
+    await s.sendAll();
+    await s.sendAll();
+    const sid = getStudents(CID).find(st => st.firstName === 'Ann').id;
+    expect(s.callsTo('upsert_section_override')).toEqual([
+      { p_enrollment_id: sid, p_section_id: SEC, p_level: 3, p_reason: 'Seen in class' },
+    ]);
+    expect(idOf('upsert_section_override')).toBeGreaterThan(idOf('create_student_and_enroll'));
+    expect(getSectionOverride(CID, sid, SEC)).toMatchObject({ level: 3, reason: 'Seen in class' });
+  });
+
+  it('a level set, cleared and set again before the student is saved ends as it was last set', async () => {
+    setOnline(false);
+    addStudent(CID);
+    await settle();
+    setSectionOverride(CID, STU, SEC, 3, 'Seen in class');
+    setSectionOverride(CID, STU, SEC, 0, '');
+    setSectionOverride(CID, STU, SEC, 4, 'Seen again');
+    await settle();
+    await s.sendAll();
+    await s.sendAll();
+    const sent = s.fake.calls.filter(c => /section_override$/.test(c.name));
+    expect(sent[sent.length - 1]).toMatchObject({ name: 'upsert_section_override', params: { p_level: 4 } });
+  });
+
   it('for a student or a section nothing is waiting to save, nothing is sent', async () => {
     saveCoreSelfAssessment(CID, 'sNOBODY', 'T1', 'CT', { level: 2 });
     window.v2.saveGoal('sNOBODY', SEC, 'A goal');
     window.v2.saveReflection(getStudents(CID)[0].id, 'secNOWHERE', 'A reflection', 3);
+    setSectionOverride(CID, 'sNOBODY', SEC, 3, 'Seen in class');
+    setSectionOverride(CID, 'sNOBODY', SEC, 0, '');
     await settle();
     await s.sendAll();
     expect(window.v2Queue.stats().queued).toBe(0);
@@ -162,6 +196,9 @@ describe('a class made on this device, while its own create waits', () => {
     });
     typeRecords(local, STD);
     toggleFlag(local, STU);
+    setSectionOverride(local, STU, STD, 3, 'Seen in class');
+    addQuickOb(local, STU, 'Helped a classmate', ['collaboration'], 'strength', null);
+    addObservationFollowUp(local, getQuickObs(local)[STU][0].id, 'called_home', 'Spoke to Mom');
     upsertTermRating(local, STU, 'term-1', { absences: 2, lates: 1 });
     saveReportConfig(local, { header: { enabled: true }, _preset: 'brief' });
     await settle();
@@ -188,6 +225,28 @@ describe('a class made on this device, while its own create waits', () => {
       p_preset: 'brief',
     });
     expect(s.callsTo('upsert_goal')[0].p_section_id).toMatch(UUID);
+    expect(s.callsTo('upsert_section_override')).toEqual([
+      {
+        p_enrollment_id: sid,
+        p_section_id: s.callsTo('upsert_goal')[0].p_section_id,
+        p_level: 3,
+        p_reason: 'Seen in class',
+      },
+    ]);
+    expect(Object.keys(getOverrides(cid))).toEqual([sid]);
+    const [seen] = getQuickObs(cid)[sid];
+    expect(s.callsTo('create_observation')).toEqual([
+      expect.objectContaining({
+        p_course_id: cid,
+        p_enrollment_ids: [sid],
+        p_body: 'Helped a classmate',
+      }),
+    ]);
+    expect(s.callsTo('create_observation_follow_up')).toEqual([
+      expect.objectContaining({ p_follow_up_of: seen.id, p_body: 'Spoke to Mom', p_kind: 'called_home' }),
+    ]);
+    expect(seen.id).toMatch(UUID);
+    expect(seen.followUps[0].id).toMatch(UUID);
     expect(s.callsTo('save_term_rating')[0].p_payload.narrative_html).toBe('<p>Ann had a strong term.</p>');
     expect(s.callsTo('save_term_attendance')[0]).toMatchObject({ p_absences: 2, p_lates: 1 });
     idsSent().forEach(line => expect(line).toMatch(/ [0-9a-f-]{36}$/));

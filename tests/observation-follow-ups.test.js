@@ -365,12 +365,14 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
     ['shared', 'teacher', 'teacher-mobile', 's', 'supabase'].forEach(d => walk(join(root, d)));
     expect(named.sort()).toEqual([
       'shared/backup-restore.ts', // the class backup keeps them, and a restore puts them back
+      'shared/data-id-kinds.ts', // which parameter holds a follow-up's id
       'shared/data-observations.ts',
-      'shared/data.ts', // re-keying a follow-up's id
+      'shared/data-rekey.ts', // re-keying a follow-up's id
       'shared/obs-card.ts', // the log's strip, only with opts.followUps
       'shared/obs-follow-ups.ts',
       'shared/offline-queue.ts', // a follow-up queues behind its observation; a change to a deleted one is done
       'shared/seed-data.js',
+      'shared/student-records-sync.ts', // a class made offline sends them to the teacher's own account
       'teacher-mobile/shell.ts', // the delete question
       'teacher-mobile/student-detail.ts', // the phone profile's Open Concerns chip and its follow-ups (teacher-only)
       'teacher-mobile/tab-observe.ts',

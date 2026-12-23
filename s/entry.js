@@ -7,6 +7,7 @@
 
 import '../shared/html.ts';
 import '../shared/build-flags.ts';
+import '../shared/bulletin-reactions.ts';
 import '../shared/loading-screen.ts';
 import './student-data.ts';
 import '../shared/recording-model.ts';
@@ -87,6 +88,7 @@ import './seen-watch.ts';
 import './keyboard-settle.ts';
 import './row-owner-demo.ts';
 import './demo-learning.ts';
+import './demo-rubrics.ts';
 import './app.ts';
 import './page-reread.ts';
 import './assignments.ts';

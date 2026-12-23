@@ -565,22 +565,21 @@ export const StudentView = (function () {
      level moved, the level the student saw before ("Was Developing"),
      named by constants.js's scoreLevelText. The reply's `previous` is the
      grade before the newest return. */
-  function markWas(piece: SvPiece, row: SvReplyAssessment) {
+  function markWas(
+    piece: SvPiece,
+    row: SvReplyAssessment,
+    tags: Record<string, SvReplyTag>,
+    rubric: SvReplyRubric | null | undefined,
+  ) {
     var previous = row.previous;
-    var tagIds = row.tag_ids || [];
     piece.updatedAt = str(row.updated_at);
     if (!previous || typeof previous !== 'object') return;
     var rows = piece.rubric ? piece.rubric.rows : piece.competencies;
-    var before = (piece.rubric ? previous.criteria : previous.tags) || {};
-    // An Overall level alone stands under the first competency, as the page shows it.
-    if (!piece.rubric && !Object.keys(before).length && (num(previous.value) as number) > 0 && tagIds.length) {
-      before = {};
-      before[tagIds[0]] = { value: previous.value, modifier: previous.modifier };
-    }
+    // Worded as today's rows are, so a rubric's own column is named on both sides ("4 Competent · Proficient").
+    var before = gradeRows(row, previous, tags, rubric);
     rows.forEach(function (r) {
-      var p = before[r.id];
-      var was = p && (num(p.value) as number) > 0 ? scoreLevelText(num(p.value), num(p.modifier) || 0) : '';
-      if (was && was !== r.text) Object.assign(r, { was: was, wasLevel: num(p.value) });
+      var was = before.find(b => b.id === r.id);
+      if (was && was.text && was.text !== r.text) Object.assign(r, { was: was.text, wasLevel: was.level });
     });
     /* A piece with a result only (points, or Complete/Incomplete) has no
        rows: its Your Result says what it was, worded as resultOf words a
@@ -1266,7 +1265,7 @@ export const StudentView = (function () {
               return levelRow(id, (tags[id] || {}).label, parts[id]);
             });
         }
-        if (piece.updated) markWas(piece, row);
+        if (piece.updated) markWas(piece, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null);
       }
       /* A revision asked for (S11-F2): Needs Revision while nothing is in, Sent again once it is in, and Back with
          Before and After once its grade is returned. Missing and Excused show their status. */

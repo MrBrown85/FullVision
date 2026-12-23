@@ -7,7 +7,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    `RecCard.news()` for the Assignments badge. The data is RecData (s/rec-data.js): `list` says which pieces
    take a recording, `load` gives each one's parts. They are read once and again after the student comes back
    from the recording screens or changes something here. No notifications: this shows only in the page.
-   Presses: rc-open (Keep Going, Open Your Recording), rc-play, rc-unsend, rc-send (Send What I Have),
+   Presses: rc-open (Keep Going, View Recording), rc-play, rc-unsend, rc-send (Hand In Saved Parts),
    rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
 export const RecCard = (function () {
   'use strict';
@@ -34,34 +34,16 @@ export const RecCard = (function () {
     return (l && l.timezone) || 'America/Vancouver';
   }
 
-  /** The selector of what has the focus on the Assignments list: its title, or a button of a piece. */
-  function focusedSel() {
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      var piece = el.getAttribute('data-piece');
-      var q = function (v: string) {
-        return String(v).replace(/["\\]/g, '');
-      };
-      return (
-        '[data-act="' + q(el.getAttribute('data-act') || '') + '"]' + (piece ? '[data-piece="' + q(piece) + '"]' : '')
-      );
-    }
-    return el && el.classList && el.classList.contains('sp-page-title') ? '.sp-page-title' : '';
-  }
-
-  /** The page again with what came back, the focus left where it was (as s/send.js and s/feedback.js do):
+  /** The page again with what came back, the focus left where it was (s/app.js):
       an answer that lands after the page is up must not take a keyboard student's place. */
   function repaint() {
     if (!S || S.screen !== 'assignments' || S.sendAsk) return;
     var go = () => {
       if (!S || S.screen !== 'assignments' || S.sendAsk) return;
-      var sel = focusedSel();
       // Drawn again on whatever tab is showing (the badge is in the bar): the page stays where it was scrolled to.
       var y = window.scrollY || 0;
-      StudentPage.paint('');
+      (StudentPage as StudentPageFull).repaintPage();
       if (y && window.scrollTo) window.scrollTo(0, y);
-      var back = sel ? document.querySelector('#app ' + sel) : null;
-      if (back && (back as HTMLElement).focus) (back as HTMLElement).focus({ preventScroll: true });
     };
     if (!StudentPage.later(go)) go();
   }
@@ -182,11 +164,19 @@ export const RecCard = (function () {
     if (act === 'rc-play') return play(aid, key);
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
     if (act === 'rc-unsend')
-      return change(aid, () => window.RecData.unsend(aid), 'It did not unsend. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.unsend(aid),
+        'The recording was not withdrawn. Check the internet connection and try again.',
+      );
     if (act === 'rc-send' && store.recs[aid] && window.RecordingModel.uploading(store.recs[aid].parts))
       return say(aid, window.RecWords.say({ code: 'uploading' }));
     if (act === 'rc-send')
-      return change(aid, () => window.RecData.send(aid, {}), 'It did not send. Check your connection and try again.');
+      return change(
+        aid,
+        () => window.RecData.send(aid, {}),
+        'The recording was not handed in. Check the internet connection and try again.',
+      );
     if (act === 'rc-revise' && window.RecRevise) return window.RecRevise.open(aid);
   }
 

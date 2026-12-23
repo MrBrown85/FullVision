@@ -14,14 +14,13 @@
      By Student shows a reflection.
    Reopen for One Student, and Confirm with its question and Undo.
 
-   Suggestions come from calc.js (quizSuggestions) and from nowhere else;
-   this screen is the only reader of them. Nothing here writes a score:
+   What it draws is shared/quiz-model.ts's, but for one try's own figures (_tryRow). Nothing here writes a score:
    Confirm hands what the teacher confirms to Grader.confirmQuiz, which asks
    nothing of this file but the rows. Levels are named through calc.js's
    helpers (scoreLevelText). Text reaches the HTML only through esc. Dark
    until the quizzes build switch is on. */
 import { BuildFlags } from '../shared/build-flags.ts';
-import { _modAndOwnTotal, _quizSuggMoved, _quizWithOwn } from '../shared/score-own-total.ts';
+import { QuizModel } from '../shared/quiz-model.ts';
 import { esc } from '../shared/html.ts';
 import { quizBlanksWords } from '../shared/quiz-blanks.ts';
 import { quizMatchWords } from '../shared/quiz-match.ts';
@@ -51,17 +50,13 @@ export var QuizResults = (function () {
     { id: 'competency', label: 'By Competency' },
   ];
 
+  const { model, confirmRows, markPlain } = QuizModel;
   var R: QzResultsScreen = null!; // the open screen: see open()
 
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
   var _n = _plural;
-  function _name(st: FvStudent) {
-    return typeof displayNameWithLast === 'function'
-      ? displayNameWithLast(st)
-      : ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
-  }
   function _word(l: { level: number; mod?: number } | null | undefined) {
     return l && l.level ? scoreLevelText(l.level, l.mod || 0) : '';
   }
@@ -69,169 +64,8 @@ export var QuizResults = (function () {
     for (var i = 0; i < STEPS.length; i++) if (STEPS[i][0] === l.level && STEPS[i][1] === (l.mod || 0)) return i;
     return 0;
   }
-  /* A number of points as the app prints points. */
   function _pts(v: number) {
     return typeof formatPoints === 'function' ? String(formatPoints(v)) : String(v);
-  }
-
-  /* ── The model ─────────────────────────────────────────────── */
-
-  /**
-   * Everything the screen draws, from the data layer and calc.js: the quiz,
-   * its questions and competencies, and each student with their tries,
-   * suggestions and what the gradebook holds. null when the quiz or its
-   * tries are not read yet.
-   *@param [swap] questions in their place
-   */
-  function model(
-    cid: string,
-    aid: string,
-    changes?: Record<string, QuizWant> | null,
-    swap?: QuizQuestion[],
-  ): QzResultsModel | null {
-    var a = _piece(cid, aid);
-    var quiz = a && !!G.QuizData ? G.QuizData.get(cid, aid) : null;
-    var tries = quiz && quiz.quiz && !!G.QuizTries ? G.QuizTries.get(cid, aid) : null; // none read for a non-quiz
-    if (!a || !quiz || !quiz.quiz || !tries) return null;
-    var points = isPointsScored(a);
-    var questions = swap || quiz.questions || [];
-    var tagIds = (points ? a.tagIds || [] : scoreTagIds(a, cid)).filter(function (id: string) {
-      return !isUnlinkedTag(id);
-    });
-    var all = getAllTags(cid) || [];
-    var tags = tagIds.map(function (id: string) {
-      var t: Partial<FvTag> =
-        all.find(function (x: FvTag) {
-          return x.id === id;
-        }) || {};
-      return { id: id, code: t.code || '', name: t.label || t.name || t.text || 'Competency' };
-    });
-    var settings = {
-      tries: quiz.quiz.tries,
-      counts: quiz.quiz.counts,
-      scoring: points ? (isCompletionScored(a) ? 'complete' : 'points') : 'competencies',
-      tagIds: tagIds,
-      maxPoints: pieceTotal(a),
-      back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
-    };
-    var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
-    var rows: Record<string, QzTriesStudent> = {};
-    (tries.students || []).forEach(function (s: QzTriesStudent) {
-      rows[s.enrollment_id] = s;
-    });
-    var scores = getScores(cid);
-    var ch = changes || {};
-    var written = G.QuizTries && G.QuizTries.written ? G.QuizTries.written(cid, aid) : {};
-    var students = sortStudents((getStudents(cid) || []).slice(), 'lastName', cid).map(function (st) {
-      var row = rows[st.id] || { sent: 0, tries: [], in_progress: false, reopened: false };
-      var sug = quizSuggestions(questions, null, row.tries || [], settings, scale);
-      var confirmed =
-        (row.tries || []).find(function (t) {
-          return !!t.marked;
-        }) || null;
-      var entries = (scores[st.id] || []).filter(function (e: FvScoreEntry) {
-        return e && e.assessmentId === aid;
-      });
-      var held: Record<string, { level: number; mod: number }> = {};
-      entries.forEach(function (e: FvScoreEntry) {
-        if (Number(e.score) > 0) held[e.tagId] = { level: Number(e.score), mod: e.mod || 0 };
-      });
-      // On Points scoring each competency reads the piece's points as calc.js reads them.
-      var pointsHeld = points ? getPointsScore(cid, st.id, aid) : null;
-      var pointsCell = pointsHeld != null ? assessmentCellValue(cid, st.id, a) : null;
-      var cells = sug.competencies.map(function (c) {
-        var mine = ch[st.id + '|' + c.tagId] as { level: number; mod: number } | undefined;
-        var sugg = c.state === 'level' || c.state === 'total' ? { level: c.level, mod: 0 } : null;
-        var hold = points
-          ? pointsCell && pointsCell.level
-            ? (_quizWithOwn({ level: pointsCell.level, mod: 0 }, pointsCell.outOf) as {
-                level: number;
-                mod: number;
-                outOf?: number | null;
-              })
-            : null
-          : held[c.tagId] || null;
-        // A score an earlier Confirm wrote, which a new suggestion now differs from.
-        var key = st.id + '|' + (points ? 'points' : c.tagId);
-        var ours =
-          !!hold &&
-          !!written[key] &&
-          Number(written[key].score) === Number(points ? pointsHeld : hold.level) &&
-          _modAndOwnTotal(written[key]) === _modAndOwnTotal(hold);
-        var now = points ? sug.score : sugg ? sugg.level : null;
-        var newer = now != null && ours && _quizSuggMoved(written[key], now, points && sug.outOf);
-        return Object.assign({}, c, {
-          held: hold,
-          suggested: sugg,
-          shown: mine && !points ? mine : sugg,
-          changed: !!mine && !points,
-          newer: newer,
-        });
-      });
-      return {
-        sid: st.id,
-        name: _name(st),
-        first: typeof displayNameFirst === 'function' ? displayNameFirst(st) : st.firstName || _name(st),
-        status: getAssignmentStatus(cid, st.id, aid) || null,
-        locked: isScoreLocked(cid, st.id, aid),
-        row: row,
-        sug: sug,
-        cells: cells,
-        heldPoints: pointsCell && { value: pointsHeld, outOf: pointsCell.outOf },
-        confirmed: confirmed,
-        changedSince: !!confirmed && G.QuizResultsSame.changed(confirmed, sug),
-      };
-    });
-    var toAssess = 0;
-    students.forEach(function (s) {
-      (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (t) {
-        toAssess += t.waiting;
-      });
-    });
-    return {
-      cid: cid,
-      aid: aid,
-      a: a,
-      points: points,
-      quiz: quiz.quiz,
-      questions: questions,
-      tags: tags,
-      students: students,
-      sent: students.filter(function (s) {
-        return s.sug.tries.length > 0 && s.status !== 'EXC';
-      }).length,
-      toAssess: toAssess,
-    };
-  }
-
-  /* What Confirm would confirm: one row a student who sent it, for
-     GraderWork.quizConfirmPlan. A changed level goes in its place. A
-     student with an answer still waiting is left out whole (waiting 1). */
-  function confirmRows(m: QzResultsModel) {
-    return m.students
-      .filter(function (s: QzResultsStudent) {
-        return s.sug.tries.length > 0;
-      })
-      .map(function (s: QzResultsStudent) {
-        var waiting = s.sug.waiting > 0 ? 1 : 0;
-        var levels = s.cells
-          .filter(function (c) {
-            return c.state === 'level' && !waiting;
-          })
-          .map(function (c) {
-            return { tagId: c.tagId, level: c.shown!.level, mod: c.shown!.mod || 0, suggested: c.level };
-          });
-        return {
-          sid: s.sid,
-          attemptId: s.sug.counted ? s.sug.counted.attempt_id : null,
-          marked: s.sug.marked,
-          prior: s.confirmed ? { attempt_id: s.confirmed.attempt_id, marked: s.confirmed.marked } : null,
-          levels: levels,
-          points: m.points ? s.sug.score : null,
-          outOf: m.points ? s.sug.outOf : null,
-          waiting: waiting,
-        };
-      });
   }
 
   /* ── Drawing ───────────────────────────────────────────────── */
@@ -1213,13 +1047,6 @@ export var QuizResults = (function () {
     return G.QuizCardLine.html(cid, a);
   }
 
-  /** How a question marks one try's answers when it is not Dropped or given Full Points for everyone: its mark, { earned, result }.
-   **/
-  function _markPlain(q: QuizQuestion, tries: QuizTryRow[]): CalcQuizMark {
-    return quizSuggestions([Object.assign({}, q, { for_everyone: null })], null, tries, { tries: 1, scoring: 'points' })
-      .counted!.questions[q.id];
-  }
-
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
   const p = { answerText: _answerText, rightText: _rightText, mark: _mark, keepClear: _keepClear };
   return {
@@ -1230,7 +1057,7 @@ export var QuizResults = (function () {
     confirmRows: confirmRows,
     cardLine: cardLine,
     parts: p,
-    markPlain: _markPlain,
+    markPlain: markPlain,
   };
 })();
 if (typeof window !== 'undefined') window.QuizResults = QuizResults;

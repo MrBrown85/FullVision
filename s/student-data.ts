@@ -51,6 +51,7 @@ export type StudentDataPage = {
   classes: Array<{ enrollmentId: string; name: string; block: string; toDo: number | null }>;
 };
 
+import { BULLETIN_REACTIONS, reactionIds } from '../shared/bulletin-reactions.ts';
 export var StudentData = (function () {
   'use strict';
 
@@ -451,10 +452,10 @@ export var StudentData = (function () {
       var a = assessmentFrom(row);
       assessments.push(a);
       // Returned grades only. A grade with no return date is not kept.
-      // Missing and Excused win at once: the server sends no grade under
-      // either, and one sent by mistake is not kept.
-      var hidden = a.status === 'NS' || a.status === 'EXC';
-      if (!a.returnedAt || hidden || !row.grade || typeof row.grade !== 'object') return;
+      // Missing wins at once: one sent under it by mistake is not kept. Excused
+      // keeps the grade it came back with, and calc.js counts it in nothing
+      // (docs/decisions/2026-12-16-student-sees-excused-score.md).
+      if (!a.returnedAt || a.status === 'NS' || !row.grade || typeof row.grade !== 'object') return;
       grades[a.id] = gradeFrom(row.grade);
       var returned = when(row.returned_at);
       var changed = when(row.updated_at);
@@ -849,10 +850,7 @@ export var StudentData = (function () {
       })
       .map(function (b) {
         var until = dayOf(b.pinned_until);
-        var mine = reactions[b.id] || {};
-        var word = ['got_it', 'done', 'question'].filter(function (w) {
-          return has(mine[w]);
-        })[0];
+        const given = reactionIds(reactions[b.id]);
         return {
           id: String(b.id),
           kind: b.kind === 'reminder' ? 'reminder' : 'announcement',
@@ -881,7 +879,7 @@ export var StudentData = (function () {
               };
             }),
           seen_at: has(seen[b.id]) ? String(b.posted_at) : null,
-          reaction: word || null,
+          reaction: BULLETIN_REACTIONS.find(x => given[x.id].includes('st1'))?.id || null,
         };
       })
       .sort(function (x, y) {

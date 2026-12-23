@@ -1,9 +1,9 @@
 // @ts-check
-/* kept-file.js — a .doc or Pages file a student handed in as it is, kept for the teacher to download (Colin,
+/* kept-file.js — a .doc, Pages, PowerPoint, Excel, Keynote or Numbers file a student handed in as it is, kept for the teacher to download (Colin,
    Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send Just the File; you
-   can't comment on those in FullVision"; docs/plans/word-files-plan.md, migrations/2026120106_keep_pages_doc.sql).
+   can't comment on those in FullVision"; docs/status/word-files.md, migrations/2026120106_keep_pages_doc.sql).
 
-   The class's list says it on the submission: `kept: { kind: 'doc' | 'pages', bytes }` (public._submission_json),
+   The class's list says it on the submission: `kept: { kind, bytes }` (a key of KINDS) (public._submission_json),
    with no pages and no writing. Never behind a flag: the build flag keepFile gates only what a student is offered
    (s/send-kept.js); a kept file that exists always shows to its teacher, flag on or off. Loaded by the desktop
    and the phone (teacher-mobile/grade-kept.js draws the phone's card from it).
@@ -24,7 +24,15 @@ export const KeptFile = (function () {
   var KINDS = {
     pages: { what: 'Pages File', app: 'Pages', button: 'Download the Pages File' },
     doc: { what: 'Older Word File', app: 'Word', button: 'Download the Word File' },
+    // 2026121901 (Colin, Dec 19 2026: "powerpoint files and excel docs as well"), with Apple's two beside Pages.
+    pptx: { what: 'PowerPoint File', app: 'PowerPoint', button: 'Download the PowerPoint File' },
+    ppt: { what: 'Older PowerPoint File', app: 'PowerPoint', button: 'Download the PowerPoint File' },
+    xlsx: { what: 'Excel File', app: 'Excel', button: 'Download the Excel File' },
+    xls: { what: 'Older Excel File', app: 'Excel', button: 'Download the Excel File' },
+    key: { what: 'Keynote File', app: 'Keynote', button: 'Download the Keynote File' },
+    numbers: { what: 'Numbers File', app: 'Numbers', button: 'Download the Numbers File' },
   };
+  type Kind = keyof typeof KINDS;
   var DEMO_FILE = '/assets/sample-files/home-front-letter.doc';
 
   function icon(paths: string) {
@@ -37,24 +45,35 @@ export const KeptFile = (function () {
   }
 
   /**
-   * The kept file's kind, when the submission is one: 'doc' | 'pages' | ''.
+   * The kept file's kind, when the submission is one (a key of KINDS), or ''.
    **/
-  function kindOf(sub: GraderWorkSub): 'doc' | 'pages' | '' {
-    var k = sub && sub.kept && typeof sub.kept === 'object' ? sub.kept.kind : '';
-    return k === 'doc' || k === 'pages' ? k : '';
+  function kindOf(sub: GraderWorkSub): Kind | '' {
+    const k: string = sub && sub.kept && typeof sub.kept === 'object' ? String(sub.kept.kind) : '';
+    return Object.hasOwn(KINDS, k) ? (k as Kind) : '';
+  }
+
+  /** The kept files in what is shown: each member's of a group's work (GraderWorkSub.parts), or the one.*/
+  function keptIn(sub: GraderWorkSub | PhoneWorkAnswer | null | undefined) {
+    const parts = ((sub && (sub as GraderWorkSub).parts) || [sub]) as GraderWorkSub[];
+    return parts.filter(kindOf);
   }
 
   /** The grader's line for what came in, or ''.*/
   function words(sub: GraderWorkSub | PhoneWorkAnswer | null | undefined) {
-    var k = kindOf(sub as GraderWorkSub);
-    return k ? KINDS[k].what : '';
+    return keptIn(sub)
+      .map(s => KINDS[kindOf(s) as Kind].what)
+      .join(' · ');
   }
 
   /** The grader's work pane: the kept file, or the grader's own box for work handed in on paper.
    */
   function paneOr(cid: string, sub: GraderWorkSub, paper: string) {
-    var k = kindOf(sub);
-    if (!k) return '<div class="grader-work-empty"><p>' + esc(paper) + '</p></div>';
+    const kept = keptIn(sub);
+    if (!kept.length) return '<div class="grader-work-empty"><p>' + esc(paper) + '</p></div>';
+    return kept.map(s => paneOf(cid, s)).join('');
+  }
+  function paneOf(cid: string, sub: GraderWorkSub) {
+    const k = kindOf(sub) as Kind;
     var says = KINDS[k];
     return (
       '<section class="grader-work-empty kept-file" aria-label="' +
@@ -107,8 +126,8 @@ export const KeptFile = (function () {
   /** Download pressed: the file saved, never shown. @param b the button */
   function download(b: HTMLButtonElement) {
     var k = b.getAttribute('data-kept-kind');
-    var says = KINDS[k as 'doc' | 'pages'];
-    if (!says || b.disabled) return;
+    if (!k || !Object.hasOwn(KINDS, k) || b.disabled) return;
+    const says = KINDS[k as Kind];
     b.disabled = true;
     link(b.getAttribute('data-kept-cid') || '', b.getAttribute('data-kept-sub') || '', k || '').then(function (got) {
       b.disabled = false;

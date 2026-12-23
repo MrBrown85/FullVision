@@ -1,0 +1,168 @@
+import { kept } from './changes.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
+import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
+import {
+  assessmentNeedsCategory,
+  categoryTintByIndex,
+  cssColor,
+  formatFactor,
+  formatShortDate,
+  getAssessmentWeight,
+  getAssignedAssessments,
+  getCategories,
+  getRubricById,
+  getSectionForTag,
+  isCompletionScored,
+  isDibelsScored,
+  isPointsScored,
+  pieceTotal,
+  scoreKeyInfo,
+  scoreTagIds,
+} from './layer.ts';
+
+/** levels: 1 to 4 on each row. points: out of a total. complete: Complete or Incomplete. dibels: a reading benchmark. */
+export type Scoring = 'levels' | 'points' | 'complete' | 'dibels';
+
+/** One thing a level is given on: a competency, or a row of the assessment's rubric. */
+interface Row {
+  readonly id: RowId;
+  readonly name: string;
+}
+
+type Together = 'pair' | 'group';
+
+export interface Assessment {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly scoring: Scoring;
+  /** The total it is marked out of, for points. */
+  readonly outOf: number | null;
+  /** For levels. Points and Complete work have one mark for the whole piece. */
+  readonly rows: readonly Row[];
+  /** Marked on its rubric, row by row: it takes no typed score. */
+  readonly onRubric: boolean;
+  readonly categoryId: CategoryId | null;
+  readonly moduleId: ModuleId | null;
+  /** The competencies it is linked to. */
+  readonly competencyIds: readonly CompetencyId[];
+  /** Days as YYYY-MM-DD, '' when not set. */
+  readonly assigned: string;
+  readonly due: string;
+  /** "Oct 10", with the year in another school year. */
+  readonly assignedShort: string;
+  readonly dueShort: string;
+  /** Done in pairs or groups, once they are set. */
+  readonly together: Together | null;
+  /** Its grade counts nowhere until it has a category. */
+  readonly needsCategory: boolean;
+  /** Its first competency's colour, '' with none. */
+  readonly colour: string;
+  /** Someone in a pair or group is graded on their own. */
+  readonly someSeparate: boolean;
+  /** "2×", when it counts more or less than once. '' when it counts once. */
+  readonly factor: string;
+}
+
+/** A pale fill, and words dark enough to read on it. */
+interface Pill {
+  readonly fill: string;
+  readonly words: string;
+}
+
+export interface Category {
+  readonly id: CategoryId;
+  readonly name: string;
+  readonly colour: string;
+  readonly pill: Pill;
+  /** Its share of the grade, as a percent. */
+  readonly weight: number;
+}
+
+function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
+  if (isDibelsScored(piece)) return 'dibels';
+  if (isCompletionScored(piece)) return 'complete';
+  return isPointsScored(piece) ? 'points' : 'levels';
+}
+
+function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): readonly Row[] {
+  const rubric = piece['rubricId'] ? fieldsOf(getRubricById(classId, textOf(piece['rubricId']))) : {};
+  const criteria = listOf(rubric['criteria']);
+  const ids: readonly unknown[] = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : scoreTagIds(piece, classId);
+  return ids.map(id => {
+    const row = toRowId(id);
+    return { id: row, name: textOf(fieldsOf(scoreKeyInfo(classId, piece, row))['label']) };
+  });
+}
+
+function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
+  const kind = oneOf(piece['collaboration'], ['pair', 'group']);
+  const lists = { pair: piece['pairs'], group: piece['groups'] };
+  return kind && listOf(lists[kind]).length ? kind : null;
+}
+
+const sectionsOf = (classId: ClassId, piece: Readonly<Record<string, unknown>>) =>
+  listOf(piece['tagIds']).map(id => fieldsOf(getSectionForTag(classId, textOf(id))));
+
+function toAssessment(classId: ClassId, value: unknown): Assessment {
+  const piece = fieldsOf(value);
+  const scoring = scoringOf(piece);
+  const sections = sectionsOf(classId, piece);
+  return {
+    id: toAssessmentId(piece['id']),
+    title: textOf(piece['title']),
+    scoring,
+    outOf: scoring === 'points' ? numberOf(pieceTotal(piece)) : null,
+    rows: scoring === 'levels' ? rowsOf(classId, piece) : [],
+    onRubric: scoring === 'levels' && Boolean(piece['rubricId'] || piece['rubric_id']),
+    categoryId: piece['categoryId'] ? toCategoryId(piece['categoryId']) : null,
+    moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
+    competencyIds: [...new Set(sections.flatMap(({ id }) => (id ? [toCompetencyId(id)] : [])))],
+    assigned: textOf(piece['date']),
+    due: textOf(piece['dueDate']),
+    assignedShort: textOf(formatShortDate(textOf(piece['date']))),
+    dueShort: textOf(formatShortDate(textOf(piece['dueDate']))),
+    together: togetherOf(piece),
+    needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
+    colour: textOf(sections.find(section => section['id'])?.['color']),
+    someSeparate: listOf(piece['gradedSeparately']).length > 0,
+    factor: getAssessmentWeight(piece) === 1 ? '' : formatFactor(getAssessmentWeight(piece)),
+  };
+}
+
+/** The class's work, in its own order. A draft is left out: it takes no marks until it is assigned. */
+export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
+  listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
+);
+
+export const readAssessment = kept(
+  (classId: ClassId, assessmentId: AssessmentId): Assessment | null =>
+    readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
+);
+
+/** As the teacher put them, then by name. */
+function inTheirOrder(categories: readonly Readonly<Record<string, unknown>>[]) {
+  const placeOf = (category: Readonly<Record<string, unknown>>) => numberOf(category['displayOrder']) ?? 0;
+  return [...categories].sort((a, b) => placeOf(a) - placeOf(b) || textOf(a['name']).localeCompare(textOf(b['name'])));
+}
+
+export const readCategories = kept((classId: ClassId): readonly Category[] => {
+  const asMade = listOf(getCategories(classId)).map(fieldsOf);
+  return inTheirOrder(asMade).map(category => {
+    const name = textOf(category['name']);
+    const { bg, fg } = categoryTintByIndex(asMade.indexOf(category), name);
+    return {
+      id: toCategoryId(category['id']),
+      name,
+      colour: cssColor(category['color']),
+      pill: { fill: bg, words: fg },
+      weight: numberOf(category['weight']) ?? 0,
+    };
+  });
+});
+
+/** What its own print box is called. '' for a reading benchmark, whose class sheet prints from Assignments. */
+export function printName(scoring: Assessment['scoring']): string {
+  if (scoring === 'dibels') return '';
+  return scoring === 'levels' ? 'Print Rubrics' : 'Print Scores';
+}

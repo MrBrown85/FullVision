@@ -59,7 +59,6 @@ const MODE = process.argv.includes('--update-baseline')
 const EXCLUDE_DIR = new Set([
   'node_modules',
   'dist',
-  'dist-old',
   'vendor',
   '.git',
   '_dev',

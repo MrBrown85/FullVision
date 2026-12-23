@@ -33,9 +33,9 @@ export interface WritingNoteState {
   editing: WritingNote | null;
   loaded: boolean;
 }
-/** The one mounted writing sheet. */
+/** A mounted writing sheet: a group can send two or more. */
 export interface WritingMounted {
-  box: HTMLElement & { _writingBody?: WritingDoc };
+  box: HTMLElement & { _writingBody?: WritingDoc; _writingOn?: WritingMounted };
   cid: string;
   sub: WritingCommentSub;
   s: WritingNoteState;
@@ -50,7 +50,7 @@ export const WritingComments = (function () {
   var GAP = 16;
   var NEW = 'new'; // the id of a comment being written, until it is saved
   var subs: Record<string, WritingNoteState> = {}; // submission id → { comments, rev, lit, editing, ... }
-  var on: WritingMounted | null = null; // the one mounted: { box, cid, sub, s }
+  var on: WritingMounted | null = null; // the one taking comments (use): { box, cid, sub, s }
 
   function flagOn() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
@@ -72,16 +72,29 @@ export const WritingComments = (function () {
     if (!flagOn() || !box) return;
     box._writingBody = body;
     var s = stateOf(cid, sub);
-    on = { box: box, cid: cid, sub: sub, s: s };
-    redraw();
+    const mine: WritingMounted = (box._writingOn = { box: box, cid: cid, sub: sub, s: s });
+    if (!on || !on.box.isConnected) on = mine;
+    redraw(mine);
     if (s.loaded) return;
     getWritingComments(cid, sub).then(function (row) {
       if (!row) return;
       s.loaded = true;
       s.comments = row.comments;
       s.rev = row.rev;
-      if (on && on.s === s) redraw();
+      redraw(mine);
     });
+  }
+
+  /** What happens in a writing's sheet, or on its cards, is that writing's: it takes the comments from here on.*/
+  function use(e: Event) {
+    const sheet = e.target instanceof Element && e.target.closest('.grader-work-sheet');
+    const next = sheet && sheet.querySelector<WritingMounted['box']>('.grader-work-writing')?._writingOn;
+    if (!on || !next || next === on) return;
+    const picking = !!on.picking;
+    pick(false);
+    V.floatAt(on, null);
+    on = next;
+    pick(picking);
   }
 
   /** The writing's length, as the comments' offsets count it. */
@@ -91,22 +104,20 @@ export const WritingComments = (function () {
       : 0;
   }
 
-  function redraw() {
-    if (!on || !on.box.isConnected) return;
-    var s = on.s;
+  function redraw(m = on) {
+    if (!m || !m.box.isConnected) return;
+    const s = m.s;
     var shown = s.editing && s.editing.id === NEW ? s.comments.concat([s.editing]) : s.comments;
-    Marks.draw(on.box, sorted(shown), s.editing ? s.editing.id : s.lit);
-    var sheet = on.box.closest<HTMLElement>('.grader-work-sheet');
+    Marks.draw(m.box, sorted(shown), s.editing ? s.editing.id : s.lit);
+    const sheet = m.box.closest<HTMLElement>('.grader-work-sheet');
     var want = s.comments.length || s.editing ? String(COL + GAP) : '';
     if (sheet && (sheet.dataset.col || '') !== want) {
       if (want) sheet.dataset.col = want;
       else delete sheet.dataset.col;
-      GraderView.relayout(on.box.closest('.grader-dialog'));
+      GraderView.relayout(m.box.closest('.grader-dialog'));
     }
-    V.drawColumn(on, s, sorted(shown), bank());
-    requestAnimationFrame(function () {
-      if (on) V.place(on);
-    });
+    V.drawColumn(m, s, sorted(shown), bank(m));
+    requestAnimationFrame(() => V.place(m));
   }
 
   function sorted(list: WritingNote[]) {
@@ -117,9 +128,10 @@ export const WritingComments = (function () {
 
   /* ── Writing a comment ─────────────────────────────────────────── */
 
-  /** A new comment on [start, end), its card open with the field focused.*/
+  /** A new comment on [start, end), its card open with the field focused. One half typed is saved first.*/
   function begin(at: { start: number; end: number }) {
     if (!on || !at) return;
+    commit();
     var s = on.s;
     s.lit = null;
     s.editing = { id: NEW, start: at.start, end: at.end, text: '' };
@@ -183,31 +195,28 @@ export const WritingComments = (function () {
     redraw();
     var key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36);
     saveWritingComments(mine.cid, mine.sub, list, base, key, chars()).then(function (res) {
-      if (res.result === 'saved') s.rev = res.rev;
-      else if (res.result === 'changed') {
-        // Another device saved first: its list is the one shown, and nothing of this one is kept.
-        s.comments = res.comments;
-        s.rev = res.rev;
+      if (res.result === 'saved' || res.result === 'changed') {
+        s.rev = res.rev!;
+        // Another device saved first: its list, with the words written here (_writingBoth).
+        if (res.comments) s.comments = res.comments;
       }
-      if (on === mine) redraw();
+      redraw(mine);
     });
   }
 
   /* ── The Comment Bank ──────────────────────────────────────────── */
 
   /** The piece's rubric's comments for this student, most used first: [{ text, label }]. Empty with no rubric. */
-  function bank() {
-    if (!on || !window.RubricComments) return [];
-    var a = _assessmentById(on.cid, on.sub.assessment_id!);
-    var rubric = a && a.rubricId ? getRubricById(on.cid, a.rubricId) : null;
+  function bank(m: WritingMounted) {
+    if (!window.RubricComments) return [];
+    const a = _assessmentById(m.cid, m.sub.assessment_id!);
+    const rubric = a && a.rubricId ? getRubricById(m.cid, a.rubricId) : null;
     if (!rubric) return [];
-    var st = (getStudents(on.cid) || []).find(function (x: { id: string }) {
-      return x.id === on!.sub.enrollment_id;
-    });
+    const st = (getStudents(m.cid) || []).find((x: { id: string }) => x.id === m.sub.enrollment_id);
     var first = st ? displayNameFirst(st) : '';
     var out: { text: string; raw: string; label: string; n: number }[] = [];
     (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      var used = RubricComments.uses(on!.cid, rubric!.id, c) || {};
+      var used = RubricComments.uses(m.cid, rubric!.id, c) || {};
       RubricComments.all(c).forEach(function (x: { text: string; level: number }) {
         out.push({
           text: RubricComments.fill(x.text, first),
@@ -217,19 +226,12 @@ export const WritingComments = (function () {
         });
       });
     });
-    var overall = RubricComments.overallUses(on.cid, rubric.id) || {};
+    var overall = RubricComments.overallUses(m.cid, rubric.id) || {};
     (rubric.overallComments || []).forEach(function (t: string) {
       out.push({ text: RubricComments.fill(t, first), raw: t, label: 'Overall', n: overall[t] || 0 });
     });
     return out.sort(function (a, b) {
       return b.n - a.n;
-    });
-  }
-
-  /** Whether a comment's words are in the bank already (as sent, or with the name put back).*/
-  function inBank(text: string) {
-    return bank().some(function (b) {
-      return b.text === text;
     });
   }
 
@@ -289,7 +291,10 @@ export const WritingComments = (function () {
     if (w === 'save') return commit();
     if (w === 'close') return close();
     if (w === 'bank') return V.toggleBank(on);
-    if (w === 'bank-item') return V.fillFromBank(on, act!.getAttribute('data-text') || '');
+    if (w === 'bank-item') {
+      V.fillFromBank(on, act!.getAttribute('data-text') || '');
+      return keepTyped();
+    }
     if (w === 'edit') return edit(act!.getAttribute('data-id') || '');
     if (w === 'delete') return remove(act!.getAttribute('data-id') || '');
     if (w === 'addbank') return addToBank(act!.getAttribute('data-id') || '');
@@ -312,8 +317,13 @@ export const WritingComments = (function () {
     }
   }
 
+  /** The words in the open card, kept as they are typed: they are there when the card is drawn again.*/
+  function keepTyped() {
+    if (on && on.s.editing) on.s.editing.text = V.fieldText(on);
+  }
+
   function onKey(e: KeyboardEvent) {
-    if (!on) return;
+    if (!on || !on.box.isConnected) return; // the writing is off screen: another student, or the Grader closed
     var field =
       e.target && (e.target as HTMLElement).classList && (e.target as HTMLElement).classList.contains('wc-field');
     if (field && e.key === 'Enter' && !e.shiftKey) {
@@ -337,11 +347,13 @@ export const WritingComments = (function () {
   }
 
   function onMove(e: MouseEvent) {
+    if (on && on.picking) use(e);
     if (!on || !on.picking || !on.box.contains(e.target as Node)) return V.hover(on, null);
     V.hover(on, Marks.sentenceAt(on.box, e.clientX, e.clientY));
   }
 
   if (typeof document !== 'undefined') {
+    ['pointerdown', 'focusin', 'keydown', 'input', 'click'].forEach(type => document.addEventListener(type, use, true));
     document.addEventListener('click', onClick);
     // A press on Comment keeps the words selected for it.
     document.addEventListener('mousedown', function (e) {
@@ -349,13 +361,15 @@ export const WritingComments = (function () {
       if (t && t.closest && t.closest('[data-wc="pick"], [data-wc="float"]')) e.preventDefault();
     });
     document.addEventListener('keydown', onKey, true);
+    document.addEventListener('input', function (e) {
+      if ((e.target as HTMLElement).classList.contains('wc-field')) keepTyped();
+    });
     document.addEventListener('selectionchange', onSelection);
     document.addEventListener('mousemove', onMove);
   }
 
   return {
     mount: mount,
-    inBank: inBank,
     pick: pick,
     COL: COL,
     GAP: GAP,

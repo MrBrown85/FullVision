@@ -22,7 +22,7 @@ async function demo(page) {
   await page.evaluate(() => (StudentPage.demoQuiz = () => []));
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
@@ -69,7 +69,7 @@ for (const [where, device] of [
       // On a phone the row is pinned again once the keyboard's Done lets go of the field
       // (s/student.css, typing on a phone; e2e/student-keyboard-unpin.spec.js).
       if (where === 'on a phone') await plan.blur();
-      await expect(page.getByRole('button', { name: 'Send Reflection' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: 'Submit Reflection' })).toBeInViewport();
       if (where === 'on a Chromebook') {
         const said = await page.locator('.sp-reflect-said').boundingBox();
         const step = await page.locator('.sp-reflect-step').first().boundingBox();
@@ -78,11 +78,11 @@ for (const [where, device] of [
       await fits(page);
       await named(page);
       await contrast(page);
-      await page.getByRole('button', { name: 'Send Reflection' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Reflection Sent' })).toBeFocused();
+      await page.getByRole('button', { name: 'Submit Reflection' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Reflection Submitted' })).toBeFocused();
       await expect(page.getByText('Next time I’ll label every part before I colour it.')).toBeVisible();
       await page.getByRole('button', { name: 'Done', exact: true }).last().click();
-      await expect(page.getByRole('button', { name: 'Your Reflection' })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'View Reflection' })).toBeFocused();
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
     });
@@ -90,8 +90,8 @@ for (const [where, device] of [
     test('the teacher answered; Does It Make Sense Now? Yes', async ({ page }) => {
       const { posts, errors } = await demo(page);
       await openFeedback(page, 'Energy Transfer Investigation');
-      await page.getByRole('button', { name: 'Your Teacher Answered' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Your Teacher Answered' })).toBeFocused();
+      await page.getByRole('button', { name: 'View Teacher Response' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Teacher Response' })).toBeFocused();
       await expect(
         page.getByText('A pattern is what keeps happening across your whole table.', { exact: false }),
       ).toBeVisible();
@@ -112,7 +112,7 @@ for (const [where, device] of [
       await showUpcoming(page, 'Science Fair Proposal');
       const card = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
       await expect(card.getByRole('heading', { name: 'Your Plan From Last Time' })).toBeVisible();
-      await card.getByRole('button', { name: 'Hand In My Work' }).click();
+      await card.getByRole('button', { name: 'Hand In Work' }).click();
       const ask = page.getByRole('radiogroup', { name: 'Did you follow your plan?' });
       await expect(ask.getByRole('radio')).toHaveText(['Yes', 'Partly', 'Not This Time']);
       await ask.getByRole('radio', { name: 'Partly' }).click();

@@ -1,0 +1,19 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Field } from './Field.tsx';
+
+const meta = {
+  component: Field,
+  args: { label: 'Email', type: 'email', placeholder: 'you@school.ca', fills: 'email', text: '', onType: () => {} },
+} satisfies Meta<typeof Field>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Empty: Story = {};
+export const Filled: Story = { args: { text: 'teacher@school.ca' } };
+export const First: Story = { args: { text: 'teacher@school.ca', type: 'text', isFirst: true } };
+export const Password: Story = {
+  args: { label: 'Password', type: 'password', fills: 'current-password', placeholder: 'Password', text: 'example' },
+};
+export const Problem: Story = {
+  args: { text: 'teacher@school', problem: 'This email can’t be used. Check how it is typed.' },
+};

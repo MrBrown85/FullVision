@@ -13,7 +13,7 @@ export interface BulletinSeenData {
   ok: boolean;
   not_seen: string[];
   seen: string[];
-  reactions: { got_it: string[]; done: string[]; question: string[] };
+  reactions: Record<BulletinReactionWord, string[]>;
   paused: string[];
   no_card: string[];
 }
@@ -95,13 +95,12 @@ export const MBulletinsSeen = (function () {
   }
 
   /**
-   * Who answered what (the question first), then the students not counted.
+   * Who gave each reaction, in Messages' order, then the students not counted.
    **/
   function others(cid: string, b: Bulletin, d: BulletinSeenData) {
-    const words: ('question' | 'got_it' | 'done')[] =
-      !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
+    const reactions = !b.reactions_on || !d.reactions ? [] : W.BULLETIN_REACTIONS;
     return (
-      words.map(w => group(cid, W.BULLETIN_REACTION_WORDS[w], d.reactions[w] || [])).join('') +
+      reactions.map(r => group(cid, r.emoji + ' ' + r.name, d.reactions[r.id] || [])).join('') +
       group(cid, 'Page Paused', d.paused) +
       group(cid, 'No Card Yet', d.no_card)
     );

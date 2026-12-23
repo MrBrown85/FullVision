@@ -1,6 +1,6 @@
 // @ts-check
 /* device-only-count.js — how much teacher data is kept only on this device, counted for Sentry once a day
-   (docs/plans/device-only-to-server-plan.md, slice 1). It reads, counts and sends one line; it changes nothing.
+   (docs/status/device-only-to-server.md). It reads, counts and sends one line; it changes nothing.
 
    Held now, by the plan's letters ("What is only on a device today"):
      A1  term ratings that hold the nine old disposition ratings (dims)

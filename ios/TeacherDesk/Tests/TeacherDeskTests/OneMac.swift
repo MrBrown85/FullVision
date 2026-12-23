@@ -1,0 +1,66 @@
+import Foundation
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+/// One Mac: what is kept on it, who is signed in, and the server it reaches. `desk()` is the app opened on it.
+@MainActor
+struct OneMac {
+  static let pack = URL(filePath: #filePath).appending(path: "../../../../build/door-pack").standardizedFileURL
+
+  let store = Store(
+    url: .temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
+  let demo = Store(
+    url: .temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
+  let keeper = KeptInMemory()
+  let defaults = UserDefaults(suiteName: "one-mac-\(UUID().uuidString)")!
+  let server: StandInServer
+  let internet = Internet()
+
+  init() throws { server = try StandInServer(folder: Self.pack) }
+
+  func desk(resources: Bundle? = nil) throws -> Desk {
+    let resources = try resources ?? #require(Bundle(path: Self.pack.path))
+    let account = Account(keeper: keeper, defaults: defaults, server: server.connection, line: server.line)
+    return Desk(account: account, store: store, demo: demo, resources: resources, connection: internet.heard())
+  }
+
+  func signedIn() async throws -> Desk {
+    let desk = try desk()
+    await desk.open()
+    desk.steps.email = "t@example.ca"
+    await desk.steps.signIn(StandInServer.password)
+    #expect(desk.phase == .open)
+    return desk
+  }
+
+  /// Everything kept on this Mac for the teacher, by name.
+  var kept: [String] { (0..<store.count).compactMap { store.key(at: $0) } }
+
+  func goOffline(_ gone: Bool = true) {
+    server.goOffline(gone)
+    internet.isThere = !gone
+  }
+}
+
+@MainActor
+final class Internet {
+  private var feeds: [AsyncStream<Bool>.Continuation] = []
+  var isThere = true { didSet { feeds.forEach { $0.yield(isThere) } } }
+
+  func heard() -> AsyncStream<Bool> {
+    let (stream, feed) = AsyncStream.makeStream(of: Bool.self)
+    feed.yield(isThere)
+    feeds.append(feed)
+    return stream
+  }
+}
+
+/// Waits for what is on its way, up to twenty seconds: a whole window takes several when every suite runs at once.
+@MainActor
+func until(_ isSo: () async throws -> Bool) async throws {
+  for _ in 0..<1000 where try await !isSo() { try await Task.sleep(for: .milliseconds(20)) }
+  #expect(try await isSo())
+}

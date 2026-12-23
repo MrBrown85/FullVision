@@ -5,7 +5,7 @@
  * gradebook-prod without a Netlify deploy, and runs Demo Mode without keys.
  *
  * The source is served through Vite's dev server, so a .ts file runs as it
- * will in the build (docs/plans/ts-rename-plan.md, step 0). Classic scripts,
+ * will in the build. Classic scripts,
  * workers and the service worker are sent as they are on disk, as the build
  * copies them. Pages get the keys and the per-request CSP nonce after Vite has
  * added its own client script, so that script carries the nonce too; its

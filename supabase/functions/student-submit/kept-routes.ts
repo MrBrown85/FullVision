@@ -70,7 +70,7 @@ export const ERRORS = {
     'one_at_a_time',
     'student_full',
     // The piece does not take a Word file (Text Editor off). Passed on by name for when the database says it: not
-    // yet (2026120205 takes a file sent as it is whatever the ticks say; docs/plans/student-work-card-plan.md, D2).
+    // yet (2026120205 takes a file sent as it is whatever the ticks say; docs/status/student-work-card.md, D2).
     'kind_off',
   ],
   finish: [
@@ -86,7 +86,16 @@ export const ERRORS = {
   ],
 } as const;
 
-const KINDS: Record<string, KeptKind> = { doc: 'doc', pages: 'pages' };
+const KINDS: Record<string, KeptKind> = {
+  doc: 'doc',
+  pages: 'pages',
+  ppt: 'ppt',
+  pptx: 'pptx',
+  xls: 'xls',
+  xlsx: 'xlsx',
+  key: 'key',
+  numbers: 'numbers',
+};
 const plan = (v: unknown): string | null | undefined =>
   v == null || v === '' ? null : v === 'yes' || v === 'partly' || v === 'no' ? v : undefined;
 

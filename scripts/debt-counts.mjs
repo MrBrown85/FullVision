@@ -28,7 +28,7 @@ import * as eslintScope from 'eslint-scope';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
 import { codeOf, isCodeFile, readCode } from './source-code.mjs';
-import { bridgeOf } from './modules/repo.mjs';
+import { bridgeOf, sharedBridgeNames } from './modules/repo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -219,7 +219,18 @@ export function countVar(ast) {
 // `Object.assign(window, { … })`, a guarded bridge and a getter and setter (scripts/modules/repo.mjs, bridgeOf).
 // Not a bridge: `window.X = …` inside a function, or one handed anything but the file's own X.
 export function countBridged(ast) {
-  return ast.sourceType === 'module' ? bridgeOf({ ast }).size : 0;
+  if (ast.sourceType !== 'module') return 0;
+  const names = bridgeOf({ ast });
+  // bridgeOf reads a getter-and-setter statement only when every entry does nothing but read and set. One entry that
+  // does more (_cache's setter, shared/data-state.ts) hid the whole statement's names; they are on window all the same.
+  for (const st of ast.body) {
+    const e = st.type === 'ExpressionStatement' ? st.expression : null;
+    if (!e || e.type !== 'CallExpression' || e.callee.type !== 'MemberExpression' || sharedBridgeNames(e)) continue;
+    if (e.callee.object.name !== 'Object' || e.callee.property.name !== 'defineProperties') continue;
+    if (e.arguments[0]?.name !== 'window' || e.arguments[1]?.type !== 'ObjectExpression') continue;
+    for (const p of e.arguments[1].properties) if (p.key?.type === 'Identifier') names.add(p.key.name);
+  }
+  return names.size;
 }
 
 export function countImportant(css) {

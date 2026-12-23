@@ -396,31 +396,31 @@
   overflow-wrap: break-word;
 }
 
-/* Reactions: three words, one tap, the student's own choice filled in. */
+/* Reactions: Messages' six emoji in one white bar, one tap, the student's own choice circled in blue. */
 .sp-view .sp-bulletin-reacts {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  max-width: 100%;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 22px;
+  background: var(--surface);
 }
 .sp-view .sp-bulletin-react {
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--border);
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  background: var(--surface);
-  color: #3a3a3c;
-  font-size: 14px;
-  font-weight: 600;
-  transition:
-    background-color 150ms,
-    color 150ms,
-    border-color 150ms;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  transition: background-color 150ms;
 }
 .sp-view .sp-bulletin-react-on {
-  border-color: #0066cc;
-  background: #0066cc;
-  color: #fff;
+  background: #d6e8ff;
 }
 .sp-view .sp-bulletin-react:disabled {
   cursor: default;

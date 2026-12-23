@@ -2,23 +2,26 @@
 
 What to run before a pull request opens, and how to read the results. Merge and release rules: CLAUDE.md rule 8.
 
+**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge and every night. A whole suite run on the Mac repeats what the checks do and slows every other agent and the Swift checks, which run on this Mac too.
+
 ## What gates a merge
 
-Two required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier) and `browser-tests` (Playwright against the Vite build). Run the checks on the Mac first: GitHub's run is the gate, not the place to find out.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge and every night). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
-The 32 browser shards fill the account's 40 jobs, so a second run waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
+The browser tests run in 16 shards, so two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
 A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
 ## Before a pull request opens
 
-Run each once:
+Run each once. Tests: only the ones for your change, never a whole suite.
 
 ```bash
-npm test                    # the whole unit suite
+npx vitest run <the test files for your change>
 npm run typecheck           # full tsc
 npm run typecheck:ratchet   # can pass while full tsc fails
 npm run check:edge          # edge functions: deno check and deno lint
+npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
@@ -32,7 +35,7 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Other proofs
 
-- **A batch of files becoming modules** (`scripts/modules/convert.mjs --prove` passes): on the Mac run only the browser specs for what the files serve, plus `modules-pilot`, `loading-on-demand` and `smoke`; WebKit only for a student-page file. A batch the speed check finds slower on every page is split, and the slow part waits as a draft.
+- **A batch of files becoming modules** (`scripts/modules/convert.mjs --prove` passes): on the Mac run only the browser specs for what the files serve, plus `loading-on-demand` and `smoke`; WebKit only for a student-page file. A batch the speed check finds slower on every page is split, and the slow part waits as a draft.
 - **"TypeScript:"** title (renaming files to `.ts`): run `node scripts/types/prove-ts.mjs`.
 - **"Comments only"** title: run `node scripts/prove-comments-only.mjs origin/main`.
 
@@ -82,16 +85,16 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 
 `perf-ab.yml` times a change to how pages load (imports, script tags, the build, the preload or precache list) on its pull request, base against branch on one runner. It fails, without gating, when the branch is over 10% slower on every page or never draws a page the base draws. Read its comment before merging; a page over 5% slower is worth a look. Never compare two separate `perf.yml` runs: runners differ more than such a change does.
 
-### The two builds
+### The build
 
-Netlify publishes the Vite build. `FV_BUILD=old` runs specs against the old build until slice 6 of `docs/plans/vite-plan.md` removes it.
+Specs run against `dist/`, the Vite build Netlify publishes.
 
-- A spec passes on both builds and waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand, `entryFile(page)` for a page's entry, and `needsSourceFiles(test, 'why')` for a test only source files can pass, and say so in the pull request. No spec reads `FV_BUILD`.
+- A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
 - A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
 
 ### The student page
 
-GitHub also runs it in WebKit, gating any pull request that touches it. Run WebKit by hand only to debug: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
+GitHub runs it in WebKit on main after each merge; a red run there is fixed next. Run WebKit by hand only to debug, or before a pull request that changes how the student page is laid out or loads: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
 
 - A test wrong only on Linux WebKit handles that in its setup and says why. A page bug in WebKit gets an issue labelled `webkit-student`; skip the test in WebKit only, naming the issue.
 - Only a real iPhone proves address-bar, safe-area and text-size behaviour.
@@ -104,7 +107,7 @@ GitHub also runs it in WebKit, gating any pull request that touches it. Run WebK
 
 ### Mutation testing
 
-`scripts/mutate.mjs` plants one small bug at a time in `shared/calc.ts` and runs the grade-math tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut` (`docs/status/mutation-testing.md`).
+`scripts/mutate.mjs` plants one small bug at a time in `shared/calc.ts` and runs the grade-math tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut`.
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
@@ -113,7 +116,7 @@ Could a teacher see a survivor's change? If yes, the missing test is grade math:
 There is no merge queue. Whoever starts the builders keeps the ordered list of open pull requests, in lanes. Ask them for your place before you open one.
 
 - **Lanes.** One migration pull request at a time, applied and merged before the next is applied. Of two pull requests that edit the same file, the later is not pushed until the earlier merges.
-- **A push is expected to be green.** Before the first push, run the whole unit suite, both type checks, Prettier, the size and audit tests, your browser spec, and every browser spec that loads a file you changed (none when the same-program proof passes).
+- **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
 - **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. Apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
 - **When `origin/main` has moved in files you touch,** merge it in once, right before your final run.
@@ -144,14 +147,24 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 ## Live checks
 
-`live-site.yml` checks fullvision.ca after each push to `production`; `live-student.yml` runs main's code against the live database nightly at 10:00 UTC (`docs/status/live-checks.md`). Neither gates. Read a red `live-site` run before anything else after a release.
+`live-site.yml` checks fullvision.ca after each push to `production`; `live-student.yml` runs main's code against the live database nightly at 10:00 UTC. Neither gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
+
+`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 
 They and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
 
 ## Hooks
 
-`scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, refuses `--no-verify` and a force-push to `main` or `production`, and needs a `Tests removed:` line in a commit that deletes a test file.
+`scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, and refuses to skip or turn off the git hooks or to force-push to `main` or `production`.
 
-`scripts/hooks/typecheck.mjs` type-checks after each edit to a checked file and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Fix its errors before moving on.
+`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
 
-Both let the call through if the script itself fails. Change each with its test.
+`scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in any worktree. Fix its errors before moving on.
+
+All of them let the work through if the script itself fails: CI checks it again. Change each with its test.
+
+## The Mac as a runner
+
+The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+
+The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.

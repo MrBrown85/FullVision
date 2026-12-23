@@ -1,7 +1,5 @@
 // @ts-check
-/* data-scoring.js — Points-mode helpers, assignment statuses, group grading. Moved from shared/data.js
-   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+/* data-scoring.ts — Points-mode helpers, assignment statuses, group grading. */
 /* ── Assignment Statuses (excused / not-submitted) ─────────── */
 import { ClassCopies } from './class-copies.ts';
 import { COMPLETE_MAX_POINTS, isDibelsScored, isPointsScored, isScoreEntered, scoreTagIds } from './constants.ts';
@@ -12,6 +10,7 @@ import {
   _saveRubricCriterionNote,
   _saveScoreCommentOne,
   _saveTagCommentOne,
+  clearScoreEntries,
 } from './data-report-notes.ts';
 
 export function getAssignmentStatuses(cid: string) {
@@ -39,15 +38,15 @@ export function getAssignmentStatuses(cid: string) {
     return {};
   }
 }
-export function saveAssignmentStatuses(cid: string, obj: Record<string, string>) {
+export function saveAssignmentStatuses(cid: string, obj: Record<string, string>, sid?: string) {
   var kept = _keptText['gb-statuses-' + cid];
-  _applyIdRekeysToStatuses(cid, obj);
+  const only = !_applyIdRekeysToStatuses(cid, obj) && _cache.statuses[cid] === obj ? sid : undefined;
   var prev = _loadPersistedCourseFieldSnapshot('statuses', cid, (_cache.statuses && _cache.statuses[cid]) || {});
   // This tab's own copy, not the saved copy another tab may have written.
   var before = _keptValue(kept, prev);
   if (before !== prev) _applyIdRekeysToStatuses(cid, before);
   var next = obj || {};
-  _saveCourseField('statuses', cid, next);
+  _saveCourseField('statuses', cid, next, only);
   // Missing or Excused on a linked group member clears their copy of the
   // group grade; taking it off copies it back (Group grading).
   if (!_groupWriteDepth) _syncGroupStatuses(cid, before, next);
@@ -98,7 +97,7 @@ export function setAssignmentStatus(cid: string, sid: string, aid: string, statu
   if (status) st[key] = status;
   else delete st[key];
   // saveAssignmentStatuses' diff sends the one set_score_status for this cell.
-  return saveAssignmentStatuses(cid, st);
+  return saveAssignmentStatuses(cid, st, sid);
 }
 // Sets a cell's status the way a teacher means it. On work with no score Missing also writes a 0 for each
 // competency or criterion (0 deletes a tag score); a score already there is kept (Colin, 2026-12-16). On points
@@ -136,10 +135,16 @@ export function getCompletionMark(cid: string, sid: string, aid: string) {
 export function _setCompletionMarkOne(cid: string, sid: string, aid: string, mark: string | null | undefined) {
   if (mark === 'complete') return setPointsScore(cid, sid, aid, COMPLETE_MAX_POINTS);
   if (mark === 'incomplete') return setPointsScore(cid, sid, aid, 0);
+  return _typeScoreAway(cid, sid, aid);
+}
+/* An emptied box takes the score and leaves the comments, as Clear Score does. */
+function _typeScoreAway(cid: string, sid: string, aid: string) {
   const scores = getScores(cid) as import('../types/strict/L2-19').GroupScores;
-  const before = (scores[sid] || []).length;
-  scores[sid] = (scores[sid] || []).filter(e => e.assessmentId !== aid);
-  if (scores[sid].length !== before) saveScores(cid, scores);
+  const own = (scores[sid] || []).filter(e => e.assessmentId === aid);
+  const assess = (getAssessments(cid) as FvAssessment[]).find(a => a.id === aid);
+  if (!assess || !own.some(e => e.score != null)) return scores;
+  clearScoreEntries(cid, scores, sid, assess, [...scoreTagIds(assess), ...own.map(e => e.tagId)]);
+  saveScores(cid, scores, undefined, sid);
   return scores;
 }
 // rawScore null clears the cell; 0 is a score of 0. outOf, its own total: _ownTotalPass.
@@ -155,13 +160,7 @@ export function _setPointsScoreOne(
   const tagIds = scoreTagIds(assess);
   const scores = getScores(cid) as import('../types/strict/L2-19').GroupScores;
   if (!scores[sid]) scores[sid] = [];
-  if (rawScore == null || rawScore === '') {
-    const kept = scores[sid].filter(e => e.assessmentId !== aid);
-    if (kept.length === scores[sid].length) return scores;
-    scores[sid] = kept;
-    saveScores(cid, scores);
-    return scores;
-  }
+  if (rawScore == null || rawScore === '') return _typeScoreAway(cid, sid, aid);
   let changed = false;
   tagIds.forEach((tid: string) => {
     const entry = scores[sid].find(e => e.assessmentId === aid && e.tagId === tid);
@@ -185,7 +184,7 @@ export function _setPointsScoreOne(
     }
   });
   // saveScores' diff sends the one upsert_score for this cell, with its own total.
-  if (_ownTotalPass(scores[sid], aid, outOf) || changed) saveScores(cid, scores);
+  if (_ownTotalPass(scores[sid], aid, outOf) || changed) saveScores(cid, scores, undefined, sid);
   return scores;
 }
 

@@ -7,6 +7,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import fs, { readFileSync } from 'node:fs';
 import { appSource } from './helpers/app-source.js';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { listMutants, applyMutant, instrument, parse } from '../scripts/mutate/mutants.mjs';
@@ -50,6 +51,11 @@ describe('mutate: the planted bugs', () => {
     expect(list.some(p => p.includes('n - 1') || p.includes('n + 1'))).toBe(false);
     expect(list.filter(p => p.includes("'") && !p.startsWith('empty-return'))).toEqual([]);
     expect(list).toContain('boundary: < -> <=');
+  });
+
+  it('reads shared/calc.ts as the weekly run does', () => {
+    const said = execFileSync('node', ['scripts/mutate.mjs', '--list'], { encoding: 'utf8', maxBuffer: 1e8 });
+    expect(Number(said.match(/(\d+) mutants\n$/)?.[1])).toBeGreaterThan(1000);
   });
 
   it('gives the same list every time, in source order, numbered from 1', () => {

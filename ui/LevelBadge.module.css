@@ -1,0 +1,33 @@
+.badge {
+  --level: var(--text-2);
+  --tint: 0%;
+
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  color: var(--level);
+  background: color-mix(in srgb, var(--level) var(--tint), transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.badge[data-level='1'] {
+  --level: var(--score-1);
+  --tint: 10%;
+}
+
+.badge[data-level='2'] {
+  --level: var(--score-2);
+  --tint: 10%;
+}
+
+.badge[data-level='3'] {
+  --level: var(--score-3);
+  --tint: 10%;
+}
+
+.badge[data-level='4'] {
+  --level: var(--score-4);
+  --tint: 12%;
+}

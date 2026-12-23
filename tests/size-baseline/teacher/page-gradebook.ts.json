@@ -1,5 +1,5 @@
 {
-  "lines": 4598,
+  "lines": 4540,
   "functions": {
     "_build": 147,
     "_detailCell": 161,
@@ -17,7 +17,7 @@
     "renderScoresTable": 136,
     "renderScoresTable > forEach callback 1": 57,
     "showAddAssessPopover": 86,
-    "showHeaderContextMenu": 109,
+    "showHeaderContextMenu": 103,
     "showPointsInput": 88,
     "showScoreContextMenu": 82,
     "startCellEdit": 169

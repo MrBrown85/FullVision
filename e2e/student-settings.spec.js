@@ -119,11 +119,11 @@ for (const size of [
 
       // Add Another Card, from Settings: the second class.
       await gear.click();
-      await sheet.getByRole('button', { name: 'Add Another Card' }).click();
+      await sheet.getByRole('button', { name: 'Add Card' }).click();
       await page.getByLabel('Card Code').fill('K7M4-QX2P');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByLabel('Student Number').fill('0123456');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await expect(page.locator('.sp-head-class')).toHaveText('Humanities 8Block A');
 
       // Switch Class: both classes, this one marked; the other opens in the same session.
@@ -189,7 +189,7 @@ for (const size of [
       // Sign Out? takes a press once it has been up a moment (a double tap is not a yes).
       await page.waitForTimeout(450);
       await ask.getByRole('button', { name: 'Sign Out' }).click();
-      await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeVisible();
       // Nothing of the session or of Settings is left on the device, and the page is back at Normal.
       expect((await stored(page)).local).toEqual({});
       expect(await drawnAt(page)).toEqual({ zoom: '1', html: MARKS });
@@ -248,13 +248,13 @@ async function demoTwoClasses(page, size) {
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.locator('.sp-set [data-act="card-add"]').click();
   await page.locator('#sp-code').fill('ABCD-EFGH');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   if (size !== 'normal') await page.locator('.sp-set-size[data-size="' + size + '"]').click();
   await page.waitForTimeout(300);
@@ -341,7 +341,7 @@ for (const size of ['normal', 'large', 'larger']) {
         await page.getByLabel('Card Code').fill(code);
         await page.getByRole('button', { name: 'Continue' }).click();
         await page.getByLabel('Student Number').fill('0123456');
-        await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+        await page.getByRole('button', { name: 'Yes' }).click();
         await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       }
       await gear.click();
@@ -381,7 +381,7 @@ for (const width of [320, 390, 430]) {
           await page.waitForTimeout(gap);
           await page.touchscreen.tap(x, y);
           await page.waitForTimeout(600);
-          await expect(page.getByRole('heading', { name: 'You’re signed out' })).toHaveCount(0);
+          await expect(page.getByRole('heading', { name: 'Signed Out' })).toHaveCount(0);
           await expect(page.locator('.sp-head-class')).toBeVisible();
           // What the second tap found under it was never the confirm's Sign Out.
           const under = await page.evaluate(

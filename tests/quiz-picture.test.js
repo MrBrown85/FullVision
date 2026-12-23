@@ -1,6 +1,6 @@
 /**
- * A picture on a quiz question (Quiz Answers Board, Stage 4, slice T6; docs/plans/quiz-board-build-plan.md, "T6
- * Picture storage"; docs/decisions/2026-12-08-quiz-pictures.md; migrations/2026120804_quiz_pictures.sql).
+ * A picture on a quiz question (Quiz Answers Board, Stage 4, slice T6; docs/plans/quizzes-plan.md;
+ * docs/decisions/2026-12-08-quiz-pictures.md; migrations/2026120804_quiz_pictures.sql).
  *
  * - shared/quiz-picture-shrink.ts: 1600 px on the long side, never enlarged; WebP, or a JPEG (its metadata cut)
  *   where the canvas cannot make WebP; the quality steps down to 2 MB; HEIC this browser cannot open, and a file
@@ -200,12 +200,12 @@ describe('the student’s picture', () => {
     await settle();
     await settle();
     const box = document.querySelector('.sp-quiz-pic');
-    expect(box.textContent).toBe("The picture can't be shown.");
+    expect(box.textContent).toBe('Picture Not Loaded');
     expect(box.hasAttribute('aria-busy')).toBe(false);
     expect(box.querySelector('[data-pic-zoom], img')).toBeNull();
     expect(document.querySelector('.sp-quiz-pic-thumb').hidden).toBe(true);
     // Drawn again: the words at once, and no small picture.
-    expect(StudentQuizPicture.figure(lost)).toContain("The picture can't be shown.");
+    expect(StudentQuizPicture.figure(lost)).toContain('Picture Not Loaded');
     expect(StudentQuizPicture.figure(lost)).not.toContain('View Full Size');
     expect(StudentQuizPicture.thumb(lost)).toContain('<span class="sp-quiz-pic-thumb" hidden>');
     // Asked again 30 s on, and there: drawn as the picture, with View Full Size; the small one shown.

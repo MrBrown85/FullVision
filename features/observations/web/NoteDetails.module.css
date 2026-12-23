@@ -1,0 +1,22 @@
+.place {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.space {
+  flex: 1 1 auto;
+}
+
+.save {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.send {
+  composes: main from '../../../ui/Button.module.css';
+}

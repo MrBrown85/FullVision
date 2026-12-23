@@ -1,0 +1,137 @@
+import { useMemo, useRef, useState } from 'react';
+import type { Assessment } from '../../../data-api/assessments.ts';
+import type { ClassId, StudentId, TagId } from '../../../data-api/ids.ts';
+import type { Added, NewStarter, Starter } from '../../../data-api/observations.ts';
+import { readStarters, readTags } from '../../../data-api/observations.ts';
+import { keepUnsaved } from '../../../data-api/saving.ts';
+import type { Student } from '../../../data-api/students.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
+import type { Draft, Written } from '../model/draft.ts';
+import {
+  draftAdded,
+  draftTook,
+  draftTyped,
+  isBegun,
+  keyOf,
+  openDraft,
+  starterKept,
+  withNewTag,
+} from '../model/draft.ts';
+import type { Note } from '../model/note.ts';
+import { refusedWords, toggled } from '../model/note.ts';
+import type { Token } from '../model/shorthand.ts';
+import type { Suggestion } from '../model/suggestions.ts';
+
+/** Who, and what work, an observation is about. The teacher can't change the work. */
+export interface About {
+  readonly students: readonly Student[];
+  readonly assessment: Pick<Assessment, 'id' | 'title'> | null;
+  /** They were a list to start from: the teacher can take some off and add others. */
+  readonly canChange?: boolean;
+}
+
+/** Notes not added yet, by what they are about. They wait here while FullVision is open. */
+const unsent = new Map<string, Draft>();
+
+/** What is in the box. A caret moves there, and the box takes the keyboard. */
+function useDraft(classId: ClassId, { students, assessment, canChange = false }: About) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [written, setWritten] = useState<Written>(() => {
+    const about = { classId, studentIds: students.map(({ id }) => id), workId: assessment?.id ?? null, canChange };
+    const draft = openDraft(about, unsent.get(keyOf(about)) ?? null);
+    return { draft, caret: draft.text.length };
+  });
+  const write = (next: Written) => {
+    const key = keyOf(next.draft.about);
+    const isKept = isBegun(next.draft);
+    setWritten(next);
+    if (isKept) unsent.set(key, next.draft);
+    else unsent.delete(key);
+    keepUnsaved(`observation|${key}`, isKept);
+  };
+  return { box, written, write, focus: () => box.current?.focus() };
+}
+
+/** What the class's tags and the teacher's starters are now. */
+function useChoices(classId: ClassId) {
+  const groups = useDoor(() => readTags(classId));
+  const starters = useDoor(readStarters);
+  return { groups, starters, tags: useMemo(() => groups.flatMap(group => group.tags), [groups]) };
+}
+
+/** The students it is for, and the ones to choose from. */
+function useWho(classId: ClassId, first: readonly Student[], draft: Draft, change: (more: Partial<Draft>) => void) {
+  const everyone = useDoor(() => readStudents(classId, 'lastName'));
+  const [isPicking, setIsPicking] = useState(false);
+  const { studentIds, about } = draft;
+  const students = studentIds.flatMap(id => [...everyone, ...first].find(each => each.id === id) ?? []);
+  const toggle = ({ id }: { readonly id: StudentId }) =>
+    change({ studentIds: studentIds.includes(id) ? studentIds.filter(each => each !== id) : [...studentIds, id] });
+  // Where they are fixed, @name stays in the words.
+  const named = about.canChange ? everyone : [];
+  return { students, toggle, canChange: about.canChange, everyone, named, isPicking, setIsPicking };
+}
+
+/** What a pick does to the note, and to the words. */
+function picksOf({ box, written, write }: ReturnType<typeof useDraft>) {
+  const { draft } = written;
+  const { text, note } = draft;
+  const change = (more: Partial<Draft>) => write({ draft: { ...draft, ...more }, caret: null });
+  const set = (more: Partial<Note>) => change({ note: { ...note, ...more } });
+  /** What was picked from the shorthand's list, which takes the shorthand's place. */
+  const take = (line: Suggestion, at: Pick<Token, 'start' | 'end'>) => write(draftTook(draft, line, at));
+  /** Its sentence goes at the caret. */
+  const putStarter = (starter: Starter) => {
+    const { selectionStart: start = text.length, selectionEnd: end = start } = box.current ?? {};
+    take({ does: 'starter', starter }, { start, end });
+  };
+  const makeTag = (name: string) => change(withNewTag(draft, name));
+  const toggleTag = (id: TagId) => set({ tagIds: toggled(note.tagIds, id) });
+  return { change, putStarter, makeTag, take, set, toggleTag };
+}
+
+/** What came of adding it: why it wasn't kept, and, after a concern, the students to offer to flag. */
+function useOutcome() {
+  const [problem, setProblem] = useState<{ readonly isBlank: boolean; readonly words: string } | null>(null);
+  const [toFlag, setToFlag] = useState<readonly Student[]>([]);
+  const refuse = (added: Added) => setProblem({ isBlank: added === 'no words', words: refusedWords(added) });
+  return { problem, refuse, forgive: () => setProblem(null), toFlag, setToFlag };
+}
+
+/** An observation being written, and adding it. */
+export function useNote(classId: ClassId, about: About, onDone: () => void) {
+  const outcome = useOutcome();
+  const typing = useDraft(classId, about);
+  const choices = useChoices(classId);
+  const { written, write } = typing;
+  const { draft } = written;
+  const { note } = draft;
+  const picks = picksOf(typing);
+  const who = useWho(classId, about.students, draft, picks.change);
+  /** Answers whether what was typed finished a shorthand. */
+  const type = (text: string, caret: number): boolean => {
+    outcome.forgive();
+    const next = draftTyped({ ...draft, text }, caret);
+    write(next);
+    return next.caret !== null;
+  };
+  const add = () => {
+    const { draft: left, added, toFlag } = draftAdded(draft, outcome.toFlag);
+    outcome.setToFlag(toFlag);
+    write({ draft: left, caret: left.text.length });
+    if (!added) return who.setIsPicking(!toFlag.length);
+    outcome.refuse(added);
+    if (added === 'added' && !toFlag.length) onDone();
+  };
+  const saveStarter = (starter: NewStarter) => {
+    const kept = starterKept(draft, starter);
+    if (kept) picks.change(kept);
+    else outcome.refuse('no room');
+  };
+  const tagged = note.tagIds.flatMap(id => choices.tags.filter(tag => tag.id === id));
+  const { assessment } = about;
+  return { ...typing, ...choices, ...picks, ...outcome, note, tagged, who, assessment, type, add, saveStarter };
+}
+
+export type Writing = ReturnType<typeof useNote>;

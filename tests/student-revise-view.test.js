@@ -226,7 +226,7 @@ describe('the loop in Preview as Student, and the same HTML on the student’s d
     expect(p.revision.before).toBeNull();
   });
 
-  it('returned: Proficient · 75% replaces Proficient − · 67%, and Before and After shows both, row by row', async () => {
+  it('returned: Proficient · 75% replaces Proficient − · 67%, and Compare Versions shows both, row by row', async () => {
     gradeFirstVersion();
     await askForRevision();
     sendRevision();
@@ -248,7 +248,7 @@ describe('the loop in Preview as Student, and the same HTML on the student’s d
       ['Support and Opposition', 'No change', 'Proficient'],
       ['Letter to the Editor', 'Developing +', 'Proficient'],
     ]);
-    expect([...box.querySelectorAll('.sp-ba-sent')].map(words)).toEqual(['Sent Oct 30', 'Sent Nov 9']);
+    expect([...box.querySelectorAll('.sp-ba-sent')].map(words)).toEqual(['Handed In Oct 30', 'Handed In Nov 9']);
     expect([...box.querySelectorAll('.sp-ba-words')].map(words)).toEqual([FIX, NOTE]);
     // Reading the first version's result left every number as it was.
     expect(withReturnedOnly(() => formatLevel(CID, getOverallProficiency(CID, JORDAN)))).toBe('3.0 · 75%');
@@ -276,7 +276,7 @@ describe('the loop in Preview as Student, and the same HTML on the student’s d
     expect(pieceIn(view).revision).toBeNull();
     expect(pieceIn(view).kind).toBe('back');
     const html = UIS.map(ui => StudentPageView.html(view, ui)).join('');
-    expect(html).not.toMatch(/Needs Revision|sp-revise|Before and After/);
+    expect(html).not.toMatch(/Needs Revision|sp-revise|Compare Versions/);
     expect(on).toMatch(/sp-revise/);
   });
 

@@ -3,7 +3,7 @@
    better looking ... you've got space"). Opened from Seen by N of M on a
    bulletin: a summary bar, then Not Seen Yet and Seen side by side as name
    chips with initials, Show It Again under the ones who have not seen it,
-   and each reaction (Got It, Done, Have a Question) with the names who gave
+   and each reaction (Messages' six emoji) with the names who gave
    it. Notes about paused pages and missing cards close it. */
 import { esc } from '../shared/html.ts';
 import type { Bulletin } from '../shared/data-bulletins.ts';
@@ -89,12 +89,6 @@ export const BulletinSeen = (function () {
       true,
     );
 
-  var REACTIONS: Array<['got_it' | 'done' | 'question', string]> = [
-    ['got_it', 'is-got'],
-    ['done', 'is-done'],
-    ['question', 'is-question'],
-  ];
-
   /**
    * The panel's inside, once who has seen it has been read.
    * @param b the bulletin
@@ -150,11 +144,11 @@ export const BulletinSeen = (function () {
 
     if (b.reactions_on) {
       var reacts = '';
-      REACTIONS.forEach(function (r) {
-        var ids = (data.reactions && data.reactions[r[0]]) || [];
-        if (ids.length) reacts += _group(r[1], BULLETIN_REACTION_WORDS[r[0]], ids.length, _chips(ids, nameOf));
+      BULLETIN_REACTIONS.forEach(function (r) {
+        var ids = (data.reactions && data.reactions[r.id]) || [];
+        if (ids.length) reacts += _group('is-react', r.emoji + ' ' + r.name, ids.length, _chips(ids, nameOf));
       });
-      if (reacts) h += '<h4 class="bsl-sub">Answers</h4><div class="bsl-groups">' + reacts + '</div>';
+      if (reacts) h += '<h4 class="bsl-sub">Reactions</h4><div class="bsl-groups">' + reacts + '</div>';
     }
 
     var notes = '';

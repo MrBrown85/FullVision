@@ -3,7 +3,7 @@
    "Reflect on Feedback", "Reflect, Not Sure", "Reflection Sent", "Your
    Teacher Answered" and "Reflect on Feedback on a Chromebook").
 
-   Opened from Your Feedback (or See Your Work) on a returned piece, while
+   Opened from Your Feedback (or View Work) on a returned piece, while
    the class has Reflect on Feedback on (off until the teacher turns it
    on): Does the Feedback Make Sense? Yes leads to What Will You Do Next
    Time? and What Went Well?; Not Sure to a question for the teacher. Once
@@ -34,7 +34,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   var S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
   var LIMIT = 1000;
-  var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
+  var NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
 
   // The board's sentence starters: what each puts in the box.
   var STARTERS: Record<string, string[][]> = {
@@ -137,9 +137,9 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   function said(res: { error?: string } | null | undefined): string {
     var e = res && res.error;
-    if (e === 'reflect_off') return 'Reflect on Feedback is turned off for this class now.';
-    if (e === 'not_returned' || e === 'not_found') return 'This piece can’t take a reflection now.';
-    if (e === 'already_asked') return 'You’ve already asked about this. Your teacher will answer it here.';
+    if (e === 'reflect_off') return 'Reflect on Feedback is turned off for this class.';
+    if (e === 'not_returned' || e === 'not_found') return 'This assignment does not accept a reflection now.';
+    if (e === 'already_asked') return 'You have already submitted a question. Your teacher will answer it here.';
     return NETWORK;
   }
 
@@ -231,7 +231,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     return (
       '<button type="button" class="sp-fb-back sp-reflect-back" data-act="reflect-back">' +
       BACK +
-      '<span>Your Feedback</span></button>'
+      '<span>Feedback</span></button>'
     );
   }
 
@@ -364,10 +364,10 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       // Not Sure: the reassurance, the starters and the question in step 1's card.
       first +=
         '<p class="sp-reflect-line">' +
-        esc('That’s okay. Ask ' + who + ' about the part that doesn’t make sense.') +
+        esc('Ask ' + who + ' about the part that is unclear.') +
         '</p>' +
         startersHtml('question') +
-        boxHtml('question', r.question, 'Your question for ' + who);
+        boxHtml('question', r.question, 'Question for ' + who);
     }
     var steps = stepHtml(1, 'Does the Feedback Make Sense?', first, '', r.sense === 'yes');
     if (r.sense === 'yes') {
@@ -398,7 +398,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
         '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-reflect-send" data-act="reflect-send"' +
         (!ready(r) || r.busy ? ' disabled' : '') +
         '>' +
-        esc(r.busy ? 'Sending…' : r.sense === 'yes' ? 'Send Reflection' : 'Ask Your Teacher') +
+        esc(r.busy ? 'Sending…' : r.sense === 'yes' ? 'Submit Reflection' : 'Submit Question') +
         '</button></div>';
     }
     return body;
@@ -415,7 +415,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       '<section class="sp-reflect-sent"><span class="sp-reflect-sent-tick" aria-hidden="true">' +
       TICK +
       '</span><h1 class="sp-fb-title" id="sp-reflect-title" tabindex="-1">' +
-      esc(plan ? 'Reflection Sent' : 'Question Sent') +
+      esc(plan ? 'Reflection Submitted' : 'Question Submitted') +
       '</h1><p class="sp-reflect-line">' +
       esc(plan ? who + ' will read it.' : who + ' will answer it here.') +
       '</p>' +
@@ -424,7 +424,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
           esc(mine.plan) +
           '</p>' +
           '<p class="sp-reflect-plan-when">' +
-          esc('It’ll show on your next ' + ((v.course && v.course.name) || 'class') + ' assignment.') +
+          esc('This plan will appear on your next ' + ((v.course && v.course.name) || 'class') + ' assignment.') +
           '</p></div>'
         : '<div class="sp-fb-card sp-reflect-asked"><h2 class="sp-fb-label">You Asked</h2><p class="sp-plan-words">' +
           esc(mine.question) +
@@ -447,7 +447,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     );
   }
 
-  // Your Teacher Answered (the board): the question and the answer, then Does It Make Sense Now?
+  // View Teacher Response (the board): the question and the answer, then Does It Make Sense Now?
   function answerHtml(r: RflState, p: SvPiece): string {
     var mine = (p.reflection || {}) as SvReflection;
     var who = 'Your Teacher';
@@ -482,7 +482,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       if (!mine.senseNow && r.asking) {
         after +=
           '<section class="sp-reflect-step">' +
-          boxHtml('follow', r.follow, 'Your question for your teacher') +
+          boxHtml('follow', r.follow, 'Question for your teacher') +
           '</section>' +
           messageHtml(r) +
           '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="reflect-follow"' +
@@ -495,7 +495,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       }
       if (!r.asking) after += messageHtml(r);
     }
-    return head(who + ' Answered', p.title) + '<div class="sp-talk">' + talk + '</div>' + after;
+    return head('Teacher Response', p.title) + '<div class="sp-talk">' + talk + '</div>' + after;
   }
 
   function renderReflect(state: StudentPageState): string {
@@ -503,7 +503,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     var v = view() as SvView;
     var p = r && state.page && state.page.student.id === r.student ? pieceOf(r.id) : null;
     if (!p || !canReflect(v, p)) {
-      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
+      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     }
     // What the page holds now decides the step, once something was sent (or answered meanwhile).
     if (r!.step === 'form' && p.reflection) r!.step = stepFor(p);

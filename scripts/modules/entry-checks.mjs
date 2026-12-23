@@ -18,7 +18,7 @@
 import { analyze as scopes } from 'eslint-scope';
 import { parse } from '../split/analyze.mjs';
 import { definedIn } from '../lint-globals.mjs';
-import { staticImports, resolveImport } from '../modulepreload.mjs';
+import { staticImports, resolveImport } from './import-graph.mjs';
 import { windowName } from './repo.mjs';
 
 const FUNCTION = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;

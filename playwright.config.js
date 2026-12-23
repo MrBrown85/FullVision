@@ -1,13 +1,10 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { whichBuild } from './scripts/e2e-build.mjs';
+import { NEW_APP_PORT } from './e2e/new-app.js';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
-// The specs run against the build Netlify deploys, dist/; FV_BUILD=old runs them against the old build, dist-old/: the
-// web server's two scripts below read it from the environment (scripts/e2e-build.mjs; any other value stops here).
-whichBuild();
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
 
@@ -32,6 +29,10 @@ function webkitSpecs(project) {
   return new RegExp('(' + names.join('|') + ')\\.spec\\.js$');
 }
 
+const newAppSpecs = readdirSync(resolve('e2e')).filter(
+  f => f.endsWith('.spec.js') && readFileSync(resolve('e2e', f), 'utf8').includes("from './new-app"),
+);
+
 export default defineConfig({
   testDir: './e2e',
   // GitHub's machines are several times slower than a teacher's computer and
@@ -43,6 +44,8 @@ export default defineConfig({
   // One retry on CI: a test that fails twice is real breakage and fails the
   // run; one that passes on the retry is reported as flaky.
   retries: process.env.CI ? 1 : 0,
+  // test.only runs one test and passes the rest unrun.
+  forbidOnly: !!process.env.CI,
   // A test that fails at random is set aside, not chased through the queue: "@flaky" in its title keeps it out
   // of the run that gates a merge, and CI's e2e-flaky job runs those alone, never blocking (Colin, Nov 25,
   // 2026). FV_FLAKY=1 runs only them here too. Each one set aside has an open issue labelled flaky-test.
@@ -101,18 +104,38 @@ export default defineConfig({
           },
         ]
       : []),
+    /* The new web app (app/) in Safari's and Firefox's engines: every spec that imports e2e/new-app*, nightly
+       (.github/workflows/new-app-nightly.yml).
+       Run: FV_NEW_APP=1 npx playwright test --project=webkit-new-app (or firefox-new-app) */
+    ...(process.env.FV_NEW_APP
+      ? ['webkit', 'firefox'].map(browserName => ({
+          name: browserName + '-new-app',
+          testMatch: newAppSpecs,
+          use: { browserName },
+        }))
+      : []),
   ],
-  webServer: {
-    // Build dist/ with dummy credentials, then serve it through the
-    // production edge function (scripts/e2e-server.mjs) so every page gets
-    // the live site's nonce CSP: a handler the CSP blocks in production is
-    // blocked here too. Supabase itself is faked by helpers.js `mockAuth`.
-    command: 'npm run build:e2e && node scripts/e2e-server.mjs',
-    port: PORT,
-    env: { ...process.env, PORT: String(PORT) },
-    // An explicit PORT always starts its own server, so a second worktree
-    // never tests another worktree's dist/. A named build starts its own too, never a server left on the other one.
-    reuseExistingServer: !process.env.CI && !process.env.PORT && !process.env.FV_BUILD,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Build dist/ with dummy credentials, then serve it through the
+      // production edge function (scripts/e2e-server.mjs) so every page gets
+      // the live site's nonce CSP: a handler the CSP blocks in production is
+      // blocked here too. Supabase itself is faked by helpers.js `mockAuth`.
+      command: 'npm run build:e2e && node scripts/e2e-server.mjs',
+      port: PORT,
+      env: { ...process.env, PORT: String(PORT) },
+      // An explicit PORT always starts its own server, so a second worktree
+      // never tests another worktree's dist/.
+      reuseExistingServer: !process.env.CI && !process.env.PORT,
+      timeout: 60_000,
+    },
+    {
+      // The new web app (app/), for e2e/frame.spec.js: built, then served as it is.
+      command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${NEW_APP_PORT} --strictPort`,
+      port: NEW_APP_PORT,
+      env: { ...process.env, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' },
+      reuseExistingServer: !process.env.CI && !process.env.PORT,
+      timeout: 60_000,
+    },
+  ],
 });

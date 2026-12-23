@@ -6,6 +6,7 @@ A map of how FullVision is built now. Why it is built this way is in [`DECISIONS
 
 - Desktop app: `teacher/app.html`, entry `teacher/entry.js`. Teachers on a computer or iPad.
 - Phone app (PWA): `teacher-mobile/index.html`, entry `teacher-mobile/entry.js`.
+- Students' iPhone app (SwiftUI): `ios/`, built by Xcode and not by Vite or Netlify (`ios/README.md`).
 - Student page: `s/index.html`, entry `s/entry.js`. Students, with a printed card.
 - Sign-in: `login.html`, entry `shared/login-entry.ts`. Sign-in, sign-up, password reset, Demo Mode.
 - Owner's health page: `health.html`, entry `shared/health-entry.ts`.
@@ -22,7 +23,7 @@ Each page runs, in order:
 2. The loading screen's first frame, drawn by the HTML itself, and an inline script that sets `window.__ENV` (and on the phone `window.__MOBILE`).
 3. `vendor/supabase.min.js` (not on the student page). The desktop also runs `shared/scan-label-look.js` as a `defer` script; the student page runs `shared/audio-squeeze-pcm.js` and `shared/audio-squeeze-stream.js` the same way.
 4. `shared/entry-guard.js`. If a file fails to download, throws, or nothing arrives for 45 seconds, it shows Could Not Open with Try Again and reports to Sentry. On the desktop and phone its tag names an early list (`teacher/entry-early.js`, `teacher-mobile/entry-early.js`): the entry's first files, through `shared/supabase.ts`, started at once so the loading line, the outbox's IndexedDB and the session restore begin early.
-5. One module tag, the page's `entry.js` (`data-fv-entry`), which imports every file the page runs in the order they run. `scripts/modules/entry.mjs` wrote these lists; a new file is a new import line. The unit tests load the same lists (`tests/helpers/entry-files.js`). The build adds `modulepreload` links (`scripts/modulepreload.mjs`). `scripts/modules/entry-checks.mjs` checks the early and `defer` files share no names with the modules.
+5. One module tag, the page's `entry.js` (`data-fv-entry`), which imports every file the page runs in the order they run. `scripts/modules/entry.mjs` wrote these lists; a new file is a new import line. The unit tests load the same lists (`tests/helpers/entry-files.js`). The build turns each list into one file and a few chunks, and adds the `modulepreload` links. `scripts/modules/entry-checks.mjs` checks the early and `defer` files share no names with the modules.
 6. An inline script that registers `sw.js` (desktop and phone only).
 
 `login.html` and `health.html` boot the same way without a loading screen or early list.
@@ -42,7 +43,7 @@ Each page runs, in order:
 3. `initData(activeCourseId)`, then `loadSeedIfNeeded()` and `migrateAllStudents()`.
 4. Draws the first route.
 
-Until the sign-in check passes the page is locked, nothing is sent and no server answer is shown ([`class-loading-plan.md`](class-loading-plan.md)).
+Until the sign-in check passes the page is locked, nothing is sent and no server answer is shown.
 
 ### Page modules
 
@@ -55,13 +56,13 @@ Until the sign-in check passes the page is locked, nothing is sent and no server
 - **Observations › Starters**, `page-starters.ts`.
 - **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`. The Comment Bank is data in `shared/comment-bank.js` and an engine in `teacher/comment-bank.ts`; no model writes text.
 
-Report files compute no grade. Every report surface reads scores through `teacher/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
+Report files compute no grade. Every report surface reads scores through `shared/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
 
 Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `teacher/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`teacher/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
 
 ### Files loaded on demand
 
-The Reports page's files, and the rubric library for Assignments, are not in the entry. `teacher/router.ts` loads them the first time the route opens (`_onDemand`), each module by its own `import()` written in `teacher/router-imports.ts`, one after another. Each keeps its own `import()`: WebKit never retries an entry whose import failed, so Try Again would fail. Files one button needs (Print Grades, Copy Grading Setup, `vendor/qrcode.js` for card sheets) load through `Router.withScripts`; a fetch that fails asks Try Again. `sw.js` precaches every one so Reports opens offline; `tests/reports-on-demand.test.js` and `tests/sw-precache.test.js` check that.
+The Reports page's files, and the rubric library for Assignments, are not in the entry. `teacher/router.ts` loads them the first time the route opens (`_onDemand`), each module by its own `import()` written in `teacher/router-imports.ts`, one after another. Each keeps its own `import()`: WebKit never retries an entry whose import failed, so Try Again would fail. Files one button needs (Print Grades, Copy Grading Setup, `vendor/qrcode.js` for card sheets) load through `Router.withScripts`; a fetch that fails asks Try Again. The service worker saves every one so Reports opens offline; `tests/reports-on-demand.test.js` and `tests/vite-build.test.js` check that.
 
 The curriculum banks, the sentence bank, the sample class, the Word converter and Word equations are each fetched by an `import()` with a literal path where they are needed. Vendor libraries (`vendor/qrcode.js`, mammoth, fflate, jsQR, ExcelJS, Sentry's SDK) load by script tag; pdf.js (`vendor/pdfjs/`) by `import()` when a PDF is first opened.
 
@@ -77,7 +78,7 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 - Grade: `tab-grade.ts` (the list and the speed grader), `grade-look.ts`, `grade-photos.ts`, `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
 - Recordings on the card: `grade-audio.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
 - Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `grade-group-row-back.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
-- Adding work: `add-work.ts` (photographing paper), `split-scan.ts`, `split-scan-model.ts`, `split-scan.css`, `markup.ts` (Mark Up).
+- Adding work: `add-work.ts` (photographing paper), `split-scan.ts`, `split-scan-model.ts`, `split-scan.css`, `markup.ts` (Mark Up) with its icons in `markup-icons.ts`.
 
 The phone also loads the observation, work-viewer, writing and Work Wall files from `shared/`, and `shared/grader-quiz.ts` with `teacher/quiz-results.ts` for quizzes.
 
@@ -138,6 +139,29 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-landing.ts`: the first class-list load, `initAllCourses`
 - `shared/data-class-bundle.ts`: loading a class, saved copies, page locks
 - `shared/saved-copy-cleanup.ts`: removes old saved copies when storage is full
+- `shared/data-state.ts`: the data layer's shared state: the cache, the flags and the small tables every other part reads
+- `shared/data-server-baseline.ts`: what the server last sent for each field, so a save sends only what changed
+- `shared/data-lookups.ts`: finding an assessment, its rubric and a criterion by id, and what a score's key means
+- `shared/data-resources-state.ts`: handouts and Links: its limits and what it remembers between reads
+- `shared/data-local-copies.ts`: reading and writing the copies kept on the device
+- `shared/data-course-list.ts`: the class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived
+- `shared/data-from-server.ts`: the server's roster, assessment and score rows turned into the app's shapes
+- `shared/data-gradebook-from-server.ts`: a class's gradebook from the server, put into the cache
+- `shared/data-returned-read.ts`: draft and Returned: what students have been shown, and Preview as Student's today
+- `shared/data-sync-status.ts`: saves under way, the sync dot's state, the save problem, and the sign-in kept while a long form is open
+- `shared/data-server-changes.ts`: changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab
+- `shared/data-other-tabs.ts`: telling the teacher's other tabs about a change or a new id, and hearing them
+- `shared/data-local-to-server.ts`: moving a class made on this device to the server
+- `shared/data-id-kinds.ts`: which parameter of which server call holds which kind of id
+- `shared/data-pending-ids.ts`: ids made on the device that wait for their server id: the id map, the creates still waiting, which ids may be sent
+- `shared/data-rekey-rows.ts`: rewriting one id in each kind of saved copy
+- `shared/data-rekey.ts`: _rekey: one id changed everywhere at once
+- `shared/data-refused-writes.ts`: a save the server refused: the field goes back to what the server has
+- `shared/data-created.ts`: what happens when a create lands, or is given up; the save queue's events
+- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
+- `shared/data-server-calls.ts`: calling the server: the sign-in guard, the Demo Mode check, the save queue's door (_writeRpc, _rpcOrNoop), window.v2, Report a Problem
+- `shared/data-term-rating-save.ts`: v2.saveTermRating, the term rating's save
+- `shared/data-class-loading.ts`: opening a class: loadClass, initData, loading the other classes ahead of time, a load that fails and its retries
 - `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
 - `shared/data-rpc-wrappers.ts`: one wrapper per RPC
 - `shared/data-learning-map.ts`
@@ -168,6 +192,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/data-take-back.ts`: Take Back a returned grade
 - `shared/data-writing-comments.ts`
 - `shared/data-reflect.ts`
+- `shared/bulletin-reactions.ts`
 - `shared/data-bulletins.ts`
 - `shared/bulletins-refusals.ts`
 - `shared/data-bulletins-demo.ts`
@@ -208,7 +233,7 @@ Loaded after that list, or only by the page that needs them:
 - Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
 - Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `shared/calc.ts`.
 - Work Together: `shared/team-groups.ts`, `shared/data-teams.ts`, `shared/data-teams-demo.ts`, `shared/data-teams-live.ts`.
-- Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`.
+- Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.
 - Writing: `shared/writing-*.ts`, `shared/word-writing.ts`, `shared/word-equations.ts`, `shared/kept-file.ts`.
 - App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.
@@ -237,7 +262,7 @@ The UI reads and writes the device first; the server is the source of truth.
 
 ### Writes
 
-Every write takes the same path ([`write-path-plan.md`](write-path-plan.md)):
+Every write takes the same path:
 
 1. **The device first.** A save changes the cache and the saved copy, so the screen never waits.
 2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, …) compares with the server-state baseline (`_SERVER_STATE_FIELDS`) and sends one call per changed record. Before the class has loaded there is no baseline, and it compares with the tab's own copy (`_keptText`) or the saved copy. A one-cell writer sends its cell and advances that cell's baseline (`_rememberScoreCell`).
@@ -284,7 +309,7 @@ Behind `course.student_page_enabled` (off until a teacher turns it on in Class S
 
 - **Another device.** The open class subscribes to its `course_sync_cursor` row (Supabase Realtime). When the version moves and it is not this page's own change (`_isOwnChangeEcho`), the class is read again. A refresh waits until the outbox is empty and the class has been quiet for two seconds (`_REFRESH_QUIET_MS`), and never runs offline.
 - **Another tab.** Tabs share the saved copy and the outbox. A save posts on the BroadcastChannel `td-data-sync`, and so do re-keys. Each tab keeps its own text of the marks (`_keptText`), so a save in one tab does not clear marks made in another.
-- **The open gap.** A tab that is behind still saves other whole lists from its old copy over the saved copy ([`plans/stale-tab-plan.md`](plans/stale-tab-plan.md)).
+- **The open gap.** A tab that is behind still saves other whole lists from its old copy over the saved copy ([`plans/two-tabs-design.md`](plans/two-tabs-design.md)).
 
 ### Grading model
 
@@ -306,7 +331,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 
 All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and refuse to run anywhere else. Each reaches the database over its own login that can run only the functions it needs. Shared code is in `supabase/functions/_shared/`. They deploy separately from Netlify.
 
-- **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). It reaches the storage buckets through the Storage API.
+- **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). Asked with `shape: 2`, `page` and `feedback` also send the student's results, worked out here by `results.ts` with the app's own grade math, packed by `scripts/build-student-math.mjs`; `docs/api/student-app.json` describes the calls an app makes. It reaches the storage buckets through the Storage API.
 - **`teacher-cards`** (`supabase/functions/teacher-cards/`): a signed-in teacher's browser has card codes drawn here. Deployed with `verify_jwt` on, and the handler checks the token with Supabase Auth itself. It hands the database each code's tag and returns the code once; it keeps nothing. Database login `fv_teacher_cards`.
 - **`badge-push`** (`supabase/functions/badge-push/`): sends a teacher's phone its To Grade number by Web Push. Called only by the database's timer, with `BADGE_PUSH_SECRET`. A push carries `{count, kind: 'teacher'}` and nothing else, encrypted to the phone. Database login `fv_badge_push`. DECISIONS, "The App Icon Count".
 
@@ -314,7 +339,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/2026-
 
 ## Build and deploy
 
-- **Build.** `scripts/build.sh` runs the Vite build (`scripts/build-vite.sh`, `vite.config.mjs`) into `dist/`. Each of the five pages loads its code as a few hashed files in `bundle/`, cached for a year, with source maps. Files a page loads by address (the help site, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) are copied as written. For the switch release only, `dist/` also carries the old source tree at its old addresses (listed in `dist/.vite/carried.txt`, `.ts` files stripped to `.js` by `scripts/source-as-js.mjs`); `scripts/build-old.sh` is the old build, tested nightly. Both go in slice 6 of the Vite plan ([`decisions/2026-12-11-vite.md`](decisions/2026-12-11-vite.md)).
+- **Build.** `scripts/build.sh` runs the Vite build (`scripts/build-vite.sh`, `vite.config.mjs`) into `dist/`. Each of the five pages loads its code as a few hashed files in `bundle/`, cached for a year, with source maps. Files a page loads by address (the help site, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) are copied as written ([`decisions/2026-12-11-vite.md`](decisions/2026-12-11-vite.md)).
 - **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing.
 - **Netlify edge functions.** `netlify/edge-functions/inject-env.js` puts `SUPABASE_URL` and `SUPABASE_KEY` into each HTML page and sets a per-request CSP nonce (and its own policy for the handout frame). `netlify/edge-functions/bundle-not-found.js` stops a missing `bundle/` file's 404 from being cached for a year.
 - **Local.** `npm run dev` serves the source through Vite's dev server (`scripts/dev-local.mjs`) with no keys; `npm run dev:local` injects Supabase settings and a CSP the way Netlify does.

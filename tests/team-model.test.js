@@ -52,11 +52,13 @@ describe('the words', () => {
       const text = M.message({ code });
       expect(text).toMatch(/^[A-Z].*[.]$/);
       // Its own words, never the catch-all (a real card's leave and remove can answer graded).
-      expect([code, text]).not.toEqual([code, "That didn't work. Try again."]);
+      expect([code, text]).not.toEqual([code, 'The change was not saved. Try again.']);
     }
-    expect(M.message({ code: 'already_sent' })).toBe('You already sent this. Unsend it first to work together.');
-    expect(M.message({ code: 'full' })).toBe('That group is full.');
-    expect(M.message(new Error('boom'))).toBe("That didn't work. Try again.");
+    expect(M.message({ code: 'already_sent' })).toBe(
+      'This work is already handed in. Withdraw it first to work together.',
+    );
+    expect(M.message({ code: 'full' })).toBe('This group is full.');
+    expect(M.message(new Error('boom'))).toBe('The change was not saved. Try again.');
   });
   it('names the people and puts Remove on everyone but you', () => {
     const rows = M.rows(state());
@@ -75,8 +77,8 @@ describe('the words', () => {
       'code',
       'refused',
     ]);
-    expect(M.primaryLabel(true)).toBe('Start Recording Together');
-    expect(M.primaryLabel(false)).toBe('Add Our Work');
+    expect(M.primaryLabel(true)).toBe('Start Group Recording');
+    expect(M.primaryLabel(false)).toBe('Add Work');
     expect(M.partsTitle(1)).toBe('You Already Have 1 Part');
     expect(M.partsTitle(3)).toBe('You Already Have 3 Parts');
   });
@@ -92,10 +94,10 @@ describe('the block and the screens', () => {
   it('has no Same Group as Last Time, and the OK line only when the teacher says OK first', () => {
     const none = state({ state: 'none', code: null, members: [], canStart: true, needsOk: true });
     const html = V.blockHtml(none, 'a1', '');
-    expect(html).toContain('Your teacher says OK first.');
+    expect(html).toContain('Your teacher must approve the group.');
     expect(html).not.toContain('Same Group');
-    expect(html).toContain('Start a Group');
-    expect(html).toContain('Join With a Code');
+    expect(html).toContain('Create Group');
+    expect(html).toContain('Join Group');
     expect(V.blockHtml({ ...none, needsOk: false }, 'a1', '')).not.toContain('OK first');
   });
   it('draws the code, the people and the foot of 59 and 70', () => {
@@ -103,13 +105,13 @@ describe('the block and the screens', () => {
     const code = V.groupHtml({ ...t, st: state() });
     expect(code).toContain('aria-label="Code K T V M"');
     expect(code).toContain('Remove Jordan Kim from the group');
-    expect(code).toContain('Add Our Work');
-    expect(code).toContain('Leave the Group');
-    expect(V.groupHtml({ ...t, st: state(), rec: true })).toContain('Start Recording Together');
+    expect(code).toContain('Add Work');
+    expect(code).toContain('Leave Group');
+    expect(V.groupHtml({ ...t, st: state(), rec: true })).toContain('Start Group Recording');
     const wait = V.groupHtml({ ...t, st: state({ state: 'asking' }) });
-    expect(wait).toContain('Waiting for Your Teacher');
+    expect(wait).toContain('Waiting for Teacher Approval');
     expect(wait).toContain('You Can Start Now');
-    expect(V.groupHtml({ ...t, st: state({ state: 'no' }) })).toContain('Your teacher said no to your group');
+    expect(V.groupHtml({ ...t, st: state({ state: 'no' }) })).toContain('Your teacher did not approve the group');
   });
   it('escapes a name', () => {
     const st = state({ members: [member('x', '<img src=x onerror=1>')] });

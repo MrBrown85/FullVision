@@ -1,0 +1,91 @@
+name: Nightly load test
+
+# The load test (scripts/local-db.mjs; docs/database-rebuild.md, "The load test") on a small made-up copy of the
+# database, built on the runner from the repo alone. The script makes and starts its own PostgreSQL 17 on
+# 127.0.0.1, so this only installs PostgreSQL's programs. It is given no database address and no secrets.
+#
+# The limits are on the middle time, at 10, 40 and 100 teachers at once: about three times what this runner took at
+# 100 on its first run (Dec 22 2026: open a class 407 ms, save a mark 100 ms). With a few cores and 100 at once,
+# most of that is waiting for a turn. A GitHub runner is neither Colin's Mac nor Supabase's server, so the limits
+# catch a query gone slow, not how many teachers the live database can hold.
+#
+# Nightly at 09:00 UTC and by hand (Actions › Nightly load test › Run workflow). It never gates a merge. A failure
+# opens or updates one issue labelled load-test-failing; a pass closes it.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-nightly
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PG_BIN: /usr/lib/postgresql/17/bin
+      FV_LOCAL_DB: ${{ github.workspace }}/../fv-load-db
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL 17
+        run: |
+          # The runner image's Microsoft package source has failed apt-get update before (webkit-sweep.yml).
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
+
+      - name: Build the copy (100 teachers)
+        run: node scripts/local-db.mjs build 100
+
+      - name: Run the load test
+        run: |
+          set -o pipefail
+          node scripts/local-db.mjs load --max-open-ms 1200 --max-mark-ms 300 | tee load.txt
+
+      - name: Write the summary
+        if: always()
+        run: |
+          if [ -f load.txt ]; then
+            { echo '## Load test'; echo '```'; cat load.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  report:
+    needs: load
+    if: always() && (needs.load.result == 'success' || needs.load.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh is told the repository.
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.load.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          label=load-test-failing
+          gh label create "$label" --color B60205 --description "The nightly load test failed" 2>/dev/null || true
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = failure ]; then
+            body="The nightly load test failed: $RUN"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "The nightly load test is failing" --label "$label" --body "$body"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Passed: $RUN"
+          fi

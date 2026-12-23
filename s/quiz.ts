@@ -47,7 +47,7 @@
    in localStorage or sessionStorage on a real sign-in, and it is let go with
    the answers (letGo, which every sign-out and class switch calls) and with a
    new page state. A missing route, a 404, a 500 or `returned: false` leaves the
-   page as it was, with nothing said. A piece with a result gets See Your Quiz on
+   page as it was, with nothing said. A piece with a result gets View Quiz on
    its card and on Your Feedback, which opens the returned view: the page's own
    Your Result and comment on top (s/page-view.js quizTopHtml, calc.js's words),
    then each question in the student's own numbering as the quiz's `shows` allows.
@@ -81,7 +81,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   var V = w.StudentQuizView;
   if (!SP || !SP.addScreens || !M || !V) return;
 
-  var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
+  var NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
   var DEMO_TRIES = 2;
   var DEMO_AID = 'demo-quiz-check';
   // Demo Mode's progress: a gb- key, so Sign Out, Reset Demo Data and leaving Demo Mode all clear it.
@@ -223,7 +223,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       tag_ids: ['demo-pa'],
       unit: 'Unit 1: Cells',
       category: 'Quizzes',
-      about: 'Answer each question. Your answers save as you go, and you can send them when you are done.',
+      about: 'Answer each question. Answers save automatically. Submit them when you are done.',
     };
     // Once the demo teacher has confirmed and returned it (demoReturn): a returned grade, as the sample class's others are.
     var st = demoLoad();
@@ -393,9 +393,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
     var st = demoLoad();
-    var sent = st.attempts.filter(function (a) {
-      return !!a.sentAt;
-    });
+    var sent = st.attempts.filter(a => !!a.sentAt);
     if (!sent.length) return false;
     var counted = sent[sent.length - 1];
     counted.answers = JSON.parse(JSON.stringify(DEMO_TRY.answers));
@@ -542,8 +540,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
      switch on, never on a timer; its answer is waited for a second at most,
      and a later one draws the cards when it comes. A route the server lacks,
      a 404, a 500 or no answer means no quiz buttons and nothing said. A card
-     says what the list says: Start the Quiz, Carry On with the Quiz (a try is
-     open), Try Again (a try was sent here and tries are left), See Your Quiz,
+     says what the list says: Start Quiz, Continue Quiz (a try is
+     open), Try Again (a try was sent here and tries are left), View Quiz,
      or Closed. What this tab does to a quiz after that updates its entry
      (touch); the server is not asked again. */
   var WAIT_MS = 1000;
@@ -594,7 +592,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         // An answer after the first draw: the cards are drawn again where the student is.
         if (mineList.items)
           SP.whenFree(function () {
-            if (S && S.screen === 'assignments' && S.page && S.page.student.id === student) paint();
+            if (S && S.screen === 'assignments' && S.page && S.page.student.id === student) SP.repaintPage();
           });
       },
       function () {
@@ -625,7 +623,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
-        // A returned quiz: See Your Quiz, only once `quiz-result` has said it is back.
+        // A returned quiz: View Quiz, only once `quiz-result` has said it is back.
         if (back[p.id]) p.quizReturned = true;
         else askBack(p, it, student, state);
         return;
@@ -635,13 +633,13 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       if (w.StudentQuizLater && w.StudentQuizLater.mark(p, it)) return; // Opens Dec 9: not open to this student yet
       var more = it.tries_left == null || it.tries_left > 0;
       // Closed before it was sent (a try is open and cannot be answered), or closed with none started.
-      /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date
+      /* Closed with something of the student's to see (a try sent or left open) reads View Quiz, its closed date
          inside; "Closed" alone is for a quiz this tab has opened and found nothing of theirs in. */
       if (!it.can_answer && (it.closed || it.has_open_try))
-        p.quizWord = known[p.id] === 'none' ? 'Closed' : 'See Your Quiz';
-      else if (it.has_open_try) p.quizWord = 'Carry On with the Quiz';
-      else if (!it.can_answer) p.quizWord = 'See Your Quiz';
-      else if (known[p.id] === 'sent') p.quizWord = more ? 'Try Again' : 'See Your Quiz';
+        p.quizWord = known[p.id] === 'none' ? 'Closed' : 'View Quiz';
+      else if (it.has_open_try) p.quizWord = 'Continue Quiz';
+      else if (!it.can_answer) p.quizWord = 'View Quiz';
+      else if (known[p.id] === 'sent') p.quizWord = more ? 'Retake Quiz' : 'View Quiz';
     });
   };
 
@@ -675,9 +673,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       var got = M.resultFrom(res);
       if (!got) return;
       back[p.id] = got;
-      // The cards are drawn again where the student is, now with See Your Quiz.
+      // The cards are drawn again where the student is, now with View Quiz.
       SP.whenFree(function () {
-        if (S && S.screen === 'assignments' && (S.demo || (S.page && S.page.student.id === student))) paint();
+        if (S && S.screen === 'assignments' && (S.demo || (S.page && S.page.student.id === student))) SP.repaintPage();
       });
     });
   }
@@ -737,7 +735,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       : '';
   }
   function renderQuiz(state: AssignmentsUiState) {
-    if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Opening your quiz…</p></div>';
+    if (!Q) return '<div class="sp-quiz"><p class="sp-quiz-line" role="status">Loading Quiz…</p></div>';
     return V.html(Object.assign(ctx(Q), { demo: !!state.demo }));
   }
   function paint(focus?: string) {
@@ -772,9 +770,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   function stopped(q: QzOpen, code: string) {
     q.note =
       code === 'sent'
-        ? 'This quiz was sent on another phone.'
+        ? 'This quiz was submitted on another device.'
         : code === 'quiz_closed'
-          ? 'This quiz closed while you were answering. Your answers are saved.'
+          ? 'This quiz closed before you submitted. Your answers are saved.'
           : code === 'no_tries_left'
             ? 'You have no tries left.'
             : 'This quiz changed. Your answers are saved.';
@@ -855,13 +853,13 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     }
     var words =
       e === 'quiz_closed'
-        ? 'This quiz closed, so you can’t start another try.'
+        ? 'This quiz is closed, so another try cannot be started.'
         : e === 'no_tries_left'
           ? 'You have no tries left on this quiz.'
           : e === 'too_many'
-            ? 'FullVision is busy right now. Wait a minute and try again.'
+            ? 'FullVision is busy. Wait one minute and try again.'
             : e === 'not_found' || e === 'bad_request'
-              ? 'This quiz can’t open right now. Ask your teacher.'
+              ? 'This quiz cannot be opened now. Ask your teacher.'
               : NETWORK;
     q.message = words;
     // Try Again is not offered again after a refusal that will not change: it would only be refused again.
@@ -950,10 +948,11 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       if (!ok) {
         q.busy = false;
         q.message =
-          'Your answers are saved on this phone, but they haven’t reached FullVision yet. Check your internet, then press Send again.';
+          'Your answers are saved on this phone but have not reached FullVision. Check the internet connection, then choose Submit Answers again.';
         paint('#sp-quiz-msg');
         return;
       }
+      if (StudentQuizChanged.backToNotSaved(q, pos => (paint(), scrollToQuestion(pos)))) return;
       return ask('quiz-send', { assessment_id: q.aid }, q.student).then(function (res: StudentRouteReply) {
         if (!live(q)) {
           if (res && res.ok === true) known[q.aid] = 'sent';
@@ -981,8 +980,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         if (M.SESSION_OVER[e]) return refuse(q, res);
         q.message =
           e === 'too_many'
-            ? 'FullVision is busy right now. Wait a minute, then press Send again.'
-            : 'Couldn’t reach FullVision. Your answers are saved. Check your internet, then press Send again.';
+            ? 'FullVision is busy. Wait one minute, then choose Submit Answers again.'
+            : 'FullVision could not be reached. Your answers are saved. Check the internet connection, then choose Submit Answers again.';
         paint('#sp-quiz-msg');
       });
     });
@@ -1192,14 +1191,11 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       quizSendNow: function () {
         if (Q) sendNow(Q);
       },
-      quizOf: function () {
-        return Q;
-      },
-      quizBack: function () {
-        return back;
-      },
+      quizOf: () => Q,
+      quizBack: () => back,
       quizDemoReturn: demoReturn,
       quizDemoChange: StudentQuizChangedDemo.changer(demoLoad, demoKeep),
+      quizDemoSample: () => ({ aid: DEMO_AID, tries: DEMO_TRIES, questions: DEMO_QUESTIONS }), // the iPhone app's Demo Mode
     },
   });
 })();

@@ -29,16 +29,14 @@ describe('day headings and times', () => {
 });
 
 describe('the kind label', () => {
-  it('Announcement, Reminder with its last day, and Photo of the Board', () => {
+  it('Announcement, Reminder with its last day, and Photo', () => {
     expect(H.kindLabel({ kind: 'announcement', files: [] })).toBe('Announcement');
     expect(H.kindLabel({ kind: 'reminder', pinned_until: '2026-11-19', files: [] })).toBe(
       'Reminder · Until Thu, Nov 19',
     );
     expect(H.kindLabel({ kind: 'reminder', pinned_until: null, files: [] })).toBe('Reminder');
-    expect(H.kindLabel({ kind: 'announcement', body: '', files: [{ kind: 'photo' }] })).toBe('Photo of the Board');
-    expect(H.kindLabel({ kind: 'announcement', body: 'Caption', files: [{ kind: 'photo' }] })).toBe(
-      'Photo of the Board',
-    );
+    expect(H.kindLabel({ kind: 'announcement', body: '', files: [{ kind: 'photo' }] })).toBe('Photo');
+    expect(H.kindLabel({ kind: 'announcement', body: 'Caption', files: [{ kind: 'photo' }] })).toBe('Photo');
     expect(H.kindLabel({ kind: 'announcement', files: [{ kind: 'pdf' }] })).toBe('Announcement');
     expect(H.kindLabel({ kind: 'announcement', link_url: 'https://a.org', files: [{ kind: 'photo' }] })).toBe(
       'Announcement',

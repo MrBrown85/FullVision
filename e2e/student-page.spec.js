@@ -60,7 +60,7 @@ test('Demo Mode answers About Me with no request', async ({ page }) => {
   await page.getByLabel('Another answer').fill('Igbo');
   await page.getByRole('button', { name: 'Add', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Igbo' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Send to My Teacher' }).tap();
+  await page.getByRole('button', { name: 'Submit Reflection' }).tap();
   await expect(page.getByText('This was Demo Mode. Nothing was sent.')).toBeVisible();
   expect(posts).toHaveLength(0);
 });

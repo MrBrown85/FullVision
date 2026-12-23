@@ -1,0 +1,165 @@
+.cell {
+  border-top: 1px solid var(--divider-subtle);
+  border-left: 1px solid var(--divider-subtle);
+  padding-bottom: 1px;
+  color: var(--level);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* The lines are over white, whatever colours the cell. */
+.cell[role='gridcell'][data-row][data-column] {
+  background-clip: padding-box;
+}
+
+.cell:last-child {
+  box-shadow: 1px 0 var(--divider-subtle);
+}
+
+.cell[data-level='1'] {
+  background: var(--mark-1-tint);
+}
+
+.cell[data-level='2'] {
+  background: var(--mark-2-tint);
+}
+
+.cell[data-level='3'] {
+  background: var(--mark-3-tint);
+}
+
+.cell[data-level='4'] {
+  background: var(--mark-4-tint);
+}
+
+.cell[data-mark] {
+  color: var(--mark-1);
+}
+
+.cell[data-mark='✓'] {
+  color: var(--mark-3);
+}
+
+/* Graded and not returned: the dashed line is the level's colour, and there is no tint. */
+.cell[data-draft] {
+  background: none;
+}
+
+:where([data-alt]) > .cell[data-draft] {
+  background: var(--row-alt);
+}
+
+[role='grid']:focus-within .cell[data-chosen] {
+  background: var(--active-light);
+}
+
+/* The chosen cell keeps its own outline. */
+.cell:where(:hover) {
+  z-index: 1;
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+.cell[data-warning] {
+  outline: 2px solid var(--late);
+  outline-offset: -2px;
+}
+
+.cell[data-warning]::after {
+  content: '\26A0';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  color: var(--late);
+  font-size: 12px;
+}
+
+/* The level over its percent, so both fit the column. */
+.both {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.both small {
+  font-size: var(--text-xs);
+}
+
+/* Beside no line, a mark at the top is half a pixel lower. */
+.cell[data-row='0'] > :is(.photos, .asked) {
+  margin-top: 0.5px;
+}
+
+/* L and S sit in the corner and take no width, so every column stays as wide as its title. */
+.after {
+  position: absolute;
+  right: 1px;
+  bottom: 1.5px;
+  display: flex;
+  gap: 2px;
+}
+
+.after > * {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  line-height: 14px;
+}
+
+.photos,
+.revising,
+.asked {
+  position: absolute;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.photos {
+  top: 2.5px;
+  right: 3px;
+}
+
+.cell[data-warning] .photos {
+  right: 16px;
+}
+
+.asked {
+  top: 3.5px;
+  left: 4px;
+}
+
+.revising {
+  bottom: 3.5px;
+  left: 3px;
+}
+
+.cell[data-draft] .photos,
+.cell[data-draft] .revising {
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.cell[data-draft] .photos {
+  top: 1.5px;
+  right: 2px;
+}
+
+.cell[data-draft] .revising {
+  bottom: 2.5px;
+  left: 2px;
+}
+
+.photos svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* In a short window the rows are short too: a score with an L or S beside it sits higher, clear of them. */
+@media (max-height: 700px) {
+  .cell:has(> div > .after) {
+    align-items: start;
+    padding-top: 1.5px;
+  }
+}

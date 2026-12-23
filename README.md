@@ -105,13 +105,13 @@ This serves the app at `http://localhost:8347`. Open `http://localhost:8347/logi
 
 ### Run the checks
 
-Run these before you open a pull request. Each one is also in [docs/testing.md](docs/testing.md).
+Before you open a pull request, run only the tests for what you changed; GitHub runs the full sweep on the pull request, and Safari after the merge. The rules are in [docs/testing.md](docs/testing.md).
 
 ```bash
-npm test                  # unit tests (Vitest)
-npx playwright install    # once per machine: the browsers the browser tests need
-npm run test:e2e          # browser tests (Playwright) against the static build
-npm run format:check      # Prettier; CI fails on unformatted files
+npx vitest run tests/<your test>.test.js          # the unit tests for your change
+npx playwright install                            # once per machine: the browsers the browser tests need
+npx playwright test e2e/<your spec>.spec.js       # the browser test for your change
+npm run format:check                              # Prettier; CI fails on unformatted files
 ```
 
 Two developer tools (neither is a check):
@@ -165,7 +165,7 @@ Required Netlify environment variables:
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
 
-`scripts/build.sh` names the service-worker cache after the deploy's commit, so installed PWAs drop stale caches on every deploy; there's nothing to bump by hand. When a page starts loading a new file, add it to `PRECACHE_URLS` in [sw.js](sw.js); `tests/sw-precache.test.js` fails until you do. A page the worker saves also carries `<meta name="fv-release" content="fullvision-dev" />`, which the build fills in; the worker answers files from its saved copy only for a page that names its own release (`docs/plans/caching-plan.md`, section 8).
+`scripts/build.sh` names the service-worker cache after the deploy's commit, so installed PWAs drop stale caches on every deploy; there's nothing to bump by hand. The build saves every file a page loads or imports for offline use; only a file the app's code asks for by address goes in `PRECACHE_URLS` in [sw.js](sw.js), and `tests/sw-precache.test.js` fails until it is there. A page the worker saves also carries `<meta name="fv-release" content="fullvision-dev" />`, which the build fills in; the worker answers files from its saved copy only for a page that names its own release (`docs/plans/caching-plan.md`, section 8).
 
 ## Backend and data model
 

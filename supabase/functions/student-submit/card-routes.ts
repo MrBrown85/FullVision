@@ -216,12 +216,15 @@ function classes(v: unknown): Json[] {
    Comment, a level per competency, a level per rubric criterion with its
    Work On and Went Beyond notes and, on pair or group work, the line for this
    student alone (own, migrations/2026112410_criterion_own_line.sql), and the
-   ticked checkboxes. */
+   ticked checkboxes. out_of is the score's own total, when a question didn't
+   count for this student (2026120504): 8 / 9, not 8 / 10. Only a number
+   above 0 is one. */
 const LEVEL = ['value', 'modifier', 'comment'];
 export function gradeCopy(v: unknown): Json | null {
   if (!isObject(v)) return null;
   return {
     ...pick(v, ['v', ...LEVEL]),
+    ...(typeof v.out_of === 'number' && Number.isFinite(v.out_of) && v.out_of > 0 ? { out_of: v.out_of } : {}),
     tags: byId(v.tags, t => pick(t, LEVEL)),
     criteria: byId(v.criteria, c => pick(c, [...LEVEL, 'beyond', 'own'])),
     checks: list(v.checks).filter(id => typeof id === 'string' && UUID.test(id)),
@@ -234,11 +237,29 @@ const CRITERION = [
   'name',
   'weight',
   ...LEVELS.map(n => `level_${n}_value`),
-  ...LEVELS.map(n => `level_${n}_descriptor`),
+  ...[...LEVELS, 5, 6].map(n => `level_${n}_descriptor`),
 ];
+/* A rubric's own level columns (2026111901; shared/rubric-scale.ts): each
+   one's slot, name, and the level and + or − it counts as. null for a rubric
+   with the four levels. */
+const whole = (v: unknown, from: number, to: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= from && v <= to;
+function scale(v: unknown): Json[] | null {
+  if (!Array.isArray(v)) return null;
+  return v
+    .map(object)
+    .filter(c => whole(c.k, 1, 6) && whole(c.level, 1, 4))
+    .map(c => ({
+      k: c.k,
+      name: typeof c.name === 'string' ? c.name : '',
+      level: c.level,
+      mod: whole(c.mod, -1, 1) ? c.mod : 0,
+    }));
+}
 function rubric(v: unknown): Json {
   return {
     ...pick(v, ['id', 'name', 'style']),
+    ...typed(v, ['scale'], scale),
     criteria: list(object(v).criteria).map(c => ({
       ...pick(c, CRITERION),
       ...typed(c, ['tag_ids'], ids),
@@ -267,6 +288,8 @@ function assessment(v: unknown, withCategory: boolean): Json {
     ...(withCategory ? typed(a, ['category_id'], idOrNull) : {}),
     ...typed(a, ['description', 'module_name', 'category_name'], textOrNull),
     ...typed(a, ['category_percent', 'quiz_dropped_points'], numberOrNull),
+    // Students See the Factored Score (2026111808): a Factor of 2 reads 16 / 20.
+    ...typed(a, ['students_see_factored'], on => on === true),
     ...typed(a, ['core_competencies'], named),
     ...typed(a, ['resources'], resources),
     ...(withGrade ? typed(a, ['row_owner'], rowOwner) : {}),

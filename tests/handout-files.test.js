@@ -732,7 +732,7 @@ describe('the viewer', () => {
     HandoutViewer.open({ title: 'Notes', kind: 'txt', load: async () => (++n === 1 ? null : new Blob(['now'])) });
     await tick();
     expect(doc.querySelector('.hv-msg').textContent).toBe(
-      'The handout didn’t load. Check your internet and try again.',
+      'The handout did not load. Check the internet connection and try again.',
     );
     doc.querySelector('.hv-retry').click();
     await tick();

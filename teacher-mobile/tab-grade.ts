@@ -3132,23 +3132,15 @@ export const MGrade = (function () {
       MGradeLook.statusUndo(cid, sid, aid, current, newStatus, () => setStatus(cid, sid, aid, current || newStatus));
     }
 
-    /* The entries an undo puts back. Missing or Excused work takes no score
-       (isScoreLocked), so none with a level or points goes back under it. */
-    function _undoEntries(entry: PhoneUndoEntry, prev: FvScoreEntry[]) {
-      if (!isScoreLocked(entry.cid, entry.sid, entry.aid)) return prev;
-      var a = getAssignedAssessments(entry.cid).find(function (x: FvAssessment) {
-        return x.id === entry.aid;
-      });
-      return prev.filter(function (p: FvScoreEntry) {
-        return !isScoreEntered(a, p);
-      });
-    }
-
     function undoLastScore() {
-      var entry = _undoStack.pop() as PhoneUndoEntry;
+      var entry = _undoStack[_undoStack.length - 1] as PhoneUndoEntry;
       if (!entry) return;
+      // Such work takes no score: undoing it there lost the new score and the old.
+      if (isScoreLocked(entry.cid, entry.sid, entry.aid))
+        return MC.showToast('Take off Missing or Excused to undo this score');
+      _undoStack.pop();
       if (entry.multi) return _undoCriterion(entry);
-      var prev = _undoEntries(entry, entry.prev as FvScoreEntry[]);
+      var prev = entry.prev as FvScoreEntry[];
       var allScores = getScores(entry.cid);
       var beforeScores = structuredClone(allScores);
       var stScores = (allScores[entry.sid] || []).filter(function (s: FvScoreEntry) {
@@ -3177,7 +3169,7 @@ export const MGrade = (function () {
         return !(s.assessmentId === entry.aid && tids.indexOf(s.tagId as string) >= 0);
       });
       (entry.multi as PhoneUndoStep[]).forEach(function (m: { tid: string; prev: FvScoreEntry[] }) {
-        _undoEntries(entry, m.prev).forEach(function (p: FvScoreEntry) {
+        m.prev.forEach(function (p: FvScoreEntry) {
           stScores.push(p);
         });
       });

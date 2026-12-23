@@ -22,7 +22,7 @@ async function demo(page) {
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
@@ -50,7 +50,7 @@ for (const [where, device] of [
       await openLab(page);
       const workTab = page.getByRole('button', { name: 'Your Work' });
       await expect(workTab).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /View Work/ })).toHaveCount(0);
       const img = page.getByRole('img', { name: 'Your page 1 with your teacher’s marks' });
       await expect(img).toBeVisible();
       await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
@@ -105,7 +105,7 @@ test.describe('Send Work off', () => {
     await page.goto('/s/#demo-card-no-send');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
     await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
@@ -114,6 +114,6 @@ test.describe('Send Work off', () => {
     await expect(page.locator('.sp-fbr-switch')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Your Work' })).toHaveCount(0);
     await expect(page.locator('.sp-work-inline')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /View Work/ })).toHaveCount(0);
   });
 });

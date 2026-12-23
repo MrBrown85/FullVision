@@ -1,6 +1,6 @@
 /**
  * The Student Work card's answers on New / Edit Assessment (teacher/assign-form-rec.ts, slice A7 of
- * docs/plans/audio-submissions-plan.md, redrawn in docs/plans/student-work-card-plan.md): the defaults, No taking a
+ * docs/plans/audio-submissions-plan.md, redrawn in docs/status/student-work-card.md): the defaults, No taking a
  * recording back, the ticks and Maximum Length (teacher/assign-form-card.ts), the group switches
  * (teacher/assign-form-groups.ts), "<First> Sees" (teacher/assign-form-peek.ts), and what saveAssessmentStudentWork
  * keeps and sends with each flag off and on.
@@ -324,7 +324,7 @@ describe('the preview', () => {
     const w = form({ ...BASE, students_send: 'photos_files', takes_recording: true, takes_link: true });
     const html = AssignFormPeek.sendHtml(w);
     const words = [...html.matchAll(/<\/svg>([^<]+)<\/span>/g)].map(m => m[1]);
-    expect(words).toEqual(['Record Here', 'Choose a File', 'Use the Camera', 'Write It Here', 'Paste a Link']);
+    expect(words).toEqual(['Record Here', 'Choose File', 'Use Camera', 'Write in FullVision', 'Add Link']);
     expect(html).toMatch(/class="af-peek-btn" data-peek="recording"/);
     expect(AssignFormPeek.togetherHtml(w, true)).toContain('Start or Join a Group');
     expect(AssignFormPeek.togetherHtml(w, false)).toBe('');

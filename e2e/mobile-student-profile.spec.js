@@ -1,5 +1,5 @@
 /**
- * The phone's student profile (docs/plans/phone-look-plan.md, L6): the
+ * The phone's student profile (docs/status/phone-new-look.md, L6): the
  * student's own words first, All Work and Competencies opening in place, a
  * long answer cut at five lines with More, an open concern closed in one tap,
  * and the student's words over a new note. Demo Mode, Science 8.

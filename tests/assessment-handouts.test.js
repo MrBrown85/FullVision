@@ -305,7 +305,7 @@ describe('in Demo Mode', () => {
     // It opens where its card lives: Assignments, on Coming Up.
     expect([opened.ui.tab, opened.ui.segment, opened.ui.pick]).toEqual(['assignments', 'upcoming', AID]);
     let ui = opened.ui;
-    expect(StudentPageView.html(view, ui)).toContain('Getting the handout…');
+    expect(StudentPageView.html(view, ui)).toContain('Loading Handout…');
     ui = Object.assign({}, ui, {
       handoutPages: { id: h.resource.id, state: 'ready', pages: [{ url: 'blob:one' }, { url: 'blob:two' }] },
     });
@@ -317,7 +317,7 @@ describe('in Demo Mode', () => {
     const bad = Object.assign({}, ui, {
       handoutPages: { id: h.resource.id, state: 'ready', pages: [{ url: 'https://evil.example/x.jpg' }] },
     });
-    expect(StudentPageView.html(view, bad)).toContain('This handout can’t be shown here.');
+    expect(StudentPageView.html(view, bad)).toContain('This handout cannot be shown here.');
     const next = parseHTML('<main>' + html + '</main>').document.querySelector('.sp-work-next');
     ui = StudentPageView.press(ui, view, 'handout-page', next).ui;
     html = StudentPageView.html(view, ui);
@@ -382,12 +382,12 @@ describe('in Demo Mode', () => {
     // The chosen row says Getting Pages… in the name's place, and the other stays.
     expect(show({ pages: here, out: { state: 'working', how: 'print' } }, { handoutMenu: true }).rows).toEqual([
       ['Save to Phone', 'handout-save', null, 1],
-      ['Getting Pages…', 'handout-print', 'true', 1],
+      ['Loading Pages…', 'handout-print', 'true', 1],
     ]);
     // A page that did not come: the row says so in the name's place, nothing else changes.
     const failed = show({ pages: gap, missed: 1, out: { state: 'failed', how: 'save' } }, { handoutMenu: true });
     expect(failed.rows).toEqual([
-      ['The handout didn’t load. Check your internet and try again.', 'handout-save', null, 1],
+      ['The handout did not load. Check the internet connection and try again.', 'handout-save', null, 1],
       ['Print', 'handout-print', null, 1],
     ]);
     // A press that leaves the handout closes the sheet.

@@ -90,26 +90,10 @@ export const StudentPageReread = (function () {
     const y = typeof window.scrollY === 'number' ? window.scrollY : 0;
     const side = document.querySelector('.sp-side');
     const sideY = side ? side.scrollTop : 0;
-    SP.paint(focusOf());
+    SP.repaintPage();
     if (typeof window.scrollTo === 'function' && window.scrollY !== y) window.scrollTo(0, y);
     const sideNow = document.querySelector('.sp-side');
     if (sideNow && sideNow.scrollTop !== sideY) sideNow.scrollTop = sideY;
-    if (SP.reread && typeof SP.reread.rows === 'function') SP.reread.rows(); // the returned rows watched again
-  }
-
-  /* The focused button found again in the new drawing, by its id, or its act and the attribute that names it. */
-  function focusOf() {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body || !el.closest('#app')) return '';
-    if (el.id) return '#' + CSS.escape(el.id);
-    const act = el.getAttribute('data-act');
-    if (!act) return '';
-    let sel = '[data-act="' + CSS.escape(act) + '"]';
-    ['data-tab', 'data-segment', 'data-id', 'data-piece'].forEach(function (k) {
-      const v = el.getAttribute(k);
-      if (v != null) sel += '[' + k + '="' + CSS.escape(v) + '"]';
-    });
-    return sel;
   }
 
   /** A press, after s/app.js has drawn it.*/

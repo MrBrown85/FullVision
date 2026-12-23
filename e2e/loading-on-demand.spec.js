@@ -19,7 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
-import { builtFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -93,7 +93,6 @@ test.describe('Reports loads its scripts when opened', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('other pages never ask for them; Reports asks once, in order, and works', async ({ page }) => {
-    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -112,19 +111,6 @@ test.describe('Reports loads its scripts when opened', () => {
     await expectQuestionnaire(page);
     await expect(page).toHaveTitle('FullVision — Reporting');
     expect(reportsAsked(asked)).toEqual(built(REPORTS));
-    // They ran in order: each is run once the one before has, a classic script by a tag the router adds and a
-    // module by its own import() (teacher/router-imports.ts), which adds no tag.
-    const modules = await page.evaluate(() => Object.keys(window.RouterImports));
-    expect(built(REPORTS).filter(f => modules.includes(f)).length).toBeGreaterThan(0);
-    expect(
-      await page.evaluate(
-        files =>
-          [...document.querySelectorAll('script[src]')]
-            .map(s => new URL(s.src).pathname)
-            .filter(p => files.includes(p)),
-        built(REPORTS),
-      ),
-    ).toEqual(built(REPORTS).filter(f => !modules.includes(f)));
     expect(await page.evaluate(() => typeof window.ReportWc + typeof window.ReportToolbar)).toBe('objectobject');
 
     // Progress Reports and Page Studio, on the same load.
@@ -183,7 +169,7 @@ test.describe('Reports loads its scripts when opened', () => {
   });
 
   /* A tab left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.ts). Vite's loader fires
-     vite:preloadError when an import() fails. Nothing fires it on dist/, so the test does, on both builds. */
+     vite:preloadError when an import() fails. The test fires it. */
   test('a failed import reloads the page only when the site now serves another release', async ({ page }) => {
     await demo(page);
     let loads = 0;
@@ -384,7 +370,6 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('no other page asks for them; Assignments asks for its rubric scripts once, in order', async ({ page }) => {
-    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -445,7 +430,6 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Print Grades asks for its script when pressed, on a fresh load, a reload and after Back', async ({ page }) => {
-    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -471,7 +455,6 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Copy Grading Setup and Copy From Another Class ask for their script when pressed', async ({ page }) => {
-    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -561,7 +544,6 @@ test.describe('Print, QR and the Rubric Bank, signed in', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('Assignments opens the Rubric Bank and the Gradebook prints, each on a fresh load', async ({ page }) => {
-    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);

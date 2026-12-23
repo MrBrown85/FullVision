@@ -11,7 +11,7 @@ import { ClassCache } from '../shared/class-copies-idb.ts';
 import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME } from '../shared/storage-kinds.ts';
 import { _classStateText, _classUnavailable } from '../shared/class-state.ts';
 import { _saveClassMeta, _makeClassUnopenable } from '../shared/data-class-bundle.ts';
-import { _hasLocalCopy } from '../shared/data.ts';
+import { _hasLocalCopy } from '../shared/data-class-loading.ts';
 import { _evictOldestSavedCopy, _purgeStaleSavedCopies } from '../shared/saved-copy-cleanup.ts';
 
 const DB = 'fv-class-copies';

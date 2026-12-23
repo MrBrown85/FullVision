@@ -1,5 +1,5 @@
 /**
- * The phone's Students card (docs/plans/phone-look-plan.md, L5): the
+ * The phone's Students card (docs/status/phone-new-look.md, L5): the
  * student's My Learning. Demo Mode, Science 8. The name opens every
  * student; + Observe and Profile share a line; the newest pieces with a
  * result and All N Pieces; the card fits at 375 and 320 px wide, in the

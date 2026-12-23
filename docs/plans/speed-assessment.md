@@ -24,6 +24,6 @@ Each needs a look at the code before it is built or struck off.
 
 ## Rules That Still Hold
 
-- Count, don't time, in unit tests; each fix has a test that fails without it.
+- Set a time limit only outside the spread of ten runs on `main`. Count, don't time, in unit tests; each fix has a test that fails without it.
 - Test at production size. Never copy an unbounded list where one row is wanted.
 - Speed is never bought by keeping more student data on the device, and no screen may show a grade from a stale copy.

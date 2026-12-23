@@ -1,0 +1,69 @@
+.body {
+  position: fixed;
+  inset: var(--bar-h) 0 0;
+  display: flex;
+}
+
+/* The list slides, and the page beside it takes the room in the same motion. It keeps its full width inside, held to the
+   right edge, so it slides rather than squeezes. Closed, it is hidden from the keyboard and screen readers too. */
+.list {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: var(--sidebar-w);
+  overflow: hidden;
+  transition: width var(--motion-panel) var(--motion-ease);
+}
+
+.list[data-open='false'] {
+  width: 0;
+  visibility: hidden;
+  transition:
+    width 200ms var(--motion-ease-in),
+    visibility 0s 200ms;
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--bg-secondary);
+}
+
+/* Reduce Motion: a fade, and the page takes the room once it is over. */
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  .list[data-open='false'] {
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) var(--motion-ease),
+      width 0s var(--motion-fast),
+      visibility 0s var(--motion-fast);
+  }
+}
+
+/* No room beside the page: the list opens over it (useRosterPanel.ts, the same width). */
+@media (max-width: 1024px) {
+  .list {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: var(--z-fab);
+    width: var(--sidebar-w);
+    box-shadow: var(--shadow-lg);
+    transition: none;
+  }
+
+  .list[data-open='false'] {
+    transition: none;
+  }
+
+  .behind {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--z-fab) - 1);
+  }
+}

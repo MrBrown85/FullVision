@@ -42,6 +42,7 @@ import { fork, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { listMutants, applyMutant, instrument, parse } from './mutate/mutants.mjs';
 import { renderReport, renderSummary, score, context } from './mutate/report.mjs';
+import { readCode } from './source-code.mjs';
 import { parseShard, shardOf, textHash, openRun, mergeRuns } from './mutate/store.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,7 +53,7 @@ const TARGET = 'shared/calc.ts';
  * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own
  * functions (course %, letters, levels, Missing and Excused, points, year to date, returned-only, overrides, the
  * golden classes). Every other test file loads calc.js too but tests screens built on it; they add run time, not
- * a fairer answer (docs/status/mutation-testing.md has the comparison).
+ * a fairer answer.
  */
 export const TESTS = [
   'tests/calc.test.js',
@@ -229,7 +230,7 @@ class Pool {
       FV_MUTATE_READ: path.join(this.scratch, `w${i}-read.js`),
       FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
     };
-    const original = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+    const original = readCode(path.join(ROOT, TARGET));
     fs.writeFileSync(env.FV_MUTATE_TEXT, original);
     fs.writeFileSync(env.FV_MUTATE_READ, original);
     // Its own process group, so a stuck worker is stopped with the test processes it started, and nothing else.
@@ -422,7 +423,7 @@ async function runMutant(pool, slot, m, text, { cover, ordered }, args) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.merge) return merge(args);
-  const text = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+  const text = readCode(path.join(ROOT, TARGET));
   const mutants = selectMutants(args, text);
   if (args.list) {
     for (const m of mutants)

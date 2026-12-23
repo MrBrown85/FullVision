@@ -1,6 +1,6 @@
 // @ts-check
 /* assign-form-peek.js: the ways in on "<First Name> Sees", the student's card beside the Student Work card
-   (docs/plans/student-work-card-plan.md, slice F1; board "Student Work on the Assessment Form", Main). The buttons
+   (docs/status/student-work-card.md, slice F1; board "Student Work on the Assessment Form", Main). The buttons
    follow the ticks of What Can They Send?; the first is filled. Pointing at or focusing a tick lights its button.
    Work Together shows when students make their own groups. Nothing here is saved. */
 import { esc } from '../shared/html.ts';
@@ -22,10 +22,10 @@ export const AssignFormPeek = (function () {
   // Each button: its icon, its words, and the tick that lights it.
   var BTN: Record<string, string[]> = {
     mic: ['mic', 'Record Here', 'recording'],
-    cam: ['camera', 'Use the Camera', 'photos'],
-    file: ['file', 'Choose a File', 'files'],
-    write: ['write', 'Write It Here', 'writing'],
-    link: ['link', 'Paste a Link', 'link'],
+    cam: ['camera', 'Use Camera', 'photos'],
+    file: ['file', 'Choose File', 'files'],
+    write: ['write', 'Write in FullVision', 'writing'],
+    link: ['link', 'Add Link', 'link'],
   };
 
   function icon(name: string) {

@@ -1,0 +1,39 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { ActionMenu } from './ActionMenu.tsx';
+import { Icon } from './Icon.tsx';
+
+const noop = () => {};
+const actions = [
+  { name: 'Report a Problem', onChoose: noop },
+  { name: 'Reset Demo Data', isDanger: true, onChoose: noop },
+  { name: 'Sign Out', isDanger: true, onChoose: noop },
+];
+const account = (name: string) => (
+  <>
+    <Icon name="person" />
+    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+  </>
+);
+
+const meta = {
+  component: ActionMenu,
+  args: { label: 'Account menu', actions, children: account('Ms. Brown') },
+} satisfies Meta<typeof ActionMenu>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Closed: Story = {};
+export const Open: Story = {
+  play: ({ canvasElement }) => canvasElement.querySelector('button')?.click(),
+};
+export const LongName: Story = { args: { children: account('Mrs. Alexandra Featherstonehaugh-Ramirez') } };
+export const SwitchOff: Story = {
+  ...Open,
+  args: {
+    actions: [{ name: 'App Icon Count', isOn: false, note: 'Notifications are off.', onChoose: noop }, ...actions],
+  },
+};
+export const SwitchOn: Story = {
+  ...Open,
+  args: { actions: [{ name: 'App Icon Count', isOn: true, onChoose: noop }, ...actions] },
+};

@@ -1,0 +1,62 @@
+// How the new web app is served: its settings, the headers on every answer, and its addresses. The build writes these for
+// Netlify (env.js, _headers and _redirects in dist-app/), and the browser tests' server sends the same headers, so what
+// the live policy would block is blocked in the tests too.
+//
+// Every page is the same file, so nothing runs on the server for it: the page holds no script of its own, and the policy
+// allows only this site's files. Today's site has scripts written into its pages, so it needs a fresh code for each one
+// (netlify/edge-functions/inject-env.js).
+
+/** Where error reports go: the host in shared/sentry-init.js's address. */
+const REPORTS = 'https://o4511109636685824.ingest.de.sentry.io';
+
+/** @typedef {{ url: string, key: string, isTrial: boolean }} Site */
+
+/** @param {Record<string, string | undefined>} env @returns {Site} */
+export function siteFrom(env) {
+  const { SUPABASE_URL: url = '', SUPABASE_KEY: key = '', FV_TRIAL } = env;
+  // A policy names the server exactly, so a wildcard or a ";" here must never reach it.
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(url) || !key)
+    throw new Error('The new web app needs SUPABASE_URL (https://…, nothing after the name) and SUPABASE_KEY.');
+  return { url, key, isTrial: FV_TRIAL === '1' };
+}
+
+/** What the page reads as it starts (shared/supabase.ts, data-api/trial.ts). The key is the public one. @param {Site} site */
+export const settingsFile = ({ url, key, isTrial }) =>
+  `window.__ENV = ${JSON.stringify({ SUPABASE_URL: url, SUPABASE_KEY: key, TRIAL: isTrial })};\n`;
+
+/** @param {Site} site @returns {Record<string, string>} */
+export const headersFor = ({ url, isTrial }) => ({
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    // The page's parts set sizes and places on themselves as they draw.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "font-src 'self'",
+    `connect-src 'self' ${url} ${url.replace('https', 'wss')} ${REPORTS}`,
+    "worker-src 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  ...(isTrial ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
+});
+
+/** Netlify's _headers file. A built file is named after its contents, so a browser keeps it for a year. Netlify has a
+    browser check everything else for a new copy each time. @param {Site} site */
+export const headersFile = site =>
+  ['/*', ...Object.entries(headersFor(site)).map(([name, value]) => `  ${name}: ${value}`)].join('\n') +
+  '\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n';
+
+/** Netlify's _redirects file. A real file is served as it is. A built file that is gone says so, and any other address
+    is the one page, whose router reads it. */
+export const REDIRECTS = '/assets/*  /404.html  404\n/*  /app/index.html  200\n';
+
+/** For a built file that is gone. No page is ever answered with this. */
+export const NOT_HERE = '<!doctype html><title>Not Found</title>\n';

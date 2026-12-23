@@ -10,7 +10,7 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { settle } from './helpers/fake-supabase.js';
-import { CID, UUID, openClass, setOnline, signIn } from './helpers/signed-in-class.js';
+import { CID, SEC, UUID, openClass, setOnline, signIn } from './helpers/signed-in-class.js';
 
 // Local ids are made once and never again; a test that reused one would be told the server id the last test gave it.
 let ANN;
@@ -96,6 +96,8 @@ describe('a student withdrawn before reaching the server', () => {
     _saveWithdrawn(CID, [
       entry(ANN, 'Ann', {
         scores: [{ id: 'sc1', assessmentId: quiz.id, tagId: quiz.tagIds[0], score: 3, type: 'summative' }],
+        overrides: { [SEC]: { level: 4, reason: 'Seen in class', date: '2026-12-01', calculated: 3 } },
+        observations: [{ id: 'qo_5b' + n, text: 'Led the lab', dims: [], created: '2026-12-01T17:00:00.000Z' }],
       }),
       entry(BO, 'Bo', {}),
     ]);
@@ -114,6 +116,10 @@ describe('a student withdrawn before reaching the server', () => {
     expect(sid).toMatch(UUID);
     const marks = s.fake.calls.filter(c => /score/.test(c.name) && c.params.p_enrollment_id === sid);
     expect(marks.length).toBe(1);
+    expect(s.callsTo('upsert_section_override')).toEqual([
+      { p_enrollment_id: sid, p_section_id: SEC, p_level: 4, p_reason: 'Seen in class' },
+    ]);
+    expect(s.callsTo('create_observation').map(p => [p.p_enrollment_ids, p.p_body])).toEqual([[[sid], 'Led the lab']]);
     expect(s.fake.calls.indexOf(marks[0])).toBeGreaterThan(at('create_student_and_enroll'));
     expect(at('withdraw_student')).toBeGreaterThan(s.fake.calls.indexOf(marks[0]));
     enrollmentsNamed().forEach(id => expect(id).toMatch(UUID));

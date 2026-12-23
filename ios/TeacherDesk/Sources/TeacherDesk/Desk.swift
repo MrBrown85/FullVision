@@ -1,0 +1,236 @@
+import Foundation
+import Network
+import Observation
+import TeacherKit
+import TeacherReports
+
+/// The open app: the door, the class on screen, and what every page needs to know. A screen reads what else it shows from
+/// `door`, in `.task(id: desk.version)`. Nothing here works out a grade or a count. Signing in and out is in
+/// Desk+Account.swift.
+@MainActor @Observable
+public final class Desk {
+  public enum Phase: Equatable { case signIn, opening, open, failed }
+
+  public internal(set) var phase = Phase.opening
+  private(set) var classId: Door.ClassId?
+  private(set) var classes: [Door.ClassChoice] = []
+  private(set) var saving: Door.Saving?
+  /// A class is on its way: the page takes no changes until it is here.
+  private(set) var isLocked = false
+  /// Whether the student list is open: the teacher's own choice, kept with their account.
+  private(set) var isListOpen = true
+  /// Goes up whenever something a screen reads has changed, here or on the server.
+  private(set) var version = 0
+  /// The teacher's name. Nil in Demo Mode.
+  private(set) var teacherName: String?
+  /// The page on screen, or the student opened from the list.
+  var place = Place.page(.dashboard)
+  /// Reset Demo Data has been chosen, and has to be answered.
+  var isAskingReset = false
+  /// Report a Problem is open.
+  var isReporting = false
+  /// Signing out would lose something, and has to be answered.
+  var leaving: Leaving?
+  /// Changes are on their way out before signing out, and the page takes no more.
+  var isLeaving = false
+  /// Saves the score still in its box, and waits for all that was asked before. The Gradebook's to say how.
+  @ObservationIgnored var finish: @MainActor () async -> Void = {}
+  /// The day the account just signed in to will be deleted: Restore or Continue Deletion has to be answered.
+  var restoring: String?
+  /// The sign-in screen: what is typed, and what it says.
+  var steps: SignInSteps!
+
+  let account: Account
+  /// What the app's build packed from the web.
+  let resources: Bundle
+  private(set) var door: Door
+  @ObservationIgnored private var engine: Engine
+  @ObservationIgnored private let makeEngine: @MainActor (Store) -> Engine
+  @ObservationIgnored private let stores: (own: Store, demo: Store)
+  @ObservationIgnored private var isOnline = false
+  /// Done once it is known whether there is internet.
+  @ObservationIgnored private var firstWord = Task {}
+  /// Whose classes were last on screen.
+  @ObservationIgnored var lastTeacher: String?
+  /// The reads of what the data layer holds, to tell one that comes back out of date.
+  @ObservationIgnored private var reads = ReadOrder()
+
+  /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
+  /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
+  /// `connection` says whether there is internet: once at the start, and whenever that changes.
+  public init(
+    account: Account, store: Store, demo: Store, resources: Bundle = .main,
+    connection: AsyncStream<Bool> = Desk.connection()
+  ) {
+    let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    makeEngine = { store in
+      Engine(
+        store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
+        failed: CrashReports.engineError)
+    }
+    self.account = account
+    self.resources = resources
+    stores = (store, demo)
+    engine = makeEngine(account.state == .demo ? demo : store)
+    door = Door(engine)
+    steps = SignInSteps(self)
+    account.onNews = { [weak self] news in Task { await self?.heard(news) } }
+    Task { [weak self] in
+      for await _ in changes { await self?.changed() }
+    }
+    let first = Task { [weak self] in
+      for await online in connection {
+        self?.connected(online)
+        break
+      }
+    }
+    firstWord = first
+    Task { [weak self] in
+      await first.value
+      for await online in connection { self?.connected(online) }
+    }
+  }
+
+  public nonisolated static func connection() -> AsyncStream<Bool> {
+    AsyncStream { feed in
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
+      feed.onTermination = { _ in monitor.cancel() }
+      monitor.start(queue: .main)
+    }
+  }
+
+  private func connected(_ online: Bool) {
+    isOnline = online
+    Task { [engine] in try? await engine.call("FullVisionTeacher.setOnline(\(online))") }
+  }
+
+  /// Opens the class last open, for the teacher who is signed in or in Demo Mode. Nobody is: the sign-in screen. A window
+  /// closed and opened again finds it open already.
+  public func open() async {
+    guard phase == .opening || phase == .failed else { return }
+    guard account.state != .signedOut else {
+      phase = .signIn
+      return
+    }
+    phase = .opening
+    do { await show(try await restart()) } catch { fail(error) }
+  }
+
+  /// What is kept on this Mac for whoever is here now.
+  var store: Store { account.state == .demo ? stores.demo : stores.own }
+
+  /// A fresh engine, as a page loaded fresh: nothing of the last teacher stays in memory, and nothing still on its way
+  /// to them is written. `wiping` is emptied too.
+  @discardableResult
+  func restart(wiping: Store? = nil) async throws -> Door {
+    let (old, fresh) = (engine, makeEngine(store))
+    engine = fresh
+    door = Door(fresh)
+    await old.stop()
+    wiping?.wipe()
+    try await fresh.start()
+    await firstWord.value
+    _ = try await fresh.call("FullVisionTeacher.setOnline(\(isOnline))")
+    return Door(fresh)
+  }
+
+  /// Shows what `door` opens on.
+  func show(_ door: Door) async {
+    let mine = engine
+    do {
+      var door = door
+      if account.state == .demo {
+        _ = try await door.isDemo() ? door.openFullVision() : door.openDemo()
+      } else {
+        // A sample class the first Mac app kept here must not open as the teacher's own.
+        if try await door.isDemo() { door = try await restart(wiping: store) }
+        _ = try await door.openSignedIn()
+      }
+      await changed()
+      isListOpen = (try? await door.readRosterOpen()) ?? true
+      guard self.door.isSame(as: door) else { return }
+      phase = .open
+    } catch { if engine === mine { fail(error) } }
+  }
+
+  /// One stopped by another taking its place says nothing: the other decides what shows.
+  private func fail(_ error: any Error) {
+    if error as? Engine.Failure != .stopped { phase = .failed }
+  }
+
+  /// Nothing of a class stays on screen.
+  func empty() {
+    (classId, classes, saving, teacherName) = (nil, [], nil, nil)
+    (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
+    finish = {}
+  }
+
+  /// The data layer hears that the teacher has a new token, and sends what waited for one.
+  func tellRefreshed() async { _ = try? await engine.call("FullVisionTeacher.sessionChanged('TOKEN_REFRESHED')") }
+
+  /// The window is in front again: the open class is checked for news.
+  public func shown() async {
+    guard phase == .open else { return }
+    _ = try? await engine.call("document.dispatchEvent(new Event('visibilitychange'))")
+  }
+
+  /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
+  /// its page goes.
+  public func quit() async {
+    await finish()
+    try? await door.takeBackNow()
+  }
+
+  func keepList(open: Bool) async {
+    isListOpen = open
+    try? await door.setRosterOpen(open)
+  }
+
+  func openClass(_ id: Door.ClassId) async {
+    guard id != classId else { return }
+    if case .student = place { place = .page(.dashboard) }
+    _ = try? await door.openClass(id)
+    await changed()
+  }
+
+  func resetDemo() async {
+    place = .page(.dashboard)
+    try? await door.resetDemo()
+    await changed()
+  }
+
+  /// Reads what the data layer holds now. Reads overlap, since each change asks for one, and an older one can come
+  /// back last: on a busy Mac a read taken before the class had opened once came back after it, and closed it.
+  private func changed() async {
+    let read = reads.start()
+    let now = try? await door.openClassId()
+    let choices = if let now { try? await door.readPicker(now) } else { [Door.ClassChoice]() }
+    let state = try? await door.readSaving()
+    let locked = try? await door.isLocked()
+    let name = try? await door.readTeacherName()
+    guard reads.take(read) else { return }
+    if classId != now { classId = now }
+    if let choices, classes != choices { classes = choices }
+    if let state, saving != state { saving = state }
+    if let locked, isLocked != locked { isLocked = locked }
+    if teacherName != name { teacherName = name }
+    version += 1
+  }
+}
+
+/// Where the teacher is.
+enum Place: Hashable {
+  case page(Page)
+  case student(Door.StudentId)
+}
+
+/// The six pages, in the page switcher's order.
+enum Page: String, CaseIterable, Identifiable {
+  case dashboard, assignments, bulletins, observations, gradebook, reporting
+
+  var id: Self { self }
+  var name: String { rawValue.capitalized }
+  /// Its address in today's FullVision.
+  var path: String { self == .reporting ? "/reports" : "/" + rawValue }
+}

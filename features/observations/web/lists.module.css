@@ -1,0 +1,31 @@
+.foot {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--divider-subtle);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.newTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: var(--space-2);
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.newName {
+  composes: edge from '../../../ui/TextBox.module.css';
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: var(--space-2) 0 var(--space-2) var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: 6px;
+  font-size: var(--text-sm);
+}
+
+.make {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}

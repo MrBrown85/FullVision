@@ -1,5 +1,7 @@
 # The Stack for One Owner Working With AI Agents (2026-12-11)
 
+Points 4 and 5 superseded by `2026-12-21-rebuild-in-react-and-swift.md`. The current app keeps to them until it is deleted. Point 10 superseded by `2026-12-21-old-code-guards-and-later-changes.md`, for three guards only.
+
 Colin, Dec 11: "yes, write it down as the stack decision". The direction; `CLAUDE.md` says how things stand. Each step is its own plan or pull request.
 
 1. **Who it is for.** One owner with AI agents, so code is typed, small, done one way and checked by machines. A rule that matters lives in a test or a check.

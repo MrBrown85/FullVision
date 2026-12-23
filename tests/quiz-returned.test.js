@@ -181,7 +181,7 @@ describe('the returned view', () => {
 
   it('an unanswered question says so, in the student’s own numbering', () => {
     const t = text(draw('right'));
-    expect(t).toContain('Question 3 · Not Right Prompt q5 You didn’t answer this question.');
+    expect(t).toContain('Question 3 · Not Right Prompt q5 This question was not answered.');
   });
 
   it('Look Again points at the first question not right', () => {
@@ -274,7 +274,7 @@ describe('the teacher’s word on an answer (2026120501)', () => {
   it('an answer that Doesn’t Count says so, and is not drawn as wrong', () => {
     const html = drawn('right');
     const t = text(html);
-    expect(t).toContain('Question 2 · Doesn’t Count');
+    expect(t).toContain('Question 2 · Not Counted');
     expect(html).toContain('sp-quiz-ra-is-o');
     expect(html).toContain('>–<');
     expect(html.split('sp-quiz-ra-is-o')[1].split('</li>')[0]).not.toContain('sp-quiz-mk-n');
@@ -308,14 +308,14 @@ describe('a question dropped, one that does not count for the student, and Full 
   };
   it('a question out of the total says so, whether it was dropped for everyone or for this student', () => {
     const out = html('out');
-    expect(out).toContain('Question 1 · Doesn’t Count');
+    expect(out).toContain('Question 1 · Not Counted');
     expect(out).not.toContain('not counted in your total');
   });
   it('Full Points reads as Right, full marks, and never says not counted', () => {
     const right = html('right');
     expect(right).toContain('Question 1 · Right');
     expect(right).not.toContain('not counted');
-    expect(right).not.toContain('Doesn’t Count');
+    expect(right).not.toContain('Not Counted');
   });
   it('a wrong answer says nothing about the total', () => {
     expect(html('wrong')).not.toContain('not counted');

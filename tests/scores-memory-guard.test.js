@@ -3,7 +3,7 @@
  *
  * After a score click the rule compares only the cell that changed while
  * the saved copy of the class's scores is this tab's own
- * (_savedScoresAreMine, shared/data.ts): the text in storage is letter for
+ * (_savedScoresAreMine, shared/data-server-rows.ts): the text in storage is letter for
  * letter what this tab last read or wrote, _scoresApart is down, and
  * memory holds no rubric score under a competency. That is right only if
  * every change to the scores in memory (_cache.scores[cid], what
@@ -53,6 +53,10 @@ const ALLOWED = {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _saveCopy, which raises _scoresApart if it fails',
   },
+  'shared/data-write-scores.ts: _keepScores': {
+    how: 'callers',
+    why: 'the one-cell writers here and in data-report-notes.ts, which save the list with _saveCopy after it',
+  },
   'shared/data-report-notes.ts: _saveRubricCriterionNote': {
     how: 'saves',
     why: "a criterion's comment or Went Beyond: one-cell writer, saved with _saveCopy",
@@ -70,11 +74,7 @@ const ALLOWED = {
     why: 'the Note for the Report, saved with _saveCopy',
   },
   'shared/data-scoring.ts: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
-  'shared/data-scoring.ts: _setCompletionMarkOne': {
-    how: 'saves',
-    why: 'Complete/Incomplete cleared: saved with saveScores',
-  },
-  'shared/data.ts: _applyIdRekeysToScores': {
+  'shared/data-pending-ids.ts: _applyIdRekeysToScores': {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
   },
@@ -98,7 +98,7 @@ const ALLOWED = {
     how: 'saves',
     why: "one row of the group's mark onto a member (a row back to The Group, a member back on a row); saveScores",
   },
-  'shared/data.ts: _loadCourseFromLS': {
+  'shared/data-local-copies.ts: _loadCourseFromLS': {
     how: 'load',
     why: 'a class read from storage: memory is the saved copy, kept',
   },
@@ -111,6 +111,10 @@ const ALLOWED = {
     why: "Demo Mode's notes on the sample class, saved with saveScores",
   },
   'teacher/page-gradebook.ts: _restoreUndo': { how: 'saves', why: 'Cmd+Z of a cell: Grader.undoCell saves the list' },
+  'shared/cell-copy.ts: putCellBack': {
+    how: 'saves',
+    why: "the new Gradebook's undo of a typed score: Grader.undoCell saves the list",
+  },
   'teacher-mobile/tab-grade.ts: undoLastScore': {
     how: 'saves',
     why: "the phone's Undo: Grader.undoOnPhone saves the list",

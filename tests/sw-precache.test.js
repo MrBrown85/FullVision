@@ -2,17 +2,14 @@
  * Service worker precache list — sw.js.
  *
  * The offline app can only start from files the service worker cached at
- * install. The list was kept by hand and drifted: ten scripts the pages
- * load (offline-queue.js among them) were missing, and the stylesheet was
- * cached as /teacher/styles.css while the pages request
- * /teacher/styles.css?v=3. Since Nov 30 the build adds every file the pages
- * load by a tag (scripts/sw-precache.mjs), and sw.js names only the rest.
- * These tests fail when a page loads something the built list doesn't cover,
- * the list names a file that doesn't exist, or sw.js repeats a page's file.
+ * install. sw.js names only what the app asks for by address; the build adds
+ * every file the pages load by a tag and every file Vite's manifest says they
+ * reach (scripts/sw-precache.mjs), which tests/vite-build.test.js checks on a
+ * real build. These tests fail when a page or the app's code names an address
+ * the list doesn't cover, the list names a file that doesn't exist, or sw.js
+ * repeats a page's file.
  */
-import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
-import { codeOf } from '../scripts/source-code.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve, dirname, posix } from 'path';
 import { fileURLToPath } from 'url';
@@ -21,10 +18,11 @@ import { fullUrls, sourceUrls, pageAssets as pageFiles, PAGES } from '../scripts
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
 
-// The list as the built site has it: sw.js's own entries and every file the pages load by a tag
-// (scripts/sw-precache.mjs, run by scripts/build.sh).
+// sw.js's own entries and every file the pages load by a tag. The bundle's files, which only a build has, are left out:
+// a manifest that gives each page itself.
 function precacheUrls() {
-  return fullUrls(swSource, page => readFileSync(resolve(root, page), 'utf-8'));
+  const manifest = Object.fromEntries(PAGES.map(page => [page, { file: page }]));
+  return fullUrls(swSource, page => readFileSync(resolve(root, page), 'utf-8'), manifest);
 }
 
 // Local files a page loads through src= or href=, as absolute URL paths.
@@ -54,20 +52,6 @@ describe('service worker precache list', () => {
     });
   }
 
-  /* Demo Mode's sample class is read from shared/seed-data.js on every
-     start (shared/data-demo.ts _loadSeedScript), not from the saved classes.
-     Without it cached, an offline reload in Demo Mode opened with no class
-     and Reports threw. The cached address must be the one data-demo.js
-     imports, which the browser reads from data-demo.js's own folder. */
-  it('covers the Demo Mode class file at the address shared/data-demo.ts loads it from', () => {
-    const data = appSource(resolve(root, 'shared/data-demo.ts'));
-    const m = data.match(/function _loadSeedScript\(\)[\s\S]*?import\('([^']+)'\)/);
-    expect(m).not.toBeNull();
-    const url = new URL(m[1], 'https://fullvision.ca/shared/data-demo.ts').pathname;
-    expect(url).toBe('/shared/seed-data.js');
-    expect(urls).toContain(url);
-  });
-
   it('sw.js names no file a page loads by a tag: the build adds those', () => {
     const own = sourceUrls(swSource);
     const fromPages = new Set(PAGES.flatMap(page => pageFiles(readFileSync(resolve(root, page), 'utf-8'), page)));
@@ -83,17 +67,11 @@ describe('service worker precache list', () => {
     expect(swSource).toMatch(/!response\.ok \|\| response\.type !== 'basic'/);
     expect(swSource).not.toMatch(/\.then\(response => \{\s*const clone = response\.clone\(\);/);
   });
-  /* Scripts and styles the apps load on demand (a loader that sets a
-     script's src, the router's _onDemand list) are not tags in a page, so
-     the tests above cannot see them. Offline, one that is not precached
-     answers 503: shared/bank-sets.js, shared/bank-proficiency.js and
-     vendor/exceljs.min.js did, and Generate, printed Tag Rubrics and the
-     Excel export quietly fell back or failed. Every address the desktop and
-     phone code names is listed, or excused here with its reason. A module
-     fetched with import() is named by a path from its importer's folder
-     (import('../shared/bank-sets.js') in teacher/comment-bank.ts), read here
-     as the browser reads it. */
-  it('covers every script and stylesheet the app code loads on demand', () => {
+  /* Scripts and styles the apps load on demand by address (a loader that sets a script's src) are not tags in a page,
+     so the tests above cannot see them. Offline, one that is not precached answers 503: vendor/exceljs.min.js did, and
+     the Excel export failed. Every address the desktop and phone code names is listed, or excused here with its
+     reason. A file the code fetches with import() is a chunk, which the manifest gives the list. */
+  it('covers every script and stylesheet the app code loads by address', () => {
     const excused = {
       // Read only when the precached /curriculum_by_course.json fails to load.
       '/curriculum_data.js': 'fallback',
@@ -105,38 +83,14 @@ describe('service worker precache list', () => {
       '/vendor/transformers/ort-wasm-simd-threaded.js': 'on first transcript',
     };
     const named = new Set();
-    const imported = new Set();
-    for (const dir of ['teacher', 'teacher-mobile', 'shared']) {
-      for (const file of readdirSync(resolve(root, dir)).filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))) {
-        const source = readFileSync(resolve(root, dir, file), 'utf-8');
-        for (const m of source.matchAll(/'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g)) named.add(m[1]);
-        // import('…') in a type position is erased by the build, so only the code's own imports count.
-        for (const m of codeOf(file, source).matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.(?:js|ts))'\s*\)/g))
-          imported.add(new URL(m[1], `https://fullvision.ca/${dir}/${file}`).pathname);
-      }
-    }
-    // The on-demand imports are found: Reports' files (teacher/router-imports.ts), the banks, the sample class,
-    // the Word converter and its equations.
-    expect([...imported]).toEqual(
-      expect.arrayContaining([
-        '/teacher/page-reports.ts',
-        '/shared/bank-sets.js',
-        '/shared/seed-data.js',
-        '/shared/comment-bank.js',
-        '/shared/word-writing.ts',
-        '/shared/word-equations.ts',
-      ]),
-    );
-    for (const url of imported) named.add(url);
-    // The router names an on-demand file by its old .js address (teacher/router-imports.ts keys); the file is .ts.
-    const onDisk = url =>
-      /\.js$/.test(url) &&
-      !existsSync(resolve(root, url.slice(1))) &&
-      existsSync(resolve(root, url.slice(1, -3) + '.ts'))
-        ? url.slice(0, -3) + '.ts'
-        : url;
-    const missing = [...named].map(onDisk).filter(url => !urls.includes(url) && !excused[url]);
-    expect(missing).toEqual([]);
+    for (const dir of ['teacher', 'teacher-mobile', 'shared'])
+      for (const file of readdirSync(resolve(root, dir)).filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts')))
+        for (const m of readFileSync(resolve(root, dir, file), 'utf-8').matchAll(
+          /'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g,
+        ))
+          named.add(m[1]);
+    expect(named.size).toBeGreaterThan(5);
+    expect([...named].filter(url => !urls.includes(url) && !excused[url])).toEqual([]);
   });
 });
 
@@ -184,29 +138,10 @@ describe('service worker page addresses', () => {
   });
 });
 
-/* The early list the guard starts with import() (data-fv-early on its tag) is named by no src or href, so the
-   service worker would not save it from the tags alone: scripts/sw-precache.mjs reads the attribute too. */
-describe('the early list', () => {
-  it("is saved for every page whose guard names one, and the guard's own file beside it", () => {
-    const urls = precacheUrls();
-    const pages = PAGES.filter(page => readFileSync(resolve(root, page), 'utf-8').includes('data-fv-early='));
-    expect(pages).toContain('teacher-mobile/index.html');
-    expect(urls).toContain('/teacher-mobile/entry-early.js');
-    expect(urls).toContain('/shared/entry-guard.js');
-    expect(
-      pageFiles(
-        '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
-        'teacher/app.html',
-      ),
-    ).toEqual(['/shared/entry-guard.js', '/teacher/entry-early.js']);
-  });
-});
-
 /* The Vite build (docs/plans/vite-plan.md, slice 3): the list comes from Vite's manifest. tests/vite-build.test.js
    reads the real build's list; this is the rule on a made-up one. */
 describe("the list from Vite's manifest", () => {
-  const sw =
-    "const PRECACHE_URLS = [\n  '/login.html',\n  '/teacher/report-one.ts',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
+  const sw = "const PRECACHE_URLS = [\n  '/login.html',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
   const files = {
     'login.html': '<script type="module" src="/bundle/login-1.js"></script><link rel="icon" href="/favicon.svg">',
     'teacher/app.html': '<script type="module" src="/bundle/app-1.js"></script>',
@@ -227,11 +162,11 @@ describe("the list from Vite's manifest", () => {
     },
   };
 
-  it('takes in every file the three pages reach, and drops an app file that became part of a chunk', () => {
+  it('takes in every file the three pages reach, after what sw.js names', () => {
     expect(fullUrls(sw, read, manifest)).toEqual([
       '/login.html',
-      // An app file kept classic is in the build and stays; a file that is neither stays to fail the build.
       '/shared/worker.js',
+      // A file the build does not have stays on the list, to fail the build (scripts/sw-fingerprints.mjs).
       '/vendor/gone.js',
       '/bundle/login-1.js',
       '/favicon.svg',

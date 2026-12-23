@@ -56,7 +56,7 @@ export const TeamPhoneChange = (function () {
         return row(nameOf(cid, sid), 'data-team-who="' + esc(sid) + '"');
       })
       .join('');
-    return sheet('Change Group', 'Who Moves?', rows, cid, aid);
+    return sheet('Change Group', 'Tap a student to move them to another group.', rows, cid, aid);
   }
 
   function whereHtml(cid: string, aid: string, sid: string, cols: string[][]) {

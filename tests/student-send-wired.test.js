@@ -159,7 +159,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     await page.settle();
     // Byte for byte what was drawn before `work` answered.
     expect(page.root().innerHTML).toBe(drawn);
-    expect(drawn).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
+    expect(drawn).not.toMatch(/sp-send|Hand In Work|Hand In on Paper/);
     expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
     expect(page.storageCalls).toEqual([]);
@@ -262,7 +262,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(first.getAttribute('data-piece')).toBe(WORK.fair);
     expect(first.getAttribute('data-act')).toBe('open-piece');
     expect(words(first.querySelector('.sp-row-sub'))).toMatch(
-      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · Waiting for Feedback$/,
     );
     expect(words(first.querySelector('.sp-level'))).toBe('Handed In');
     await openSent(page, WORK.fair);
@@ -272,7 +272,7 @@ describe('a real send: start, each file to its link, finish', () => {
       expect.stringMatching(/^blob:/),
     ]);
     expect(text(page, piece(WORK.fair) + ' .sp-send-line')).toBe(
-      'Your teacher hasn’t started grading it. You can still change it.',
+      'Grading has not started. You can still change this work.',
     );
     // The thumbnails came from their 60-second links (Batch E, E8), with nothing of the session.
     const gets = page.storageCalls.filter(c => c.method === 'GET');
@@ -319,9 +319,9 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.upload = (url, n) => (n === 3 ? 403 : null); // page 2's photo
     await sendFair(page, 2);
-    expect(text(page, '#sp-send-title')).toBe('Page 2 Wasn’t Handed In');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Not Handed In');
     expect(text(page, '.sp-send-line')).toMatch(
-      /^Page 1 is sent\. Page 2 is still on this phone\. Finish by \d+:\d\d, or you’ll need to send both pages again\./,
+      /^Page 1 is sent\. Page 2 is still on this phone\. Finish by \d+:\d\d, or hand in both pages again\./,
     );
     expect(routes(page)).not.toContain('send-finish');
     expect(dev.kept.rows.size).toBe(2);
@@ -340,41 +340,36 @@ describe('a real send: start, each file to its link, finish', () => {
     [
       'send-start',
       { ok: false, error: 'work_closed', closed_on: '2026-11-13' },
-      'This one closed Nov 13. Hand it in on paper.',
+      'This assignment closed Nov 13. Hand it in on paper.',
       0,
     ],
-    [
-      'send-start',
-      { ok: false, error: 'grading_started' },
-      'Your teacher has started grading this. Ask your teacher instead.',
-      0,
-    ],
+    ['send-start', { ok: false, error: 'grading_started' }, 'Grading has started. Ask your teacher.', 0],
     [
       'send-start',
       { ok: false, error: 'too_many', retry_after_s: 600 },
-      'You’ve sent a lot this hour. Try again in 10 minutes.',
+      'Hourly limit reached. Try again in 10 minutes.',
       1,
     ],
     [
       'send-finish',
       { ok: false, error: 'too_many_pages', room: 1 },
-      'Only 1 page fits with the pages your teacher added. Remove some, then send again.',
+      'Only 1 page fits with the pages your teacher added. Remove some, then hand in again.',
       1,
     ],
     [
       'send-finish',
       { ok: false, error: 'bad_file', files: [] },
-      'One of your pages couldn’t be sent. Check your pages, then send again.',
+      'One of the pages could not be sent. Check the pages, then hand in again.',
       1,
     ],
     // The piece hidden or the student withdrawn: sending again won't help.
-    ['send-start', { ok: false, error: 'not_found' }, 'This one can’t take your work right now. Ask your teacher.', 1],
-    ['send-finish', { ok: false, error: 'not_found' }, 'This one can’t take your work right now. Ask your teacher.', 1],
+    ['send-start', { ok: false, error: 'not_found' }, 'This assignment cannot accept work now. Ask your teacher.', 1],
+    ['send-finish', { ok: false, error: 'not_found' }, 'This assignment cannot accept work now. Ask your teacher.', 1],
     // An answer the page doesn't understand, from a connection that works: not Not Sent Yet.
     [
       'send-start',
       { ok: false, error: 'bad_request' },
-      'Something went wrong sending this. Try again later, or ask your teacher.',
+      'The work was not handed in. Try again later, or ask your teacher.',
       1,
     ],
   ])('%s answers %j: the check screen says so', async (route, said, line, kept) => {
@@ -389,7 +384,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(page.root().querySelectorAll('.sp-send-page')).toHaveLength(1);
   });
 
-  it('expired at the finish, or no answer at the start: Not Sent, Not Sent Yet', async () => {
+  it('expired at the finish, or no answer at the start: Not Sent, Not Handed In', async () => {
     const dev = school();
     const page = await signIn(dev);
     dev.answer = body => (body.route === 'send-finish' ? { ok: false, error: 'expired' } : null);
@@ -493,12 +488,12 @@ describe('a send survives a reload, within its two hours', () => {
     expect(dev.kept.rows.size).toBe(0);
   });
 
-  it('past the two hours: the page opened again says the send stopped, and Hand It In Again starts a new one', async () => {
+  it('past the two hours: the page opened again says the send stopped, and Hand In Again starts a new one', async () => {
     const dev = school();
     const first = await signIn(dev);
     dev.upload = () => 'network';
     await sendFair(first, 1);
-    expect(text(first, '#sp-send-title')).toBe('Page 1 Wasn’t Handed In');
+    expect(text(first, '#sp-send-title')).toBe('Page 1 Not Handed In');
     const request = bodyOf(first, 'send-start')[0].request_id;
     expect([...dev.kept.rows.values()][0].meta.finish_by).toBeGreaterThan(0);
 
@@ -537,8 +532,8 @@ describe('a send survives a reload, within its two hours', () => {
   });
 });
 
-describe('Unsend and Replace, and the teacher’s pages', () => {
-  it('Unsend asks the server, and the piece is back on Coming Up; Replace sends through `replace`', async () => {
+describe('Withdraw and Replace, and the teacher’s pages', () => {
+  it('Withdraw asks the server, and the piece is back on Coming Up; Replace sends through `replace`', async () => {
     const dev = school();
     const page = await signIn(dev);
     await sendFair(page, 2);
@@ -561,15 +556,15 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
     dev.answer = body => (body.route === 'unsend' ? { ok: false, error: 'grading_started' } : null);
     await page.click(piece(WORK.fair) + ' [data-act="send-unsend"]');
     await page.click('[data-act="send-ask-yes"]');
-    expect(text(page, '#sp-send-ask-title')).toBe('Not Unsent');
-    expect(text(page, '#sp-send-ask-body')).toBe('Your teacher has started grading this. Ask your teacher instead.');
+    expect(text(page, '#sp-send-ask-title')).toBe('Work Not Withdrawn');
+    expect(text(page, '#sp-send-ask-body')).toBe('Grading has started. Ask your teacher.');
     await page.click('[data-act="send-ask-no"]');
 
     // A refusal is not a lost connection.
     dev.answer = body => (body.route === 'unsend' ? { ok: false, error: 'not_found' } : null);
     await page.click(piece(WORK.fair) + ' [data-act="send-unsend"]');
     await page.click('[data-act="send-ask-yes"]');
-    expect(text(page, '#sp-send-ask-body')).toBe('This one can’t be unsent right now. Ask your teacher.');
+    expect(text(page, '#sp-send-ask-body')).toBe('This work cannot be withdrawn now. Ask your teacher.');
     await page.click('[data-act="send-ask-no"]');
 
     dev.answer = null;
@@ -589,7 +584,7 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
     expect(dev.fn.world.subs.size).toBe(0);
   });
 
-  it('work the teacher added that takes the student’s pages too: Hand In My Work, and theirs go first', async () => {
+  it('work the teacher added that takes the student’s pages too: Hand In Work, and theirs go first', async () => {
     const dev = school();
     dev.answer = body =>
       body.route === 'work'
@@ -620,7 +615,7 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
     const page = await signIn(dev);
     await openSent(page, WORK.fair);
     expect(text(page, piece(WORK.fair) + ' .sp-send-line')).toBe(
-      'Your photos go before the 2 pages your teacher added.',
+      'Your photos will appear before the 2 pages your teacher added.',
     );
     await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
     expect(text(page, '#sp-send-title')).toBe('Check and Hand In');

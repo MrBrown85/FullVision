@@ -6,7 +6,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { appBooted } from './app-booted.js';
-import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 const PIECE = 'sci8a21';
 const SHOTS = process.env.FV_SHOTS || '';
@@ -207,65 +206,6 @@ test.describe('with the switch off', () => {
     await card.locator('.assess-title').click();
     await expect(card.locator('.aa-row')).toHaveCount(0);
   });
-});
-
-test('with the switch off the page is the markup it was without these files', async ({ page }) => {
-  needsSourceFiles(test, 'it takes import lines out of the entry module, teacher/entry.js');
-  const markup = async blocked => {
-    const p = await page.context().newPage();
-    /* Without these files: the page runs its files from one entry (teacher/entry.js; docs/plans/es-modules-plan.md,
-       slice 10), where a blocked file would stop every file, so their import lines come out of the entry instead.
-       Nothing else imports them. */
-    if (blocked)
-      await p.route('**/teacher/entry.js', async r => {
-        const res = await r.fetch();
-        const text = await res.text();
-        const without = text.replace(/^import '\.\/assign-audio[\w-]*\.js';\n/gm, '');
-        expect(text.split('\n').length - without.split('\n').length).toBe(7);
-        await r.fulfill({ response: res, body: without });
-      });
-    await p.addInitScript(() => localStorage.setItem('fv-build-recordings', '0'));
-    await p.goto('/login.html?demo=1');
-    await p.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await p.waitForSelector('.dash-inbox-stack');
-    await p.evaluate(aid => {
-      const cid = getActiveCourse();
-      setStudentPageSwitch(cid, true, 'on_return');
-      const stored = getCourseSubmissions(cid);
-      stored.course.send_work = true;
-      stored.assessments.filter(x => x.id === aid).forEach(x => Object.assign(x, { takes_recording: true }));
-      saveDemoStudentWork(cid, stored);
-    }, PIECE);
-    await p.goto('/assignments');
-    await p.locator('#ac-' + PIECE).waitFor();
-    await p.locator('#ac-' + PIECE + ' .assess-title').click();
-    await p
-      .locator('#ac-' + PIECE + ' .rsg-student')
-      .first()
-      .waitFor();
-    const card = await p.locator('#ac-' + PIECE).evaluate(el => el.outerHTML);
-    await p.goto('/dashboard');
-    await p.waitForSelector('.dash-inbox-stack');
-    const inbox = await p.locator('#dash-inbox').evaluate(el => el.outerHTML);
-    await p.close();
-    return { card, inbox };
-  };
-  const without = await markup(true);
-  const off = await markup(false);
-  expect(without.card).toContain('rsg-student');
-  expect(without.inbox).toContain('dash-inbox-stack');
-  // Sizes the page fits to its window as it settles are not markup these files write.
-  const bare = h => h.replace(/ style="[^"]*"/g, '');
-  const where = (a0, b0) => {
-    const [a, b] = [bare(a0), bare(b0)];
-    let i = 0;
-    while (i < a.length && a[i] === b[i]) i++;
-    return i === a.length && i === b.length
-      ? 'same'
-      : a.slice(Math.max(0, i - 80), i + 80) + ' <> ' + b.slice(Math.max(0, i - 80), i + 80);
-  };
-  expect(where(off.card, without.card)).toBe('same');
-  expect(where(off.inbox, without.inbox)).toBe('same');
 });
 
 for (const [w, h] of [

@@ -70,15 +70,15 @@ export const StudentQuizFix = (function () {
     if (!b || !b.corrections) return '';
     const n = toFix(b).length;
     let words = '';
-    if (b.corrections.sent) words = b.shows === 'answers' ? 'Fixes sent. The right answers are below.' : 'Fixes sent.';
+    if (b.corrections.sent) words = 'Corrections submitted.' + (b.shows === 'answers' ? ' The answers are below.' : '');
     else if (n) {
       const back = b.corrections.back;
       words =
-        'Fix the ' +
-        (n === 1 ? 'one' : n) +
-        ' you got wrong and say what went wrong.' +
-        (back === 'half' ? ' A right fix earns half the points back.' : '') +
-        (back === 'all' ? ' A right fix earns all the points back.' : '');
+        'Correct the ' +
+        (n === 1 ? 'incorrect answer' : n + ' incorrect answers') +
+        ' and explain what went wrong.' +
+        (back === 'half' ? ' A correct answer earns back half the points.' : '') +
+        (back === 'all' ? ' A correct answer earns back all the points.' : '');
     }
     return words ? '<p class="sp-quiz-fix-lead">' + esc(words) + '</p>' : '';
   }
@@ -188,7 +188,7 @@ export const StudentQuizFix = (function () {
       const why = q.fix.why ? String(q.fix.why).trim() : '';
       return (
         '<div class="sp-quiz-fixed"><p class="sp-quiz-ra-yours">' +
-        esc('Your fix: ' + M.describe(q, q.fix.answer)) +
+        esc('Correction: ' + M.describe(q, q.fix.answer)) +
         '</p>' +
         (why ? '<p class="sp-quiz-ra-yours">' + esc('What went wrong: ' + why) + '</p>' : '') +
         '</div>'
@@ -201,7 +201,7 @@ export const StudentQuizFix = (function () {
       esc(q.id) +
       '"><span class="sp-quiz-fix-h" id="' +
       id +
-      '">Fix It</span>' +
+      '">Correction</span>' +
       control(q, id) +
       '<label class="sp-quiz-fix-h" for="' +
       id +
@@ -218,7 +218,7 @@ export const StudentQuizFix = (function () {
   }
 
   /** "1 of 3 fixed".*/
-  const countWords = (b: QzBack) => toFix(b).filter(filled).length + ' of ' + toFix(b).length + ' fixed';
+  const countWords = (b: QzBack) => toFix(b).filter(filled).length + ' of ' + toFix(b).length + ' corrected';
 
   /** The foot: the count and Send Fixes while there is something to fix; Fixes sent once they are.
    * @param b the returned view @param [c] the screen's context (preview) */
@@ -228,7 +228,7 @@ export const StudentQuizFix = (function () {
       return (
         '<p class="sp-quiz-fix-sent" id="sp-quiz-fix-sent" role="status" tabindex="-1">' +
         DONE +
-        '<span>Fixes sent. Your teacher checks them before they count.</span></p>'
+        '<span>Corrections submitted. Your teacher checks them before they count.</span></p>'
       );
     if (!toFix(b).length) return '';
     const state = b.fixState || {};
@@ -245,7 +245,7 @@ export const StudentQuizFix = (function () {
       '>' +
       SEND +
       '<span>' +
-      (state.busy ? 'Sending…' : 'Send Fixes') +
+      (state.busy ? 'Sending…' : 'Submit Corrections') +
       '</span></button></div>'
     );
   }
@@ -331,13 +331,13 @@ export const StudentQuizFix = (function () {
    * The words for a refusal.
    **/
   function refusalWords(e: string, b: QzBack, res: StudentRouteReply) {
-    if (e === 'too_many') return 'FullVision is busy right now. Wait a minute, then press Send Fixes again.';
+    if (e === 'too_many') return 'FullVision is busy. Wait one minute, then choose Submit Corrections again.';
     if (e === 'bad_answer') {
       const q = (b.questions || []).filter(x => x.id === (res && res.question_id))[0];
-      return 'Check your fix for Question ' + (q ? q.number : '') + ', then press Send Fixes again.';
+      return 'Check your correction for Question ' + (q ? q.number : '') + ', then choose Submit Corrections again.';
     }
-    if (e === 'not_fixable' || e === 'not_found') return 'These answers can’t be fixed now. Ask your teacher.';
-    return 'Couldn’t reach FullVision. Your fixes are still here. Check your internet, then press Send Fixes again.';
+    if (e === 'not_fixable' || e === 'not_found') return 'These answers cannot be corrected now. Ask your teacher.';
+    return 'FullVision could not be reached. Your corrections are saved here. Check the internet connection, then choose Submit Corrections again.';
   }
 
   /** Send Fixes, once: then the returned view is asked for again, with the fixes and the right answers.*/

@@ -1,0 +1,25 @@
+.opening {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 100vh;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.opening {
+  animation: appear 0.2s 0.4s backwards;
+}
+
+/* The whole window, with the message in the middle of it. */
+.failed {
+  display: grid;
+  min-height: 100vh;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

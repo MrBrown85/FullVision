@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { CECE, OMAR, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
+import { CECE, OMAR, WORK, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { builtFile } from '../scripts/e2e-build.mjs';
 import {
   TODAY,
@@ -63,9 +63,9 @@ for (const size of [
 
       // A wrong answer, then the right one.
       await page.getByLabel('Student Number').fill('999');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
       await expect(page.getByRole('alert')).toHaveText(
-        "That doesn't match. Check your birthday or student number. 4 tries left.",
+        'The information does not match. Check your birthday or student number. 4 tries left.',
       );
       await named(page);
       if (size.name === 'a phone') await shot(page, '02-wrong-answer');
@@ -73,7 +73,7 @@ for (const size of [
       await page.getByLabel('Month').selectOption('5');
       await page.getByLabel('Day').selectOption('15');
       await page.getByLabel('Year').selectOption('2012');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await page.getByRole('button', { name: 'Yes' }).click();
 
       // Assignments: what is still to hand in, with no result.
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
@@ -178,10 +178,12 @@ for (const size of [
       // Sign Out, and Sign Out on the sheet that asks first.
       await logOut(page);
       // After Done (the artboard's board): nothing of the student, and Scan a Card.
-      await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeFocused();
+      await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeFocused();
       await expect(
         page.getByText(
-          size.name === 'a phone' ? 'This phone no longer has your card.' : 'This computer no longer has your card.',
+          size.name === 'a phone'
+            ? 'This phone no longer holds your card.'
+            : 'This computer no longer holds your card.',
         ),
       ).toBeVisible();
       expect(await page.locator('body').innerText()).not.toMatch(/Cece|Science 8|Assignments|Extending|Quiz/);
@@ -195,7 +197,7 @@ for (const size of [
       await named(page);
       await contrast(page);
       await shot(page, size.name === 'a phone' ? '04-after-done' : 'chromebook-04-after-done');
-      await page.getByRole('button', { name: 'Scan a Card' }).click();
+      await page.getByRole('button', { name: 'Scan Card' }).click();
       await expect(page.getByLabel('Card Code')).toBeVisible();
       await expect(page.getByLabel('Card Code')).toHaveValue('');
       await expect(page.locator('.sp-msg')).toHaveCount(0);
@@ -238,7 +240,7 @@ test.describe('a real card: the keyboard alone', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('alert')).toContainText('4 tries left.');
     await expect(page.getByLabel('Student Number')).toBeFocused();
-    await expect(page.getByLabel('Student Number')).toHaveAccessibleDescription(/That doesn't match\./);
+    await expect(page.getByLabel('Student Number')).toHaveAccessibleDescription(/The information does not match\./);
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('0123456');
     await page.keyboard.press('Enter');
@@ -262,52 +264,72 @@ test.describe('a real card: the keyboard alone', () => {
     // It takes a press once it has been up a moment (a double tap is not a yes).
     await page.waitForTimeout(450);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Scan a Card' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Scan Card' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Card Code')).toBeFocused();
     expect((await stored(page)).local).toEqual({});
   });
 });
 
-/* Issue 1935: Reflections' list (`forms`) is asked once the page is up, and its answer draws the page again.
-   An answer that landed while a sheet was open took the focus off the sheet's heading, or off Sign Out?'s Cancel,
-   so a keyboard user on a slow Chromebook was left on nothing. The answer is held here until the sheet is open. */
+/* Issue 1935: some answers land once the page is up, and each draws the page again. One that landed while a sheet
+   was open took the focus off the sheet's heading, or off Sign Out?'s Cancel, so a keyboard user on a slow
+   Chromebook was left on nothing. Every one of them is held here until the sheet is open. */
+const LATE = ['quiz-list', 'quiz-result', 'rec-list', 'work', 'forms', 'feedback', 'group-work'];
+
+// Signed in, on Assignments, with the late answers held; what it returns lets them go and waits until all are drawn.
+async function signedInWithLateAnswers(page) {
+  const fn = school({}, { sendWork: { [WORK.poster]: { students_send: 'photos', open: true } } });
+  fn.state.quizList = { ok: true, quizzes: [{ assessment_id: WORK.quiz, can_answer: false, closed: true }] };
+  fn.state.feedback = {
+    ok: true,
+    v: 1,
+    assessments: [{ id: WORK.lab, revision: { state: 'open', what_to_fix: 'Label it.' } }],
+  };
+  fn.state.groupWork = {
+    ok: true,
+    assessments: [{ id: WORK.poster, members: 3, sent: false, pages: 0, you_sent: false }],
+  };
+  let release;
+  const held = new Promise(r => (release = r));
+  await serve(page, fn, {
+    answer: async body => {
+      if (LATE.includes(body.route)) await held;
+      return body.route === 'quiz-result' ? { status: 200, json: { ok: true, returned: true, shows: 'grade' } } : null;
+    },
+  });
+  await page.goto('/s/#P3R8-WDK4');
+  await page.getByLabel('Student Number').fill('0123456');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+  return async () => {
+    const answered = LATE.map(route => page.waitForResponse(r => r.request().postDataJSON()?.route === route));
+    release();
+    await Promise.all(answered);
+    // The last of them to be asked for, on its card under the sheet.
+    await expect(page.locator('.sp-group-line').first()).toBeAttached();
+  };
+}
+
 test.describe('a real card: a late answer and an open sheet', () => {
   test.use(CHROMEBOOK);
 
-  test('the focus stays on Settings when Reflections’ list arrives', async ({ page, browserName }) => {
+  test('the focus stays on Settings when the late answers arrive', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
-    let release;
-    const held = new Promise(r => (release = r));
-    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
-    await page.goto('/s/#P3R8-WDK4');
-    await page.getByLabel('Student Number').fill('0123456');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    const land = await signedInWithLateAnswers(page);
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
-    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
-    release();
-    await answered;
-    // The page is drawn again on the next turn of the page's own loop: wait for it, then look.
-    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await land();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
   });
 
   // Sign Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
-  test('the focus stays on Sign Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
+  test('the focus stays on Sign Out?’s Cancel when the late answers arrive', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
-    let release;
-    const held = new Promise(r => (release = r));
-    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
-    await page.goto('/s/#P3R8-WDK4');
-    await page.getByLabel('Student Number').fill('0123456');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    const land = await signedInWithLateAnswers(page);
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
@@ -318,11 +340,33 @@ test.describe('a real card: a late answer and an open sheet', () => {
     await page.keyboard.press('Tab');
     const cancel = page.locator('.sp-logout [data-act="logout-cancel"]');
     await expect(cancel).toBeFocused();
-    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
-    release();
-    await answered;
-    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await land();
     await expect(cancel).toBeFocused();
+  });
+
+  // Bulletins are not drawn under a sheet. They are asked for again every 30 seconds while their tab is showing.
+  test('the focus stays on Bulletins’ title when a new one is posted', async ({ page }) => {
+    const post = (n, body) => ({
+      id: `b0000000-0000-4000-8000-00000000000${n}`,
+      kind: 'announcement',
+      body,
+      posted_at: new Date().toISOString(),
+      files: [],
+    });
+    const fn = school();
+    fn.state.bulletins = { ok: true, bulletins: [post(1, 'Bring a ruler.')], new: [] };
+    await serve(page, fn);
+    await page.clock.install();
+    await page.goto('/s/#P3R8-WDK4');
+    await page.getByLabel('Student Number').fill('0123456');
+    await page.keyboard.press('Enter');
+    const title = page.locator('.sp-page-title');
+    await expect(page.getByText('Bring a ruler.')).toBeVisible();
+    await expect(title).toBeFocused();
+    fn.state.bulletins.bulletins.push(post(2, 'Quiz on Friday.'));
+    await page.clock.runFor(30000);
+    await expect(page.getByText('Quiz on Friday.')).toBeAttached();
+    await expect(title).toBeFocused();
   });
 });
 
@@ -331,8 +375,12 @@ test.describe('a real card: what stops it, and what each one says', () => {
 
   const WHY = [
     ['closed', { closed: true }, 'The student page is turned off for this class. Ask your teacher.'],
-    ['card_locked', { locked: true }, 'This card is locked after too many wrong tries. Ask your teacher to unlock it.'],
-    ['card_expired', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    [
+      'card_locked',
+      { locked: true },
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
+    ],
+    ['card_expired', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     [
       'reprint',
       { birthday: null, number: null, password: null },
@@ -358,7 +406,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
       await named(page);
       await contrast(page);
       await shot(page, '10-' + error.replace('_', '-'));
-      await page.getByRole('button', { name: 'Type a Different Code' }).tap();
+      await page.getByRole('button', { name: 'Use Different Code' }).tap();
       await expect(page.getByLabel('Card Code')).toBeVisible();
     }
   });
@@ -367,37 +415,37 @@ test.describe('a real card: what stops it, and what each one says', () => {
     const fn = school({ birthday: null, number: null, password: '4821' });
     await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await expect(page.getByText('To make sure it’s you, type the password printed on your card.')).toBeVisible();
+    await expect(page.getByText('To confirm your identity, type the password printed on your card.')).toBeVisible();
     await named(page);
     await shot(page, '05-card-password');
     for (let left = 4; left >= 1; left--) {
       await page.getByLabel('Password').fill('0000');
-      await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+      await page.getByRole('button', { name: 'Yes' }).tap();
       await expect(page.getByRole('alert')).toContainText(left === 1 ? '1 try left.' : left + ' tries left.');
     }
     await expect(page.getByRole('alert')).toHaveText(
-      "That password doesn't match. Check the password on your card. 1 try left. One more wrong try locks this card, and your teacher will need to unlock it.",
+      'This password does not match. Check the password on your card. 1 try left. Another incorrect attempt locks this card, and your teacher must unlock it.',
     );
     await fits(page);
     await shot(page, '06-one-try-left');
     await page.getByLabel('Password').fill('0000');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('alert')).toHaveText(
-      'This card is locked after too many wrong tries. Ask your teacher to unlock it.',
+      'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
     );
     await expect(page.getByLabel('Password')).toHaveCount(0);
     expect((await stored(page)).local).toEqual({});
   });
 
-  test('No, That’s Not Me: Give This Card Back', async ({ page }) => {
+  test('No: Give This Card Back', async ({ page }) => {
     const fn = school();
     const posts = await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await page.getByRole('button', { name: 'No, That’s Not Me' }).tap();
+    await page.getByRole('button', { name: 'No' }).tap();
     await expect(page.getByRole('heading', { name: 'Give This Card Back' })).toBeVisible();
     await named(page);
     await shot(page, '07-give-this-card-back');
-    await page.getByRole('button', { name: 'Type a Different Code' }).tap();
+    await page.getByRole('button', { name: 'Use Different Code' }).tap();
     await expect(page.getByLabel('Card Code')).toHaveValue('');
     expect(await page.locator('body').innerText()).not.toContain('Cece');
     expect(routes(posts)).toEqual(['card']);
@@ -411,17 +459,17 @@ test.describe('a real card: what stops it, and what each one says', () => {
     await page.getByLabel('Type the code on your card').fill('ABC-234');
     await page.getByRole('button', { name: 'Open' }).tap();
     await expect(page.getByRole('alert')).toContainText(
-      "That code didn't work. Check the letters and numbers on your card.",
+      'This code was not recognized. Check the letters and numbers on your card.',
     );
     expect(posts.map(p => p.body)).toEqual([{ route: 'card', code: 'ABC234' }]);
     // On the card's screen (after Sign Out): the card's words.
     await signIn(page);
     await logOut(page);
-    await page.getByRole('button', { name: 'Scan a Card' }).tap();
+    await page.getByRole('button', { name: 'Scan Card' }).tap();
     await page.getByLabel('Card Code').fill('ABC-234');
     await page.getByRole('button', { name: 'Continue' }).tap();
     await expect(page.getByRole('alert')).toHaveText(
-      "That code didn't work. Check the letters and numbers on your card.",
+      'This code was not recognized. Check the letters and numbers on your card.',
     );
     await expect(page.getByLabel('Card Code')).toHaveValue('ABC-234');
     await named(page);
@@ -433,7 +481,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
     fn.state.addressLocked = true;
     const posts = await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await expect(page.getByRole('alert')).toHaveText('Too many tries. Wait 15 minutes and try again.');
+    await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait 15 minutes and try again.');
     expect(routes(posts)).toEqual(['card']);
     await shot(page, '10-too-many-tries');
   });
@@ -444,14 +492,18 @@ test.describe('a real card: what stops it, and what each one says', () => {
     await serve(page, fn, { fail: body => body.route === offline });
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
-    await expect(page.getByRole('alert')).toHaveText("Couldn't reach FullVision. Check your internet and try again.");
+    await page.getByRole('button', { name: 'Yes' }).tap();
+    await expect(page.getByRole('alert')).toHaveText(
+      'FullVision could not be reached. Check the internet connection and try again.',
+    );
     await expect(page.getByLabel('Student Number')).toHaveValue('0123456');
     await shot(page, '11-check-not-reached');
     offline = 'page';
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('button', { name: 'Try Again' })).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveText("Couldn't reach FullVision. Check your internet and try again.");
+    await expect(page.getByRole('alert')).toHaveText(
+      'FullVision could not be reached. Check the internet connection and try again.',
+    );
     await fits(page);
     await named(page);
     await contrast(page);
@@ -464,9 +516,9 @@ test.describe('a real card: what stops it, and what each one says', () => {
 
   const GONE = [
     ['card_stopped', { stopped: true }, 'This card has been replaced. Ask your teacher for your new card.'],
-    ['card_expired', { expired: true }, "This card's last day has passed. Ask your teacher for a new card."],
+    ['card_expired', { expired: true }, 'This card has expired. Ask your teacher for a new card.'],
     ['closed', { closed: true }, 'The student page is turned off for this class. Ask your teacher.'],
-    ['not_found', { withdrawn: true }, "Your page for this class can't be opened any more. Ask your teacher."],
+    ['not_found', { withdrawn: true }, 'Your page for this class is no longer available. Ask your teacher.'],
   ];
   test('the page answered stopped, expired, closed or not found says why and signs the device out', async ({
     page,
@@ -506,11 +558,13 @@ test.describe('a real card: what stops it, and what each one says', () => {
     await page.route('**' + calc, route => route.abort());
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
+    await page.getByRole('button', { name: 'Yes' }).tap();
     await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
     await openLearning(page);
     // My Learning, where the results would be, says they didn't load: only Missing has a chip.
-    await expect(page.getByRole('status')).toHaveText('Your results didn’t load. Check your internet and try again.');
+    await expect(page.getByRole('status')).toHaveText(
+      'The results did not load. Check the internet connection and try again.',
+    );
     await expect(page.locator('.sp-ml-work .sp-ml-row')).toHaveCount(7);
     await expect(page.locator('.sp-ml-work .sp-level')).toHaveText(['Missing']);
     await expect(page.locator('.sp-ml-work [data-unseen]')).toHaveCount(0);
@@ -548,7 +602,7 @@ test.describe('a real card: a class graded by letter, and by both', () => {
       await expect(row(page, 'Cell Structure Quiz').locator('.sp-level')).toHaveText(quiz);
       // Missing counts as 0 in a class with a course %.
       await expect(row(page, 'Immune System Quick Check').locator('.sp-row-sub')).toHaveText(
-        /^Due \S+ \d+ · counts as 0 until it’s in$/,
+        /^Due \S+ \d+ · Counts as 0 Until Handed In$/,
       );
       await fits(page);
       await shot(page, '03-my-learning-' + system);
@@ -607,8 +661,8 @@ test.describe('a real card: a shared Chromebook', () => {
 
     await tab.bringToFront();
     await tab.getByLabel('Student Number').fill('7654321');
-    await tab.getByRole('button', { name: 'Yes, That’s Me' }).click();
-    await expect(tab.getByText('All caught up')).toBeVisible();
+    await tab.getByRole('button', { name: 'Yes' }).click();
+    await expect(tab.getByText('Nothing Due')).toBeVisible();
     await expect(tab.locator('.sp-segment')).toHaveText(['To Do 0', 'Coming Up 0']);
     expect(await tab.locator('body').innerText()).not.toContain('Cece');
     const now = JSON.parse((await stored(tab)).local[KEY]);
@@ -646,7 +700,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await page.goto('/login.html');
     await signIn(page);
     await logOut(page);
-    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeVisible();
     posts.length = 0;
     await page.goBack();
     await page.goForward();
@@ -673,7 +727,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await expect(tab.getByRole('heading', { name: 'Assignments' })).toBeAttached();
     await openLearning(tab);
     await logOut(tab);
-    await expect(tab.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+    await expect(tab.getByRole('heading', { name: 'Signed Out' })).toBeVisible();
     await tab.close();
     // Back in the first tab: whatever the browser kept of the page, the list is not shown.
     await page.goBack();

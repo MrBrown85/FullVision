@@ -61,7 +61,7 @@ const LAB_NOTES = [
 ];
 
 describe('Send Work off (#demo-card-no-send, and every class until Batch C): nothing of Mark Up shows', () => {
-  it('no See Your Work, no feedback reply, nothing asked', async () => {
+  it('no View Work, no feedback reply, nothing asked', async () => {
     const page = await demo('#demo-card-no-send');
     expect(page.T.feedbackOf(page.T.state())).toBeNull();
     await openFeedback(page, 'Cell Microscope Lab');
@@ -155,7 +155,7 @@ describe('S9-F3: the marks the student was given, on returned work only', () => 
     expect(q(page, '.sp-work')).toBeNull();
   });
 
-  it('a piece with its page in and no marks given opens See Your Work with no marks and no Show Marks', async () => {
+  it('a piece with its page in and no marks given opens View Work with no marks and no Show Marks', async () => {
     const page = await demo();
     await openFeedback(page, 'Energy Transfer Investigation');
     expect(words(q(page, '[data-act="work"] .sp-fb-work-line'))).toBe('1 page');
@@ -168,7 +168,7 @@ describe('S9-F3: the marks the student was given, on returned work only', () => 
     expect(page.root().innerHTML).not.toMatch(/Show the arrows/);
   });
 
-  it('a piece with no pages in and no marks cannot open See Your Work, even by a press made up by hand', async () => {
+  it('a piece with no pages in and no marks cannot open View Work, even by a press made up by hand', async () => {
     const page = await demo();
     await openFeedback(page, 'KMT & States of Matter Lab');
     expect(q(page, '[data-act="work"]')).toBeNull();
@@ -254,7 +254,7 @@ describe('answers that arrive late, or wrong', () => {
     const h = held();
     page.T.setFeedbackAnswer(() => h.promise);
     await openWork(page);
-    expect(words(q(page, '.sp-work [role="status"]'))).toBe('Getting your work…');
+    expect(words(q(page, '.sp-work [role="status"]'))).toBe('Loading Work…');
     await page.click('[data-act="fb-rubric"]');
     h.settle({ ok: true, files: [{ file_id: 'f1', page: 1, url: '../assets/sample-work/cell-lab-cece-1.jpg' }] });
     await page.settle();
@@ -298,7 +298,9 @@ describe('answers that arrive late, or wrong', () => {
     const page = await demo();
     page.T.setFeedbackAnswer(route => (route === 'markup' ? { ok: true, files: 'none' } : { ok: true, files: [] }));
     await openWork(page);
-    expect(words(q(page, '.sp-work [role="alert"]'))).toBe('Your work didn’t load. Check your internet and try again.');
+    expect(words(q(page, '.sp-work [role="alert"]'))).toBe(
+      'The work did not load. Check the internet connection and try again.',
+    );
     page.T.setFeedbackAnswer(null);
     await page.click('[data-act="work-retry"]');
     expect(q(page, '.sp-work-img')).not.toBeNull();
@@ -358,6 +360,6 @@ describe('what is drawn over the photo', () => {
   it('a picture this page did not make is not shown', async () => {
     const page = await withPages([{ url: 'https://elsewhere.example/p.jpg', marks: null }]);
     expect(q(page, '.sp-work-img')).toBeNull();
-    expect(words(q(page, '.sp-work .sp-lead'))).toBe('Your pages can’t be shown here.');
+    expect(words(q(page, '.sp-work .sp-lead'))).toBe('These pages cannot be shown here.');
   });
 });

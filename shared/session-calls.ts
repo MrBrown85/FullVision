@@ -1,0 +1,43 @@
+// @ts-check
+/* The session functions shared/supabase.ts sets on window, passed on for data-api/. That file exports nothing, because
+   tests run it as a plain script. Each is looked up as it is called, so a test's stand-in client is the one that answers. */
+export interface SessionUser {
+  readonly id: string;
+  readonly email?: string;
+  readonly user_metadata?: { readonly display_name?: string };
+  readonly identities?: unknown[];
+}
+export interface Session {
+  readonly user?: SessionUser;
+}
+export interface SessionAnswer {
+  readonly user?: SessionUser | null;
+  readonly session?: Session | null;
+}
+/** What data-api/ asks of the Supabase client itself. */
+export interface SessionClient {
+  rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
+  readonly auth: {
+    getSession(): Promise<{ data: { session: Session | null } }>;
+    signOut(asks: { scope: 'local' }): Promise<unknown>;
+    updateUser(change: { password: string }): Promise<{ error: Error | null }>;
+    resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<{ error: Error | null }>;
+    onAuthStateChange(hear: (event: string, session: Session | null) => void): {
+      data: { subscription: { unsubscribe(): void } };
+    };
+  };
+}
+
+// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first.
+Reflect.deleteProperty(window, 'showSessionExpiredToast');
+
+export const session = {
+  client: (): SessionClient | null => getSupabase() as SessionClient | null,
+  /** Resolves once the server has checked the session. Nobody is signed in: the browser goes to the sign-in page. */
+  check: (): Promise<void> => requireAuth(),
+  signIn: (email: string, password: string): Promise<SessionAnswer> => signIn(email, password),
+  signUp: (email: string, password: string, name: string): Promise<SessionAnswer> => signUp(email, password, name),
+  signInWithGoogle: (): Promise<void> => signInWithGoogle(),
+  resendSignUpEmail: (email: string): Promise<void> => resendSignUpEmail(email),
+  signOut: (opts: { force: boolean }): Promise<{ unsent?: number } | null | undefined> => signOut(opts),
+};

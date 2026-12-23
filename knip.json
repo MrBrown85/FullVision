@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "app/main.tsx",
+    "app/worker.ts",
+    "features/*/tests/**/*.test.{ts,tsx}",
+    "ui/*.stories.tsx",
+    "scripts/teacher-pack/door.mjs",
+    "scripts/teacher-pack/rules.mjs",
+    "e2e-visual/gradebook-match/gradebook.match.js",
+    "tests/gradebook-odd-*.test.js",
+    "tests/class-results-odd-classes.test.js"
+  ],
+  "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
+  "ignoreDependencies": [
+    "@playwright/test",
+    "acorn",
+    "acorn-walk",
+    "ajv",
+    "eslint",
+    "eslint-scope",
+    "globals",
+    "knip",
+    "linkedom",
+    "onnxruntime-web",
+    "oxlint",
+    "oxlint-tsgolint",
+    "prettier",
+    "stylelint",
+    "typescript",
+    "vite",
+    "vitest",
+    "web-push"
+  ],
+  "ignoreIssues": {
+    "scripts/**": ["unlisted", "unresolved", "binaries"],
+    "supabase/**": ["unlisted", "unresolved", "binaries"],
+    "tests/**": ["unlisted", "unresolved", "binaries"],
+    "e2e*/**": ["unlisted", "unresolved", "binaries"],
+    "netlify/**": ["unlisted", "unresolved", "binaries"],
+    "netlify.toml": ["unlisted", "unresolved", "binaries"],
+    "*.{js,mjs}": ["unlisted", "unresolved", "binaries"],
+    ".github/**": ["unlisted", "unresolved", "binaries"]
+  },
+  "vite": {
+    "config": ["vite.app.config.mjs"]
+  }
+}

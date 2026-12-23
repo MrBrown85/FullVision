@@ -1,5 +1,5 @@
 /**
- * Reports read grades through one entry, teacher/report-scores.ts
+ * Reports read grades through one entry, shared/report-scores.ts
  * (student page build plan 1.3, S2 and section 5, "A draft leaks to a
  * family"; S2-T1).
  *
@@ -41,7 +41,7 @@ import { assignAll } from './helpers/assign-sources.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // A .ts file's text with its types blanked, so acorn can read it and a text check sees the code.
 const read = file => codeOf(file, readFileSync(resolve(ROOT, file), 'utf-8'));
-const SEAM = 'teacher/report-scores.ts';
+const SEAM = 'shared/report-scores.ts';
 // A module: its text without import and export words (appSource), run in a block so its const can be declared again.
 const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
 
@@ -54,7 +54,7 @@ const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-pri
 const REPORT_FILES = readdirSync(resolve(ROOT, 'teacher'))
   .filter(name => REPORT_FILE.test(name))
   .map(name => 'teacher/' + name)
-  .filter(file => file !== SEAM)
+  .concat('shared/all-my-data.ts')
   .sort();
 
 /* The data layer's readers of a score, a status, a comment, a note, a tick
@@ -303,7 +303,7 @@ const DOORS = {
     names: ['headerGrade', 'notHandedIn', 'missingAndLate', '_basisHtml', '_requiredSource'],
   },
   'teacher/grades-print.ts': { surface: 'printGrades', names: ['buildModel', 'cellText', 'columnAverageText'] },
-  'teacher/export-all.ts': { surface: 'exportData', names: ['rows'] },
+  'shared/all-my-data.ts': { surface: 'exportData', names: ['rows'] },
   /* The rubric handout's doors (S2-F1): what prints and its preview, who
      prints, the dialog's list and Already Printed box, who the question
      asks about, what a print records, and the Printed marks. Not the
@@ -335,6 +335,7 @@ describe('report files read scores only through ReportScores', () => {
       'teacher/rubric-print.ts',
       'teacher/grades-print.ts',
       'teacher/export-all.ts',
+      'shared/all-my-data.ts',
       'teacher/report-preview.ts',
       'teacher/report-sheets.ts',
       'teacher/report-issues.ts',

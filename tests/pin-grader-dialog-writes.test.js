@@ -506,15 +506,23 @@ describe('pin: the grader dialog’s writes', () => {
       expect(session.since()).toEqual([score(AVA, JOURNAL, 3, 1), score(AVA, JOURNAL, 3, 1)]);
     });
 
-    it('the comment box under the level saves on this device only: nothing is sent', () => {
-      open(JOURNAL, AVA);
-      click(tagLevel('overall', 3));
-      session.since();
-      typeAndLeave(tagNote('overall'), 'A note under the level');
+    // A comment typed under the level was never sent, and was gone at the next class load.
+    const boxes = () => [...document.querySelectorAll('#grader-overlay textarea')];
 
-      expect(entries(CID, AVA)[0].critNote).toBe('A note under the level');
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual([]);
+    it('its one comment box is the Overall Comment, and what is typed there is sent', () => {
+      open(JOURNAL, AVA);
+      expect(boxes()).toEqual([overallComment()]);
+      typeAndLeave(overallComment(), 'A clear voice');
+      expect(session.sent()).toEqual([comment(AVA, JOURNAL, 'A clear voice')]);
+    });
+
+    it.each([
+      ['for the pair', {}],
+      ['individually', { eachStudent: ['overall'] }],
+    ])('so has a pair’s, graded %s', (_, rows) => {
+      const journal = { id: JOURNAL, title: 'Journal', tagIds: [], date: '2026-10-14', type: 'summative' };
+      open(JOURNAL, AVA, { assessments: [{ ...journal, collaboration: 'pair', pairs: [[AVA, BEN]], ...rows }] });
+      expect(boxes()).toEqual([overallComment()]);
     });
   });
 

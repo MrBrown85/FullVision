@@ -11,7 +11,7 @@ import type { RecLive } from './rec-flow.ts';
    Start Recording counts 3, 2, 1 inside the button, one second each, and only
    then does RecFlow.go start the MediaRecorder on the open stream.
 
-   "We Can Hear You" turns on once sound is heard; the recorder's own quiet
+   "Microphone Working" turns on once sound is heard; the recorder's own quiet
    detection (shared/audio-recorder.js, about 8 s) turns it to "We Can’t Hear
    You" with the same amber words the recording screen uses.
 
@@ -28,9 +28,9 @@ export const RecReady = (function () {
   /** Which words show under the rings, from what has been heard.*/
   function readyLine(live: RecLive) {
     if (live.count) return { kind: 'plain', words: 'Get Ready…' };
-    if (live.heard) return { kind: 'heard', words: 'We Can Hear You' };
-    if (live.quiet) return { kind: 'quiet', words: 'We Can’t Hear You' };
-    return { kind: 'plain', words: 'Say Something to Test Your Microphone' };
+    if (live.heard) return { kind: 'heard', words: 'Microphone Working' };
+    if (live.quiet) return { kind: 'quiet', words: 'No Sound Detected' };
+    return { kind: 'plain', words: 'Speak to Test the Microphone' };
   }
 
   /** The words and the tick or the crossed-out microphone. Both icons are drawn once; paintStatus shows one.*/
@@ -59,7 +59,7 @@ export const RecReady = (function () {
       (live.quiet && !live.heard ? '' : ' hidden') +
       '>' +
       U.icon('speakerOff', 22, 2) +
-      '<div><strong>We Can’t Hear You</strong><span>Check your microphone isn’t muted or covered, then keep talking.</span></div></div>'
+      '<div><strong>No Sound Detected</strong><span>Check that the microphone is not muted or covered, then continue speaking.</span></div></div>'
     );
   }
 

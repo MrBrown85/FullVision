@@ -1,0 +1,50 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--level);
+}
+
+.spread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.bar > span {
+  flex: 1 1 0;
+  background: var(--level);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.counts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.counts b {
+  color: var(--level-words);
+  font-size: var(--text-md);
+}
+
+.counts span {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}

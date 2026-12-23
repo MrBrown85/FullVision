@@ -84,6 +84,24 @@
   /* The Demo Mode pill: amber, dark text. */
   --demo-pill-bg: #ffe2b8;
   --demo-pill-text: #5c3600;
+  --on-fill: #ffffff; /* words on a filled button or a student's picture, light or dark */
+
+  --message: #1d1d1f; /* the Undo message: a dark pill with white words, in dark mode too */
+  --behind-box: rgba(0, 0, 0, 0.5); /* the page behind a box that has to be answered */
+
+  /* The sign-in page: FullVision blue across the top, over a plain neutral. */
+  --auth-base: #f2f4f8;
+  --auth-band-top: #0a4fa8;
+  --auth-band-bottom: #0071e3;
+  --auth-bars-opacity: 0.09;
+  --auth-card-border: rgba(15, 30, 60, 0.06);
+  --auth-card-shadow: 0 30px 70px rgba(10, 40, 90, 0.18), 0 2px 6px rgba(10, 40, 90, 0.06);
+
+  /* Google's own button colours (developers.google.com/identity/branding-guidelines). */
+  --google-text: #1f1f1f;
+  --google-bg: #ffffff;
+  --google-border: #747775;
+  --google-hover: #f2f2f2;
   --priority: #ff3b30;
   --priority-light: rgba(255, 59, 48, 0.08);
 
@@ -113,6 +131,37 @@
   --score-2-dark: #a06800;
   --score-3-dark: #1b5e20;
   --score-4-dark: #0d47a1;
+
+  /* The new Gradebook's grid (features/gradebook/): the quieter level colours a whole sheet of scores is read in, the
+     tint behind each, and its marks. The same values teacher/gradebook.css sets on .gb-grid, which goes with that page.
+     White is 4.5:1 on each (Colin, Dec 22 2026). */
+  --mark-1: #d32f2f;
+  --mark-2: #96702f;
+  --mark-3: #4e8254;
+  --mark-4: #3e7d91;
+  --mark-1-tint: rgba(211, 47, 47, 0.1);
+  --mark-2-tint: rgba(192, 122, 0, 0.1);
+  --mark-3-tint: rgba(46, 125, 50, 0.1);
+  --mark-4-tint: rgba(21, 101, 192, 0.12);
+  /* Class Results: a level's pale fill, and words dark enough to read on it. */
+  --mark-1-soft: var(--score-1-bg);
+  --mark-2-soft: #f3ecda;
+  --mark-3-soft: #dde9de;
+  --mark-4-soft: #daeaee;
+  --mark-1-words: var(--score-1-text);
+  --mark-2-words: #7a5a1e;
+  --mark-3-words: #365c3a;
+  --mark-4-words: #2a5868;
+  --mark-late: #7a5a1e;
+  --mark-separate: #545458;
+  --mark-question: #f5b800;
+  --on-mark: #ffffff;
+  --row-alt: rgba(0, 0, 0, 0.015);
+  --control-fill: rgba(118, 118, 128, 0.12);
+  /* Filter under the pointer, and Newest First while it is on: today's page's values exactly (Colin, Dec 22 2026). */
+  --control-fill-hover: rgba(118, 118, 128, 0.16);
+  --pressed-fill: rgba(10, 108, 255, 0.1);
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 0 0.5px var(--divider-medium);
   --focus-banner-bg: #e8f0fe;
   --focus-banner-border: #c4d7f2;
   --section-hover: #f0ede4;
@@ -305,6 +354,17 @@
     --late: #ff9f0a;
     --demo-pill-bg: rgba(255, 159, 10, 0.24);
     --demo-pill-text: #ffc266;
+
+    --auth-base: var(--bg);
+    --auth-band-top: #08213f;
+    --auth-band-bottom: #0b3a75;
+    --auth-bars-opacity: 0.07;
+    --auth-card-border: rgba(255, 255, 255, 0.08);
+    --auth-card-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --google-text: #e3e3e3;
+    --google-bg: #131314;
+    --google-border: #8e918f;
+    --google-hover: #202124;
     --score-0: #636366;
     --score-1: #ff453a;
     --score-2: #ff9f0a;
@@ -347,6 +407,18 @@
     --score-2-dark: #ff9f0a;
     --score-3-dark: #30d158;
     --score-4-dark: #0a84ff;
+    --mark-1: #ff453a;
+    --mark-2: #dda854;
+    --mark-3: #6bae70;
+    --mark-4: #5aa0ae;
+    --mark-2-soft: rgba(221, 168, 84, 0.2);
+    --mark-3-soft: rgba(107, 174, 112, 0.2);
+    --mark-4-soft: rgba(90, 160, 174, 0.2);
+    --mark-2-words: #e5bc72;
+    --mark-3-words: #82c487;
+    --mark-4-words: #78b8c6;
+    --mark-late: #e5bc72;
+    --on-mark: #1d1d1f;
     --focus-banner-bg: rgba(10, 132, 255, 0.12);
     --focus-banner-border: rgba(10, 132, 255, 0.25);
     --section-hover: rgba(255, 255, 255, 0.06);

@@ -402,7 +402,7 @@ export function _gradeRule(
     });
   }
   if (changed) {
-    _saveGradeReturns(cid, out);
+    _saveGradeReturns(cid, out, was.cells && was.cells.length === 1 ? was.cells[0].sid : undefined);
     // The server's triggers keep the same rows as the writes land; read them then.
     _refreshGradeReturnsSoon(cid);
   }

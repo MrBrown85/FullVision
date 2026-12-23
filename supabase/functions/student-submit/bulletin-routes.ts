@@ -10,8 +10,10 @@
 //        -> student_submit.bulletin_seen: 0 to 100 ids, each seen once (the
 //           first time is kept). { ok, seen }.
 //   {route: 'bulletin-react', session, enrollment_id, bulletin_id, word}
-//        -> student_submit.bulletin_react: word is got_it, done, question,
-//           or null to take the reaction back. { ok, reaction }.
+//        -> student_submit.bulletin_react: word is one of Messages' six (heart,
+//           thumbs_up, thumbs_down, haha, emphasize, question; 2026121902), got_it
+//           or done from a page not yet updated (kept as thumbs_up), or null to take
+//           the reaction back. { ok, reaction }.
 //   {route: 'bulletin-files', session, enrollment_id, bulletin_file_id}
 //        -> student_submit.bulletin_file_links; then a 60-second link for
 //           each page path it named, in the bucket bulletin-files, only after
@@ -68,8 +70,9 @@ export const MAX_SEEN_IDS = 100;
 export const MAX_BULLETINS = 100;
 /** A bulletin file has at most 20 pages (the contract, "Storage"). */
 export const MAX_BULLETIN_PAGES = 20;
-/** A reaction is one of these words; null takes it back. */
-export const WORDS = ['got_it', 'done', 'question'];
+/** A reaction is one of Messages' six; null takes it back. got_it and done, from a page not yet updated, are passed
+    on for the database to keep as thumbs_up (2026121902). */
+export const WORDS = ['heart', 'thumbs_up', 'thumbs_down', 'haha', 'emphasize', 'question', 'got_it', 'done'];
 
 // The caller's hashed address is last, as every student_submit function takes it.
 export const SQL = {
@@ -121,7 +124,7 @@ const idOrNull = (v: unknown): string | null => uuid(v);
 const wordOrNull = (v: unknown): string | null => (typeof v === 'string' && WORDS.includes(v) ? v : null);
 
 /* One bulletin, rebuilt: the scalars copied as plain values, the two ids as ids, the files each rebuilt, the
-   student's own reaction one of the three words or null. */
+   student's own reaction one of the words or null. */
 const BULLETIN_TYPED = ['id', 'assessment_id', 'files', 'reaction'];
 function bulletin(b: unknown): Json {
   const x = isObject(b) ? b : {};
@@ -175,7 +178,7 @@ export function bulletinIds(v: unknown): string[] | null {
   return ids.includes(null) ? null : (ids as string[]);
 }
 
-/* word: one of the three, or null to take the reaction back. Undefined when it is anything else, or absent
+/* word: one of the words, or null to take the reaction back. Undefined when it is anything else, or absent
    (taking a reaction back is asked for, never assumed). */
 export function reactionWord(body: Json): string | null | undefined {
   if (!Object.hasOwn(body, 'word')) return undefined;

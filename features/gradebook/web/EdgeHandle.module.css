@@ -1,0 +1,51 @@
+.across,
+.down {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+}
+
+.across {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -5px;
+  cursor: col-resize;
+}
+
+.down {
+  right: 0;
+  left: 0;
+  height: 6px;
+  margin-top: -6px;
+  cursor: row-resize;
+}
+
+.across:hover,
+.across:active,
+.across:focus-visible,
+.down:hover,
+.down:active,
+.down:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--active) 30%, transparent);
+}
+
+.down::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--text-3);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+:has([data-titles]:hover, [data-title][aria-expanded='true']) > .down::after,
+.down:hover::after {
+  opacity: 1;
+}

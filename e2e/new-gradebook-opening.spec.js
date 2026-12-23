@@ -1,0 +1,451 @@
+// Opening the rebuilt Gradebook (features/gradebook/), and its Class Average. Each test names the lines of
+// docs/plans/gradebook-parity.md it holds.
+import { expect, test } from '@playwright/test';
+import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+
+const grid = page => page.getByRole('grid', { name: 'Scores' });
+const cell = (page, who, work) => page.getByRole('gridcell', { name: `${who}, ${work}:` });
+const title = (page, work) => page.getByRole('columnheader').filter({ hasText: work });
+const average = (page, work) => page.getByRole('button', { name: `Class Results for ${work}` });
+const classAverage = page => page.getByRole('rowheader').filter({ hasText: 'Class Average' });
+const classes = page => page.getByLabel('Select course');
+const tab = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+const show = (page, name) => page.getByRole('group', { name: 'Show' }).getByRole('button', { name });
+const size = async page => [
+  await grid(page).getAttribute('aria-rowcount'),
+  await grid(page).getAttribute('aria-colcount'),
+];
+
+const pupil = (id, firstName, lastName) => ({ id, firstName, lastName, sortName: `${lastName} ${firstName}` });
+const AVA = pupil('ava', 'Ava', 'Adams');
+const BEN = pupil('ben', 'Ben', 'Brown');
+const CAL = pupil('cal', 'Cal', 'Chen');
+const DEE = pupil('dee', 'Dee', 'Dhillon');
+const essay = { id: 'essay', title: 'Essay', date: '2026-10-10', type: 'summative', tagIds: ['QAP', 'PI'] };
+const quiz = { id: 'quiz', title: 'Quiz', date: '2026-10-11', type: 'summative', scoreMode: 'points', maxPoints: 10 };
+const mark = (assessmentId, score, tagId = assessmentId) => ({
+  assessmentId,
+  tagId,
+  score,
+  date: '2026-10-10',
+  type: 'summative',
+});
+
+/** The class's own, not its curriculum's. */
+const COMPETENCIES = { ...TEST_LEARNING_MAP, _customized: true };
+
+/** Demo Mode with these classes in place of its own, the first one open. Each holds its parts by their saved names. */
+async function openWith(page, made) {
+  await page.goto(NEW_APP + '/login.html?demo=1');
+  await expect(page.getByRole('complementary').getByRole('listitem')).toHaveCount(27);
+  await page.evaluate(list => {
+    const courses = list.map(({ id, name, style = 'proficiency' }) => [id, { id, name, gradingSystem: style }]);
+    localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(courses)));
+    for (const { id, copies, parts = {} } of list) {
+      for (const key of Object.keys(localStorage).filter(name => copies && name.endsWith(`-${copies}`)))
+        localStorage.setItem(key.slice(0, -copies.length) + id, localStorage.getItem(key));
+      for (const [part, value] of Object.entries(parts))
+        localStorage.setItem(`gb-${part}-${id}`, JSON.stringify(value));
+    }
+  }, made);
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(classes(page)).toBeVisible();
+}
+
+/** Demo Mode's class twice over: what was chosen in one would show in the other. */
+const TWINS = [
+  { id: 'sci8', name: 'First Class' },
+  { id: 'twin', name: 'Second Class', copies: 'sci8' },
+];
+
+/** Uses the sort, Show, a filter and the search, each leaving less on screen. */
+async function narrow(page) {
+  await page.locator('button[title*="Last Name"]').click();
+  const all = await size(page);
+  await show(page, /^To Grade/).click();
+  await expect.poll(() => size(page)).not.toEqual(all);
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Quizzes & Checks' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Search students').fill('a');
+  await expect(page.getByRole('button', { name: /^Remove Filter/ })).toBeVisible();
+}
+
+async function expectFresh(page, all, first) {
+  await expect.poll(() => size(page)).toEqual(all);
+  await expect(page.getByRole('button', { name: /^Remove Filter/ })).toHaveCount(0);
+  await expect(page.getByLabel('Search students')).toHaveValue('');
+  await expect(show(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('rowheader').first()).toHaveText(first);
+}
+
+test.beforeEach(({ page }) => page.setViewportSize({ width: 5000, height: 1500 })); // wide enough to draw every column
+
+test('shows the year so far, with no term to pick and none carried over (A3)', async ({ page }) => {
+  const terms = [
+    { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-31' },
+    { ordinal: 2, label: 'Term 2', starts_on: '2026-11-01', ends_on: '2027-01-31' },
+  ];
+  const later = { ...quiz, id: 'later', title: 'Later Quiz', date: '2026-11-20' };
+  const parts = {
+    students: [AVA],
+    assessments: [quiz, later],
+    scores: { ava: [mark('quiz', 5), mark('later', 10)] },
+    courseconfig: { reportingTerms: terms },
+  };
+  await openWith(page, [{ id: 'eng', name: 'English 12', style: 'letter', parts }]);
+  // Names this short once left the grid blank: it measured itself before it was on the page.
+  await expect(title(page, 'Quiz')).toHaveCount(2);
+  // Term 1 alone would be 50%, and Term 2 alone 100%.
+  await expect(page.getByRole('rowheader').filter({ hasText: 'Ava' })).toContainText('75%');
+  await expect(page.getByRole('combobox')).toHaveCount(1);
+  await expect(page.locator('main')).not.toContainText(/Term \d/);
+
+  // A term chosen on another page, as Reports does, is not the Gradebook's.
+  await tab(page, 'Dashboard').click();
+  await expect(grid(page)).toHaveCount(0);
+  await page.evaluate(() => window.setActiveTerm('eng', 1));
+  expect(await page.evaluate(() => window.getActiveTerm('eng')?.ordinal)).toBe(1);
+  await tab(page, 'Gradebook').click();
+  await expect(page.getByRole('rowheader').filter({ hasText: 'Ava' })).toContainText('75%');
+});
+
+/** Two classes; the second has two students of its own, and its Essay is on Questioning. */
+const LINKED = [
+  { id: 'one', name: 'First Class', parts: { students: [CAL], assessments: [quiz] } },
+  {
+    id: 'two',
+    name: 'Second Class',
+    parts: { students: [AVA, BEN, DEE], assessments: [quiz, essay], learningmap: COMPETENCIES },
+  },
+];
+const names = page => page.getByRole('rowheader').filter({ hasNotText: 'Class Average' });
+const link = (page, asks) => page.goto(`${NEW_APP}/gradebook?${asks}`);
+
+test('a link opens its class on its students and its one competency, until they are let go (A2)', async ({ page }) => {
+  await openWith(page, LINKED);
+  const section = await page.evaluate(() => window.getSections('two').find(each => each.tags[0].id === 'QAP').id);
+  const isNarrowed = async () => {
+    await expect(classes(page)).toHaveValue('two');
+    await expect(names(page)).toHaveText([/^Ava/, /^Dee/]);
+    await expect(page.getByText('Showing 2 Students')).toBeVisible();
+    await expect(title(page, 'Essay')).toHaveCount(1);
+    await expect(title(page, 'Quiz')).toHaveCount(0);
+  };
+  await link(page, `course=two&students=ava,dee&section=${section}`);
+  await isNarrowed();
+  await page.reload();
+  await isNarrowed();
+
+  // Another class and back starts afresh (A5), and so does a reload.
+  await classes(page).selectOption('First Class');
+  await expect(names(page)).toHaveText([/^Cal/]);
+  await classes(page).selectOption('Second Class');
+  await expect(names(page)).toHaveCount(3);
+  await expect(title(page, 'Quiz')).toHaveCount(1);
+  await page.reload();
+  await expect(names(page)).toHaveCount(3);
+
+  // A class that isn't this teacher's leaves the one open as it was.
+  await link(page, 'course=nobodys&students=ava');
+  await expect(page).toHaveURL(/\/gradebook$/);
+  await expect(classes(page)).toHaveValue('two');
+  await expect(names(page)).toHaveCount(3);
+});
+
+test('a link to students no longer in the class says so, with Show All Students (A10)', async ({ page }) => {
+  await openWith(page, LINKED);
+  await link(page, 'course=two&students=cal,gone');
+  await expect(page.getByText('None of these students are in this class.')).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Show All Students' }).last().click();
+  await expect(names(page)).toHaveCount(3);
+  await page.reload();
+  await expect(names(page)).toHaveCount(3);
+});
+
+test('leaves a draft out until it is assigned (A4)', async ({ page }) => {
+  const parts = { students: [AVA], assessments: [quiz, { ...essay, isDraft: true }], learningmap: COMPETENCIES };
+  await openWith(page, [{ id: 'eng', name: 'English 9', parts }]);
+  await expect(title(page, 'Quiz')).toHaveCount(1);
+  await expect(title(page, 'Essay')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz' })).not.toHaveCount(0);
+  await expect(page.getByRole('columnheader').filter({ hasText: 'Essay' })).toHaveCount(0);
+
+  await openWith(page, [{ id: 'eng', name: 'English 9', parts: { ...parts, assessments: [quiz, essay] } }]);
+  await expect(title(page, 'Essay')).toHaveCount(1);
+});
+
+test('another class starts with no search, filters, sort or Show, and so does the first again (A5)', async ({
+  page,
+}) => {
+  await openWith(page, TWINS);
+  const [all, first] = [await size(page), await page.getByRole('rowheader').first().textContent()];
+  await narrow(page);
+  for (const name of ['Second Class', 'First Class']) {
+    await classes(page).selectOption(name);
+    await expect(classes(page).getByRole('option', { selected: true })).toHaveText(name);
+    await expectFresh(page, all, first);
+  }
+});
+
+test('each visit starts with no search, filters, sort or Show (A7)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const [all, first] = [await size(page), await page.getByRole('rowheader').first().textContent()];
+  await narrow(page);
+  await tab(page, 'Dashboard').click();
+  await expect(grid(page)).toHaveCount(0);
+  await tab(page, 'Gradebook').click();
+  await expectFresh(page, all, first);
+});
+
+test('a click on a filter, another class or another page saves the score being typed (A6)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  const type = async digit => {
+    await score.click();
+    await page.keyboard.press(digit);
+    await expect(score.getByRole('spinbutton')).toHaveValue(digit);
+  };
+  await type('3');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Labs & Investigations' }).click();
+  await expect(score).toHaveCount(0);
+  await page.getByRole('button', { name: /^Remove Filter/ }).click();
+  await expect(score).toHaveText(/^3/);
+
+  await type('4');
+  await classes(page).click();
+  await classes(page).selectOption('Second Class');
+  await expect(score).toHaveText(/^9/);
+  await classes(page).selectOption('First Class');
+  await expect(score).toHaveText(/^4/);
+
+  await type('5');
+  await tab(page, 'Dashboard').click();
+  await expect(grid(page)).toHaveCount(0);
+  await page.reload();
+  await tab(page, 'Gradebook').click();
+  await expect(score).toHaveText(/^5/);
+});
+
+/** Types in a cell and leaves its box open. */
+async function typeInto(score, keys) {
+  await score.click();
+  await score.page().keyboard.type(keys);
+  await expect(score.getByRole('spinbutton')).toBeFocused();
+}
+/** Presses a button with no click, so the box has no chance to lose the keyboard first. */
+const pressUnseen = button => button.evaluate(element => element.click());
+
+test('Back saves the score being typed, once, and not a typo or one left with Escape (part of A6)', async ({
+  page,
+}) => {
+  const parts = { students: [AVA], assessments: [quiz], scores: { ava: [mark('quiz', 9)] } };
+  await openWith(page, [{ id: 'eng', name: 'English 9', parts }]);
+  const score = cell(page, 'Ava Adams', 'Quiz');
+  /** Back to the Dashboard, then the Gradebook again, read from the saved copy. */
+  const goBack = async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await tab(page, 'Gradebook').click();
+  };
+  await tab(page, 'Dashboard').click();
+  await tab(page, 'Gradebook').click();
+
+  await typeInto(score, '8-5');
+  await goBack();
+  await expect(score).toHaveText('9');
+  await typeInto(score, '5');
+  await page.keyboard.press('Escape');
+  await goBack();
+  await expect(score).toHaveText('9');
+
+  await typeInto(score, '5');
+  await goBack();
+  await expect(score).toHaveText(/^5/);
+  // Saved twice, one Undo would leave the 5.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(score).toHaveText('9');
+
+  await typeInto(score, '6');
+  await goBack();
+  await expect(score).toHaveText(/^6/);
+  await page.reload();
+  await expect(score).toHaveText(/^6/);
+
+  await page.getByRole('tab', { name: 'Competencies' }).click();
+  await typeInto(score, '4');
+  await goBack();
+  await expect(score).toHaveText(/^4/);
+});
+
+test('⌘Z after coming Back by keyboard chooses the cell it put back, and Tab the first (J2)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  const before = await score.textContent();
+  await typeInto(score, '3');
+  await page.keyboard.press('Enter');
+  await expect(score).toHaveText(/^3/);
+  await tab(page, 'Dashboard').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goBack();
+  await expect(score).toHaveText(/^3/);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(score).toHaveText(before);
+  await expect(grid(page)).toHaveAttribute('aria-activedescendant', await score.getAttribute('id'));
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(grid(page)).toBeFocused();
+  await expect(grid(page)).toHaveAttribute(
+    'aria-activedescendant',
+    await page.getByRole('gridcell').first().getAttribute('id'),
+  );
+});
+
+test('a class, view or filter that changes under the box saves the score being typed (part of A6)', async ({
+  page,
+}) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  await typeInto(score, '3');
+  await classes(page).selectOption('Second Class');
+  await expect(score).toHaveText(/^9/);
+  await classes(page).selectOption('First Class');
+  await expect(score).toHaveText(/^3/);
+
+  await typeInto(score, '4');
+  await pressUnseen(page.getByRole('tab', { name: 'Competencies' }));
+  await pressUnseen(page.getByRole('tab', { name: 'Scores' }));
+  await expect(score).toHaveText(/^4/);
+
+  await typeInto(score, '6');
+  await pressUnseen(show(page, /^To Grade/));
+  await expect(score).toHaveCount(0);
+  await pressUnseen(show(page, 'All'));
+  await expect(score).toHaveText(/^6/);
+});
+
+test('closing or reloading the page saves the score being typed (part of A6)', async ({ page }) => {
+  await openWith(page, TWINS);
+  const score = cell(page, 'Mateo Cruz', 'Cell Structure Quiz');
+  await typeInto(score, '3');
+  await page.reload();
+  await expect(score).toHaveText(/^3/);
+});
+
+test('says what a class is missing, and how to add it (A8)', async ({ page }) => {
+  await openWith(page, [
+    { id: 'none', name: 'Nothing Yet' },
+    { id: 'work', name: 'Only Work', parts: { assessments: [quiz] } },
+    { id: 'people', name: 'Only Students', parts: { students: [AVA] } },
+  ]);
+  const addStudents = page.getByRole('link', { name: 'Add Students' });
+  await expect(page.getByText('This class has no students or assessments yet.')).toBeVisible();
+  await expect(addStudents).toHaveAttribute('href', /\/dashboard\?course=none&manage=students$/);
+  await classes(page).selectOption('Only Work');
+  await expect(page.getByText('No students in this class yet.')).toBeVisible();
+  await expect(addStudents).toHaveAttribute('href', /\/dashboard\?course=work&manage=students$/);
+  await classes(page).selectOption('Only Students');
+  await expect(page.getByText('No assessments in this class yet. Add one with + New Assessment.')).toBeVisible();
+  await expect(addStudents).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '+ New Assessment' })).toHaveAttribute('href', /course=people&new=1$/);
+  await expect(page.getByRole('grid')).toHaveCount(0);
+});
+
+test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+  // Ids the server gave: only their marks are sent, and only their class opens from a saved copy.
+  const [id, ava, ben, work] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  await mockAuth(page);
+  await page.addInitScript(
+    ({ course, parts }) => {
+      const client = window._supabase;
+      const ask = client.rpc;
+      client.rpc = (...asked) =>
+        navigator.onLine ? ask(...asked) : Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
+      if (sessionStorage.getItem('e2e-visited')) return;
+      sessionStorage.setItem('e2e-visited', '1');
+      localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
+      for (const [part, value] of Object.entries(parts))
+        localStorage.setItem(`gb-${part}-${course.id}`, JSON.stringify(value));
+    },
+    {
+      course: { id, name: 'English 9', gradingSystem: 'proficiency' },
+      parts: {
+        students: [
+          { ...AVA, id: ava },
+          { ...BEN, id: ben },
+        ],
+        assessments: [{ ...quiz, id: work }],
+      },
+    },
+  );
+  /** The scores the server was sent, by student. */
+  const sent = () =>
+    page.evaluate(() =>
+      window.__e2eRpcLog
+        .filter(({ name, ok }) => name === 'upsert_score' && ok)
+        .map(({ params }) => [params.p_enrollment_id, params.p_value]),
+    );
+  const type = async (who, digit) => {
+    await cell(page, who, 'Quiz').click();
+    await page.keyboard.press(digit);
+    await page.keyboard.press('Tab');
+    await expect(cell(page, who, 'Quiz')).toHaveText(digit);
+  };
+  await page.goto(NEW_APP + '/gradebook');
+  await type('Ava Adams', '8');
+  await expect.poll(sent).toEqual([[ava, 8]]);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await context.setOffline(true);
+  await type('Ben Brown', '6');
+  await expect(average(page, 'Quiz')).toHaveText(/^7\s*\/10$/);
+  await page.reload();
+  await expect(cell(page, 'Ben Brown', 'Quiz')).toHaveText('6');
+  await expect(cell(page, 'Ava Adams', 'Quiz')).toHaveText('8');
+  expect(await sent()).toEqual([]);
+  await context.setOffline(false);
+  await expect.poll(sent, { timeout: 15_000 }).toEqual([[ben, 6]]);
+});
+
+test('an average counts each student once, Excused never, and Missing by the grading style (L1 L2)', async ({
+  page,
+}) => {
+  const scores = {
+    ava: [mark('quiz', 9), mark('essay', 4, 'QAP'), mark('essay', 4, 'PI')],
+    ben: [mark('quiz', 6), mark('essay', 2, 'QAP')],
+    dee: [mark('quiz', 1), mark('essay', 1, 'QAP')],
+  };
+  const statuses = { 'cal:quiz': 'NS', 'cal:essay': 'NS', 'dee:quiz': 'EXC', 'dee:essay': 'EXC' };
+  const students = [AVA, BEN, CAL, DEE];
+  const parts = { students, assessments: [quiz, essay], scores, statuses, learningmap: COMPETENCIES };
+  await openWith(page, [
+    { id: 'levels', name: 'Levels', parts },
+    { id: 'letters', name: 'Letters', style: 'letter', parts },
+  ]);
+  // Points: 9, 6 and 0 for Missing. Levels: 4 and 2, and Missing is out; Ava's two competencies would make it 3.3.
+  await expect(average(page, 'Quiz')).toHaveText(/^5\s*\/10$/);
+  await expect(average(page, 'Essay')).toHaveText('3.0');
+  await expect(classAverage(page)).toHaveText(/^Class Average\s*3\.0$/);
+
+  await classes(page).selectOption('Letters');
+  // Missing is 0 here: 100%, 50% and 0% on the essay, then 92.9%, 57.1% and 0% overall.
+  await expect(average(page, 'Essay')).toHaveText('50%');
+  await expect(classAverage(page)).toHaveText(/^Class Average.*\b50%$/);
+  // It stands under the students' own.
+  const foot = await classAverage(page).getByText('50%').boundingBox();
+  const ben = await page.getByRole('rowheader').filter({ hasText: 'Ben' }).getByText('57.1%').boundingBox();
+  expect(foot.y).toBeGreaterThan(ben.y);
+  expect(Math.abs(foot.x + foot.width - ben.x - ben.width)).toBeLessThan(2);
+});

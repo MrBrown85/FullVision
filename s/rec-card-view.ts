@@ -80,14 +80,14 @@ export const RecCardView = (function () {
   /** Started, not sent (artboard 23).*/
   function unfinished(c: RecCardInput) {
     return (
-      '<div class="sp-rc-box"><div class="sp-rc-row"><span class="sp-rc-lead">Started · Not Sent Yet</span><span class="sp-rc-num">' +
+      '<div class="sp-rc-box"><div class="sp-rc-row"><span class="sp-rc-lead">Started · Not Handed In</span><span class="sp-rc-num">' +
       esc(length(c.rec)) +
       '</span></div>' +
       bar(c.rec) +
       '<span class="sp-rc-note">' +
       esc(lastLine(c)) +
       '</span></div>' +
-      btn('primary', 'rc-open', 'mic', 'Keep Going', c)
+      btn('primary', 'rc-open', 'mic', 'Continue Recording', c)
     );
   }
 
@@ -108,10 +108,10 @@ export const RecCardView = (function () {
       esc(head) +
       '</span><span class="sp-rc-news-s">' +
       esc(X().whenWords(last.at, c.now, c.zone) + ' · ' + M().fmt(M().partMs(last))) +
-      '</span></div></div><div class="sp-rc-row"><span class="sp-rc-chip">Not Sent Yet</span><span class="sp-rc-num">' +
+      '</span></div></div><div class="sp-rc-row"><span class="sp-rc-chip">Not Handed In</span><span class="sp-rc-num">' +
       esc(length(rec)) +
       '</span></div>' +
-      btn('primary', 'rc-open', 'play', 'Open Your Recording', c)
+      btn('primary', 'rc-open', 'play', 'View Recording', c)
     );
   }
 
@@ -141,7 +141,8 @@ export const RecCardView = (function () {
   /** Sent, waiting to be graded (artboard 20).*/
   function sent(c: RecCardInput) {
     var rec = c.rec;
-    var by = rec.sentBy === rec.me ? 'Sent by you' : 'Sent by ' + whoWords(rec, rec.sentBy!, true).toLowerCase();
+    var by =
+      rec.sentBy === rec.me ? 'Handed in by you' : 'Handed in by ' + whoWords(rec, rec.sentBy!, true).toLowerCase();
     var when = rec.sentAt ? X().whenWords(rec.sentAt, c.now, c.zone) + ' · ' : '';
     return (
       '<button type="button" class="sp-rc-news sp-rc-news-ok" data-act="rc-open" data-piece="' +
@@ -163,7 +164,7 @@ export const RecCardView = (function () {
       '</span><span class="sp-rec-play-off">' +
       U.icon('pause', 18, 2.6) +
       '</span>Play All</button>' +
-      (rec.canUnsend ? btn('line', 'rc-unsend', 'undo', 'Unsend', c) : '') +
+      (rec.canUnsend ? btn('line', 'rc-unsend', 'undo', 'Withdraw', c) : '') +
       '</div>' +
       said(c)
     );
@@ -176,10 +177,10 @@ export const RecCardView = (function () {
       U.icon('clock', 20, 2.2) +
       '<span>' +
       esc('Was due ' + X().dayWords(c.p.dueDate)) +
-      '</span></div><div class="sp-rc-row"><span class="sp-rc-chip">Saved · Not Sent Yet</span><span class="sp-rc-num">' +
+      '</span></div><div class="sp-rc-row"><span class="sp-rc-chip">Saved · Not Handed In</span><span class="sp-rc-num">' +
       esc(M().fmt(M().total(c.rec.parts)) + ' in All') +
       '</span></div>' +
-      btn('primary', 'rc-send', 'send', 'Send What I Have', c) +
+      btn('primary', 'rc-send', 'send', 'Hand In Saved Parts', c) +
       btn('tint', 'rc-open', 'mic', 'Record Another Part', c) +
       said(c)
     );
@@ -191,9 +192,9 @@ export const RecCardView = (function () {
     var on = c.rec.closesOn || (c.p.send && c.p.send.closesOn) || '';
     return (
       '<div class="sp-rc-box"><span class="sp-rc-lead">' +
-      esc(n === 1 ? 'Your saved part was never sent.' : 'Your ' + n + ' saved parts were never sent.') +
+      esc(n === 1 ? 'Your saved part was never handed in.' : 'Your ' + n + ' saved parts were never handed in.') +
       '</span><span class="sp-rc-note">' +
-      esc((on ? 'This one closed ' + X().shortDay(on) : 'This one is closed') + '. Ask your teacher.') +
+      esc((on ? 'This assignment closed ' + X().shortDay(on) : 'This assignment is closed') + '. Ask your teacher.') +
       '</span><div class="sp-rc-row sp-rc-row-play">' +
       playBtn('all:' + c.p.id, 'your saved parts', 16) +
       '<span class="sp-rc-num">' +
@@ -209,9 +210,9 @@ export const RecCardView = (function () {
       '<div class="sp-rc-late sp-rc-revise">' +
       U.icon('redo', 22, 2) +
       '<span class="sp-rc-late-words"><b>Returned for Revision</b>' +
-      (by ? '<span>' + esc('Send it again by ' + X().dayWords(by)) + '</span>' : '') +
+      (by ? '<span>' + esc('Hand it in again by ' + X().dayWords(by)) + '</span>' : '') +
       '</span></div>' +
-      btn('primary', 'rc-revise', 'redo', 'Revise Your Recording', c)
+      btn('primary', 'rc-revise', 'redo', 'Revise Recording', c)
     );
   }
 

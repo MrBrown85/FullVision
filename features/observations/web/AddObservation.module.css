@@ -1,0 +1,104 @@
+.behind {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh var(--space-4) var(--space-4);
+  background: color-mix(in srgb, var(--behind-box) 64%, transparent);
+}
+
+.box {
+  width: 560px;
+  max-width: 100%;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--behind-box) 48%, transparent);
+}
+
+.inside {
+  padding: 14px var(--space-4) var(--space-4);
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 10px;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.about {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Its list opens over what is below. */
+.who {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.who > [aria-hidden] {
+  margin: 0 2px;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.after,
+.problem {
+  font-size: var(--text-sm);
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.flag,
+.notNow {
+  min-height: 28px;
+  padding: 3px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.flag {
+  border-color: var(--score-2);
+  background: color-mix(in srgb, var(--score-2) 12%, transparent);
+  color: var(--score-2-dark);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .who > [aria-hidden] {
+    display: none;
+  }
+}

@@ -66,7 +66,7 @@ function row(n, over = {}) {
     files: [],
     seen: 0,
     can_see: 5,
-    reactions: { got_it: 0, done: 0, question: 0 },
+    reactions: { heart: 0, thumbs_up: 0, thumbs_down: 0, haha: 0, emphasize: 0, question: 0 },
     ...over,
   };
 }
@@ -99,11 +99,16 @@ describe('the pure helpers', () => {
     expect(bulletinSeenText(26, 26)).toBe('Seen by All 26');
     expect(bulletinSeenText(0, 26)).toBe('Not Seen Yet');
     expect(bulletinSeenText(0, 0)).toBe('Not Seen Yet');
-    expect(bulletinReactionText({ reactions_on: true, reactions: { got_it: 14, done: 0, question: 2 } })).toBe(
-      '14 Got It · 2 Have a Question',
+    expect(bulletinReactionText({ reactions_on: true, reactions: { thumbs_up: 14, heart: 0, question: 2 } })).toBe(
+      '\u{1F44D} 14 · \u2753 2',
     );
-    expect(bulletinReactionText({ reactions_on: false, reactions: { got_it: 14, done: 0, question: 2 } })).toBe('');
-    expect(bulletinReactionText({ reactions_on: true, reactions: { got_it: 0, done: 0, question: 0 } })).toBe('');
+    expect(bulletinReactionText({ reactions_on: false, reactions: { thumbs_up: 14, question: 2 } })).toBe('');
+    expect(
+      bulletinReactionText({
+        reactions_on: true,
+        reactions: { heart: 0, thumbs_up: 0, thumbs_down: 0, haha: 0, emphasize: 0, question: 0 },
+      }),
+    ).toBe('');
   });
 
   it('a draft is checked: words, link, name, pages, date', () => {
@@ -276,13 +281,14 @@ describe('Demo Mode keeps bulletins on the device and calls no server', () => {
         ...row(1),
         reactions_on: true,
         seen: ['s1', 's2', 's3'],
+        // A sample kept before 2026121902: got_it reads as a thumbs up.
         reactions: { got_it: ['s1'], question: ['s2', 's5'] },
       },
     ]);
     await refreshBulletins(CID);
     const b = getBulletins(CID)[0];
     expect([b.seen, b.can_see]).toEqual([3, 5]);
-    expect(b.reactions).toEqual({ got_it: 1, done: 0, question: 2 });
+    expect(b.reactions).toEqual({ heart: 0, thumbs_up: 1, thumbs_down: 0, haha: 0, emphasize: 0, question: 2 });
     let who = await getBulletinSeen(CID, b.id);
     expect(who).toMatchObject({
       ok: true,
@@ -291,7 +297,14 @@ describe('Demo Mode keeps bulletins on the device and calls no server', () => {
       paused: [],
       no_card: [],
     });
-    expect(who.reactions).toEqual({ got_it: ['s1'], done: [], question: ['s2', 's5'] });
+    expect(who.reactions).toEqual({
+      heart: [],
+      thumbs_up: ['s1'],
+      thumbs_down: [],
+      haha: [],
+      emphasize: [],
+      question: ['s2', 's5'],
+    });
 
     await setStudentPageOptions(CID, ['s2'], { paused: true }, crypto.randomUUID());
     await refreshBulletins(CID);
@@ -300,7 +313,7 @@ describe('Demo Mode keeps bulletins on the device and calls no server', () => {
     who = await getBulletinSeen(CID, b.id);
     expect(who.paused).toEqual(['s2']);
     expect(who.seen).toEqual(['s1', 's3']);
-    expect(after.reactions).toEqual({ got_it: 1, done: 0, question: 1 });
+    expect(after.reactions).toEqual({ heart: 0, thumbs_up: 1, thumbs_down: 0, haha: 0, emphasize: 0, question: 1 });
     expect(getBulletinsMeta(CID)).toMatchObject({ can_see: 4, paused: 1 });
   });
 
@@ -432,7 +445,7 @@ describe('signed in, against stand-in answers', () => {
     expect(events).toEqual([]);
   });
 
-  it('a post waits as Not Sent Yet with no connection, then lands exactly once and the waiting entry goes', async () => {
+  it('a post waits as Not Handed In with no connection, then lands exactly once and the waiting entry goes', async () => {
     fake.on('list_bulletins', () => listAnswer([]));
     fake.on('post_bulletin', params => ({
       data: {
@@ -922,7 +935,7 @@ describe('signed in, against stand-in answers', () => {
           bulletin_id: U(1001),
           not_seen: ['s4'],
           seen: ['s1', 's2'],
-          reactions: { got_it: ['s1'], done: [], question: ['s2'] },
+          reactions: { heart: ['s6'], thumbs_up: ['s1'], question: ['s2'], got_it: ['s1'], done: [] },
           paused: ['s3'],
           no_card: ['s5'],
         },
@@ -932,7 +945,7 @@ describe('signed in, against stand-in answers', () => {
         ok: true,
         not_seen: ['s4'],
         seen: ['s1', 's2'],
-        reactions: { got_it: ['s1'], done: [], question: ['s2'] },
+        reactions: { heart: ['s6'], thumbs_up: ['s1'], thumbs_down: [], haha: [], emphasize: [], question: ['s2'] },
         paused: ['s3'],
         no_card: ['s5'],
       });

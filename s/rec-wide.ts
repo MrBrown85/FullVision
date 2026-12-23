@@ -7,13 +7,13 @@ import type { RecScreen } from './rec.ts';
    - A tablet (640 to 1023 px, an iPad at 744, 820 or 1024 held upright): one
      wider column. The length, the parts with a small waveform each, two large
      buttons (Record Part 3, Choose From Files), "Recorded It in Voice
-     Memos?" with its three steps, Paste a Link Instead, and Play All and
+     Memos?" with its three steps, Add Link, and Play All and
      Send Recording pinned at the bottom.
    - A computer (1024 px and up): two panes. Left, the parts, Play All and
-     Send Recording. Right, "Add a Part": a place to drop an audio file (a
-     file dropped anywhere on the page goes there), Choose an Audio File, the
+     Send Recording. Right, "Add Part": a place to drop an audio file (a
+     file dropped anywhere on the page goes there), Choose Audio File, the
      microphone to use with a level meter, Record Part 3 with Space as its key,
-     and Paste a Link Instead.
+     and Add Link.
 
    Everything drawn here is the phone's own pieces (RecHome.list, foot,
    lengthCard) laid out again by s/rec-wide.css, so a press means the same
@@ -27,7 +27,7 @@ export const RecWide = (function () {
   var TABLET = '(min-width: 640px)';
   var DESKTOP = '(min-width: 1024px)';
   var VM_KEY = 'fv-rec-voice-memos-closed';
-  var STATUS = { none: 'Saved · Not Sent Yet', draft: 'Saved · Not Sent Yet', revise: 'Returned for Revision' };
+  var STATUS = { none: 'Saved · Not Handed In', draft: 'Saved · Not Handed In', revise: 'Returned for Revision' };
 
   function matches(q: string) {
     return typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
@@ -73,21 +73,21 @@ export const RecWide = (function () {
     return R.vmClosed;
   }
 
-  /** "Recorded It in Voice Memos?" and its three steps (artboard 52). */
+  /** "Voice Memos" and its three steps (artboard 52). */
   function voiceMemos() {
     var I = window.RecIcons;
     return (
       '<section class="sp-rec-vm" aria-labelledby="sp-rec-vm-h"><div class="sp-rec-vm-head"><span class="sp-rec-vm-tile">' +
       I.icon('wave', 20, 2.2) +
-      '</span><h2 id="sp-rec-vm-h" class="sp-rec-vm-title">Recorded It in Voice Memos?</h2>' +
+      '</span><h2 id="sp-rec-vm-h" class="sp-rec-vm-title">Voice Memos</h2>' +
       '<button type="button" class="sp-rec-vm-x" data-act="rec-wide-vm-close" aria-label="Close">' +
       I.icon('close', 14, 2.4) +
       '</button></div><ol class="sp-rec-vm-steps"><li>In Voice Memos, tap the recording, then tap ⋯.</li>' +
-      '<li>Tap Save to Files, then Save.</li><li>Come back and tap Choose From Files.</li></ol></section>'
+      '<li>Tap Save to Files, then Save.</li><li>Return here and choose Choose From Files.</li></ol></section>'
     );
   }
 
-  /** Paste a Link Instead, when the piece allows a link.*/
+  /** Add Link, when the piece allows a link.*/
   function linkBtn(R: RecScreen) {
     return window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
   }
@@ -114,11 +114,11 @@ export const RecWide = (function () {
     var I = window.RecIcons;
     var n = window.RecRecord.numberOf(R);
     return (
-      '<h2 class="sp-rec-w-h">Add a Part</h2>' +
+      '<h2 class="sp-rec-w-h">Add Part</h2>' +
       '<div class="sp-rec-drop" data-drop><span class="sp-rec-drop-ic">' +
       I.icon('note', 32, 1.8) +
-      '</span><span class="sp-rec-drop-words">Drop an Audio File Here</span>' +
-      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-drop-btn', R.aid, 'file', 16, 'Choose an Audio File') +
+      '</span><span class="sp-rec-drop-words">Drop Audio File Here</span>' +
+      window.RecFile.pick('sp-btn sp-btn-tint sp-rec-drop-btn', R.aid, 'file', 16, 'Choose Audio File') +
       '</div>' +
       window.RecWideMic.html(
         '<button type="button" class="sp-btn sp-btn-primary sp-rec-w-record" data-act="rec-record">' +

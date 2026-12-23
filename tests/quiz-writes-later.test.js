@@ -564,12 +564,14 @@ describe('the student’s page', () => {
       course: 'Science 8',
       m: null,
     });
-    expect(html).toContain('You’ll see which were right, and the right answers, once everyone has written it.');
+    expect(html).toContain(
+      'You will see which were right, and the right answers, after everyone has written the quiz.',
+    );
     expect(html).toContain('Light.');
     expect(html).not.toMatch(/Right Answer|Not Right|Look Again|From Your Teacher/);
     const right = StudentQuizModel.resultFrom({ ...WAITING, shows: 'right' });
     expect(StudentQuizView.html({ mode: 'returned', back: right, title: 'T', course: 'C', m: null })).toContain(
-      'You’ll see which were right once everyone has written it.',
+      'You will see which were right after everyone has written the quiz.',
     );
     const notWaiting = StudentQuizModel.resultFrom({ ...WAITING, wait: undefined });
     expect(notWaiting.wait).toBe(false);

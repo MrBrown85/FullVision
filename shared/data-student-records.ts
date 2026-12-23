@@ -210,7 +210,7 @@ export function saveFlags(cid: string, obj: Record<string, boolean>) {
 export function isStudentFlagged(cid: string, sid: string) {
   return !!getFlags(cid)[sid];
 }
-export function toggleFlag(cid: string, sid: string) {
+export function toggleFlag(cid: string, sid: string): Promise<boolean> {
   const flags = getFlags(cid);
   var nextFlagged = !flags[sid];
   if (nextFlagged) flags[sid] = true;

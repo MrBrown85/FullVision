@@ -1,0 +1,82 @@
+import { useLayoutEffect, useRef } from 'react';
+import css from './Segments.module.css';
+
+interface Segment<Id extends string> {
+  readonly id: Id;
+  readonly name: string;
+  readonly tip?: string;
+  /** `digits` holds that many digits' room, so a falling count moves nothing. */
+  readonly badge?: { readonly count: number; readonly look: 'blue' | 'amber'; readonly digits?: 2 };
+}
+
+/** A switch between a few views, with the chosen one raised. Its pill slides to a new choice. */
+export function Segments<Id extends string>(props: {
+  readonly label: string;
+  /** tabs: one is always on. toggles: a second press can let it go. */
+  readonly kind: 'tabs' | 'toggles';
+  readonly segments: readonly Segment<Id>[];
+  readonly chosen: Id;
+  readonly onChoose: (id: Id) => void;
+  /** The one the pointer or the keyboard rests on; null when it leaves. */
+  readonly onRest?: (id: Id | null) => void;
+}) {
+  const { kind, chosen, onRest } = props;
+  const pill = useSlide(chosen);
+  return (
+    <div className={css['track']} role={kind === 'tabs' ? 'tablist' : 'group'} aria-label={props.label}>
+      {props.segments.map(({ id, name, tip, badge }) => {
+        const isOn = id === chosen;
+        return (
+          <button
+            key={id}
+            type="button"
+            role={kind === 'tabs' ? 'tab' : undefined}
+            aria-selected={kind === 'tabs' ? isOn : undefined}
+            aria-pressed={kind === 'toggles' ? isOn : undefined}
+            className={css['segment']}
+            title={tip}
+            data-on={isOn || undefined}
+            onClick={() => props.onChoose(id)}
+            onPointerEnter={() => onRest?.(id)}
+            onPointerLeave={() => onRest?.(null)}
+            onFocus={event => event.currentTarget.matches(':focus-visible') && onRest?.(id)}
+            onBlur={() => onRest?.(null)}
+          >
+            {isOn && <span ref={pill} className={css['pill']} />}
+            <span className={css['name']} data-name={name}>
+              <span>{name}</span>
+            </span>
+            {badge && (
+              <span className={css['badge']} data-look={badge.look} data-digits={badge.digits}>
+                {badge.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Slides the pill from where it was to where it is, when the choice changes. */
+function useSlide(chosen: string) {
+  const pill = useRef<HTMLSpanElement>(null);
+  const last = useRef<{ readonly chosen: string; readonly left: number; readonly width: number } | null>(null);
+  useLayoutEffect(() => {
+    const element = pill.current;
+    const button = element?.parentElement;
+    if (!element || !button) return;
+    const now = { chosen, left: button.offsetLeft, width: button.offsetWidth };
+    const was = last.current;
+    last.current = now;
+    if (!was || was.chosen === chosen || still.matches) return;
+    const from = `translateX(${was.left - now.left}px) scaleX(${was.width / now.width})`;
+    element.animate([{ transform: from }, { transform: 'none' }], {
+      duration: 220,
+      easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+    });
+  });
+  return pill;
+}

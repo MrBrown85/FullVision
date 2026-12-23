@@ -235,11 +235,9 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     return Number(st.queued || 0);
   }
 
-  /* Changes still waiting in the offline queue (queued + failed) and photos
-     still in the photo queue, for the signed-in user. Tries each first, within
-     8 s, so a sign-out only warns about what genuinely could not be sent: the
-     outbox and the photo queue at once, then a second photo queue pass for the
-     quiz pictures that started once their quiz's save answered (QuizPictures.drain). */
+  /* What _countUnsent finds after trying to send each, within 8 s, so a sign-out only warns about what genuinely could
+     not be sent: the outbox and the photo queue at once, then a second photo queue pass for the quiz pictures that
+     started once their quiz's save answered (QuizPictures.drain). */
   async function _unsentQueueCount() {
     const q = window.v2Queue;
     const hasQ = !!(q && typeof q.stats === 'function');
@@ -255,8 +253,13 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
       const all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
       await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
     }
-    const stats = (hasQ ? q.stats() || {} : {}) as Partial<QueueStats>;
-    const unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
+    return _countUnsent();
+  }
+
+  /* Changes waiting in the offline queue (queued + failed) and photos in the photo queue, for the signed-in user. */
+  function _countUnsent() {
+    const stats: Partial<QueueStats> = window.v2Queue?.stats?.() || {};
+    const unkept = window.QuizPictures?.unkept?.() || 0;
     // Failed writes count too: signing out wipes them, and with them the teacher's last chance to retry them.
     const n = Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
     return stats.unread ? Math.max(n, 1) : n; // the outbox's store may hold saves this page cannot read: one at least
@@ -283,7 +286,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
      or the whole series may take: supabase-js retries a token refresh on its
      own for up to about 25 s with no network, and the page waits on this. */
   const _AUTH_RETRY_WAITS_MS = [500, 1000, 2000];
-  const _AUTH_CHECK_MS = 4000;
+  const _authCheckMs = () => (navigator.onLine === false ? 1000 : 4000);
   const _AUTH_TOTAL_MS = 8000;
   // Resolves with the call's result, or { timedOut: true } after ms.
   type TimedOut = { timedOut: true; data?: undefined; error?: undefined };
@@ -458,10 +461,8 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   /**
    * Signs out the current user, clears application localStorage data, and redirects to login.
    *
-   * Unsent changes in the offline queue would be lost by the wipe, so by
-   * default the sign-out stops and resolves { unsent: n } instead; the caller
-   * asks the teacher and calls again with { force: true }. It ends this
-   * device's session only; other devices stay signed in.
+   * Unsent changes in the offline queue would be lost by the wipe, so by default the sign-out stops and resolves
+   * { unsent: n } instead; the caller asks the teacher and calls again with { force: true }.
    **/
   window.signOut = async function (opts?: {
     force?: boolean;
@@ -470,8 +471,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     opts = opts || {};
     const sb = getSupabase();
     if (!sb) return;
-    // A delete still in its Undo window commits now, so it is sent below
-    // instead of being saved back onto the device by pagehide after the wipe.
+    // A delete still in its Undo window commits now, so it is sent below, not saved back by pagehide after the wipe.
     try {
       if (typeof dismissUndoToast === 'function') dismissUndoToast();
     } catch (e) {
@@ -479,8 +479,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     }
     // This device off the App Icon Count's push; its delete goes out with the writes below.
     await window.AppBadgeTeacher?.signingOut();
-    // Give in-flight writes a moment to land. Anything still unsent after
-    // that sits in the outbox, which the check below reports.
+    // Give in-flight writes a moment to land. What is unsent after that is in the outbox, which the check below reports.
     if (typeof waitForPendingSyncs === 'function') {
       await waitForPendingSyncs(5000);
     }
@@ -489,13 +488,15 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
       if (unsent > 0) return { unsent: unsent };
     }
     try {
-      // This device only: signing out of the laptop leaves the phone and other
-      // computers signed in (Supabase's default ends every session).
+      // This device only: the phone and other computers stay signed in (Supabase's default ends every session).
       const { error } = await sb.auth.signOut({ scope: 'local' });
       if (error) console.warn('Sign-out error (proceeding anyway):', error.message);
     } catch (err) {
       console.warn('Sign-out exception (proceeding anyway):', err);
     }
+    // Again, with no wait before the wipe: a mark may have been typed while the server answered.
+    const late = opts.force ? 0 : _countUnsent();
+    if (late > 0) return { unsent: late };
     _signingOut = true;
     try {
       _clearDeviceData();
@@ -506,12 +507,11 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     await _deleteDatabase('fv-outbox', 'the outbox'); // its saves, in IndexedDB (its notes went with the fv- keys)
     // The other open tabs leave too, so they do not save the class back.
     _postSignedOut();
-    // Clear service worker caches
+    // Clear service worker caches, but for the new app's own files (app/worker.ts): only a release puts those back.
     if ('caches' in window) {
-      caches.keys().then(names => names.forEach(name => caches.delete(name)));
+      caches.keys().then(names => names.forEach(n => n.startsWith('workbox-precache-') || caches.delete(n)));
     }
-    // Printed report copies (teacher/report-issues.js) hold every student's
-    // full report and live in IndexedDB, not localStorage.
+    // Printed report copies (teacher/report-issues.js) hold every student's full report, in IndexedDB.
     await _deleteDatabase('fv-report-issues', 'printed report copies');
     // Photos of student work waiting on this device (shared/photo-queue.js,
     // IndexedDB) never outlive a sign-out on a shared device.
@@ -618,7 +618,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         const started = Date.now();
         let saved: Within<ReturnType<FvSupabaseAuth['getSession']>> | null = null; // what getSession said; null when it could not tell
         try {
-          const read = await _within(sb.auth.getSession(), _AUTH_CHECK_MS);
+          const read = await _within(sb.auth.getSession(), _authCheckMs());
           if (!read.timedOut && read.data) saved = read;
         } catch (e) {
           /* the server's answer below decides */
@@ -628,7 +628,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         for (let attempt = 0; ; attempt++) {
           let passing = null;
           try {
-            const res = await _within(sb.auth.getUser(), _AUTH_CHECK_MS);
+            const res = await _within(sb.auth.getUser(), _authCheckMs());
             if (res.timedOut) throw new Error('The session check timed out');
             const { data, error } = res;
             if (!error && data && data.user) {
@@ -657,7 +657,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         // as does a read that times out. The first read's answer stands;
         // only one that could not tell is read again.
         try {
-          const res = saved || (await _within(sb.auth.getSession(), _AUTH_CHECK_MS));
+          const res = saved || (await _within(sb.auth.getSession(), _authCheckMs()));
           if (!res.timedOut && res.data && !res.data.session && !res.error) {
             _dropHeldWrites();
             window.location.href = '/login.html';

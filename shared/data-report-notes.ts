@@ -1,7 +1,7 @@
 // @ts-check
-/* data-report-notes.js — Report notes: rubric criterion notes, competency comments, overall comment, note for the report. Moved from shared/data.js
-   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+/* data-report-notes.js — Report notes: rubric criterion notes, competency comments, overall comment, note for the report. */
+
+import { _keepScores } from './data-write-scores.ts';
 
 /* ── Rubric criterion notes ────────────────────────────────────────────
    Two notes on one criterion of a rubric assessment, printed under that
@@ -128,11 +128,11 @@ export function _saveRubricCriterionNote(
     }
   });
   if (!changed) return true;
-  _cache.scores[cid] = scores;
+  const only = _keepScores(cid, sid, scores);
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
   _gradeAfter(cid, gradesWere, scores);
-  _markLocalWrite('scores', cid);
+  _markLocalWrite('scores', cid, only);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid) && _isSendableId(criterionId)) {
     var params: Record<string, unknown> = {
       p_enrollment_id: sid,
@@ -219,11 +219,11 @@ export function _saveTagCommentOne(cid: string, sid: string, aid: string, tagId:
   if (note) entry.critNote = note;
   else delete entry.critNote;
   var level = Number(entry.score) > 0 ? Number(entry.score) : 0;
-  _cache.scores[cid] = scores;
+  const only = _keepScores(cid, sid, scores);
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
   _gradeAfter(cid, gradesWere, scores);
-  _markLocalWrite('scores', cid);
+  _markLocalWrite('scores', cid, only);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid) && _isSendableId(tagId)) {
     _trackPendingSync(
       _writeRpc('upsert_tag_score', {
@@ -290,11 +290,11 @@ export function _saveScoreCommentOne(cid: string, sid: string, aid: string, text
   entries.forEach(function (e: FvScoreEntry) {
     e.note = note;
   });
-  _cache.scores[cid] = scores;
+  const only = _keepScores(cid, sid, scores);
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
   _gradeAfter(cid, gradesWere, scores);
-  _markLocalWrite('scores', cid);
+  _markLocalWrite('scores', cid, only);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
     _trackPendingSync(
       _writeRpc('save_score_comment', {
@@ -351,10 +351,10 @@ export function saveScoreReportNote(cid: string, sid: string, aid: string, text:
     if (note) e.reportNote = note;
     else delete e.reportNote;
   });
-  _cache.scores[cid] = scores;
+  const only = _keepScores(cid, sid, scores);
   delete _returnedSets[cid];
-  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
-  _markLocalWrite('scores', cid);
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores), undefined, only);
+  _markLocalWrite('scores', cid, only);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
     _trackPendingSync(
       _writeRpc('save_score_report_note', {

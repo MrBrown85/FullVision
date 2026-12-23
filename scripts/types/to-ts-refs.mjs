@@ -1,5 +1,5 @@
 // scripts/types/to-ts-refs.mjs: after scripts/types/to-ts.mjs renames the app's files, point everything outside the
-// app folders at the new names (docs/plans/ts-rename-plan.md, step 1). Re-runnable: it changes only a path whose .js
+// app folders at the new names. Re-runnable: it changes only a path whose .js
 // is gone and whose .ts is there.
 //
 //   node scripts/types/to-ts-refs.mjs

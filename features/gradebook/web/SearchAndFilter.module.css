@@ -1,0 +1,30 @@
+.whole {
+  position: relative;
+  flex: 1000 1 160px;
+  min-width: 160px;
+  max-width: 260px;
+  height: var(--control-h);
+}
+
+.filter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 0 8px 8px 0;
+}
+
+.filter:hover {
+  background: var(--control-fill-hover);
+}
+
+.filter[data-on] {
+  background: color-mix(in srgb, var(--active) 14%, transparent);
+  color: var(--link);
+}
+
+.filter:focus-visible {
+  outline-offset: -2px;
+}

@@ -5,7 +5,7 @@
 
    A piece whose settings say it takes a recording gets, on Send Your Work, Record
    Here first (s/send.js asks chooseHtml). A press on it opens the `rec` screen:
-   Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Unsend
+   Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Withdraw
    and the screens for things going wrong. When a recording is already started
    the piece opens on Your Recording (s/send.js asks `open`).
 
@@ -128,7 +128,7 @@ export const RecStudent = (function () {
   }
 
   /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27), drawn from the
-      tick at once; Paste a Link with it when Link is ticked. When the list cannot be read, one line says so and it
+      tick at once; Add Link with it when Link is ticked. When the list cannot be read, one line says so and it
       is asked again.*/
   function chooseHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !p || !p.send) return '';
@@ -137,7 +137,7 @@ export const RecStudent = (function () {
     if (!takesPiece(p)) return '';
     var U = window.RecUi;
     return (
-      '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">How do you want to send it?</h2>' +
+      '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">Choose How to Hand In</h2>' +
       '<button type="button" class="sp-rec-choice sp-rec-choice-primary" data-act="rec-start" data-piece="' +
       esc(p.id) +
       '">' +
@@ -170,7 +170,7 @@ export const RecStudent = (function () {
         if (S && S.rec === R && S.screen === 'rec') paint();
       },
       function () {
-        R.msg = 'Your recording could not be opened. Check your connection and try again.';
+        R.msg = 'The recording could not be opened. Check the internet connection and try again.';
         if (!R.rec) R.step = 'error';
         if (S && S.rec === R) paint();
       },
@@ -267,7 +267,7 @@ export const RecStudent = (function () {
     warm();
   }
 
-  /** The finished screen: sent, with Unsend while it can still be taken back.*/
+  /** The finished screen: sent, with Withdraw while it can still be taken back.*/
   function doneHtml(R: RecScreen) {
     var U = window.RecUi;
     var M = window.RecordingModel;
@@ -276,14 +276,14 @@ export const RecStudent = (function () {
       '<section class="sp-send-center"><span class="sp-send-big sp-send-big-done" aria-hidden="true">' +
       U.icon('check', 40, 2.4) +
       '</span>' +
-      '<h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Sent to Your Teacher</h1><p class="sp-send-piece">' +
+      '<h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Handed In</h1><p class="sp-send-piece">' +
       esc(R.title) +
       '</p>' +
       '<p class="sp-send-when">' +
       esc('Recording · ' + M.fmt(M.total(rec.parts)) + ' · ' + U.plural(rec.parts.length, 'Part', 'Parts')) +
       '</p>' +
-      (rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '') +
-      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="rec-done">Back to My Work</button></section>'
+      (rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '') +
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="rec-done">Back to Work</button></section>'
     );
   }
 
@@ -310,14 +310,13 @@ export const RecStudent = (function () {
     }
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
-      '<p class="sp-rec-wait" role="status">Opening your recording…</p>'
+      '<p class="sp-rec-wait" role="status">Loading Recording…</p>'
     );
   }
 
   function render(state: StudentPageState) {
     var R = state.rec;
-    if (!R)
-      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
+    if (!R) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     return (
       '<main class="sp-main sp-rec">' +
       screen(R) +

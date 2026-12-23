@@ -268,13 +268,13 @@ export function _scoresOfLiveRows(cid: string, prev: Record<string, KeyedEntry[]
 }
 
 // fillUndone: how many entries restoreScoreCells took out because the fill
-// it undoes added them. Only those may take the entry count past the guard.
-export function saveScores(cid: string, obj: Record<string, FvScoreEntry[]>, fillUndone?: number) {
+// it undoes added them. Only those may take the entry count past the guard. sid: the one student changed.
+export function saveScores(cid: string, obj: Record<string, FvScoreEntry[]>, fillUndone?: number, sid?: string) {
   var kept = _keptText['gb-scores-' + cid];
   // `obj` is often this tab's memory, already changed: until it is saved
   // (the guard below can refuse it), the rule compares the whole class.
   _scoresApart['gb-scores-' + cid] = true;
-  _applyIdRekeysToScores(cid, obj);
+  const only = !_applyIdRekeysToScores(cid, obj) && _cache.scores[cid] === obj ? sid : undefined;
   // The baseline is read in the same key space as the scores, or a copy
   // saved with rubric scores under competencies would make every criterion
   // look new and every competency key look removed (a clear on the server).
@@ -331,7 +331,7 @@ export function saveScores(cid: string, obj: Record<string, FvScoreEntry[]>, fil
     return false;
   }
   var gradesWere = _gradeBefore(cid, 'scores');
-  var lsOk = _saveCourseField('scores', cid, obj);
+  var lsOk = _saveCourseField('scores', cid, obj, only);
   _gradeAfter(cid, gradesWere, obj);
   var refused = false;
   if (_writesEnabled()) {

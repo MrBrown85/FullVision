@@ -61,7 +61,7 @@ export const RecLimit = (function () {
       return { kind: 'soon', text: soon, say: soon };
     }
     var over = Math.floor(-left / 60000);
-    var keep = ' You can keep going.';
+    var keep = ' You can continue.';
     var reached = 'You reached ' + mins(limit) + '.' + keep;
     return {
       kind: 'over',

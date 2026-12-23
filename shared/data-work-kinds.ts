@@ -2,7 +2,7 @@
 /* shared/data-work-kinds.js: the five kinds of work a piece takes.
 
    The Student Work card's "What Can They Send?" is five ticks: Photos, Files,
-   Text Editor, Recording, Link (docs/plans/student-work-card-plan.md, "Data").
+   Text Editor, Recording, Link (docs/status/student-work-card.md).
    Each is one answer in a piece's Student Work settings, read here the way the
    server reads it (public._work_takes, migrations/2026120205_work_kinds.sql),
    so the form, Demo Mode and the teacher's view of the student page agree with

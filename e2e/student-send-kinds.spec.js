@@ -5,7 +5,7 @@ import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
 import { appBooted } from './app-booted.js';
 
-/* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
+/* The ways in on Check and Send follow the teacher's five ticks (docs/status/student-work-card.md, slice
    P1; s/send-ways.ts, s/send-ways-held.ts): a real card against the student-submit function's own handler,
    whose `work` carries each piece's `takes` (migration 2026120205), and Preview as Student in Demo Mode, which
    draws the same screen through the same code from the ticks saved in the form.
@@ -29,6 +29,9 @@ const ALL = { photos: true, files: true, writing: true, recording: false, link: 
 const only = on => ({ photos: false, files: false, writing: false, recording: false, link: false, ...on });
 const WORD =
   ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
+// PowerPoint, Excel, Keynote and Numbers files, handed in as they are where Files or Text Editor is on (2026121901).
+const OFFICE =
+  ',.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.ppt,application/vnd.ms-powerpoint,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls,application/vnd.ms-excel,.key,application/vnd.apple.keynote,.numbers,application/vnd.apple.numbers';
 /* The one difference from the released markup, and only on the Word flow's two PDF choosers: data-from="word",
    which says their pages are the Word file's (s/send-word-view.ts). Nothing a student sees. */
 const unmarked = got => {
@@ -101,32 +104,37 @@ test.describe('a real card', () => {
       send: 'photos',
       takes: only({ photos: true }),
       want: {
-        order: ['Use the Camera', 'Choose a File'],
-        filled: ['Use the Camera'],
+        order: ['Use Camera', 'Choose File'],
+        filled: ['Use Camera'],
         accept: 'image/*',
         hint: 'Take a photo of each page.',
       },
     },
     {
-      name: 'Files alone: Choose a File is the filled one and takes PDFs only; no line',
+      name: 'Files alone: Choose File is the filled one and takes PDFs only; no line',
       send: 'photos_files',
       takes: only({ files: true }),
-      want: { order: ['Choose a File'], filled: ['Choose a File'], accept: 'application/pdf', hint: '' },
+      want: { order: ['Choose File'], filled: ['Choose File'], accept: 'application/pdf' + OFFICE, hint: '' },
     },
     {
-      name: 'Text Editor alone: Write It Here first and filled, then Choose a File for a Word file',
+      name: 'Text Editor alone: Write in FullVision first and filled, then Choose File for a Word file',
       send: 'photos',
       takes: only({ writing: true }),
-      want: { order: ['Write It Here', 'Choose a File'], filled: ['Write It Here'], accept: WORD.slice(1), hint: '' },
+      want: {
+        order: ['Write in FullVision', 'Choose File'],
+        filled: ['Write in FullVision'],
+        accept: WORD.slice(1) + OFFICE,
+        hint: '',
+      },
     },
     {
       name: 'Files and Text Editor: PDFs and Word files, no camera',
       send: 'photos_files',
       takes: only({ files: true, writing: true }),
       want: {
-        order: ['Choose a File', 'Write It Here'],
-        filled: ['Choose a File'],
-        accept: 'application/pdf' + WORD,
+        order: ['Choose File', 'Write in FullVision'],
+        filled: ['Choose File'],
+        accept: 'application/pdf' + WORD + OFFICE,
         hint: '',
       },
     },
@@ -135,35 +143,35 @@ test.describe('a real card', () => {
       send: 'photos_files',
       takes: only({ photos: true, files: true }),
       want: {
-        order: ['Use the Camera', 'Choose a File'],
-        filled: ['Use the Camera'],
-        accept: 'image/*,application/pdf',
-        hint: 'Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first.',
+        order: ['Use Camera', 'Choose File'],
+        filled: ['Use Camera'],
+        accept: 'image/*,application/pdf' + OFFICE,
+        hint: 'Hand in photos, a PDF, or a PowerPoint or Excel file. Save a Word or Google file as a PDF first.',
       },
     },
     {
-      name: 'Link alone: Paste a Link, filled, and no Send or note',
+      name: 'Link alone: Add Link, filled, and no Send or note',
       send: 'photos',
       takes: only({ link: true }),
-      want: { order: ['Paste a Link'], filled: ['Paste a Link'], accept: null, hint: '', send: false, note: false },
+      want: { order: ['Add Link'], filled: ['Add Link'], accept: null, hint: '', send: false, note: false },
     },
     {
-      name: 'Photos and Link: the camera first, Paste a Link last',
+      name: 'Photos and Link: the camera first, Add Link last',
       send: 'photos',
       takes: only({ photos: true, link: true }),
       want: {
-        order: ['Use the Camera', 'Choose a File', 'Paste a Link'],
-        filled: ['Use the Camera'],
+        order: ['Use Camera', 'Choose File', 'Add Link'],
+        filled: ['Use Camera'],
         accept: 'image/*',
         hint: '',
       },
     },
     {
-      name: 'Recording alone: Record Here and Choose an Audio File, no second file chooser, no Send',
+      name: 'Recording alone: Record Here and Choose Audio File, no second file chooser, no Send',
       send: 'photos',
       takes: only({ recording: true }),
       want: {
-        order: ['Record Here', 'Choose an Audio File'],
+        order: ['Record Here', 'Choose Audio File'],
         filled: ['Record Here'],
         accept: null,
         hint: '',
@@ -172,11 +180,11 @@ test.describe('a real card', () => {
       },
     },
     {
-      name: 'Recording, Link and Photos: Record Here filled, its Paste a Link, then Choose a File and the camera',
+      name: 'Recording, Link and Photos: Record Here filled, its Add Link, then Choose File and the camera',
       send: 'photos',
       takes: only({ recording: true, link: true, photos: true }),
       want: {
-        order: ['Record Here', 'Choose an Audio File', 'Paste a Link', 'Choose a File', 'Use the Camera'],
+        order: ['Record Here', 'Choose Audio File', 'Add Link', 'Choose File', 'Use Camera'],
         filled: ['Record Here'],
         accept: 'image/*,audio/*',
         hint: '',
@@ -193,7 +201,7 @@ test.describe('a real card', () => {
   }
 
   for (const slow of [false, true]) {
-    test(`Record Here is drawn from the tick at once; Paste a Link does not move when the list comes${slow ? ', CPU 6× slower' : ''}`, async ({
+    test(`Record Here is drawn from the tick at once; Add Link does not move when the list comes${slow ? ', CPU 6× slower' : ''}`, async ({
       page,
     }) => {
       await slowDown(page, slow);
@@ -207,11 +215,11 @@ test.describe('a real card', () => {
       // The list asked again (as after kind_off) and its answer held back: the screen is drawn from the ticks.
       holding = true;
       await page.evaluate(() => window.RecStudent.refresh());
-      expect((await ways(page)).order).toEqual(['Record Here', 'Choose an Audio File', 'Paste a Link']);
-      const before = await page.getByRole('button', { name: 'Paste a Link' }).boundingBox();
+      expect((await ways(page)).order).toEqual(['Record Here', 'Choose Audio File', 'Add Link']);
+      const before = await page.getByRole('button', { name: 'Add Link' }).boundingBox();
       release();
       await page.waitForTimeout(300);
-      expect(await page.getByRole('button', { name: 'Paste a Link' }).boundingBox()).toEqual(before);
+      expect(await page.getByRole('button', { name: 'Add Link' }).boundingBox()).toEqual(before);
     });
 
     test(`the recording list fails: Record Here still shows, a line says so, and it is asked again${slow ? ', CPU 6× slower' : ''}`, async ({
@@ -225,14 +233,14 @@ test.describe('a real card', () => {
       });
       await expect(page.getByRole('button', { name: 'Record Here' })).toBeVisible();
       await expect(
-        page.getByText('Your recordings did not load. Check your internet. The page will try again.'),
+        page.getByText('The recordings did not load. Check the internet connection. The page will try again.'),
       ).toBeVisible();
       // The line's place is kept: what is under it does not move when it goes.
       const under = () =>
         page.locator('.sp-rec-choose').evaluate(el => el.nextElementSibling.getBoundingClientRect().top);
       const before = await under();
       // Asked again every few seconds while the screen is open; the line goes once it is in.
-      await expect(page.getByText('Your recordings did not load.', { exact: false })).toHaveCount(0, {
+      await expect(page.getByText('The recordings did not load.', { exact: false })).toHaveCount(0, {
         timeout: 15_000,
       });
       expect(posts.filter(p => p.body.route === 'rec-list').length).toBeGreaterThanOrEqual(3);
@@ -245,7 +253,7 @@ test.describe('a real card', () => {
     const { posts } = await withTicks(page, 'photos_files', ALL);
     await chooser(page).setInputFiles([PHOTO, PDF]);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(2);
-    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
+    await page.getByRole('button', { name: 'Hand In', exact: true }).click();
     await expect
       .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
       .toEqual([['photo', 'pdf']]);
@@ -256,32 +264,32 @@ test.describe('a real card', () => {
   }) => {
     const { fn } = await withTicks(page, 'photos', { ...ALL, files: false });
     await chooser(page).setInputFiles(LETTER);
-    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check Writing' })).toBeVisible();
     await expect(page.getByText('Your teacher also gets mac-word-letter.docx.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
-    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
+    await page.getByRole('button', { name: 'Hand In', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     expect(fn.state.writingSends.map(s => s.pages.map(pg => pg.from))).toEqual([['word']]);
   });
 
-  test('Files off with a Word file that can’t become writing: Choose a PDF Instead, and its pages say word', async ({
-    page,
-  }) => {
+  test('Files off with a Word file that can’t become writing: Choose PDF, and its pages say word', async ({ page }) => {
     const { fn } = await withTicks(page, 'photos', { ...ALL, files: false });
     await chooser(page).setInputFiles(EMPTY);
     await expect(page.locator('.sp-wd-cant')).toBeVisible();
     await page.locator('.sp-wd-cant input[data-from="word"]').setInputFiles(PDF);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
+    await page.getByRole('button', { name: 'Hand In', exact: true }).click();
     await expect.poll(() => [...fn.world.subs.values()].map(s => s.from)).toEqual([['word']]);
   });
 
-  test('Text Editor off with Files on: no Word file is taken, as a page without Write It Here', async ({ page }) => {
+  test('Text Editor off with Files on: no Word file is taken, as a page without Write in FullVision', async ({
+    page,
+  }) => {
     await withTicks(page, 'photos_files', only({ photos: true, files: true }));
-    expect(await chooser(page).getAttribute('accept')).toBe('image/*,application/pdf');
+    expect(await chooser(page).getAttribute('accept')).toBe('image/*,application/pdf' + OFFICE);
     await chooser(page).setInputFiles(LETTER);
     await expect(page.getByRole('alert')).toHaveText('Save it as a PDF first, then choose the PDF.');
-    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Check Writing' })).toHaveCount(0);
   });
 
   test('a photo and a PDF chosen where Photos is off: the PDF goes in, the photo is said', async ({ page }) => {
@@ -289,7 +297,7 @@ test.describe('a real card', () => {
     await chooser(page).setInputFiles([PHOTO, PDF]);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
     await expect(page.getByRole('alert')).toHaveText(
-      '1 photo was not added. Your teacher is not taking photos for this assignment. Choose another way to send it below.',
+      '1 photo was not added. This assignment does not accept photos. Choose another way below.',
     );
   });
 
@@ -300,20 +308,20 @@ test.describe('a real card', () => {
     await page.getByLabel('Note for Your Teacher').fill('My first try.');
     // The teacher turns Photos off now.
     fn.world.assessments[WORK.fair].takes = only({ files: true, writing: true });
-    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await page.getByRole('button', { name: 'Hand In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher is not taking photos for this assignment. You can still send your other work.',
+      'This assignment does not accept photos. You can still hand in your other work.',
     );
     expect(posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from))).toEqual([
       ['photo', 'pdf'],
     ]);
     // Nothing is lost: the photo is held on the screen, under a line, and the note stays.
-    await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 photo will not be handed in.', { exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Not handed in, page 1' })).toBeVisible();
     await expect(page.getByLabel('Note for Your Teacher')).toHaveValue('My first try.');
     // Send sends the rest: the PDF's page.
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await page.getByRole('button', { name: 'Hand In' }).click();
     await expect
       .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
       .toEqual([['photo', 'pdf'], ['pdf']]);
@@ -333,24 +341,22 @@ test.describe('a real card', () => {
     await page.getByRole('button', { name: 'Back' }).click();
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Hand In My Work' })
+      .getByRole('button', { name: 'Hand In Work' })
       .click();
     await expect(page.locator('.sp-wr-card')).toContainText('My poster is about cells.');
     await chooser(page).setInputFiles(PHOTO);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
     fn.world.assessments[WORK.fair].takes = only({ photos: true });
-    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await page.getByRole('button', { name: 'Hand In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher is not taking writing for this assignment. You can still send your other work.',
+      'This assignment does not accept writing. You can still hand in your other work.',
     );
     await expect(
-      page.getByText(
-        'Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.',
-      ),
+      page.getByText('Your writing is saved but will not be handed in. This assignment does not accept writing.'),
     ).toBeVisible();
     // Send names only what goes now, and sends it: the photo, with no writing.
     // (Its upload is not served here: the start is what this test reads.)
-    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await page.getByRole('button', { name: 'Hand In' }).click();
     await expect.poll(() => posts.filter(p => p.body.route === 'send-start').length).toBe(1);
     expect(fn.state.writingSends).toHaveLength(1);
   });
@@ -363,8 +369,8 @@ test.describe('a real card', () => {
       await withTicks(page, 'photos_files', photos ? ALL : only({ files: true }));
       await chooser(page).setInputFiles(photos ? PHOTO : PDF);
       await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-      await page.getByRole('button', { name: 'Hand It In' }).click();
-      await expect(page.getByRole('heading', { name: 'Page 1 Wasn’t Handed In' })).toBeVisible();
+      await page.getByRole('button', { name: 'Hand In' }).click();
+      await expect(page.getByRole('heading', { name: 'Page 1 Not Handed In' })).toBeVisible();
       await expect(page.getByText('Retake Page 1')).toHaveCount(photos ? 1 : 0);
       await expect(page.getByRole('button', { name: 'Hand In Page 1 Again' })).toBeVisible();
     });
@@ -379,11 +385,11 @@ test.describe('a real card', () => {
       },
     });
     await chooser(page).setInputFiles(PHOTO);
-    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await page.getByRole('button', { name: 'Hand In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher changed how to send this assignment. Ask your teacher what to send.',
+      'Your teacher changed how this assignment is handed in. Ask your teacher what to hand in.',
     );
-    await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Hand In' })).toBeDisabled();
     expect(posts.filter(p => p.body.route === 'send-start')).toHaveLength(1);
   });
 
@@ -399,7 +405,7 @@ test.describe('a real card', () => {
       const fresh = await withTicks(page, 'photos_files', takes, {
         serve: { answer: body => (body.route === 'team' ? { status: 200, json: team } : null) },
       });
-      await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Create Group' })).toBeVisible();
       await fits(page);
       expect(fresh.errors).toEqual([]);
     });
@@ -412,13 +418,13 @@ test.describe('a real card', () => {
         const { fn } = await withTicks(page, 'photos_files', { ...ALL, link: true }, wide ? { css: WIDE } : {});
         await chooser(page).setInputFiles(PHOTO);
         fn.world.assessments[WORK.fair].takes = only({ files: true, link: true });
-        await page.getByRole('button', { name: 'Hand It In' }).click();
+        await page.getByRole('button', { name: 'Hand In' }).click();
         // Every page held, and nothing else can go from here: the line says what to do, and Send cannot be pressed.
-        await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
+        await expect(page.getByText('1 photo will not be handed in.', { exact: true })).toBeVisible();
         await expect(page.getByRole('alert')).toHaveText(
-          'Your teacher is not taking photos or writing for this assignment. Choose another way to send it below.',
+          'This assignment does not accept photos or writing. Choose another way below.',
         );
-        await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Hand In' })).toBeDisabled();
         await fits(page);
         if (SHOTS) {
           await page.screenshot({ path: `${SHOTS}/phone-held-${scheme}${wide ? '-wide' : ''}.png`, fullPage: true });
@@ -434,7 +440,7 @@ test.describe('a Chromebook', () => {
     test(`Files, Text Editor and Link at Chromebook width, ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await withTicks(page, 'photos_files', only({ files: true, writing: true, link: true }));
-      expect((await ways(page)).order).toEqual(['Choose a File', 'Write It Here', 'Paste a Link']);
+      expect((await ways(page)).order).toEqual(['Choose File', 'Write in FullVision', 'Add Link']);
       await fits(page);
       if (SHOTS)
         await page.screenshot({ path: `${SHOTS}/chromebook-files-writing-link-${scheme}.png`, fullPage: true });
@@ -492,8 +498,9 @@ test.describe('Preview as Student, Demo Mode', () => {
     test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app; the student page runs in WebKit above');
     await preview(page, only({ files: true }));
     expect(await ways(page)).toEqual({
-      order: ['Choose a File'],
-      filled: ['Choose a File'],
+      order: ['Choose File'],
+      filled: ['Choose File'],
+      // The teacher's preview does not load s/send-kept.ts, and hands nothing in: no Office files in its list.
       accept: 'application/pdf',
       hint: '',
       send: true,
@@ -506,7 +513,7 @@ test.describe('Preview as Student, Demo Mode', () => {
     test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app');
     const overlay = await preview(page, only({ recording: true, link: true }));
     await expect(overlay.getByRole('button', { name: 'Record Here' })).toBeDisabled();
-    await expect(overlay.getByRole('button', { name: 'Paste a Link' })).toBeDisabled();
+    await expect(overlay.getByRole('button', { name: 'Add Link' })).toBeDisabled();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/preview-recording-link.png` });
   });
 });

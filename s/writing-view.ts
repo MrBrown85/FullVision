@@ -89,10 +89,10 @@ export const WritingView = (function () {
     if (!w.other) return '';
     return (
       '<div class="sp-wr-ask" role="alertdialog" aria-modal="false" aria-labelledby="sp-wr-ask-title">' +
-      '<h2 class="sp-wr-ask-title" id="sp-wr-ask-title" tabindex="-1">This Was Changed on Another Device</h2>' +
-      '<p class="sp-wr-ask-words">Keep what is on this screen, or use what you wrote on the other device?</p>' +
-      '<div class="sp-wr-ask-btns"><button type="button" class="sp-btn sp-btn-primary" data-act="writing-keep">Keep This One</button>' +
-      '<button type="button" class="sp-btn sp-btn-tint" data-act="writing-other">Use the Other One</button></div></div>'
+      '<h2 class="sp-wr-ask-title" id="sp-wr-ask-title" tabindex="-1">Changed on Another Device</h2>' +
+      '<p class="sp-wr-ask-words">Keep the version on this screen, or use the version from the other device.</p>' +
+      '<div class="sp-wr-ask-btns"><button type="button" class="sp-btn sp-btn-primary" data-act="writing-keep">Keep This Version</button>' +
+      '<button type="button" class="sp-btn sp-btn-tint" data-act="writing-other">Use Other Version</button></div></div>'
     );
   }
 
@@ -125,8 +125,7 @@ export const WritingView = (function () {
 
   function renderWriting(state: StudentPageState) {
     var w = state.writing;
-    if (!w)
-      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
+    if (!w) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     return (
       '<main class="sp-main sp-wr">' +
       '<header class="sp-wr-head"><button type="button" class="sp-head-icon" data-act="writing-back" aria-label="Back">' +
@@ -148,7 +147,7 @@ export const WritingView = (function () {
       countWords(w) +
       '</p>' +
       (w.status === 'opening'
-        ? '<p class="sp-lead sp-wr-opening" role="status">Opening your writing…</p>'
+        ? '<p class="sp-lead sp-wr-opening" role="status">Loading Writing…</p>'
         : '<div class="sp-wr-page"><div class="sp-wr-slot"></div></div>') +
       (state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '') +
       '</main>'

@@ -45,7 +45,7 @@ function bulletin(over = {}) {
 describe('the feed’s model', () => {
   it('names each kind as the board does', () => {
     expect(MB.kindLabel(bulletin())).toBe('Announcement');
-    expect(MB.kindLabel(bulletin({ files: [{ id: 'f', kind: 'photo' }] }))).toBe('Photo of the Board');
+    expect(MB.kindLabel(bulletin({ files: [{ id: 'f', kind: 'photo' }] }))).toBe('Photo');
     expect(MB.kindLabel(bulletin({ files: [{ id: 'f', kind: 'photo' }], link_url: 'https://a.ca' }))).toBe(
       'Announcement',
     );
@@ -99,7 +99,7 @@ describe('the feed’s model', () => {
     expect(cards[0]).toMatchObject({
       waiting: true,
       key: 'k1',
-      kind: 'Photo of the Board',
+      kind: 'Photo',
       day: 'Today',
       photo: { id: 'waiting:k1:0', ready: false },
       seen: { text: 'Not Sent Yet' },
@@ -282,7 +282,7 @@ describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
     expect(html).toMatch(/is-danger" data-m-bulletin="delete" data-id="b9"/);
     expect(html).toContain('>Delete This Bulletin<');
     expect(html).toContain('data-m-bulletin="close">Cancel<');
-    expect(ME.name(bulletin({ body: '', files: [{ id: 'f', kind: 'photo' }] }))).toBe('Photo of the Board');
+    expect(ME.name(bulletin({ body: '', files: [{ id: 'f', kind: 'photo' }] }))).toBe('Photo');
     expect(ME.name(bulletin({ body: 'x'.repeat(80) }))).toHaveLength(60);
   });
 

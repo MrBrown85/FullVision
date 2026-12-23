@@ -43,7 +43,7 @@ async function synthMic(page) {
 async function signIn(page) {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
   await toComingUp(page);
 }
 
@@ -82,7 +82,7 @@ async function signOut(page) {
     document.getElementById('app').appendChild(b);
     b.click();
   });
-  await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Signed Out' })).toBeVisible();
   // Its pieces are handed to TakeSync, then AudioRecorder's own copies go.
   await expect.poll(() => fvrecKeys(page)).toEqual([]);
 }
@@ -101,7 +101,7 @@ async function comeBack(page) {
 }
 
 async function signInAgain(page) {
-  await page.getByRole('button', { name: 'Scan a Card' }).click();
+  await page.getByRole('button', { name: 'Scan Card' }).click();
   await signIn(page);
 }
 
@@ -134,7 +134,7 @@ async function recordFor(page, s) {
 async function stop(page) {
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Keep Part' })).toBeEnabled();
 }
 
 const server = (page, who = CECE) => page.evaluate(([a, s]) => window.TakeSyncDemo.server.pieces(a, s), [AID, who]);
@@ -201,7 +201,7 @@ for (const slow of [false, true]) {
       expect(await server(page)).toEqual([]);
       // What could not go stays on the device, to be sent later.
       expect((await takeKeys(page)).length).toBeGreaterThan(0);
-      await page.getByRole('button', { name: 'Keep This Part' }).click();
+      await page.getByRole('button', { name: 'Keep Part' }).click();
       await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1, { timeout: 15000 });
       expect(errors).toEqual([]);
     });
@@ -221,8 +221,8 @@ test('a page killed mid-recording opens again on Recording Stopped, at the lengt
   // Pieces are kept every 3 seconds: at most the last few are lost.
   expect(back).toBeGreaterThanOrEqual(at - 4);
   expect(back).toBeLessThanOrEqual(at + 1);
-  await expect(page.getByRole('button', { name: 'Save It as It Is' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start This Part Over' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save Recording' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restart Part' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -280,7 +280,7 @@ test('another student signing in on the device never sees or sends the last one�
   await signInAgain(page);
   await expect.poll(() => takeKeys(page)).toEqual([]);
   await openPiece(page);
-  await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Recording Stopped/ })).toHaveCount(0);
   expect(await server(page)).toEqual([]);
   expect(await page.evaluate(() => window.TakeSyncDemo.server.puts().length)).toBe(0);
@@ -300,18 +300,18 @@ test('unsent pieces older than 24 hours are gone', async ({ page }) => {
   await signInAgain(page);
   await expect.poll(() => takeKeys(page)).toEqual([]);
   await openPiece(page);
-  await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose How to Hand In' })).toBeVisible();
   expect(await server(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('Keep This Part and Record It Again delete the server’s copy', async ({ page }) => {
+test('Keep Part and Record Again delete the server’s copy', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = await start(page);
   await recordFor(page, 10);
   await stop(page);
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(1);
-  await page.getByRole('button', { name: 'Keep This Part' }).click();
+  await page.getByRole('button', { name: 'Keep Part' }).click();
   await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1, { timeout: 15000 });
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(0);
   // Another take, thrown away by Record It Again, then the new one by Cancel.
@@ -326,14 +326,14 @@ test('Keep This Part and Record It Again delete the server’s copy', async ({ p
   });
   await stop(page);
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(1);
-  await page.getByRole('button', { name: 'Record It Again' }).click();
+  await page.getByRole('button', { name: 'Record Again' }).click();
   await page.getByRole('button', { name: 'Start Recording' }).click();
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(0);
   expect(errors).toEqual([]);
 });
 
-test('Start This Part Over and Save It as It Is on a recovered take delete the server’s copy', async ({ page }) => {
+test('Restart Part and Save Recording on a recovered take delete the server’s copy', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await start(page);
   // Part of the take reaches the server, the rest waits on the device; then a sign-out.
@@ -349,7 +349,7 @@ test('Start This Part Over and Save It as It Is on a recovered take delete the s
   await comeBack(page);
   await openPiece(page);
   await stoppedAt(page);
-  await page.getByRole('button', { name: 'Start This Part Over' }).click();
+  await page.getByRole('button', { name: 'Restart Part' }).click();
   await page.getByRole('button', { name: 'Start Recording' }).click();
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   // The old take is gone at once; the new one reaches the server only with its first piece.
@@ -368,7 +368,7 @@ test('Start This Part Over and Save It as It Is on a recovered take delete the s
   await comeBack(page);
   await openPiece(page);
   await stoppedAt(page);
-  await page.getByRole('button', { name: 'Save It as It Is' }).click();
+  await page.getByRole('button', { name: 'Save Recording' }).click();
   await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1, { timeout: 15000 });
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(0);
   expect(errors).toEqual([]);

@@ -185,6 +185,24 @@ describe('the pages beside the scoring', () => {
     ]);
   });
 
+  it('a kept file and a note, nothing else: both show', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        const ana = work.submissions.find(s => s.enrollment_id === ANA);
+        Object.assign(ana, { files: [], kept: { kind: 'pages', bytes: 9 } });
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      ANA,
+    );
+    expect(overlay.querySelectorAll('.kept-file').length).toBe(1);
+    expect($(overlay, '.grader-work-pages')).toBeNull();
+    expect(text($(overlay, '.grader-work-note p'))).toBe('I spent the most time on the letter.');
+  });
+
   it('Fit Width, Whole Page, Side by Side, the zoom, a click on a page and Rotate change the view only', () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
     const before = JSON.stringify(getCourseSubmissions(CID));
@@ -533,6 +551,35 @@ describe('Unsubmit (was Delete Work; ruling 102, item 9)', () => {
     );
   });
 
+  it('a PowerPoint handed in as it is: Unsubmit says it is deleted, as for a photo', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        work.submissions.push(sub(DEE, [], { kept: { kind: 'pptx', bytes: 90000 } }));
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      DEE,
+    );
+    const c = ask(overlay);
+    expect(c.message).toBe(
+      'Dee’s PowerPoint file for Conscription is deleted, and Dee can send it again. Dee’s grade and your comments stay. A deleted file can’t come back.',
+    );
+    expect(c.ok.className).toContain('danger');
+  });
+
+  it('with photos beside the kept file, Unsubmit names it too', () => {
+    const files = [{ id: 'f1', added_by: 'teacher' }];
+    const said = GraderWork.unsubmitAsk(
+      { title: 'Conscription' },
+      { id: DEE, firstName: 'Dee' },
+      sub(DEE, files, { kept: { kind: 'pptx', bytes: 90000 } }),
+    );
+    expect(said.message).toContain('The PowerPoint file goes with them.');
+  });
+
   it('work handed in on paper: Unsubmit asks lightly, and Add Work is back', async () => {
     const overlay = openGrader(
       () => {
@@ -634,6 +681,18 @@ describe('the chips take the day where the class is', () => {
     );
     expect(courseDayOf(CID, '2026-10-31T00:30:00Z')).toBe('2026-10-30');
     expect(text($(overlay, '.grader-work-what'))).toBe('Handed In Oct 30');
+    // The line behind the chip says the same day, for a student and for a group.
+    const line = () => $(overlay, '.grader-work-what').getAttribute('title');
+    expect(line()).toMatch(/^Submitted Oct 30, 5:30 pm · /);
+    const work = getCourseSubmissions(CID);
+    work.assessments[0].group_work = 'group';
+    saveDemoStudentWork(CID, work);
+    Object.assign(getAssessments(CID)[0], { collaboration: 'pair', pairs: [[ANA, DEE]] });
+    saveAssessments(CID, getAssessments(CID));
+    $(overlay, '[data-grader="next"]').click();
+    $(overlay, '[data-grader="prev"]').click();
+    expect(text($(overlay, '.grader-work-what'))).toBe('Sent by Ana A. Oct 30');
+    expect(line()).toMatch(/^Sent by Ana A. for the group, Oct 30 · /);
     expect($(overlay, '.grader-chip.is-late')).toBeNull();
   });
 });

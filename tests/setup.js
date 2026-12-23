@@ -266,12 +266,22 @@ for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
 // The same for shared/app-level.ts (the app's number), which shared/supabase.ts imports.
 Object.assign(globalThis, await loadModule('shared/app-level.ts'));
+// The same for shared/quiz-model.ts (what a quiz's answers come to), which the sample class and To Grade import.
+Object.assign(globalThis, await loadModule('shared/quiz-model.ts'));
 // The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.
 Object.assign(globalThis, await loadModule('teacher/held-score.ts'));
 // The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.
 Object.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));
 // The same for shared/points-typed.ts (a typed number that can't be a score), which every score box imports.
 Object.assign(globalThis, await loadModule('shared/points-typed.ts'));
+// The same for shared/blank-cells.ts (Mark Blank Cells Missing or Excused), which the gradebook imports.
+Object.assign(globalThis, await loadModule('shared/blank-cells.ts'));
+// The same for shared/row-marks.ts (Mark Missing, Excuse and Clear on a student's row), which the name menu imports.
+Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
+// The same for shared/student-card.ts (what the card on a student's name says), which student-outlook.ts imports.
+Object.assign(globalThis, await loadModule('shared/student-card.ts'));
+// The same for shared/work-habits.ts (the six habits' names) and shared/all-my-data.ts (Download All My Data's file).
+Object.assign(globalThis, await loadModule('shared/work-habits.ts'), await loadModule('shared/all-my-data.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

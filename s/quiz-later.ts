@@ -65,7 +65,7 @@ export const StudentQuizLater = (function () {
       '<p class="sp-quiz-held">' +
       CLOCK +
       '<span>' +
-      esc('You’ll see ' + what + ' once everyone has written it.') +
+      esc('You will see ' + what + ' after everyone has written the quiz.') +
       '</span></p>'
     );
   }

@@ -86,7 +86,7 @@ test('the quiz comes back: the grade, each question right or not, the right answ
     .first()
     .click();
   // Before the button: Your Feedback is the page's own, with the quiz offered.
-  await expect(page.getByRole('button', { name: 'See Your Quiz' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View Quiz' })).toBeVisible();
   const feedbackResult = await page.locator('.sp-fb-top').innerText();
   await start(page).click();
   const view = page.locator('.sp-quiz[data-quiz-mode="returned"]');
@@ -215,7 +215,7 @@ for (const font of FONTS)
       await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*6 of 8/);
       const out = page.locator('.sp-quiz-ra-is-o');
       await expect(out).toHaveCount(1);
-      await expect(out).toContainText(/Question \d · Doesn’t Count/);
+      await expect(out).toContainText(/Question \d · Not Counted/);
       await expect(out).not.toContainText('not counted in your total');
       await expect(page.locator('.sp-quiz-ra-is-y').first()).not.toContainText('not counted');
       for (const width of [390, 246]) {

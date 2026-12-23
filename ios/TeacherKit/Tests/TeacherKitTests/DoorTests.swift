@@ -1,0 +1,92 @@
+import Foundation
+import Testing
+
+@testable import TeacherKit
+
+/// The door (data-api/) in the Mac's own engine. tests/door.test.js proves what it does; these prove that Swift asks it
+/// rightly and reads what it answers, and that what a teacher did outlives the app.
+struct DoorTests {
+  @Test(.timeLimit(.minutes(1))) func aMarkIsSavedOnceAndIsThereAfterARestartWithNoInternet() async throws {
+    let (store, server) = (Pack.freshStore(), try OneClass())
+    let (changes, tell) = AsyncStream.makeStream(of: Void.self)
+    let door = try await Pack.open(store, host: server) { _, _ in tell.yield() }
+    let classId = try #require(try await door.openFullVision())
+    let student = try #require(try await door.readStudents(classId, order: .lastName).first)
+    let piece = try #require(try await door.readAssessments(classId).first)
+    let row = try #require(piece.rows.first).id
+    let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
+    let level = Door.Level(level: 2, plusMinus: 1)
+    #expect(try await door.setLevel(cell, rowId: row, level: level).saved)
+    // Nothing here asks again on a timer: the one signal says when to look.
+    for await _ in changes where try await door.readSaving().state == .saved && !server.marks.isEmpty { break }
+    #expect(server.marks.count == 1)
+    #expect(server.marks.first?["p_value"] as? Int == 2)
+
+    server.goOffline()
+    let again = try await Pack.open(store, host: server)
+    #expect(try await again.openFullVision() == classId)
+    #expect(try await again.readMark(cell).levels[row] == level)
+    #expect(try await again.readSaving().state == .problem)
+  }
+
+  @Test func aSaveThatIsRefusedSaysWhy() async throws {
+    let door = try await Pack.open(Pack.freshStore(), host: nil)
+    let classId = try #require(try await door.openDemo())
+    let nobody = Door.StudentId(rawValue: "nobody")
+    let piece = try #require(try await door.readAssessments(classId).first)
+    let cell = Door.Cell(classId: classId, studentId: nobody, assessmentId: piece.id)
+    let answer = try await door.setComment(cell, comment: "A “quote”, a \\ and\na new line")
+    #expect(!answer.saved)
+    #expect(answer.why == .notFound)
+  }
+
+  @Test func theDataLayersReportsReachTheApp() async throws {
+    let (words, tell) = AsyncStream.makeStream(of: String.self)
+    let engine = Engine(
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      failed: { tell.yield($0) })
+    try await engine.start()
+    _ = try await engine.call("window.Sentry.captureMessage('Missing RPC: x', 'error')")
+    _ = try await engine.call("setTimeout(() => { throw new Error('thrown') }, 0)")
+    var heard = words.makeAsyncIterator()
+    #expect(await heard.next() == "Missing RPC: x")
+    #expect(await heard.next() == "Error: thrown")
+  }
+
+  /// Every read, on Demo Mode's class: each answer is the shape Door+Made.swift says.
+  @Test func everyReadIsUnderstood() async throws {
+    let door = try await Pack.open(Pack.freshStore(), host: nil)
+    let classId = try #require(try await door.openDemo())
+    #expect(try await door.isDemo())
+    #expect(try await !door.isLocked())
+    #expect(try await door.openClassId() == classId)
+    #expect(try await door.accessTo(classId) == .manage)
+    #expect(try await door.readClass(classId)?.id == classId)
+    #expect(try await door.readPicker(classId).map(\.id).contains(classId))
+    #expect(try await !door.readCategories(classId).isEmpty)
+    let terms = try await door.readTerms(classId)
+    try await door.showTerm(classId, term: terms.first?.number)
+    #expect(try await door.readTermShown(classId) == terms.first?.number)
+    try await door.showTerm(classId, term: nil)
+    #expect(try await door.readTermShown(classId) == nil)
+    let roster = try await door.readRoster(classId)
+    #expect(roster.count == 27)
+    for student in roster {
+      _ = try await door.readGrade(classId, studentId: student.id)
+      _ = try await door.readOverall(classId, studentId: student.id)
+      _ = try await door.readRosterBadges(classId, studentId: student.id)
+      for piece in try await door.readAssessments(classId) {
+        let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
+        _ = try await door.readCellShown(classId, studentId: student.id, assessmentId: piece.id)
+        _ = try await door.readMark(cell)
+      }
+    }
+    for piece in try await door.readAssessments(classId) {
+      _ = try await door.readClassAverage(classId, assessmentId: piece.id)
+    }
+    #expect(try await door.readClassOverall(classId).level > 0)
+    try await door.setRosterOrder(classId, order: .firstName)
+    #expect(try await door.readRosterOrder(classId) == .firstName)
+    #expect(try await door.readRosterShows(classId).contains(try await door.readRosterShow(classId)))
+  }
+}

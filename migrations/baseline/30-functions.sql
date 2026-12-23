@@ -295,9 +295,16 @@ AS $function$
           from bulletin_file f where f.bulletin_id = b.id), '[]'::jsonb),
        'seen', (select count(*) from bulletin_seen s join a on a.enrollment_id = s.enrollment_id where s.bulletin_id = b.id),
        'can_see', (select count(*) from a),
-       'reactions', (select jsonb_build_object('got_it', count(*) filter (where r.word = 'got_it'),
-                           'done', count(*) filter (where r.word = 'done'),
-                           'question', count(*) filter (where r.word = 'question'))
+       -- 2026121902: Messages' six; got_it and done for a page not yet updated.
+       'reactions', (select jsonb_build_object(
+                           'heart', count(*) filter (where r.word = 'heart'),
+                           'thumbs_up', count(*) filter (where r.word = 'thumbs_up'),
+                           'thumbs_down', count(*) filter (where r.word = 'thumbs_down'),
+                           'haha', count(*) filter (where r.word = 'haha'),
+                           'emphasize', count(*) filter (where r.word = 'emphasize'),
+                           'question', count(*) filter (where r.word = 'question'),
+                           'got_it', count(*) filter (where r.word = 'thumbs_up'),
+                           'done', 0)
                from bulletin_reaction r join a on a.enrollment_id = r.enrollment_id where r.bulletin_id = b.id))
    from bulletin b join course c on c.id = b.course_id
   where b.id = p_id;
@@ -11326,9 +11333,12 @@ begin
           from fv_private.bulletin_audience(_course) x
           left join bulletin_seen s on s.bulletin_id = p_bulletin_id and s.enrollment_id = x.enrollment_id
           left join bulletin_reaction r on r.bulletin_id = p_bulletin_id and r.enrollment_id = x.enrollment_id)
+    -- 2026121902: Messages' six; got_it (as thumbs_up) and done for a page not yet updated.
     select jsonb_build_object('bulletin_id', p_bulletin_id, 'reactions',
-             (select jsonb_object_agg(g, coalesce((select jsonb_agg(id order by roster_position, id) from a where word = g and k like '%seen'), '[]'))
-                from unnest(array['got_it', 'done', 'question']) g))
+             (select jsonb_object_agg(g, coalesce((select jsonb_agg(id order by roster_position, id) from a
+                                                    where word = case g when 'got_it' then 'thumbs_up' else g end
+                                                      and k like '%seen'), '[]'))
+                from unnest(array['heart', 'thumbs_up', 'thumbs_down', 'haha', 'emphasize', 'question', 'got_it', 'done']) g))
         || (select jsonb_object_agg(g, coalesce((select jsonb_agg(id order by roster_position, id) from a where k = g), '[]'))
               from unnest(array['not_seen', 'seen', 'paused', 'no_card']) g));
 end;
@@ -19917,11 +19927,13 @@ AS $function$
 declare
     _in jsonb := student_submit._session_class(p_session_token, p_enrollment_id);
     _no jsonb;
+    -- 2026121902: Messages' six; got_it and done from a page not yet updated are kept as thumbs_up.
+    _word text := case when p_word in ('got_it', 'done') then 'thumbs_up' else p_word end;
 begin
     if _in ? 'error' then
         return jsonb_build_object('ok', false, 'error', _in->>'error');
     end if;
-    if p_word is not null and p_word not in ('got_it', 'done', 'question') then
+    if _word is not null and _word not in ('heart', 'thumbs_up', 'thumbs_down', 'haha', 'emphasize', 'question') then
         return jsonb_build_object('ok', false, 'error', 'bad_request');
     end if;
     if not student_submit._bulletin_visible(p_bulletin_id, p_enrollment_id) then
@@ -19934,14 +19946,14 @@ begin
     if _no is not null then
         return _no;
     end if;
-    if p_word is null then
+    if _word is null then
         delete from public.bulletin_reaction where bulletin_id = p_bulletin_id and enrollment_id = p_enrollment_id;
     else
         insert into public.bulletin_reaction (bulletin_id, enrollment_id, word, updated_at)
-        values (p_bulletin_id, p_enrollment_id, p_word, now())
+        values (p_bulletin_id, p_enrollment_id, _word, now())
         on conflict (bulletin_id, enrollment_id) do update set word = excluded.word, updated_at = excluded.updated_at;
     end if;
-    return jsonb_build_object('ok', true, 'reaction', p_word);
+    return jsonb_build_object('ok', true, 'reaction', _word);
 end;
 $function$;
 
@@ -20322,8 +20334,9 @@ begin
     if p_intent is null or p_intent not in ('new', 'replace') then
         raise exception 'intent must be new or replace' using errcode = '22023';
     end if;
-    if p_kind is null or p_kind not in ('doc', 'pages') then
-        raise exception 'kind must be doc or pages' using errcode = '22023';
+    -- 2026121901: PowerPoint, Excel, Keynote and Numbers too.
+    if p_kind is null or p_kind not in ('doc', 'pages', 'pptx', 'ppt', 'xlsx', 'xls', 'key', 'numbers') then
+        raise exception 'kind must be doc, pages, pptx, ppt, xlsx, xls, key or numbers' using errcode = '22023';
     end if;
     if p_bytes is null or p_bytes not between 1 and 20971520 then
         raise exception 'a kept file is 1 byte to 20 MB' using errcode = '22023';

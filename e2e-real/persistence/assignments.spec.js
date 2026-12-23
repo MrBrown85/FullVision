@@ -93,8 +93,15 @@ test.describe('Assignments — persistence across sign-out', () => {
     await page.waitForTimeout(1000);
 
     await recycleSession(page);
-    const counts = await readCourseRowCounts(page, { courseId });
-    expect(counts.assessments, 'one assessment remains after delete + sign-out').toBe(1);
+    // A deleted piece waits in Recently Deleted for 30 days (2026121716): its row stays, with deleted_at set.
+    const rows = await page.evaluate(async cid => {
+      const r = await window._supabase.from('assessment').select('title, deleted_at').eq('course_id', cid);
+      return (r.data || []).map(x => [x.title, x.deleted_at !== null]).sort();
+    }, courseId);
+    expect(rows, 'Keep stays; Drop is in Recently Deleted after delete + sign-out').toEqual([
+      ['Drop', true],
+      ['Keep', false],
+    ]);
   });
 
   test('race-immediate-signOut — saveAssessments queue must drain before localStorage clears', async ({ page }) => {

@@ -1,0 +1,123 @@
+.titles {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  grid-area: 1 / 1;
+  align-self: start;
+  box-sizing: content-box;
+  border-bottom: 2px solid var(--border);
+  background: var(--bg);
+}
+
+.title {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+/* Everything on a title leans with it, from its foot. */
+.fill,
+.title::after {
+  position: absolute;
+  inset: 0;
+  transform: skewX(-45deg);
+  transform-origin: bottom right;
+  pointer-events: none;
+}
+
+.fill {
+  bottom: 4px;
+  background: var(--surface);
+  opacity: 0.07;
+}
+
+.title[data-points] .fill {
+  opacity: 0.85;
+}
+
+.title[data-lit] .fill {
+  opacity: 0.25;
+}
+
+.title::after {
+  content: '';
+  left: auto;
+  width: 0;
+  border-right: 1px solid var(--divider-subtle);
+}
+
+.title[data-lit]::after {
+  border-right-color: var(--active);
+}
+
+.label {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% + 19px);
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.15;
+  transform: rotate(-45deg);
+  transform-origin: bottom left;
+}
+
+.name,
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.name {
+  font-weight: 600;
+}
+
+/* Turned upright against the slant, so it points down as any menu's arrow does. */
+.mark {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-md);
+  line-height: 1;
+  transform: rotate(45deg);
+}
+
+.label:hover .mark,
+.title[data-lit] .mark {
+  color: var(--active);
+}
+
+.line {
+  color: var(--text-3);
+}
+
+.needs {
+  color: var(--mark-2-words);
+  font-weight: 600;
+}
+
+.stripe {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--border);
+}

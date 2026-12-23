@@ -1,6 +1,6 @@
 /**
  * A confirmed grade whose suggestion moved, By Competency, and Record an Observation, in the quiz's card (slice G5 of
- * docs/plans/quiz-board-build-plan.md): Confirm and Update are different cells of one plan; a level picked by hand is
+ * docs/plans/quizzes-plan.md): Confirm and Update are different cells of one plan; a level picked by hand is
  * never moved; Use It, Update N Levels and Update and Return N write through Grader; a returned grade that moves is a
  * draft again (re-return); the card line says "· N Changed"; a group points change has an Undo.
  */
@@ -10,6 +10,7 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+import { QuizResultsSame } from '../shared/quiz-results-same.ts';
 
 const LEVELS = 'sci8-quiz-light-review';
 const POINTS = 'sci8-quiz-points-check';

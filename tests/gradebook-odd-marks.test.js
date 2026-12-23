@@ -1,0 +1,411 @@
+/**
+ * Entering marks: the rebuild's rules (features/gradebook/model/, data-api/) against today's page
+ * (teacher/page-gradebook.ts), on classes and runs of a teacher's steps fast-check makes up. Typing a score, clearing
+ * it, marking cells, rows and columns, and undoing must leave the same scores saved, and the grid saying the same. The
+ * old page is worked by its own keys and menus. FC_RUNS sets how many. It goes when the old page does.
+ */
+import './setup.js';
+import * as fc from 'fast-check';
+import { expect, it, vi } from 'vitest';
+import { click, fire, key, mount, unmount } from './helpers/gradebook-dom.js';
+import { readColumns } from '../data-api/columns.ts';
+import { readCellShown } from '../data-api/grades.ts';
+import { hasScore } from '../data-api/typed.ts';
+import { undoLast } from '../data-api/undo.ts';
+import { boxDone, keyPressed } from '../features/gradebook/model/act.ts';
+import { cellChose, cellMenuAt, titleChose, titleMenuAt } from '../features/gradebook/model/menuActs.ts';
+import { boxStart } from '../features/gradebook/model/typing.ts';
+import { nameChose, nameMenuAt } from '../features/gradebook/model/nameActs.ts';
+
+const RUNS = Number(process.env.FC_RUNS) || 300;
+const STUDENTS = ['s0', 's1', 's2'];
+const RUBRIC = {
+  id: 'R1',
+  name: 'Lab',
+  criteria: [
+    { id: 'C1', name: 'Ideas', competencyId: 'T1', tagIds: ['T1'], displayOrder: 1 },
+    { id: 'C2', name: 'Data', competencyId: 'T2', tagIds: ['T2'], displayOrder: 2 },
+  ],
+};
+
+const mark = fc.record({
+  score: fc.option(fc.integer({ min: 0, max: 4 })),
+  mod: fc.constantFrom(-1, 0, 1),
+  note: fc.constantFrom('', '', 'Say more.'),
+  status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
+});
+const piece = fc.record({
+  kind: fc.constantFrom('proficiency', 'points', 'points', 'complete', 'rubric'),
+  maxPoints: fc.constantFrom(4, 10, 33.5),
+  tagIds: fc.subarray(['T1', 'T2']),
+  date: fc.constantFrom('', '2026-10-01', '2026-11-05'),
+  categoryId: fc.constantFrom(null, 'labs', 'tests'),
+  isPair: fc.boolean(),
+  marks: fc.array(mark, { minLength: 3, maxLength: 3 }),
+});
+
+const typed = fc.oneof(
+  fc.constantFrom(
+    '',
+    '0',
+    '-0',
+    '3',
+    '4',
+    '3.5',
+    '+',
+    '-',
+    'B',
+    '3+',
+    ' 3 ',
+    '8..5',
+    '7,5',
+    '1e1',
+    '.5',
+    '3.125',
+    '-1',
+    '-0.001',
+    '20.004',
+  ),
+  fc.integer({ min: -1, max: 70 }).map(String),
+  fc.double({ min: -1, max: 70, noNaN: true }).map(String),
+  fc.string({ maxLength: 4 }),
+);
+const at = { student: fc.constantFrom(0, 0, 1, 2), piece: fc.nat(1) };
+// A digit on a cell of Scores, or Edit Score with none; then what the box holds. Null leaves it.
+const type = fc.record({
+  does: fc.constant('type'),
+  ...at,
+  digit: fc.option(fc.nat(9).map(String)),
+  text: fc.option(typed),
+});
+const press = fc.record({
+  does: fc.constant('key'),
+  ...at,
+  row: fc.nat(1),
+  key: fc.constantFrom(...'0123412345+-=_cCiIx', 'Backspace', 'Delete'),
+  text: fc.option(typed),
+});
+const step = fc.oneof(
+  { weight: 3, arbitrary: type },
+  { weight: 3, arbitrary: press },
+  { weight: 2, arbitrary: fc.constant({ does: 'undo' }) },
+  fc.record({ does: fc.constant('cell'), ...at, line: fc.constantFrom('clear', 'missing', 'excused', 'late') }),
+  fc.record({ does: fc.constant('column'), ...at, line: fc.constantFrom('missing', 'excused', 'undoBlanks') }),
+  fc.record({ does: fc.constant('row'), ...at, line: fc.nat(8) }),
+  // One competency's level, given in the grader or on another device.
+  fc.record({ does: fc.constant('elsewhere'), ...at, row: fc.nat(1), level: fc.integer({ min: 1, max: 4 }) }),
+);
+const madeUp = fc.record({
+  gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
+  pieces: fc.array(piece, { minLength: 1, maxLength: 2 }),
+  steps: fc.array(step, { minLength: 3, maxLength: 10, size: 'max' }),
+});
+
+function seed(cid, { gradingSystem, pieces, config = {} }) {
+  COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem };
+  _cache.learningMaps[cid] = {
+    subjects: [{ id: 'SUB', name: 'Science' }],
+    sections: ['T1', 'T2'].map(id => ({
+      id: 'sec' + id,
+      subject: 'SUB',
+      name: 'Group ' + id,
+      tags: [{ id, code: id, label: id }],
+    })),
+  };
+  _cache.rubrics[cid] = [RUBRIC];
+  _cache.categories[cid] = ['labs', 'tests'].map((id, i) => ({ id, name: id, weight: 50, displayOrder: i }));
+  _cache.students[cid] = STUDENTS.map(id => ({ id, firstName: 'Student', lastName: id }));
+  const work = pieces.map(({ kind, isPair, marks, maxPoints, ...a }, i) => ({
+    ...a,
+    id: 'a' + i,
+    title: 'Work ' + i,
+    scoreMode: kind === 'rubric' ? 'proficiency' : kind,
+    maxPoints: kind === 'points' ? maxPoints : 1,
+    ...(kind === 'rubric' && { rubricId: 'R1', tagIds: ['T1', 'T2'] }),
+    ...(isPair && { collaboration: 'pair', pairs: [['s0', 's1']] }),
+  }));
+  _cache.assessments[cid] = work;
+  _cache.statuses[cid] = {};
+  _cache.courseConfigs[cid] = { ...config };
+  _cache.scores[cid] = Object.fromEntries(
+    STUDENTS.map((sid, s) => [
+      sid,
+      work.flatMap(({ id, scoreMode, rubricId, tagIds, date }, i) => {
+        const { marks, isPair } = pieces[i];
+        const { score, mod, note } = marks[isPair && s === 1 ? 0 : s]; // a pair shares its score
+        const { status } = marks[s];
+        if (status) _cache.statuses[cid][sid + ':' + id] = status;
+        const isLevel = scoreMode === 'proficiency';
+        if (score === null || (isLevel && !score)) return [];
+        const keys = rubricId ? ['C1', 'C2'] : tagIds.length ? tagIds : [UNLINKED_TAG_ID];
+        return keys.map((tagId, k) => ({
+          assessmentId: id,
+          tagId,
+          score: scoreMode === 'complete' ? Number(score > 1) : score,
+          mod: isLevel ? normalizeScoreMod(score, mod) : 0,
+          date: date || '2026-10-01', // work with no date keeps the day it was scored
+          note: k ? '' : note,
+        }));
+      }),
+    ]),
+  );
+}
+
+/* What a browser's number box answers with: a typo reads as blank, and says so. */
+const inNumberBox = text => {
+  const isNumber = /^-?(\d+(\.\d+)?|\.\d+)(e[-+]?\d+)?$/i.test(text);
+  return { value: isNumber ? text : '', badInput: text !== '' && !isNumber };
+};
+
+const find = selector => document.querySelector(selector);
+const menuLine = id => find(`.gb-ctx-menu [data-ctx="${id}"]:not(.is-disabled)`);
+const show = mode =>
+  (find(`.gb-scores-row`) === null) === (mode === 'scores') &&
+  click(find(`[data-action="setView"][data-mode="${mode}"]`));
+function endBox(box, text) {
+  if (!box) return;
+  if (text !== null) {
+    const { value, badInput } = inNumberBox(text);
+    box.value = value;
+    box.validity = { badInput };
+  }
+  fire(box, 'blur');
+}
+const CELL_LINES = { clear: 'clearCell', missing: 'markMissing', excused: 'excuseCell', late: 'lateCell' };
+const TITLE_LINES = { missing: 'markUngradedNS', excused: 'markUngradedEXC', undoBlanks: 'undoBulkStatus' };
+
+/** The step on today's page. */
+function onOldPage(does, { sid, aid, row, digit, text, key: pressed, line }) {
+  const cells = () => [...document.querySelectorAll(`#gb-data td[data-sid="${sid}"][data-aid="${aid}"]`)];
+  const cell = () => cells()[row % cells().length];
+  const press = k => {
+    document.querySelectorAll('.gb-focus').forEach(el => el.classList.remove('gb-focus'));
+    cell().classList.add('gb-focus');
+    cell().focus();
+    key(cell(), k);
+  };
+  show(does === 'key' ? 'detailed' : 'scores');
+  if (does === 'undo') key(document.body, 'z', { metaKey: true });
+  if (does === 'type') {
+    if (digit === null) {
+      fire(cell(), 'contextmenu');
+      click(menuLine('editCell'));
+    } else press(digit);
+    endBox(find('.gb-scores-input'), text);
+  }
+  if (does === 'key') {
+    press(pressed);
+    endBox(find('.gb-pts-input'), text);
+  }
+  if (does === 'cell') fire(cell(), 'contextmenu');
+  if (does === 'column') fire(find(`.gb-grid-colhead[data-aid="${aid}"] .gb-grid-colhead-label`), 'contextmenu');
+  if (does === 'row') fire(find(`#gb-rowheads .gb-grid-rowhead-name[data-sid="${sid}"]`), 'contextmenu');
+  const chosen =
+    does === 'cell'
+      ? menuLine(CELL_LINES[line])
+      : does === 'column'
+        ? menuLine(TITLE_LINES[line])
+        : does === 'row' && nameLines()[line];
+  if (chosen) click(chosen);
+}
+const nameLines = () => [
+  ...document.querySelectorAll('.gb-ctx-sub .gb-ctx-item:not(.is-disabled), .gb-ctx-item[data-ctx="undoLast"]'),
+];
+
+const giveElsewhere = (cid, { sid, aid, row, level }) =>
+  Grader.setLevel(cid, sid, aid, columnOf(cid, aid, row).rowId, level, 0);
+
+function columnOf(classId, aid, row) {
+  const [columns] = readColumns(classId, [aid], 'criteria', []);
+  return columns[row % columns.length];
+}
+
+/** The same step by the new rules. */
+function byNewRules(does, { sid, aid, row, digit, text, key: pressed, line }, classId) {
+  const cell = { classId, studentId: sid, assessmentId: aid };
+  if (does === 'undo') undoLast(classId);
+  if (does === 'type' || does === 'key') {
+    const { box } =
+      does === 'type'
+        ? keyPressed('scores', cell, null, digit)
+        : keyPressed('competencies', cell, columnOf(classId, aid, row).rowId, pressed);
+    // As web/ScoreBox.tsx saves: a typo is not a blank box.
+    const { value, badInput } = text === null ? { value: box?.text } : inNumberBox(text);
+    if (box && !badInput) boxDone(cell, value, !box.selects || text !== null, box.scoring);
+  }
+  const has = groups => groups.flat().some(each => each.id === line && !each.off);
+  if (does === 'cell' && has(cellMenuAt(cell))) cellChose(cell, line);
+  const work = { classId, assessmentId: aid, shown: STUDENTS };
+  if (does === 'column' && has(titleMenuAt(work).groups)) titleChose(work, line);
+  const name = { classId, studentId: sid, shown: _cache.assessments[classId].map(a => a.id), only: [] };
+  if (does === 'row') {
+    const lines = nameMenuAt(name)[1].flatMap(l => (l.id === 'undo' ? [] : l.list.flat().filter(({ count }) => count)));
+    const undo = nameMenuAt(name)[1].filter(l => l.id === 'undo');
+    const chosen = [...undo, ...lines][line];
+    if (chosen) nameChose(name, chosen.id);
+  }
+}
+
+const pieceOf = (cid, aid) => _cache.assessments[cid].find(a => a.id === aid);
+/** Steps the two sides are known to take differently. Each is for the owner to settle, then comes out of here. */
+function leftOut(does, { sid, aid, row, digit, text, key: pressed, line }, classId, before) {
+  if (does === 'undo')
+    return (
+      // ⌘Z after Undo Marking Blank Cells: today's page spends it on the marks already gone.
+      // ⌘Z after an edit that changed nothing: today's page spends it on that (Colin, Dec 22: it is skipped).
+      before.some(each => each.line === 'undoBlanks' || each.isIdle)
+    );
+  // Clear Score on Missing or Excused work: today's page clears the score kept under it (Colin, Dec 22: refused).
+  if (does === 'cell' && line === 'clear') return isScoreLocked(classId, sid, aid);
+  if (does === 'elsewhere') return pieceOf(classId, aid).scoreMode !== 'proficiency';
+  // Edit Score, or a key, on Missing or Excused work: today's page clears its score, and counts a step to undo even when
+  // nothing is saved. The new rules say to take the status off.
+  if (isScoreLocked(classId, sid, aid) && (does === 'key' || digit === null)) return true;
+  if (does === 'type') {
+    // The score the box opened on, typed again: it is saved now (Colin, Dec 22), and today's page takes it as unchanged.
+    const start = boxStart(readCellShown(classId, sid, aid));
+    return (digit !== null || text !== null) && inNumberBox(text ?? digit).value === start;
+  }
+  if (does !== 'key') return false;
+  // An empty cell cleared: today's page can take a student's partner out of the pair's grade over it.
+  const { rowId, takes } = columnOf(classId, aid, row);
+  const isPoints = pieceOf(classId, aid).scoreMode === 'points';
+  const clears = isPoints ? !inNumberBox(text ?? pressed).value : ['0', 'Backspace', 'Delete'].includes(pressed);
+  return clears && !hasScore({ classId, studentId: sid, assessmentId: aid, rowId: takes === 'piece' ? null : rowId });
+}
+
+/* An entry with neither a score nor a comment is the same as none, as both undos have it. */
+const saved = cid => ({
+  scores: STUDENTS.map(sid =>
+    (getScores(cid)[sid] || [])
+      .filter(e => isScoreEntered(pieceOf(cid, e.assessmentId), e) || e.note)
+      .map(({ assessmentId, tagId, score, mod = 0, date, type, note }) =>
+        JSON.stringify([assessmentId, tagId, score, mod, date, type, note]),
+      )
+      .sort(),
+  ),
+  statuses: { ...getAssignmentStatuses(cid) },
+  separate: _cache.assessments[cid].map(a => a.gradedSeparately || []),
+});
+
+// Edit Score on rubric or Complete/Incomplete work opens the grader, which saves nothing by opening.
+PageAssignments.openGrader = () => {};
+let classes = 0;
+/** One made-up class on each side, for `work` to mark. */
+function inBoth(made, work) {
+  const [old, rebuilt] = ['old' + classes, 'new' + classes++];
+  mount(() => [old, rebuilt].forEach(cid => seed(cid, made)), { course: old });
+  vi.stubGlobal('Event', document.defaultView.Event);
+  try {
+    work(old, rebuilt);
+  } finally {
+    dismissSyncToast();
+    vi.unstubAllGlobals();
+    unmount();
+    [old, rebuilt].forEach(_clearCourseLocalState); // or thousands of classes fill the memory
+  }
+}
+const same = fc.property(madeUp, made =>
+  inBoth(made, (old, rebuilt) => {
+    expect(saved(rebuilt)).toEqual(saved(old));
+    const steps = made.steps.map(({ piece: p, ...each }) => ({ ...each, aid: 'a' + (p % made.pieces.length) }));
+    for (const [i, { does, student, ...more }] of steps.entries()) {
+      const where = { sid: STUDENTS[student], row: 0, ...more };
+      if (leftOut(does, where, rebuilt, steps.slice(0, i))) continue;
+      if (does === 'elsewhere') {
+        [old, rebuilt].forEach(cid => giveElsewhere(cid, where));
+        show('detailed'); // today's page draws it on the way back to Scores
+      }
+      const was = JSON.stringify(saved(old));
+      onOldPage(does, where);
+      byNewRules(does, where, rebuilt);
+      expect(saved(rebuilt), does).toEqual(saved(old));
+      steps[i].isIdle = JSON.stringify(saved(old)) === was;
+    }
+    show('scores');
+    for (const el of document.querySelectorAll('.gb-scores-cell')) {
+      const { sid, aid } = el.dataset;
+      const shown = readCellShown(rebuilt, sid, aid);
+      const hasScore = shown.kind !== 'none' && shown.kind !== 'status';
+      const marks = hasScore ? (shown.late ? 'L' : '') + (shown.separate ? 'S' : '') : '';
+      expect((shown.lines.join('') || '—') + marks, `${sid} on ${aid}`).toBe(el.textContent.trim());
+    }
+  }),
+);
+
+it(
+  `leaves the same scores as today's page after ${RUNS} made-up runs of marking`,
+  { timeout: 20000 + RUNS * 200 },
+  async () => {
+    await fc.assert(same, { numRuns: RUNS });
+  },
+);
+
+/* Runs that once lost or changed a mark, each on work whose two competencies are both at 2. */
+const TWO = { score: 2, mod: 0, note: '', status: null };
+const work = more => ({
+  kind: 'proficiency',
+  tagIds: ['T1', 'T2'],
+  date: '2026-10-01',
+  marks: [TWO, TWO, TWO],
+  ...more,
+});
+const FIRST = { sid: 's0', aid: 'a0', row: 0, text: null };
+/** Works `steps` on both sides, then gives what `read` finds on today's page and by the new rules. */
+function afterBoth(pieces, steps, read, config) {
+  let found;
+  inBoth({ gradingSystem: 'proficiency', pieces, config }, (old, rebuilt) => {
+    for (const { does, ...where } of steps) {
+      onOldPage(does, { ...FIRST, ...where });
+      byNewRules(does, { ...FIRST, ...where }, rebuilt);
+    }
+    found = [read(old), read(rebuilt)];
+  });
+  return found;
+}
+const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]);
+
+it('⌘Z leaves both levels when the work is Missing by then', () => {
+  const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
+  expect(afterBoth([work()], steps, levels)).toEqual(
+    Array(2).fill([
+      ['T1', 3],
+      ['T2', 2],
+    ]),
+  );
+});
+
+it('⌘Z takes back one competency’s level though another on the work has changed since (J3)', () => {
+  inBoth({ gradingSystem: 'proficiency', pieces: [work()] }, (old, rebuilt) => {
+    const step = (does, more) => {
+      onOldPage(does, { ...FIRST, ...more });
+      byNewRules(does, { ...FIRST, ...more }, rebuilt);
+    };
+    const both = () => [old, rebuilt].map(cid => Object.fromEntries(levels(cid)));
+    step('key', { key: '3' });
+    [old, rebuilt].forEach(cid => giveElsewhere(cid, { ...FIRST, row: 1, level: 4 }));
+    step('undo');
+    expect(both()).toEqual(Array(2).fill({ T1: 2, T2: 4 }));
+    // Its own level changed since: the newer one stays.
+    step('key', { key: '3' });
+    [old, rebuilt].forEach(cid => giveElsewhere(cid, { ...FIRST, row: 0, level: 1 }));
+    step('undo');
+    expect(both()).toEqual(Array(2).fill({ T1: 1, T2: 4 }));
+  });
+});
+
+it('a level typed in Competencies on work with no date keeps the day the score had', () => {
+  const later = work({ date: '2026-11-05', marks: [{ ...TWO, score: 4 }, TWO, TWO] });
+  const read = cid => [getScores(cid).s0[0].score, getScores(cid).s0[0].date, getOverallProficiency(cid, 's0')];
+  const found = afterBoth([work({ date: '' }), later], [{ does: 'key', key: '1' }], read, { calcMethod: 'mostRecent' });
+  expect(found).toEqual([
+    [1, '2026-10-01', 4],
+    [1, '2026-10-01', 4],
+  ]);
+});
+
+it.each(['-0.001', '20.004'])('%s typed for work out of 10 is past the limit, however it rounds', text => {
+  const outOf10 = work({ kind: 'points', maxPoints: 10 });
+  const read = cid => getPointsScore(cid, 's0', 'a0');
+  expect(afterBoth([outOf10], [{ does: 'type', digit: '2', text }], read)).toEqual([2, 2]);
+});

@@ -452,10 +452,22 @@ describe('with the build switch off the Assignments page is what it was', () => 
     // As the page's HTML is read back: each empty tag closed with " />".
     LINE_ICONS.checklist.replace(/"\/>/g, '" />') +
     '<span>Bulk Edit</span></button><span class="assess-menu-sep" role="separator"></span>';
+  // Pin moved on purpose (Dec 23 2026): work with no competency has one comment box, the Overall Comment ("Assignment
+  // feedback", 1, Colin, Nov 1 2026). The box under its level sent nothing. It is put back before comparing.
+  const OVERALL_CARD = /<section class="grdl-card" tabindex="0" data-tag="overall"[\s\S]*?(?=<\/section>)/g;
+  const withNote = card => {
+    const id = 'grdl-note-' + JOURNAL + '-overall';
+    return (
+      card +
+      `<label class="grdt-note-label grdl-note-label" for="${id}">Comment (Optional)</label>` +
+      `<textarea id="${id}" class="grdt-note" rows="1" data-action-blur="graderTagNote" data-tag="overall"></textarea>`
+    );
+  };
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
       const html = String(now[name])
+        .replace(OVERALL_CARD, withNote)
         .replace(LEVEL_SIGN, (m, a, name, b, mod) => a + name + (mod === '1' ? ' +' : ' \u2212') + b)
         .replace(LEVEL_NAME, '<button $1')
         .replace(LEVEL_WRAP, '$1')

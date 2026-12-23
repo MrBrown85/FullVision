@@ -11,25 +11,25 @@ export const TeamModel = (function () {
   var LEN = 4;
 
   var MESSAGES: Record<string, string> = {
-    wrong_code: "That code doesn't match a group on this assignment. Check the four letters and try again.",
-    full: 'That group is full.',
-    closed: "This assignment is closed, so groups can't be made or joined now.",
-    too_many_tries: 'Too many tries. Wait a while, then try again.',
+    wrong_code: 'This code does not match a group on this assignment. Check the four letters and try again.',
+    full: 'This group is full.',
+    closed: 'This assignment is closed, so groups cannot be created or joined now.',
+    too_many_tries: 'Too many attempts. Wait a few minutes, then try again.',
     already_in_group: 'You are already in a group on this assignment.',
-    not_allowed: "Your teacher hasn't turned on groups for this assignment.",
-    already_sent: 'You already sent this. Unsend it first to work together.',
-    not_in_group: 'You are not in that group any more.',
-    graded: "Your teacher has started grading this group's work, so the group can't change now.",
-    off: "Groups aren't turned on for this page.",
+    not_allowed: 'Groups are not turned on for this assignment.',
+    already_sent: 'This work is already handed in. Withdraw it first to work together.',
+    not_in_group: 'You are no longer in this group.',
+    graded: 'Grading has started, so the group cannot be changed now.',
+    off: 'Groups are not turned on for this page.',
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
-    network: "Couldn't reach FullVision. Check your internet and try again.",
+    network: 'FullVision could not be reached. Check the internet connection and try again.',
   };
 
   /** A plain sentence for a refusal (an Error with a `code`), or for anything else that went wrong.*/
   function message(err: { code?: unknown; message?: unknown } | null | undefined) {
     var code = err && typeof err === 'object' && typeof err.code === 'string' ? err.code : '';
     if (MESSAGES[code]) return MESSAGES[code];
-    return err && err.message === 'not_ready' ? MESSAGES.network : "That didn't work. Try again.";
+    return err && err.message === 'not_ready' ? MESSAGES.network : 'The change was not saved. Try again.';
   }
 
   /** What a student typed, as a code: capitals, the code's letters only, four at most.*/
@@ -89,9 +89,9 @@ export const TeamModel = (function () {
     return s === 'asking' ? 'waiting' : s === 'ok' ? 'code' : s === 'no' ? 'refused' : 'join';
   }
 
-  /** The big button under the people: the artboard's, on a piece that takes a recording; Add Our Work otherwise.*/
+  /** The big button under the people: the artboard's, on a piece that takes a recording; Add Work otherwise.*/
   function primaryLabel(takesRecording: boolean) {
-    return takesRecording ? 'Start Recording Together' : 'Add Our Work';
+    return takesRecording ? 'Start Group Recording' : 'Add Work';
   }
 
   /** You Already Have 1 Part*/
@@ -105,7 +105,7 @@ export const TeamModel = (function () {
   }
 
   /** The line under a group the teacher said No to. */
-  var REFUSED = 'Your teacher said no to your group. Each of you keeps what you added yourself.';
+  var REFUSED = 'Your teacher did not approve the group. Each member keeps the work they added.';
 
   return {
     LEN: LEN,

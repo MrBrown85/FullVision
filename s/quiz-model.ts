@@ -18,8 +18,8 @@
    when the browser says it is online; what is waiting is also kept in this
    tab's sessionStorage, under the student's enrolment and the piece, so a
    page opened again finds it. Everything kept goes at every sign-out
-   (wipeKept). Nothing is shown about a save that is waiting except the one
-   quiet line the screen draws from `status`. */
+   (wipeKept). A save that waits shows only as the quiet line the screen draws from `status`; an answer the server
+   refuses (bad_answer) never shows as saved: `notSaved` names it until it is changed (s/quiz-changed.ts). */
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizLevel } from './quiz-level.ts';
 import { StudentQuizMatch } from './quiz-match.ts';
@@ -28,7 +28,7 @@ import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizAnswerText, quizKeepPassages } from '../shared/quiz-try-rules.ts';
 
-export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline'; at: number };
+export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline' | 'refused'; at: number; notSaved?: string[] };
 /** The answers of a try: a question's id to what the student answered (its kind says what that is). */
 export type QzAnswers = Record<string, unknown>;
 /** The answers waiting to be saved, each as it would be sent. */
@@ -333,9 +333,11 @@ export var StudentQuizModel = (function () {
   }
 
   /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.js), nothing when that is
-     empty.*/
+     empty, cut at TEXT_MAX code points as Postgres counts them, never in the middle of an emoji.*/
   function textValue(s: string): string | null {
-    var t = quizAnswerText(String(s == null ? '' : s)).slice(0, TEXT_MAX);
+    var t = Array.from(quizAnswerText(String(s == null ? '' : s)))
+      .slice(0, TEXT_MAX)
+      .join('');
     return t === '' ? null : t;
   }
 
@@ -381,21 +383,9 @@ export var StudentQuizModel = (function () {
    * (tests give their own), `persist(pending)` keeps what is waiting.
    **/
   function createSaver(env: SaverEnv) {
-    var set =
-      env.set ||
-      function (fn, ms) {
-        return setTimeout(fn, ms);
-      };
-    var clear =
-      env.clear ||
-      function (id) {
-        clearTimeout(id);
-      };
-    var now =
-      env.now ||
-      function () {
-        return Date.now();
-      };
+    var set = env.set || ((fn, ms) => setTimeout(fn, ms));
+    var clear = env.clear || (id => clearTimeout(id));
+    var now = env.now || (() => Date.now());
     var PAUSE = env.pause == null ? 700 : env.pause;
     var PAUSE_NOW = env.pauseNow == null ? 150 : env.pauseNow;
     var pending: QzPending = {};
@@ -407,20 +397,24 @@ export var StudentQuizModel = (function () {
     var lastAt = 0;
     var offline = false;
     var shown: SaveStatus = { kind: 'idle', at: 0 };
+    const refused: Record<string, true> = {}; // the server refused their answer, and the student hasn't changed it
 
-    function status() {
+    function status(): SaveStatus {
+      const notSaved = Object.keys(refused);
       var kind: SaveStatus['kind'] = Object.keys(pending).length
         ? offline
           ? 'offline'
           : 'saving'
-        : lastAt
-          ? 'saved'
-          : 'idle';
-      return { kind: kind, at: lastAt };
+        : notSaved.length
+          ? 'refused'
+          : lastAt
+            ? 'saved'
+            : 'idle';
+      return { kind: kind, at: lastAt, notSaved: notSaved };
     }
     function tell() {
       var s = status();
-      if (s.kind === shown.kind && s.at === shown.at) return;
+      if (s.kind === shown.kind && s.at === shown.at && String(s.notSaved) === String(shown.notSaved)) return;
       shown = s;
       if (env.onStatus) env.onStatus(s);
     }
@@ -445,9 +439,7 @@ export var StudentQuizModel = (function () {
         .then(function () {
           return env.send(qid, value);
         })
-        .then(null, function (): StudentRouteReply {
-          return { ok: false, error: 'network' };
-        })
+        .then(null, (): StudentRouteReply => ({ ok: false, error: 'network' }))
         .then(function (res) {
           delete flying[qid];
           if (stopped) return;
@@ -483,8 +475,9 @@ export var StudentQuizModel = (function () {
             return;
           }
           if (e === 'bad_answer' || e === 'not_found') {
-            // This one answer can never be saved as it is: let it go, and tell the screen once.
+            // This one answer can never be saved as it is: let it go, and the student is told it isn't saved.
             if (same(qid, snap)) delete pending[qid];
+            if (e === 'bad_answer' && !pending[qid]) refused[qid] = true;
             keep();
             tell();
             if (env.onStop && e === 'not_found') env.onStop(e, res!);
@@ -535,6 +528,7 @@ export var StudentQuizModel = (function () {
        */
       queue: function (qid: string, value: unknown, quick: boolean) {
         if (stopped) return;
+        delete refused[qid];
         pending[qid] = { value: value === undefined ? null : value };
         keep();
         if (!flying[qid]) soon(qid, quick ? PAUSE_NOW : PAUSE);
@@ -579,6 +573,8 @@ export var StudentQuizModel = (function () {
         tell();
       },
       status: status,
+      /** The questions whose answer the server refused, not changed since: Send goes back to the first. */
+      refused: (): string[] => (stopped ? [] : Object.keys(refused)),
       waiting: function () {
         return stopped ? 0 : Object.keys(pending).length;
       },

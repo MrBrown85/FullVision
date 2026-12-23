@@ -73,7 +73,7 @@ export const RecEditView = (function () {
     return (
       '<div class="sp-rec-ed-scrim" data-act="rec-ed-menu-close" data-ed="scrim" hidden></div>' +
       '<div class="sp-rec-menu sp-rec-ed-menu" role="menu" aria-label="More edits" data-ed="menu" hidden>' +
-      item('rec-ed-split', 'split', 'Split Here') +
+      item('rec-ed-split', 'split', 'Split') +
       item('rec-ed-selfrom', 'startHere', 'Select From Here') +
       item('rec-ed-selto', 'endHere', 'Select Up to Here') +
       '</div>'

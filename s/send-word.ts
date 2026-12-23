@@ -1,14 +1,14 @@
 // @ts-check
-/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/plans/word-files-plan.md; the
+/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/status/word-files.md; the
    audio board's row "Word Files Become Writing", artboards 63 to 65).
 
-   Wherever writing is taken (SendWriting.on), Choose a File and Add Page or File also take a Word file.
+   Wherever writing is taken (SendWriting.on), Choose File and Add Page or File also take a Word file.
    shared/word-writing.js turns it into Write Your Work writing on this device, fetched the first time a
    Word file is chosen; the conversion sends nothing anywhere. Once the writing is in, the file itself is kept
    for the teacher to download (Colin, Dec 1 2026; handedIn below).
 
    - While it is read, a card with the file's name: "Turning it into writing on this device…".
-   - Check Your Writing (send.step 'word'): what came across and what was left out, the writing on its
+   - Check Writing (send.step 'word'): what came across and what was left out, the writing on its
      sheet, Edit, and the send button naming what goes. The pictures in the file wait beside it as pages.
    - Edit or Send keeps the writing as the piece's draft (WritingDrafts.save: the writing-save route, or
      Demo Mode's drafts), puts the pictures after the photos already chosen, then opens the editor or
@@ -33,7 +33,7 @@ export const SendWord = (function () {
     ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
   var fetching: Promise<void> | null = null;
 
-  /** What Choose a File adds for a piece that takes writing.*/
+  /** What Choose File adds for a piece that takes writing.*/
   function accept(p: SvPiece) {
     return SW.on(p) ? ACCEPT : '';
   }
@@ -72,12 +72,16 @@ export const SendWord = (function () {
   /* ── Choosing ────────────────────────────────────────────────── */
 
   /** Files chosen on Check and Send. With a Word file among them, where writing is taken: the photos go in
-      first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
+      first, then the Word file is read; → that Promise. On Check Writing, a PDF chosen with Send a PDF goes
       in place of the writing. Otherwise null, and send.js adds the files as pages.
      */
   function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
+    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.js).
+    if (!retake && p && send.step !== 'word' && window.SendKept && window.SendKept.chosen(send, files, p)) {
+      return Promise.resolve();
+    }
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
     if (send.step === 'word' && send.word) {
       if (got.word.length || !files.length || send.word.saving) return Promise.resolve();
@@ -92,7 +96,7 @@ export const SendWord = (function () {
     });
   }
 
-  /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
+  /** A Word file chosen: when the piece already has writing, Replace Writing? first (67); then it is
       opened. More than one Word file at once is one sentence.*/
   function choose(send: StudentSendJob, files: File[], host: StudentSendHost) {
     if (files.length > 1) {
@@ -117,7 +121,7 @@ export const SendWord = (function () {
   }
 
   /**
-   * Replace It, or Keep What I Have.
+   * Replace It, or Cancel.
    **/
   function answer(send: StudentSendJob, yes: boolean, host: StudentSendHost) {
     var ask = send.wordAsk;
@@ -127,7 +131,7 @@ export const SendWord = (function () {
   }
 
   /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
-      draft, so Check Your Writing says Saved.*/
+      draft, so Check Writing says Saved.*/
   function open(send: StudentSendJob, file: File, host: StudentSendHost) {
     var name = String(file.name || 'Word file');
     send.busy = true;
@@ -167,7 +171,7 @@ export const SendWord = (function () {
       word!.saved = !!kept;
       // Back was pressed while it went in: go back now.
       if (word!.backAfter) return (back(send), !!kept);
-      if (!kept) word!.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
+      if (!kept) word!.message = 'Your writing could not be saved. Check the internet connection, then try again.';
       StudentPage.paint(kept ? undefined : '.sp-wd-msg');
       return !!kept;
     });
@@ -192,7 +196,7 @@ export const SendWord = (function () {
 
   /* ── Edit and Send ───────────────────────────────────────────── */
 
-  /** Edit or Send pressed on Check Your Writing: kept first if it was not, then the editor or the send.
+  /** Edit or Send pressed on Check Writing: kept first if it was not, then the editor or the send.
    */
   function use(send: StudentSendJob, then: 'edit' | 'send', host: StudentSendHost) {
     var word = send.word;
@@ -220,7 +224,7 @@ export const SendWord = (function () {
     send.step = 'check';
   }
 
-  /** Back from Check Your Writing: the writing stays as it was saved, with its pictures; if it was not saved,
+  /** Back from Check Writing: the writing stays as it was saved, with its pictures; if it was not saved,
       nothing is kept.*/
   function back(send: StudentSendJob) {
     var word = send.word;
@@ -240,21 +244,7 @@ export const SendWord = (function () {
    */
   function press(act: string, send: StudentSendJob, host: StudentSendHost) {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
-    var from = /^word-from-(docs|word|pages)$/.exec(act);
-    if (from) {
-      send.wordFrom = from[1];
-      return (StudentPage.paint('#sp-wd-from-title'), true);
-    }
-    if (act === 'word-help') {
-      send.wordFrom = 'docs';
-      return (StudentPage.paint('#sp-wd-from-title'), true);
-    }
-    if (act === 'word-from-close') {
-      send.wordFrom = null;
-      return (StudentPage.paint('.sp-wd-help'), true);
-    }
     if (act === 'word-paste') {
-      send.wordFrom = null;
       send.wordCant = null;
       var writing = window.Writing;
       const gone = host.pieceOf(send.id);
@@ -275,7 +265,6 @@ export const SendWord = (function () {
     send.word = null;
     send.wordCant = null;
     send.wordAsk = null;
-    send.wordFrom = null;
     send.reading = '';
   }
 
@@ -292,10 +281,6 @@ export const SendWord = (function () {
     /** The line under the ways in.*/
     hintHtml: function (words: string) {
       return V.hintHtml(words);
-    },
-    /** The Help button in the header, where writing is taken.*/
-    helpHtml: function (p: SvPiece) {
-      return V.helpHtml(SW.on(p));
     },
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);

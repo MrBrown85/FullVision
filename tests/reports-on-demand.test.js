@@ -3,10 +3,9 @@
  *
  * Reports' scripts, Assignments' rubric scripts, and the scripts one button
  * uses (Print Grades, Copy Grading Setup, the QR maker for slips and cards)
- * are not tags in teacher/app.html, so tests/sw-precache.test.js, which
- * reads the page's tags, no longer covers them. Each one must still be
- * precached by sw.js (each opens offline after a first visit that never
- * used it), exist on disk, and not also be a tag in app.html (it would run
+ * are not tags in teacher/app.html. Each one must still be saved by the
+ * service worker (each opens offline after a first visit that never used
+ * it), exist on disk, and not also be a tag in app.html (it would run
  * twice).
  */
 import { appSource } from './helpers/app-source.js';
@@ -15,7 +14,7 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { pageGlobals } from '../scripts/lint-globals.mjs';
-import { fullUrls } from '../scripts/sw-precache.mjs';
+import { sourceUrls } from '../scripts/sw-precache.mjs';
 import { diskRepo, routerImports } from '../scripts/modules/repo.mjs';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { DESKTOP_ENTRY, desktopFiles } from './helpers/entry-files.js';
@@ -23,12 +22,6 @@ import { DESKTOP_ENTRY, desktopFiles } from './helpers/entry-files.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
 const routerSource = appSource(resolve(root, 'teacher/router.ts'));
-
-// The list as the built site has it: sw.js's own entries and every file the pages load by a tag
-// (scripts/sw-precache.mjs, run by scripts/build.sh).
-function precacheUrls() {
-  return fullUrls(swSource, page => readFileSync(resolve(root, page), 'utf-8'));
-}
 
 // The router's _onDemand table.
 function onDemandTable() {
@@ -81,9 +74,10 @@ describe('scripts loaded on demand', () => {
     );
   });
 
-  it('are each in the service worker precache list', () => {
-    const urls = precacheUrls();
-    expect(scripts.filter(src => !urls.includes(src))).toEqual([]);
+  it('are each saved by the service worker: named in sw.js, or fetched with import(), whose chunks the build adds', () => {
+    const imported = [...routerImports(diskRepo(root))].map(f => '/' + f);
+    const saved = [...sourceUrls(swSource), ...imported];
+    expect(scripts.filter(src => !saved.includes(src))).toEqual([]);
   });
 
   it('each exist on disk', () => {

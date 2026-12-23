@@ -9,7 +9,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - **Database:** Supabase `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). Every write is a `public` RPC. RLS is on every table through the `fv_owns_*` functions. The anon role can run no functions. Student data stays in Canada.
 - **Front end:** strict TypeScript (types Node can strip: no enums or namespaces), no framework, ES modules, built by Vite (`scripts/build.sh`). Netlify serves the `production` branch; `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and a CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
-- **Next:** screens on the house template with lit-html (`docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md`).
+- **Next:** new screens in React (web) and SwiftUI (Mac and iPad), on the same database, data layer and grade math (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). The code in `teacher/` stays as it is built now until the switch. New code's rules: `docs/new-code.md` (`npm run check:new`).
 
 ## Where things live
 
@@ -17,7 +17,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `shared/data.ts`: the data layer (cache, RPCs, offline outbox, class loading).
 - `shared/seed-data.js`: Demo Mode's class, the only sample data.
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
-- `teacher/`: the desktop app. `teacher-mobile/`: the phone app. `s/`: the student page.
+- `teacher/`: the desktop app. `teacher-mobile/`: the phone app. `s/`: the student page. `ios/`: the students' iPhone app (Swift; `ios/README.md`).
 - `supabase/functions/`: the edge functions, deployed apart from Netlify.
 - `migrations/`: applied SQL, one file per change, each saying what broke and why. `schema.sql`: a readable snapshot, not a replayable log.
 - `data/bc-curriculum-*.json`: the curriculum bank's source. `scripts/build-curriculum-bank.mjs` builds `curriculum_by_course.json` and `curriculum_data.js`; never edit those by hand.
@@ -44,7 +44,7 @@ Demo Mode (`/login.html?demo=1`) runs with no Supabase. Every feature must work 
 5. **Sync failures show only on the sync dot.** No banners, toasts or failed-item lists.
 6. **Client ids:** `createCourse` and friends return a local id (`c` + base36 timestamp) and re-key to the server UUID when the RPC resolves. A local id reaching the database is a bug.
 7. **Every write RPC is idempotent** through `p_idempotency_key` (`fv_idem_check`); keep that when adding one. The old one-cell score writes (`upsert_score`, `upsert_tag_score`, `upsert_rubric_score`, `save_score_comment`, `set_score_status`, `clear_score`, `set_rubric_check`) overwrite by student and assessment and take no key.
-8. **One PR per change; a release is a separate step.** A PR merges only when the required checks `test-and-format` and `browser-tests` pass; the browser tests rerun on main after each merge. First run what `docs/testing.md` lists. Set auto-merge when it opens and confirm it (`gh pr view N --json autoMergeRequest`). If main's run is red, whoever caused it opens the fix next (check `gh pr list` first). Merging to `main` deploys nothing; a release is one PR into `production`, only when Colin says (each costs a Netlify credit). It ships main if main's latest browser run is green, else the newest green main commit (`git push origin <sha>:refs/heads/release/<sha>`, then `gh pr create --base production --head release/<sha>`). No merge freeze. End commit messages with the session's attribution line.
+8. **One PR per change; a release is a separate step.** A PR merges only when the required checks `test-and-format`, `browser-tests` and `iphone-app` pass. **Quick checks before a merge, thorough ones after** (Colin, 2026-12-22): a PR gets the unit tests, the browser tests in Chrome and the Swift apps' quick check; Safari and the long simulator tests run on main after each merge and nightly. **Run only the tests for what you changed, then push: the checks do the full sweep, so never run a whole suite on the Mac** (`docs/testing.md`). The Swift checks run on Colin's Mac, which the agents share. Set auto-merge when it opens and confirm it (`gh pr view N --json autoMergeRequest`). If main's run is red, whoever caused it opens the fix next (check `gh pr list` first). Merging to `main` deploys nothing; a release is one PR into `production`, only when Colin says (each costs a Netlify credit). It ships main if main's latest browser run is green, else the newest green main commit (`git push origin <sha>:refs/heads/release/<sha>`, then `gh pr create --base production --head release/<sha>`). No merge freeze. End commit messages with the session's attribution line.
 9. **Plain language in the UI:** Title Case for labels, headings, buttons and tabs; plain sentences for hints and messages. No jargon without a legend, no all-caps prompts. The rest: `docs/design.md`.
 10. **Don't touch** `fullvision-user-inputs.xlsx`, `fullvision-documentation-inventory.xlsx`, or the gradebook site's CSS from classroom-content work.
 

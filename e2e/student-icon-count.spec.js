@@ -69,7 +69,7 @@ for (const width of [320, 390, 430]) {
         await expect(sw).toHaveAttribute('aria-checked', 'false');
         await expect(sw).toHaveText('App Icon Count');
         await expect(page.locator('#sp-set-badge-hint')).toHaveText(
-          'Shows how much is new for you on your home-screen icon each time you open FullVision.',
+          'Shows the number of new items on the home-screen icon.',
         );
         // Its words and its switch side by side, inside the sheet.
         const box = await page.evaluate(() => {
