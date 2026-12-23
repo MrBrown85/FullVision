@@ -7,6 +7,7 @@ import {
   _groupWrite,
   _holdsGroupCopy,
   _syncGroupFrom,
+  backToGroupGradeSource,
   cellEntries,
   DIBELS_PERIODS,
   getAssessments,
@@ -78,6 +79,16 @@ const reachedFrom = ({ classId, studentId, assessmentId }: Cell): readonly Stude
 const sharesIn = (cell: Cell): readonly StudentId[] =>
   reachedFrom(cell).filter(id => !isGroupWithheld(cell.classId, id, cell.assessmentId));
 
+/** Whether what a member has is the group's grade. _holdsGroupCopy takes 8 out of their own total of 10 for the 8 of 20. */
+function isCopyOf({ classId, assessmentId }: Cell, id: StudentId): boolean {
+  const total = (sid: string) =>
+    cellEntries(classId, sid, assessmentId)
+      .map(fieldsOf)
+      .find(entry => entry['outOf']);
+  const from = textOf(backToGroupGradeSource(classId, assessmentId, id)) || id;
+  return _holdsGroupCopy(classId, assessmentId, id) && total(id)?.['outOf'] === total(from)?.['outOf'];
+}
+
 /** What a save for this cell can change, as it is now. Ask again with the same students: one may have left the group. */
 export function holdNow(cell: Cell, students = reachedFrom(cell)) {
   const aside = asideOf(cell);
@@ -95,7 +106,7 @@ export function holdNow(cell: Cell, students = reachedFrom(cell)) {
     [SPLIT, split],
   ]);
   const shares = sharesIn(cell);
-  const copies = shares.filter(id => _holdsGroupCopy(cell.classId, cell.assessmentId, id));
+  const copies = shares.filter(id => isCopyOf(cell, id));
   return { students, members, aside, shares, copies, parts: all };
 }
 export type Held = ReturnType<typeof holdNow>;

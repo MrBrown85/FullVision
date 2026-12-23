@@ -287,6 +287,7 @@ export {
   _groupWrite,
   _holdsGroupCopy,
   _syncGroupFrom,
+  backToGroupGradeSource,
   collabGroupLabel,
   getAssignmentStatus,
   getAssignmentStatuses,
