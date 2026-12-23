@@ -238,6 +238,17 @@ const DRAWINGS = {
       </>
     ),
   },
+  lock: {
+    size: 10,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <rect x="3" y="7" width="10" height="7" rx="1.5" />
+        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+      </>
+    ),
+  },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,

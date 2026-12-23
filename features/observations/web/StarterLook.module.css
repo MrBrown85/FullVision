@@ -7,7 +7,7 @@
   height: 20px;
   border: 1px dashed var(--border-2);
   border-radius: var(--radius-xs);
-  color: var(--on-fill);
+  color: var(--on-mark); /* dark on the bright colours of dark mode */
   font-size: var(--text-xs);
   font-weight: 700;
 }

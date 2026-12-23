@@ -54,6 +54,7 @@ export const newestWork = <Work extends Pick<Assessment, 'due' | 'assigned'>>(
 export function aboutWords(students: readonly Student[], work: string | null, isAboutWork: boolean): string {
   const [first] = students;
   const who = students.length === 1 && !isAboutWork ? first?.name : countWords(students.length);
+  if (!students.length) return work ?? '';
   return (isAboutWork ? [work, who] : [who, work]).filter(Boolean).join(' · ');
 }
 
