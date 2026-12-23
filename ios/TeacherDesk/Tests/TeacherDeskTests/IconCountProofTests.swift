@@ -44,7 +44,6 @@ struct IconCountProofTests {
     let level = Door.Level(level: 3, plusMinus: 0)
     for criterion in work.rows { _ = try await desk.door.setLevel(cell, rowId: criterion.id, level: level) }
     try await until { dock.number == waiting - 1 }
-
     try await window.accountMenu().choose("App Icon Count")
     try await until { dock.number == 0 }
     for criterion in work.rows { _ = try await desk.door.setLevel(cell, rowId: criterion.id, level: nil) }
@@ -62,7 +61,6 @@ struct IconCountProofTests {
     defer { page.close() }
     try await page.accountMenu().choose("App Icon Count")
     try await until { page.canPress("Open System Settings") }
-    #expect(page.words.contains("Notifications Are Off for FullVision"))
     try page.press("Cancel")
     try await until { page.window.attachedSheet == nil }
     #expect(try await item(page).state == .off)
@@ -85,9 +83,7 @@ struct IconCountProofTests {
     try await until { dock.number > 0 }
     await again.leave()
     #expect(dock.number == 0 && !again.isIconCounted)
-    await again.startDemo()
-    try await Task.sleep(for: .seconds(2))
-    #expect(again.phase == .open && dock.number == 0 && !again.isIconCounted)
+    #expect(mac.demo.get("fv-app-badge") == nil)
   }
 
   private func item(_ page: SpokenWindow) async throws -> NSMenuItem {

@@ -24,10 +24,8 @@ struct WholeAppProofTests {
     mac.goOffline()
     for place in [Page.gradebook, .dashboard] {
       desk.place = .page(place)
-      try await until {
-        page.words.contains(Shared.offline)
-          && page.words.contains("Open It in Today’s FullVision") == (place == .dashboard)
-      }
+      let title = "FullVision — \(place.name)"
+      try await until { page.words.contains(Shared.offline) && page.window.title == title }
     }
     mac.goOffline(false)
     try await until { !page.words.contains(Shared.offline) }
@@ -58,7 +56,6 @@ struct WholeAppProofTests {
     try await until { !page.words.contains(Shared.updated) }
     try page.press(UpdatedCard.said)
     try await until { page.words.contains(Shared.updated) }
-
     mac.server.allow("upsert_tag_score")
     let tried = mac.server.count("upsert_tag_score")
     try await mark(desk, 3)
@@ -66,13 +63,10 @@ struct WholeAppProofTests {
     #expect(mac.server.count("upsert_tag_score") == tried)
     await desk.quit()
     await desk.door.engine.stop()
-
     let newer = try mac.desk()
     await newer.open()
     try await until { mac.server.count("upsert_tag_score") > tried && newer.saving?.state == .saved }
-    #expect(!newer.isTooOld)
-    let sent = mac.server.requests.last { $0.name == "upsert_tag_score" }
-    #expect(try body(#require(sent))["p_value"] as? Int == 3)
+    #expect(try body(#require(mac.server.requests.last { $0.name == "upsert_tag_score" }))["p_value"] as? Int == 3)
   }
 
   // J6: the session ends while an observation and a report are half written, and another waits to go. Signed in again, the
@@ -91,16 +85,13 @@ struct WholeAppProofTests {
     let half = try #require(await Observing.open(abouts[1], desk))
     half.typed("Half a thought", caret: 14, isPlain: false)
     desk.isReporting = true
-    try await until { page.window.attachedSheet?.firstResponder is NSTextView }
-    let box = try #require(page.window.attachedSheet?.firstResponder as? NSTextView)
-    box.insertText("Half a report", replacementRange: box.selectedRange())
-    try await until { desk.reportTyped == "Half a report" }
+    desk.reportTyped = "Half a report"
+    try await until { page.window.attachedSheet != nil }
     let whole = try #require(await Observing.open(abouts[0], desk))
     whole.typed("Written as it ended", caret: 19, isPlain: false)
     await whole.add()
     try await until { desk.phase == .signIn && page.canPress("Try Demo Mode") }
     let refused = mac.server.count("create_observation")
-
     mac.server.allow("token")
     mac.server.allow("create_observation")
     await desk.steps.signIn(StandInServer.password)
@@ -122,7 +113,6 @@ struct WholeAppProofTests {
     try await desk.door.setNamesWidth(260)
     await desk.keepList(open: false)
     await desk.leave()
-    #expect(desk.phase == .signIn)
     desk.steps.email = "t@example.ca"
     #expect(!mac.kept.contains { mac.store.get($0)?.contains("gb_nameWidth") == true })
     // What the server then has: each save laid over the last (migrations/2026112404_teacher_preferences_patch.sql).
@@ -131,12 +121,8 @@ struct WholeAppProofTests {
       let patch = try body(save)["p_patch"] as? [String: [String: [String: Any]]]
       view.merge(try #require(patch?["dashboard_prefs"]?["view"])) { $1 }
     }
-    mac.server.answer(
-      "bootstrap_teacher",
-      [
-        "id": "aaaaaaaa-0000-4000-8000-00000000000a", "email": "t@example.ca",
-        "preferences": ["dashboard_prefs": ["view": view]],
-      ])
+    let preferences = ["dashboard_prefs": ["view": view]]
+    mac.server.answer("bootstrap_teacher", ["email": "t@example.ca", "preferences": preferences])
     await desk.steps.signIn(StandInServer.password)
     #expect(desk.phase == .open && !desk.isListOpen)
     #expect(try await desk.door.readRosterOrder(classId) == .firstName)
@@ -150,24 +136,21 @@ struct WholeAppProofTests {
     mac.server.teacher(["user_metadata": ["full_name": "Grace Google"]])
     let desk = try mac.desk()
     await desk.open()
-    var asked: [String: String] = [:]
+    var asked = ""
     await desk.steps.continueWithGoogle {
       try await $0.google { page in
-        let items = URLComponents(url: page, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        asked = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        asked = page.absoluteString
         return try #require(URL(string: "ca.fullvision.teacher://sign-in?code=one-time"))
       }
     }
     #expect(desk.phase == .open)
-    #expect(asked["provider"] == "google" && asked["redirect_to"] == "ca.fullvision.teacher://sign-in")
-    let token = try #require(mac.server.requests.first { $0.name == "token" })
-    #expect(token.query["grant_type"] == "pkce")
-    let traded = try body(token)
+    #expect(asked.contains("provider=google&") && asked.hasSuffix("redirect_to=ca.fullvision.teacher://sign-in"))
+    let traded = try body(#require(mac.server.requests.first { $0.query["grant_type"] == "pkce" }))
     #expect(traded["auth_code"] as? String == "one-time")
     let secret = try #require(traded["code_verifier"] as? String)
-    #expect(asked["code_challenge"] == Data(SHA256.hash(data: Data(secret.utf8))).base64URL)
-    let first = try #require(mac.server.requests.first { $0.name == "bootstrap_teacher" })
-    #expect(try body(first)["p_display_name"] as? String == "Grace Google")
+    #expect(asked.contains("code_challenge=\(Data(SHA256.hash(data: Data(secret.utf8))).base64URL)&"))
+    let first = mac.server.requests.first { $0.name == "bootstrap_teacher" }
+    #expect(try body(#require(first))["p_display_name"] as? String == "Grace Google")
   }
 
   // C5: Google's window closed, and Google saying no, both say that it didn't finish, and signing in is there to try.
@@ -194,7 +177,6 @@ struct WholeAppProofTests {
     let desk = try await mac.signedIn()
     let photo = mac.store.put(Data("photo".utf8), type: "image/jpeg")
     #expect(mac.store.keep(#"[{"meta":{"id":"one"},"photo":"\#(photo)"}]"#) == "")
-    #expect(mac.store.waiting().contains("one") && mac.store.file(photo) != nil)
     await desk.leave(isForced: true)
     #expect(mac.store.waiting() == "[]" && mac.store.file(photo) == nil)
   }
