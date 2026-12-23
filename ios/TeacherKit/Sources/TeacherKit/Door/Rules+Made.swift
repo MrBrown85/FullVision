@@ -1097,7 +1097,7 @@ extension Rules {
     public static let modified = "MOD"
     public static let ell = "ELL"
     public static let englishLearner = "English language learner"
-    public static let needsFirstName = "First name is required"
+    public static let needsFirstName = "First name is required."
     public static let notSaved = "The change was not saved. Try again."
   }
 

@@ -10,7 +10,6 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
 }
 

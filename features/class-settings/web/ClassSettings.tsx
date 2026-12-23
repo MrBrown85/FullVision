@@ -92,7 +92,7 @@ function Line({ of }: { readonly of: ClassDetails }) {
 function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; readonly onTab: (tab: TabId) => void }) {
   const Built = BUILT[tab];
   return (
-    <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))} data-wide={tab === 'students' || undefined}>
+    <Tabs selectedKey={tab} onSelectionChange={key => onTab(tabOf(key))}>
       <TabList className={css['tabs'] ?? ''} aria-label={LABELS.classSettings}>
         {classTabs().map(({ id, name }) => (
           <Tab key={id} id={id} className={css['tab'] ?? ''}>
@@ -100,7 +100,7 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
           </Tab>
         ))}
       </TabList>
-      <TabPanel id={tab}>
+      <TabPanel id={tab} className={css['panel'] ?? ''} data-wide={tab === 'students' || undefined}>
         {Built ? (
           <Built {...given} />
         ) : (

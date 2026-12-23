@@ -49,6 +49,6 @@ export const LABELS = {
   modified: 'MOD',
   ell: 'ELL',
   englishLearner: 'English language learner',
-  needsFirstName: 'First name is required',
+  needsFirstName: 'First name is required.',
   notSaved: 'The change was not saved. Try again.',
 } as const;

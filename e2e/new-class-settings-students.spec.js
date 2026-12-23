@@ -99,10 +99,16 @@ test('Last Name and First Name sort the table, with ↑ on the one in use (D3)',
 test('Find a Student matches as it is typed, stays through another tab, and says when it finds no one (C2)', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   await find(page).fill('ro');
   expect(await values(page, 'First name')).toEqual(['Rowan']);
+  const gradebook = page.getByRole('button', { name: 'Open Gradebook' });
+  const before = await gradebook.boundingBox();
   await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(find(page)).toHaveCount(0);
+  // The header stays still from tab to tab.
+  expect(await gradebook.boundingBox()).toEqual(before);
   await page.getByRole('tab', { name: 'Students' }).click();
   await expect(find(page)).toHaveValue('ro');
   expect(await values(page, 'First name')).toEqual(['Rowan']);
@@ -150,6 +156,16 @@ test('what is typed for a new student stays, and saves, when the server names th
   await page.keyboard.press('Tab');
   await expect(box(page, 'Preferred name', 'Solomon Zimmer')).toBeFocused();
   expect(await stored(page, SOL.id)).toMatchObject({ firstName: 'Solomon' });
+});
+
+test('a change made offline is kept, and only the sync dot says so', async ({ page, context }) => {
+  await signIn(page);
+  await context.setOffline(true);
+  await box(page, 'First name', 'Sol Zimmer').fill('Solomon');
+  await page.keyboard.press('Tab');
+  await expect(box(page, 'First name', 'Solomon Zimmer')).toHaveAttribute('aria-invalid', 'false');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect((await stored(page, SOL.id)).firstName).toBe('Solomon');
 });
 
 test('a class with no students says how to add them', async ({ page }) => {
@@ -317,9 +333,9 @@ test('a blank first name is refused: the saved one returns, with a red edge for 
   await expect(first).toHaveCSS('border-color', 'rgb(211, 47, 47)');
   await expect(first).toHaveAttribute('aria-invalid', 'false', { timeout: 3000 });
   // The words stay to be read, and go when the box is entered again.
-  const said = page.getByRole('alert').filter({ hasText: 'First name is required' });
+  const said = page.getByRole('alert').filter({ hasText: 'First name is required.' });
   await expect(said).toBeInViewport();
-  await expect(first).toHaveAccessibleDescription('First name is required');
+  await expect(first).toHaveAccessibleDescription('First name is required.');
   await first.focus();
   await expect(said).toHaveCount(0);
   expect((await stored(page, SOL.id)).firstName).toBe('Sol');

@@ -13,13 +13,9 @@
   padding: var(--space-6) var(--space-8) var(--space-10);
 }
 
-.class > * {
+/* A tab's own part. The Students table takes all the room there is. */
+.panel:not([data-wide]) {
   max-width: 900px;
-}
-
-/* The Students table takes all the room there is, and the buttons above keep to its edge. */
-.class:has(> [data-wide]) > * {
-  max-width: none;
 }
 
 .head {
@@ -101,10 +97,6 @@
   cursor: pointer;
 }
 
-.tab:first-child {
-  margin-left: calc(-1 * var(--space-3));
-}
-
 .tab[data-hovered] {
   color: var(--text);
 }
@@ -148,9 +140,5 @@
 
   .class {
     padding: var(--space-4);
-  }
-
-  .tab:first-child {
-    margin-left: 0;
   }
 }
