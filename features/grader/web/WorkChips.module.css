@@ -1,0 +1,26 @@
+.chip,
+.late {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: 9px;
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.late {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+/* Over the page, which is over everything else. */
+.line {
+  z-index: 10003;
+}
+
+@media (max-width: 600px) {
+  .late {
+    display: none;
+  }
+}

@@ -8,9 +8,11 @@ import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
 import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
+import { StudentWork } from './StudentWork.tsx';
 import { useGrader } from './useGrader.ts';
 import { useKeys } from './useKeys.ts';
 import { useOpeningPress } from './useOpeningPress.ts';
+import { usePictures } from './usePictures.ts';
 import { useWidth } from './useSize.ts';
 import { Work } from './Work.tsx';
 
@@ -37,6 +39,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   const card = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
+  const pictures = usePictures(grading.place, shown);
   const width = useWidth(work);
   const hasWords = shown.levelWords === 'always' || (shown.levelWords === 'whenWide' && width >= shown.levelWordsWidth);
   useKeys(page, grading);
@@ -46,13 +49,20 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
   }, [from]);
   useStep(shown.cell.studentId, page, work);
   return (
-    <Modal ref={card} className={css['card'] ?? ''}>
+    <Modal ref={card} className={css['card'] ?? ''} data-with-work={shown.work ? '' : undefined}>
       <Dialog ref={page} className={css['page'] ?? ''}>
         <Bar grading={grading} shown={shown} hasWords={hasWords} />
-        <div ref={work} className={css['work']}>
-          <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+        <div className={css['sides']}>
+          {shown.work && (
+            <StudentWork key={shown.cell.studentId} cell={shown.cell} work={shown.work} pictures={pictures} />
+          )}
+          <div className={css['grading']}>
+            <div ref={work} className={css['work']}>
+              <Work grading={grading} shown={shown} width={width} hasWords={hasWords} />
+            </div>
+            <Foot grading={grading} shown={shown} />
+          </div>
         </div>
-        <Foot grading={grading} shown={shown} />
       </Dialog>
     </Modal>
   );

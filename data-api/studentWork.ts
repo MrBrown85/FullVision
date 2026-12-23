@@ -1,0 +1,323 @@
+// What one student handed in on one piece of work: its pages, its writing, its note, and whether the class's list of work
+// has come. A picture or a writing opens only for the student it belongs to, asked again once it arrives. A class's
+// counts are waiting.ts's.
+import { kept, noteChoice } from './changes.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
+import { toHandInId, toPageId, toStudentId } from './ids.ts';
+import {
+  _workOnServer,
+  _workRead,
+  courseDayOf,
+  getAssessmentStudentWork,
+  getGroupSubmissions,
+  getGroupWorkFiles,
+  getRevisionRequest,
+  getStudentWorkGroup,
+  openStudentWorkPage,
+  RecordingData,
+  refreshStudentWork,
+} from './layer.ts';
+import { _isUuid, courseToday, formatShortDate, getStudentSubmission, GraderWork, inDemoMode } from './layer.ts';
+import { WritingWork } from './layer.ts';
+import type { Cell } from './marks.ts';
+import { pieceOf } from './piece.ts';
+
+/** A photo, or a page of a file. */
+interface WorkPage {
+  readonly id: PageId;
+  /** Its width over its height. Null when it isn't known. */
+  readonly shape: number | null;
+}
+
+/** One student's typed writing, which openWriting opens. */
+interface WorkWriting {
+  readonly id: HandInId;
+  readonly studentId: StudentId;
+}
+
+export interface HandIn {
+  readonly how: 'paper' | 'teacher' | 'student';
+  /** Work the whole group is graded on, whoever sent it. */
+  readonly forGroup: boolean;
+  /** Who sent it. For a group, whoever was first. */
+  readonly senderId: StudentId;
+  /** The second try, after a grade was returned. */
+  readonly isRevision: boolean;
+  /** "Oct 30", the day where the class is, and "8:41 pm". '' when it isn't known. */
+  readonly day: string;
+  readonly time: string;
+  readonly isAfterDue: boolean;
+  /** "2 photos", "Writing · 1 photo". '' for none of these. */
+  readonly what: string;
+  readonly pages: readonly WorkPage[];
+  readonly writings: readonly WorkWriting[];
+  readonly note: string;
+  readonly noteBy: StudentId | null;
+  /** It has a recording, a link or a file that is only downloaded, which these don't show. */
+  readonly hasOther: boolean;
+}
+
+/** ready: the class's list of work is here, so with nothing sent there is nothing in. The list is not kept on the device:
+    without the internet it may never come. */
+export type WorkLoad = 'ready' | 'reading' | 'failed';
+
+export interface StudentWork {
+  readonly load: WorkLoad;
+  /** The newest hand-in. */
+  readonly sent: HandIn | null;
+  /** Days past the due day, today. 0 when it isn't due yet, or has no due day. */
+  readonly daysLate: number;
+  /** "Oct 30", or ''. */
+  readonly due: string;
+  /** Students may send a recording or a link, which can be in without showing here. */
+  readonly takesOther: boolean;
+}
+
+type Fields = Readonly<Record<string, unknown>>;
+
+function loadOf(classId: ClassId): WorkLoad {
+  // A class the server doesn't have yet can have no work there.
+  if (inDemoMode() || !_isUuid(classId)) return 'ready';
+  if (!_workOnServer(classId)) return 'failed';
+  const read = _workRead[classId];
+  if (read?.at) return 'ready';
+  return !read || read.running ? 'reading' : 'failed';
+}
+
+const told = new Map<ClassId, WorkLoad>();
+
+/** The data layer says when work arrives, and not when it fails to. */
+function tellLoad(classId: ClassId): void {
+  const now = loadOf(classId);
+  if (told.get(classId) === now) return;
+  told.set(classId, now);
+  noteChoice();
+}
+
+/** Asks the server for the class's work. For the Grader, as it opens, and for Try Again. */
+export function lookForHandIns(classId: ClassId): void {
+  const asked: Promise<unknown> = refreshStudentWork(classId);
+  tellLoad(classId);
+  const come = () => tellLoad(classId);
+  asked.then(come, come);
+}
+
+const isTogether = ({ classId, studentId, assessmentId }: Cell): boolean =>
+  getStudentWorkGroup(classId, studentId, assessmentId) !== null;
+
+/** Every hand-in the student is graded on: their own newest, or each group member's, the first sent first. */
+function handInsOf(cell: Cell): readonly Fields[] {
+  const { classId, studentId, assessmentId } = cell;
+  if (!isTogether(cell)) {
+    const own: unknown = getStudentSubmission(classId, studentId, assessmentId);
+    return own ? [fieldsOf(own)] : [];
+  }
+  const sentAt = (one: Fields) => textOf(one['sent_at'] || one['created_at']);
+  const sent = listOf(getGroupSubmissions(classId, studentId, assessmentId)).map(fieldsOf);
+  return sent.sort((a, b) => (sentAt(a) < sentAt(b) ? -1 : 1));
+}
+
+/** Their pages, each with whose it is: a group's in the group's own order. */
+function filesOf(cell: Cell): readonly Fields[] {
+  const { classId, studentId, assessmentId } = cell;
+  if (isTogether(cell)) return listOf(getGroupWorkFiles(classId, studentId, assessmentId)).map(fieldsOf);
+  return handInsOf(cell).flatMap(one =>
+    listOf(one['files']).map(file => ({ ...fieldsOf(file), enrollment_id: one['enrollment_id'] })),
+  );
+}
+
+const hasWriting = (one: Fields): boolean => (numberOf(fieldsOf(one['writing'])['chars']) ?? 0) > 0;
+
+function pageOf(file: Fields): WorkPage {
+  const [width, height] = [numberOf(file['width']) ?? 0, numberOf(file['height']) ?? 0];
+  return { id: toPageId(file['id']), shape: width > 0 && height > 0 ? width / height : null };
+}
+
+function hasRecording({ classId, studentId, assessmentId }: Cell): boolean {
+  const status = fieldsOf(RecordingData.of(classId, assessmentId, studentId))['status'];
+  return oneOf(status, ['sent', 'returned', 'revise']) !== null;
+}
+
+/** When the revision came in, if this hand-in is one. */
+function revisedAt({ classId, studentId, assessmentId }: Cell, one: Fields): string {
+  if (!GraderWork.revisionsOnInClass(classId)) return '';
+  const asked = fieldsOf(getRevisionRequest(classId, studentId, assessmentId));
+  const isIn = asked['revision_submission_id'] === one['id'] && !oneOf(asked['state'], ['open', 'cancelled']);
+  return isIn ? textOf(asked['revision_sent_at'] || one['sent_at']) : '';
+}
+
+function timeOf(at: string): string {
+  const time = new Date(at);
+  if (Number.isNaN(time.getTime())) return '';
+  return time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+}
+
+function wordsFor(parts: readonly Fields[], files: readonly Fields[]): string {
+  const photos = files.length === 1 ? '1 photo' : `${files.length} photos`;
+  const links = parts.flatMap(one => listOf(one['links'])).length;
+  const words = textOf(WritingWork.words({ ...parts[0], files, parts }, photos, links));
+  return words
+    .split(' · ')
+    .filter(word => word !== '0 photos')
+    .join(' · ');
+}
+
+function handInOf(cell: Cell, dueDay: string): HandIn | null {
+  const parts = handInsOf(cell);
+  const first = parts[0];
+  if (!first) return null;
+  const files = filesOf(cell);
+  const forGroup = isTogether(cell);
+  const revised = forGroup ? '' : revisedAt(cell, first);
+  const at = revised || textOf(first['sent_at'] || first['created_at']);
+  const day = at ? textOf(courseDayOf(cell.classId, at)) : '';
+  const noted = parts.find(one => one['note']);
+  return {
+    how: parts.every(one => one['on_paper']) ? 'paper' : first['sent_by'] === 'teacher' ? 'teacher' : 'student',
+    forGroup,
+    senderId: toStudentId(first['enrollment_id']),
+    isRevision: revised !== '',
+    day: day && textOf(formatShortDate(day)),
+    time: at && timeOf(at),
+    isAfterDue: dueDay !== '' && day > dueDay,
+    what: wordsFor(parts, files),
+    pages: files.map(pageOf),
+    writings: parts
+      .filter(hasWriting)
+      .map(one => ({ id: toHandInId(one['id']), studentId: toStudentId(one['enrollment_id']) })),
+    note: textOf(noted?.['note']),
+    noteBy: noted ? toStudentId(noted['enrollment_id']) : null,
+    hasOther: hasRecording(cell) || parts.some(one => Boolean(one['kept']) || listOf(one['links']).length > 0),
+  };
+}
+
+const DAY = 86_400_000;
+
+/** Null where the Grader shows no work: a reading benchmark, or a piece that takes none and has none in. Until the list
+    has come nobody knows which pieces take work, so any may in a class that takes it. */
+export const readStudentWork = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): StudentWork | null => {
+    const piece = pieceOf(classId, assessmentId);
+    const load = loadOf(classId);
+    const mayTake = load !== 'ready' && piece?.['scoreMode'] !== 'dibels' && GraderWork.workOnInClass(classId);
+    if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
+    const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
+    const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
+    const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;
+    return {
+      load,
+      sent: handInOf({ classId, studentId, assessmentId }, dueDay),
+      daysLate: Math.max(0, past),
+      due: dueDay && textOf(formatShortDate(dueDay)),
+      takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
+    };
+  },
+);
+
+/** What the server calls a picture says whose it is: class/assessment/student/hand-in/page (migrations/2026111101).
+    Demo Mode's own, and one still on its way up, say nothing. */
+const isTheirs = (path: string, { classId, assessmentId }: Cell, studentId: unknown): boolean =>
+  !path.includes('/') ||
+  path.toLowerCase().startsWith(`${classId}/${assessmentId}/${textOf(studentId)}/`.toLowerCase());
+
+const pathsOf = (file: Fields) => ({ path: textOf(file['path']), thumb_path: textOf(file['thumb_path']) });
+
+/** The page, if it is among what this student is graded on now. */
+function pageFor(cell: Cell, pageId: PageId): Fields | null {
+  const file = filesOf(cell).find(({ id }) => id === pageId);
+  if (!file) return null;
+  return Object.values(pathsOf(file)).every(path => isTheirs(path, cell, file['enrollment_id'])) ? file : null;
+}
+
+const lettingGo = new Map<string, () => void>();
+
+/** A page whole, or small, which comes sooner. */
+export type PictureSize = 'page' | 'thumb';
+
+/** An address to show a page's picture from, whole or small, until letGo. Null when it can't be had, or when by the time
+    it comes it is no longer this student's. */
+export async function openPicture(cell: Cell, pageId: PageId, size: PictureSize): Promise<string | null> {
+  const file = pageFor(cell, pageId);
+  const opened = file && (await openStudentWorkPage(cell.classId, pathsOf(file), size));
+  if (!opened) return null;
+  if (!pageFor(cell, pageId)) {
+    opened.release();
+    return null;
+  }
+  lettingGo.set(opened.url, () => opened.release());
+  return opened.url;
+}
+
+/** Lets a picture out of memory. */
+export function letGo(address: string): void {
+  lettingGo.get(address)?.();
+  lettingGo.delete(address);
+}
+
+/** Words that look the same all through. */
+export interface WritingRun {
+  readonly text: string;
+  readonly isBold: boolean;
+  readonly isItalic: boolean;
+  readonly isUnderlined: boolean;
+  /** Superscript or subscript. */
+  readonly raised: 'sup' | 'sub' | 'none';
+  readonly highlight: 'y' | 'g' | 'b' | 'p' | 'none';
+  /** It was a link. It is never one to follow. */
+  readonly isLink: boolean;
+}
+
+export interface WritingLine {
+  /** How far in it is, in a list: 0 for the outside. */
+  readonly depth: number;
+  readonly runs: readonly WritingRun[];
+}
+
+export interface WritingBlock {
+  readonly kind: 'p' | 'h1' | 'h2' | 'ul' | 'ol' | 'table';
+  /** One for a paragraph or a heading, and each item of a list. */
+  readonly lines: readonly WritingLine[];
+  /** A table's rows, each a list of cells. */
+  readonly rows: readonly (readonly WritingLine[])[];
+}
+
+function runOf(value: unknown): WritingRun {
+  const run = fieldsOf(value);
+  return {
+    text: textOf(run['x']),
+    isBold: Boolean(run['b']),
+    isItalic: Boolean(run['i']),
+    isUnderlined: Boolean(run['u']),
+    raised: run['sup'] ? 'sup' : run['sub'] ? 'sub' : 'none',
+    highlight: oneOf(run['h'], ['y', 'g', 'b', 'p']) ?? 'none',
+    isLink: Boolean(run['a']),
+  };
+}
+
+function lineOf(value: unknown): WritingLine {
+  const line = fieldsOf(value);
+  return { depth: numberOf(line['lvl']) ?? 0, runs: listOf(line['c']).map(runOf) };
+}
+
+function blockOf(value: unknown): WritingBlock {
+  const block = fieldsOf(value);
+  const kind = oneOf(block['t'], ['h1', 'h2', 'ul', 'ol', 'table']) ?? 'p';
+  const isList = kind === 'ul' || kind === 'ol';
+  return {
+    kind,
+    lines: kind === 'table' ? [] : (isList ? listOf(block['items']) : [block]).map(lineOf),
+    rows: kind === 'table' ? listOf(block['rows']).map(row => listOf(row).map(lineOf)) : [],
+  };
+}
+
+const writingFor = (cell: Cell, id: HandInId): Fields | null =>
+  handInsOf(cell).find(one => one['id'] === id && hasWriting(one)) ?? null;
+
+/** A student's whole writing. Null when it can't be had, or when by the time it comes it is no longer this student's. */
+export async function openWriting(cell: Cell, id: HandInId): Promise<readonly WritingBlock[] | null> {
+  const one = writingFor(cell, id);
+  const opened: unknown = one && (await WritingWork.load(cell.classId, one));
+  if (!opened || !writingFor(cell, id)) return null;
+  return listOf(fieldsOf(fieldsOf(opened)['body'])['blocks']).map(blockOf);
+}

@@ -100,6 +100,7 @@ import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGr
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
+import { letGo, lookForHandIns, openPicture, openWriting } from '../../data-api/studentWork.ts';
 import {
   clearScore,
   hasScore,
@@ -146,6 +147,8 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
+  letGo,
+  lookForHandIns,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -155,7 +158,9 @@ globalThis.FullVisionDoor = {
   openClassId,
   openDemo,
   openFullVision,
+  openPicture,
   openSignedIn,
+  openWriting,
   pickWindow,
   pointsProblem,
   pointsTyped,

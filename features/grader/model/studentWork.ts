@@ -1,0 +1,168 @@
+// The student's own work beside the grading: what came in, its pages and writing, and what is said when there is nothing
+// to show. Work that hasn't come is never called Not In.
+import type { HandInId, PageId, StudentId } from '../../../data-api/ids.ts';
+import type { Cell, Mark } from '../../../data-api/marks.ts';
+import { readGradeUnits } from '../../../data-api/groups.ts';
+import type { Student } from '../../../data-api/students.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import type { HandIn, StudentWork, WorkLoad } from '../../../data-api/studentWork.ts';
+import { readStudentWork } from '../../../data-api/studentWork.ts';
+import { LABELS } from './labels.ts';
+import type { GraderPlace } from './queue.ts';
+import { stepsFrom } from './queue.ts';
+
+/** What came in, on the bar. */
+interface WorkChip {
+  /** "Handed In Oct 30". */
+  readonly words: string;
+  /** The whole of it: "Handed in Oct 30, 8:41 pm · 2 photos". */
+  readonly line: string;
+}
+
+interface ShownPage {
+  readonly id: PageId;
+  /** "Page 1 of 2". */
+  readonly name: string;
+  /** Its width over its height, for its place on the page before it comes. */
+  readonly shape: number;
+}
+
+interface ShownWriting {
+  readonly id: HandInId;
+  /** "Ana Avila’s Writing", where two or more of a group wrote. '' for the only one. */
+  readonly by: string;
+}
+
+interface WorkNote {
+  readonly title: string;
+  readonly text: string;
+}
+
+export interface GraderWorkSide {
+  /** reading, failed: the class's work isn't here, and `said` says so over whatever is. */
+  readonly load: WorkLoad;
+  /** Null while it isn't known. */
+  readonly chip: WorkChip | null;
+  /** "Late", or "7 Days Late". '' for neither. */
+  readonly late: string;
+  /** Over the pages, or in place of them. '' for nothing. */
+  readonly said: string;
+  readonly offersAgain: boolean;
+  readonly writings: readonly ShownWriting[];
+  readonly pages: readonly ShownPage[];
+  readonly note: WorkNote | null;
+}
+
+/** A sheet of paper, for a page of no known size. */
+const LETTER = 8.5 / 11;
+
+const firstLetter = (words: string): string => words.trim().charAt(0);
+const shortNameOf = (student: Student | undefined): string =>
+  student ? [student.shortName, student.lastName && `${firstLetter(student.lastName)}.`].filter(Boolean).join(' ') : '';
+
+interface Whose {
+  readonly students: readonly Student[];
+  /** What the page is called: "Group 1", or the student's first name. */
+  readonly called: string;
+}
+
+const find = ({ students }: Whose, id: StudentId | null): Student | undefined => students.find(one => one.id === id);
+const joined = (parts: readonly string[], by: string): string => parts.filter(Boolean).join(by);
+
+function chipIn(sent: HandIn, whose: Whose): WorkChip {
+  const when = joined([sent.day, sent.time], ', ');
+  if (sent.isRevision) {
+    const count = sent.pages.length;
+    const pages = `${count} new ${count === 1 ? 'page' : 'pages'}`;
+    return { words: joined(['Revised', sent.day], ' '), line: joined([joined(['Revised', when], ' '), pages], ' · ') };
+  }
+  if (sent.how === 'paper') return { words: 'Handed In on Paper', line: 'Handed in on paper' };
+  const byTeacher = sent.how === 'teacher';
+  if (sent.forGroup) {
+    const sender = shortNameOf(find(whose, sent.senderId));
+    const who = byTeacher ? 'Added by you' : joined(['Sent', sender && `by ${sender}`], ' ');
+    return {
+      words: joined([byTeacher ? 'Added by You' : who, sent.day], ' '),
+      line: joined([joined([`${who} for the group`, sent.day], ', '), sent.what], ' · '),
+    };
+  }
+  return {
+    words: joined([byTeacher ? 'Added by You' : 'Handed In', sent.day], ' '),
+    line: joined([joined([byTeacher ? 'Added by you' : 'Handed in', when], ' '), sent.what], ' · '),
+  };
+}
+
+const daysLate = (days: number, one: string, more: string): string =>
+  days > 0 ? `${days} ${days === 1 ? one : more}` : '';
+
+/** With nothing in. Null when it may only be that it isn't here. */
+function chipOut(work: StudentWork, status: Mark['status']): WorkChip | null {
+  if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
+  if (status !== 'missing' && (work.load !== 'ready' || work.takesOther)) return null;
+  const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
+  const due = daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
+  return { words, line: joined([words, due], ' · ') };
+}
+
+function lateOf({ sent, daysLate: days }: StudentWork, chip: WorkChip | null, status: Mark['status']): string {
+  if (sent) return !sent.isRevision && (status === 'late' || sent.isAfterDue) ? LABELS.late : '';
+  return chip && status !== 'excused' ? daysLate(days, 'Day Late', 'Days Late') : '';
+}
+
+function saidOf({ load, sent, takesOther }: StudentWork): string {
+  if (load === 'failed') return LABELS.workFailed;
+  if (load === 'reading') return LABELS.workOpening;
+  if (!sent) return takesOther ? LABELS.mayBeOther : LABELS.nothingIn;
+  if (sent.hasOther) return LABELS.hasOther;
+  if (sent.pages.length || sent.writings.length) return '';
+  return sent.how === 'paper' ? LABELS.onPaper : LABELS.hasOther;
+}
+
+function noteOf(sent: HandIn, whose: Whose): WorkNote | null {
+  if (!sent.note) return null;
+  const by = sent.forGroup ? (find(whose, sent.noteBy)?.shortName ?? 'The group') : whose.called;
+  return { title: `${by}’s Note, Sent ${sent.forGroup ? 'for the Group' : 'With the Work'}`, text: sent.note };
+}
+
+/** The work's side of the Grader. */
+export function workSideOf(work: StudentWork, status: Mark['status'], whose: Whose): GraderWorkSide {
+  const { load, sent } = work;
+  const chip = sent ? chipIn(sent, whose) : chipOut(work, status);
+  const writings = sent?.writings ?? [];
+  const pages = sent?.pages ?? [];
+  return {
+    load,
+    chip,
+    late: lateOf(work, chip, status),
+    said: saidOf(work),
+    offersAgain: load === 'failed',
+    writings: writings.map(({ id, studentId }) => ({
+      id,
+      by: writings.length > 1 ? `${find(whose, studentId)?.name ?? LABELS.aStudent}’s Writing` : '',
+    })),
+    pages: pages.map(({ id, shape }, at) => ({
+      id,
+      name: `Page ${at + 1} of ${pages.length}`,
+      shape: shape ?? LETTER,
+    })),
+    note: sent && noteOf(sent, whose),
+  };
+}
+
+/** A page of someone's work: enough to open its picture. */
+export interface NearPage {
+  readonly cell: Cell;
+  readonly id: PageId;
+}
+
+const NEAR = { readGradeUnits, readStudents, readStudentWork };
+
+/** The pages of whoever ‹ and › open, to fetch before they are asked for. */
+export function nearPages(place: GraderPlace, door: typeof NEAR = NEAR): readonly NearPage[] {
+  const { classId, assessmentId } = place;
+  return stepsFrom(place, door).flatMap(({ studentId }) => {
+    if (!studentId) return [];
+    const pages = door.readStudentWork(classId, studentId, assessmentId)?.sent?.pages ?? [];
+    return pages.map(({ id }) => ({ cell: { classId, assessmentId, studentId }, id }));
+  });
+}

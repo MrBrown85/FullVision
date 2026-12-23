@@ -21,6 +21,7 @@ extension Rules {
   public typealias Column = Door.Column
   public typealias CompetencyId = Door.CompetencyId
   public typealias GradeUnit = Door.GradeUnit
+  public typealias HandInId = Door.HandInId
   public typealias KeptPrinting = Door.KeptPrinting
   public typealias LevelCount = Door.LevelCount
   public typealias MapSection = Door.MapSection
@@ -30,6 +31,7 @@ extension Rules {
   public typealias ObservationContext = Door.ObservationContext
   public typealias ObservationType = Door.ObservationType
   public typealias Overall = Door.Overall
+  public typealias PageId = Door.PageId
   public typealias PointsShown = Door.PointsShown
   public typealias ReadingField = Door.ReadingField
   public typealias ReadingMove = Door.ReadingMove
@@ -56,6 +58,7 @@ extension Rules {
   public typealias Undone = Door.Undone
   public typealias WindowKey = Door.WindowKey
   public typealias WorkCopy = Door.WorkCopy
+  public typealias WorkLoad = Door.WorkLoad
 }
 
 extension Rules {
@@ -452,6 +455,7 @@ extension Rules {
     public let endsOn: StudentId
     public let kind: Kind
     public let bar: GraderBar
+    public let work: GraderWorkSide?
     public let heading: String
     public let notHere: String
     public let note: String
@@ -480,6 +484,17 @@ extension Rules {
     public let words: String
     public let lasts: Double
     public let change: ChangeId?
+  }
+
+  public struct GraderWorkSide: Decodable, Hashable, Sendable {
+    public let load: WorkLoad
+    public let chip: WorkChip?
+    public let late: String
+    public let said: String
+    public let offersAgain: Bool
+    public let writings: [ShownWriting]
+    public let pages: [ShownPage]
+    public let note: WorkNote?
   }
 
   public struct KeyEntry: Decodable, Hashable, Sendable {
@@ -631,6 +646,11 @@ extension Rules {
     public let show: String
     public let hide: String
     public let students: [Student]
+  }
+
+  public struct NearPage: Decodable, Hashable, Sendable, Identifiable {
+    public let cell: Cell
+    public let id: PageId
   }
 
   public struct Note: Codable, Hashable, Sendable {
@@ -1011,6 +1031,17 @@ extension Rules {
     public let tip: String
   }
 
+  public struct ShownPage: Decodable, Hashable, Sendable, Identifiable {
+    public let id: PageId
+    public let name: String
+    public let shape: Double
+  }
+
+  public struct ShownWriting: Decodable, Hashable, Sendable, Identifiable {
+    public let id: HandInId
+    public let by: String
+  }
+
   public struct Sizes: Decodable, Hashable, Sendable {
     public let names: Double
     public let titles: Double
@@ -1201,9 +1232,19 @@ extension Rules {
     }
   }
 
+  public struct WorkChip: Decodable, Hashable, Sendable {
+    public let words: String
+    public let line: String
+  }
+
   public struct WorkNamed: Decodable, Hashable, Sendable, Identifiable {
     public let id: AssessmentId
     public let name: String
+  }
+
+  public struct WorkNote: Decodable, Hashable, Sendable {
+    public let title: String
+    public let text: String
   }
 
   public struct Written: Decodable, Hashable, Sendable {
@@ -1324,6 +1365,20 @@ extension Rules {
     public static let notSaved = "What you typed wasn’t saved. This grade changed on another device."
     public static let rowsApart = "Part of this is graded for each student. Grade it in today’s FullVision."
     public static let quizAnswers = "Its quiz answers aren’t here yet. Assess them in today’s FullVision."
+    public static let notIn = "Not In"
+    public static let aStudent = "A Student"
+    public static let studentWork = "Student Work"
+    public static let tryAgain = "Try Again"
+    public static let workOpening = "Opening the work…"
+    public static let workFailed = "The work didn’t load."
+    public static let nothingIn = "Nothing handed in."
+    public static let onPaper = "Handed in on paper. Grade it from the paper."
+    public static let hasOther = "Some of this work isn’t here yet. See it in today’s FullVision."
+    public static let mayBeOther = "Recordings and links aren’t here yet. Look for one in today’s FullVision."
+    public static let pageFailed = "This page didn’t load."
+    public static let writing = "Writing"
+    public static let writingOpening = "Opening the writing…"
+    public static let writingFailed = "The writing didn’t open. Check your connection, then open it again."
   }
 
   public enum GradesPrintLabels {
@@ -1448,6 +1503,7 @@ extension Rules {
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func nearPages(_ place: GraderPlace) async throws -> [NearPage] { try await ask("nearPages", place) }
   public func notSaved() async throws -> GraderTold { try await ask("notSaved") }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func numberLeft(_ cell: Cell, window: WindowKey, field: ReadingField, text: String) async throws -> GraderTold? { try await ask("numberLeft", cell, window, field, text) }

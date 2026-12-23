@@ -51,6 +51,7 @@ import {
 import { readGrader } from '../../features/grader/model/grader.ts';
 import { openOn } from '../../features/grader/model/queue.ts';
 import { graderKeyDoes } from '../../features/grader/model/keys.ts';
+import { nearPages } from '../../features/grader/model/studentWork.ts';
 import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
@@ -104,6 +105,7 @@ globalThis.FullVisionRules = {
   report,
   openOn,
   readGrader,
+  nearPages,
   levelPicked,
   plusMinusPicked,
   boxTicked,

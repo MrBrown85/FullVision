@@ -5,6 +5,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { GraderTold } from '../model/act.ts';
@@ -45,7 +46,10 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   // ⌘Z and ⇧⌘Z reach only what was done since it opened: a change behind it would go unseen.
   const [since] = useState(beginUndo);
   const typed = useTyped(tell);
-  useEffect(() => lookForQuizzes(opened.classId), [opened.classId]);
+  useEffect(() => {
+    lookForQuizzes(opened.classId);
+    lookForHandIns(opened.classId);
+  }, [opened.classId]);
 
   const goTo = (to: StudentId | null) => {
     typed.leave();
@@ -82,7 +86,7 @@ export function useGrader({ place: opened, tell, ref, onStudent, onClose }: Grad
   useEffect(() => {
     if (isGone) closeGone();
   }, [isGone]);
-  return { shown, typed, saveTo, tell, goTo, close, undo, redo };
+  return { place, shown, typed, saveTo, tell, goTo, close, undo, redo };
 }
 
 export type Grading = ReturnType<typeof useGrader>;

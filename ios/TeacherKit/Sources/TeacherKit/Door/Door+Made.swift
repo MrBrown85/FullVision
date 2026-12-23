@@ -335,6 +335,13 @@ extension Door {
     case both
   }
 
+  public struct HandInId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
   public struct HandedIn: Decodable, Hashable, Sendable {
     public let words: String
     public let grade: Shown
@@ -520,6 +527,18 @@ extension Door {
     public let grades: [Shown]
     public let word: String
     public let sortsBy: Double?
+  }
+
+  public struct PageId: DoorId {
+    public let rawValue: String
+    public init(rawValue: String) {
+      self.rawValue = rawValue
+    }
+  }
+
+  public enum PictureSize: String, Codable, CaseIterable, Sendable {
+    case page
+    case thumb
   }
 
   public struct Pill: Codable, Hashable, Sendable {
@@ -929,6 +948,53 @@ extension Door {
       self.className = className
     }
   }
+
+  public enum WorkLoad: String, Codable, CaseIterable, Sendable {
+    case ready
+    case reading
+    case failed
+  }
+
+  public struct WritingBlock: Decodable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case p
+      case h1
+      case h2
+      case ul
+      case ol
+      case table
+    }
+    public let kind: Kind
+    public let lines: [WritingLine]
+    public let rows: [[WritingLine]]
+  }
+
+  public struct WritingLine: Decodable, Hashable, Sendable {
+    public let depth: Double
+    public let runs: [WritingRun]
+  }
+
+  public struct WritingRun: Decodable, Hashable, Sendable {
+    public enum Raised: String, Codable, CaseIterable, Sendable {
+      case sup
+      case sub
+      case none
+    }
+    public enum Highlight: String, Codable, CaseIterable, Sendable {
+      case y
+      case g
+      case b
+      case p
+      case none
+    }
+    public let text: String
+    public let isBold: Bool
+    public let isItalic: Bool
+    public let isUnderlined: Bool
+    public let raised: Raised
+    public let highlight: Highlight
+    public let isLink: Bool
+  }
 }
 
 /// Every read and save, by the door’s own name. What each does is said there.
@@ -954,6 +1020,8 @@ extension Door {
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
+  public func letGo(_ address: String) async throws { try await tell("letGo", address) }
+  public func lookForHandIns(_ classId: ClassId) async throws { try await tell("lookForHandIns", classId) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }
@@ -962,7 +1030,9 @@ extension Door {
   public func openClassId() async throws -> ClassId? { try await ask("openClassId") }
   public func openDemo() async throws -> ClassId? { try await ask("openDemo") }
   public func openFullVision() async throws -> ClassId? { try await ask("openFullVision") }
+  public func openPicture(_ cell: Cell, pageId: PageId, size: PictureSize) async throws -> String? { try await ask("openPicture", cell, pageId, size) }
   public func openSignedIn() async throws -> ClassId? { try await ask("openSignedIn") }
+  public func openWriting(_ cell: Cell, id: HandInId) async throws -> [WritingBlock]? { try await ask("openWriting", cell, id) }
   public func pickWindow(_ assessmentId: AssessmentId, window: WindowKey) async throws { try await tell("pickWindow", assessmentId, window) }
   public func pointsProblem(_ cell: Cell, points: Double) async throws -> String { try await ask("pointsProblem", cell, points) }
   public func pointsTyped(_ cell: Cell, text: String) async throws -> PointsShown? { try await ask("pointsTyped", cell, text) }

@@ -158,6 +158,7 @@ export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderRe
   readReadings: () => madeReadings(),
   readScoreBox: () => ({ text: '', outOf: '10', percent: '', factored: '' }),
   readStudents: () => [ana, ben, cy],
+  readStudentWork: () => null,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

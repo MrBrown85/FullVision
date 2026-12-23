@@ -1,0 +1,24 @@
+.card {
+  flex: none;
+  width: min(640px, 100%);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.said {
+  composes: card;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.again {
+  composes: outline from '../../../ui/Button.module.css';
+}
