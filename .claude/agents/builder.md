@@ -23,7 +23,7 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 
 ## Before the pull request opens
 
-Run all of "Before a pull request opens" in `docs/testing.md`, with the wide font for layout, `TZ=UTC` for dates, the slowed CPU for timing, WebKit for the student page, and the registrations for a new file.
+Run what "Before a pull request opens" in `docs/testing.md` lists: the tests for your change and the type checks, never a whole suite (CLAUDE.md rule 8: quick checks before a merge, thorough ones after; GitHub runs the full sweep, and Safari after the merge). Where your change is that kind: the wide font for layout, `TZ=UTC` for dates, the slowed CPU for timing, and the registrations for a new file.
 
 ## Your report
 

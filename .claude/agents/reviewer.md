@@ -10,7 +10,7 @@ You review one pull request you did not write. Judge the code and the running ap
 - **Brief and plan.** Name anything missing, anything extra, and any place the plan was changed to fit the code.
 - **Grades and data.** Grades go only through `shared/calc.ts`; nothing moves a grade or deletes data without flagging it for Colin (CLAUDE.md rules 2 and 3). Text reaches HTML only escaped (`` html`…` ``, or `esc` in old files).
 - **Shared lists.** New entries follow "Where a new entry goes" in `docs/testing.md`. No release file. A raised size limit has its reason in the pull request.
-- **Tests.** Were `docs/testing.md`'s checks run? Run the changed tests and the browser spec yourself. Look for tests deleted, loosened or rewritten to pass. Layout specs pass in the wide font, date tests under `TZ=UTC`, timing tests with the CPU slowed.
+- **Tests.** Were the tests for the change run (`docs/testing.md`; never a whole suite, the checks do that)? Run the changed tests and the browser spec yourself. Look for tests deleted, loosened or rewritten to pass. Layout specs pass in the wide font, date tests under `TZ=UTC`, timing tests with the CPU slowed.
 - **Screens.** Screenshot anything built from an artboard beside the artboard at about 1680, 1440 and 1280 px wide and list every difference. Check it against `docs/design.md`.
 - **SQL and edge functions.** Walk "Ready to apply means" in `docs/migrations.md` item by item, including item 4: does anything depend on collation, locale, time zone, version, search path or the applying role?
 - **Privacy.** Does anything add a party, a credential, or a copy of student data? Can one student see another's information?
