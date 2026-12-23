@@ -254,6 +254,9 @@ describe('the teacher app engine', () => {
       'https://example.com/a/./b/../c/%2e%2E/d/..',
       'https://example.com/é/ü?ñ=ç#ö',
       'https://example.com/%zz%20/"<>^`{}|\'',
+      // Half of a character that takes two.
+      'https://example.com/a\ud83d/b',
+      'https://example.com/a?b=\ude00&c',
       'http://127.0.0.1:8347/a',
       'http://localhost:8347/a',
     ])('%j', address => {

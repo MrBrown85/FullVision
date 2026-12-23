@@ -161,8 +161,11 @@ const isSite = name =>
 g.URL =
   g.URL ||
   class URL {
+    #query;
+    #part;
     constructor(address) {
       const text = String(address)
+        .toWellFormed()
         .replace(/^[\0- ]+|[\0- ]+$/g, '')
         .replace(/[\t\n\r]/g, '');
       const [, scheme, front, search = '', hash = ''] = /^(https?):([^?#]*)(\?[^#]*)?(#.*)?$/is.exec(text) || [];
@@ -176,8 +179,8 @@ g.URL =
       this.hostname = name;
       this.port = port === '' || +port === (this.protocol === 'https:' ? 443 : 80) ? '' : String(+port);
       this.pathname = escaped(pathOf(path || '/'), '"<>^`{}');
-      [this.query, this.part] = [escaped(search, `"<>'`), escaped(hash, '"<>`')];
-      [this.search, this.hash] = [this.query, this.part].map(each => (each.length > 1 ? each : ''));
+      [this.#query, this.#part] = [escaped(search, `"<>'`), escaped(hash, '"<>`')];
+      [this.search, this.hash] = [this.#query, this.#part].map(each => (each.length > 1 ? each : ''));
     }
     get host() {
       return this.hostname + (this.port && ':' + this.port);
@@ -188,7 +191,7 @@ g.URL =
     /** Read afresh, so a name or password taken out is out of it. */
     get href() {
       const who = this.username + (this.password && ':' + this.password);
-      return this.protocol + '//' + (who && who + '@') + this.host + this.pathname + this.query + this.part;
+      return this.protocol + '//' + (who && who + '@') + this.host + this.pathname + this.#query + this.#part;
     }
     toString() {
       return this.href;
