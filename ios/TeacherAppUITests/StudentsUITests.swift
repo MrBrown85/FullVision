@@ -13,7 +13,8 @@ final class StudentsUITests: XCTestCase {
 
     let name = app.buttons["Cece Adeyemi, All Students"]
     XCTAssertTrue(name.waitForExistence(timeout: 20))
-    XCTAssertTrue(app.buttons["Sort Students"].exists)
+    // The top bar comes a moment after the card.
+    XCTAssertTrue(app.buttons["Sort Students"].waitForExistence(timeout: 5))
 
     name.tap()
     let search = app.searchFields["Search Students"]

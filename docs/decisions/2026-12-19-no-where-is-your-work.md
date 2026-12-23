@@ -1,6 +1,6 @@
 # No Where Is Your Work? Sheet (2026-12-19)
 
-Supersedes the Help button on Check and Hand In and the sheet it opened, with steps for getting work out of Google Docs, Word and Pages (Colin, Dec 4 2026; `docs/plans/word-files-plan.md`, artboard 66).
+Supersedes the Help button on Check and Hand In and the sheet it opened, with steps for getting work out of Google Docs, Word and Pages (Colin, Dec 4 2026; `docs/status/word-files.md`, artboard 66).
 
 1. Check and Hand In has no Help button and no Where Is Your Work? sheet, on the web page or in the iPhone app.
 2. A student hands work in with as few taps as possible, whatever kind of file it is. The app works out the kind; the student is never asked.

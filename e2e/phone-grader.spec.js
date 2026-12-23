@@ -1,6 +1,6 @@
 /**
  * The phone grader and the Grade list as the boards draw them
- * (docs/plans/phone-look-plan.md). Demo Mode, Science 8, the Light Refraction
+ * (docs/status/phone-new-look.md). Demo Mode, Science 8, the Light Refraction
  * Lab (a pair's card, then three students, each with work to read).
  *
  * The top bar names the card on screen and opens the class list; a name held

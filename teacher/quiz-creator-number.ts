@@ -1,5 +1,5 @@
 // @ts-check
-/* The Quiz Creator's Number With a Unit (docs/plans/quiz-board-build-plan.md, Stage 4, slice T5; board Types2): a
+/* The Quiz Creator's Number With a Unit (docs/plans/quizzes-plan.md, Stage 4, slice T5; board Types2): a
    Number's Unit, beside Right Answer and Within, and its switches: Fractions Accepted (shown when the right answer is a
    fraction over 2 to 16 and Within is empty, and while it is on), Unit Required (shown with a unit) and Missing Unit,
    Wrong or To Assess (shown with Unit Required). Once students have answered, what reads their typed answers stays as

@@ -4,7 +4,7 @@ import { FONTS, useFont } from './wide-font.js';
 import { openToolbarMenu } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
-/* The Quiz Creator, redrawn (docs/plans/quiz-board-build-plan.md, Stage 2,
+/* The Quiz Creator, redrawn (docs/plans/quizzes-plan.md, Stage 2,
    slice C1; board Creator2), in Demo Mode with quizCreator2 on: a quiz built
    with the keyboard alone and kept, a save stopped beside what is wrong, the
    sample quiz students have answered (Type and Choices Locked, a key change

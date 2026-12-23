@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/split/same-program.mjs — proves a type-check pull request changed no
-// running code (docs/plans/typecheck-rest-plan.md, "Rules for every pull
-// request here", rules 1 and 4).
+// running code (docs/status/type-check-the-rest.md, "Rules for Every
+// Pull Request Here", rules 1 and 3).
 //
 //   node scripts/split/same-program.mjs --prove origin/main [--head <commit>] [--list]
 //   node scripts/split/same-program.mjs --compare before.js after.js

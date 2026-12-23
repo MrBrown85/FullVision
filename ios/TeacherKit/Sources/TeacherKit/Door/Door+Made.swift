@@ -83,12 +83,19 @@ extension Door {
     public let what: String
   }
 
-  public struct Category: Decodable, Hashable, Sendable, Identifiable {
+  public struct Category: Codable, Hashable, Sendable, Identifiable {
     public let id: CategoryId
     public let name: String
     public let colour: String
     public let pill: Pill
     public let weight: Double
+    public init(id: CategoryId, name: String, colour: String, pill: Pill, weight: Double) {
+      self.id = id
+      self.name = name
+      self.colour = colour
+      self.pill = pill
+      self.weight = weight
+    }
   }
 
   public struct CategoryGrade: Decodable, Hashable, Sendable {
@@ -156,9 +163,13 @@ extension Door {
     public let name: String
   }
 
-  public struct ClassCompetencies: Decodable, Hashable, Sendable {
+  public struct ClassCompetencies: Codable, Hashable, Sendable {
     public let folders: [Folder]
     public let loose: [Competency]
+    public init(folders: [Folder], loose: [Competency]) {
+      self.folders = folders
+      self.loose = loose
+    }
   }
 
   public struct ClassFigure: Decodable, Hashable, Sendable {
@@ -191,9 +202,13 @@ extension Door {
     public let iCan: [String]
   }
 
-  public struct Competency: Decodable, Hashable, Sendable, Identifiable {
+  public struct Competency: Codable, Hashable, Sendable, Identifiable {
     public let id: CompetencyId
     public let name: String
+    public init(id: CompetencyId, name: String) {
+      self.id = id
+      self.name = name
+    }
   }
 
   public struct CompetencyId: DoorId {
@@ -227,10 +242,15 @@ extension Door {
     public let without: [StudentId]
   }
 
-  public struct Folder: Decodable, Hashable, Sendable, Identifiable {
+  public struct Folder: Codable, Hashable, Sendable, Identifiable {
     public let id: FolderId
     public let name: String
     public let competencies: [Competency]
+    public init(id: FolderId, name: String, competencies: [Competency]) {
+      self.id = id
+      self.name = name
+      self.competencies = competencies
+    }
   }
 
   public struct FolderId: DoorId {
@@ -306,10 +326,15 @@ extension Door {
     public let gain: Double?
   }
 
-  public struct Module: Decodable, Hashable, Sendable, Identifiable {
+  public struct Module: Codable, Hashable, Sendable, Identifiable {
     public let id: ModuleId
     public let name: String
     public let colour: String
+    public init(id: ModuleId, name: String, colour: String) {
+      self.id = id
+      self.name = name
+      self.colour = colour
+    }
   }
 
   public struct ModuleId: DoorId {
@@ -388,9 +413,13 @@ extension Door {
     public let sortsBy: Double?
   }
 
-  public struct Pill: Decodable, Hashable, Sendable {
+  public struct Pill: Codable, Hashable, Sendable {
     public let fill: String
     public let words: String
+    public init(fill: String, words: String) {
+      self.fill = fill
+      self.words = words
+    }
   }
 
   public struct PointsShown: Decodable, Hashable, Sendable {

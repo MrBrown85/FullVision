@@ -1,5 +1,5 @@
 /**
- * Recently Deleted (docs/plans/recently-deleted-plan.md), in Demo Mode's Science 8: a piece deleted and restored
+ * Recently Deleted (docs/decisions/2026-12-17-recently-deleted.md), in Demo Mode's Science 8: a piece deleted and restored
  * leaves every student's grades exactly as they were, in every view and grading style (read through calc.js, as the
  * golden grades are); and 30 days after a delete the piece is gone for good. Signed in, what is sent and Undo's marks
  * are pinned in tests/pin.test.js and tests/pin-gradebook-writes.test.js; the screens in e2e/recently-deleted.spec.js.

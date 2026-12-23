@@ -103,11 +103,15 @@ function competencyChips(filters: Filters, { folders, loose }: ClassCompetencies
   return [...inFolders, ...each(loose)];
 }
 
+/** What a class's columns can be filtered by. */
+export interface FilterLists {
+  readonly categories: readonly Category[];
+  readonly modules: readonly Module[];
+  readonly competencies: ClassCompetencies;
+}
+
 /** A chip for each filter that is on, one for a whole folder, in the panel's order. */
-export function chips(
-  filters: Filters,
-  has: { categories: readonly Category[]; modules: readonly Module[]; competencies: ClassCompetencies },
-): readonly Chip[] {
+export function chips(filters: Filters, has: FilterLists): readonly Chip[] {
   const { categories, modules, students } = filters;
   const only = students.length;
   return [

@@ -1,6 +1,6 @@
 /**
- * Take Back a returned grade: the data layer (shared/data-take-back.ts; docs/plans/take-back-return-plan.md,
- * sections 6 and 9; the server's side is migrations/2026121701_take_back_return.sql).
+ * Take Back a returned grade: the data layer (shared/data-take-back.ts; docs/decisions/2026-12-16-take-back-a-return.md,
+ * the server's side is migrations/2026121701_take_back_return.sql).
  *
  * - Demo Mode: the row changes at once and nothing is sent; the student is given none of the piece; the next Return
  *   shows the grade taken back as its Before, and the same grade again as plain New.

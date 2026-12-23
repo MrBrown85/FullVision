@@ -3,7 +3,7 @@ import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
 import { appBooted } from './app-booted.js';
 
-/* Recently Deleted (docs/plans/recently-deleted-plan.md; the mock-up Colin approved Dec 16), driven as a teacher on
+/* Recently Deleted (docs/decisions/2026-12-17-recently-deleted.md; the mock-up Colin approved Dec 16), driven as a teacher on
    the real screens: Delete from the Assignments page asks and names 30 days; the column and its grades leave the
    Gradebook; the ⋯ menu's Recently Deleted lists it with 30 days left; Restore brings every grade back as it was.
    Undo and Cmd/Ctrl+Z; Delete Forever asks and sends once; a delete and an Undo made offline are sent once each, in

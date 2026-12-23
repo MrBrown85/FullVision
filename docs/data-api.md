@@ -9,6 +9,7 @@
 | `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
 | `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |
+| `printGrades.ts`                                             | What Print Grades prints of a class, and how the teacher last printed it (the web only, so far)                            |
 | `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
@@ -24,7 +25,8 @@
 | `saving.ts`                                                  | What the sync dot shows; keeping a new release out while typed words are unsaved (the web only)                            |
 | `access.ts`                                                  | What the person signed in may do in a class                                                                                |
 | `ids.ts`, `check.ts`                                         | An id type for each kind of thing; checking what the data layer gives                                                      |
-| `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); signing out                                                               |
+| `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); who is signed in, and signing out                                         |
+| `accountChanges.ts`                                          | Changing the teacher's own name, email and password, and hearing of a change made in another tab (the web only)            |
 | `allMyData.ts`                                               | Download All My Data: the Excel file of every class, made by `shared/all-my-data.ts` (the web only; loaded when asked for) |
 | `layer.ts`                                                   | The one file that imports `shared/`                                                                                        |
 

@@ -1,6 +1,6 @@
 # The Teacher App's Apple Parts
 
-Which part of Apple's iOS each screen and asset of the phone page (`teacher-mobile/`) becomes in the Swift teacher app, and what Apple offers that FullVision has not used yet. Companion to `docs/plans/swift-teacher-app-plan.md` and the feature checklist `docs/status/teacher-iphone-app.md`, whose screens and lines this follows. Written Dec 19 2026; nothing is built.
+Which part of Apple's iOS each screen and asset of the phone page (`teacher-mobile/`) becomes in the Swift teacher app, and what Apple offers that FullVision has not used yet. Companion to `docs/plans/swift-teacher-app-plan.md` and the feature checklist `docs/status/teacher-iphone-app.md`, whose screens and lines this follows. Written Dec 19 2026; Stages 1 to 6 are built since (the checklist says what is left).
 
 Part 1 and Part 2 are parity: the same features, drawn with Apple's own parts. Part 3 is what Apple's parts make possible that the web page can't do; Colin put all of it in the app on Dec 19.
 

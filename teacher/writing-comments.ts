@@ -183,11 +183,10 @@ export const WritingComments = (function () {
     redraw();
     var key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36);
     saveWritingComments(mine.cid, mine.sub, list, base, key, chars()).then(function (res) {
-      if (res.result === 'saved') s.rev = res.rev;
-      else if (res.result === 'changed') {
-        // Another device saved first: its list is the one shown, and nothing of this one is kept.
-        s.comments = res.comments;
-        s.rev = res.rev;
+      if (res.result === 'saved' || res.result === 'changed') {
+        s.rev = res.rev!;
+        // Another device saved first: its list, with the words written here (_writingBoth).
+        if (res.comments) s.comments = res.comments;
       }
       if (on === mine) redraw();
     });

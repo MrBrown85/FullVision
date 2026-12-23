@@ -1,5 +1,5 @@
 /**
- * The phone's Students card (docs/plans/phone-look-plan.md, L5):
+ * The phone's Students card (docs/status/phone-new-look.md, L5):
  * teacher-mobile/student-card.ts. The student's My Learning: the name (a tap
  * for every student), the level in words with four bars, + Observe and
  * Profile, To Grade and To Return, and the newest pieces with a result. No

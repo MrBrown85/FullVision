@@ -61,6 +61,8 @@ export function useGradebook(classId: ClassId) {
     students,
     assessments: shown.assessments,
     everything,
+    /** The work the filters leave, whatever Show is on. Null when they leave it all. */
+    filtered: columns.length < everything.length ? columns.map(({ id }) => id) : null,
     waiting,
     show,
     showChoices: showChoices(waiting, show),
