@@ -179,6 +179,7 @@ extension GridScroll {
       await hold(column: column) {
         let asked = await menus.title(column)
         popUp(asked, at: inWindow) { [weak self] id in
+          self?.opener = self?.window?.firstResponder
           if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, column) }
         }
       }

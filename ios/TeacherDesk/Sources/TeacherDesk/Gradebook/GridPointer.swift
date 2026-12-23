@@ -46,6 +46,7 @@ extension GridScroll {
     (marked.hoverRow, marked.hoverColumn, marked.onName, marked.onReturn, marked.onTitle) = (nil, nil, nil, nil, nil)
     let on = inWindow.map(hit) ?? .nothing
     if case .name(let row, true) = on { cards.rest(on: name(in: row)) } else { cards.rest(on: nil) }
+    if case .score(shown.layout.rows, let column) = on { averages.rest(on: column) } else { averages.rest(on: nil) }
     var heading: Heading?
     switch on {
     case .returns(let piece, _): marked.onReturn = piece

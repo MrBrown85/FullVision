@@ -135,6 +135,8 @@ final class GridAccess {
       let cell = cell(sheet.rows.count, column, in: row, of: table)
       cell.setAccessibilityLabel(heads[column])
       cell.setAccessibilityValue(average.average.joined(separator: " "))
+      cell.setAccessibilityHelp(Rules.GradebookLabels.viewResults)
+      cell.press = { [weak table] in (table?.enclosingScrollView as? GridScroll)?.pressAverage(column) }
       return cell
     }
   }
@@ -184,6 +186,7 @@ extension CellsPart {
 
   /// The cell the keyboard is on.
   private var chosen: GridElement? {
+    if let average = marks.average { return described.cells[shown.layout.rows][average + 1] }
     guard let place = marks.place, described.cells.indices.contains(Int(place.row)) else { return nil }
     let row = described.cells[Int(place.row)]
     return row.indices.contains(Int(place.column) + 1) ? row[Int(place.column) + 1] : nil

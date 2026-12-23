@@ -26,6 +26,8 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
   var access: GridAccess?
   var label = ""
   var onPress: (Rules.Place) -> Void = { _ in }
+  /// The average the keyboard was last on (GridOnAverages.swift).
+  var last = 0
   /// A screen reader asked for the menu on a cell.
   var onMenu: (Rules.Place) -> Void = { _ in }
 

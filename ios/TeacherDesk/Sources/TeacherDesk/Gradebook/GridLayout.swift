@@ -23,6 +23,10 @@ struct GridMarks: Equatable {
   var onTitle: Int?
   /// The kind of work Show's pointer rests on. What it would hide is dimmed.
   var preview = Rules.Show.all
+  /// The Class Average the keyboard is on, by its column.
+  var average: Int?
+  /// The assessment whose Class Results are open.
+  var openOn: Door.AssessmentId?
   /// The grid has the keyboard.
   var hasKeyboard = false
 
@@ -35,6 +39,7 @@ struct GridOver: Equatable {
   var place: Rules.Place?
   var box: OpenBox?
   var said: CellSaid?
+  var openOn: Door.AssessmentId?
   var preview = Rules.Show.all
 }
 

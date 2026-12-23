@@ -78,7 +78,7 @@ struct GradebookMenuTests {
     let menu = await model.titleMenu(work, desk)
     let names = menu.groups.joined().map(\.name)
     #expect(names.contains("Mark Blank Cells Missing") && names.contains("Edit Assessment Details"))
-    #expect(!names.contains("View Class Results"))
+    #expect(names.first == "View Class Results")
     func blanks() async throws -> Int {
       await model.read(desk)
       return page.shown.sheet.rows.count { $0.marks[page.shown.layout.columns[column].piece].shown.kind == .none }

@@ -27,7 +27,9 @@ enum GridCells {
         let (box, column) = (layout.cell(row, at), columns[at])
         let isLit = marks.hoverColumn == at
         guard row < layout.rows else {
-          GridAverages.draw(column, in: box, starts: layout.columns[at].startsGroup, isLit: isLit)
+          let isOpen = marks.openOn == sheet.pieces[layout.columns[at].piece].assessment.id
+          GridAverages.draw(column, in: box, starts: layout.columns[at].startsGroup, isLit: isLit || isOpen)
+          if isOpen || marks.average == at { Ink.outline(box, Ink.colour(Look.active)) }
           continue
         }
         let student = sheet.rows[row]

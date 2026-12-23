@@ -24,7 +24,7 @@ extension HeadsPart {
     NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
   }
 
-  private static let ways: [UInt16: String] = [123: "ArrowLeft", 124: "ArrowRight", 115: "Home", 119: "End"]
+  static let ways: [UInt16: String] = [123: "ArrowLeft", 124: "ArrowRight", 115: "Home", 119: "End"]
 
   override func keyDown(with event: NSEvent) {
     guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
@@ -35,7 +35,9 @@ extension HeadsPart {
     let isOnCodes = stop == .code(column)
     switch GridKey(event) {
     case GridKey(name: "Enter"), GridKey(name: " "): grid?.open(stop)
-    case GridKey(name: "Escape"): grid?.tips.close()
+    case GridKey(name: "Escape"):
+      grid?.tips.close()
+      grid?.escape(from: self)
     case GridKey(name: "Tab") where !isOnCodes && !shown.layout.isScores: go(to: .code(column))
     case GridKey(name: "Tab", shift: true) where isOnCodes: go(to: .title(shown.layout.columns[column].piece))
     case GridKey(name: "Tab"): window?.makeFirstResponder(grid)
@@ -56,10 +58,10 @@ extension HeadsPart {
   }
 
   /// To the Mac the headings are the grid's one stop. Shift-Tab from after the grid comes to them too, and goes on to
-  /// the scores, which are the nearer.
+  /// the Class Averages, which are the nearer.
   override func becomeFirstResponder() -> Bool {
     if window?.keyViewSelectionDirection == .selectingPrevious {
-      Task { [weak self] in self?.window?.makeFirstResponder(self?.grid) }
+      Task { [weak self] in self?.window?.makeFirstResponder(self?.grid?.cells) }
     } else {
       go(to: .title(shown.layout.columns[shown.column(of: stop)].piece))
     }
@@ -158,10 +160,14 @@ extension GridScroll {
     askTitleMenu(on: shown.column(of: heading), at: heads.convert(NSPoint(x: box.midX, y: box.maxY), to: nil))
   }
 
-  /// Goes along the headings. Which one is next is the page rules' (model/moves.ts, `headingAfter`).
+  /// Goes along the headings, or the Class Averages. Which one is next is the page rules' (model/moves.ts, `headingAfter`).
   func goAlong(_ key: String, _ rules: Rules) async {
     func next(_ at: Int, of count: Int) async -> Int? {
       (try? await rules.headingAfter(Double(at), key: key, count: Double(count))).flatMap { $0 }.map { Int($0) }
+    }
+    if window?.firstResponder === cells {
+      if let next = await next(cells.stop, of: shown.layout.columns.count) { cells.go(to: next) }
+      return
     }
     switch heads.stop {
     case .title(let at): if let next = await next(at, of: shown.sheet.pieces.count) { heads.go(to: .title(next)) }

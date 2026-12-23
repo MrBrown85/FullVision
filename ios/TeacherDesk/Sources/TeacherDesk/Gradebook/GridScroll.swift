@@ -43,6 +43,12 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   var isMenuOpen = false
   let cards = NameCards()
   let tips = HeadingTips()
+  let averages = AverageCards()
+  /// A Class Average was pressed.
+  var onAverage: (Int) -> Void = { _ in }
+  /// Closes Class Results, from what opened them: the part of the grid that had the keyboard then.
+  var onEscape: () -> Void = {}
+  weak var opener: NSResponder?
   /// ← → Home or End on the headings.
   var onHeadingKey: (String) -> Void = { _ in }
   var field: ScoreField?
@@ -72,7 +78,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     contentView.postsBoundsChangedNotifications = true
     NotificationCenter.default.addObserver(
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
-    (heads.grid, tips.grid) = (self, self)
+    (heads.grid, tips.grid, averages.grid) = (self, self, self)
     cards.place = { [weak self] row in self?.nameOnScreen(row) }
     place()
   }
@@ -95,9 +101,11 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       people.refreshTips()
       cards.changed(name(in:))
       tips.close()
+      averages.close()
     }
     var marked = marks
     (marked.place, marked.typing, marked.preview) = (over.place, over.box?.place, over.preview)
+    marked.openOn = over.openOn
     mark(marked)
     lay(over)
   }
@@ -154,6 +162,10 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     for part in [cells, people, heads] as [GridPart] { part.marks = new }
     if old.preview != new.preview { (cells.needsDisplay, people.needsDisplay) = (true, true) }
     let layout = shown.layout
+    if old.average != new.average || old.openOn != new.openOn {
+      let foot = layout.head + layout.tall - layout.row
+      cells.setNeedsDisplay(NSRect(x: 0, y: foot, width: layout.size.width, height: layout.row))
+    }
     for case let at? in [old.typing, new.typing] where old.typing != new.typing {
       cells.setNeedsDisplay(cells.box(Int(at.row), Int(at.column)))
     }
@@ -204,6 +216,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     if marks.hoverRow != nil || marks.hoverColumn != nil { hover(window?.mouseLocationOutsideOfEventStream) }
     placeBubble()
     tips.close()
+    averages.close()
     NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settled), object: nil)
     perform(#selector(settled), with: nil, afterDelay: 0.15)
   }
@@ -226,6 +239,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       open(heading(at: heads.convert(event.locationInWindow, from: nil), column: column))
     case .score(let row, let column) where row < shown.layout.rows:
       onChoose(Rules.Place(row: Double(row), column: Double(column)))
+    case .score(_, let column):
+      pressAverage(column)
     case .name(let row, true):
       pressName(row, event)
     case .name(let row, false):
@@ -265,9 +280,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     }
   }
 
-  /// Tab has gone past the end of a row: the keyboard goes on to what is after the grid, or before it.
+  /// Tab has gone past the end of a row: the keyboard goes on to the Class Averages, or back to the headings.
   func leave(back: Bool) {
-    if back { heads.comeBack() } else { window?.selectKeyView(following: heads) }
+    if back { heads.comeBack() } else { window?.makeFirstResponder(cells) }
   }
 
   override func becomeFirstResponder() -> Bool {

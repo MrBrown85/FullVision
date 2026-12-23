@@ -52,6 +52,17 @@ struct GradebookPage: View {
     } action: {
       model.isShort = $0
     }
+    // SwiftUI counts the student list's width in this page's least, and again beside it: a small window would not fit.
+    .frame(minWidth: 0)
+    .inspector(
+      isPresented: Binding {
+        model.results.openOn != nil
+      } set: { isOpen in
+        if !isOpen { model.results.close() }
+      }
+    ) {
+      ResultsPanel(results: model.results).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
+    }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
 
