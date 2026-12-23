@@ -84,10 +84,14 @@ test('the message has its Undo button’s edge in dark, none in light, and is th
   await expect(message(page)).toHaveCSS('outline-color', edge);
   expect(await boxes()).toEqual(light);
   // The system draws its own colours: still the one line, with no border under it.
-  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
-  await expect(message(page)).toHaveCSS('outline-width', '1px');
-  await expect(message(page)).toHaveCSS('border-top-width', '0px');
-  await expect(message(page)).toHaveCSS('box-shadow', 'none');
+  for (const colorScheme of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme, forcedColors: 'active' });
+    await expect(message(page)).toHaveCSS('outline-style', 'solid');
+    await expect(message(page)).toHaveCSS('outline-width', '1px');
+    await expect(message(page)).toHaveCSS('border-top-width', '0px');
+    await expect(message(page)).toHaveCSS('box-shadow', 'none');
+    expect(await boxes()).toEqual(light);
+  }
 });
 
 test('excuses, clears and copies missing work, in either view (D8 D10 D11)', async ({ page, context, browserName }) => {
