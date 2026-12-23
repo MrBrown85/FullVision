@@ -23,6 +23,7 @@ import { AssignGraderDialog } from './assign-grader-dialog.ts';
 import { AssignGraderKeys } from './assign-grader-keys.ts';
 import { AssignInputs } from './assign-inputs.ts';
 import { AssignModules } from './assign-modules.ts';
+import { type AssignLink, openPrintLink } from './assign-print-link.ts';
 import { AssignRevisions } from './assign-revisions.ts';
 import { AssignRubricCriteria } from './assign-rubric-criteria.ts';
 import { AssignRubricEditor } from './assign-rubric-editor.ts';
@@ -2448,12 +2449,7 @@ export const PageAssignments = (function () {
   AssignGraderDialog.configure({ AC: AC, _SHOW_LABELS: _SHOW_LABELS });
 
   /* ── init / destroy ─────────────────────────────────────── */
-  function init(
-    params:
-      | { course?: string; student?: string; open?: string; show?: string; new?: string; tags?: string; edit?: string }
-      | null
-      | undefined,
-  ) {
+  function init(params: AssignLink | null | undefined) {
     // Reset all state
     pageState.activeCourse = (params && params.course) || getActiveCourse();
     setActiveCourse(pageState.activeCourse);
@@ -2617,6 +2613,8 @@ export const PageAssignments = (function () {
 
     // ?new=1 opens the form; ?tags= ticks those competencies in it (the Dashboard's Not Assessed names).
     if (params && params.new === '1') setTimeout(() => AssignCompPicker.openNew(showNewForm, params.tags!), 100);
+
+    if (params && params.print) setTimeout(() => openPrintLink(pageState.activeCourse, params.print as string), 100);
 
     // ?edit= opens that assessment in the editor (the gradebook's Edit
     // Assignment Details).

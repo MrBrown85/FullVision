@@ -1,6 +1,6 @@
-import type { AssessmentId } from '../../../data-api/ids.ts';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
 import type { TitleAction } from '../model/titleMenu.ts';
+import type { ViewProps } from './ScoresGrid.tsx';
 import type { useTitleMenu } from './useTitleMenu.ts';
 
 const ICONS = {
@@ -16,17 +16,17 @@ const ICONS = {
 /** The menu open on an assessment's title. */
 export function TitleMenu(props: {
   readonly menu: ReturnType<typeof useTitleMenu>;
-  readonly editPage: (assessmentId: AssessmentId) => string;
+  readonly workPage: ViewProps['workPage'];
 }) {
   const { opened, menu, choose, close } = props.menu;
   if (!opened || !menu) return null;
   const groups = menu.groups.map(group =>
     group.map(line => ({
       ...line,
-      icon: ICONS[line.id],
+      ...(line.id !== 'print' && { icon: ICONS[line.id] }),
       isStrong: line.id === 'return',
       hint: line.id === 'results' && menu.average ? `Avg ${menu.average}` : undefined,
-      href: line.id === 'edit' ? props.editPage(opened.assessment.id) : undefined,
+      href: line.id === 'edit' || line.id === 'print' ? props.workPage(opened.assessment.id, line.id) : undefined,
     })),
   );
   return (

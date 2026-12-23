@@ -3,6 +3,8 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { addressOf } from './new-gradebook-today.js';
+import { appBooted } from './app-booted.js';
 
 const title = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}`) });
 const menu = page => page.getByRole('menu');
@@ -40,6 +42,30 @@ test('a click where a title leans opens its own menu, and its column stays lit (
   await page.mouse.move(5, 5);
   await expect(first).not.toHaveAttribute('data-lit', 'true');
 });
+
+for (const [prints, name] of [
+  ['Print Rubrics', 'Science Fair Proposal'],
+  ['Print Scores', 'Data Reading Quiz'],
+])
+  test(`${prints} opens today’s print box on this assessment (G7)`, async ({ page, baseURL, browserName }) => {
+    await openMenu(page, name);
+    await expect(item(page, 'Edit Assessment Details').locator('xpath=following-sibling::*[1]')).toHaveText(prints);
+    const { pathname, search } = await addressOf(item(page, prints), browserName);
+    // The same address in this build of today's app.
+    await page.goto(baseURL + '/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
+    await page.goto(baseURL + pathname + search);
+    const box = page.getByRole('dialog', { name: prints });
+    await expect(box).toBeVisible();
+    await expect(box).toContainText(name);
+
+    // One that isn't in the class opens nothing. The form is asked for after it, so by then it has been looked for.
+    const id = new URLSearchParams(search).get('print');
+    await page.goto(`${baseURL}${pathname}?course=sci8&print=gone&edit=${id}`);
+    await expect(page.getByLabel('Assignment Title')).toHaveValue(new RegExp(`^${name}`));
+    await expect(page.getByRole('dialog', { name: /^Print/ })).toHaveCount(0);
+  });
 
 test('the titles are one Tab stop the arrows go along, however far (K4)', async ({ page }) => {
   await title(page, 'Science Fair Proposal').focus();
