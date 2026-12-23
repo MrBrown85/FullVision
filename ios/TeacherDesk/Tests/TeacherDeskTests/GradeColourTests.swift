@@ -40,6 +40,11 @@ struct GradeColourTests {
     for (index, column) in averages {
       try onlyWords(try page.drawn(sheet.rows.count, index), column.averageLevel)
     }
+    // The key's dashes are a draft's own.
+    let key = NSHostingView(rootView: GradebookKey(entries: sheet.key.filter { $0.mark == .draft }).frame(width: 300))
+    key.appearance = page.grid.appearance
+    key.frame.size = key.fittingSize
+    try onlyWords(try Drawn(key, key.bounds), 3)
   }
 
   @Test func theListsBadgeIsItsLevelsWordsOnItsTint() throws {
@@ -75,6 +80,13 @@ struct GradeColourTests {
     try await until { page.sheet?.rows.count == 27 }
     let name = look == .aqua ? "light" : "dark"
     try take(try #require(window.contentView), "gradebook-\(name)")
+    let key = NSHostingView(rootView: GradebookKey(entries: try #require(page.sheet).key).frame(width: 1200))
+    key.frame.size = key.fittingSize
+    let keyWindow = NSWindow(contentRect: key.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    keyWindow.isReleasedWhenClosed = false
+    keyWindow.appearance = window.appearance
+    keyWindow.contentView = key
+    try take(key, "key-\(name)")
     let list = try #require(window.contentView?.all(NSTableView.self).first)
     try take(list, "student-list-\(name)")
   }
