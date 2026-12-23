@@ -28,6 +28,8 @@ test.describe('with forced colours', () => {
     await page.getByRole('tab').nth(1).click();
     await onlyChosen(page.getByRole('tab'), await page.getByRole('tab').nth(1).innerText());
     expect(await styleOf(page.getByRole('tab').first(), 'borderBottomWidth')).toBe('0px');
+    expect(await lineOf(page.locator('span[aria-current="page"]')), 'the path').toBe('none');
+    expect(await lineOf(page.locator('button[aria-current]')), 'the chosen class').toBe('underline');
   });
 
   test('a switch that can be let go has a line under its choice', async ({ page }) => {
