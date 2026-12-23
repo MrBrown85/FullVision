@@ -27,15 +27,21 @@ export function useOnScreen(box: RefObject<HTMLElement | null>, sheet: Sheet): O
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return undefined;
+    // Kept, not asked for at each step of a scroll: the browser may have to lay the page out again to answer.
+    let [width, height] = [0, 0];
     const look = () => {
       const now = {
-        rows: rowsInView(element.scrollTop, element.clientHeight - titles - EDGE, row, rows),
-        columns: columnsInView(columns, element.scrollLeft, element.clientWidth - names),
+        rows: rowsInView(element.scrollTop, height - titles - EDGE, row, rows),
+        columns: columnsInView(columns, element.scrollLeft, width - names),
       };
       setSeen(was => (isSame(was.rows, now.rows) && isSame(was.columns, now.columns) ? was : now));
     };
-    look();
-    const resized = new ResizeObserver(look);
+    const measure = () => {
+      [width, height] = [element.clientWidth, element.clientHeight];
+      look();
+    };
+    measure();
+    const resized = new ResizeObserver(measure);
     resized.observe(element);
     element.addEventListener('scroll', look, { passive: true });
     return () => {

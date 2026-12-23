@@ -215,6 +215,17 @@ const DRAWINGS = {
       </>
     ),
   },
+  print: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <path d="M4.5 5.5v-4h7v4M4.5 11.5h-3v-6h13v6h-3" />
+        <path d="M4.5 9.5h7v5h-7z" />
+      </>
+    ),
+  },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,

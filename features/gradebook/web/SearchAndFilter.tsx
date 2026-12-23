@@ -26,9 +26,10 @@ export function SearchAndFilter(props: {
     setIsOpen(false);
     button.current?.focus();
   };
+  // Safari gives a clicked button no focus, only the nearest part round it that takes any: Escape is heard from there.
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape, from any control inside it
-    <div ref={whole} className={css['whole']} onKeyDown={closeOnEscape}>
+    <div ref={whole} tabIndex={-1} className={css['whole']} onKeyDown={closeOnEscape}>
       <SearchBox
         label={LABELS.searchStudents}
         placeholder={LABELS.search}

@@ -101,6 +101,9 @@ final class NamesPart: GridPart, NSViewToolTipOwner {
 final class HeadsPart: GridPart {
   /// Presses the Return button under the title over a column.
   var onReturn: (Int) -> Void = { _ in }
+  weak var grid: GridScroll?
+  /// The heading the keyboard was last on (GridOnHeadings.swift).
+  var last = Heading.title(0)
 
   override func draw(_ dirty: NSRect) {
     let asked = dirty.intersection(bounds)
@@ -109,6 +112,12 @@ final class HeadsPart: GridPart {
     } else {
       GridHeadings.draw(shown, marks, in: bounds, dirty: asked)
     }
+    guard window?.firstResponder === self, !shown.sheet.pieces.isEmpty else { return }
+    if case .title(let at) = stop, shown.layout.isScores {
+      GridTitles.outline(shown.sheet.pieces[at], high: bounds.height - 2)
+    } else {
+      Ink.outline(shown.box(of: stop), Ink.colour(Look.active))
+    }
   }
 }
 
@@ -116,8 +125,8 @@ final class HeadsPart: GridPart {
 /// whose grades they are.
 extension HeadsPart {
   override func accessibilityChildren() -> [Any]? {
-    guard !shown.layout.isScores else { return [] }
-    return shown.sheet.pieces.indices.compactMap { at -> GridElement? in
+    guard !shown.layout.isScores else { return spokenHeadings }
+    let returns = shown.sheet.pieces.indices.compactMap { at -> GridElement? in
       let piece = shown.sheet.pieces[at]
       guard !piece.returns.isEmpty, let column = shown.layout.columns.firstIndex(where: { $0.piece == at })
       else { return nil }
@@ -134,5 +143,6 @@ extension HeadsPart {
       button.press = { [weak self] in self?.onReturn(column) }
       return button
     }
+    return returns + spokenHeadings
   }
 }

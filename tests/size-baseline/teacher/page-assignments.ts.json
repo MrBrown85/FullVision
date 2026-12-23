@@ -1,9 +1,9 @@
 {
-  "lines": 2718,
+  "lines": 2716,
   "functions": {
     "_handleClick": 643,
     "_handleKeydown": 176,
-    "init": 174,
+    "init": 171,
     "saveNewAssess": 136
   }
 }

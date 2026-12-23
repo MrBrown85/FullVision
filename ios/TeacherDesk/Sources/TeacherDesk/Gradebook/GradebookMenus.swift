@@ -63,9 +63,13 @@ extension GradebookModel {
 
 extension Rules.Work {
   /// Its Edit Assessment Details, in today's FullVision.
-  var details: URL {
+  var details: URL { inAssignments("edit") }
+  /// Its own page there.
+  var page: URL { inAssignments("open") }
+
+  private func inAssignments(_ ask: String) -> URL {
     Today.at(
       "/assignments",
-      [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "edit", value: assessmentId.rawValue)])
+      [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: ask, value: assessmentId.rawValue)])
   }
 }

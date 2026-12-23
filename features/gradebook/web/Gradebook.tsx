@@ -50,7 +50,7 @@ export function Gradebook(props: Props) {
     onOrder: page.setOrder,
     only: page.only,
     studentPage: (id: StudentId) => todayAt('/student', { id, course: classId }),
-    editPage: (id: AssessmentId) => todayAt('/assignments', { course: classId, edit: id }),
+    workPage: (id: AssessmentId, opens: 'edit' | 'print') => todayAt('/assignments', { course: classId, [opens]: id }),
   };
   return (
     <div className={css['page']}>

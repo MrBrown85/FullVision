@@ -60,7 +60,7 @@ struct GradebookChipProofTests {
     try await until { page.sheet?.pieces.count == all && page.chips.isEmpty }
   }
 
-  // B12: a chip that doesn't fit is left off whole, never cut.
+  // B12: a chip that doesn't fit is left off whole, never cut. One always shows, on a line below if it must.
   @Test func aChipThatDoesNotFitIsLeftOffWhole() async throws {
     let page = try await demo()
     defer { page.close() }
@@ -73,7 +73,7 @@ struct GradebookChipProofTests {
     try panel.key("Escape")
     try await until { page.panel == nil && !page.chips.isEmpty }
     var counts: [Int] = []
-    for width in [CGFloat(1920), 1440, 1280, DeskWindow.narrowest] {
+    for width in [CGFloat(1920), 1700, 1440, 1280, DeskWindow.narrowest] {
       page.resize(to: width)
       try await Task.sleep(for: .milliseconds(300))
       let (chips, new) = (page.chips, try #require(page.buttonsInBar.last))
@@ -82,6 +82,6 @@ struct GradebookChipProofTests {
       #expect(new.maxX <= width && chips.allSatisfy { $0.maxX <= new.minX && $0.height == 24 })
       #expect(chips.allSatisfy { chip in chip.midY < (before?.minY ?? 0) || chip.minX >= (before?.maxX ?? 0) })
     }
-    #expect(counts[0] > counts[1] && counts.allSatisfy { $0 < lines.count })
+    #expect(counts[0] > counts[1] && counts.allSatisfy { (1..<lines.count).contains($0) })
   }
 }

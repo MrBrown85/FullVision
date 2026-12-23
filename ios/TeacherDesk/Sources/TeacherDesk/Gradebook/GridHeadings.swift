@@ -49,12 +49,17 @@ enum GridHeadings {
       string: text, attributes: [.font: title.font, .foregroundColor: colour, .paragraphStyle: style])
   }
 
-  /// How many lines a title takes in its heading: one or two.
-  private static func lines(_ piece: Rules.SheetPiece) -> Int {
+  /// How tall a title would be with all its lines.
+  private static func tall(_ piece: Rules.SheetPiece) -> CGFloat {
     let room = NSSize(width: max(1, piece.width - sides * 2), height: .greatestFiniteMagnitude)
-    let needs = wrapped(piece.assessment.title, .labelColor).boundingRect(with: room, options: .usesLineFragmentOrigin)
-    return needs.height > titleLine * 1.5 ? titleLines : 1
+    return wrapped(piece.assessment.title, .labelColor)
+      .boundingRect(with: room, options: .usesLineFragmentOrigin).height
   }
+
+  /// How many lines a title takes in its heading: one or two.
+  private static func lines(_ piece: Rules.SheetPiece) -> Int { tall(piece) > titleLine * 1.5 ? titleLines : 1 }
+
+  static func isCut(_ piece: Rules.SheetPiece) -> Bool { tall(piece) > titleLine * (CGFloat(titleLines) + 0.5) }
 
   private static func details(_ piece: Rules.SheetPiece) -> [Detail] {
     var all: [Detail] = []
@@ -135,7 +140,7 @@ enum GridHeadings {
       defer { first += piece.columns.count }
       guard let left = piece.columns.first?.left, left < dirty.maxX, left + piece.width > dirty.minX else { continue }
       let codesTop = layout.head - 2 - codes
-      drawTop(piece, in: NSRect(x: left, y: 0, width: piece.width, height: codesTop))
+      drawTop(piece, in: NSRect(x: left, y: 0, width: piece.width, height: codesTop), isLit: marks.onTitle == at)
       if let button = returnBox(shown, at: at) { drawReturn(piece.returns, in: button, isLit: marks.onReturn == at) }
       for (within, column) in piece.columns.enumerated() {
         guard let row = column.row else { continue }
@@ -146,14 +151,14 @@ enum GridHeadings {
     Ink.fill(NSRect(x: dirty.minX, y: bounds.maxY - 2, width: dirty.width, height: 2), Ink.colour(Look.border))
   }
 
-  private static func drawTop(_ piece: Rules.SheetPiece, in box: NSRect) {
+  private static func drawTop(_ piece: Rules.SheetPiece, in box: NSRect, isLit: Bool) {
     let border = Ink.colour(Look.border)
     Ink.fill(NSRect(x: box.maxX - 1, y: box.minY, width: 1, height: box.height), border)
     let count = lines(piece)
     let words = NSRect(
       x: box.minX + sides, y: box.minY + Look.space2, width: box.width - sides * 2,
       height: CGFloat(count) * titleLine)
-    wrapped(piece.assessment.title, Ink.colour(Look.text))
+    wrapped(piece.assessment.title, Ink.colour(isLit ? Look.active : Look.text))
       .draw(with: words, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     var y = words.maxY + 2
     for line in wrappedDetails(piece) {

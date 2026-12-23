@@ -67,6 +67,20 @@ test('back to the tab: new work shows on Coming Up, and the student is still on 
   expect(errors).toEqual([]);
 });
 
+test('back to the tab with Sign Out? open: the focus stays on its Cancel', async ({ page }) => {
+  const { errors } = await open(page, 'changed');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.sp-set [data-act="logout-ask"]').click();
+  const cancel = page.locator('.sp-logout .sp-btn[data-act="logout-cancel"]');
+  await cancel.focus();
+  await soon(page);
+  await lookBack(page);
+  // Drawn again under the sheet, with the teacher's new work.
+  await expect(page.locator('[data-act="segment"][data-segment="upcoming"]')).toContainText('2');
+  await expect(cancel).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test('pressing My Learning reads it again: work returned since is in Your Work', async ({ page }) => {
   const { errors, posts } = await open(page, 'changed');
   await soon(page);

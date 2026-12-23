@@ -17,7 +17,7 @@ final class GradebookWindow {
   /// The window whose search box a test types in.
   private static var typedIn: NSWindow?
 
-  init(_ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800) async throws {
+  init(_ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800, savePanel: SavePanel = SavePanel()) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
     window = PointedWindow(
@@ -30,7 +30,8 @@ final class GradebookWindow {
         OpenURLAction { [weak self] url in
           self?.opened.append(url)
           return .handled
-        }))
+        }
+      ).environment(\.savePanel, savePanel))
     host.sizingOptions = []
     window.contentView = host
     window.orderBack(nil)
@@ -50,7 +51,8 @@ final class GradebookWindow {
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
-  var picker: NSPopUpButton? { all(NSPopUpButton.self).first }
+  /// The class picker, over the student list.
+  var picker: NSPopUpButton? { all(NSPopUpButton.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
   func show(_ view: Rules.View) {
     views?.selectedSegment = view == .scores ? 0 : 1
@@ -165,6 +167,19 @@ extension GradebookWindow {
   func onScreen() -> NSRect {
     window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)
     return window.frame
+  }
+
+  /// The lines of ⋯, just left of + New Assessment. SwiftUI writes them when the Mac says the menu is about to show, so
+  /// this says so and leaves it shut.
+  func openMore() -> NSMenu? {
+    let button = all(NSPopUpButton.self).first { button in
+      let at = button.convert(button.bounds, to: nil)
+      return abs(at.midY - (buttonsInBar.last?.midY ?? 0)) < 12 && at.minX > 250
+    }
+    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
+    guard let menu = button?.menu, let writer = menu.delegate, writer.responds(to: willShow) else { return nil }
+    writer.perform(willShow, with: button?.cell, with: menu)
+    return menu
   }
 
   /// The Filter panel, while it is open.

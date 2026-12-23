@@ -49,6 +49,7 @@ final class GridInWindow {
   private static let codes: [String: (String, UInt16)] = [
     "Enter": ("\r", 36), "Tab": ("\t", 48), "Escape": ("\u{1B}", 53), "Backspace": ("\u{7F}", 51),
     "ArrowUp": ("\u{F700}", 126), "ArrowDown": ("\u{F701}", 125), "ArrowLeft": ("\u{F702}", 123),
+    "ArrowRight": ("\u{F703}", 124), "Home": ("\u{F729}", 115), "End": ("\u{F72B}", 119),
   ]
 
   /// Presses keys one after another, each once the last has been answered. They go wherever the keyboard is.
@@ -66,12 +67,12 @@ final class GridInWindow {
     }
   }
 
-  func click(at point: NSPoint, in part: NSView) async throws {
+  func click(at point: NSPoint, in part: NSView, count: Int = 1) async throws {
     grid.mouseDown(
       with: try #require(
         NSEvent.mouseEvent(
           with: .leftMouseDown, location: part.convert(point, to: nil), modifierFlags: [], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)))
     try await settle()
   }
 
