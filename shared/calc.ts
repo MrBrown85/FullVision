@@ -363,22 +363,14 @@ export function assessmentInTermWindow(cid: string, a: CalcAssessment) {
   return d >= t.startsOn && d <= t.endsOn;
 }
 
-/* The class's assessments in the year to date as of the active term's end; all of them when none is active. */
+/* The class's assessments in the year to date as of the active term's end; all of them when none is active. A Draft
+   is never one (docs/DECISIONS.md, "Draft assessments"). */
 export function _scopedAssessments(cid: string) {
-  var all = getAssessments(cid);
+  const all = getAssignedAssessments(cid);
   if (!_activeTerm[cid]) return all;
   return all.filter(function (a: CalcAssessment) {
     return assessmentInYearToDate(cid, a);
   });
-}
-
-/* Every assessment id the class has, whatever is in view. */
-export function _everyAssessmentIds(cid: string) {
-  return new Set(
-    (getAssessments(cid) || []).map(function (a: CalcAssessment) {
-      return a.id;
-    }),
-  );
 }
 
 /* The reporting term before a report: the one before the active term, or
@@ -2950,11 +2942,6 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   const criteria = _criterionIndex(cid);
   const wholeByRubric = _rubricWholeIndex(cid);
   const wholeSeen: Record<string, boolean> = {};
-  // As of a report, a score only counts when its assessment is in the year
-  // to date (dated on or before the report's end, or undated). Both keep a
-  // score whose assessment is gone.
-  const termActive = !!_activeTerm[cid];
-  const everyIds = termActive ? _everyAssessmentIds(cid) : null;
   const filtered: CalcEntry[] = [];
   studentScores.forEach((s: CalcEntry) => {
     let entry = s;
@@ -2982,11 +2969,10 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
     }
     // Only what the piece measures now is evidence (_pieceMeasures).
     if (!_pieceMeasures(cid, s.assessmentId, s.tagId)) return;
-    // As of a report, a score drops out only when its assessment is dated
-    // after the report's end. A score whose assessment is gone stays, as it
-    // does in the year so far, so the gradebook and the report agree.
-    // everyIds is set whenever termActive is true.
-    if (termActive && !assessMap.has(entry.assessmentId) && (everyIds as Set<string>).has(entry.assessmentId)) return;
+    // A score drops out when its assessment is a Draft or, as of a report,
+    // is dated after the report's end. A score whose assessment is gone stays,
+    // so the gradebook and the report agree.
+    if (!assessMap.has(entry.assessmentId) && _pieceIndex(cid).has(entry.assessmentId)) return;
     /* Excused work is left out. So is Missing work (Colin, 2026-11-09:
        "Missing wins everywhere"): a piece marked Missing counts no level,
        even if one is still stored for it. What Missing does to the course %

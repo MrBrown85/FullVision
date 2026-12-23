@@ -1,5 +1,5 @@
 {
-  "lines": 5859,
+  "lines": 5845,
   "functions": {
     "_calcGroup": 67,
     "assessmentCellValue": 89,
@@ -8,7 +8,7 @@
     "getAssessmentOverallScore": 82,
     "getCourseLetterData": 53,
     "getSectionGrowthData": 68,
-    "getTagScores": 83,
+    "getTagScores": 77,
     "quizSuggestions": 58,
     "rollUpSectionLevels": 51,
     "studentGrowthLine": 54
