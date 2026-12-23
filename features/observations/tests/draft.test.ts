@@ -58,17 +58,20 @@ it('puts a starter’s sentence and what it sets in place of its shorthand', () 
 
 it('adds one for each, and offers to flag those who aren’t after a concern', () => {
   const { door, addObservation } = made();
-  const sent = draftAdded({ ...typed(list, 'Late'), text: 'Late @cy !concern' }, door);
+  const sent = draftAdded({ ...typed(list, 'Late'), text: 'Late @cy !concern' }, [], door);
   expect(addObservation.mock.calls.map(([, { studentId }]) => studentId)).toEqual([ana.id, ben.id, cy.id]);
   expect(addObservation.mock.calls[0]?.[1]).toMatchObject({ text: 'Late', type: 'concern', assessmentId: work });
   expect(sent).toMatchObject({ added: 'added', toFlag: [ana, cy], draft: { text: '', note: { type: null } } });
   expect(isBegun(sent.draft)).toBe(false);
+  // Return again, with nothing written: the offer stays, and nothing is wrong.
+  expect(draftAdded(sent.draft, sent.toFlag, door)).toEqual({ ...sent, added: null });
+  expect(addObservation).toHaveBeenCalledTimes(3);
 });
 
 it('keeps the note for those it was refused for, and asks for a student when there is none', () => {
   const { door, addObservation } = made();
   addObservation.mockImplementation((_, { studentId }) => (studentId === ben.id ? 'not found' : 'added'));
-  const sent = draftAdded(typed(list, 'Late'), door);
+  const sent = draftAdded(typed(list, 'Late'), [], door);
   expect(sent).toMatchObject({ added: 'not found', draft: { text: 'Late', studentIds: [ben.id] } });
-  expect(draftAdded({ ...typed(list, 'Late'), studentIds: [] }, door)).toMatchObject({ added: null });
+  expect(draftAdded({ ...typed(list, 'Late'), studentIds: [] }, [], door)).toMatchObject({ added: null });
 });

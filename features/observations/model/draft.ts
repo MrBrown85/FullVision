@@ -127,17 +127,18 @@ export function draftTook(
 export interface Sent {
   /** What is left in the box: nothing, or the note for those it wasn't kept for. */
   readonly draft: Draft;
-  /** Null when there is no one to add it for. */
+  /** Null when nothing was tried, and nothing is wrong. */
   readonly added: Added | null;
   /** After a concern, the ones it was kept for who aren't flagged. */
   readonly toFlag: readonly Student[];
 }
 
-/** Adds it, one observation for each student. */
-export function draftAdded(draft: Draft, door: DraftDoor = DOOR): Sent {
+/** Adds it, one observation for each student. With no words, a flag already `offered` stays on offer. */
+export function draftAdded(draft: Draft, offered: readonly Student[], door: DraftDoor = DOOR): Sent {
   const { text, ...picks } = parsed(draft.text, tagsFor(draft, door), namedFor(draft, door));
   const full = { ...withAll(draft, picks), text };
   const { about, note, studentIds } = full;
+  if (!text && offered.length) return { draft: full, added: null, toFlag: offered };
   if (!studentIds.length) return { draft: full, added: null, toFlag: [] };
   const starterId = starterIn(text, note.sentence, door.readStarters())?.id ?? null;
   const all = studentIds.map(studentId => ({

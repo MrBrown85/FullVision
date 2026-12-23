@@ -230,6 +230,10 @@ test('a concern offers to flag the student, and Undo takes the flag off (D7)', a
     await expect(dialog(page).getByRole('status')).toContainText('Concern added.');
     await expect(note(page)).toHaveValue('');
     expect(await saved(page, words)).toMatchObject([{ sentiment: 'concern' }]);
+    // Return again, with nothing written, leaves the offer up and finds nothing wrong.
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByRole('status')).toContainText('Concern added.');
+    await expect(note(page)).not.toHaveAttribute('aria-invalid');
   };
   await addConcern('Did not start the task');
   await offer.click();

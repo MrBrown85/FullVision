@@ -109,10 +109,10 @@ export function useNote(classId: ClassId, about: About, onDone: () => void) {
     return next.caret !== null;
   };
   const add = () => {
-    const { draft: left, added, toFlag } = draftAdded(draft);
+    const { draft: left, added, toFlag } = draftAdded(draft, outcome.toFlag);
     outcome.setToFlag(toFlag);
     write({ draft: left, caret: left.text.length });
-    if (!added) return who.setIsPicking(true);
+    if (!added) return who.setIsPicking(!toFlag.length);
     outcome.refuse(added);
     if (added === 'added' && !toFlag.length) onDone();
   };
