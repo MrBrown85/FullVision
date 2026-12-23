@@ -14,7 +14,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 | #   | What it does                                                                                                                          | Today's proof                                | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
-| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
+| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   |     | `ui` `_populateDockUser`         |
 | A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
 | A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   | ✓   | `ui` `renderDock`                |
 | A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   | ✓   | n/a | `ui` (after `_populateDockUser`) |
@@ -30,7 +30,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | B4  | Changes not yet saved stop it: it says how many would be lost, with Sign Out Anyway or Cancel | `u/signout-offline-queue` | ✓   | ✓   | `ui` `signOut`                     |
 | B5  | Only this device is signed out; the phone and other computers stay signed in                  | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
 | B6  | Other FullVision tabs in the same browser sign out too                                        | `u/signout-offline-queue` | ✓   | n/a | `supabase` `_onSignedOutElsewhere` |
-| B7  | A delete that could still be undone is sent first                                             | `u/signout-offline-queue` | ✓   | ✓   | `supabase` `signOut`               |
+| B7  | A delete that could still be undone is sent first                                             | `u/signout-offline-queue` | ✓   |     | `supabase` `signOut`               |
 | B8  | A teacher is never signed out for being idle                                                  | `u/signout-offline-queue` | ✓   | ✓   | `supabase`                         |
 
 ## Signing In and Making an Account
@@ -98,7 +98,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 | F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
 | F5  | With no internet it says the report is kept on this device, and sends it later                                  | None found                     | ✓   | ✓   | `ui`, `shared/data-server-calls.ts`        |
 | F6  | In Demo Mode, Copy Text takes the place of Send                                                                 | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
-| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
+| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
 
 ## Help
 
@@ -147,7 +147,7 @@ Today's app can't change a name, an email or a password for someone who is signe
 | J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   | ✓   | `shared/data-config-settings.ts` |
 | J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     | n/a | `shared/device.js`               |
 | J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
-| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   | ✓   | `shared/app-old.ts`              |
+| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   |     | `shared/app-old.ts`              |
 | J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      |     |     | `ui` `queueSessionExpiredRetry`  |
 
 ## The Phone, Where It Differs

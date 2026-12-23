@@ -55,7 +55,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | #   | What it does                                                                             | Today's proof          | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------- | ---------------------- | --- | --- |
 | D1  | A row for each criterion or competency: how many got each level, and the average         | `u/class-results-calc` | ✓   | ✓   |
-| D2  | by Rubric or by Competency where the work has both; the choice holds while it stays open | `e/class-results`      | ✓   |     |
+| D2  | by Rubric or by Competency where the work has both; the choice holds while it stays open | `e/class-results`      |     |     |
 | D3  | A count lists its students; the same again, or Clear, brings Below Proficient back       | `e/class-results`      | ✓   |     |
 
 ## Score Spread, on Points
