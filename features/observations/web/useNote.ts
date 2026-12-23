@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
+import { onChange } from '../../../data-api/changes.ts';
 import type { ClassId, StudentId, TagId } from '../../../data-api/ids.ts';
 import type { Added, NewStarter, Starter } from '../../../data-api/observations.ts';
 import { readStarters, readTags } from '../../../data-api/observations.ts';
@@ -10,6 +11,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Draft, Written } from '../model/draft.ts';
 import {
   draftAdded,
+  draftNow,
   draftTook,
   draftTyped,
   isBegun,
@@ -31,25 +33,26 @@ export interface About {
   readonly canChange?: boolean;
 }
 
-/** Notes not added yet, by what they are about. They wait here while FullVision is open. */
-const unsent = new Map<string, Draft>();
+/** Notes not added yet. They wait here while FullVision is open. */
+let unsent: readonly Draft[] = [];
+const isAbout = (about: Draft['about']) => (draft: Draft) => keyOf(draft.about) === keyOf(about);
 
 /** What is in the box. A caret moves there, and the box takes the keyboard. */
 function useDraft(classId: ClassId, { students, assessment, canChange = false }: About) {
   const box = useRef<HTMLTextAreaElement>(null);
   const [written, setWritten] = useState<Written>(() => {
     const about = { classId, studentIds: students.map(({ id }) => id), workId: assessment?.id ?? null, canChange };
-    const draft = openDraft(about, unsent.get(keyOf(about)) ?? null);
+    const draft = openDraft(about, unsent.find(isAbout(about)) ?? null);
     return { draft, caret: draft.text.length };
   });
   const write = (next: Written) => {
-    const key = keyOf(next.draft.about);
-    const isKept = isBegun(next.draft);
+    const isThis = isAbout(next.draft.about);
     setWritten(next);
-    if (isKept) unsent.set(key, next.draft);
-    else unsent.delete(key);
-    keepUnsaved(`observation|${key}`, isKept);
+    unsent = [...unsent.filter(each => !isThis(each)), ...(isBegun(next.draft) ? [next.draft] : [])];
+    keepUnsaved('observation', unsent.length > 0);
   };
+  const follow = () => setWritten(({ draft }) => ({ draft: draftNow(draft), caret: null }));
+  useEffect(() => onChange(({ moved }) => moved.length && follow()), []);
   return { box, written, write, focus: () => box.current?.focus() };
 }
 
