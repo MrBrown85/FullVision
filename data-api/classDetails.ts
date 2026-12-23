@@ -6,7 +6,6 @@ import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
   _classUnavailable,
-  _preloadFull,
   COURSES,
   courseBlockLabel,
   getActiveCourse,
@@ -79,11 +78,11 @@ export const readEveryClass = kept((): readonly ClassDetails[] => {
   return [...sortCoursesByBlock(all.filter(c => !c.archived)), ...all.filter(c => c.archived)];
 });
 
-/** Reads a class without opening it, then the others in use, one at a time, while this device has room for them. */
+/** Reads a class without opening it, then the others in use, one at a time, as today's page does (_cmFollowLoads). */
 export async function readClassesIn(first: ClassId): Promise<void> {
   const others = readEveryClass().filter(c => !c.archived);
   for (const id of [first, ...others.map(c => c.id)]) {
-    if (isClassRead(id) || (_preloadFull && id !== first)) continue;
+    if (isClassRead(id)) continue;
     await loadClass(id);
     tellData('data');
   }

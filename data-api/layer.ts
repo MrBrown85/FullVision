@@ -286,7 +286,7 @@ export {
   initials,
 } from '../shared/data-utilities.ts';
 export { COURSES, courseToday } from '../shared/data.ts';
-export { _preloadFull, initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
+export { initData, isClassLoaded, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';

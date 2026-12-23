@@ -45,7 +45,7 @@ export function ClassSettings({ of, tab, onGo, onOpenGradebook, todayAt }: Props
             <h1 id="class-settings-name" className={css['name']}>
               {of.name}
             </h1>
-            {of.students === null ? <NotRead of={of} /> : <Line of={of} />}
+            {of.students === null ? <NotRead key={of.id} of={of} /> : <Line of={of} />}
           </div>
           {of.archived ? (
             <a className={css['button']} href={todayAt('/gradebook', { course: of.id })}>

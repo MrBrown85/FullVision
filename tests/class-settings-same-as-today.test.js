@@ -89,14 +89,14 @@ it('puts the name and the block where a student’s page and a report read them,
   expect(readClassDetails(CID)).toMatchObject({ name: 'Science 9', block: 'B', blockLabel: 'Block B' });
 });
 
-it('reads the picked class, and no others once this device is full, as today’s page does', async () => {
+it('reads the picked class, then the others not yet read, even once this device is full, as today’s page does', async () => {
   saveCourses({ [CID]: { ...CLASS }, c2: { ...CLASS, id: 'c2' }, c3: { ...CLASS, id: 'c3' } });
   const before = { isClassLoaded, loadClass };
   const read = [];
   isClassLoaded = id => read.includes(id);
   loadClass = async id => (_preloadFull = read.push(id) > 0);
   await readClassesIn('c2');
-  expect(read).toEqual(['c2']);
+  expect(read).toEqual(['c2', 'c3']);
   _preloadFull = false;
   Object.assign(window, before);
 });
