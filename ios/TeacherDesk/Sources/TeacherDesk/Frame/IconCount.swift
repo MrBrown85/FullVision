@@ -4,9 +4,9 @@ import UserNotifications
 /// FullVision's icon in the Dock, and whether macOS lets it have a number, which it asks the teacher the first time.
 struct DockIcon {
   #if os(macOS)
-    var show: @MainActor (Int) -> Void = { NSApplication.shared.dockTile.badgeLabel = $0 > 0 ? "\($0)" : nil }
+  var show: @MainActor (Int) -> Void = { NSApplication.shared.dockTile.badgeLabel = $0 > 0 ? "\($0)" : nil }
   #else
-    var show: @MainActor (Int) -> Void = { UNUserNotificationCenter.current().setBadgeCount($0) }
+  var show: @MainActor (Int) -> Void = { UNUserNotificationCenter.current().setBadgeCount($0) }
   #endif
   var allow: @MainActor () async -> Bool = {
     let centre = UNUserNotificationCenter.current()

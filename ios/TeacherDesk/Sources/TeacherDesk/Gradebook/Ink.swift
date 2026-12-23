@@ -34,9 +34,9 @@ enum Ink {
   /// What is being drawn on.
   static var context: CGContext? {
     #if os(macOS)
-      NSGraphicsContext.current?.cgContext
+    NSGraphicsContext.current?.cgContext
     #else
-      UIGraphicsGetCurrentContext()
+    UIGraphicsGetCurrentContext()
     #endif
   }
 
@@ -144,22 +144,22 @@ enum Ink {
   /// One of Apple's symbols, in one colour, with its middle at the middle of `box`.
   static func symbol(_ name: String, size: CGFloat, weight: NSFont.Weight, _ colour: NSColor, in box: NSRect) {
     #if os(macOS)
-      let look = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
-        .applying(NSImage.SymbolConfiguration(paletteColors: [colour]))
-      let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look)
+    let look = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [colour]))
+    let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look)
     #else
-      let look = UIImage.SymbolConfiguration(pointSize: size, weight: weight.symbolWeight())
-      let symbol = UIImage(systemName: name, withConfiguration: look)?
-        .withTintColor(colour, renderingMode: .alwaysOriginal)
+    let look = UIImage.SymbolConfiguration(pointSize: size, weight: weight.symbolWeight())
+    let symbol = UIImage(systemName: name, withConfiguration: look)?
+      .withTintColor(colour, renderingMode: .alwaysOriginal)
     #endif
     guard let image = symbol else { return }
     let at = NSRect(
       x: box.midX - image.size.width / 2, y: box.midY - image.size.height / 2, width: image.size.width,
       height: image.size.height)
     #if os(macOS)
-      image.draw(in: at, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    image.draw(in: at, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     #else
-      image.draw(in: at)
+    image.draw(in: at)
     #endif
   }
 

@@ -20,7 +20,7 @@ struct TopBar: ToolbarContent {
       Menu {
         Section(desk.teacherName ?? "Demo Mode") {
           #if os(macOS)
-            SettingsLink { Text("Settings…") }
+          SettingsLink { Text("Settings…") }
           #endif
           ReportAProblem(desk: desk)
           DownloadAllMyData()

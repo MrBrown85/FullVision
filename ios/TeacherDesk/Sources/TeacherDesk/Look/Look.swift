@@ -6,9 +6,9 @@ enum Look {
   static func colour(_ day: UInt32, _ strength: Double, dark night: UInt32, _ nightStrength: Double) -> Color {
     let (light, dark) = (solid(day, strength), solid(night, nightStrength))
     #if os(macOS)
-      return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+    return Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
     #else
-      return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     #endif
   }
 

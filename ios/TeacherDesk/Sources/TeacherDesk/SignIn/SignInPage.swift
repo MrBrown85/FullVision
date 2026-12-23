@@ -18,7 +18,7 @@ struct SignInPage: View {
     .background(Look.authBase)
     .toolbar(removing: .title)
     #if os(macOS)
-      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     #endif
   }
 }
@@ -167,10 +167,10 @@ private struct GoogleButton: View {
   var body: some View {
     Button {
       #if os(macOS)
-        guard let window = NSApp.keyWindow ?? NSApp.windows.first else { return }
+      guard let window = NSApp.keyWindow ?? NSApp.windows.first else { return }
       #else
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let window = scenes.compactMap(\.keyWindow).first else { return }
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      guard let window = scenes.compactMap(\.keyWindow).first else { return }
       #endif
       Task { await steps.continueWithGoogle { try await $0.google(from: window) } }
     } label: {
