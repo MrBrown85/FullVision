@@ -89,7 +89,8 @@ Its speed is this Mac's, not Supabase's.
    every 20 marks (`scripts/local-db/load/`).
 
 Each night `.github/workflows/load-nightly.yml` runs it on a GitHub runner with 100 teachers, and fails if a middle time
-is over its limit (about ten times the ones below).
+is over its limit: about three times what that runner took on its first run (at 100 at once, 407 ms to open a class and
+100 ms to save a mark). The runner has a few cores, so its times are many times the Mac's below.
 
 Dec 22 2026, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing failed.
 
