@@ -31,23 +31,16 @@ struct ClassResultsPictures {
 
   @Test(.enabled(if: GradebookPictures.folder != nil), arguments: looks, [380, 460, 720])
   func takesThePanel(_ look: NSAppearance.Name, _ width: CGFloat) async throws {
-    let page = try await GridInWindow(OneMac())
+    let page = try await GridInWindow(OneMac(), setUp: ClassResultsFollowUpTests.twoClasses)
     let (desk, results) = (page.desk, page.model.results)
-    let window = NSWindow(
-      contentRect: NSRect(x: -9000, y: 0, width: width, height: 1000), styleMask: .borderless, backing: .buffered,
-      defer: false)
-    window.isReleasedWhenClosed = false
-    window.appearance = NSAppearance(named: look)
-    let host = NSHostingView(rootView: ResultsPanel(results: results).environment(desk))
-    host.sizingOptions = []
-    window.contentView = host
-    window.orderBack(nil)
-    defer { window.close() }
+    let panel = PanelInWindow(page, width: width, height: 1300, look: look)
+    let window = panel.window
+    defer { panel.close() }
     func take(_ name: String) async throws {
       try await Task.sleep(for: .milliseconds(300))
       try GradebookPictures().take(window, "\(name)-\(Int(width))-\(look.rawValue)")
     }
-    for (name, id) in [("levels", "sci8a4"), ("points", "sci8q12"), ("done", "sci8q4")] {
+    for (name, id) in [("levels", "sci8a4"), ("points", "sci8q12"), ("done", "sci8q4"), ("written", "sci8q1")] {
       let column = try page.column(id)
       if width == 460, let card = await page.model.averageCard(column, desk) {
         let view = NSHostingView(rootView: AverageCard(card: card))
@@ -65,6 +58,10 @@ struct ClassResultsPictures {
         results.pick(cell.key, desk)
         try await take("\(name)-picked")
       }
+      if let folded = panel.buttons.last(where: { $0.minX > 24 }), results.shown?.names?.fill == nil {
+        try panel.press(folded)
+        try await take("\(name)-names")
+      }
       guard let way = results.shown?.look, results.shown?.spread != nil else { continue }
       results.look(Rules.ResultsLook(by: way.by, chart: .donut), desk)
       try await until { results.shown?.look.chart == .donut }
@@ -73,9 +70,7 @@ struct ClassResultsPictures {
       results.look(Rules.ResultsLook(by: way.by, chart: .dots), desk)
       try await take("\(name)-dots")
     }
-    try await page.run(
-      "saveAssessments('sci8', getAssessments('sci8').map(a => (a.id === 'sci8q12' ? { ...a, scoreMode: 'dibels' } : a)))"
-    )
+    try await page.run(ClassResultsFollowUpTests.reading)
     page.model.pressAverage(try page.column("sci8q12"), desk)
     try await page.settle()
     try await take("reading")

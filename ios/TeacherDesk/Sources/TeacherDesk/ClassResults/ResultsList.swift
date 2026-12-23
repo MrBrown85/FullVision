@@ -6,12 +6,12 @@ struct ResultsList: View {
   let list: Rules.StudentsListed
   /// Puts away the students picked in a chart. Nil on a list that is always there.
   let clear: (() -> Void)?
-  @Environment(Desk.self) private var desk
+  let mark: (Rules.TitleAction) -> Void
   @State private var showsAll = false
 
   var body: some View {
     let students = showsAll ? list.students[...] : list.students.prefix(Int(list.first))
-    ResultsSection(title: list.title, count: list.students.count) {
+    ResultsSection(title: list.title, count: "\(list.students.count)") {
     } aside: {
       if let clear { Button(Rules.ClassResultsLabels.clear, action: clear).buttonStyle(TextButton()) }
     } content: {
@@ -24,18 +24,19 @@ struct ResultsList: View {
       if students.count < list.students.count {
         Button(list.showAll) { showsAll = true }.buttonStyle(TextButton()).padding(.vertical, 6)
       }
+      if list.hasMarking {
+        HStack(spacing: Look.space2) {
+          Button(Rules.ClassResultsLabels.markMissing) { mark(.missing) }
+          Button(Rules.ClassResultsLabels.markExcused) { mark(.excused) }
+        }
+        .controlSize(.large)
+      }
     }
   }
 
   private func line(_ one: Rules.StudentListed) -> some View {
     HStack(spacing: 10) {
-      Button {
-        desk.place = .student(one.student.id)
-      } label: {
-        Text(one.student.name).underline(color: Look.dividerStrong).lineLimit(1)
-      }
-      .buttonStyle(.plain)
-      .pointerStyle(.link)
+      StudentName(student: one.student)
       ForEach(one.student.designations, id: \.code) { tag in
         Text(tag.code)
           .font(.system(size: Look.text2xs, weight: .bold))
@@ -46,10 +47,22 @@ struct ResultsList: View {
           .accessibilityLabel(tag.words)
       }
       Spacer(minLength: 0)
-      if one.isMissing {
-        StatusMark(mark: Shared.missingMark).accessibilityLabel(Shared.missing)
-      } else if !one.score.isEmpty {
-        Text(one.score).fontWeight(.bold).fixedSize().foregroundStyle(Look.markWords(one.level))
+      if let move = one.move {
+        HStack(spacing: 6) {
+          Text(move.from.name).foregroundStyle(Look.markWords(move.from.level))
+          Image(systemName: "arrow.right").imageScale(.small).foregroundStyle(Look.text2)
+          Text(move.to.name).foregroundStyle(Look.markWords(move.to.level))
+        }
+        .font(.system(size: Look.textSm, weight: .semibold))
+        .fixedSize()
+      }
+      switch one.status {
+      case .missing: StatusMark(mark: Shared.missingMark).accessibilityLabel(Shared.missing)
+      case .excused: StatusMark(mark: Shared.excusedMark).accessibilityLabel(Shared.excused)
+      case nil:
+        if !one.score.isEmpty {
+          Text(one.score).fontWeight(.bold).fixedSize().foregroundStyle(Look.markWords(one.level))
+        }
       }
       if !one.levelName.isEmpty {
         HStack(spacing: 6) {
@@ -61,5 +74,26 @@ struct ResultsList: View {
       }
     }
     .frame(minHeight: 34)
+  }
+}
+
+/// A student's name, which opens their page.
+struct StudentName: View {
+  let student: Door.Student
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    Button(student.name) { desk.place = .student(student.id) }.buttonStyle(NameButton()).lineLimit(1)
+  }
+}
+
+/// A name that opens a page: underlined, as a link in a sentence is.
+struct NameButton: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .underline(color: Look.dividerStrong)
+      .opacity(configuration.isPressed ? 0.6 : 1)
+      .contentShape(.rect)
+      .pointerStyle(.link)
   }
 }

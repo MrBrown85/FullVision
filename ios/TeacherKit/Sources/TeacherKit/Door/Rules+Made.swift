@@ -5,6 +5,7 @@
 extension Rules {
   public typealias Assessment = Door.Assessment
   public typealias AssessmentId = Door.AssessmentId
+  public typealias BlankStatus = Door.BlankStatus
   public typealias Category = Door.Category
   public typealias CategoryId = Door.CategoryId
   public typealias Cell = Door.Cell
@@ -22,6 +23,7 @@ extension Rules {
   public typealias ModuleId = Door.ModuleId
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
+  public typealias ReadingMove = Door.ReadingMove
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
@@ -36,6 +38,7 @@ extension Rules {
   public typealias StudentId = Door.StudentId
   public typealias TrendPoint = Door.TrendPoint
   public typealias Undone = Door.Undone
+  public typealias WorkCopy = Door.WorkCopy
 }
 
 extension Rules {
@@ -58,6 +61,14 @@ extension Rules {
     public let count: Double
     public let words: String
     public let stack: [BarPart]
+  }
+
+  public struct Beside: Decodable, Hashable, Sendable {
+    public let status: BlankStatus?
+    public let score: String
+    public let level: Double
+    public let levelName: String
+    public let move: ReadingMove?
   }
 
   public struct Box: Decodable, Hashable, Sendable {
@@ -140,6 +151,14 @@ extension Rules {
       self.filters = filters
       self.show = show
     }
+  }
+
+  public struct ClassLine: Decodable, Hashable, Sendable {
+    public let classId: ClassId
+    public let name: String
+    public let isThis: Bool
+    public let text: String
+    public let fill: Double
   }
 
   public struct CompletionPart: Decodable, Hashable, Sendable {
@@ -272,6 +291,12 @@ extension Rules {
     public let off: String
   }
 
+  public struct MovesShown: Decodable, Hashable, Sendable {
+    public let up: Double
+    public let same: Double
+    public let down: Double
+  }
+
   public enum NameAction: String, Codable, CaseIterable, Sendable {
     case page
     case only
@@ -324,6 +349,23 @@ extension Rules {
       self.shown = shown
       self.only = only
     }
+  }
+
+  public struct NamesFolded: Decodable, Hashable, Sendable {
+    public let title: String
+    public let count: String
+    public let fill: Double?
+    public let show: String
+    public let hide: String
+    public let students: [Student]
+  }
+
+  public struct ObservationSeen: Decodable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let student: Student
+    public let text: String
+    public let mark: String
+    public let type: String
   }
 
   public enum Opens: String, Codable, CaseIterable, Sendable {
@@ -472,6 +514,18 @@ extension Rules {
     public let isDanger: Bool
   }
 
+  public struct ReadingPart: Decodable, Hashable, Sendable {
+    public let key: String
+    public let level: Double
+    public let count: Double
+    public let words: String
+  }
+
+  public struct ReadingShown: Decodable, Hashable, Sendable {
+    public let windows: [WindowShown]
+    public let moves: MovesShown?
+  }
+
   public struct ResultsLook: Codable, Hashable, Sendable {
     public var by: ResultsBy
     public var chart: Chart
@@ -486,18 +540,21 @@ extension Rules {
     public let about: String
     public let look: ResultsLook
     public let picked: String?
-    public let isBenchmark: Bool
     public let figures: [Figure]
     public let levels: [LevelCount]
     public let lead: String
-    public let standing: Standing
+    public let standing: Standing?
     public let completion: [CompletionPart]
     public let completionWords: String
     public let average: Shown
+    public let others: [ClassLine]
     public let trend: TrendShown?
     public let rows: RowsShown?
     public let spread: SpreadShown?
+    public let reading: ReadingShown?
     public let lists: [StudentsListed]
+    public let names: NamesFolded?
+    public let seen: Seen?
   }
 
   public struct ResultsWay: Decodable, Hashable, Sendable, Identifiable {
@@ -526,6 +583,11 @@ extension Rules {
     public let ways: [ResultsWay]
     public let levels: [LevelCount]
     public let rows: [RowOfCounts]
+  }
+
+  public struct Seen: Decodable, Hashable, Sendable {
+    public let count: Double
+    public let newest: [ObservationSeen]
   }
 
   public struct Sheet: Decodable, Hashable, Sendable {
@@ -655,11 +717,12 @@ extension Rules {
   }
 
   public struct StudentListed: Decodable, Hashable, Sendable {
-    public let student: Student
-    public let isMissing: Bool
+    public let status: BlankStatus?
     public let score: String
     public let level: Double
     public let levelName: String
+    public let move: ReadingMove?
+    public let student: Student
   }
 
   public struct StudentsListed: Decodable, Hashable, Sendable {
@@ -668,6 +731,7 @@ extension Rules {
     public let students: [StudentListed]
     public let first: Double
     public let showAll: String
+    public let hasMarking: Bool
   }
 
   public enum TitleAction: String, Codable, CaseIterable, Sendable {
@@ -728,6 +792,11 @@ extension Rules {
     case showAllStudents
   }
 
+  public struct WindowShown: Decodable, Hashable, Sendable {
+    public let name: String
+    public let parts: [ReadingPart]
+  }
+
   public struct Work: Codable, Hashable, Sendable {
     public var classId: ClassId
     public var assessmentId: AssessmentId
@@ -750,6 +819,24 @@ extension Rules {
     public static let belowProficient = "Below Proficient"
     public static let missing = "Missing"
     public static let clear = "Clear"
+    public static let otherClasses = "Other Classes"
+    public static let thisClass = "This Class"
+    public static let feedback = "Feedback Written"
+    public static let observations = "Observations"
+    public static let seeAll = "See All"
+    public static let complete = "Complete"
+    public static let showNames = "Show Names"
+    public static let hideNames = "Hide Names"
+    public static let incomplete = "Incomplete"
+    public static let unmarked = "Unmarked"
+    public static let excused = "Excused"
+    public static let markMissing = "Mark Missing"
+    public static let markExcused = "Mark Excused"
+    public static let byWindow = "By Window"
+    public static let notTested = "Not Tested Yet"
+    public static let movedUp = "Moved Up"
+    public static let same = "Same"
+    public static let movedDown = "Moved Down"
   }
 
   public enum GradebookLabels {
@@ -847,7 +934,7 @@ extension Rules {
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
-  public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key) }
+  public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }

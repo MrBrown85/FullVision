@@ -8,22 +8,22 @@ import css from './Band.module.css';
 export const Band = ({ children }: { readonly children: ReactNode }) => <div className={css['band']}>{children}</div>;
 
 /** `isPoints`: the first is longer, "7.3/10 · 73%", and has more of the room. */
-export const Stats = (props: { readonly count: number; readonly isPoints?: boolean; readonly children: ReactNode }) => (
+const Stats = (props: { readonly count: number; readonly isPoints?: boolean; readonly children: ReactNode }) => (
   <div className={css['stats']} data-count={props.count} data-points={props.isPoints}>
     {props.children}
   </div>
 );
 
-export const Stat = (props: { readonly name: string; readonly level?: number; readonly children: ReactNode }) => (
+const Stat = (props: { readonly name: string; readonly level?: number; readonly children: ReactNode }) => (
   <div className={css['stat']} data-level={props.level || undefined}>
     <span>{props.name}</span>
     <b>{props.children}</b>
   </div>
 );
 
-/** The four figures at the top of work in levels or points. */
+/** The figures at the top. */
 export const Figures = (props: { readonly of: readonly Figure[]; readonly isPoints?: boolean }) => (
-  <Stats count={4} {...(props.isPoints && { isPoints: true })}>
+  <Stats count={props.of.length} {...(props.isPoints && { isPoints: true })}>
     {props.of.map(({ name, text, more, level }) => (
       <Stat key={name} name={name} level={level}>
         {text}

@@ -62,7 +62,8 @@ struct GradebookPage: View {
         if !isOpen { model.results.close() }
       }
     ) {
-      ResultsPanel(results: model.results).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
+      ResultsPanel(results: model.results) { model.markUnmarked($0, desk) }
+        .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }

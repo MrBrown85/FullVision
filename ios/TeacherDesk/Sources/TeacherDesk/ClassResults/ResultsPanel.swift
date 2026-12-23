@@ -5,6 +5,8 @@ import TeacherKit
 /// figures and lists are the page rules', in the web panel's order (features/class-results/web/ClassResults.tsx).
 struct ResultsPanel: View {
   let results: ClassResults
+  /// Mark Missing or Mark Excused, on everyone Unmarked.
+  let mark: (Rules.TitleAction) -> Void
   @Environment(Desk.self) private var desk
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
@@ -17,12 +19,14 @@ struct ResultsPanel: View {
       if let shown = results.shown, let work = results.work {
         VStack(alignment: .leading, spacing: 22) {
           top(shown, work)
-          if shown.isBenchmark { notHere(work) } else { ResultsBand(shown: shown) }
+          ResultsBand(shown: shown)
           if let rows = shown.rows { ResultsRows(rows: rows, results: results, isWide: isWide) }
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           ForEach(shown.lists, id: \.key) { list in
-            ResultsList(list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil)
+            ResultsList(list: list, clear: list.key == shown.picked ? { results.pick(nil, desk) } : nil, mark: mark)
           }
+          if let names = shown.names { FoldedNames(names: names) }
+          if let seen = shown.seen { ObservationsSeen(seen: seen) }
         }
         .padding(Look.space6)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,20 +71,12 @@ struct ResultsPanel: View {
       Link(Labels.edit, destination: work.details).buttonStyle(.bordered).controlSize(.large)
     }
   }
-
-  /// A reading benchmark's results are still to come.
-  private func notHere(_ work: Rules.Work) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      Text("The results of a reading benchmark aren’t in the new FullVision yet.").foregroundStyle(Look.text2)
-      Link("Open It in Today’s FullVision", destination: work.page)
-    }
-  }
 }
 
 /// A heading, how many are under it, and what can be chosen or done there (web/Section.tsx).
 struct ResultsSection<By: View, Aside: View, Content: View>: View {
   let title: String
-  var count: Int?
+  var count: String?
   @ViewBuilder let by: By
   @ViewBuilder let aside: Aside
   @ViewBuilder let content: Content
@@ -94,7 +90,7 @@ struct ResultsSection<By: View, Aside: View, Content: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
           if let count {
-            Text("\(count)").font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
+            Text(count).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
           }
         }
         .layoutPriority(1)

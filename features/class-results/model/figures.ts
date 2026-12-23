@@ -1,4 +1,5 @@
 // How the class did, in figures: each a name and what it comes to.
+import type { Benchmark } from '../../../data-api/benchmark.ts';
 import type { ClassFigure, Span, Standing } from '../../../data-api/results.ts';
 import { LABELS } from './labels.ts';
 
@@ -33,3 +34,10 @@ export function pointsFigures({ text, level }: ClassFigure, span: Span | null): 
     plain('Highest', span?.highest),
   ];
 }
+
+/** A reading benchmark's latest window. Accuracy is only there if errors were entered. */
+export const readingFigures = ({ latest, total }: Pick<Benchmark, 'latest' | 'total'>): readonly Figure[] => [
+  plain('Median Words Correct', latest?.words),
+  ...(latest?.accuracy ? [plain('Median Accuracy', latest.accuracy)] : []),
+  plain('Tested', `${latest?.tested ?? 0} of ${total}`),
+];

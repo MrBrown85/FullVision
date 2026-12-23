@@ -8,6 +8,7 @@ import { openClass } from '../../../data-api/open.ts';
 import type { TrendPoint } from '../../../data-api/results.ts';
 import { readClassFigure, readTrend } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import { LABELS } from '../model/labels.ts';
 import { dayWords, TREND, trendLabel, trendPlaces, trendWords } from '../model/trend.ts';
 import css from './Compare.module.css';
 import { useResults } from './resultsContext.ts';
@@ -49,8 +50,8 @@ function OtherClasses({ copies }: { readonly copies: readonly WorkCopy[] }) {
   const { classId, assessmentId } = useResults();
   return (
     <div className={css['part']}>
-      <span className={css['label']}>Other Classes</span>
-      <ClassLine classId={classId} assessmentId={assessmentId} className="This Class" isThis />
+      <span className={css['label']}>{LABELS.otherClasses}</span>
+      <ClassLine classId={classId} assessmentId={assessmentId} className={LABELS.thisClass} isThis />
       {copies.map(copy => (
         <ClassLine key={copy.classId} {...copy} />
       ))}

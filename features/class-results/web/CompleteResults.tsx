@@ -9,7 +9,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Excused, Missing } from '../../../ui/StatusMark.tsx';
 import { LABELS } from '../model/labels.ts';
 import { arcs } from '../model/ring.ts';
-import { completionParts, completionWords } from '../model/words.ts';
+import { completionParts, completionWords, MISSING_OR_EXCUSED } from '../model/words.ts';
 import { Band } from './Band.tsx';
 import type { BodyProps } from './body.ts';
 import { Compare } from './Compare.tsx';
@@ -40,11 +40,11 @@ export function CompleteResults({ assessment, onMarked }: BodyProps) {
       {complete.length > 0 && (
         <Ruled>
           <Section
-            title="Complete"
+            title={LABELS.complete}
             count={complete.length}
             aside={
               <TextButton isOpen={showsNames} onPress={() => setShowsNames(!showsNames)}>
-                {showsNames ? 'Hide Names' : 'Show Names'}
+                {showsNames ? LABELS.hideNames : LABELS.showNames}
               </TextButton>
             }
           >
@@ -112,11 +112,11 @@ function Share(completion: Completion) {
         })}
       </Ring>
       <div className={css['counts']}>
-        <Count mark={<Mark kind="done" />} name="Complete" of={complete} />
-        <Count mark={<Missing />} name="Missing" of={missing} />
-        <Count mark={<Mark kind="not" />} name="Incomplete" of={incomplete} />
-        <Count mark={<Excused />} name="Excused" of={excused} />
-        <Count mark={<Mark kind="blank" />} name="Unmarked" of={unmarked} />
+        <Count mark={<Mark kind="done" />} name={LABELS.complete} of={complete} />
+        <Count mark={<Missing />} name={LABELS.missing} of={missing} />
+        <Count mark={<Mark kind="not" />} name={LABELS.incomplete} of={incomplete} />
+        <Count mark={<Excused />} name={LABELS.excused} of={excused} />
+        <Count mark={<Mark kind="blank" />} name={LABELS.unmarked} of={unmarked} />
       </div>
     </div>
   );
@@ -140,7 +140,7 @@ function ToFollowUp(props: Completion & { readonly onMark: (status: BlankStatus)
     <Columns count={count}>
       {incomplete.length > 0 && (
         <Column>
-          <Section title="Incomplete" count={incomplete.length}>
+          <Section title={LABELS.incomplete} count={incomplete.length}>
             <StudentList ids={incomplete} />
             <ObserveButton ids={incomplete} name="Record an Observation" />
           </Section>
@@ -148,18 +148,18 @@ function ToFollowUp(props: Completion & { readonly onMark: (status: BlankStatus)
       )}
       {unmarked.length > 0 && (
         <Column>
-          <Section title="Unmarked" count={unmarked.length}>
+          <Section title={LABELS.unmarked} count={unmarked.length}>
             <StudentList ids={unmarked} />
             <ListButton isMain onPress={() => onMark('missing')}>
-              Mark Missing
+              {LABELS.markMissing}
             </ListButton>
-            <ListButton onPress={() => onMark('excused')}>Mark Excused</ListButton>
+            <ListButton onPress={() => onMark('excused')}>{LABELS.markExcused}</ListButton>
           </Section>
         </Column>
       )}
       {gone.length > 0 && (
         <Column>
-          <Section title="Missing or Excused" count={gone.length}>
+          <Section title={MISSING_OR_EXCUSED} count={gone.length}>
             <StudentList ids={gone} beside={id => (missing.includes(id) ? <Missing /> : <Excused />)} />
           </Section>
         </Column>

@@ -36,6 +36,18 @@ extension GradebookModel {
     }
   }
 
+  /// Mark Missing or Mark Excused in Class Results, on everyone listed as Unmarked: the title menu's own marking, for
+  /// those students. A score still being typed is saved first, so it is left alone.
+  func markUnmarked(_ action: Rules.TitleAction, _ desk: Desk) {
+    leaveBox()
+    inTurn { [self] in
+      guard let work = results.work, let list = results.shown?.lists.first(where: \.hasMarking) else { return }
+      let unmarked = Rules.Work(
+        classId: work.classId, assessmentId: work.assessmentId, shown: list.students.map(\.student.id))
+      _ = await choose(action, on: unmarked, desk)
+    }
+  }
+
   /// The card on the average under a column. None where the results are open.
   func averageCard(_ column: Int, _ desk: Desk) async -> Rules.AverageCardShown? {
     guard let work = work(under: column, desk), work.assessmentId != results.openOn else { return nil }

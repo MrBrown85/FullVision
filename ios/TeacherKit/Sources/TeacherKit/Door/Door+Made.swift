@@ -784,10 +784,15 @@ extension Door {
     public let questions: Count?
   }
 
-  public struct WorkCopy: Decodable, Hashable, Sendable {
-    public let classId: ClassId
-    public let assessmentId: AssessmentId
-    public let className: String
+  public struct WorkCopy: Codable, Hashable, Sendable {
+    public var classId: ClassId
+    public var assessmentId: AssessmentId
+    public var className: String
+    public init(classId: ClassId, assessmentId: AssessmentId, className: String) {
+      self.classId = classId
+      self.assessmentId = assessmentId
+      self.className = className
+    }
   }
 }
 

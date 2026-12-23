@@ -12,14 +12,15 @@ struct ResultsBand: View {
       if !shown.figures.isEmpty { figures }
       if !shown.completion.isEmpty { CompletionShare(shown: shown) }
       LevelBar(levels: shown.levels)
-      if shown.completion.isEmpty && (!shown.lead.isEmpty || StatusCounts.has(shown.standing)) {
-        HStack(spacing: Look.space4) {
+      if let standing = shown.standing, !shown.lead.isEmpty || StatusCounts.has(standing) {
+        Wrapping(across: Look.space4, down: Look.space2) {
           if !shown.lead.isEmpty { Text(shown.lead).fontWeight(.semibold) }
-          StatusCounts(standing: shown.standing)
+          StatusCounts(standing: standing)
         }
         .font(.system(size: Look.textSm))
         .ruled()
       }
+      if !shown.others.isEmpty { OtherClasses(lines: shown.others).ruled() }
       if let trend = shown.trend { TrendLine(trend: trend).ruled() }
     }
     .padding(Look.space4)
@@ -128,6 +129,35 @@ private struct CompletionShare: View {
     case .unmarked: Look.text3
     case .missing: Look.score1Dark
     case .excused: Look.accentPurple
+    }
+  }
+}
+
+/// The same work's average in each class it was copied to. Another class's name opens its Gradebook.
+private struct OtherClasses: View {
+  let lines: [Rules.ClassLine]
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(ResultsPanel.Labels.otherClasses).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      Grid(horizontalSpacing: Look.space2, verticalSpacing: 6) {
+        ForEach(lines, id: \.classId) { line in
+          GridRow {
+            if line.isThis {
+              Text(line.name).fontWeight(.bold).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+              Button(line.name) { Task { await desk.openClass(line.classId) } }
+                .buttonStyle(NameButton())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Track(fill: line.fill).frame(width: 70)
+            Text(line.text).fontWeight(.bold).fixedSize().gridColumnAlignment(.trailing)
+          }
+        }
+      }
+      .font(.system(size: Look.textSm))
+      .lineLimit(1)
     }
   }
 }
