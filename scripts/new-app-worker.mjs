@@ -7,8 +7,8 @@ import { build } from 'vite';
 
 const PAGE = '/app/index.html';
 /** Read by Netlify or by a developer, or (curriculum_data.js) only where the other copy of it can't be fetched. Or 100 MB
-    of help pictures and videos. */
-const NOT_KEPT = /\.map$|^\/help\/|^\/(_headers|_redirects|404\.html|sw\.js|curriculum_data\.js)$/;
+    of help pictures and videos, or the PDF reader, which few devices need. */
+const NOT_KEPT = /\.map$|^\/(?:help|vendor\/pdfjs)\/|^\/(_headers|_redirects|404\.html|sw\.js|curriculum_data\.js)$/;
 
 /** The words that change when a file does. @param {string | Buffer} contents */
 export const fingerprint = contents => createHash('sha256').update(contents).digest('base64url').slice(0, 12);
