@@ -36,15 +36,19 @@ extension GradebookModel {
     return grading != nil || early != nil
   }
 
-  /// It has closed: the score of the student it ended on is chosen, in the column it opened from.
+  /// It has closed: the score of the student it ended on is chosen, in the column it opened from. Where their grade has
+  /// taken them off the page, the score it opened from stays chosen.
   func graded(_ grader: Grader) {
-    // Another page may have taken this one's place: the box is saved all the same.
-    grader.leave()
-    let place = grader.place
-    guard case .score(let from)? = chosen, from.cell.assessmentId == place.assessmentId else { return }
-    let cell = Door.Cell(classId: place.classId, studentId: place.studentId, assessmentId: place.assessmentId)
-    let at = ScoreAt(cell: cell, rowId: from.rowId)
-    go(to: .score(at))
-    if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
+    inTurn { [self] in
+      // Another page may have taken this one's place: the box is saved all the same.
+      await grader.finish()
+      let place = grader.place
+      await read()
+      guard case .score(let from)? = chosen, from.cell.assessmentId == place.assessmentId else { return }
+      let cell = Door.Cell(classId: place.classId, studentId: place.studentId, assessmentId: place.assessmentId)
+      let at = ScoreAt(cell: cell, rowId: from.rowId)
+      if shown?.place(of: .score(at)) != nil { go(to: .score(at)) }
+      if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
+    }
   }
 }

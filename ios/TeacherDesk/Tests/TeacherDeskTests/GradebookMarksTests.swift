@@ -14,8 +14,8 @@ struct GradebookMarksTests {
 
   private static let test = "sci8q12"
   /// Work some students are still to be graded on, with no rubric, and the class with nothing else in it.
-  private static let work = "sci8a21"
-  private static let only = """
+  static let work = "sci8a21"
+  static let only = """
     saveAssessments('sci8', getAssessments('sci8').filter(a => a.id === '\(work)').map(({ rubricId, ...a }) => a))
     """
 

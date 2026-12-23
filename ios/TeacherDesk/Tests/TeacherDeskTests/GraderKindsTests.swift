@@ -117,6 +117,45 @@ extension GraderTests {
     #expect(try await page.saved(0, "sci8a21") == was)
   }
 
+  @Test(
+    "A16: a grade that takes its student off the page leaves the score it opened from chosen, or none, as on the web")
+  func closesOnNobody() async throws {
+    // One piece of work, so that one level leaves its student with nothing to grade.
+    let work = GradebookMarksTests.work
+    let page = try await GraderInWindow(mac, setUp: GradebookMarksTests.only)
+    defer { page.close() }
+    let model = page.grid.model
+    model.show(.toGrade)
+    try await until { page.grid.shown.sheet.show == .toGrade }
+    let students = page.grid.shown.sheet.rows.map(\.student.id)
+    let gives: (Grader) async throws -> Void = { grader in
+      let student = grader.shown.cell.studentId
+      for row in grader.shown.cards.map(\.rowId) {
+        grader.focus = .card(row)
+        try await page.settle()
+        try page.press("3")
+        try await until { try await page.desk.door.readMark(grader.shown.cell).levels[row]?.level == 3 }
+      }
+      try await until { !page.grid.shown.sheet.rows.contains { $0.student.id == student } }
+    }
+    var grader = try await page.open(0, work)
+    grader.step(\.next)
+    try await until { grader.shown.cell.studentId == students[1] }
+    try await gives(grader)
+    grader.close()
+    try await page.isClosed()
+    await model.finish()
+    try await page.settle()
+    #expect(page.grid.shown.sheet.rows.count == students.count - 1 && page.grid.marks.place?.row == 0)
+    grader = try await page.open(0, work)
+    try await gives(grader)
+    grader.close()
+    try await page.isClosed()
+    await model.finish()
+    try await page.settle()
+    #expect(page.grid.shown.sheet.rows.count == students.count - 2 && page.grid.marks.place == nil)
+  }
+
   static let benchmark = """
     saveAssessments('sci8', [...getAssessments('sci8'), { id: 'made-reading', title: 'Benchmark', tagIds: [],
       date: '2026-03-01', type: 'summative', scoreMode: 'dibels', evidenceType: 'dibels' }])

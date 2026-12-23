@@ -13,10 +13,11 @@ struct GraderBody: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
-        Text(shown.heading)
-          .font(.system(size: Look.textBase, weight: .semibold))
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityHidden(shown.heading.isEmpty)
+        if let benchmark = shown.benchmark {
+          windows(benchmark)
+        } else if !shown.heading.isEmpty {
+          Text(shown.heading).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        }
         Spacer(minLength: 0)
         if !shown.statuses.isEmpty { statuses }
       }
@@ -25,6 +26,24 @@ struct GraderBody: View {
     }
     .padding(Look.space4)
     .modifier(FadesToNext(cell: shown.cell))
+  }
+
+  /// The time of year, where a rubric has its name.
+  @ViewBuilder private func windows(_ benchmark: Rules.GraderBenchmark) -> some View {
+    Picker(
+      Labels.benchmarkWindow,
+      selection: Binding {
+        benchmark.window
+      } set: {
+        grader.pick($0)
+      }
+    ) {
+      ForEach(benchmark.windows, id: \.key) { Text($0.name).tag($0.key) }
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .fixedSize()
+    Text(Labels.noGrade).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
   }
 
   private var statuses: some View {
@@ -221,23 +240,6 @@ private struct BenchmarkCards: View {
   let focus: FocusState<Grader.Focus?>.Binding
 
   var body: some View {
-    HStack {
-      Picker(
-        Labels.benchmarkWindow,
-        selection: Binding {
-          benchmark.window
-        } set: {
-          grader.pick($0)
-        }
-      ) {
-        ForEach(benchmark.windows, id: \.key) { Text($0.name).tag($0.key) }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .fixedSize()
-      Spacer()
-      Text(Labels.noGrade).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
-    }
     ForEach(benchmark.measures, id: \.name) { measure in
       HStack(spacing: Look.space4) {
         Asks(name: measure.name, hint: measure.hint)
