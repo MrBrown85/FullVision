@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Box } from '../model/act.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
@@ -43,6 +43,18 @@ export interface AverageProps extends Pick<CellProps, 'classId' | 'column' | 'at
   readonly isStop: boolean;
   readonly onStop: (at: number) => void;
 }
+
+/** Opens the Grader on a student's work. */
+export type OnGrade = (asked: {
+  readonly studentId: StudentId;
+  readonly assessmentId: AssessmentId;
+  /** The students on screen, for ‹ and ›. */
+  readonly order: readonly StudentId[];
+  /** Where the cell is, to grow from. */
+  readonly from: DOMRect | null;
+  /** Told who it ended on. */
+  readonly onClosed: (studentId: StudentId) => void;
+}) => void;
 
 /** Class Results, which the page puts beside the Gradebook. */
 export interface Results {

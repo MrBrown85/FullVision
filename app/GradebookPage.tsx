@@ -10,6 +10,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
+import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -23,6 +24,7 @@ export function GradebookPage() {
 /** The Gradebook, with Class Results beside it, and Add Observation and Print Grades over both. */
 function ClassGradebook({ classId }: { readonly classId: ClassId }) {
   const { box, observe } = useAddObservation(classId, todayAt('/observations/starters'));
+  const grading = useGrading(classId);
   const offer = useOffer(classId);
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const help = useHelp();
@@ -51,12 +53,14 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
         classId={classId}
         todayAt={todayAt}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
+        onGrade={grading.grade}
         offer={offer}
         results={hasSide ? results : behindHelp}
         onPrint={shown => setPrinting({ shown })}
       />
       {hasSide && panel}
       {box}
+      {grading.box}
       {printing && <PrintGrades classId={classId} shown={printing.shown} onClose={() => setPrinting(null)} />}
     </>
   );

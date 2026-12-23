@@ -8,7 +8,7 @@ import { FIRST_CHOICES } from '../model/sheet.ts';
 import { CompetenciesGrid } from './CompetenciesGrid.tsx';
 import { EmptyPage } from './EmptyPage.tsx';
 import css from './Gradebook.module.css';
-import type { Results } from './gridContext.ts';
+import type { OnGrade, Results } from './gridContext.ts';
 import { Key } from './Key.tsx';
 import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
@@ -23,6 +23,7 @@ interface Props {
   readonly classId: ClassId;
   readonly todayAt: TodayAt;
   readonly onObserve: OnObserve;
+  readonly onGrade: OnGrade;
   /** What was just done, wherever on the page: it can be taken back. */
   readonly offer: ReturnType<typeof useOffer>;
   readonly results: Results;

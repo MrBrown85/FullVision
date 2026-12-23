@@ -1,0 +1,103 @@
+.bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--divider-strong);
+  background: var(--surface);
+}
+
+.who,
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 10px;
+  background: var(--divider-subtle);
+}
+
+.step:hover {
+  background: var(--overlay-pressed);
+}
+
+.step[aria-disabled='true'] {
+  background: var(--divider-subtle);
+  color: var(--text-3);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.step[data-way='back'] svg {
+  transform: scaleX(-1);
+}
+
+.what {
+  max-width: 40vw;
+  min-width: 0;
+  text-align: center;
+}
+
+.title,
+.countsAs {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.countsAs {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+  border-radius: 10px;
+  font-size: var(--text-base);
+}
+
+@media (max-width: 900px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* Still what the window is called. */
+  .what {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
