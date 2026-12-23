@@ -197,24 +197,34 @@ test('counts work missing, excused and late, only when there is some (C6 D4)', a
   await openWith(page, 'statuses-sci8', some, { id: 'st1', course: 'sci8' });
   await expect(tab(page, /^Overview/)).toHaveText('Overview2 Missing');
   const missing = main(page).getByRole('button', { name: '2 Missing' });
-  const list = page.getByRole('tooltip');
-  const isOpen = async () => {
-    await expect(list.getByRole('listitem')).toHaveCount(2);
-    for (const title of await list.getByRole('listitem').allTextContents()) expect(titles).toContain(title);
+  const [tip, list] = [page.getByRole('tooltip'), page.getByRole('dialog', { name: 'Missing Work' })];
+  const says = async where => {
+    await expect(where.getByRole('listitem')).toHaveCount(2);
+    for (const title of await where.getByRole('listitem').allTextContents()) expect(titles).toContain(title);
   };
   await missing.hover();
-  await isOpen();
+  await says(tip);
   await heading(page).hover();
-  await expect(list).toHaveCount(0);
-  await missing.focus();
-  await isOpen();
-  await expect(missing).toHaveAccessibleDescription(/\S/);
+  await expect(tip).toHaveCount(0);
+
+  await missing.click();
+  await says(list);
   await page.keyboard.press('Escape');
   await expect(list).toHaveCount(0);
+  await expect(tip).toHaveCount(0); // though the pointer is still on the count
+  await missing.click();
+  await heading(page).hover();
+  await says(list); // it stays with the pointer gone
+  await page.mouse.click(700, 600);
+  await expect(list).toHaveCount(0);
+
+  await missing.focus();
   await page.keyboard.press('Enter');
-  await isOpen();
-  await page.keyboard.press('Tab');
-  await expect(list.getByRole('listitem')).toHaveCount(1); // Excused has the keyboard now
+  await says(list);
+  await expect(list).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(missing).toBeFocused();
 });
 
 test('a finger’s press opens the missing work, and one elsewhere puts it away (C6)', async ({ browser }) => {
@@ -222,9 +232,9 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
   await openDemo(page);
   await openWith(page, 'statuses-sci8', () => ({ 'st1:sci8a1': 'NS' }), { id: 'st1', course: 'sci8' });
   await main(page).getByRole('button', { name: '1 Missing' }).tap();
-  await expect(page.getByRole('tooltip')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Missing Work' })).toBeVisible();
   await heading(page).tap();
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Missing Work' })).toHaveCount(0);
   await page.close();
 });
 

@@ -20,8 +20,6 @@ export const centredAt = (top: number, on: DOMRect, card: HTMLElement): ReturnTy
 /** A card, or a dark tip, about what the pointer or the keyboard is on. Escape puts it away wherever the keyboard is. */
 export function HoverCard(props: {
   readonly look: 'card' | 'tip';
-  /** For what it is about to name it by (`aria-describedby`), so it is read out. */
-  readonly id?: string;
   /** A card's own width, padding and corners. */
   readonly className?: string | undefined;
   /** Finds what it is about. */
@@ -54,7 +52,7 @@ export function HoverCard(props: {
     };
   }, [isGoneOnScroll]);
   return createPortal(
-    <div ref={card} id={props.id} role="tooltip" className={`${css[look]} ${className}`}>
+    <div ref={card} role="tooltip" className={`${css[look]} ${className}`}>
       {props.children}
     </div>,
     document.body,

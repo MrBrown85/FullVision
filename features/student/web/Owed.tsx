@@ -1,58 +1,45 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
 import css from './Owed.module.css';
 
-const place: Place = (count, card) => centredAt(count.bottom + 6, count, card);
+const GAP = 6;
+const place: Place = (count, card) => centredAt(count.bottom + GAP, count, card);
 
-/** How much of their work is this, if any. The pointer, the keyboard or a press opens the titles. */
+/** How much of their work is this, if any. Pointing at it shows the titles; a press opens them, and they stay. */
 export function Owed({ name, titles }: { readonly name: string; readonly titles: readonly string[] }) {
-  const id = useId();
   const count = useRef<HTMLButtonElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const close = () => setIsOpen(false);
-  useEffect(() => {
-    // A finger's press elsewhere takes no focus away, so nothing else says it is over.
-    const pressed = ({ target }: PointerEvent) => {
-      if (target instanceof Node && !count.current?.contains(target)) close();
-    };
-    document.addEventListener('pointerdown', pressed);
-    return () => document.removeEventListener('pointerdown', pressed);
-  }, []);
+  const [isPointedAt, setIsPointedAt] = useState(false);
   if (!titles.length) return null;
+  const list = (
+    <ul className={css['titles']}>
+      {titles.map((title, at) => (
+        <li key={at}>{title}</li>
+      ))}
+    </ul>
+  );
   return (
-    <>
-      <button
-        ref={count}
-        type="button"
-        className={css['owed']}
-        data-status={name}
-        aria-describedby={isOpen ? id : undefined}
-        onPointerEnter={() => setIsOpen(true)}
-        onPointerLeave={({ pointerType }) => pointerType !== 'touch' && close()}
-        onFocus={() => setIsOpen(true)}
-        onBlur={close}
-        onClick={() => setIsOpen(true)}
-      >
+    <DialogTrigger onOpenChange={() => setIsPointedAt(false)}>
+      <Button ref={count} className={css['owed'] ?? ''} data-status={name} onHoverChange={setIsPointedAt}>
         <b>{titles.length}</b> {name}
-      </button>
-      {isOpen && (
+      </Button>
+      <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8} isNonModal>
+        <Dialog className={css['inside'] ?? ''} aria-label={`${name} Work`}>
+          {list}
+        </Dialog>
+      </Popover>
+      {isPointedAt && (
         <HoverCard
           look="card"
-          id={id}
-          className={css['card']}
           on={() => count.current}
           place={place}
           isGoneOnScroll
-          onGone={close}
+          onGone={() => setIsPointedAt(false)}
         >
-          <ul>
-            {titles.map((title, at) => (
-              <li key={at}>{title}</li>
-            ))}
-          </ul>
+          {list}
         </HoverCard>
       )}
-    </>
+    </DialogTrigger>
   );
 }
