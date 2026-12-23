@@ -49,14 +49,7 @@ function Shown(props: Omit<CellProps, 'row'> & { readonly row: Column; readonly 
       data-asked={waiting.asked === null ? undefined : true}
     >
       {props.typing ? (
-        <ScoreBox
-          cell={at}
-          studentName={student.name}
-          assessment={assessment}
-          shown={piece}
-          digit={props.typing.digit}
-          hasPercent
-        />
+        <ScoreBox cell={at} assessment={assessment} shown={piece} digit={props.typing.digit} hasPercent />
       ) : (
         <Score score={score} row={row} />
       )}

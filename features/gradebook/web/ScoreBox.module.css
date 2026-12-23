@@ -1,23 +1,17 @@
+/* In Scores the number is typed straight into the cell, as a score is set there: no box and no ring round it. The
+   cell's own outline says where the typing goes. */
 .box {
   width: 100%;
   height: 24px;
   margin: 0 4px;
   border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--surface);
+  background: none;
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: normal;
   text-align: center;
   appearance: textfield;
-}
-
-.box:focus {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--active),
-    0 0 0 5px var(--active-light);
 }
 
 .withPercent {
@@ -42,7 +36,7 @@
   appearance: textfield;
 }
 
-.line:focus {
+:is(.box, .line):focus {
   outline: none;
 }
 

@@ -77,12 +77,40 @@ final class NamesPart: GridPart {
 
 /// The headings, which stay at the top: slanted titles in Scores, each assessment over its codes in Competencies.
 final class HeadsPart: GridPart {
+  /// Presses the Return button under the title over a column.
+  var onReturn: (Int) -> Void = { _ in }
+
   override func draw(_ dirty: NSRect) {
     let asked = dirty.intersection(bounds)
     if shown.layout.isScores {
       GridTitles.draw(shown, lit: marks.hoverColumn, in: bounds, dirty: asked)
     } else {
-      GridHeadings.draw(shown, lit: marks.hoverColumn, in: bounds, dirty: asked)
+      GridHeadings.draw(shown, marks, in: bounds, dirty: asked)
+    }
+  }
+}
+
+/// Return 3 Graded under a title is drawn, so a screen reader is told of each one: a button it can press, which says
+/// whose grades they are.
+extension HeadsPart {
+  override func accessibilityChildren() -> [Any]? {
+    guard !shown.layout.isScores else { return [] }
+    return shown.sheet.pieces.indices.compactMap { at -> GridElement? in
+      let piece = shown.sheet.pieces[at]
+      guard !piece.returns.isEmpty, let column = shown.layout.columns.firstIndex(where: { $0.piece == at })
+      else { return nil }
+      let button = GridElement()
+      button.setAccessibilityRole(.button)
+      button.setAccessibilityParent(self)
+      button.setAccessibilityLabel("\(piece.returns), \(piece.assessment.title)")
+      button.setAccessibilityHelp(piece.returnsTip)
+      button.index = at
+      button.frame = { [weak self] in
+        guard let self, let box = GridHeadings.returnBox(shown, at: at) else { return .zero }
+        return window?.convertToScreen(convert(box, to: nil)) ?? .zero
+      }
+      button.press = { [weak self] in self?.onReturn(column) }
+      return button
     }
   }
 }

@@ -10,19 +10,76 @@ struct GridBox: NSViewRepresentable {
   func makeNSView(context: Context) -> GridScroll {
     let corner = NSHostingView(rootView: GridCorner(model: model).environment(desk))
     let grid = GridScroll(shown, corner: corner)
-    grid.onChoose = { [model] place in model.place = place }
-    grid.onOpen = { [desk] id in desk.place = .student(id) }
-    grid.onKey = { [model, desk, weak grid] key, shift in
-      model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
-    }
-    grid.titleAt = { [model, desk] x, up in await model.title(at: x, up: up, desk) }
+    Self.wire(grid, to: model, desk)
     return grid
+  }
+
+  /// Gives the grid's presses to the page, and the page's answers to the grid.
+  static func wire(_ grid: GridScroll, to model: GradebookModel, _ desk: Desk) {
+    // The page answers in its own time. Once it has, the grid shows what changed and the next key has its turn.
+    let after = { [weak grid] in
+      model.inTurn {
+        if let grid, let shown = model.shown { grid.show(shown, over: model.over) }
+        grid?.settle()
+      }
+    }
+    grid.onChoose = { place in model.choose(place) }
+    grid.onOpen = { id in desk.place = .student(id) }
+    grid.titleAt = { x, up in await model.title(at: x, up: up, desk) }
+    grid.percentOf = { text in await model.percent(text, desk) }
+    grid.onUndo = { model.undo(desk) }
+    grid.canUndo = { model.hasUndo }
+    grid.onKey = { [weak grid] key, shift in
+      model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
+      after()
+    }
+    grid.onType = { key in
+      model.type(key, desk)
+      after()
+    }
+    grid.onBoxEnd = { text, key in
+      model.endBox(text, key: key.name, shift: key.shift, desk)
+      after()
+    }
+    grid.menus = menus(model, desk) { [weak grid] in
+      // Edit Score opens the box: a key pressed before it has waits for it.
+      grid?.isBusy = true
+      after()
+    }
+  }
+
+  private static func menus(_ model: GradebookModel, _ desk: Desk, after: @escaping () -> Void) -> GridMenus {
+    GridMenus(
+      cell: { place in await model.cellMenu(at: place, desk) },
+      cellChose: { action, place in
+        model.choose(action, at: place, desk)
+        after()
+      },
+      title: { column in
+        guard let work = model.work(under: column, desk) else { return MenuAsked() }
+        return await model.titleMenu(work, desk)
+      },
+      titleChose: { action, column in
+        guard let work = model.work(under: column, desk) else { return }
+        Task {
+          // Edit Assessment Details is today's page, until the new one is built.
+          guard await model.choose(action, on: work, desk) else { return }
+          let asks = [
+            URLQueryItem(name: "course", value: work.classId.rawValue),
+            URLQueryItem(name: "edit", value: work.assessmentId.rawValue),
+          ]
+          NSWorkspace.shared.open(Today.at("/assignments", asks))
+        }
+      },
+      returns: { column in
+        if let work = model.work(under: column, desk) { model.askReturn(work, desk) }
+      })
   }
 
   func updateNSView(_ grid: GridScroll, context: Context) {
     let view = Rules.GradebookLabels.self
     grid.cells.label = shown.layout.isScores ? view.scores : view.competencies
-    grid.show(shown, place: model.place)
+    grid.show(shown, over: model.over)
   }
 }
 

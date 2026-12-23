@@ -1,8 +1,9 @@
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import { readToReturn, returnGrades } from '../../../data-api/returns.ts';
+import { readToReturn } from '../../../data-api/returns.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import { returnName, returnTitle } from '../model/titleMenu.ts';
+import { returnAsked, returnConfirmed } from '../model/menuActs.ts';
+import { returnName } from '../model/titleMenu.ts';
 import css from './ReturnButton.module.css';
 
 /** Return 3 Graded, under a title, while there are grades to return. Its words name no one, so it asks first and says who. */
@@ -19,9 +20,9 @@ export function ReturnButton(props: {
   if (!waiting) return null;
   const count = waiting.students.length;
   const press = async (): Promise<void> => {
-    const message = [waiting.who, waiting.leftOut].filter(Boolean).join(' ');
-    const isYes = await ask({ title: returnTitle(count), message, yes: returnName(count) });
-    if (isYes && returnGrades(classId, assessmentId, students)) props.onReturned();
+    const work = { classId, assessmentId, shown: students };
+    const question = returnAsked(work);
+    if (question && (await ask(question)) && returnConfirmed(work)) props.onReturned();
   };
   return (
     <>

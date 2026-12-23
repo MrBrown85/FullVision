@@ -10,6 +10,9 @@ enum GridHeadings {
   private static let pill = Ink.Pen(size: Look.text2xs, weight: .bold)
   private static let badge = Ink.Pen(size: Look.text2xs, weight: .semibold, mono: true)
   private static let code = Ink.Pen(size: Look.textXs, weight: .semibold)
+  private static let returns = Ink.Pen(size: Look.textXs, weight: .semibold)
+  /// Return 3 Graded, under the details: how tall it is, and the room over it.
+  private static let returnSize: (height: CGFloat, gap: CGFloat) = (22, 4)
   /// One line of a title, and the most it runs to.
   private static let titleLine: CGFloat = (Look.textSm * 1.25).rounded(.up)
   private static let titleLines = 2
@@ -94,27 +97,50 @@ enum GridHeadings {
     return lines
   }
 
-  /// The height of an assessment's own part, over its codes.
-  private static func top(_ piece: Rules.SheetPiece) -> CGFloat {
+  /// How far down an assessment's title and details reach, from the top of its heading.
+  private static func wordsEnd(_ piece: Rules.SheetPiece) -> CGFloat {
     let under = wrappedDetails(piece).map { $0.map(\.height).max() ?? 0 }
     let details = under.reduce(0, +) + CGFloat(max(0, under.count - 1)) * 2
-    return Look.space2 + CGFloat(lines(piece)) * titleLine + (under.isEmpty ? 0 : 2 + details) + Look.space1 + 1
+    return Look.space2 + CGFloat(lines(piece)) * titleLine + (under.isEmpty ? 0 : 2 + details)
   }
 
-  /// Draws the headings that cross `dirty`. `lit` is the column the pointer is on.
-  static func draw(_ shown: GridShown, lit: Int?, in bounds: NSRect, dirty: NSRect) {
+  /// The height of an assessment's own part, over its codes.
+  private static func top(_ piece: Rules.SheetPiece) -> CGFloat {
+    let button = piece.returns.isEmpty ? 0 : returnSize.gap + returnSize.height
+    return wordsEnd(piece) + button + Look.space1 + 1
+  }
+
+  /// Where Return 3 Graded is, from the top left of its assessment's heading. It reaches 4 px into the heading's
+  /// padding, so its words fit the narrowest one on a line. Nil with nothing to return.
+  private static func returnBox(_ piece: Rules.SheetPiece) -> NSRect? {
+    guard !piece.returns.isEmpty else { return nil }
+    let width = min(piece.width - sides * 2 + 8, Ink.width(piece.returns, returns) + Look.space2 * 2).rounded(.up)
+    let y = wordsEnd(piece) + returnSize.gap
+    return NSRect(x: ((piece.width - width) / 2).rounded(), y: y, width: width, height: returnSize.height)
+  }
+
+  /// Where the Return button of the assessment at `at` is among the headings. Nil with nothing to return.
+  static func returnBox(_ shown: GridShown, at: Int) -> NSRect? {
+    guard shown.sheet.pieces.indices.contains(at), let left = shown.sheet.pieces[at].columns.first?.left
+    else { return nil }
+    return returnBox(shown.sheet.pieces[at])?.offsetBy(dx: left, dy: 0)
+  }
+
+  /// Draws the headings that cross `dirty`, with the column and the Return button the pointer is on lit.
+  static func draw(_ shown: GridShown, _ marks: GridMarks, in bounds: NSRect, dirty: NSRect) {
     Ink.fill(dirty, Ink.colour(Look.bg))
     let layout = shown.layout
     var first = 0
-    for piece in shown.sheet.pieces {
+    for (at, piece) in shown.sheet.pieces.enumerated() {
       defer { first += piece.columns.count }
       guard let left = piece.columns.first?.left, left < dirty.maxX, left + piece.width > dirty.minX else { continue }
       let codesTop = layout.head - 2 - codes
       drawTop(piece, in: NSRect(x: left, y: 0, width: piece.width, height: codesTop))
+      if let button = returnBox(shown, at: at) { drawReturn(piece.returns, in: button, isLit: marks.onReturn == at) }
       for (within, column) in piece.columns.enumerated() {
         guard let row = column.row else { continue }
         let box = NSRect(x: column.left, y: codesTop, width: column.width, height: codes)
-        drawCode(row, in: box, isLit: lit == first + within)
+        drawCode(row, in: box, isLit: marks.hoverColumn == first + within)
       }
     }
     Ink.fill(NSRect(x: dirty.minX, y: bounds.maxY - 2, width: dirty.width, height: 2), Ink.colour(Look.border))
@@ -143,6 +169,15 @@ enum GridHeadings {
     }
     let stripe = Ink.given(piece.assessment.colour) ?? border
     Ink.fill(NSRect(x: box.minX, y: box.maxY - 3, width: box.width, height: 3), stripe)
+  }
+
+  /// Return 3 Graded: a filled pill, darker under the pointer.
+  private static func drawReturn(_ words: String, in box: NSRect, isLit: Bool) {
+    Ink.colour(isLit ? Look.btnHoverBlue : Look.activeFill).setFill()
+    NSBezierPath(roundedRect: box, xRadius: box.height / 2, yRadius: box.height / 2).fill()
+    let text = Ink.words(words, returns, Ink.colour(Look.onFill))
+    let room = box.insetBy(dx: Look.space2, dy: 0)
+    if text.size().width <= room.width + 1 { Ink.centre(text, in: box) } else { Ink.lead(text, in: room) }
   }
 
   private static func draw(_ detail: Detail, at: NSPoint) {

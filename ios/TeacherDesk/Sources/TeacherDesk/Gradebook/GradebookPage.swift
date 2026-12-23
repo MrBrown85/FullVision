@@ -22,6 +22,28 @@ struct GradebookPage: View {
       }
     }
     .background(Look.bgSecondary)
+    .overlay(alignment: .bottom) {
+      if let told = model.told {
+        UndoMessage(words: told.words) { model.takeBack(desk) }.id(told)
+      }
+    }
+    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
+    .alert(
+      model.asked?.question.title ?? "",
+      isPresented: Binding {
+        model.asked != nil
+      } set: { isAsking in
+        if !isAsking { model.asked = nil }
+      },
+      presenting: model.asked
+    ) { asked in
+      Button(asked.question.yes, role: asked.question.isDanger ? .destructive : nil) {
+        Task { await asked.yes() }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: { asked in
+      Text(asked.question.message)
+    }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read(desk) }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit(desk) }
     .onGeometryChange(for: Bool.self) {
@@ -90,6 +112,34 @@ struct GradebookPage: View {
     } action: {
       model.room = $0
     }
+  }
+}
+
+/// What was just done, with a button that takes it back. It goes by itself after ten seconds (ui/UndoMessage.tsx).
+private struct UndoMessage: View {
+  let words: String
+  let undo: () -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Text(words)
+      Button("Undo", action: undo)
+        .buttonStyle(.plain)
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
+        .contentShape(.rect)
+    }
+    .font(.system(size: Look.textMd))
+    .foregroundStyle(Look.onFill)
+    .padding(.horizontal, 20)
+    .padding(.vertical, 10)
+    .background(Look.message, in: .rect(cornerRadius: Look.radius))
+    .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
+    .padding(.bottom, 24)
+    .transition(.offset(y: 12).combined(with: .opacity))
+    .accessibilityElement(children: .contain)
   }
 }
 

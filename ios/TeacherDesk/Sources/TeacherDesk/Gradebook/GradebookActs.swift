@@ -1,0 +1,175 @@
+import Foundation
+import TeacherKit
+
+/// The box a score is being typed in, and the cell it is over.
+struct OpenBox: Equatable {
+  let place: Rules.Place
+  let cell: Door.Cell
+  let box: Rules.Box
+}
+
+/// What is said beside a cell.
+struct CellSaid: Equatable {
+  let words: String
+  let place: Rules.Place
+  /// A score that was not saved. It is said over its cell, and stays a while whatever is chosen next.
+  let isRefusal: Bool
+}
+
+/// A score's cell: whose it is, on what work, and its column's row in Competencies.
+struct ScoreAt {
+  let cell: Door.Cell
+  let rowId: Door.RowId?
+}
+
+/// Typing and undo. What a key does is the page rules' to say and to save (model/act.ts): this carries the answer to the
+/// screen.
+extension GradebookModel {
+  func score(at place: Rules.Place, _ desk: Desk) -> ScoreAt? {
+    let (row, column) = (Int(place.row), Int(place.column))
+    guard let shown, let classId = desk.classId, shown.sheet.rows.indices.contains(row),
+      shown.layout.columns.indices.contains(column)
+    else { return nil }
+    let at = shown.layout.columns[column]
+    let piece = shown.sheet.pieces[at.piece]
+    let cell = Door.Cell(
+      classId: classId, studentId: shown.sheet.rows[row].student.id, assessmentId: piece.assessment.id)
+    return ScoreAt(cell: cell, rowId: piece.columns[at.within].row?.rowId)
+  }
+
+  /// What lies over the sheet.
+  var over: GridOver { GridOver(place: place, box: box, said: said) }
+
+  /// A cell was clicked.
+  func choose(_ place: Rules.Place) {
+    inTurn { [self] in go(to: place) }
+  }
+
+  /// Chooses a cell. What was said beside the last one goes, unless it was a refusal.
+  func go(to place: Rules.Place) {
+    self.place = place
+    if said?.isRefusal != true { said = nil }
+  }
+
+  /// Says a few words beside a cell. A refusal goes by itself after six seconds, as on the web (web/useTip.ts).
+  func say(_ words: String, at place: Rules.Place, isRefusal: Bool) {
+    let saying = CellSaid(words: words, place: place, isRefusal: isRefusal)
+    said = saying
+    quieting?.cancel()
+    guard isRefusal else { return }
+    quieting = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(6))
+      if !Task.isCancelled, self?.said == saying { self?.said = nil }
+    }
+  }
+
+  /// A key that is not for moving, on the chosen cell. Escape lets go of what is said, then of the cell.
+  func type(_ key: String, _ desk: Desk) {
+    inTurn { [self] in
+      guard let place, box == nil else { return }
+      if key == "Escape" { return said != nil ? (said = nil) : (self.place = nil) }
+      guard let at = score(at: place, desk), let view = choices?.view else { return }
+      guard let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
+      else { return }
+      await took(pressed, at, place, desk)
+    }
+  }
+
+  /// Carries what a key did to the screen: the box, the words beside the cell, the cell below, and what to offer back.
+  func took(_ pressed: Rules.Pressed, _ at: ScoreAt, _ place: Rules.Place, _ desk: Desk) async {
+    guard pressed.isTaken else { return }
+    if !pressed.words.isEmpty { say(pressed.words, at: place, isRefusal: pressed.isRefusal) }
+    if let box = pressed.box { self.box = OpenBox(place: place, cell: at.cell, box: box) }
+    if pressed.goesDown, let shown {
+      let step = try? await desk.door.rules.stepped(
+        shown.layout.view, at: place, key: "ArrowDown", hasShift: false, rows: Double(shown.layout.rows),
+        columns: Double(shown.layout.columns.count))
+      if let next = step?.place { go(to: next) }
+    }
+    if let told = pressed.told { tell(told) }
+  }
+
+  /// The box is done with: `key` is Enter, Tab or Escape, or "" when the teacher clicked somewhere else.
+  func endBox(_ text: String, key: String, shift: Bool, _ desk: Desk) {
+    inTurn { [self] in
+      guard let open = box, let shown else { return }
+      box = nil
+      let rules = desk.door.rules
+      guard
+        let left = try? await rules.boxLeft(
+          shown.layout.view, at: open.place, key: key, hasShift: shift, rows: Double(shown.layout.rows),
+          columns: Double(shown.layout.columns.count))
+      else { return }
+      var words = ""
+      if left.saves {
+        words =
+          (try? await rules.boxDone(open.cell, text: text, start: open.box.start, scoring: open.box.scoring)) ?? ""
+      }
+      if let next = left.place { await went(on: next, opens: left.opensNext, desk) }
+      // Over the cell it was typed in, clear of the box that has opened after it. Named, because Return has moved on
+      // to the next student by the time it is read.
+      if !words.isEmpty { say(words, at: open.place, isRefusal: true) }
+    }
+  }
+
+  /// Going on from a box in Scores opens the next one, where it takes a typed score.
+  private func went(on next: Rules.Place, opens: Bool, _ desk: Desk) async {
+    go(to: next)
+    guard opens, let at = score(at: next, desk), let view = choices?.view,
+      let box = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil).box
+    else { return }
+    self.box = OpenBox(place: next, cell: at.cell, box: box)
+  }
+
+  /// What points being typed would come to, for the % beside the box.
+  func percent(_ text: String, _ desk: Desk) async -> Door.PointsShown? {
+    guard let cell = box?.cell else { return nil }
+    return (try? await desk.door.pointsTyped(cell, text: text)).flatMap { $0 }
+  }
+
+  // MARK: Undo
+
+  /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).
+  func tell(_ told: Rules.Told) {
+    self.told = told
+    forgetting?.cancel()
+    forgetting = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(10))
+      if !Task.isCancelled, self?.told == told { self?.told = nil }
+    }
+  }
+
+  /// Undo on the message.
+  func takeBack(_ desk: Desk) {
+    guard let told else { return }
+    self.told = nil
+    inTurn { [self] in
+      if let undone = try? await desk.door.rules.toldBack(told) { show(undone) }
+    }
+  }
+
+  /// ⌘Z: the last change to this class's scores.
+  func undo(_ desk: Desk) {
+    inTurn { [self] in
+      guard let classId = desk.classId, box == nil else { return }
+      if let undone = try? await desk.door.undoLast(classId) { show(undone) }
+    }
+  }
+
+  /// Chooses the cell an undo put back, if it was one and is on screen: its own column, or its assessment's first when
+  /// it was typed in the other view (as web/useChosen.ts does).
+  private func show(_ undone: Door.Undone) {
+    guard let cell = undone.cell, let shown,
+      let row = shown.sheet.rows.firstIndex(where: { $0.student.id == cell.studentId })
+    else { return }
+    let own = shown.layout.columns.indices.filter {
+      shown.sheet.pieces[shown.layout.columns[$0].piece].assessment.id == cell.assessmentId
+    }
+    let exact = own.first { index in
+      let at = shown.layout.columns[index]
+      let rowId = shown.sheet.pieces[at.piece].columns[at.within].row?.rowId
+      return rowId != nil && rowId == cell.rowId
+    }
+    if let column = exact ?? own.first { go(to: Rules.Place(row: Double(row), column: Double(column))) }
+  }
+}

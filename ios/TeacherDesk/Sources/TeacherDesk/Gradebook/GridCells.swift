@@ -7,6 +7,8 @@ struct CellState {
   /// Its row or its column is under the pointer.
   let isLit: Bool
   let isHovered: Bool
+  /// Its box is open over it.
+  var isTyping = false
 }
 
 /// The scores themselves, and the Class Average under each column.
@@ -26,7 +28,8 @@ enum GridCells {
         }
         let student = sheet.rows[row]
         let state = CellState(
-          isAltRow: row % 2 == 1, isLit: isLit || marks.hoverRow == row, isHovered: isLit && marks.hoverRow == row)
+          isAltRow: row % 2 == 1, isLit: isLit || marks.hoverRow == row, isHovered: isLit && marks.hoverRow == row,
+          isTyping: marks.typing == Rules.Place(row: Double(row), column: Double(at)))
         let mark = student.marks[layout.columns[at].piece]
         if layout.isScores {
           ScoreCell.draw(mark, in: box, state)
@@ -101,10 +104,10 @@ enum ScoreCell {
     let line = Ink.colour(Look.dividerSubtle)
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), line)
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), line)
-    score(shown, waiting, colour, in: box)
+    if !state.isTyping { score(shown, waiting, colour, in: box) }
     // Graded and not returned: the level's colour as a dashed line, and no wash.
     if waiting.draft { Ink.dashes(round: box.insetBy(dx: 4, dy: 4), radius: 6, colour) }
-    corners(waiting, in: box, isWarned: shown.outOfRange)
+    if !state.isTyping { corners(waiting, in: box, isWarned: shown.outOfRange) }
     if shown.outOfRange {
       Ink.outline(box, Ink.colour(Look.late))
       Ink.words("⚠", Ink.Pen(size: 12, weight: .regular), Ink.colour(Look.late))

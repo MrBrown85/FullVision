@@ -19,7 +19,6 @@ import { Sheet } from './Sheet.tsx';
 import { useGridKeys } from './useGridKeys.ts';
 import { useNamesEdge, useRowHeight } from './useGridSizes.ts';
 import { useNameMenu } from './useNameMenu.ts';
-import { rowKeys } from './rowKeys.ts';
 
 const RUBRICS: readonly { readonly id: RubricColumns; readonly name: string }[] = [
   { id: 'competencies', name: LABELS.rubricsByCompetency },
@@ -62,8 +61,7 @@ function useCompetencies(props: Props) {
   const row = useRowHeight(true);
   const { groups, columns, shown } = useGroups(props);
   const sheet = { classId, students, columns, names: names.size, titles: height, row, isTall: true };
-  const view = { step: stepInCompetencies, typed: rowKeys(classId, offer), opensNext: false };
-  const keys = useGridKeys(box, sheet, view);
+  const keys = useGridKeys(box, sheet, { view: 'competencies', step: stepInCompetencies, opensNext: false, offer });
   const nameMenu = useNameMenu(sheet, keys, offer, props.only, props.onObserve);
   return { frame, box, names, setHeight, groups, shown, sheet, keys, nameMenu };
 }

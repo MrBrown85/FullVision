@@ -26,6 +26,9 @@ const parse = (path, lang) => parseAst(readFileSync(resolve(ROOT, path), 'utf8')
 const capital = word => word[0].toUpperCase() + word.slice(1);
 /** 'not a possible mark' as a Swift name. */
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
+/** A word Swift keeps for itself is a name in backticks. */
+const swiftName = name =>
+  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for'].includes(name) ? `\`${name}\`` : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
@@ -279,7 +282,7 @@ class Swift {
 
 const enumOf = (name, words, space) => [
   `${space}public enum ${name}: String, Codable, CaseIterable, Sendable {`,
-  ...words.map(w => `${space}  case ${caseName(w)}${caseName(w) === w ? '' : ` = "${w}"`}`),
+  ...words.map(w => `${space}  case ${swiftName(caseName(w))}${caseName(w) === w ? '' : ` = "${w}"`}`),
   `${space}}`,
 ];
 

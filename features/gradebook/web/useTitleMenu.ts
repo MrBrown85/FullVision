@@ -1,14 +1,13 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
-import type { BlankStatus } from '../../../data-api/blanks.ts';
-import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../../data-api/blanks.ts';
+import { hasMarkedBlanks } from '../../../data-api/blanks.ts';
 import { readClassFigure } from '../../../data-api/results.ts';
-import { readReturned, readToReturn, returnGrades, takeBackGrades } from '../../../data-api/returns.ts';
+import { readReturned, readToReturn } from '../../../data-api/returns.ts';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import type { Ask } from '../../../ui/useQuestion.tsx';
+import { takeBackConfirmed, titleChose } from '../model/menuActs.ts';
 import type { TitleAction } from '../model/titleMenu.ts';
-import { blanksWords, takeBackQuestion } from '../model/titleMenu.ts';
 import type { Results } from './gridContext.ts';
 import { titleUnder } from './Titles.tsx';
 import type { GridSheet } from './useChosen.ts';
@@ -42,29 +41,20 @@ export function useTitleMenu(sheet: GridSheet, offer: ReturnType<typeof useOffer
     event.preventDefault();
     setOpened({ at: pointOf(event, title), column, assessment });
   };
-  const mark = ({ id }: Assessment, status: BlankStatus) => {
-    const count = markBlankCells(classId, id, shown, status);
-    if (count) offer.tell(blanksWords(count, status));
-  };
-  const askToTakeBack = async ({ id }: Assessment) => {
-    const { students: whose, names } = readReturned(classId, id, shown);
-    if (whose.length && (await ask(takeBackQuestion(names)))) takeBackGrades(classId, id, whose);
-  };
   const showResults = ({ id }: Assessment) =>
     results.toggle(id, document.querySelector<HTMLElement>(`[data-title='${opened?.column}']`));
-  const act: Readonly<Record<TitleAction, (on: Assessment) => unknown>> = {
-    return: ({ id }) => returnGrades(classId, id, shown),
-    results: showResults,
-    // The line is a link.
-    edit: () => null,
-    missing: on => mark(on, 'missing'),
-    excused: on => mark(on, 'excused'),
-    undoBlanks: ({ id }) => unmarkBlankCells(classId, id),
-    takeBack: on => askToTakeBack(on).catch(reportError),
-  };
+  /** What a line does is the page rules' (model/menuActs.ts). Edit Assessment Details is a link. */
   const choose = (action: TitleAction) => {
     setOpened(null);
-    if (opened) act[action](opened.assessment);
+    if (!opened) return;
+    const work = { classId, assessmentId: opened.assessment.id, shown };
+    const { opens, told, question } = titleChose(work, action);
+    if (opens === 'results') showResults(opened.assessment);
+    if (told) offer.give(told);
+    if (!question) return;
+    ask(question)
+      .then(isYes => isYes && takeBackConfirmed(work))
+      .catch(reportError);
   };
   const about = opened && {
     toReturn: readToReturn(classId, opened.assessment.id, shown),

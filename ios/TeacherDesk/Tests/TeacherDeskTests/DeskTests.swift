@@ -101,4 +101,16 @@ struct DeskTests {
     #expect(parts.count == (isDemo ? 6 : 5))
     #expect(parts.allSatisfy { $0.frame.width > 0 && $0.convert($0.bounds, to: nil).maxX <= width })
   }
+
+  /// Each change asks for a look at the open class, and on a busy Mac an early one came back last and closed it.
+  @Test func aLookThatComesBackAfterANewerOneIsDropped() {
+    var looks = Looks()
+    let (early, late) = (looks.start(), looks.start())
+    let stands = [looks.take(late), looks.take(early)]
+    #expect(stands == [true, false])
+    // In the order they started, both stand.
+    let (first, second) = (looks.start(), looks.start())
+    let inOrder = [looks.take(first), looks.take(second)]
+    #expect(inOrder == [true, true])
+  }
 }

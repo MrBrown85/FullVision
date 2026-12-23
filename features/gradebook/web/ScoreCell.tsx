@@ -41,7 +41,6 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
       {props.typing ? (
         <ScoreBox
           cell={{ classId, studentId: student.id, assessmentId: assessment.id }}
-          studentName={student.name}
           assessment={assessment}
           shown={cell}
           digit={props.typing.digit}

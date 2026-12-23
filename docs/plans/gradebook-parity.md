@@ -101,7 +101,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E9  | Class Average under every column, stacked on two lines when it is long                                               | `e/gb-scores-average`                                                    |     |     |
 | E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     |     |     |
 | E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
-| E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   |     |
+| E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 |     |     |
 | E14 | A level typed here goes to every competency of the work. Left unchanged, nothing is written                          | `u/pin-gb-writes`                                                        |     |     |
 | E15 | A double-click on a title types down the column: Return saves and opens the next student's box                       | None found                                                               |     |     |
@@ -113,8 +113,8 @@ A right-click, Shift+F10 or the Menu key.
 | #   | What it does                                                                                    | Today's proof                                    | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
 | F1  | Edit Score; on rubric and Complete/Incomplete work it opens the grader                          | `e/gb-edit-score-guards`                         |     |     |
-| F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` | ✓   |     |
-| F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 | ✓   |     |
+| F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` | ✓   | ✓   |
+| F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 | ✓   | ✓   |
 | F4  | Add Observation, with the student and the work filled in                                        | `e/observations-capture-strip`                   | ✓   |     |
 | F5  | Take Back, on a returned grade                                                                  | `e/take-back`                                    | ✓   |     |
 
@@ -131,7 +131,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   |     |
 | G6  | Edit Assessment Details                                                  | None found                                 | ✓   |     |
 | G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   |     |     |
-| G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   |     |
+| G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   | ✓   |
 | G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    | ✓   |     |
 | G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              | ✓   |     |
 | G11 | Delete Assessment asks first and moves it to Recently Deleted, with Undo | `e/pin-gb-edits-reload`, `u/pin-gb-writes` |     |     |
@@ -147,12 +147,12 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | H5  | A points column names the competencies it feeds, or says No Competency                       | `u/gb-points-column-competency`              | ✓   |     |
 | H6  | Points cells show the score, the total and the %                                             | None found for the cell                      | ✓   |     |
 | H7  | Under Rubrics by Competency, criteria that disagree show the lowest, marked                  | `e/gb-rubric-competency-cells`               | ✓   |     |
-| H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           | ✓   |     |
-| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            | ✓   |     |
-| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            | ✓   |     |
-| H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            | ✓   |     |
+| H8  | Return N Graded under a title asks first, naming who gets a grade                            | `u/gb-draft-cells`                           | ✓   | ✓   |
+| H9  | 1 to 4 save at once and move down. 5 to 9 do nothing                                         | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H10 | + and − set or lift a plus or minus; never on Extending with +, or on an empty cell          | `u/pin-gb-writes`                            | ✓   | ✓   |
+| H11 | A digit on points opens the box with the % beside it as you type                             | `u/pin-gb-writes`                            | ✓   | ✓   |
 | H12 | C or 1 marks Complete, I or X Incomplete, and moves down                                     | `u/pin-gb-writes`                            | ✓   |     |
-| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score            | `u/pin-gb-writes`, `u/gradebook`             | ✓   |     |
+| H13 | 0, Backspace and Delete clear a level, with an Undo toast. On points 0 is a score            | `u/pin-gb-writes`, `u/gradebook`             | ✓   | ✓   |
 | H14 | On work scored by a rubric's competency, typing says to press Return                         | `e/gb-keyboard`                              | ✓   |     |
 | H15 | A score, its student's Overall and the Class Average change together                         | `e/gb-competencies-entry`                    | ✓   |     |
 
@@ -179,7 +179,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | J3  | It never undoes an edit whose cell has changed since                                                          | `u/gradebook`                          | ✓   |     |
 | J4  | It never undoes another class's edit                                                                          | `u/gradebook`                          |     |     |
 | J5  | It puts back comments and rubric ticks with the score, but no score under Missing or Excused                  | `u/gb-clear-score-undo-ticks`          |     |     |
-| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   |     |
+| J6  | A clear or a bulk mark shows a ten-second toast whose Undo does the same; ⌘Z closes it                        | `u/gb-clear-undo-toast`, `u/gradebook` | ✓   | ✓   |
 | J7  | In a text box ⌘Z is the box's own                                                                             | None found                             | ✓   |     |
 
 ## Keyboard and Screen Reader

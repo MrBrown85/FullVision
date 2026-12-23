@@ -13,6 +13,17 @@ struct GridMarks: Equatable {
   var place: Rules.Place?
   var hoverRow: Int?
   var hoverColumn: Int?
+  /// The cell whose box is open. It shows the box in place of its score.
+  var typing: Rules.Place?
+  /// The assessment whose Return button the pointer is on.
+  var onReturn: Int?
+}
+
+/// What lies over the sheet: the chosen cell, the box a score is typed in, and what is said beside a cell.
+struct GridOver: Equatable {
+  var place: Rules.Place?
+  var box: OpenBox?
+  var said: CellSaid?
 }
 
 /// Where the rows and columns are. The widths, heights and which columns there are come from the page rules

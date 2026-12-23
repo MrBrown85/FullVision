@@ -1,7 +1,8 @@
 // The menu on a score: what it offers, and in what words.
 import type { Status } from '../../../data-api/marks.ts';
 
-export type CellAction = 'edit' | 'clear' | 'observe' | 'takeBack' | Status;
+/** A line of the menu. The last three are a status (data-api/marks.ts), put on or taken off. */
+export type CellAction = 'edit' | 'clear' | 'observe' | 'takeBack' | 'missing' | 'excused' | 'late';
 
 interface Line {
   readonly id: CellAction;

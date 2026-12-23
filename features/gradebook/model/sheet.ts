@@ -9,9 +9,10 @@ import type { RubricColumns } from '../../../data-api/gradebook.ts';
 import { readNewestFirst, readRubricColumns } from '../../../data-api/gradebook.ts';
 import type { CellShown, Shown } from '../../../data-api/grades.ts';
 import { readCellShown } from '../../../data-api/grades.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Overall } from '../../../data-api/overall.ts';
 import { readClassAverage, readClassOverall, readOverall, readRowAverage } from '../../../data-api/overall.ts';
+import { readToReturn } from '../../../data-api/returns.ts';
 import type { PointsShown, RowShown } from '../../../data-api/rowGrades.ts';
 import { readPointsShown, readRowShown } from '../../../data-api/rowGrades.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -32,6 +33,7 @@ import { keyEntries } from './key.ts';
 import type { RowOrder, SortButton } from './rowOrder.ts';
 import { FIRST_ORDER, inOrder, nextNameOrder, nextOverallOrder, overallTip, studentButton } from './rowOrder.ts';
 import { rowSpoken, rowTip } from './rowWords.ts';
+import { returnName } from './titleMenu.ts';
 import type { Show, ShowChoice } from './waiting.ts';
 import { kindsWaiting, nextShow, onlyWaiting, showChoices, showNow } from './waiting.ts';
 
@@ -49,6 +51,7 @@ const DOOR = {
   readRowAverage,
   readCellShown,
   readCellWaiting,
+  readToReturn,
   readRowShown,
   readPointsShown,
 };
@@ -103,8 +106,17 @@ interface SheetPiece {
   readonly category: Category | null;
   /** "/ 45" and "×2", beside the date in Competencies. */
   readonly badges: readonly string[];
+  /** "Return 3 Graded", on the button under its title in Competencies, and who they are. '' with none to return. */
+  readonly returns: string;
+  readonly returnsTip: string;
   readonly columns: readonly SheetColumn[];
   readonly width: number;
+}
+
+/** What a piece is read beside: the class's categories, and the students on the page. */
+interface Beside {
+  readonly categories: readonly Category[];
+  readonly students: readonly StudentId[];
 }
 
 /** A student's mark on one piece, and what waits beside it. */
@@ -181,8 +193,10 @@ function averageOf(
   return { average: row ? [text || '—'] : averageLines(text), averageLevel: level };
 }
 
-function pieceOf(classId: ClassId, group: Group, categories: readonly Category[], door: Reads): SheetPiece {
+function pieceOf(classId: ClassId, group: Group, beside: Beside, door: Reads): SheetPiece {
   const { assessment } = group;
+  const { categories, students } = beside;
+  const toReturn = door.readToReturn(classId, assessment.id, students);
   return {
     assessment,
     line: titleLine(assessment),
@@ -190,6 +204,8 @@ function pieceOf(classId: ClassId, group: Group, categories: readonly Category[]
     needsTip: assessment.needsCategory ? NEEDS_CATEGORY_TIP : '',
     category: categories.find(({ id }) => id === assessment.categoryId) ?? null,
     badges: headingBadges(assessment),
+    returns: toReturn ? returnName(toReturn.students.length) : '',
+    returnsTip: toReturn?.who ?? '',
     columns: group.columns.map(column => ({
       key: column.key,
       row: column.row,
@@ -273,7 +289,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
   const shown = onlyWaiting(waiting, show, found, dated);
   const students = inOrder(shown.students, order, ({ id }) => door.readOverall(classId, id));
   const groups = groupsOf(classId, shown.assessments, choices, door);
-  const categories = door.readCategories(classId);
+  const beside = { categories: door.readCategories(classId), students: students.map(({ id }) => id) };
   const counts = {
     students: everyone.length,
     assessments: everything.length,
@@ -281,7 +297,7 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
     shownAssessments: dated.length,
   };
   return {
-    pieces: groups.map(group => pieceOf(classId, group, categories, door)),
+    pieces: groups.map(group => pieceOf(classId, group, beside, door)),
     rows: students.map(student => rowOf(classId, student, groups, kindsWaiting(waiting, student.id), door)),
     classOverall: door.readClassOverall(classId),
     newestFirst,
