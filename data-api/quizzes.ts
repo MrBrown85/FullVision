@@ -29,26 +29,31 @@ interface QuizTry {
   readonly answers: readonly QuizAnswer[];
 }
 
-/** One competency. `waiting`: a written answer isn't assessed yet. `tooFew`: not enough questions to suggest a level. */
-interface QuizLevel {
-  readonly id: CompetencyId;
-  readonly name: string;
-  readonly state: 'waiting' | 'tooFew' | 'level';
-  /** 1 to 4, or 0 for none. Only a suggestion until `isSaved`. */
+interface Level {
+  /** 1 to 4. */
   readonly level: number;
   /** "Proficient +". */
   readonly words: string;
-  readonly isSaved: boolean;
-  /** What it comes from: "3 / 4", "3 / 4 · Developing". */
+}
+
+/** One competency. What is saved is the student's grade. What is suggested is not, and must never look like one. */
+interface QuizLevel {
+  readonly id: CompetencyId;
+  readonly name: string;
+  /** What the answers come to now. waiting: a written answer isn't assessed yet, so today's card shows the way to it in
+      place of any level, a saved one too. tooFew: not enough questions to suggest a level. */
+  readonly state: 'waiting' | 'tooFew' | 'level';
+  readonly saved: Level | null;
+  /** Null unless `state` is level. */
+  readonly suggested: Level | null;
+  /** What the suggestion comes from: "3 / 4", "3 / 4 · Developing". */
   readonly evidence: string;
 }
 
-/** Only a suggestion until `isSaved`. */
-interface QuizScore {
+interface Score {
   readonly score: string;
   readonly outOf: string;
   readonly percent: string;
-  readonly isSaved: boolean;
 }
 
 export interface QuizStudent {
@@ -56,6 +61,8 @@ export interface QuizStudent {
   /** "Teddy Okafor". */
   readonly name: string;
   readonly status: 'NS' | 'EXC' | 'LATE' | null;
+  /** Missing or Excused. Their answers and grade are here and are not to be shown: only the status is. */
+  readonly isSetAside: boolean;
   /** "Writes Dec 9", for one given a later day to write it. */
   readonly writesLater: string;
   /** Given one more try, and not sent yet. */
@@ -67,24 +74,31 @@ export interface QuizStudent {
   readonly countedTry: number | null;
   /** The one to read first: the one that counts, or the one the best waits on. 0 with none. */
   readonly firstTry: number;
-  /** The first answer to assess on that try. */
+  /** What the try that counts comes to. nothingCounts: every question on it is out for them, so it has no score. */
+  readonly state: 'notSent' | 'waiting' | 'nothingCounts' | 'marked';
+  /** The first answer to assess on that try. Null for one set aside, and on a Complete/Incomplete quiz. */
   readonly toAssess: { readonly id: QuestionId; readonly number: number } | null;
-  /** The total of the try that counts, "8 / 10". '' while an answer waits. */
+  /** The total of the try that counts, "8 / 10". '' while an answer waits, and for one Excused. */
   readonly total: string;
   /** On a quiz scored by levels. */
   readonly levels: readonly QuizLevel[];
-  /** On a quiz scored by points. Null while an answer waits. */
-  readonly score: QuizScore | null;
-  /** On a Complete/Incomplete quiz. Only a suggestion until `isSaved`. */
-  readonly complete: { readonly isComplete: boolean; readonly blanks: number; readonly isSaved: boolean } | null;
+  /** On a quiz scored by points. `suggested` is null unless `state` is marked. */
+  readonly score: { readonly saved: Score | null; readonly suggested: Score | null } | null;
+  /** On a Complete/Incomplete quiz: whether it is complete. `suggested` is null when none is sent. */
+  readonly complete: {
+    readonly saved: boolean | null;
+    readonly suggested: boolean | null;
+    /** Answers left blank on the try that counts. */
+    readonly blanks: number;
+  } | null;
 }
 
 export interface Quiz {
   readonly scoring: 'levels' | 'points' | 'complete';
   /** Which of several tries counts. */
   readonly counts: 'best' | 'latest';
-  /** Students may fix what was not right once it is returned. */
-  readonly hasCorrections: boolean;
+  /** The share of its points a right fix gives, once the quiz is returned (Corrections). Null when none can be sent. */
+  readonly pointsBack: 'none' | 'half' | 'all' | null;
   /** In the class's own order. */
   readonly students: readonly QuizStudent[];
 }
@@ -98,17 +112,19 @@ function evidenceOf(cell: Fields): string {
   return [...(points ? [outOf(earned, possible)] : []), ...words].join(' · ');
 }
 
-/** While an answer waits no level shows, saved or not, as on today's card: the way to the answer takes its place. */
+const levelFrom = (given: unknown): Level | null => {
+  const { level, mod } = fieldsOf(given);
+  return given ? { level: numberOf(level) ?? 0, words: scoreLevelText(level, mod) } : null;
+};
+
 function levelOf(tags: readonly Fields[], cell: Fields): QuizLevel {
   const { tagId, state, held, suggested } = cell;
-  const { level, mod } = fieldsOf(state === 'waiting' ? null : (held ?? suggested));
   return {
     id: toCompetencyId(tagId),
     name: textOf(tags.find(({ id }) => id === tagId)?.['name']),
     state: state === 'waiting' ? 'waiting' : state === 'too_few' ? 'tooFew' : 'level',
-    level: numberOf(level) ?? 0,
-    words: scoreLevelText(level, mod),
-    isSaved: Boolean(held) && state !== 'waiting',
+    saved: levelFrom(held),
+    suggested: levelFrom(suggested),
     evidence: state === 'level' || (held && state !== 'too_few') ? evidenceOf(cell) : '',
   };
 }
@@ -119,22 +135,22 @@ const totalOf = ({ counted, total }: Fields): string => {
 };
 
 /** A saved score is out of the student's own total. A suggestion brings its own. */
-function scoreOf(classId: ClassId, piece: Fields, { sid, sug, heldPoints }: Fields): QuizScore | null {
-  const suggestion = fieldsOf(sug);
-  const value = numberOf(heldPoints ? fieldsOf(heldPoints)['value'] : suggestion['score']);
-  if (!totalOf(suggestion) || value === null) return null;
-  const own = heldPoints ? undefined : numberOf(suggestion['outOf']);
-  const { score, outOf: total, percent } = fieldsOf(studentPointsReading(classId, textOf(sid), piece, value, own));
-  return { score: textOf(score), outOf: textOf(total), percent: textOf(percent), isSaved: Boolean(heldPoints) };
+function scoreOf(classId: ClassId, piece: Fields, { sid, sug, heldPoints }: Fields): QuizStudent['score'] {
+  const { score: suggested, outOf: own } = fieldsOf(sug);
+  const read = (value: number | null, total?: number | null): Score | null => {
+    if (value === null) return null;
+    const { score, outOf: all, percent } = fieldsOf(studentPointsReading(classId, textOf(sid), piece, value, total));
+    return { score: textOf(score), outOf: textOf(all), percent: textOf(percent) };
+  };
+  return { saved: read(numberOf(fieldsOf(heldPoints)['value'])), suggested: read(numberOf(suggested), numberOf(own)) };
 }
 
 function completeOf({ sug, heldPoints }: Fields): QuizStudent['complete'] {
-  const { tries, counted, complete } = fieldsOf(sug);
-  if (!listOf(tries).length) return null;
+  const { counted, complete } = fieldsOf(sug);
   return {
-    isComplete: heldPoints ? Number(fieldsOf(heldPoints)['value']) > 0 : complete === true,
+    saved: heldPoints ? Number(fieldsOf(heldPoints)['value']) > 0 : null,
+    suggested: typeof complete === 'boolean' ? complete : null,
     blanks: numberOf(fieldsOf(counted)['blank']) ?? 0,
-    isSaved: Boolean(heldPoints),
   };
 }
 
@@ -150,15 +166,20 @@ function triesOf(questions: readonly Fields[], { sug: suggestion, row }: Fields)
     answers: answersOf(questions, fieldsOf(sent.find(each => each['attempt_id'] === marks['attempt_id'])), marks),
   }));
   const countedTry = numberOf(fieldsOf(counted)['try']);
-  const waiting = all.filter(each => Number(each['waiting']) > 0).at(-1);
+  const hasWaiting = (each: Fields) => Number(each['waiting']) > 0;
+  const waiting = all.filter(hasWaiting).at(-1);
   const firstTry = countedTry ?? numberOf((waiting ?? all.at(-1))?.['try']) ?? 0;
-  const answers = tries.find(({ number }) => number === firstTry)?.answers;
-  const toAssess = answers?.find(({ mark }) => mark.result === 'waiting');
+  const first = all.findIndex(each => each['try'] === firstTry);
+  const isWaiting = all.some((each, i) => i === first && hasWaiting(each));
+  const toAssess = isWaiting && tries[first]?.answers.find(({ mark }) => mark.result === 'waiting');
   return { tries, countedTry, firstTry, toAssess: toAssess ? { id: toAssess.id, number: toAssess.number } : null };
 }
 
+const STATES = { not_sent: 'notSent', waiting: 'waiting', none: 'nothingCounts', level: 'marked' } as const;
+
 function studentOf(classId: ClassId, model: Fields, scoring: Quiz['scoring'], student: Fields): QuizStudent {
-  const { sid, name, status, row, sug, cells } = student;
+  const { sid, name, status, locked, row, sug, cells } = student;
+  const isSetAside = locked === true;
   const tags = listOf(model['tags']).map(fieldsOf);
   const { reopened, in_progress: answering } = fieldsOf(row);
   const tried = triesOf(questionsOf(model), student);
@@ -169,10 +190,14 @@ function studentOf(classId: ClassId, model: Fields, scoring: Quiz['scoring'], st
     name: textOf(name),
     status: oneOf(status, ['NS', 'EXC', 'LATE']),
     writesLater: day && quizLaterWord(classId, day),
+    isSetAside,
     isReopened: reopened === true,
     isAnswering: answering === true,
     ...tried,
-    total: totalOf(fieldsOf(sug)),
+    toAssess: isSetAside ? null : tried.toAssess,
+    state:
+      STATES[oneOf(fieldsOf(fieldsOf(sug)['total'])['state'], ['not_sent', 'waiting', 'none', 'level']) ?? 'waiting'],
+    total: status === 'EXC' ? '' : totalOf(fieldsOf(sug)),
     levels: scoring === 'levels' ? listOf(cells).map(cell => levelOf(tags, fieldsOf(cell))) : [],
     score: scoring === 'points' ? scoreOf(classId, fieldsOf(model['a']), student) : null,
     complete: scoring === 'complete' ? completeOf(student) : null,
@@ -189,7 +214,7 @@ export const readQuiz = kept((classId: ClassId, assessmentId: AssessmentId): Qui
   return {
     scoring,
     counts: tries !== 1 && counts === 'best' ? 'best' : 'latest',
-    hasCorrections: Boolean(corrections),
+    pointsBack: oneOf(corrections, ['none', 'half', 'all']),
     students: listOf(model['students']).map(student => studentOf(classId, model, scoring, fieldsOf(student))),
   };
 });

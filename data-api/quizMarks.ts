@@ -25,6 +25,18 @@ export interface QuizAnswer {
   /** '' when it was left blank. */
   readonly said: string;
   readonly mark: AnswerMark;
+  /** Null when the student sent none. */
+  readonly fix: AnswerFix | null;
+}
+
+/** What the student sent instead once the quiz came back (Corrections). */
+interface AnswerFix {
+  readonly said: string;
+  /** What they say went wrong: "Slip". */
+  readonly why: string;
+  /** right: it gives the quiz's Points Back, which may be none. ignored: the teacher decided this answer, or no fix
+      counts for it. */
+  readonly result: 'right' | 'wrong' | 'ignored';
 }
 
 /** Not for a Complete/Incomplete quiz, which marks nothing right or wrong. */
@@ -35,9 +47,10 @@ interface AnswerMark {
   /** 1 to 4 for a written answer given a level, 0 for any other. */
   readonly level: number;
   readonly levelName: string;
-  /** The key's answer, where the student's was not right. '' when it was, and when there is none to say. */
+  /** The key's answer. '' where the student's was right or their fix is, where the answer doesn't count, and where the key
+      has none. */
   readonly rightAnswer: string;
-  /** Everyone was given this question's points. */
+  /** Everyone was given this question's points. Never on an answer that doesn't count. */
   readonly isFullPoints: boolean;
 }
 
@@ -61,6 +74,7 @@ function choiceWords(question: Fields, answer: unknown): string {
 
 /** What was answered, or what the key takes. */
 function wordsOf(question: Fields, answer: unknown): string {
+  if (answer === null) return '';
   const { kind, body, choices } = question;
   switch (kind) {
     case 'choice':
@@ -94,9 +108,8 @@ function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): A
   const id = textOf(question['id']);
   const { earned, level, result: how } = fieldsOf(fieldsOf(questions)[id]);
   const isByLevel = quizByLevel(question); // it has no points, so none can be given
-  const isFullPoints = question['for_everyone'] === 'full_points' && !isByLevel;
+  const isFullPoints = question['for_everyone'] === 'full_points' && !isByLevel && how !== 'out';
   const result = oneOf(how, RESULTS) ?? 'waiting';
-  // Fixed right once the quiz came back (Corrections): the student has the key's answer already.
   const isFixed = fieldsOf(fixed)[id] === 'back';
   const isRight = isFixed || (isFullPoints ? plainResult(question, sent) : result) === 'right';
   return {
@@ -106,6 +119,20 @@ function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): A
     levelName: scoreLevelText(level),
     rightAnswer: isRight || result === 'out' ? '' : keyWords(question),
     isFullPoints,
+  };
+}
+
+function fixOf(question: Fields, sent: Fields, { fixed }: Fields): AnswerFix | null {
+  const id = question['id'];
+  const fix = listOf(sent['fixes'])
+    .map(fieldsOf)
+    .find(each => each['question_id'] === id);
+  if (!fix) return null;
+  const how = fieldsOf(fixed)[textOf(id)];
+  return {
+    said: wordsOf(question, fix['answer']),
+    why: textOf(fix['why']),
+    result: how === 'back' ? 'right' : how === 'not_right' ? 'wrong' : 'ignored',
   };
 }
 
@@ -120,6 +147,7 @@ export function answersOf(questions: readonly Fields[], sent: Fields, marked: Fi
       prompt: textOf(question['prompt']),
       said: one ? wordsOf(question, one['answer']) : '',
       mark: markOf(question, sent, marked),
+      fix: fixOf(question, sent, marked),
     };
   });
 }
