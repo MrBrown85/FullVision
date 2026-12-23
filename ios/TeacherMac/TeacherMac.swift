@@ -6,6 +6,7 @@ import TeacherKit
 /// The teacher's app on a Mac. Its screens are TeacherDesk, which the iPad app will show too.
 @main
 struct TeacherMac: App {
+  @NSApplicationDelegateAdaptor private var quitting: Quitting
   @State private var desk: Desk
 
   init() {
@@ -16,7 +17,9 @@ struct TeacherMac: App {
     let demo = Store(url: Store.demo) ?? Store(url: .temporaryDirectory.appending(path: "Demo/store.sqlite"))!
     // Nothing the server says is kept in a cache on the disk.
     let account = Account(server: URLSession(configuration: .ephemeral))
-    _desk = State(initialValue: Desk(account: account, store: store, demo: demo))
+    let desk = Desk(account: account, store: store, demo: demo)
+    _desk = State(initialValue: desk)
+    quitting.desk = desk
   }
 
   /// Two copies at once, as from Downloads and Applications, would save over each other: this one shows the other and quits.
@@ -31,5 +34,25 @@ struct TeacherMac: App {
     Window("FullVision", id: "main") { DeskWindow(desk: desk) }
       .defaultSize(width: 1440, height: 900)
       .commands { DeskCommands(desk: desk) }
+    Settings { DeskSettings(desk: desk) }
+  }
+}
+
+/// Quitting waits for what the teacher has not finished to be saved, but three seconds at most.
+final class Quitting: NSObject, NSApplicationDelegate {
+  var desk: Desk?
+
+  func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+    guard let desk else { return .terminateNow }
+    Task {
+      await desk.quit()
+      app.reply(toApplicationShouldTerminate: true)
+    }
+    // A timer, since a task can't run if the app was told to quit from inside one.
+    let limit = Timer(timeInterval: 3, repeats: false) { _ in
+      MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) }
+    }
+    RunLoop.main.add(limit, forMode: .common)
+    return .terminateLater
   }
 }

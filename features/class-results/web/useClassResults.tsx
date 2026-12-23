@@ -12,9 +12,21 @@ interface Shown {
   /** What opened it. The keyboard goes back there. */
   readonly opener: HTMLElement | null;
   readonly isOpen: boolean;
+  /** Goes up each time it opens. */
+  readonly opening: number;
 }
 
-/** Class Results, for any page with a piece of work on it: put `panel` beside the page, then `toggle(work, opener)`. */
+type Open = (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
+
+/** What opened it, or what would now: a page that has drawn itself again has a new button for the same work. */
+const backTo = ({ opener, assessmentId }: Shown): HTMLElement | null =>
+  opener?.isConnected
+    ? opener
+    : (document.querySelector<HTMLElement>(`[data-results='${CSS.escape(assessmentId)}']`) ??
+      document.querySelector<HTMLElement>('[role="grid"]'));
+
+/** Class Results, for any page with a piece of work on it: put `panel` beside the page, then `toggle(work, opener)` from
+    a button marked `data-results`. */
 export function useClassResults(props: {
   readonly classId: ClassId;
   readonly ways: Ways;
@@ -24,21 +36,23 @@ export function useClassResults(props: {
   readonly panel: ReactNode;
   /** The work whose results are open. */
   readonly openOn: AssessmentId | null;
-  /** Opens its results. Pressing what opened them puts them away. */
-  readonly toggle: (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
+  readonly open: Open;
+  /** Opens its results, or puts them away when they are open. */
+  readonly toggle: Open;
 } {
   const [shown, setShown] = useState<Shown | null>(null);
   const [look, setLook] = useState<{ readonly of: AssessmentId; readonly look: ResultsLook } | null>(null);
   const openOn = shown?.isOpen ? shown.assessmentId : null;
   const close = () => {
-    setShown(shown && { ...shown, isOpen: false });
-    shown?.opener?.focus({ preventScroll: true });
+    if (!shown) return;
+    setShown({ ...shown, isOpen: false });
+    backTo(shown)?.focus({ preventScroll: true });
   };
-  const toggle = (assessmentId: AssessmentId, opener: HTMLElement | null) => {
-    if (openOn === assessmentId && opener !== null && opener === shown?.opener) return close();
+  const open: Open = (assessmentId, opener) => {
     if (look?.of !== assessmentId) setLook(null);
-    setShown({ assessmentId, opener, isOpen: true });
+    setShown({ assessmentId, opener, isOpen: true, opening: (shown?.opening ?? 0) + 1 });
   };
+  const toggle: Open = (assessmentId, opener) => (openOn === assessmentId ? close() : open(assessmentId, opener));
   const panel = shown && (
     <ClassResults
       {...props}
@@ -49,5 +63,5 @@ export function useClassResults(props: {
       onGone={() => setShown(null)}
     />
   );
-  return { panel, openOn, toggle };
+  return { panel, openOn, open, toggle };
 }

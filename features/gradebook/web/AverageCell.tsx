@@ -34,6 +34,7 @@ export const AverageCell = memo(function AverageCell(props: AverageProps) {
         aria-expanded={props.isOpen}
         tabIndex={props.isStop ? 0 : -1}
         data-average={at}
+        data-results={assessment.id}
         onFocus={() => props.onStop(at)}
       >
         <span className={css['average']}>

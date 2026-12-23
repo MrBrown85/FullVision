@@ -6,6 +6,7 @@ import TeacherKit
 final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   private(set) var shown: GridShown
   private(set) var marks = GridMarks()
+  private var chosen: Chosen?
   let cells: CellsPart
   let people: NamesPart
   let heads: HeadsPart
@@ -57,6 +58,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   /// Keys pressed while the last one is still being answered. They wait their turn, and go to the box if one opens.
   var waiting: [GridKey] = []
   var isBusy = false
+  /// The page takes no changes: it scrolls, and that is all. The keyboard comes back with it, as it does on the web.
+  var isLocked = false { didSet { if isLocked != oldValue { lockChanged() } } }
+  var hadKeyboard: NSView?
 
   init(_ shown: GridShown, corner: NSView) {
     self.shown = shown
@@ -104,9 +108,14 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       averages.close()
     }
     var marked = marks
-    (marked.place, marked.typing, marked.preview) = (over.place, over.box?.place, over.preview)
-    marked.openOn = over.openOn
+    (marked.preview, marked.openOn) = (over.preview, over.openOn)
+    (marked.place, marked.typing) = (new.place(of: over.chosen), new.place(of: over.box.map { .score($0.at) }))
     mark(marked)
+    // A row that moves does not take the page with it: only another cell chosen is brought on screen.
+    if over.chosen != chosen {
+      chosen = over.chosen
+      chose(marks.place)
+    }
     lay(over)
   }
 
@@ -179,7 +188,6 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cells.setNeedsDisplay(
         NSRect(x: 0, y: layout.head + top - 1, width: layout.size.width, height: layout.row + 2))
     }
-    if new.place != old.place { chose(new.place) }
     markHeadings(from: old, to: new)
     guard old.hoverColumn != new.hoverColumn else { return }
     for case let column? in [old.hoverColumn, new.hoverColumn] where layout.columns.indices.contains(column) {
@@ -224,10 +232,12 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   @objc private func settled() { cells.refreshTips() }
 
   override func rightMouseDown(with event: NSEvent) {
+    if isLocked { return }
     if !askMenu(at: event.locationInWindow) { super.rightMouseDown(with: event) }
   }
 
   override func mouseDown(with event: NSEvent) {
+    if isLocked { return }
     window?.makeFirstResponder(self)
     if event.modifierFlags.contains(.control), askMenu(at: event.locationInWindow) { return }
     switch hit(event.locationInWindow) {
@@ -280,11 +290,6 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     }
   }
 
-  /// Tab has gone past the end of a row: the keyboard goes on to the Class Averages, or back to the headings.
-  func leave(back: Bool) {
-    if back { heads.comeBack() } else { window?.makeFirstResponder(cells) }
-  }
-
   override func becomeFirstResponder() -> Bool {
     needsDisplay = true
     hasKeyboard(true)
@@ -310,6 +315,11 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 }
 
 extension GridScroll {
+  /// Tab has gone past the end of a row: the keyboard goes on to the Class Averages, or back to the headings.
+  func leave(back: Bool) {
+    if back { heads.comeBack() } else { window?.makeFirstResponder(cells) }
+  }
+
   /// Scrolls just far enough to bring a cell out from under the names, the headings and the edges.
   func reveal(_ place: Rules.Place) { reveal(row: Int(place.row), column: Int(place.column)) }
 
@@ -336,5 +346,24 @@ extension GridScroll {
     guard origin != clip.origin else { return }
     contentView.scroll(to: origin)
     reflectScrolledClipView(contentView)
+  }
+}
+
+extension GridScroll {
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    let part = super.hitTest(point)
+    return isLocked && part != nil ? self : part
+  }
+
+  func lockChanged() {
+    guard let window else { return }
+    if isLocked {
+      guard let part = window.firstResponder as? NSView, part.isDescendant(of: self) else { return }
+      window.makeFirstResponder(nil)
+      hadKeyboard = part
+    } else if let part = hadKeyboard {
+      hadKeyboard = nil
+      if window.firstResponder === window { window.makeFirstResponder(part.window == nil ? self : part) }
+    }
   }
 }

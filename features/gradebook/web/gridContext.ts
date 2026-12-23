@@ -52,5 +52,6 @@ export interface AverageProps extends Pick<CellProps, 'classId' | 'column' | 'at
 export interface Results {
   readonly openOn: AssessmentId | null;
   /** `opener` is what was pressed: the keyboard goes back there. */
+  readonly open: (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
   readonly toggle: (assessmentId: AssessmentId, opener: HTMLElement | null) => void;
 }

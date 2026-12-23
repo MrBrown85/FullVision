@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
+import { copyHelpMedia, helpArticles } from './scripts/new-app-help.mjs';
 import { headersFile, headersFor, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 
@@ -32,6 +33,7 @@ const copyAsWritten = {
       mkdirSync(resolve(OUT, file, '..'), { recursive: true });
       copyFileSync(resolve(ROOT, file), resolve(OUT, file));
     }
+    copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },
 };
@@ -103,6 +105,7 @@ export default defineConfig({
   plugins: [
     onePage,
     site,
+    helpArticles,
     react(),
     babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
     copyAsWritten,

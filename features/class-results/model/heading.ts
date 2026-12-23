@@ -19,7 +19,7 @@ export function subtitle({ assessment, category, share, window }: About): string
   const due = scoring === 'dibels' ? '' : assessment.dueShort || assessment.assignedShort;
   return [
     category,
-    scoring === 'points' && `Out of ${outOf ?? 100}`,
+    scoring === 'points' && `Out of ${outOf || 100}`,
     scoring === 'complete' && 'Complete/Incomplete',
     window && `${window} window`,
     share !== null && `${share}% of the course grade`,

@@ -23,7 +23,9 @@ struct GridBox: NSViewRepresentable {
         grid?.settle()
       }
     }
-    grid.onChoose = { place in model.choose(place) }
+    grid.onChoose = { [weak grid] place in
+      if let cell = grid?.shown.chosen(at: place) { model.choose(cell) }
+    }
     grid.onOpen = { id in desk.place = .student(id) }
     grid.titleAt = { x, up in await model.title(at: x, up: up, desk) }
     grid.percentOf = { text in await model.percent(text, desk) }
@@ -35,6 +37,7 @@ struct GridBox: NSViewRepresentable {
     grid.onEscape = { model.results.close() }
     model.results.giveBack = { [weak grid] in grid?.window?.makeFirstResponder(grid?.opener) }
     model.leaveBox = { [weak grid] in grid?.field?.leave() }
+    desk.finish = { await model.finish() }
     grid.canUndo = { model.hasUndo }
     grid.onHeadingKey = { [weak grid] key in model.inTurn { await grid?.goAlong(key, desk.door.rules) } }
     for handle in grid.edges {
@@ -69,26 +72,22 @@ struct GridBox: NSViewRepresentable {
 
   private static func menus(_ model: GradebookModel, _ desk: Desk, after: @escaping () -> Void) -> GridMenus {
     GridMenus(
-      cell: { place in await model.cellMenu(at: place, desk) },
-      cellChose: { action, place in
-        model.choose(action, at: place, desk)
+      cell: { score in await model.cellMenu(at: score, desk) },
+      cellChose: { action, score in
+        model.choose(action, at: score, desk)
         after()
       },
-      title: { column in
-        guard let work = model.work(under: column, desk) else { return MenuAsked() }
-        return await model.titleMenu(work, desk)
-      },
-      titleChose: { action, column in
-        guard let work = model.work(under: column, desk) else { return }
+      title: { work in await model.titleMenu(work, desk) },
+      titleChose: { action, work in
         Task {
           if let page = await model.choose(action, on: work, desk) { NSWorkspace.shared.open(page) }
         }
       },
       page: { column in
-        if let work = model.work(under: column, desk) { NSWorkspace.shared.open(work.page) }
+        if let work = model.shown?.work(under: column) { NSWorkspace.shared.open(work.page) }
       },
       returns: { column in
-        if let work = model.work(under: column, desk) { model.askReturn(work, desk) }
+        if let work = model.shown?.work(under: column) { model.askReturn(work, desk) }
       },
       name: { student in
         guard let row = model.nameRow(student, desk) else { return MenuAsked() }
@@ -103,6 +102,7 @@ struct GridBox: NSViewRepresentable {
     let view = Rules.GradebookLabels.self
     grid.cells.label = shown.layout.isScores ? view.scores : view.competencies
     grid.show(shown, over: model.over)
+    grid.isLocked = !context.environment.isEnabled
   }
 }
 

@@ -71,7 +71,8 @@ extension Desk {
     guard !isLeaving else { return }
     isLeaving = true
     defer { isLeaving = false }
-    let (left, wasDemo) = (store, isDemo)  // Signing out changes both.
+    let (door, left, wasDemo) = (door, store, isDemo)  // Signing out changes all three.
+    await finish()
     do {
       if let lost = try await door.signOut(isForced) {
         leaving = Leaving(isDemo: isDemo, lost: lost, card: card)
@@ -93,6 +94,12 @@ extension Desk {
     phase = .signIn
   }
 
+  /// While a new email waits for its link, which opens in a browser, a new token says whether it has been opened.
+  func lookForNewEmail() async {
+    guard let waiting = try? await door.readAccount()?.newEmail, !waiting.isEmpty else { return }
+    _ = await account.refresh()
+  }
+
   func heard(_ news: Account.News) async {
     switch news {
     case .refreshed: await tellRefreshed()
@@ -103,6 +110,7 @@ extension Desk {
   /// The server has ended the session. The classes kept on this Mac go; changes not sent yet stay for when this teacher
   /// signs in again, and so does the page they were on.
   private func end() async {
+    await finish()
     guard case .signedIn(let session) = account.state, account.hasEnded else { return }
     phase = .opening
     lastTeacher = session.userID

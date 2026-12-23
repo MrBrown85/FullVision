@@ -1,0 +1,166 @@
+.back {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 2px var(--space-1);
+  color: var(--link);
+}
+
+.back svg {
+  rotate: 180deg;
+}
+
+.article {
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--divider-medium),
+    var(--shadow-sm);
+  font-size: var(--text-md);
+}
+
+.article h3,
+.article h4 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.article h3 {
+  font-size: var(--text-xl);
+}
+
+.article h4 {
+  margin-top: var(--space-5);
+}
+
+.article h5 {
+  margin: var(--space-4) 0 6px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.article p,
+.article ol,
+.article ul {
+  margin-bottom: 10px;
+}
+
+.article ol,
+.article ul {
+  padding-left: 22px;
+}
+
+.article li + li {
+  margin-top: var(--space-1);
+}
+
+.article a {
+  color: var(--link);
+}
+
+.article a:hover {
+  text-decoration: underline;
+}
+
+.article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--divider-medium);
+}
+
+.article figure {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.article figcaption {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.lead {
+  color: var(--text-2);
+}
+
+.note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+/* A phone's screen, at a phone's size. */
+.narrow {
+  max-width: 240px;
+}
+
+.next {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-medium);
+}
+
+.next-h {
+  margin-bottom: 6px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.next-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* A video's first picture, with a play button over it. */
+.video {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  color: var(--link);
+  font-weight: 600;
+  text-align: left;
+}
+
+.video img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6px;
+}
+
+.video::before,
+.video::after {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 56px;
+  aspect-ratio: 1;
+  margin: calc(28.125% - 28px) auto 0;
+  border-radius: 50%;
+  background: var(--behind-box);
+  content: '';
+  transition: scale var(--duration-fast) var(--ease-out);
+}
+
+.video::after {
+  background: var(--on-fill);
+  clip-path: polygon(40% 30%, 72% 50%, 40% 70%);
+}
+
+.video:hover::before,
+.video:hover::after {
+  scale: 1.08;
+}
+
+.playing {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--message);
+}

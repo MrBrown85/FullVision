@@ -9,14 +9,19 @@ import { ActionMenu } from '../ui/ActionMenu.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import css from './TopBar.module.css';
 import { SETTINGS_PAGE, todayAt } from './pages.ts';
+import { useHelp } from './useHelp.tsx';
+import { useMedia } from './useMedia.ts';
 
 export function AccountMenu(props: { readonly onSignOut: () => void; readonly onResetDemo: () => void }) {
   const name = useDoor(readTeacherName);
   const navigate = useNavigate();
   const [working, setWorking] = useState('');
+  const { show } = useHelp();
+  const hasHelp = useMedia('(max-width: 600px)');
   const reset: Action = { name: 'Reset Demo Data', isDanger: true, onChoose: props.onResetDemo };
   const actions: readonly Action[] = [
     { name: 'Settings', onChoose: () => void navigate({ to: SETTINGS_PAGE }).catch(reportError) },
+    ...(hasHelp ? [{ name: 'Help', onChoose: () => show('') }] : []),
     { name: 'Report a Problem', onChoose: () => location.assign(todayAt('/dashboard', { report: '1' })) },
     { name: 'Download All My Data', onChoose: () => void downloadAllMyData(setWorking).catch(reportError) },
     ...(isDemo() ? [reset] : []),

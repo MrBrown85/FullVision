@@ -34,7 +34,8 @@ struct GradebookTypingTests {
     // E12: a level that isn't one says what to press, and Escape lets go of the words, then of the cell.
     model.type("7", desk)
     try await until { model.said != nil }
-    #expect(model.said == CellSaid(words: "Type a level from 1 to 4.", place: at, isRefusal: false))
+    let score = ScoreAt(cell: page.cell(0, column), rowId: nil)
+    #expect(model.said == CellSaid(words: "Type a level from 1 to 4.", at: score, isRefusal: false))
     #expect(model.box == nil)
     model.type("Escape", desk)
     try await until { model.said == nil }
@@ -45,7 +46,7 @@ struct GradebookTypingTests {
     #expect(model.box?.box.text == "3" && model.box?.box.selects == false)
     model.endBox("3", isTyped: true, key: "Enter", shift: false, desk)
     let below = Rules.Place(row: 1, column: Double(column))
-    try await until { model.box?.place == below }
+    try await until { model.boxPlace == below }
     #expect(model.place == below && model.box?.box.selects == true)
     #expect(try await page.score(0, column).level == 3)
     // Escape leaves the score as it was.
@@ -70,7 +71,7 @@ struct GradebookTypingTests {
     // I4: said over the cell, named, since Return has gone on to the next student.
     let name = page.shown.sheet.rows[0].student.name
     #expect(model.said?.isRefusal == true)
-    #expect(model.said?.place == Rules.Place(row: 0, column: Double(column)))
+    #expect(model.saidPlace == Rules.Place(row: 0, column: Double(column)))
     #expect(model.said?.words.hasPrefix("\(name): 99999 was not saved.") == true)
     #expect(try await page.score(0, column) == was)
   }
@@ -129,7 +130,7 @@ struct GradebookTypingTests {
       grid.keyDown(with: try key(typed))
       grid.keyDown(with: try key("\r", code: 36))
     }
-    try await until { model.box?.place == Rules.Place(row: 3, column: Double(column)) && grid.waiting.isEmpty }
+    try await until { model.boxPlace == Rules.Place(row: 3, column: Double(column)) && grid.waiting.isEmpty }
     #expect(try await page.score(0, column).level == 3)
     #expect(try await page.score(1, column).level == 4)
     #expect(try await page.score(2, column).level == 2)
@@ -138,8 +139,7 @@ struct GradebookTypingTests {
     #expect(grid.marks.typing == Rules.Place(row: 3, column: Double(column)))
     // A cell chosen from the keyboard is brought on screen.
     #expect(grid.contentView.bounds.minX == 0)
-    grid.show(
-      page.shown, over: GridOver(place: Rules.Place(row: 0, column: Double(page.shown.layout.columns.count - 1))))
+    grid.show(page.shown, over: page.shown.over(0, page.shown.layout.columns.count - 1))
     #expect(grid.contentView.bounds.minX > 0)
     // ⌘Z is the menu's, and a key with ⌘ held is not the grid's.
     #expect(GridKey(try key("z", code: 6, flags: .command)) == nil)
@@ -174,10 +174,10 @@ struct GradebookTypingTests {
     // The words go under their cell when there is room, and over it when they are a refusal.
     let cell = NSRect(x: 300, y: 100, width: 48, height: 40)
     let view = NSRect(x: 0, y: 0, width: 800, height: 600)
-    let tip = TipBubble(CellSaid(words: "Type a level from 1 to 4.", place: at, isRefusal: false))
+    let tip = TipBubble(CellSaid(words: "Type a level from 1 to 4.", at: open.at, isRefusal: false))
     #expect(tip.origin(by: cell, in: view) == NSPoint(x: 324 - tip.frame.width / 2, y: 146))
     #expect(tip.origin(by: cell.offsetBy(dx: 0, dy: 500), in: view).y == 594 - tip.frame.height)
-    let refusal = TipBubble(CellSaid(words: "Not saved.", place: at, isRefusal: true))
+    let refusal = TipBubble(CellSaid(words: "Not saved.", at: open.at, isRefusal: true))
     #expect(refusal.origin(by: cell.offsetBy(dx: -300, dy: 0), in: view) == NSPoint(x: 8, y: 94 - refusal.frame.height))
   }
 }

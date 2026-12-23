@@ -21,6 +21,7 @@ import { ResultsContext } from './resultsContext.ts';
 export interface Ways {
   readonly studentPage: (studentId: StudentId) => string;
   readonly editPage: (assessmentId: AssessmentId) => string;
+  readonly printPage: (assessmentId: AssessmentId) => string;
   readonly observationsPage: string;
 }
 
@@ -31,6 +32,7 @@ interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly assessmentId: AssessmentId;
   readonly look: ResultsLook;
   readonly isOpen: boolean;
+  readonly opening: number;
   readonly opener: HTMLElement | null;
   readonly ways: Ways;
   /** Opens Add Observation on these students, about this work. Then the keyboard goes back to `opener`. */
@@ -46,7 +48,7 @@ export function ClassResults(props: Props): ReactNode {
   const now = useDoor(() => readAssessment(classId, assessmentId));
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   const students = useMemo(() => new Map<StudentId, Student>(everyone.map(one => [one.id, one])), [everyone]);
-  // Deleted while its results are open: they slide away as they were.
+  // Deleted while its results are open: the title stays while they slide away.
   const [last, setLast] = useState(now);
   if (now && now !== last) setLast(now);
   if (!last) return null;
@@ -68,9 +70,15 @@ export function ClassResults(props: Props): ReactNode {
       onGone={props.onGone}
     >
       <ResultsContext value={page}>
-        {/* Another piece of work starts from its own title, with nothing picked. */}
-        <div key={assessmentId} className={css['results']}>
-          <Header id={id} assessment={last} editPage={ways.editPage(assessmentId)} onClose={props.onClose} />
+        {/* Each opening starts from the title, with nothing picked. */}
+        <div key={props.opening} className={css['results']}>
+          <Header
+            id={id}
+            assessment={last}
+            editPage={ways.editPage(assessmentId)}
+            printPage={ways.printPage(assessmentId)}
+            onClose={props.onClose}
+          />
           <Body {...props} assessment={last} />
         </div>
       </ResultsContext>

@@ -4,7 +4,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { ClassFigure } from '../../../data-api/results.ts';
 import { LABELS } from './labels.ts';
 
-/** A class's average on the work, for the Mac. */
+/** A class's average on the work. */
 export interface ClassLine {
   readonly classId: ClassId;
   readonly name: string;

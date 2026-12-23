@@ -63,14 +63,16 @@ struct GradebookSpeedTests {
     for row in 0..<Self.tries {
       let mark = level(row) == 3 ? 2 : 3
       try press("\(mark)", mark == 2 ? 19 : 20)
-      try await soon { grid.field?.open.place.row == Double(row) && grid.field?.text.stringValue == "\(mark)" }
+      try await soon {
+        grid.field != nil && grid.marks.typing?.row == Double(row) && grid.field?.text.stringValue == "\(mark)"
+      }
       // From Return, as on the web. It goes on to open the next student's box.
       let start = clock.now
       try press("\r", 36)
       try await soon { level(row) == mark && grid.marks.typing?.row != Double(row) }
       try draw(grid)
       times.append(clock.now - start)
-      try await soon { grid.field?.open.place.row == Double(row + 1) && !grid.isBusy }
+      try await soon { grid.field != nil && grid.marks.typing?.row == Double(row + 1) && !grid.isBusy }
     }
     return times
   }

@@ -43,6 +43,20 @@ struct AccountTests {
     #expect(account.sessionJSON() == nil)
   }
 
+  /// Each token can be had only once: one thrown away signs the teacher out an hour later.
+  @Test func aNameChangedWhileATokenIsComingKeepsBoth() async {
+    let account = account(120)
+    server.pause("user", .milliseconds(100))
+    server.pause("token", .milliseconds(300))
+    async let problem = account.changeAccount(#"{"data":{"display_name":"Ms. Chen"}}"#)
+    try? await Task.sleep(for: .milliseconds(50))
+    async let fresh = account.refresh()
+    #expect(await problem == nil)
+    #expect(await fresh != nil)
+    #expect(keeper.read()?.refreshToken == "refresh-2")
+    #expect(keeper.read()?.displayName == "Ms. Chen")
+  }
+
   /// A server in trouble, a school's filter or no internet says nothing about the session.
   @Test(arguments: [(503, #"{"msg":"down"}"#), (429, #"{"msg":"slow down"}"#), (403, "<html>Blocked</html>")])
   func onlyTheServersOwnNoEndsASession(_ status: Int, _ body: String) async {

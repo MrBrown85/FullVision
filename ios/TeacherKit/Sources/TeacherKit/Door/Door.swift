@@ -11,6 +11,12 @@ public struct Door: Asked {
   /// Whether both ask the same engine.
   public func isSame(as other: Door) -> Bool { engine === other.engine }
 
+  /// The bytes of a file the door has made, which lets go of them.
+  public func take(_ address: String) -> Data? {
+    defer { engine.store.release(String(address.dropFirst(Engine.fileScheme.count))) }
+    return engine.picture(address)
+  }
+
   /// The page rules that run beside it.
   public var rules: Rules { Rules(engine) }
 }

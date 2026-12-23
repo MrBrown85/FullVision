@@ -95,6 +95,12 @@ struct ClassResultsProofTests {
     #expect(results.openOn != nil)
     try await page.press("Escape")
     #expect(results.openOn == nil && window.firstResponder === grid.cells)
+    // Opened from the title's menu, any average of the work puts them away too.
+    let work = try #require(grid.shown.work(under: column))
+    _ = await page.model.choose(.results, on: work, page.desk)
+    #expect(results.openOn == work.assessmentId)
+    try await page.press("Enter")
+    #expect(results.openOn == nil)
   }
 
   @Test("B1 B5 B9: a click opens it beside the grid, its title has the keyboard, and Escape or another class closes it")
@@ -129,7 +135,7 @@ struct ClassResultsProofTests {
   func opensFromMenu() async throws {
     let page = try await GridInWindow(OneMac())
     let column = try page.column(Self.lab)
-    let work = try #require(page.model.work(under: column, page.desk))
+    let work = try #require(page.model.shown?.work(under: column))
     let asked = await page.model.titleMenu(work, page.desk)
     let line = try #require(asked.groups.first?.first)
     #expect(line.name == "View Class Results" && line.hint == "Avg 3.0")

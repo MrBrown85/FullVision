@@ -101,6 +101,7 @@ struct Frame: View {
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
+    .overlay(alignment: .bottom) { MakingLine() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {

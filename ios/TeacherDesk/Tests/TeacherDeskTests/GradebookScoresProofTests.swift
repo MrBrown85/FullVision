@@ -79,7 +79,7 @@ struct GradebookScoresProofTests {
   @Test func aStudentWritingLaterIsNotMarkedMissing() async throws {
     let page = try await GridInWindow(mac)
     let (column, ethan) = (try page.column("sci8-quiz-plant-growth"), try page.row("Ethan"))
-    page.grid.menus.titleChose(.missing, column)
+    page.grid.menus.titleChose(.missing, try page.work(column))
     try await until { page.model.told != nil }
     try await page.settle()
     #expect(page.model.told?.words == "26 blank cells marked Missing")
@@ -143,13 +143,13 @@ struct GradebookScoresProofTests {
     for (status, colour, said) in [
       (Rules.CellAction.missing, Look.score1Dark, "Missing"), (.excused, Look.accentPurple, "Excused"),
     ] {
-      page.grid.menus.cellChose(status, Rules.Place(row: 0, column: Double(column)))
+      page.grid.menus.cellChose(status, try page.score(Rules.Place(row: 0, column: Double(column))))
       try await page.settle()
       let cell = try page.drawn(0, column)
       #expect(try cell.count(colour) > 40 && cell.count(Look.mark3) == 0)
       #expect(page.sheet.rows[0].scores[column].spoken.hasSuffix(": \(said)"))
     }
-    page.grid.menus.cellChose(.late, Rules.Place(row: 0, column: Double(column)))
+    page.grid.menus.cellChose(.late, try page.score(Rules.Place(row: 0, column: Double(column))))
     try await page.settle()
     #expect(page.mark(0, column).shown.text == "3.0" && page.mark(0, column).shown.late)
     #expect(try page.drawn(0, column).count(Look.markLate) > 40 && page.drawn(0, column).count(Look.mark3) > 0)
@@ -222,7 +222,7 @@ struct GradebookScoresProofTests {
     page.grid.reveal(Rules.Place(row: Double(maya), column: Double(lab)))
     #expect(page.mark(maya, lab).waiting.draft && page.mark(maya, lab).shown.level == 3)
     let draft = try page.drawn(maya, lab)
-    page.grid.menus.titleChose(.return, lab)
+    page.grid.menus.titleChose(.return, try page.work(lab))
     try await until {
       try await page.desk.door.readToReturn(
         page.page.classId, assessmentId: work.id,

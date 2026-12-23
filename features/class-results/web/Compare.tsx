@@ -9,6 +9,7 @@ import type { TrendPoint } from '../../../data-api/results.ts';
 import { readClassFigure, readTrend } from '../../../data-api/results.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LABELS } from '../model/labels.ts';
+import { classLines } from '../model/others.ts';
 import { dayWords, TREND, trendLabel, trendPlaces, trendWords } from '../model/trend.ts';
 import css from './Compare.module.css';
 import { useResults } from './resultsContext.ts';
@@ -33,10 +34,12 @@ function useCopies(classId: ClassId, assessmentId: AssessmentId): readonly WorkC
 export function Compare({ assessment }: { readonly assessment: Assessment }) {
   const { classId } = useResults();
   const copies = useCopies(classId, assessment.id);
-  const figure = useDoor(() => readClassFigure(classId, assessment.id));
+  const own = { classId, assessmentId: assessment.id, className: '' };
+  const hasOthers = useDoor(
+    () => classLines(own, copies, copy => readClassFigure(copy.classId, copy.assessmentId)).length > 0,
+  );
   const trend = useDoor(() => readTrend(classId, assessment.id));
   const category = useDoor(() => readCategories(classId)).find(({ id }) => id === assessment.categoryId);
-  const hasOthers = copies.length > 0 && figure.text !== '';
   if (!hasOthers && !trend.length) return null;
   return (
     <div className={css['compare']}>

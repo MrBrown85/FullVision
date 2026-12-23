@@ -4,11 +4,13 @@ import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
   openSignedIn,
+  readAccount,
   readDeletionDay,
   readTeacherName,
   restoreAccount,
   signOut,
 } from '../../data-api/account.ts';
+import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
@@ -118,6 +120,7 @@ globalThis.FullVisionDoor = {
   keepReturned,
   lastChange,
   lookForQuizzes,
+  makeAllMyData,
   markBlankCells,
   markRowCells,
   onChange,
@@ -128,6 +131,7 @@ globalThis.FullVisionDoor = {
   openSignedIn,
   pointsProblem,
   pointsTyped,
+  readAccount,
   readAssessments,
   readBelow,
   readBenchmark,
@@ -146,6 +150,7 @@ globalThis.FullVisionDoor = {
   readFeedback,
   readGrade,
   readLevelCounts,
+  readMaking,
   readMap,
   readMark,
   readModules,

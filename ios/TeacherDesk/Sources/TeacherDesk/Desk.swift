@@ -31,6 +31,8 @@ public final class Desk {
   var leaving: Leaving?
   /// Changes are on their way out before signing out, and the page takes no more.
   var isLeaving = false
+  /// Saves the score still in its box, and waits for all that was asked before. The Gradebook's to say how.
+  @ObservationIgnored var finish: @MainActor () async -> Void = {}
   /// The day the account just signed in to will be deleted: Restore or Continue Deletion has to be answered.
   var restoring: String?
   /// The sign-in screen: what is typed, and what it says.
@@ -143,7 +145,6 @@ public final class Desk {
         if try await door.isDemo() { door = try await restart(wiping: store) }
         _ = try await door.openSignedIn()
       }
-      teacherName = try await door.readTeacherName()
       await changed()
       isListOpen = (try? await door.readRosterOpen()) ?? true
       guard self.door.isSame(as: door) else { return }
@@ -160,6 +161,7 @@ public final class Desk {
   func empty() {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isLocked, isAskingReset, leaving, restoring) = (false, false, nil, nil)
+    finish = {}
   }
 
   /// The data layer hears that the teacher has a new token, and sends what waited for one.
@@ -169,6 +171,13 @@ public final class Desk {
   public func shown() async {
     guard phase == .open else { return }
     _ = try? await engine.call("document.dispatchEvent(new Event('visibilitychange'))")
+  }
+
+  /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
+  /// its page goes.
+  public func quit() async {
+    await finish()
+    try? await door.takeBackNow()
   }
 
   func keepList(open: Bool) async {
@@ -197,11 +206,13 @@ public final class Desk {
     let choices = if let now { try? await door.readPicker(now) } else { [Door.ClassChoice]() }
     let state = try? await door.readSaving()
     let locked = try? await door.isLocked()
+    let name = try? await door.readTeacherName()
     guard reads.take(read) else { return }
     if classId != now { classId = now }
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
     if let locked, isLocked != locked { isLocked = locked }
+    if teacherName != name { teacherName = name }
     version += 1
   }
 }

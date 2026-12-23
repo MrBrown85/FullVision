@@ -11,7 +11,7 @@ export const titleLine = ({ assignedShort, scoring, outOf, together }: Assessmen
 
 /** Beside the date in Competencies: what the work is out of, and how many times it counts. */
 export const headingBadges = ({ scoring, outOf, factor }: Assessment): readonly string[] =>
-  [scoring === 'complete' ? '✓/✗' : scoring === 'points' ? `/ ${outOf ?? 100}` : '', factor].filter(Boolean);
+  [scoring === 'complete' ? '✓/✗' : scoring === 'points' ? `/ ${outOf || 100}` : '', factor].filter(Boolean);
 
 /** After the second line, in its own colour: the work's grade counts nowhere until it has a category. */
 export const NEEDS_CATEGORY = 'Needs a Category';

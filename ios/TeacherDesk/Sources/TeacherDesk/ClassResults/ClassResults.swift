@@ -18,22 +18,23 @@ final class ClassResults {
   private var picked: String?
   /// The same work in the teacher's other classes, once it is found.
   private var copies: [Rules.WorkCopy] = []
-  /// The average that opened it, by its column.
-  private var opener: Int?
 
   /// Gives the keyboard back to what opened it.
   @ObservationIgnored var giveBack: @MainActor () -> Void = {}
 
-  /// Opens a piece of work's results. The average that opened them puts them away.
-  func toggle(_ work: Rules.Work, from average: Int? = nil, _ desk: Desk) async {
-    if openOn == work.assessmentId, average != nil, average == opener { return close() }
+  /// Opens a piece of work's results, or puts them away when they are open.
+  func toggle(_ work: Rules.Work, _ desk: Desk) async {
+    if openOn == work.assessmentId { close() } else { await open(work, desk) }
+  }
+
+  func open(_ work: Rules.Work, _ desk: Desk) async {
     // How they are looked at holds for the same work.
     let isSame = self.work?.assessmentId == work.assessmentId
     let look = isSame ? look : nil
     if !isSame { copies = [] }
     guard let now = await answer(work, look, nil, desk) else { return }
     (self.work, self.look, picked, shown) = (work, look, nil, now)
-    (openOn, opener) = (work.assessmentId, average)
+    openOn = work.assessmentId
     opening += 1
     Task { await findCopies(work, desk) }
   }

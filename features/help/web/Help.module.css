@@ -1,0 +1,57 @@
+/* Narrower than Class Results, which the Side Panel is sized for. */
+aside:has(> div > .help) {
+  --panel-w: min(400px, 100vw);
+}
+
+/* It fills the panel to its edges, and only what is under the search scrolls. */
+.help {
+  --edge: var(--space-6);
+
+  display: flex;
+  flex-direction: column;
+  height: calc(100% + 2 * var(--edge));
+  margin: calc(-1 * var(--edge));
+  background: var(--bg);
+}
+
+@media (max-width: 560px) {
+  .help {
+    --edge: var(--space-4);
+  }
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--divider-medium);
+  background: var(--surface);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3);
+  font-size: var(--text-md);
+}
+
+.body > * {
+  flex: none;
+}
