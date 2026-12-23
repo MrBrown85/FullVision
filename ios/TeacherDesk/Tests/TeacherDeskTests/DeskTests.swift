@@ -86,7 +86,7 @@ struct DeskTests {
   func everyToolbarItemFits(_ width: CGFloat, isDemo: Bool) async throws {
     let desk: Desk
     if isDemo { (desk, _) = try await opened() } else { desk = try await mac.signedIn() }
-    let window = NSWindow(
+    let window = TestWindow(
       contentRect: .zero, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.toolbarStyle = .unified
