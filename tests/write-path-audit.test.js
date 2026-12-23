@@ -654,6 +654,17 @@ describe('write-path audit: data layer', () => {
     ]);
   });
 
+  it('a class that landed after the class list was asked for stays, with what is in it', async () => {
+    fake.on('create_course', () => ({ data: NEW_CID, error: null }));
+    const { id } = createCourse({ name: 'Science 8' });
+    saveStudents(id, [{ id: 'sLOCALADA', firstName: 'Ada', lastName: 'L', designations: [], sortName: 'L Ada' }]);
+    await settle();
+    expect(Object.keys(COURSES)).toEqual([NEW_CID]);
+    _takeBootstrap({ teacher: { id: 't' }, courseRows: [] });
+    expect(COURSES[NEW_CID].name).toBe('Science 8');
+    expect(JSON.parse(localStorage.getItem('gb-students-' + NEW_CID))).toHaveLength(1);
+  });
+
   // The flat learning map gives a new standard's section and tag the same
   // local id (cmAddStd). Each must get its own server id, with the goals
   // following the section and the scores following the tag.
