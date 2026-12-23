@@ -15,7 +15,10 @@ final class GradebookModel {
   private(set) var empty: Rules.EmptyPage?
   /// The filters that are on, for the toolbar.
   private(set) var chips: [Rules.Chip] = []
-  var place: Rules.Place?
+  /// The cell the keyboard is on.
+  var chosen: Chosen?
+  /// Where it is on the sheet as it is now.
+  var place: Rules.Place? { shown?.place(of: chosen) }
   /// The box a score is being typed in.
   var box: OpenBox?
   /// What is said beside a cell: what to press, or why a score wasn't saved.
@@ -51,6 +54,7 @@ final class GradebookModel {
 
   /// The last answer: the sheet, and what was asked for.
   private struct Read {
+    let classId: Door.ClassId
     let sheet: Rules.Sheet
     let view: Rules.View
     let hasPicker: Bool
@@ -77,7 +81,7 @@ final class GradebookModel {
     get { choices?.view ?? .scores }
     set {
       choose(view: newValue)
-      place = nil
+      chosen = nil
     }
   }
   var search: String {
@@ -117,7 +121,8 @@ final class GradebookModel {
     if !isDragging { self.kept = kept }
     // A kind of work with nothing left waiting has gone back to All.
     if sheet.show != asked.show { choose(show: sheet.show) }
-    read = Read(sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
+    read = Read(
+      classId: classId, sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
     empty = sheet.empty
     await fit(desk)
     // Undone another way, or changed since: there is nothing left to take back.
@@ -133,9 +138,7 @@ final class GradebookModel {
       read.sheet, read.view, gridWidth: room, isShort: isShort, kept: kept)
     guard let sizes = try? await desk.door.rules.sizesOf(measured), read.sheet == self.read?.sheet else { return }
     let layout = GridLayout(read.sheet, read.view, sizes, hasPicker: read.hasPicker, isShort: isShort)
-    shown = GridShown(sheet: read.sheet, layout: layout)
-    // A cell that is no longer there is not chosen.
-    if let place, Int(place.row) >= layout.rows || Int(place.column) >= layout.columns.count { self.place = nil }
+    shown = GridShown(classId: read.classId, sheet: read.sheet, layout: layout)
   }
 
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
@@ -145,9 +148,9 @@ final class GradebookModel {
       isTypingDown = false
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
       let step = try? await desk.door.rules.stepped(
-        shown.layout.view, at: place, key: key, hasShift: shift, rows: Double(shown.layout.rows),
+        shown.layout.view, at: shown.place(of: chosen), key: key, hasShift: shift, rows: Double(shown.layout.rows),
         columns: Double(shown.layout.columns.count))
-      if let next = step?.place { go(to: next) }
+      if let next = step?.place.flatMap(shown.chosen(at:)) { go(to: next) }
       if step?.leaves == true { leaves(shift) }
     }
   }
@@ -159,6 +162,21 @@ final class GradebookModel {
       await last?.value
       await work()
     }
+  }
+
+  /// Saves the score still in its box, and waits for everything asked, with the keys that are waiting on it.
+  func finish() async {
+    await turnsTaken()
+    leaveBox()
+    await turnsTaken()
+  }
+
+  private func turnsTaken() async {
+    var last: Task<Void, Never>?
+    repeat {
+      last = pressing
+      await last?.value
+    } while last != pressing
   }
 
   /// The column whose slanted title is at a point (model/gridSize.ts, `titleAt`).

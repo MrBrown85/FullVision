@@ -57,14 +57,14 @@ struct MenuAsked: Equatable {
   }
 }
 
-/// The menus the grid asks the page for, and what it tells the page was chosen.
+/// The menus the grid asks the page for, and what it tells the page was chosen. A menu acts on the score, the work or
+/// the student it was opened on, wherever the rows and columns have gone by the time it closes.
 struct GridMenus {
-  /// The menu on the score at a place.
-  var cell: (Rules.Place) async -> MenuAsked = { _ in MenuAsked() }
-  var cellChose: (Rules.CellAction, Rules.Place) -> Void = { _, _ in }
-  /// The menu on the title over a column.
-  var title: (Int) async -> MenuAsked = { _ in MenuAsked() }
-  var titleChose: (Rules.TitleAction, Int) -> Void = { _, _ in }
+  var cell: (ScoreAt) async -> MenuAsked = { _ in MenuAsked() }
+  var cellChose: (Rules.CellAction, ScoreAt) -> Void = { _, _ in }
+  /// The menu on a title.
+  var title: (Rules.Work) async -> MenuAsked = { _ in MenuAsked() }
+  var titleChose: (Rules.TitleAction, Rules.Work) -> Void = { _, _ in }
   /// The title over a column, in Competencies: it opens the assessment.
   var page: (Int) -> Void = { _ in }
   /// The Return button under the title over a column.
@@ -72,6 +72,8 @@ struct GridMenus {
   /// The menu on a student's name. A line chosen is the menu's own, or one of a list it opens.
   var name: (Door.StudentId) async -> MenuAsked = { _ in MenuAsked() }
   var nameChose: (String, Door.StudentId) -> Void = { _, _ in }
+  /// Opens one of Apple's menus, and comes back once it has closed.
+  var open: (NSMenu, NSPoint, NSView) -> Void = { $0.popUp(positioning: nil, at: $1, in: $2) }
 }
 
 /// A menu of the lines the page rules gave, as one of Apple's.

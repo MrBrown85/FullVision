@@ -29,26 +29,31 @@ struct GradebookMenuProofTests {
     let page = try await GridInWindow(mac)
     let (lab, maya) = (try page.column("sci8a21"), try page.row("Maya"))
     let before = try await returned(page, "sci8a21")
-    var menu = await page.grid.menus.title(lab)
+    var menu = await page.grid.menus.title(try page.work(lab))
     #expect(menu.groups.joined().contains { $0.name == "Return 2 Graded" })
     #expect(menu.note.contains("Liv") && menu.note.contains("Maya"))
-    #expect(!(await page.grid.menus.cell(place(maya, lab))).groups.joined().contains { $0.name == "Take Back" })
-    page.grid.menus.titleChose(.return, lab)
+    #expect(
+      !(await page.grid.menus.cell(try page.score(place(maya, lab)))).groups.joined().contains {
+        $0.name == "Take Back"
+      })
+    page.grid.menus.titleChose(.return, try page.work(lab))
     try await until { try await returned(page, "sci8a21").count == before.count + 2 }
     try await page.settle()
     #expect(page.model.asked == nil && !page.mark(maya, lab).waiting.draft)
-    menu = await page.grid.menus.title(lab)
+    menu = await page.grid.menus.title(try page.work(lab))
     #expect(!menu.groups.joined().contains { $0.id == "return" } && menu.note.isEmpty)
     // One grade, kept by Undo and then taken back.
-    #expect((await page.grid.menus.cell(place(maya, lab))).groups.joined().contains { $0.name == "Take Back" })
-    page.grid.menus.cellChose(.takeBack, place(maya, lab))
+    #expect(
+      (await page.grid.menus.cell(try page.score(place(maya, lab)))).groups.joined().contains { $0.name == "Take Back" }
+    )
+    page.grid.menus.cellChose(.takeBack, try page.score(place(maya, lab)))
     try await page.settle()
     #expect(page.model.told?.words == "Taking back from Maya")
     page.model.takeBack(page.desk)
     try await page.settle()
     try await page.run("0")
     #expect(try await returned(page, "sci8a21").contains("Maya") && !page.mark(maya, lab).waiting.draft)
-    page.grid.menus.cellChose(.takeBack, place(maya, lab))
+    page.grid.menus.cellChose(.takeBack, try page.score(place(maya, lab)))
     // It goes after six seconds, which are for changing your mind.
     try await Task.sleep(for: .seconds(4))
     try await until {
@@ -58,7 +63,7 @@ struct GradebookMenuProofTests {
     // All of them, once Yes is pressed.
     let left = try await returned(page, "sci8a21")
     #expect(!left.isEmpty)
-    page.grid.menus.titleChose(.takeBack, lab)
+    page.grid.menus.titleChose(.takeBack, try page.work(lab))
     try await until { page.model.asked != nil }
     let asked = try #require(page.model.asked)
     #expect(asked.question.title == "Take Back \(left.count) \(left.count == 1 ? "Grade" : "Grades")?")
@@ -72,9 +77,9 @@ struct GradebookMenuProofTests {
   @Test func aSlantedTitleActsOnItsOwnColumn() async throws {
     let page = try await GridInWindow(mac)
     let layout = page.page.shown.layout
-    var (asked, lit): (Int?, [Int?]) = (nil, [])
-    page.grid.menus.title = { [grid = page.grid] column in
-      asked = column
+    var (asked, lit): (Rules.Work?, [Int?]) = (nil, [])
+    page.grid.menus.title = { [grid = page.grid] work in
+      asked = work
       // The pointer goes down to a line of the menu.
       grid.hover(grid.cells.convert(NSPoint(x: layout.names + 5, y: layout.head + 90), to: nil))
       lit = [grid.marks.hoverColumn, grid.cells.marks.hoverColumn, grid.marks.hoverRow]
@@ -85,7 +90,7 @@ struct GradebookMenuProofTests {
     #expect(try #require(layout.column(at: at.x)) > 3)
     try await page.click(at: at, in: page.grid.heads)
     try await until { asked != nil && !page.grid.isMenuOpen }
-    #expect(asked == 2)
+    #expect(asked == (try page.work(2)))
     #expect(lit == [2, 2, nil])
     #expect(page.grid.marks.hoverColumn != 2)
   }
@@ -93,7 +98,7 @@ struct GradebookMenuProofTests {
   // G6 G7: Edit Assessment Details and Print open that work, in that class, in today's FullVision.
   @Test func editAndPrintOpenTheWork() async throws {
     let page = try await GridInWindow(mac)
-    let work = try #require(page.model.work(under: try page.column("sci8q12"), page.desk))
+    let work = try #require(page.model.shown?.work(under: try page.column("sci8q12")))
     let lines = (await page.model.titleMenu(work, page.desk)).groups.joined().map(\.name)
     #expect(lines.contains("Edit Assessment Details") && lines.contains("Print Scores"))
     for (action, asks) in [(Rules.TitleAction.edit, "edit"), (.print, "print")] {
@@ -108,22 +113,24 @@ struct GradebookMenuProofTests {
     let first = try await GridInWindow(mac)
     let blank = first.sheet.rows.indices.filter { first.mark($0, 1).shown.kind == .none }
     #expect(try first.column(id) == 1 && blank.count > 2)
-    first.grid.menus.titleChose(.missing, 1)
+    first.grid.menus.titleChose(.missing, try first.work(1))
     try await until { first.model.told != nil }
     try await first.settle()
-    first.grid.menus.cellChose(.late, place(blank[0], 1))
+    first.grid.menus.cellChose(.late, try first.score(place(blank[0], 1)))
     try await first.settle()
     let page = try await GridInWindow(mac)
     #expect(blank.dropFirst().allSatisfy { page.mark($0, 1).shown.text == "M" })
-    #expect((await page.grid.menus.title(1)).groups.joined().contains { $0.name == "Undo Marking Blank Cells" })
-    page.grid.menus.titleChose(.undoBlanks, 1)
+    #expect(
+      (await page.grid.menus.title(try page.work(1))).groups.joined().contains { $0.name == "Undo Marking Blank Cells" }
+    )
+    page.grid.menus.titleChose(.undoBlanks, try page.work(1))
     try await until {
       try await page.settle()
       return page.mark(blank[1], 1).shown.kind == .none
     }
     #expect(blank.dropFirst().allSatisfy { page.mark($0, 1).shown.kind == .none })
     #expect(try await page.saved(blank[0], 1).status == .late)
-    #expect(!(await page.grid.menus.title(1)).groups.joined().contains { $0.id == "undoBlanks" })
+    #expect(!(await page.grid.menus.title(try page.work(1))).groups.joined().contains { $0.id == "undoBlanks" })
   }
 
   // MARK: Competencies

@@ -20,7 +20,9 @@ struct GradebookMenuKeysTests {
     let (grid, window) = (page.grid, try #require(page.grid.window))
     let keys = MenuKeys(window)
     let place = Rules.Place(row: 1, column: Double(try page.column("sci8q12")))
-    let (cell, name) = (await grid.menus.cell(place), await grid.menus.name(page.sheet.rows[1].student.id))
+    let (cell, name) = (
+      await grid.menus.cell(try page.score(place)), await grid.menus.name(page.sheet.rows[1].student.id)
+    )
     let lines = cell.groups.joined().map(\.name)
     var chosen: [String] = []
     func open(_ menu: MenuAsked, at: NSPoint = NSPoint(x: 600, y: 350)) -> () -> Void {

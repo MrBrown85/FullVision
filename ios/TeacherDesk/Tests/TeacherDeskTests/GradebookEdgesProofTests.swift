@@ -118,21 +118,21 @@ struct GradebookEdgesProofTests {
     func place(_ row: Int) -> Rules.Place { Rules.Place(row: Double(row), column: Double(column)) }
     func doubleClick() async throws {
       try await page.click(at: foot, in: page.grid.heads, count: 2)
-      try await until { page.model.box?.place == place(0) || page.model.said?.place == place(0) }
+      try await until { page.model.boxPlace == place(0) || page.model.saidPlace == place(0) }
       try await page.settle()
     }
     // The second student is Excused, which takes no score.
-    page.grid.menus.cellChose(.excused, place(1))
+    page.grid.menus.cellChose(.excused, try page.score(place(1)))
     try await page.settle()
     try #require(try await page.saved(1, column).status == .excused)
     try await doubleClick()
-    try #require(page.model.box?.place == place(0))
+    try #require(page.model.boxPlace == place(0))
     try await page.press("4", "Enter")
-    #expect(page.model.box == nil && page.model.place == place(1) && page.model.said?.place == place(1))
+    #expect(page.model.box == nil && page.model.place == place(1) && page.model.saidPlace == place(1))
     try await page.press("Enter")
-    #expect(page.model.box?.place == place(2))
+    #expect(page.model.boxPlace == place(2))
     try await page.press("5", "Tab")
-    #expect(page.model.box?.place == place(3))
+    #expect(page.model.boxPlace == place(3))
     #expect(try await page.saved(0, column).points == 4)
     #expect(try await page.saved(2, column).points == 5)
     // Escape ends it: from here Tab goes across again.

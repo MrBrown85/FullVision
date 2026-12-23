@@ -3,6 +3,7 @@ import TeacherKit
 
 /// A sheet and where everything on it goes. The grid draws from this and nothing else.
 struct GridShown: Equatable {
+  let classId: Door.ClassId
   let sheet: Rules.Sheet
   let layout: GridLayout
 }
@@ -36,7 +37,7 @@ struct GridMarks: Equatable {
 
 /// What lies over the sheet: the chosen cell, the box a score is typed in, and what is said beside a cell.
 struct GridOver: Equatable {
-  var place: Rules.Place?
+  var chosen: Chosen?
   var box: OpenBox?
   var said: CellSaid?
   var openOn: Door.AssessmentId?

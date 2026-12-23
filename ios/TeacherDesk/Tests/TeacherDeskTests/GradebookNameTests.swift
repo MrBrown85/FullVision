@@ -153,12 +153,12 @@ struct GradebookNameTests {
     grid.mouseDown(with: try click(6, .command))
     #expect(opened == [students[6]] && asked.last == students[5])
     // K2: Return with a name chosen opens it too, and takes no turn from the keys after it.
-    grid.show(page.shown, over: GridOver(place: Rules.Place(row: 2, column: Double(GridLayout.name))))
+    grid.show(page.shown, over: page.shown.over(2, GridLayout.name))
     grid.send(GridKey(name: "Enter"))
     try await until { asked.last == students[2] }
     #expect(!grid.isBusy)
     // On a score Return is the page's, as before.
-    grid.show(page.shown, over: GridOver(place: Rules.Place(row: 2, column: 0)))
+    grid.show(page.shown, over: page.shown.over(2, 0))
     #expect(!grid.opensNameMenu(GridKey(name: "Enter")))
     // A screen reader's Show Menu on the name's cell.
     let cell = try #require(grid.cells.accessibilityCell(forColumn: 0, row: 3) as? GridElement)
@@ -227,7 +227,7 @@ struct GradebookNameTests {
     grid.hover(nil)
     #expect(grid.cards.shown == nil)
     // A key that lands on a name shows its card at once; a click that chooses one shows none.
-    let name = { (row: Double) in GridOver(place: Rules.Place(row: row, column: Double(GridLayout.name))) }
+    let name = { (row: Int) in page.shown.over(row, GridLayout.name) }
     grid.cards.byKey = true
     grid.show(page.shown, over: name(3))
     try await until { grid.cards.shown?.name.row == 3 }

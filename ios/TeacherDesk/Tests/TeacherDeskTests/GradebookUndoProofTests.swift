@@ -24,9 +24,9 @@ struct GradebookUndoProofTests {
     let blanks = page.sheet.rows.count { $0.marks[quiz].shown.kind == .none }
     try await page.click(0, points)
     try await page.press("9", "Enter", "Escape")
-    page.grid.menus.cellChose(.clear, place(1, points))
+    page.grid.menus.cellChose(.clear, try page.score(place(1, points)))
     try await page.settle()
-    page.grid.menus.titleChose(.missing, quiz)
+    page.grid.menus.titleChose(.missing, try page.work(quiz))
     try await until { page.model.told?.words.hasSuffix("marked Missing") == true }
     try await page.settle()
     #expect(page.sheet.rows.allSatisfy { $0.marks[quiz].shown.kind != .none })
@@ -98,7 +98,7 @@ struct GradebookUndoProofTests {
     let ticks = try await page.desk.door.engine.value([String].self, read)
     #expect(was.comment == "Well argued" && !was.levels.isEmpty && ticks?.isEmpty == false)
     page.model.choose(place(row, column))
-    page.grid.menus.cellChose(.clear, place(row, column))
+    page.grid.menus.cellChose(.clear, try page.score(place(row, column)))
     try await page.settle()
     #expect(try await page.saved(row, column).levels.isEmpty)
     #expect(try await page.desk.door.engine.value([String].self, read)?.isEmpty == true)
@@ -106,8 +106,8 @@ struct GradebookUndoProofTests {
     #expect(try await page.saved(row, column) == was)
     #expect(try await page.desk.door.engine.value([String].self, read) == ticks)
     // Cleared, then marked Missing: the score stays off.
-    page.grid.menus.cellChose(.clear, place(row, column))
-    page.grid.menus.cellChose(.missing, place(row, column))
+    page.grid.menus.cellChose(.clear, try page.score(place(row, column)))
+    page.grid.menus.cellChose(.missing, try page.score(place(row, column)))
     try await page.settle()
     try await page.menuUndo()
     let left = try await page.saved(row, column)
@@ -144,7 +144,7 @@ struct GradebookUndoProofTests {
     func score() async throws -> Double? { try await page.saved(0, points).points }
     try await page.click(0, points)
     try await page.press("9", "Enter", "Escape")
-    page.grid.menus.cellChose(.clear, place(0, points))
+    page.grid.menus.cellChose(.clear, try page.score(place(0, points)))
     try await page.settle()
     try await page.menuUndo()
     try await page.menuUndo()
