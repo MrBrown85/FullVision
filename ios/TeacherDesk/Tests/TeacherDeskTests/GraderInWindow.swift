@@ -80,11 +80,11 @@ final class GraderInWindow {
   func press(_ keys: String...) throws { try press(keys) }
 
   /// The same, or keys that a finger is resting on.
-  func press(_ keys: [String], isHeld: Bool = false) throws {
+  func press(_ keys: [String], isHeld: Bool = false, with held: NSEvent.ModifierFlags = []) throws {
     for key in keys {
       let (typed, code) = Self.codes[key] ?? (key, 0)
       let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        with: .keyDown, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
         windowNumber: try #require(sheet).windowNumber, context: nil, characters: typed,
         charactersIgnoringModifiers: typed, isARepeat: isHeld, keyCode: code)
       NSApplication.shared.sendEvent(try #require(event))
@@ -106,6 +106,20 @@ final class GraderInWindow {
 
   /// The Grader as VoiceOver reads it and presses it.
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
+
+  /// The question over the Grader.
+  var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
+
+  /// The lines behind one of the Grader's buttons, by its words. SwiftUI writes them as the menu is about to show.
+  func menu(_ words: String) -> NSMenu? {
+    let all = sheet?.contentView?.all(NSPopUpButton.self) ?? []
+    print("PROBE", words, all.map { ($0.title, $0.accessibilityLabel() ?? "-", type(of: $0)) })
+    guard let button = all.first(where: { $0.title == words }), let menu = button.menu else { return nil }
+    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
+    _ = menu.delegate?.perform(willShow, with: button.cell, with: menu)
+    print("PROBE lines", menu.lines)
+    return menu
+  }
 
   /// Undo or Redo in the Edit menu. It goes where AppKit sends it: to the first that takes it from the keyboard up, in
   /// the Grader and then in the window under it. False when it is grey.

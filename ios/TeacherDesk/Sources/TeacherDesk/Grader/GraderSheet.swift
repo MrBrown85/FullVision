@@ -18,7 +18,7 @@ struct GraderSheet: View {
   @State private var covered: CGFloat = 0
 
   /// The bar and the foot, which are always in view.
-  private static let around: CGFloat = 196
+  private static let around: CGFloat = 204
   private static let top = "top"
 
   var body: some View {
@@ -44,6 +44,7 @@ struct GraderSheet: View {
     .onCommand(Selector(("redo:"))) { undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
+    .modifier(AsksFirst(asked: Bindable(grader).asked))
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
@@ -82,10 +83,10 @@ struct GraderSheet: View {
 
   /// A box being typed in has its own, and the comment's always.
   private var boxs: UndoManager? {
-    grader.isTyped || focus == .box(.comment) ? grader.editor?.undoManager : nil
+    grader.isTyped || grader.isInComment ? grader.editor?.undoManager : nil
   }
 
-  private var canUndo: Bool { grader.hasUndo || grader.typed != nil || focus == .box(.comment) }
+  private var canUndo: Bool { grader.hasUndo || grader.typed != nil || grader.isInComment }
 
   private func undo(again isRedo: Bool = false) {
     if let boxs { return isRedo ? boxs.redo() : boxs.undo() }
@@ -127,8 +128,10 @@ private struct GraderTop: View {
       }
       .lineLimit(1)
       HStack(spacing: Look.space2) {
+        if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if grader.shown.offersLevelWords { more }
-        Button(Labels.done) { grader.close() }.buttonStyle(.borderedProminent)
+        // Only one button is blue.
+        if bar.isDoneGrey { done.buttonStyle(.bordered) } else { done.buttonStyle(.borderedProminent) }
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -136,6 +139,8 @@ private struct GraderTop: View {
     .padding(.horizontal, Look.space4)
     .frame(height: 56)
   }
+
+  private var done: some View { Button(Labels.done) { grader.close() } }
 
   private func step(
     _ step: Rules.GraderStep, _ icon: String, _ way: KeyPath<Rules.GraderBar, Rules.GraderStep>
@@ -163,7 +168,7 @@ private struct GraderTop: View {
   }
 }
 
-/// The Overall Comment and the grade so far, always in view.
+/// The Overall Comment, the grade so far and its Return, always in view.
 private struct GraderFoot: View {
   let grader: Grader
   let focus: FocusState<Grader.Focus?>.Binding
@@ -192,11 +197,13 @@ private struct GraderFoot: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       if let comment = grader.shown.comment {
         Text(Labels.overallComment).font(.system(size: Look.textBase, weight: .semibold))
-        Group { if isAtRest { Text(" ").frame(maxWidth: .infinity) } else { box(comment) } }
-          .font(.system(size: Look.textBase))
-          .padding(.horizontal, Look.space3)
-          .padding(.vertical, Look.space2)
-          .background(Look.controlFill, in: .rect(cornerRadius: Look.radius))
+        if isAtRest {
+          Text(" ").frame(maxWidth: .infinity).modifier(InCommentBox())
+        } else {
+          CommentBox(
+            grader: grader, focus: focus, box: .comment, placeholder: comment.placeholder,
+            spoken: Labels.overallComment)
+        }
       }
       HStack(spacing: Look.space2) {
         if let grade = grader.shown.grade {
@@ -206,20 +213,13 @@ private struct GraderFoot: View {
           figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.level(each.level))
             .padding(.trailing, Look.space3)
         }
+        if let returning = grader.shown.returning { GraderReturning(returning: returning, grader: grader) }
       }
-      .frame(minHeight: 24)
+      .frame(height: 32)
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func box(_ comment: Rules.GraderComment) -> some View {
-    TextField(comment.placeholder, text: grader.binding(to: .comment), axis: .vertical)
-      .textFieldStyle(.plain)
-      .lineLimit(1...3)
-      .focused(focus, equals: .box(.comment))
-      .accessibilityLabel(Labels.overallComment)
   }
 
   private func figure(_ label: String, _ words: String, _ colour: Color) -> some View {

@@ -22,6 +22,7 @@ struct GraderCard: View {
         LevelPicker(card: card, grader: grader)
         if shown.levelWords != .never { words }
         if card.checklist != nil, grader.isOpen(card) { checks }
+        RowComments(card: card, grader: grader, focus: focus)
       }
       .modifier(Locks(isLocked: shown.isLocked))
     }
@@ -40,23 +41,22 @@ struct GraderCard: View {
     HStack(spacing: Look.space2) {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       ForEach(card.codes, id: \.self) { Chip(words: $0) }
-      if let checklist = card.checklist {
-        HStack(spacing: Look.space1) {
-          Image(systemName: "checkmark.square")
-          Text(checklist.text)
-          Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(grader.isOpen(card) ? 0 : -90))
-        }
-        .font(.system(size: Look.textSm, weight: .medium))
-        .foregroundStyle(Look.text2)
-        .padding(.horizontal, Look.space2)
-        .frame(minHeight: 24)
-        .accessibilityHidden(true)
-        .overlay { FoldButton(name: checklist.spoken, isOpen: grader.isOpen(card)) { grader.fold(card) } }
-        .help(Rules.GraderLabels.checklist)
-      }
       Spacer(minLength: 0)
       if card.isNotScored {
         Text(Rules.GraderLabels.notScored).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+      }
+      if let checklist = card.checklist {
+        Folds(
+          icon: "checkmark.square", words: checklist.text, name: checklist.spoken, isOpen: grader.isOpen(card)
+        ) { grader.fold(card) }
+        .help(Rules.GraderLabels.checklist)
+      }
+      if card.isCommentClosed, let comment = card.comments.first {
+        Folds(
+          icon: "text.bubble", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
+          isMarked: !grader.text(in: .row(card.rowId, .comment)).isEmpty
+        ) { grader.comment(on: card) }
+        .modifier(Locks(isLocked: shown.isLocked))
       }
     }
     .frame(minHeight: 24)
@@ -106,6 +106,31 @@ struct GraderCard: View {
       }
     }
     .padding(.horizontal, 2)
+  }
+}
+
+/// A small button in a card's heading that opens something under it. In colour when it is open or has something in it.
+private struct Folds: View {
+  let icon: String
+  let words: String
+  let name: String
+  let isOpen: Bool
+  var isMarked = false
+  let press: () -> Void
+
+  var body: some View {
+    let isLit = isOpen || isMarked
+    HStack(spacing: Look.space1) {
+      Image(systemName: icon).symbolVariant(isMarked ? .fill : .none)
+      Text(words)
+    }
+    .font(.system(size: Look.textSm, weight: .semibold))
+    .foregroundStyle(isLit ? Look.btnTintText : Look.text)
+    .padding(.horizontal, Look.space2)
+    .frame(minHeight: 24)
+    .background(isLit ? Look.btnTint : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+    .accessibilityHidden(true)
+    .overlay { FoldButton(name: name, isOpen: isOpen, press: press) }
   }
 }
 

@@ -4,7 +4,17 @@ import TeacherKit
 
 extension Grader {
   /// Does what a key does here (model/keys.ts). False when it does nothing: it goes on to where the keyboard is.
-  func press(_ key: GridKey, hasModifier: Bool = false) async -> Bool {
+  func press(_ key: GridKey, held: NSEvent.ModifierFlags = []) async -> Bool {
+    // The question over the page has the keyboard.
+    if asked != nil { return true }
+    let hasCommand = !held.isDisjoint(with: [.command, .control]) && !held.contains(.option)
+    let returns = try? await rules.isReturnKey(
+      key.name, focus: ruled, hasCommand: hasCommand, isHeld: key.isHeld, hasDraft: shown.bar.isDoneGrey)
+    if returns == true {
+      give(.returnNext, on: place)
+      return true
+    }
+    let hasModifier = !held.isDisjoint(with: [.command, .control, .option])
     let (cell, card) = (shown.cell, shown.cards.first { focus == .card($0.rowId) })
     let does = try? await rules.graderKeyDoes(
       key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier, isHeld: key.isHeld)
@@ -31,7 +41,7 @@ extension Grader {
     case .card: .card
     case .check: .check
     case .box(.score): .score
-    case .box(.comment): .comment
+    case .box(.comment), .box(.row): .comment
     case .box(.number): .number
     case .page, nil: .page
     }
@@ -181,12 +191,6 @@ struct GraderKeys: NSViewRepresentable {
 
     @objc private func again() { next() }
 
-    /// Tab selects all of the box it goes to. In the comment the next letter would then take the place of every word.
-    private func startAtTheEnd() {
-      guard let editor, (editor.delegate as? NSTextField)?.maximumNumberOfLines != 1 else { return }
-      editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
-    }
-
     private func give(_ waiting: Waiting) async {
       switch waiting {
       case .early(let key):
@@ -196,13 +200,15 @@ struct GraderKeys: NSViewRepresentable {
       case .key(let event):
         // Of those held with ⌘, ⌃ or ⌥, the page has a use for Return alone.
         let key = GridKey(event) ?? (event.isReturn ? GridKey(name: "Enter", isHeld: event.isARepeat) : nil)
-        let hasModifier = !event.modifierFlags.isDisjoint(with: [.command, .control, .option])
-        if let key, await grader.press(key, hasModifier: hasModifier) { return }
-        if event.isReturn, grader.focus == .box(.comment) {
-          editor?.insertNewlineIgnoringFieldEditor(nil)
+        if let key, await grader.press(key, held: event.modifierFlags) { return }
+        if event.isReturn, grader.isInComment {
+          // ⌘Return with nothing to return yet adds no line.
+          if event.modifierFlags.isDisjoint(with: [.command, .control]) {
+            editor?.insertNewlineIgnoringFieldEditor(nil)
+          }
         } else {
           window?.sendEvent(event)
-          if event.keyCode == 48 { startAtTheEnd() }
+          if event.keyCode == 48 { grader.startAtTheEnd() }
         }
       }
     }

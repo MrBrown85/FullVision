@@ -43,7 +43,8 @@ struct FoldButton: NSViewRepresentable {
   /// VoiceOver presses a button's cell. AppKit's own press holds the app up while it shows it.
   private final class Cell: NSButtonCell {
     override func accessibilityPerformPress() -> Bool {
-      (controlView as? Button)?.press()
+      guard let button = controlView as? Button, button.isEnabled else { return false }
+      button.press()
       return true
     }
   }

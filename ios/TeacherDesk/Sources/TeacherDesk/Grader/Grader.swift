@@ -18,7 +18,16 @@ final class Grader: Identifiable {
 
   enum Box: Hashable {
     case score, comment
+    /// A comment on one criterion or competency.
+    case row(Door.RowId, Door.RowComment)
     case number(Door.WindowKey, Door.ReadingField)
+
+    var isComment: Bool {
+      switch self {
+      case .comment, .row: true
+      case .score, .number: false
+      }
+    }
   }
 
   /// A box with words in it that may not be saved yet, and the page they were typed on.
@@ -35,6 +44,8 @@ final class Grader: Identifiable {
   private(set) var typed: Typed?
   /// Said over the foot for a while, whoever is on the page by then.
   var told: Rules.GraderTold?
+  /// What a Return or a Take Back asks before it goes on.
+  var asked: MenuQuestion?
   /// Steps asked for and not finished: a key pressed meanwhile is for the student who is coming.
   var stepping = 0
   /// There is a change made here to take back. ⌘Z stops there: one from before is not on this page.
@@ -48,6 +59,8 @@ final class Grader: Identifiable {
   @ObservationIgnored private var lastCard: Door.RowId?
   /// The criteria whose checklists are not as the teacher has them by default.
   private var flipped: Set<Door.RowId> = []
+  /// Whose comment is open under each criterion. The next student's is shut.
+  private var commenting: [Door.RowId: Door.StudentId] = [:]
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
   /// The window it is in. Another can have a box of its own, as Settings does.
@@ -77,6 +90,8 @@ final class Grader: Identifiable {
     (self.place, self.shown, self.since, self.desk) = (place, shown, since, desk)
   }
 
+  var isInComment: Bool { if case .box(let box) = focus { box.isComment } else { false } }
+
   // MARK: Reading
 
   /// Something changed, here or on another device. It waits while a box is typed in.
@@ -86,15 +101,22 @@ final class Grader: Identifiable {
   }
 
   /// The page for a student: their pair's or group's while they are in it, and that one's from then on, whoever leaves it.
-  func open(on student: Door.StudentId) async {
-    if let next = try? await rules.openOn(place, studentId: student) { await load(next) }
+  func open(on student: Door.StudentId, show: Rules.WhoShown? = nil) async {
+    var from = place
+    from.show = show ?? from.show
+    if let next = try? await rules.openOn(from, studentId: student) { await load(next) }
   }
 
   func load(_ next: Rules.GraderPlace) async {
     do {
       guard let page = try await rules.readGrader(next) else { return isDone = true }
+      // A criterion's comment is shut for the next student, and its card keeps the keyboard.
+      if page.cell != shown.cell, case .box(.row(let row, _)) = focus { focus = .card(row) }
       (place, shown) = (next, page)
+      // Show has run out, and stays on All when another grade waits.
+      if let on = page.show?.on { place.show = on }
       hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
+      if let change = told?.change, try await !desk.door.canUndo(change) { told = nil }
     } catch {}  // The engine has stopped: the page is going.
   }
 
@@ -126,6 +148,8 @@ final class Grader: Identifiable {
     switch box {
     case .score: shown.score?.text ?? ""
     case .comment: shown.comment?.text ?? ""
+    case .row(let row, let which):
+      shown.cards.first { $0.rowId == row }?.comments.first { $0.which == which }?.text ?? ""
     case .number(_, let field):
       shown.benchmark?.measures.flatMap(\.boxes).first { $0.field == field }?.text ?? ""
     }
@@ -176,6 +200,8 @@ final class Grader: Identifiable {
     switch box {
     case .score: tell(try? await rules.scoreLeft(cell, text: text))
     case .comment: tell(try? await rules.commentLeft(cell, text: text))
+    case .row(let row, let which):
+      tell(try? await rules.rowCommentLeft(cell, rowId: row, which: which, text: text))
     case .number(let window, let field):
       tell(try? await rules.numberLeft(cell, window: window, field: field, text: text))
     }
@@ -195,7 +221,7 @@ final class Grader: Identifiable {
 
   private func cardIn(_ focus: Focus?) -> Door.RowId? {
     switch focus {
-    case .card(let row): row
+    case .card(let row), .box(.row(let row, _)): row
     case .check(let check): shown.cards.first { $0.levels.contains { $0.checks.contains { $0.id == check } } }?.rowId
     default: nil
     }
@@ -214,8 +240,32 @@ final class Grader: Identifiable {
     await turnsTaken()
   }
 
-  // MARK: Checklists
+  // MARK: Under a criterion
 
   func isOpen(_ card: Rules.GraderCard) -> Bool { shown.checklistsOpen != flipped.contains(card.rowId) }
   func fold(_ card: Rules.GraderCard) { flipped.formSymmetricDifference([card.rowId]) }
+
+  func isCommenting(_ card: Rules.GraderCard) -> Bool { commenting[card.rowId] == shown.cell.studentId }
+
+  /// Opens the comment under a criterion with the cursor after its words, or shuts it and keeps them.
+  func comment(on card: Rules.GraderCard) {
+    if isCommenting(card) {
+      commenting[card.rowId] = nil
+      return went(to: .card(card.rowId))
+    }
+    commenting[card.rowId] = shown.cell.studentId
+    let box = Box.row(card.rowId, .comment)
+    went(to: .box(box))
+    Task {
+      for _ in 0..<50 where editor?.string != text(in: box) { try? await Task.sleep(for: .milliseconds(10)) }
+      startAtTheEnd()
+    }
+  }
+
+  /// A box that is given the keyboard has all its words selected. In a comment the next letter would then take the
+  /// place of every one.
+  func startAtTheEnd() {
+    guard let editor, (editor.delegate as? NSTextField)?.maximumNumberOfLines != 1 else { return }
+    editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+  }
 }

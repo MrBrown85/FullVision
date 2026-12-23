@@ -1,12 +1,6 @@
 import Foundation
 import TeacherKit
 
-/// A question a menu asks first, and what Yes does.
-struct MenuQuestion {
-  let question: Rules.Question
-  let yes: @MainActor () async -> Void
-}
-
 /// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
 extension GradebookModel {
   /// The menu on a score, as the cell is now.
