@@ -356,7 +356,6 @@ export {
   openStudentWorkPage,
   refreshStudentWork,
 } from '../shared/data-student-work.ts';
-export { courseDayOf } from '../shared/data.ts';
 export { RecordingData } from '../shared/data-recordings.ts';
 export { getRevisionRequest } from '../shared/data-revisions.ts';
 /** Demo Mode's sample writing is made with it too, and is left out without it (shared/seed-data.js). */

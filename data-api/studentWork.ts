@@ -4,13 +4,13 @@
 // and quiz answers. This one is about the list of work alone, so a page shows as soon as that is here.
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
 import {
   _workCourseRow,
   _workOnServer,
   _workRead,
-  courseDayOf,
   getAssessmentStudentWork,
   getGroupSubmissions,
   getGroupWorkFiles,
@@ -54,7 +54,7 @@ export interface HandIn {
   readonly senderId: StudentId;
   /** The second try, after a grade was returned. */
   readonly isRevision: boolean;
-  /** "Oct 30", the day where the class is, and "8:41 pm". '' when it isn't known. */
+  /** "Oct 30" and "8:41 pm", where the class is. '' when it isn't known. */
   readonly day: string;
   readonly time: string;
   readonly isAfterDue: boolean;
@@ -151,10 +151,12 @@ function revisedAt({ classId, studentId, assessmentId }: Cell, one: Fields): str
   return isIn ? textOf(asked['revision_sent_at'] || one['sent_at']) : '';
 }
 
-function timeOf(at: string): string {
+/** When it came, by the class's clock: a day to compare, and "8:41 pm". */
+function whenAt(classId: ClassId, at: string) {
   const time = new Date(at);
-  if (Number.isNaN(time.getTime())) return '';
-  return time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  if (Number.isNaN(time.getTime())) return { day: '', time: '' };
+  const clock = clockOf(classId);
+  return { day: clock.day.format(time), time: clock.plainTime.format(time).toLowerCase() };
 }
 
 function wordsFor(parts: readonly Fields[], files: readonly Fields[]): string {
@@ -174,8 +176,7 @@ function handInOf(cell: Cell, dueDay: string): HandIn | null {
   const files = filesOf(cell);
   const forGroup = isTogether(cell);
   const revised = forGroup ? '' : revisedAt(cell, first);
-  const at = revised || textOf(first['sent_at'] || first['created_at']);
-  const day = at ? textOf(courseDayOf(cell.classId, at)) : '';
+  const { day, time } = whenAt(cell.classId, revised || textOf(first['sent_at'] || first['created_at']));
   const noted = parts.find(one => one['note']);
   return {
     how: parts.every(one => one['on_paper']) ? 'paper' : first['sent_by'] === 'teacher' ? 'teacher' : 'student',
@@ -183,7 +184,7 @@ function handInOf(cell: Cell, dueDay: string): HandIn | null {
     senderId: toStudentId(first['enrollment_id']),
     isRevision: revised !== '',
     day: day && textOf(formatShortDate(day)),
-    time: at && timeOf(at),
+    time,
     isAfterDue: dueDay !== '' && day > dueDay,
     what: wordsFor(parts, files),
     pages: files.map(pageOf),

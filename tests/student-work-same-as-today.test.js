@@ -197,6 +197,29 @@ it('shows the second hand-in in place of the first, and a revision in its own wo
   expect(mine.line).toBe('Revised Nov 5, 12:00 pm · 1 new page');
 });
 
+it('says the day and the hour by the class’s clock, whatever the computer’s is', () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'Asia/Tokyo';
+  try {
+    // 11:30 pm in Vancouver is the next afternoon here: the computer's clock did change.
+    const night = '2026-10-31T06:30:00Z';
+    expect(new Date(night).getHours()).toBe(15);
+    newClass();
+    const lineFor = sent_at => (keepWork([sent(0, 1, { sent_at })]), rebuilt(0).work.chip.line);
+    expect(lineFor(night)).toContain('Oct 30, 11:30 pm');
+    // BC's clocks went ahead on Mar 8, and have stayed there: in December too it is 7 hours behind.
+    expect(lineFor('2026-03-08T10:30:00Z')).toContain('Mar 8, 2026, 3:30 am');
+    expect(lineFor('2026-12-23T20:00:00Z')).toContain('Dec 23, 1:00 pm');
+    // A class with a zone of its own, on the day its clocks went back.
+    COURSES[cid].timezone = 'America/Toronto';
+    noteChoice();
+    expect(lineFor('2026-11-01T05:30:00Z')).toContain('Nov 1, 1:30 am');
+    expect(lineFor('2026-11-01T07:30:00Z')).toContain('Nov 1, 2:30 am');
+  } finally {
+    process.env.TZ = zone;
+  }
+});
+
 it('has the side only where today’s does (A6, A7 but a draft)', () => {
   newClass();
   keepWork([], { students_send: 'nothing' });
