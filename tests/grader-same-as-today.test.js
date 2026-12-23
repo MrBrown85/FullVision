@@ -404,6 +404,31 @@ describe('Undo in a group', () => {
     expect([who.shown, who.same, who.blank, who.other].map(level)).toEqual([2, 2, 4, 1]);
   });
 
+  it('is cleared again for all of them on Redo, but not over a newer mark any of them has', async () => {
+    const at = await openIn('proficiency');
+    const { ctx, cid } = at;
+    const { FullVisionDoor: door, FullVisionRules: rules, Grader } = ctx;
+    const DATA = 'crit_sci8_lab_data';
+    const who = groupPiece(at, 'team-lab', RUBRIC_WORK);
+    const cell = { classId: cid, studentId: who.shown, assessmentId: 'team-lab' };
+    const marks = () =>
+      [who.shown, who.blank, who.same].map(sid => {
+        const { levels } = door.readMark({ ...cell, studentId: sid });
+        return [LAB, DATA].map(row => levels[row]?.level ?? null);
+      });
+    const all = (...levels) => [levels, levels, levels];
+    rules.levelPicked(cell, LAB, 3);
+    door.clearScore(cell);
+    door.undoLast(cid);
+    expect(marks()).toEqual(all(3, null));
+    expect(door.redoLast(cid)).not.toBe(null);
+    expect(marks()).toEqual(all(null, null));
+    door.undoLast(cid);
+    Grader.setLevel(cid, who.same, 'team-lab', DATA, 4); // on another device
+    expect(door.redoLast(cid)).toBe(null);
+    expect(marks()).toEqual(all(3, 4));
+  });
+
   it('gives one no longer Missing the grade the group has by then, and one with their own grade theirs', async () => {
     const at = await openIn('proficiency');
     const { ctx, cid } = at;
@@ -515,6 +540,23 @@ describe('Undo with something else changed since', () => {
     door.undoChange(change);
     expect(ctx.getRubricCheckIds(at.classId, 'st1', 'made-lab')).toEqual([boxes[1]]);
     expect(door.readMark(at).levels[ROW_1]).toMatchObject({ level: 3 });
+  });
+
+  it('does not clear the work again over a box ticked since; a comment is put on again beside one', async () => {
+    const { ctx, boxes, door, rules, at } = await open();
+    const tickElsewhere = box => ctx.Grader.setTick(at.classId, 'st1', 'made-lab', box, true);
+    const ticks = () => ctx.getRubricCheckIds(at.classId, 'st1', 'made-lab');
+    rules.levelPicked(at, ROW_1, 3);
+    door.clearScore(at);
+    door.undoLast(at.classId);
+    tickElsewhere(boxes[0]);
+    expect(door.redoLast(at.classId)).toBe(null);
+    expect([door.readMark(at).levels[ROW_1]?.level, ticks()]).toEqual([3, [boxes[0]]]);
+    rules.commentLeft(at, 'Better.');
+    door.undoLast(at.classId);
+    tickElsewhere(boxes[1]);
+    expect(door.redoLast(at.classId)).not.toBe(null);
+    expect([ctx.getScoreComment(at.classId, 'st1', 'made-lab'), ticks().length]).toEqual(['Better.', 2]);
   });
 
   it('takes back nothing over a student’s own line, or their own total, added since', async () => {

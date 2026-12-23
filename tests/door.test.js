@@ -527,6 +527,41 @@ describe('typing in the Gradebook', () => {
     expect(door.readMark(cell).points).toBe(5);
   });
 
+  it('does not clear or score a whole work again over a newer mark on another competency (J8)', () => {
+    const cell = on(a => a.scoring === 'levels' && !a.onRubric && a.rows.length > 1);
+    const rows = door.readAssessments(classId).find(a => a.id === cell.assessmentId).rows;
+    const levels = () => rows.map(({ id }) => door.readMark(cell).levels[id]?.level ?? null);
+    const onAnotherDevice = (row, level) => door.setLevel(cell, row.id, { level, plusMinus: 0 });
+    const rest = rows.slice(2).map(() => null);
+    door.setStatus(cell, null);
+    for (const [edit, isAfterUndo] of [
+      [door.clearScore, false],
+      [door.clearScore, true],
+      [c => door.typeLevel(c, null), false],
+    ]) {
+      door.clearScore(cell);
+      onAnotherDevice(rows[0], 1);
+      edit(cell);
+      if (!isAfterUndo) onAnotherDevice(rows[1], 1);
+      expect(plain(door.undoLast(classId))).toEqual({ cell });
+      if (isAfterUndo) onAnotherDevice(rows[1], 1);
+      expect(levels()).toEqual([1, 1, ...rest]);
+      expect(door.redoLast(classId)).toBe(null);
+      expect(levels()).toEqual([1, 1, ...rest]);
+    }
+    // One competency's own edit is still done again beside it.
+    door.typeRowLevel(cell, rows[0].id, 3);
+    door.undoLast(classId);
+    onAnotherDevice(rows[1], 2);
+    expect(plain(door.redoLast(classId))).toEqual({ cell: { ...cell, rowId: rows[0].id } });
+    expect(levels()).toEqual([3, 2, ...rest]);
+    // Nothing newer: the whole work is cleared again.
+    door.clearScore(cell);
+    door.undoLast(classId);
+    expect(plain(door.redoLast(classId))).toEqual({ cell });
+    expect(levels()).toEqual([null, null, ...rest]);
+  });
+
   it('gives a level to every competency of the work, and refuses one on a rubric', () => {
     const cell = on(a => a.scoring === 'levels' && !a.onRubric);
     door.setStatus(cell, null);

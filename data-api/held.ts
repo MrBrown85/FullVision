@@ -196,6 +196,14 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
   return !stillShared(cell, left, changed).some(part => since.includes(part));
 }
 
+/** Whether a row has a newer mark, or a box a newer tick, than a save left, where that save changed nothing. */
+export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[]): boolean {
+  const others = changedIn(left, holdNow(cell, left.students)).filter(part => !changed.includes(part));
+  const apart = ['comment', 'status', ...DIBELS_PERIODS];
+  const isMark = (part: string) => part !== ASIDE && !apart.some(name => part.endsWith(` ${name}`));
+  return stillShared(cell, left, others).some(isMark);
+}
+
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
     One the save split off stays graded separately: their grade is their own, and back in the group they would lose it.
