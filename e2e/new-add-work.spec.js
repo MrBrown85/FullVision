@@ -75,15 +75,18 @@ test.describe('in Demo Mode', () => {
   test('a file dropped on a student is theirs, moves by the menu or a drag, and comes off (C6 C7 C8)', async ({
     page,
   }) => {
-    const [first, second, third] = await page.getByRole('rowheader').allTextContents();
+    const names = await page.getByRole('rowheader').allTextContents();
+    const [first, second] = names;
+    // The menu scrolls, or the last of a whole class can't be reached.
+    const last = names.at(-1);
     await drop(row(page, first), [`${second}.jpg`]);
     const file = `${second}.jpg`;
     await expect(row(page, first).getByText(file)).toBeVisible();
     await button(row(page, first), `Move to… ${file}`).click();
-    await page.getByRole('menuitemradio', { name: third, exact: true }).click();
-    await expect(row(page, third).getByText(file)).toBeVisible();
-    await expect(button(row(page, third), `Move to… ${file}`)).toBeFocused();
-    await row(page, third).getByText(file).dragTo(row(page, second));
+    await page.getByRole('menuitemradio', { name: last, exact: true }).click();
+    await expect(row(page, last).getByText(file)).toBeVisible();
+    await expect(button(row(page, last), `Move to… ${file}`)).toBeFocused();
+    await row(page, last).getByText(file).dragTo(row(page, second));
     await expect(row(page, second).getByText(file)).toBeVisible();
     await button(row(page, second), `Take this file off: ${file}`).click();
     await expect(page.getByText(file)).toHaveCount(0);

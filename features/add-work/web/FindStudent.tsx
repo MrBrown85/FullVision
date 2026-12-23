@@ -56,8 +56,11 @@ export function FindStudent(props: {
   );
 }
 
-/** Once, as it opens. */
-const focusFirst = (box: HTMLInputElement | null) => box?.focus();
+/** Once, as it opens, with the list under it in view. */
+const focusFirst = (box: HTMLInputElement | null) => {
+  box?.focus();
+  box?.parentElement?.scrollIntoView({ block: 'nearest' });
+};
 
 function Fits(props: {
   readonly students: readonly StudentChoice[];
