@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
+import type { Grade } from '../features/class-results/web/ClassResults.tsx';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
 import type { GraderPlace } from '../features/grader/model/queue.ts';
 import { Grader } from '../features/grader/web/Grader.tsx';
@@ -60,3 +61,14 @@ export function useGrading(classId: ClassId): { readonly box: ReactNode; readonl
   );
   return { box, grade };
 }
+
+/** Opens it on the first of a list, for a button that is about them all. */
+export const gradeFrom =
+  (grade: OnGrade): Grade =>
+  (students, assessmentId, opener) => {
+    const order = students.map(({ id }) => id);
+    const [studentId] = order;
+    if (!studentId) return;
+    const from = opener.getBoundingClientRect();
+    grade({ studentId, assessmentId, order, from, onClosed: () => opener.focus({ preventScroll: true }) });
+  };

@@ -27,6 +27,9 @@ export interface Ways {
 
 export type Observe = (students: readonly Student[], work: Assessment, opener: HTMLElement) => void;
 
+/** Opens the Grader on the first of these students, on this work. Then the keyboard goes back to `opener`. */
+export type Grade = (students: readonly Student[], work: AssessmentId, opener: HTMLElement) => void;
+
 interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
@@ -37,6 +40,7 @@ interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly ways: Ways;
   /** Opens Add Observation on these students, about this work. Then the keyboard goes back to `opener`. */
   readonly observe: Observe;
+  readonly grade: Grade;
   readonly onClose: () => void;
   readonly onGone: () => void;
 }
@@ -77,6 +81,7 @@ export function ClassResults(props: Props): ReactNode {
             assessment={last}
             editPage={ways.editPage(assessmentId)}
             printPage={ways.printPage(assessmentId)}
+            onGrade={opener => props.grade(everyone, assessmentId, opener)}
             onClose={props.onClose}
           />
           <Body {...props} assessment={last} />

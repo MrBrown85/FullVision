@@ -10,7 +10,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { todayAt } from './pages.ts';
-import { useGrading } from './useGrading.tsx';
+import { gradeFrom, useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -39,6 +39,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
     },
     observe: (students, assessment, opener) =>
       observe({ students, assessment, canChange: true }, () => opener.focus({ preventScroll: true })),
+    grade: gradeFrom(grading.grade),
     onMarked: (count, status) => offer.tell(blanksWords(count, status)),
   });
   /** Class Results takes the side from Help. Help closed any other way leaves it as it was. */
