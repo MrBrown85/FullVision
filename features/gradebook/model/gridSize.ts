@@ -1,8 +1,8 @@
 // The Gradebook grid's measurements, in pixels.
 
-/** A score column. Its title leans over the columns to its right. A reading benchmark's holds a word: "Intensive". */
+/** A score column. Its title leans over the columns to its right. A reading benchmark's is wider for a long word: "Intensive". */
 export const COLUMN = 48;
-export const READING = 64;
+export const READING = 58;
 
 /** The line under the titles, and the one beside the names. */
 export const EDGE = 2;

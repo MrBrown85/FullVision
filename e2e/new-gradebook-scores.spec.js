@@ -215,10 +215,11 @@ test('M and EXC replace the score, and L and S follow it (E4)', async ({ page })
   await expect(together).toHaveText('4.0');
 });
 
-test('Complete, Incomplete and a benchmark’s reading level show in the cell (E5)', async ({ page }) => {
-  await withSaved(page, () => {
+/** A reading benchmark in the class, with these words a minute for its first students. */
+const withReadings = async (page, readings) => {
+  await page.evaluate(words => {
     const read = key => JSON.parse(localStorage.getItem(key));
-    const work = read('gb-assessments-sci8');
+    const work = read('gb-assessments-sci8').filter(({ id }) => id !== 'orf');
     const check = {
       ...work[0],
       id: 'orf',
@@ -229,13 +230,14 @@ test('Complete, Incomplete and a benchmark’s reading level show in the cell (E
     };
     localStorage.setItem('gb-assessments-sci8', JSON.stringify([...work, check]));
     const ids = read('gb-students-sci8').map(({ id }) => id);
-    const words = {
-      [`${ids[0]}:orf`]: { boy: { orfWrc: 30, orfErrors: 4 } },
-      [`${ids[1]}:orf`]: { boy: { orfWrc: 200 } },
-      [`${ids[2]}:orf`]: { boy: { orfWrc: 115 } },
-    };
-    localStorage.setItem('gb-dibels-sci8', JSON.stringify(words));
-  });
+    const taken = words.map((orfWrc, at) => [`${ids[at]}:orf`, { boy: { orfWrc } }]);
+    localStorage.setItem('gb-dibels-sci8', JSON.stringify(Object.fromEntries(taken)));
+  }, readings);
+  await openScores(page);
+};
+
+test('Complete, Incomplete and a benchmark’s reading level show in the cell (E5)', async ({ page }) => {
+  await withReadings(page, [30, 200, 115]);
   const [complete, incomplete] = [
     await cell(page, CECE, 'Lab Safety Contract'),
     await cell(page, 'Raj Venkatesh', 'Lab Safety Contract'),
@@ -254,6 +256,42 @@ test('Complete, Incomplete and a benchmark’s reading level show in the cell (E
   expect((await next.boundingBox()).x).toBeGreaterThanOrEqual(x + width);
   await expect(await cell(page, NOOR, 'Reading Check')).toHaveText('Above');
   await expect(await cell(page, 'Hannah Berg', 'Reading Check')).toHaveAccessibleName(/: no score$/);
+});
+
+/** How wide the benchmark's column is drawn, in whole pixels. */
+const drawnWidth = async cells => {
+  await expect(cells).toHaveCount(27);
+  return cells.first().evaluate(each => Math.round(each.getBoundingClientRect().width));
+};
+
+test('a benchmark’s column is as wide as today’s, whichever levels are in it (E5)', async ({ page }) => {
+  test.slow();
+  const [mine, today] = [{}, {}];
+  for (const [longest, readings] of Object.entries({
+    Intensive: [30, 200],
+    Strategic: [115],
+    Above: [200],
+    None: [],
+  })) {
+    await withReadings(page, readings);
+    mine[longest] = await drawnWidth(await column(page, 'Reading Check'));
+    const copy = await page.evaluate(() => ({ ...localStorage }));
+    await page.goto('/login.html');
+    await page.evaluate(all => Object.assign(localStorage, all), copy);
+    await page.goto('/gradebook?course=sci8');
+    today[longest] = await drawnWidth(page.locator('td.gb-scores-cell[aria-label*="Reading Check"]'));
+    await openScores(page);
+  }
+  expect(mine).toEqual(today);
+});
+
+test('a benchmark’s column is only wide while a student with a long level is shown (E5)', async ({ page }) => {
+  await withReadings(page, [30, 200]);
+  const cells = await column(page, 'Reading Check');
+  expect(await drawnWidth(cells)).toBe(58);
+  await page.getByLabel('Search students').fill('Noor');
+  await expect(cells).toHaveCount(1);
+  await expect.poll(async () => (await cells.boundingBox()).width).toBe(48);
 });
 
 test('a score out of range is outlined with a warning mark, and extra credit is not (E6)', async ({ page }) => {

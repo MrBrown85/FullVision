@@ -1,10 +1,12 @@
 import { useMemo, useRef } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
+import { readCellShown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import { scoreColumns } from '../model/gridColumns.ts';
+import { longReadings, scoreColumns } from '../model/gridColumns.ts';
 import { EDGE, TITLES } from '../model/gridSize.ts';
 import { stepInScores } from '../model/moves.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
@@ -54,7 +56,10 @@ function useScores({ classId, students, assessments, only, onObserve, offer, res
   const box = useRef<HTMLDivElement>(null);
   const { names, titles } = useGridSizes(frame, classId, students, assessments);
   const row = useRowHeight(false);
-  const columns = useMemo(() => scoreColumns(assessments), [assessments]);
+  const long = useDoor(() =>
+    longReadings(assessments, students, (student, piece) => readCellShown(classId, student, piece)).join('|'),
+  );
+  const columns = useMemo(() => scoreColumns(assessments, long.split('|')), [assessments, long]);
   const sheet = { classId, students, columns, names: names.size, titles: titles.size, row, isTall: false };
   const keys = useGridKeys(box, sheet, { view: 'scores', step: stepInScores, offer });
   const { box: question, ask } = useQuestion();
