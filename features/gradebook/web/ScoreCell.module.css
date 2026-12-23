@@ -1,9 +1,19 @@
 .cell {
   border-top: 1px solid var(--divider-subtle);
   border-left: 1px solid var(--divider-subtle);
+  padding-bottom: 1px;
   color: var(--level);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+/* The lines are over white, whatever colours the cell. */
+.cell[role='gridcell'][data-row][data-column] {
+  background-clip: padding-box;
+}
+
+.cell:last-child {
+  box-shadow: 1px 0 var(--divider-subtle);
 }
 
 .cell[data-level='1'] {
@@ -23,7 +33,6 @@
 }
 
 .cell[data-mark] {
-  background: none;
   color: var(--mark-1);
 }
 
@@ -34,6 +43,14 @@
 /* Graded and not returned: the dashed line is the level's colour, and there is no tint. */
 .cell[data-draft] {
   background: none;
+}
+
+:where([data-alt]) > .cell[data-draft] {
+  background: var(--row-alt);
+}
+
+[role='grid']:focus-within .cell[data-chosen] {
+  background: var(--active-light);
 }
 
 /* The chosen cell keeps its own outline. */
@@ -57,10 +74,6 @@
   font-size: 12px;
 }
 
-.none {
-  font-weight: 600;
-}
-
 /* The level over its percent, so both fit the column. */
 .both {
   display: inline-flex;
@@ -73,11 +86,16 @@
   font-size: var(--text-xs);
 }
 
+/* Beside no line, a mark at the top is half a pixel lower. */
+.cell[data-row='0'] > :is(.photos, .asked) {
+  margin-top: 0.5px;
+}
+
 /* L and S sit in the corner and take no width, so every column stays as wide as its title. */
 .after {
   position: absolute;
   right: 1px;
-  bottom: 1px;
+  bottom: 1.5px;
   display: flex;
   gap: 2px;
 }
@@ -98,7 +116,7 @@
 }
 
 .photos {
-  top: 3px;
+  top: 2.5px;
   right: 3px;
 }
 
@@ -107,12 +125,12 @@
 }
 
 .asked {
-  top: 4px;
+  top: 3.5px;
   left: 4px;
 }
 
 .revising {
-  bottom: 3px;
+  bottom: 3.5px;
   left: 3px;
 }
 
@@ -124,12 +142,12 @@
 }
 
 .cell[data-draft] .photos {
-  top: 2px;
+  top: 1.5px;
   right: 2px;
 }
 
 .cell[data-draft] .revising {
-  bottom: 2px;
+  bottom: 2.5px;
   left: 2px;
 }
 

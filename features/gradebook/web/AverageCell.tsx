@@ -3,6 +3,7 @@ import { readClassAverage, readRowAverage } from '../../../data-api/overall.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { averageLines } from '../model/averageLines.ts';
 import css from './AverageCell.module.css';
+import box from './cellBox.module.css';
 import type { AverageProps } from './gridContext.ts';
 
 /** One Class Average: a button that opens the work's Class Results. In Competencies it is one row's, on one line. */
@@ -19,7 +20,7 @@ export const AverageCell = memo(function AverageCell(props: AverageProps) {
     <div
       role="gridcell"
       aria-colindex={at + 2}
-      className={`${css['cell']} ${css[row ? 'row' : 'whole']}`}
+      className={`${box['cell']} ${css['cell']} ${css[row ? 'row' : 'whole']}`}
       style={{ left: props.left, width: column.width }}
       data-column={at}
       data-level={level}
@@ -35,9 +36,11 @@ export const AverageCell = memo(function AverageCell(props: AverageProps) {
         data-average={at}
         onFocus={() => props.onStop(at)}
       >
-        {lines.map(line => (
-          <span key={line}>{line}</span>
-        ))}
+        <span className={css['average']}>
+          {lines.map(line => (
+            <span key={line}>{line}</span>
+          ))}
+        </span>
       </button>
     </div>
   );

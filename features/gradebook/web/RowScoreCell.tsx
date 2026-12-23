@@ -41,7 +41,9 @@ function Shown(props: CellProps & { readonly of: Column }) {
       {props.typing ? (
         <ScoreBox cell={at} assessment={assessment} shown={piece} digit={props.typing.digit} hasPercent />
       ) : (
-        <Score score={score} row={row} />
+        <div>
+          <Score score={score} row={row} />
+        </div>
       )}
     </div>
   );
@@ -49,8 +51,20 @@ function Shown(props: CellProps & { readonly of: Column }) {
 
 function Score({ score, row }: { readonly score: RowScore; readonly row: Column }) {
   const { piece, level, points } = score;
-  const late = piece.late && <Late />;
-  if (piece.kind === 'status') return piece.text === 'M' ? <Missing /> : <Excused />;
+  const late = piece.late && (
+    <span className={css['late']}>
+      <Late />
+    </span>
+  );
+  const status = piece.kind === 'status' && (piece.text === 'M' ? <Missing /> : <Excused />);
+  if (row.takes !== 'piece')
+    return (
+      <span className={css['level']} data-level={level.level || undefined} data-mixed={level.mixed || undefined}>
+        {status || level.text || <span className={css['none']}>—</span>}
+        {level.level > 0 && late}
+      </span>
+    );
+  if (status) return status;
   if (points)
     return (
       <span className={css['points']}>
@@ -62,18 +76,12 @@ function Score({ score, row }: { readonly score: RowScore; readonly row: Column 
         <span className={css['percent']}>{points.percent}</span>
       </span>
     );
-  if (row.takes === 'piece' && piece.kind !== 'none')
-    return (
-      <span className={css['whole']} data-mark={piece.kind === 'complete' ? piece.text : undefined}>
-        {piece.text}
-        {late}
-      </span>
-    );
-  if (row.takes === 'piece') return <span className={css['none']}>—</span>;
+  if (piece.kind === 'none') return <span className={css['empty']}>—</span>;
+  const mark = piece.kind === 'complete' ? piece.text : undefined;
   return (
-    <span className={css['level']} data-level={level.level || undefined} data-mixed={level.mixed || undefined}>
-      {level.level ? level.text : <span className={css['none']}>—</span>}
-      {level.level > 0 && late && <span className={css['late']}>{late}</span>}
+    <span className={css[mark ? 'mark' : 'whole']} data-mark={mark}>
+      {piece.text}
+      {late}
     </span>
   );
 }
