@@ -54,13 +54,16 @@ export function useFeed(
     setLimit(STEP);
   }
   const { uncovered, toggle } = useUncovered();
+  const sought = chosen.search;
   useEffect(() => {
+    // Nothing new typed: Show More is left as it is.
+    if (typed === sought) return undefined;
     const wait = setTimeout(() => {
-      setChosen(now => (now.search === typed ? now : { ...now, search: typed }));
+      setChosen(now => ({ ...now, search: typed }));
       setLimit(STEP);
     }, SEARCH_WAIT);
     return () => clearTimeout(wait);
-  }, [typed]);
+  }, [typed, sought]);
   const filters = useMemo(() => ({ ...chosen, students: only }), [chosen, only]);
   const feed = useMemo(() => feedOf(noticed, { limit, uncovered, filters }), [noticed, limit, uncovered, filters]);
   return {

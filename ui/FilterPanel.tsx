@@ -61,7 +61,13 @@ export function TickList(props: {
 }) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys, from the rows inside it
-    <div className={css['list']} role="group" aria-label={props.name} onKeyDown={moveInList}>
+    <div
+      className={css['list']}
+      role="group"
+      aria-label={props.name}
+      data-top={props.top ? true : undefined}
+      onKeyDown={moveInList}
+    >
       <ListHeading>{props.heading ?? props.name}</ListHeading>
       {props.top}
       <div className={css['boxes']}>{props.children}</div>

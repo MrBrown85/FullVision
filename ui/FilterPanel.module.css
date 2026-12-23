@@ -46,6 +46,11 @@
   overflow-y: auto;
 }
 
+/* A search box over the rows takes its height from theirs. */
+.list[data-top] .boxes {
+  max-height: calc(var(--room, 374px) - var(--control-h) - 2px);
+}
+
 .box {
   display: flex;
   flex: 1 1 auto;
