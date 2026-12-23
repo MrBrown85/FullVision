@@ -11,6 +11,7 @@
    composer never does, so what the teacher is typing stays put. The page
    reads when it opens, after each of its own writes, and every 15 seconds
    while the document is visible and this is the page showing. */
+import { draftEmpty, draftForEdit, draftKept, draftOf, endDraft, keepDraft, type Draft } from './bulletin-draft.ts';
 import { BulletinSeen } from './bulletin-seen.ts';
 import { SidebarKeep } from './sidebar-keep.ts';
 import { ViewAsStudent } from './view-as-student.ts';
@@ -19,26 +20,6 @@ import type { Bulletin, BulletinDraft, BulletinFile } from '../shared/data-bulle
 
 /** Who has seen a bulletin, as getBulletinSeen reads it (null while it is being read). */
 export type BulletinSeenData = Awaited<ReturnType<typeof getBulletinSeen>>;
-
-export type DraftFile = { key: string; kind: string; title: string; pageCount: number; pages: PsPage[] };
-export type Draft = {
-  open: boolean;
-  editId: string;
-  kind: string;
-  body: string;
-  linkOn: boolean;
-  linkUrl: string;
-  linkTitle: string;
-  until: string;
-  assessmentId: string;
-  reactions: boolean;
-  files: DraftFile[];
-  removed: string[];
-  note: string;
-  busy: boolean;
-  focus: string;
-  nextFile: number;
-};
 
 export const PageBulletins = (function () {
   'use strict';
@@ -56,7 +37,6 @@ export const PageBulletins = (function () {
     string,
     { loading: boolean; data: BulletinSeenData | null | undefined; names: boolean; again: string }
   > = {};
-  var _drafts: Record<string, Draft> = {};
   var _opening = false;
   /** Where a link from the Dashboard's Bulletins tile points: a bulletin to scroll to, outline and (seen) open its Seen by list. */
   var _arrival = { id: '', seen: false };
@@ -107,35 +87,6 @@ export const PageBulletins = (function () {
   function _listen<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
     document.addEventListener(type, handler as (e: Event) => void, options);
     _listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
-  }
-
-  function _draft(cid: string): Draft {
-    if (!_drafts[cid]) {
-      _drafts[cid] = {
-        open: false,
-        editId: '',
-        kind: 'announcement',
-        body: '',
-        linkOn: false,
-        linkUrl: '',
-        linkTitle: '',
-        until: '',
-        assessmentId: '',
-        reactions: false,
-        files: [],
-        removed: [], // a sent bulletin's files taken off in Edit, until Save
-        note: '',
-        busy: false,
-        focus: '',
-        nextFile: 1,
-      };
-    }
-    return _drafts[cid];
-  }
-
-  function _resetDraft(cid: string) {
-    delete _drafts[cid];
-    return _draft(cid);
   }
 
   function _nameOf(id: string) {
@@ -245,7 +196,7 @@ export const PageBulletins = (function () {
 
   /** The bulletin the box is editing, or null. */
   function _editingNow() {
-    var id = _draft(_cid).editId;
+    var id = draftOf(_cid).editId;
     return (
       (id &&
         getBulletins(_cid).filter(function (b) {
@@ -413,7 +364,7 @@ export const PageBulletins = (function () {
 
   /** Read what is typed into the box into the draft, before the box draws again. */
   function _readInputs() {
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     var words = _any('bulletin-words');
     if (words) d.body = String(words.value);
     var until = _any('bulletin-until');
@@ -431,7 +382,7 @@ export const PageBulletins = (function () {
     var host = _el('bulletin-composer');
     if (!host) return;
     if (!fresh) _readInputs();
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     var held = d.focus ? null : _focusSpec(host);
     // html-safe: every word, name, date and address in the box is escaped; the rest is fixed markup.
     host.innerHTML = _composerHtml(d);
@@ -463,7 +414,7 @@ export const PageBulletins = (function () {
 
   /** The count, the link note and the Post button follow what is typed, without drawing the box again. */
   function _syncBits() {
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     var len = d.body.trim().length;
     var count = _el('bulletin-count');
     if (count) {
@@ -486,7 +437,7 @@ export const PageBulletins = (function () {
   }
 
   function _say(note: string) {
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     d.note = note;
     var el = _el('bulletin-note');
     if (el) {
@@ -495,8 +446,14 @@ export const PageBulletins = (function () {
     }
   }
 
+  /** Kind or Reactions pressed: kept with the words, and the box drawn again. */
+  function _changed() {
+    keepDraft(_cid);
+    _drawComposer();
+  }
+
   function _openComposer(opts?: { focus?: string }) {
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     _readInputs();
     var was = d.open;
     d.open = true;
@@ -506,7 +463,7 @@ export const PageBulletins = (function () {
   }
 
   function _closeComposer() {
-    _resetDraft(_cid);
+    endDraft(_cid);
     _opening = false;
     _drawComposer(true);
     _focusBar();
@@ -514,7 +471,7 @@ export const PageBulletins = (function () {
 
   /** Files chosen: each photo or PDF made into JPEG pages (shared/photo-shrink.js), added to the box.*/
   function _addFiles(chosen: FileList | File[]) {
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     var list = Array.prototype.slice.call(chosen);
     if (!list.length) return Promise.resolve();
     if (!window.PhotoShrink) {
@@ -572,7 +529,7 @@ export const PageBulletins = (function () {
 
   function _post() {
     _readInputs();
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     if (d.busy) return;
     var cid = _cid;
     if (d.editId) {
@@ -589,7 +546,7 @@ export const PageBulletins = (function () {
         return { kind: f.kind, title: f.title, pages: f.pages };
       });
       return void saveBulletinChanges(cid, b.id, patch, adds, d.removed.slice()).then(function (out) {
-        var cur = _draft(cid);
+        var cur = draftOf(cid);
         cur.busy = false;
         if (!out.ok) {
           cur.note = out.message || '';
@@ -597,7 +554,7 @@ export const PageBulletins = (function () {
           if (_alive && cid === _cid) _drawComposer(true);
           return;
         }
-        _resetDraft(cid);
+        endDraft(cid);
         if (_alive && cid === _cid) {
           _drawComposer(true);
           _focusBar();
@@ -619,7 +576,7 @@ export const PageBulletins = (function () {
       d.busy = true;
       _drawComposer();
     } else {
-      _resetDraft(cid);
+      endDraft(cid);
       _drawComposer(true);
       _focusBar();
     }
@@ -627,9 +584,9 @@ export const PageBulletins = (function () {
       // A post with no file that is refused is given back by the data layer (getReturnedBulletins): the
       // box is not touched here, so what is typed since is never overwritten or lost.
       if (withFiles) {
-        var cur = _draft(cid);
+        var cur = draftOf(cid);
         cur.busy = false;
-        if (out.ok) _resetDraft(cid);
+        if (out.ok) endDraft(cid);
         else if (out.message) {
           // Nothing was posted and the draft was never cleared: the sentence goes beside it.
           cur.note = out.message;
@@ -670,8 +627,8 @@ export const PageBulletins = (function () {
     var b = getBulletins(_cid).filter(function (x) {
       return x.id === id;
     })[0];
-    if (!b || b.waiting) return;
-    var d = _resetDraft(_cid);
+    if (!b || b.waiting || draftOf(_cid).busy) return;
+    var d = draftForEdit(_cid);
     d.open = true;
     d.editId = b.id;
     d.kind = b.kind;
@@ -1073,14 +1030,11 @@ export const PageBulletins = (function () {
     if (item) item.focus();
   }
 
-  function _draftEmpty(d: Draft) {
-    return !d.editId && !d.body.trim() && !d.linkUrl.trim() && !d.files.length;
-  }
-
   /**
    * Put a returned bulletin's words in the box.
    **/
-  function _loadReturned(d: Draft, e: { bulletin: BulletinDraft }) {
+  function _loadReturned(cid: string, e: { bulletin: BulletinDraft }) {
+    var d = draftOf(cid);
     var b = e.bulletin || {};
     d.editId = '';
     d.kind = b.kind === 'reminder' ? 'reminder' : 'announcement';
@@ -1092,6 +1046,7 @@ export const PageBulletins = (function () {
     d.assessmentId = String(b.assessment_id || '');
     d.reactions = b.reactions_on === true;
     d.files = [];
+    keepDraft(cid);
   }
 
   /**
@@ -1103,10 +1058,10 @@ export const PageBulletins = (function () {
     var list = getReturnedBulletins(_cid);
     if (list.length && _el('bulletin-composer')) {
       _readInputs();
-      var d = _draft(_cid);
-      if (!d.busy && _draftEmpty(d)) {
+      var d = draftOf(_cid);
+      if (!d.busy && draftEmpty(d) && !draftKept(_cid)) {
         var e = list[list.length - 1];
-        _loadReturned(d, e);
+        _loadReturned(_cid, e);
         dropReturnedBulletin(_cid, e.key);
         d.note =
           'Your bulletin from ' +
@@ -1156,8 +1111,8 @@ export const PageBulletins = (function () {
     })[0];
     if (!e) return;
     var go = function () {
-      var d = _draft(cid);
-      _loadReturned(d, e);
+      var d = draftOf(cid);
+      _loadReturned(cid, e);
       d.note = '';
       d.open = true;
       d.focus = 'words';
@@ -1169,7 +1124,7 @@ export const PageBulletins = (function () {
       }
     };
     _readInputs();
-    if (_draftEmpty(_draft(cid))) return go();
+    if (draftEmpty(draftOf(cid))) return go();
     showConfirm(
       'Put It Back in the Box?',
       'The box holds words you have not posted. Put the other bulletin there instead? What is in the box now is replaced.',
@@ -1195,7 +1150,7 @@ export const PageBulletins = (function () {
     if (!el || !el.closest('.bulletin-page')) return;
     var action = el.dataset.bulletin;
     var id = el.dataset.id || '';
-    var d = _draft(_cid);
+    var d = draftOf(_cid);
     // Whatever was said beside a bulletin is cleared when the teacher does something else to it.
     if (id && _notes[id]) delete _notes[id];
     switch (action) {
@@ -1224,11 +1179,11 @@ export const PageBulletins = (function () {
       case 'kind':
         _readInputs();
         d.kind = el.dataset.kind === 'reminder' ? 'reminder' : 'announcement';
-        return _drawComposer();
+        return _changed();
       case 'reactions':
         _readInputs();
         d.reactions = !d.reactions;
-        return _drawComposer();
+        return _changed();
       case 'cancel':
         return _closeComposer();
       case 'post':
@@ -1269,7 +1224,7 @@ export const PageBulletins = (function () {
         dropReturnedBulletin(_cid, el.dataset.key || '');
         _drawReturned();
         // The line had focus and is gone: it goes to the words when the box is open, else to the box's bar.
-        if (_draft(_cid).open && _any('bulletin-words')) return _any('bulletin-words')!.focus();
+        if (draftOf(_cid).open && _any('bulletin-words')) return _any('bulletin-words')!.focus();
         return _focusBar();
       case 'seen': {
         var st = _seen[id];
@@ -1351,16 +1306,11 @@ export const PageBulletins = (function () {
 
   function _onInput(e: Event) {
     if (!_alive) return;
-    var id = e.target && (e.target as HTMLElement).id;
-    if (
-      id === 'bulletin-words' ||
-      id === 'bulletin-link-url' ||
-      id === 'bulletin-link-title' ||
-      id === 'bulletin-until' ||
-      id === 'bulletin-linked'
-    ) {
+    const id = (e.target as HTMLElement | null)?.id || '';
+    if (/^bulletin-(words|link-url|link-title|until|linked)$/.test(id)) {
       _readInputs();
       _syncBits();
+      keepDraft(_cid);
     }
   }
 
@@ -1371,10 +1321,7 @@ export const PageBulletins = (function () {
       var files = t.files ? Array.prototype.slice.call(t.files) : [];
       t.value = '';
       _addFiles(files);
-    } else if (t && (t.id === 'bulletin-until' || t.id === 'bulletin-linked')) {
-      _readInputs();
-      _syncBits();
-    }
+    } else if (t && (t.id === 'bulletin-until' || t.id === 'bulletin-linked')) _onInput(e);
   }
 
   function _onKeydown(e: KeyboardEvent) {

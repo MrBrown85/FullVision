@@ -1,5 +1,6 @@
 // @ts-check
 /* ── gb-router.js — SPA router on real paths (/dashboard, /gradebook?course=…) ── */
+import { CmPctEdit } from './cm-pct-edit.ts';
 import { RouterHeldPress } from './router-held-press.ts';
 import { SidebarKeep } from './sidebar-keep.ts';
 import { recordLoadTiming } from '../shared/data-courses-terms.ts';
@@ -169,9 +170,7 @@ export var Router = (function () {
   /* ── Pages loaded on demand ──────────────────────────────── */
   // Whether an entry's scripts have run: each global it needs is there.
   function _ready(spec: RouterSpec) {
-    return ((spec.needs || [spec.page]) as string[]).every(function (name) {
-      return !!(window as unknown as Record<string, unknown>)[name];
-    });
+    return ((spec.needs || [spec.page]) as string[]).every(n => !!(window as unknown as Record<string, unknown>)[n]);
   }
 
   // The page module for a path, once its scripts have run.
@@ -208,9 +207,7 @@ export var Router = (function () {
   function _loadPage(path: string) {
     if (_pageLoads[path]) return _pageLoads[path];
     var spec = _onDemand[path];
-    var todo = spec.scripts.filter(function (src) {
-      return !_ran[src];
-    });
+    const todo = spec.scripts.filter(src => !_ran[src]);
     var hints = todo.map(function (src) {
       var link = document.createElement('link');
       link.rel = window.RouterImports && RouterImports[src] ? 'modulepreload' : 'preload';
@@ -220,19 +217,13 @@ export var Router = (function () {
       return link;
     });
     var load = todo
-      .reduce(function (chain, src) {
-        return chain.then(function () {
-          return _runScript(src);
-        });
-      }, Promise.resolve())
+      .reduce((chain, src) => chain.then(() => _runScript(src)), Promise.resolve())
       .then(function () {
         if (!_ready(spec) || (spec.page && !_pageFor(path))) throw new Error(path + ' did not load');
       });
     _pageLoads[path] = load;
     function settle() {
-      hints.forEach(function (link) {
-        if (link.parentNode) link.parentNode.removeChild(link);
-      });
+      hints.forEach(link => link.parentNode?.removeChild(link));
       _pageLoads[path] = null;
     }
     load.then(settle, settle);
@@ -468,11 +459,7 @@ export var Router = (function () {
     await loadSeedIfNeeded();
     migrateAllStudents();
 
-    // Back and forward. A fragment-only change (the skip link's #main) also
-    // fires popstate; the page itself hasn't changed, so leave it be.
-    window.addEventListener('popstate', function () {
-      if (location.pathname + location.search !== _currentUrl) _onRoute();
-    });
+    window.addEventListener('popstate', _onPop);
     // An old "#/…" link clicked inside the app
     window.addEventListener('hashchange', function () {
       if (location.hash.indexOf('#/') === 0) navigate(location.hash, true);
@@ -520,15 +507,28 @@ export var Router = (function () {
     else setTimeout(fn, 1500);
   }
 
+  // Back and forward. A fragment-only change (the skip link's #main) also
+  // fires popstate; the page itself hasn't changed, so leave it be.
+  function _onPop() {
+    const url = location.pathname + location.search;
+    if (url === _currentUrl) return;
+    if (!CmPctEdit.unsaved()) return _onRoute();
+    // Grading changes not saved: their address again, then asked, as navigate asks.
+    history.pushState(null, '', _currentUrl);
+    navigate(url);
+  }
+
   /* ── Navigate ────────────────────────────────────────────── */
   // Accepts "/gradebook?course=x" or the older "#/gradebook?course=x".
   // Going to the address already showing does nothing, unless replacing.
   function navigate(target: string, replace?: boolean) {
     var url = _toUrl(target);
     if (!replace && url === location.pathname + location.search) return;
-    if (replace) history.replaceState(null, '', url);
-    else history.pushState(null, '', url);
-    _onRoute();
+    CmPctEdit.leave(() => {
+      if (replace) history.replaceState(null, '', url);
+      else history.pushState(null, '', url);
+      _onRoute();
+    });
   }
 
   // Change the address without re-rendering: a page recording its own state

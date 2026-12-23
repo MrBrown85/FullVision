@@ -37,18 +37,18 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 
 ## The Header
 
-| #   | What it does                                                                                                                                                                     | Today's proof                             | Web | Mac |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --- | --- |
-| C1  | Initials, then the preferred first name and last name                                                                                                                            | `e/student-names`                         |     |     |
-| C2  | Each designation is a tag beside the name with its letter and name. Pointing adds "IEP Required" and "Modified Program" where they apply; IEP and Modified get tags of their own | None found                                |     |     |
-| C3  | One line has pronouns, student number, birthday and email, each only when there is one                                                                                           | `e/student-tabs` (the number)             |     |     |
-| C4  | A click on the student number copies it and says "Copied!"                                                                                                                       | `e/student-tabs`                          |     |     |
-| C5  | A click on the email copies it and says "Copied" for 1.5 seconds. Where the browser refuses, the address is selected instead. It never opens a mail app                          | `u/student-header-email`                  |     |     |
-| C6  | Missing (orange), Excused and Late each show a count, only when there is one. Pointing at a count lists the assessments                                                          | `e/page-spacing` (that none show at zero) |     |     |
-| C7  | A Proficiency class shows the level and its word; a Letter class the letter and %; a Both class both (review)                                                                    | `u/course` (a Letter class's %)           |     |     |
-| C8  | With no grade, a Proficiency or Both class shows "—" and "No Evidence", and a Both class shows no letter until it has a level or a %. A Letter class shows two dashes (review)   | None found                                |     |     |
-| C9  | In a Both class, points work with no competencies still shows the letter and % (review)                                                                                          | `u/course` (in a Letter class only)       |     |     |
-| C10 | Write Comments is the page's one solid button. It opens Write Comments at this student                                                                                           | `e/primary-actions` (that it is the one)  |     |     |
+| #   | What it does                                                                                                                                                                         | Today's proof                             | Web | Mac |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | --- | --- |
+| C1  | Initials, then the preferred first name and last name                                                                                                                                | `e/student-names`                         |     |     |
+| C2  | Each designation is a tag beside the name with its letter and name. Pointing adds "IEP Required" and "Modified Program" where they apply; IEP and Modified get tags of their own     | None found                                |     |     |
+| C3  | One line has pronouns, student number and birthday, each only when there is one. Today it has the email too                                                                          | `e/student-tabs` (the number)             |     |     |
+| C4  | A click on the student number copies it and says "Copied!"                                                                                                                           | `e/student-tabs`                          |     |     |
+| C5  | Not in the new app, which has no parent or student emails (decided Dec 23, 2026). Today: a click on the email copies it and says "Copied" for 1.5 seconds. It never opens a mail app | `u/student-header-email`                  | n/a | n/a |
+| C6  | Missing (orange), Excused and Late each show a count, only when there is one. Pointing at a count lists the assessments                                                              | `e/page-spacing` (that none show at zero) |     |     |
+| C7  | A Proficiency class shows the level and its word; a Letter class the letter and %; a Both class both (review)                                                                        | `u/course` (a Letter class's %)           |     |     |
+| C8  | With no grade, a Proficiency or Both class shows "—" and "No Evidence", and a Both class shows no letter until it has a level or a %. A Letter class shows two dashes (review)       | None found                                |     |     |
+| C9  | In a Both class, points work with no competencies still shows the letter and % (review)                                                                                              | `u/course` (in a Letter class only)       |     |     |
+| C10 | Write Comments is the page's one solid button. It opens Write Comments at this student                                                                                               | `e/primary-actions` (that it is the one)  |     |     |
 
 ## The Tabs
 
@@ -354,18 +354,18 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 
 ## Edit Student
 
-| #   | What it does                                                                                                                                       | Today's proof                                    | Web | Mac |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
-| Z1  | It has every detail in two columns: Name, School Record, Contact with two parent emails, Language Support, and the 12 Ministry designations        | `e/edit-student-dialog`                          |     |     |
-| Z2  | It opens with the keyboard in First Name, and Tab stays inside. Every control is 44 px high                                                        | `u/edit`, `e/edit-student-dialog`                |     |     |
-| Z3  | A designation or support is a row that turns blue when pressed                                                                                     | `e/edit-student-dialog`                          |     |     |
-| Z4  | A blank first name says "Enter a first name.", and a bad email "Enter an email address, or leave it blank." The box turns red until it is typed in | `e/edit-student-dialog`                          |     |     |
-| Z5  | Save or Enter saves it all, and the name changes here and in the student list                                                                      | `u/edit`, `e/edit-student-dialog` (not the list) |     |     |
-| Z6  | Escape or a click outside closes it. If anything changed, "Changes to Ana not saved" has an Undo that brings the box back as it was                | `u/edit` (Escape, not a click outside)           |     |     |
-| Z7  | Cancel closes it and offers no Undo                                                                                                                | None found                                       |     |     |
-| Z8  | On closing, the keyboard goes back to the button that opened it                                                                                    | `u/edit`                                         |     |     |
-| Z9  | Parent emails arrive a moment later. They never fill over what is typed, and never land on the next student                                        | `u/edit` (the next student)                      |     |     |
-| Z10 | Write Comments opens the same box for its own student                                                                                              | None found                                       |     |     |
+| #   | What it does                                                                                                                                                                                    | Today's proof                                    | Web | Mac |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
+| Z1  | It has every detail in two columns: Name, School Record, Language Support, and the 12 Ministry designations. Today it has Contact too, for emails                                               | `e/edit-student-dialog`                          |     |     |
+| Z2  | It opens with the keyboard in First Name, and Tab stays inside. Every control is 44 px high                                                                                                     | `u/edit`, `e/edit-student-dialog`                |     |     |
+| Z3  | A designation or support is a row that turns blue when pressed                                                                                                                                  | `e/edit-student-dialog`                          |     |     |
+| Z4  | A blank first name says "Enter a first name." The box turns red until it is typed in. Today a bad email has its own words                                                                       | `e/edit-student-dialog`                          |     |     |
+| Z5  | Save or Enter saves it all, and the name changes here and in the student list                                                                                                                   | `u/edit`, `e/edit-student-dialog` (not the list) |     |     |
+| Z6  | Escape or a click outside closes it. If anything changed, "Changes to Ana not saved" has an Undo that brings the box back as it was                                                             | `u/edit` (Escape, not a click outside)           |     |     |
+| Z7  | Cancel closes it and offers no Undo                                                                                                                                                             | None found                                       |     |     |
+| Z8  | On closing, the keyboard goes back to the button that opened it                                                                                                                                 | `u/edit`                                         |     |     |
+| Z9  | Not in the new app, which has no parent or student emails (decided Dec 23, 2026). Today: parent emails arrive a moment later, never fill over what is typed, and never land on the next student | `u/edit` (the next student)                      | n/a | n/a |
+| Z10 | Write Comments opens the same box for its own student                                                                                                                                           | None found                                       |     |     |
 
 ## Preview as Student: Opening It
 
@@ -424,15 +424,15 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 
 ## What It Saves
 
-| Edit                                     | Function                                                                         |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| A level set by hand; Clear Override      | `upsert_section_override`, `clear_section_override`                              |
-| A goal, changed or removed               | `upsert_goal`; a removed one is sent empty                                       |
-| A reflection and its confidence          | `upsert_reflection`                                                              |
-| A Core Competency self-assessment        | `upsert_core_self_assessment`; Clear sends it empty                              |
-| An observation added, changed or deleted | `create_observation`, `update_observation`, `delete_observation`                 |
-| The flag after a Concern                 | The student flags in `shared/data-student-records.ts`                            |
-| Edit Student                             | `saveStudents`; parent emails go through `upsert_guardian` and `delete_guardian` |
+| Edit                                     | Function                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| A level set by hand; Clear Override      | `upsert_section_override`, `clear_section_override`              |
+| A goal, changed or removed               | `upsert_goal`; a removed one is sent empty                       |
+| A reflection and its confidence          | `upsert_reflection`                                              |
+| A Core Competency self-assessment        | `upsert_core_self_assessment`; Clear sends it empty              |
+| An observation added, changed or deleted | `create_observation`, `update_observation`, `delete_observation` |
+| The flag after a Concern                 | The student flags in `shared/data-student-records.ts`            |
+| Edit Student                             | `saveStudents`                                                   |
 
 Offline, each of these waits on the device and is sent later. One for a student or a competency added offline waits until that is saved, and then carries its real id. The preview saves nothing. Grades, comments, answers and returns are saved by the grader, which opens from here.
 
@@ -475,14 +475,12 @@ Nothing a teacher can reach is in this first list.
 - An override set in the evening on a report's last day drops out of that report once the class is read again, because its date is kept in another time zone.
 - Setting an override again moves its date to today, so an earlier report opened again loses it.
 - When two devices set the same override, the last to arrive stands, even if it is the older.
-- In a Letter class, a report built with the old Learning Outcomes part prints the reason for a hand-set level: "Teacher override (calculated: 87%): reason". Colin ruled on 2026-11-12 that no reason prints.
 - "4 of 6 handed in" counts work not marked yet, or not due yet, as handed in.
 - Pointing at Since the Start always says "First four weeks" and "last four weeks", even when it compared the two halves. The open row's facts say the same.
 - Saving an override with no level gives the browser's own alert. The panel's × has no spoken name, and a screen reader isn't told which level is picked.
 - Group By Unit says "No Module" and "Untitled Module".
 - "2 competency reflections are under Competency Goals." names a heading that is now Goals.
 - Sort, Group By, the term buttons and Phone or Chromebook are announced as radio buttons, but the arrow keys don't move between them.
-- Copying the student number says "Copied!", and copying the email says "Copied".
 
 ## The Size of It
 
@@ -514,7 +512,7 @@ The frame comes first because the rest sits in it. After that, what a teacher as
 
 - **Lines:** A, B, C, D, K3, K5, K6, Z, AC4 and AC5. A tab not built yet links to today's page. View as Student waits for slice 8.
 - **In the door already:** the students, their order and flags; the overall grade; the counts of work to grade and of questions.
-- **Missing from the door:** one student's Missing, Excused and Late work by title; how many competencies are Proficient; how many notes and goals; saving a student's details; parent emails; the tab kept on the device.
+- **Missing from the door:** one student's Missing, Excused and Late work by title; how many competencies are Proficient; how many notes and goals; saving a student's details; the tab kept on the device.
 - **`ui/`:** has the picture, the designation tags, the status counts, the level badge, the fields, the box and the Undo message. New: folder tabs with a figure or a badge.
 - **Parts of `data.ts`:** 9 (the class list), 15 (changes from the server), 23 (loading a class).
 

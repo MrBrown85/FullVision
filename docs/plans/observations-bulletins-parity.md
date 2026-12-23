@@ -359,20 +359,20 @@ Already in both new apps: typing with `@` for a student, `#` for a tag, `!` for 
 
 ## Editing a Bulletin
 
-| #   | What it does                                                                                                                                      | Today's proof                                                                    | Web | Mac |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --- | --- |
-| V1  | Edit fills the box at the top with everything the bulletin has, scrolls there, and the button says Save                                           | `e/bulletins-teacher` (not the scroll)                                           |     |     |
-| V2  | Edit can change the kind, words, link, date, linked assessment, reactions and files (review)                                                      | `e/bulletins-teacher`, `u/bulletin-files-data`                                   |     |     |
-| V3  | Made an announcement, it is unpinned and linked to no assessment. Made a reminder, it is pinned (review)                                          | `u/bulletin-files-data`, `e/bulletins-teacher`                                   |     |     |
-| V4  | A reminder that has been unpinned shows no date to edit                                                                                           | None found                                                                       |     |     |
-| V5  | Remove on a file it already has takes effect at Save. Cancel keeps the file (review)                                                              | `e/bulletins-teacher`, `u/bulletin-files-data` (not Cancel)                      |     |     |
-| V6  | A new file is added before an old one is taken off, so students never see it empty (review)                                                       | `u/bulletin-files-data`                                                          |     |     |
-| V7  | The last thing in it can't be taken out. Save is grey, with no reason shown. The rule's words are "Write something, add a link or add a file."    | `u/bulletin-files-data` (the rule, not the page)                                 |     |     |
-| V8  | Who has seen it, and their reactions, are kept (review)                                                                                           | None found                                                                       |     |     |
-| V9  | Only what changed is sent. Save with nothing changed just shuts the box                                                                           | `u/bulletin-files-data` (that nothing is sent; not the box shutting)             |     |     |
-| V10 | With no connection a change of files is refused and kept: "A file needs a connection. Your changes are kept; save them when you are back online." | `u/bulletin-files-data`                                                          |     |     |
-| V11 | A refused edit puts back what was there and says why; the box keeps the changes                                                                   | `u/bulletins-data`, `u/bulletin-files-data` (not that the box keeps the changes) |     |     |
-| V12 | A file that doesn't go up is taken off again, and the teacher is told                                                                             | `u/bulletin-files-data`                                                          |     |     |
+| #   | What it does                                                                                                                                                                                         | Today's proof                                                                    | Web | Mac |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --- | --- |
+| V1  | Edit fills the box at the top with everything the bulletin has, scrolls there, and the button says Save. A half-written one is set aside, and is back in the box when the edit is saved or cancelled | `e/bulletins-teacher` (not the scroll)                                           |     |     |
+| V2  | Edit can change the kind, words, link, date, linked assessment, reactions and files (review)                                                                                                         | `e/bulletins-teacher`, `u/bulletin-files-data`                                   |     |     |
+| V3  | Made an announcement, it is unpinned and linked to no assessment. Made a reminder, it is pinned (review)                                                                                             | `u/bulletin-files-data`, `e/bulletins-teacher`                                   |     |     |
+| V4  | A reminder that has been unpinned shows no date to edit                                                                                                                                              | None found                                                                       |     |     |
+| V5  | Remove on a file it already has takes effect at Save. Cancel keeps the file (review)                                                                                                                 | `e/bulletins-teacher`, `u/bulletin-files-data` (not Cancel)                      |     |     |
+| V6  | A new file is added before an old one is taken off, so students never see it empty (review)                                                                                                          | `u/bulletin-files-data`                                                          |     |     |
+| V7  | The last thing in it can't be taken out. Save is grey, with no reason shown. The rule's words are "Write something, add a link or add a file."                                                       | `u/bulletin-files-data` (the rule, not the page)                                 |     |     |
+| V8  | Who has seen it, and their reactions, are kept (review)                                                                                                                                              | None found                                                                       |     |     |
+| V9  | Only what changed is sent. Save with nothing changed just shuts the box                                                                                                                              | `u/bulletin-files-data` (that nothing is sent; not the box shutting)             |     |     |
+| V10 | With no connection a change of files is refused and kept: "A file needs a connection. Your changes are kept; save them when you are back online."                                                    | `u/bulletin-files-data`                                                          |     |     |
+| V11 | A refused edit puts back what was there and says why; the box keeps the changes                                                                                                                      | `u/bulletins-data`, `u/bulletin-files-data` (not that the box keeps the changes) |     |     |
+| V12 | A file that doesn't go up is taken off again, and the teacher is told                                                                                                                                | `u/bulletin-files-data`                                                          |     |     |
 
 ## Who Has Seen It
 
@@ -459,16 +459,11 @@ Read these again before the new pages replace today's.
 
 **Decided or planned, but not in today's pages:** a Quick Poll and a Whiteboard as kinds of bulletin (`docs/DECISIONS.md`, "Bulletins"), and posting to another class, which gets a board first.
 
-**Bugs today, not to copy: losing a typed bulletin.** The box is kept only in the open page, never on the device. A bulletin of words alone is safe once Post is pressed: it waits for a connection, and comes back if the server says no. Before that, or with a file, it can be lost:
+**Bugs today, not to copy: losing a typed bulletin.** The words, link, kind and dates in the box are kept on the device for each class until it is posted or cancelled, so a reload or an update brings them back (`e/bulletins-teacher`). Its files are not, nor is an edit of one already posted. It can still be lost:
 
-- **Edit on another bulletin** while the box holds something. The words, link and files go, with no warning. They can't be got back. See question 1.
-- **Cancel.** The same. See question 1.
-- **Reload, close the tab, or press Sign In on "Session expired".** The whole box goes, for every class, with no warning. It can't be got back.
-- **FullVision updates itself.** The teacher types half a bulletin, then presses Reminder or a switch, or goes to another page, and then to another tab. If a new version is out, the page reloads by itself and the box is empty. It can't be got back. Half an observation left on another page goes the same way.
-- **Edit while another says "Posting…".** When that one lands, the box shuts and the edit being typed is gone. If it fails instead, its message shows on the wrong bulletin, and its own words and file are gone. Neither can be got back.
+- **Cancel** empties the box with no warning. It can't be got back. See question 1.
 - **Save on a bulletin deleted on another device.** If this page has already heard, Save shuts the box and the changes are gone. If not, Save says "That bulletin is no longer there." and keeps them, but a second Save loses them. They can't be got back.
-- **A bulletin that came back into the empty box.** It is taken off the device as it goes in, so a reload, Cancel or Edit loses it for good.
-- **Signing out** with a bulletin still waiting to be put back. It is wiped, and the warning about unsent work doesn't count it. The same when the sign-in has ended by the time the app opens. It can't be got back.
+- **Signing out** with one half written, or one waiting to be put back. It is wiped, and the warning about unsent work doesn't count it. The same when the sign-in has ended by the time the app opens. It can't be got back.
 - **Post before a chosen file has become a chip.** The words go without the file, and nothing says so. Nothing is lost for good: press Edit and add the file again.
 
 **Other bugs today, not to copy:**
@@ -567,10 +562,10 @@ L is checked with slices 1 to 5, and X with 6 to 8.
 
 ## Questions for Colin
 
-1. **Words in the bulletin box.** You have typed half a bulletin, then press Edit on yesterday's to fix a date. What you typed is gone, with no warning. Cancel does the same. What should happen?
-   - **a.** Edit keeps your half-written bulletin and brings it back when the edit is done. Cancel asks first, only when there is something to lose. _Recommended: nothing typed is ever lost._
-   - **b.** Both ask first.
-   - **c.** Both throw it away, as now.
+1. **Cancel in the bulletin box.** You have typed half a bulletin and press Cancel. What you typed is gone, with no warning. What should happen?
+   - **a.** Cancel asks first, only when there is something to lose. _Recommended: nothing typed is ever lost by one press._
+   - **b.** Cancel empties the box at once, with Undo.
+   - **c.** It throws it away, as now.
 2. **One note for several students.** You write "Worked well as a team" for four students, and each gets a copy. Fix a spelling mistake in one and the other three keep it. Delete one and three stay. What should Save and Delete do?
    - **a.** Ask: this student, or all four. _Recommended: you decide each time, and nothing changes behind your back._
    - **b.** Change only the one you opened, as now.

@@ -166,6 +166,7 @@ const ONLY_HERE = [
   'gb-category-draft-', // categories changed and not yet saved
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
+  'gb-bulletins-draft-', // a bulletin half written (teacher/bulletin-draft.ts)
   'gb-bulletins-pending-', // a post waiting to be sent
   'gb-bulletins-returned-', // a post the server sent back, to try again
   'gb-handout-uploads', // handouts waiting to upload
@@ -316,8 +317,9 @@ export const CLASS_ONLY_HERE = [
   'gb-student-page-options-',
   'gb-student-work-',
   'gb-student-feedback-',
-  // Bulletins (shared/data-bulletins.js): Demo Mode's, and a post waiting to be sent.
+  // Bulletins (shared/data-bulletins.js): Demo Mode's, one half written, and a post waiting to be sent.
   'gb-bulletins-',
+  'gb-bulletins-draft-',
   'gb-bulletins-pending-',
   'gb-bulletins-returned-',
   // Quizzes (shared/data-quizzes.js): Demo Mode's questions and answer key, and a save waiting to be sent.

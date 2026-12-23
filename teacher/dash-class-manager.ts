@@ -929,9 +929,7 @@ export const DashClassManager = (function () {
   state.cwStep2Grading = '';
   state.cwStep2Calc = '';
   state.cwStep2Decay = '65';
-  ROSTER_IMPORT_FIELDS.forEach(function (f: string[]) {
-    (_CM_FIELD_LABEL as Record<string, string>)[f[0]] = f[1];
-  });
+  ROSTER_IMPORT_FIELDS.forEach((f: string[]) => ((_CM_FIELD_LABEL as Record<string, string>)[f[0]] = f[1]));
 
   /* ── CM Actions ─────────────────────────────────────────── */
   function cmSelectClass(cid: string) {
@@ -954,6 +952,7 @@ export const DashClassManager = (function () {
   }
 
   function cmStartCreate() {
+    if (CmClassActions.needsConnection()) return renderClassManager();
     state.cmMode = 'create';
     state.cmSelectedCourse = null;
     state.cwStep = 1;
