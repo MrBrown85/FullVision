@@ -8,10 +8,12 @@ struct GradebookKey: View {
   var body: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
       ForEach(entries, id: \.mark) { entry in
-        HStack(spacing: Look.space1) {
+        HStack(spacing: [.toGrade, .photos, .asked].contains(entry.mark) ? Look.space2 : Look.space1) {
           mark(entry.mark)
           Text(entry.name)
         }
+        // As tall as the tallest, each in the middle of its line.
+        .frame(minHeight: 20)
         // The four levels stand a little apart from the marks.
         .padding(.trailing, entry.mark == .level4 ? 6 + Look.space4 : 0)
       }
@@ -31,8 +33,8 @@ struct GradebookKey: View {
     case .level2: swatch(Look.mark2)
     case .level3: swatch(Look.mark3)
     case .level4: swatch(Look.mark4)
-    case .missing: pill(Shared.missingMark, Look.score1Dark)
-    case .excused: pill(Shared.excusedMark, Look.accentPurple)
+    case .missing: pill(Shared.missingMark, Look.score1Dark, height: 20)
+    case .excused: pill(Shared.excusedMark, Look.accentPurple, height: 20)
     case .late: pill(Shared.lateMark, Look.markLate)
     case .separate: pill(Shared.separateMark, Look.markSeparate)
     case .none: Text("—").fontWeight(.bold).foregroundStyle(Look.text3)
@@ -59,12 +61,12 @@ struct GradebookKey: View {
     RoundedRectangle(cornerRadius: 3).fill(colour).frame(width: 12, height: 12)
   }
 
-  private func pill(_ text: String, _ fill: Color) -> some View {
+  private func pill(_ text: String, _ fill: Color, height: CGFloat = 16) -> some View {
     Text(text)
       .font(.system(size: Look.textXs, weight: .bold))
       .foregroundStyle(Look.onMark)
       .padding(.horizontal, Look.space1)
-      .frame(minWidth: 16, minHeight: 16)
+      .frame(minWidth: 16, minHeight: height)
       .background(fill, in: .rect(cornerRadius: 4))
   }
 }

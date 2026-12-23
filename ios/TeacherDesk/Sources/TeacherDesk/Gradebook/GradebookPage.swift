@@ -21,7 +21,7 @@ struct GradebookPage: View {
         if let sheet = model.sheet { GradebookKey(entries: sheet.key) }
       }
     }
-    .background(Look.bgSecondary)
+    .background(Look.bg)
     .overlay(alignment: .bottom) {
       if let told = model.told {
         UndoMessage(words: told.words, undo: told.hasUndo ? { model.takeBack(desk) } : nil).id(told)
