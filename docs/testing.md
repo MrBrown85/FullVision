@@ -165,8 +165,13 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone; `MAC_RUNNER` is for the others, and for `mac-app` without its own. With neither, they run on GitHub's Macs.
 
-`mac-app` alone reads `MAC_APP_RUNNER` first, a runner's label (`fullvision-m1` is Colin's other Mac), then `MAC_RUNNER`: its tests did not finish on GitHub's Macs in the time the job had. While that Mac is off or asleep the job waits for it, up to a day, and `iphone-app` waits with it.
+`mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
-The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.
+- **M1** (`fullvision-m1`): one runner, `colins-m1`, one job at a time.
+- **M5** (`self-hosted`): five, `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+
+A job waits up to a day for a Mac that is off.
+
+The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.
