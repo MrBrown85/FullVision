@@ -153,6 +153,6 @@ They and `e2e-real` share one live test account (`e2e-real/README.md`), so one r
 
 `scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, refuses `--no-verify` and a force-push to `main` or `production`, and needs a `Tests removed:` line in a commit that deletes a test file.
 
-`scripts/hooks/typecheck.mjs` type-checks after each edit to a checked file and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Fix its errors before moving on.
+`scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one (`.githooks/pre-commit`; in an old checkout, `git config core.hooksPath .githooks`). Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in the checkout. Fix its errors before moving on.
 
 Both let the call through if the script itself fails. Change each with its test.

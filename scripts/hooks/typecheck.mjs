@@ -8,20 +8,25 @@
 //      reads (Claude Code's PostToolUse hook, .claude/settings.json). A
 //      failure goes back to the session as the edit's result, to fix before
 //      moving on.
-//   2. Before every commit that stages such a file, whoever or whatever makes
+//   2. After every shell command a Claude session runs, for whatever it left
+//      changed: a script can edit a file as well as the edit tools can. The
+//      check runs once for each state of the changed files, not once a command.
+//   3. Before every commit that stages such a file, whoever or whatever makes
 //      it (.githooks/pre-commit, turned on by `npm install`). A failure stops
 //      the commit.
 //
 // A file of the rebuild (app/, data-api/, features/, ui/) gets that code's own
 // rules instead, all but unused code (scripts/new-code/check.mjs --fast,
-// docs/new-code.md).
+// docs/new-code.md). The apps' Swift gets Apple's formatter and SwiftLint
+// (ios/lint.sh).
 //
 // The whole check takes under a second (TypeScript 7). Any error inside this
 // script lets the edit or commit through: a broken hook must never stop all
 // work, and CI still checks every pull request.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -40,6 +45,22 @@ export function watchedNew(file) {
   const f = String(file || '').replace(/\\/g, '/');
   if (/^(\.oxlintrc|\.stylelintrc|tsconfig\.new-code|tsconfig\.model)\.json$/.test(f)) return true;
   return /^(app|data-api|features|ui|scripts\/new-code)\//.test(f);
+}
+
+/** True when `file` is the apps' Swift, or a setting its checks are read from. */
+export function watchedSwift(file) {
+  const f = String(file || '').replace(/\\/g, '/');
+  return /^ios\/(.*\.swift|\.swiftlint\.yml|\.swift-format|lint\.sh)$/.test(f);
+}
+
+/** Run the Swift checks in `root`. Returns '' when clean, else what failed. Null where they are not set up. */
+export function checkSwift(root) {
+  // ios/lint.sh fetches SwiftLint on its first run. A hook never reaches for the network: it waits for that run.
+  const tools = path.join(root, 'ios/.tools');
+  if (!existsSync(tools) || !readdirSync(tools).some(name => name.startsWith('swiftlint-'))) return null;
+  const run = spawnSync('bash', ['ios/lint.sh'], { cwd: root, encoding: 'utf8' });
+  if (run.error || run.status === 0) return '';
+  return trimmed((run.stdout || '') + (run.stderr || ''));
 }
 
 /** Run the rebuild's fast rules in `root`. Returns '' when clean, else what failed. Null if it can't run. */
@@ -94,41 +115,78 @@ export function check(root, fallbackRoot) {
   return trimmed(out.join('\n'));
 }
 
+/** The first check that `files` start and that fails: what it is called and what it found. Null when all is well. */
+function failing(files, { root, fallbackRoot = null, run = check, runNew = checkNew, runSwift = checkSwift }) {
+  const checks = [
+    [watchedNew, () => runNew(root), "The rebuild's code rules failed (npm run check:new)"],
+    [watched, () => run(root, fallbackRoot), 'The type check failed (npm run typecheck and npm run typecheck:ratchet)'],
+    [watchedSwift, () => runSwift(root), 'The Swift checks failed (bash ios/lint.sh; add --fix to format the files)'],
+  ];
+  for (const [starts, runIt, what] of checks) {
+    const problems = files.some(starts) && runIt();
+    if (problems) return { what, problems };
+  }
+  return null;
+}
+
 /** After an edit: the message for the session, or '' when there is nothing to say. */
-export function afterEdit(input, { root, fallbackRoot, run = check, runNew = checkNew } = {}) {
+export function afterEdit(input, { root, ...rest } = {}) {
   const file = input && input.tool_input && (input.tool_input.file_path || input.tool_input.notebook_path);
   if (!file || !root) return '';
   const rel = path.relative(root, path.resolve(file)).split(path.sep).join('/');
   if (rel.startsWith('..')) return '';
-  if (watchedNew(rel)) {
-    const broken = runNew(root);
-    if (!broken) return '';
-    return `The rebuild's code rules failed after editing ${rel} (npm run check:new).\nFix these before moving on.\n\n${broken}`;
-  }
-  if (!watched(rel)) return '';
-  const problems = run(root, fallbackRoot);
-  if (!problems) return '';
-  return (
-    `Type check failed after editing ${rel} (npm run typecheck and npm run typecheck:ratchet, as CI runs them).\n` +
-    'Fix these before moving on. If the change is half done (a new file without its // @ts-check line, say), ' +
-    'finish it; the check runs again after your next edit.\n\n' +
-    problems
-  );
+  const found = failing([rel], { root, ...rest });
+  if (!found) return '';
+  return `${found.what} after editing ${rel}.\nFix these before moving on; the check runs again after your next edit.\n\n${found.problems}`;
+}
+
+/** After a shell command left `changed` as they are: the message for the session, or '' with nothing to say. */
+export function afterShell(changed, options = {}) {
+  if (!options.root) return '';
+  const found = failing(changed, options);
+  if (!found) return '';
+  return `${found.what} after that command.\nFix these before moving on.\n\n${found.problems}`;
 }
 
 /** Before a commit: the message that stops it, or '' to let it through. */
-export function beforeCommit(staged, { root, run = check, runNew = checkNew } = {}) {
-  if (!root) return '';
-  const broken = staged.some(watchedNew) && runNew(root);
-  if (broken) return `Commit stopped: the rebuild's code rules failed (npm run check:new).\n\n${broken}`;
-  if (!staged.some(watched)) return '';
-  const problems = run(root, null);
-  if (!problems) return '';
-  return (
-    'Commit stopped: the type check failed (npm run typecheck and npm run typecheck:ratchet, as CI runs them).\n' +
-    'Fix the errors below and commit again.\n\n' +
-    problems
-  );
+export function beforeCommit(staged, options = {}) {
+  if (!options.root) return '';
+  const found = failing(staged, options);
+  return found ? `Commit stopped. ${found.what}.\nFix what is below and commit again.\n\n${found.problems}` : '';
+}
+
+/** The watched files a shell command may have changed, and a stamp that is the same while they stay as they are. */
+export function leftChanged(root) {
+  const lines = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  const files = lines
+    .split('\n')
+    .filter(line => line && line[1] !== 'D' && line[0] !== 'D')
+    .map(line => line.slice(3).split(' -> ').pop())
+    .filter(file => watched(file) || watchedNew(file) || watchedSwift(file));
+  const hash = createHash('sha1');
+  for (const file of files)
+    hash.update(`${file}:${statSync(path.join(root, file), { throwIfNoEntry: false })?.mtimeMs}\n`);
+  return { files, stamp: hash.digest('hex') };
+}
+
+/** After a shell command: check what it left changed, unless that state was checked already. */
+function shellHook() {
+  const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
+  const root = repoRoot(path.join(input.cwd || process.cwd(), 'x'));
+  if (!root) return;
+  const { files, stamp } = leftChanged(root);
+  const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: root, encoding: 'utf8' }).trim();
+  const kept = path.join(gitDir, 'fv-checked');
+  if (!files.length || (existsSync(kept) && readFileSync(kept, 'utf8') === stamp)) return;
+  writeFileSync(kept, stamp);
+  const message = afterShell(files, { root, fallbackRoot: process.env.CLAUDE_PROJECT_DIR });
+  if (message) {
+    process.stderr.write(message + '\n');
+    process.exit(2);
+  }
 }
 
 function main() {
@@ -147,6 +205,7 @@ function main() {
     }
     return;
   }
+  if (process.argv.includes('--after-shell')) return shellHook();
   const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
   const file = input.tool_input && (input.tool_input.file_path || input.tool_input.notebook_path);
   if (!file) return;
