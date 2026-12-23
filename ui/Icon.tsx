@@ -237,6 +237,23 @@ const DRAWINGS = {
       </>
     ),
   },
+  link: {
+    size: 20,
+    on: 24,
+    line: 2,
+    shape: (
+      <>
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+      </>
+    ),
+  },
+  pin: {
+    size: 14,
+    on: 24,
+    line: 0,
+    shape: <path fill="currentColor" d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" />,
+  },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   late: {
     size: 14,
