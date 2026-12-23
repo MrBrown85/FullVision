@@ -31,10 +31,9 @@ struct GradebookSpeedTests {
     #expect(middle(times, "Gradebook opened") < .milliseconds(1000))
   }
 
-  /// The goal is 100 ms. On Dec 22, run alone, both kinds of JavaScript met it: 62–67 ms with fast (the Mac app's, where
-  /// the runner is signed to allow it) and 80–82 ms with slow (the iPad's, and Apple's own test runner's). With the rest
-  /// of the tests running beside it, as they do in CI, slow took 110–161 ms. The bars are the slowest of those (fast
-  /// alone, slow beside the rest) and a fifth more.
+  /// The plan's bar, 100 ms, for both kinds of JavaScript: fast (the Mac app's, where the runner is signed to allow it)
+  /// and slow (the iPad's, and Apple's own test runner's). On Dec 22 fast took 62–67 ms and slow 80–85 ms, alone and
+  /// beside the other tests, which run four at once (ios/test-mac.sh).
   @Test func showsATypedMarkSoonAfterReturn() async throws {
     defer { window.close() }
     let isFast = allowsFastJavaScript()
@@ -45,7 +44,7 @@ struct GradebookSpeedTests {
       rounds.append(middle(times, "Typed mark shown, \(isFast ? "fast" : "slow") JavaScript,"))
     }
     // The best round: other work on a shared Mac only ever adds time.
-    #expect(try #require(rounds.min()) < .milliseconds(isFast ? 80 : 193))
+    #expect(try #require(rounds.min()) < .milliseconds(100))
   }
 
   /// A level typed for each of the first students, down one column, and how long each took to show.
