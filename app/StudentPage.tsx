@@ -1,17 +1,18 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect } from 'react';
 import { may } from '../data-api/access.ts';
-import { readObservationsState } from '../data-api/classObservations.ts';
-import { readClass, readTermShown, showTerm } from '../data-api/classes.ts';
+import { readClass, readClassState } from '../data-api/classes.ts';
+import type { ClassState } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
+import { showYear } from '../features/gradebook/model/sheet.ts';
 import { Student } from '../features/student/web/Student.tsx';
 import { Failed } from './Failed.tsx';
 import { Notice, OPEN_TODAY } from './NotBuilt.tsx';
-import css from './NotBuilt.module.css';
+import { Opening } from './Opening.tsx';
 import { STUDENT_PAGE, studentAt, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
 
@@ -33,30 +34,18 @@ export function StudentPage() {
     const text = 'This class is archived. Archived classes aren’t in the new FullVision yet.';
     return <Notice text={text} way={OPEN_TODAY} href={todayAt(STUDENT_PAGE, Object.fromEntries(link))} />;
   }
-  return classId === open ? <OfClass key={classId} classId={classId} link={link} /> : <Coming />;
+  return classId === open ? <OfClass key={classId} classId={classId} link={link} /> : <Opening />;
 }
-
-const Coming = () => (
-  <p className={css['box']} role="status">
-    Opening the class…
-  </p>
-);
 
 function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: URLSearchParams }) {
   const navigate = useNavigate();
   const go = (href: string, replace: boolean) => void navigate({ href, replace }).catch(reportError);
-  const state = useDoor(() => readObservationsState(classId));
+  const state = useDoor(() => readClassState(classId));
   const id = link.get('id');
   const student = useDoor(() => readStudents(classId, 'lastName')).find(each => each.id === id);
   useTitle(`FullVision — ${student?.name ?? 'Student'}`);
-  useLayoutEffect(() => {
-    // Every figure here is the year so far, whatever report was in view.
-    if (readTermShown(classId) !== null) showTerm(classId, null);
-  }, [classId]);
-  if (!student && state === 'coming') return <Coming />;
-  if (!student && state === 'failed')
-    return <Failed title="This Class Didn’t Load">Check your internet connection. Nothing you saved is lost.</Failed>;
-  if (!student) return <NoStudent />;
+  useLayoutEffect(() => showYear(classId), [classId]); // before it is drawn, so no term's figures show first
+  if (!student) return <NoneYet state={state} />;
   const asks = { course: classId, id: student.id };
   const observation = link.get('ob') ?? '';
   return (
@@ -78,6 +67,13 @@ function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: 
       )}
     </Student>
   );
+}
+
+/** With no such student in what this device has. Only a class known to be whole can say they aren't in it. */
+function NoneYet({ state }: { readonly state: ClassState }) {
+  if (state === 'here' || state === 'offline') return <NoStudent />;
+  if (state !== 'failed') return <Opening />;
+  return <Failed title="This Class Didn’t Load">Check your internet connection. Nothing you saved is lost.</Failed>;
 }
 
 const NoStudent = () => (

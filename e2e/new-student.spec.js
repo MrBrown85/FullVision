@@ -293,20 +293,77 @@ test('has nothing a screen reader trips on', async ({ page }) => {
   expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
 });
 
-test('signed in, a tab press asks again for what students sent, once it is old (A10 D7)', async ({ browser }) => {
+/** Signed in with two classes of one student each, and the second not the open one. A class is saved on this device once it
+    has loaded: only a server id's is. */
+const [CID, SID, NOBODY, OTHER] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+async function signedIn(browser) {
   const page = await browser.newPage();
-  // Server ids: only those are asked about.
-  const [cid, sid] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
   await mockAuth(page);
   await page.addInitScript(
-    ([id, course, student]) => {
-      localStorage.setItem('gb-courses', JSON.stringify({ [id]: { ...course, id } }));
+    ([id, course, student, other]) => {
+      if (localStorage.getItem('gb-courses')) return;
+      localStorage.setItem(
+        'gb-courses',
+        JSON.stringify({ [id]: { ...course, id }, [other]: { ...course, id: other } }),
+      );
       localStorage.setItem('gb-config', JSON.stringify({ activeCourse: id }));
-      localStorage.setItem('gb-students-' + id, JSON.stringify([student]));
+      for (const each of [id, other]) localStorage.setItem('gb-students-' + each, JSON.stringify([student]));
     },
-    [cid, TEST_COURSE, { ...TEST_STUDENTS[0], id: sid }],
+    [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: SID }, OTHER],
   );
-  await page.goto(at({ id: sid, course: cid, tab: 'overview' }));
+  return page;
+}
+
+test('says a student isn’t in the class only once the class is known to be whole (A5)', async ({ browser }) => {
+  const page = await signedIn(browser);
+  // The class's answer waits until the test lets it go.
+  let answerNow;
+  let answer;
+  const hold = () => (answer = new Promise(resolve => (answerNow = resolve)));
+  await page.exposeFunction('__answer', () => answer);
+  await page.addInitScript(other => {
+    const { rpc } = window._supabase;
+    window._supabase.rpc = async (name, params) => {
+      const isIt = name === 'get_class_bundle' && params.p_course_id === other;
+      const isRefused = isIt && (await window.__answer()) === 'refused';
+      return isRefused ? { data: null, error: { message: 'offline', code: '504' }, status: 504 } : rpc(name, params);
+    };
+  }, OTHER);
+  const says = words => expect(main(page)).toContainText(words);
+  const opening = 'Opening your gradebook…';
+  const notFound = 'Student not found';
+  const isFree = () => expect(main(page)).toHaveAttribute('aria-busy', 'false');
+
+  hold(); // nothing saved here yet: coming
+  await page.goto(at({ id: NOBODY, course: OTHER }));
+  await says(opening);
+  answerNow('refused');
+  await says('This Class Didn’t Load');
+
+  hold();
+  answerNow('given');
+  await page.reload();
+  await says(notFound); // here
+  await page.goto(at({ id: SID, course: OTHER }));
+  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
+
+  hold(); // a copy saved here, and a slow server: the page is let go after 3 seconds, still unchecked
+  await page.goto(at({ id: NOBODY, course: OTHER }));
+  await says(opening);
+  await isFree();
+  await says(opening);
+  await page.context().setOffline(true);
+  await says(notFound); // the copy is all there is
+  await page.context().setOffline(false);
+  await says(opening);
+  answerNow('given');
+  await says(notFound);
+  await page.close();
+});
+
+test('signed in, a tab press asks again for what students sent, once it is old (A10 D7)', async ({ browser }) => {
+  const page = await signedIn(browser);
+  await page.goto(at({ id: SID, course: CID, tab: 'overview' }));
   await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
   await page.evaluate(() => {
     const { rpc } = window._supabase;

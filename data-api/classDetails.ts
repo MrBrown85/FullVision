@@ -2,6 +2,7 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
+import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import {
@@ -10,7 +11,6 @@ import {
   courseBlockLabel,
   getActiveCourse,
   initData,
-  isClassLoaded,
   isCourseArchived,
   loadClass,
   normalizeCourseBlock,
@@ -18,13 +18,14 @@ import {
   tellData,
   updateCourse,
 } from './layer.ts';
+import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
 
 type NotRead = 'offline' | 'failed';
 
 export interface ClassDetails {
   readonly id: ClassId;
-  /** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
+  /** `firstIdOf` */
   readonly firstId: string;
   /** Without its block. */
   readonly name: string;
@@ -38,23 +39,20 @@ export interface ClassDetails {
   readonly archived: boolean;
   /** Its picture's colour. */
   readonly colour: string;
-  /** Why it did not load, which is not the same as empty. Null when it did. */
+  /** Why there is nothing of it to show, which is not the same as empty. Null when there is. */
   readonly problem: NotRead | null;
-  /** Null until the class is read, or when it can't be. */
+  /** Null until that is known (`readClassState`), or when it can't be. */
   readonly students: number | null;
 }
-
-/** What was read of a class just made still stands once the server has named it. */
-const isClassRead = (classId: ClassId): boolean =>
-  classId === getActiveCourse() || isClassLoaded(classId) || isClassLoaded(firstIdOf(classId));
-
-const firstIdOf = (classId: ClassId): string =>
-  textOf(fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId']) || classId;
 
 export const readClassDetails = kept((classId: ClassId): ClassDetails | null => {
   if (!may(classId, 'view')) return null;
   const row = fieldsOf(fieldsOf(COURSES)[classId]);
-  const problem = _classUnavailable[classId] ?? null;
+  const state = readClassState(classId);
+  const held = isClassRead(classId) && !_classUnavailable[classId] ? readStudents(classId, 'lastName').length : 0;
+  const isEmpty = state === 'here' || state === 'offline' || (state === 'failed' && hasSavedCopy(classId));
+  const students = held || (isEmpty ? 0 : null);
+  const problem = _classUnavailable[classId] ?? (isOffline() ? 'offline' : 'failed');
   return {
     id: classId,
     firstId: firstIdOf(classId),
@@ -66,8 +64,8 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
     lateWork: textOf(row['lateWorkPolicy']),
     archived: isCourseArchived(classId),
     colour: colourOf(classId),
-    problem,
-    students: isClassRead(classId) && !problem ? readStudents(classId, 'lastName').length : null,
+    problem: students === null && state === 'failed' ? problem : null,
+    students,
   };
 });
 
@@ -82,7 +80,7 @@ export const readEveryClass = kept((): readonly ClassDetails[] => {
 export async function readClassesIn(first: ClassId): Promise<void> {
   const others = readEveryClass().filter(c => !c.archived);
   for (const id of [first, ...others.map(c => c.id)]) {
-    if (isClassRead(id)) continue;
+    if (id === getActiveCourse() || isClassRead(id)) continue; // the open one is the page's own load
     await loadClass(id);
     tellData('data');
   }
