@@ -87,6 +87,8 @@ extension Rules.Work {
   var page: URL { inAssignments("open") }
   /// Its Edit Assessment Details there.
   var details: URL { inAssignments("edit") }
+  /// Its own print box there.
+  var printed: URL { inAssignments("print") }
 
   fileprivate func inAssignments(_ ask: String) -> URL {
     Today.at(

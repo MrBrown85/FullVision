@@ -7,7 +7,7 @@ import type { Cell } from '../../../data-api/marks.ts';
 import { readMark, setStatus } from '../../../data-api/marks.ts';
 import { readClassFigure } from '../../../data-api/results.ts';
 import { readReturned, readToReturn, returnGrades, takeBackGrades, takeBackSoon } from '../../../data-api/returns.ts';
-import { readAssessment } from '../../../data-api/assessments.ts';
+import { printName, readAssessment } from '../../../data-api/assessments.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
@@ -16,7 +16,7 @@ import { nameOf, toldOf } from './act.ts';
 import type { CellAction } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction } from './titleMenu.ts';
-import { blanksWords, printName, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
+import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
 import { clearedWords, refusedWords } from './typing.ts';
 
 const DOOR = {

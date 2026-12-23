@@ -69,7 +69,11 @@ struct ResultsPanel: View {
           .buttonStyle(.borderless)
           .help(Labels.close)
       }
-      Link(Labels.edit, destination: work.details).buttonStyle(.bordered).controlSize(.large)
+      HStack(spacing: Look.space2) {
+        Link(Labels.edit, destination: work.details)
+        if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
+      }
+      .buttonStyle(.bordered).controlSize(.large)
     }
   }
 }

@@ -552,6 +552,7 @@ extension Rules {
   public struct ResultsShown: Decodable, Hashable, Sendable {
     public let title: String
     public let about: String
+    public let prints: String
     public let look: ResultsLook
     public let picked: String?
     public let figures: [Figure]

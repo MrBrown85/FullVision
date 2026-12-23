@@ -160,3 +160,9 @@ export const readCategories = kept((classId: ClassId): readonly Category[] => {
     };
   });
 });
+
+/** What its own print box is called. '' for a reading benchmark, whose class sheet prints from Assignments. */
+export function printName(scoring: Assessment['scoring']): string {
+  if (scoring === 'dibels') return '';
+  return scoring === 'levels' ? 'Print Rubrics' : 'Print Scores';
+}
