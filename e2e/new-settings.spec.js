@@ -1,0 +1,196 @@
+// Settings in the new web app (features/settings/): a teacher's own name, email and password. The stand-in server is the
+// sign-in tests', taught here what Supabase Auth does with an email and a password (supabase/auth, internal/api/user.go).
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { mockPersistentAuthFlow } from './helpers.js';
+import { NEW_APP } from './new-app.js';
+import { openDemo } from './new-app-demo.js';
+
+const PASSWORD = 'test1234!';
+const OLD = 'old@school.ca';
+const form = (page, name) => page.getByRole('form', { name, exact: true });
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+function authServer() {
+  const { auth } = window._supabase;
+  const [SESSION, DB] = ['e2e-auth-smoke-session', 'e2e-auth-smoke-db'];
+  const read = key => JSON.parse(localStorage.getItem(key));
+  const refuse = (code, name = 'AuthApiError') => ({ data: { user: null }, error: { name, code, message: code } });
+  const { updateUser, signInWithPassword } = auth;
+  auth.signInWithPassword = async asks => {
+    if (window.__offline) return refuse(undefined, 'AuthRetryableFetchError');
+    const answer = await signInWithPassword(asks);
+    return answer.error ? refuse('invalid_credentials') : answer;
+  };
+  auth.updateUser = async (change, options) => {
+    window.__asked = (window.__asked || []).concat([{ change, options }]);
+    const db = read(DB);
+    if (db.users[change.email]) return refuse('email_exists');
+    const session = read(SESSION);
+    const mine = db.users[session.user.email];
+    if (change.password && change.password === mine.password) return refuse('same_password');
+    if (change.password) {
+      mine.password = change.password;
+      delete session.user.email_change_sent_at;
+    }
+    if (change.email) Object.assign(session.user, { new_email: change.email, email_change_sent_at: '2026-12-22' });
+    localStorage.setItem(DB, JSON.stringify(db));
+    localStorage.setItem(SESSION, JSON.stringify(session));
+    return updateUser(change);
+  };
+}
+
+/** Settings, from the account menu, for a teacher just signed in. */
+async function openSettings(page) {
+  await mockPersistentAuthFlow(page);
+  await page.addInitScript(authServer);
+  await page.goto(NEW_APP + '/login.html');
+  await page.evaluate(
+    async ([email, password]) => {
+      const { auth } = window._supabase;
+      await auth.signUp({ email: 'taken@school.ca', password });
+      await auth.signUp({ email, password, options: { data: { display_name: 'Ms. Test' } } });
+      await auth.signInWithPassword({ email, password });
+    },
+    [OLD, PASSWORD],
+  );
+  await page.goto(NEW_APP + '/dashboard');
+  await button(page, 'Account menu').click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeFocused();
+}
+
+const asked = page => page.evaluate(() => window.__asked || []);
+
+test('changes the name, in the account menu too, and keeps it after a reload', async ({ page }) => {
+  await openSettings(page);
+  const name = page.getByLabel('Display Name');
+  await expect(name).toHaveValue('Ms. Test');
+  await expect(name).toHaveAttribute('autocomplete', 'name');
+  await name.fill('Ms. Chen');
+  await name.press('Enter');
+  await expect(form(page, 'Name').getByRole('status')).toHaveText('Your name is changed.');
+  await expect(button(page, 'Account menu')).toContainText('Ms. Chen');
+  await page.reload();
+  await expect(page.getByLabel('Display Name')).toHaveValue('Ms. Chen');
+});
+
+test('an email waits for its link, and a wrong password or a taken address says so at its field', async ({ page }) => {
+  await openSettings(page);
+  const email = form(page, 'Email');
+  const [address, current] = [email.getByLabel('New Email'), email.getByLabel('Current Password')];
+  await expect(current).toHaveAttribute('autocomplete', 'current-password');
+  await address.fill('new@school.ca');
+  await current.fill('not it');
+  await button(page, 'Change Email').click();
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAttribute('aria-invalid', 'true');
+  await expect(current).toHaveAccessibleDescription('That isn’t your current password.');
+  expect(await asked(page)).toEqual([]);
+
+  await current.fill(PASSWORD);
+  await address.fill('taken@school.ca');
+  await button(page, 'Change Email').click();
+  await expect(address).toBeFocused();
+  await expect(address).toHaveAccessibleDescription('Another FullVision account already has this email.');
+  await expect(current).not.toHaveAttribute('aria-invalid');
+
+  await address.fill('new@school.ca');
+  await button(page, 'Change Email').click();
+  await expect(email.getByRole('status')).toHaveText('We sent a link to new@school.ca.');
+  await expect(email).toContainText(`You sign in with ${OLD}`);
+  await expect(email).toContainText('Waiting for you to open the link sent to new@school.ca');
+  await expect(current).toHaveValue('');
+  const { change, options } = (await asked(page)).at(-1);
+  expect(change).toEqual({ email: 'new@school.ca' });
+  expect(options.emailRedirectTo).toBe(NEW_APP + '/login.html?confirmed=1');
+
+  // The link opened in another tab, which shares the sign-in.
+  await page.evaluate(() => {
+    const now = { user: { email: 'new@school.ca', user_metadata: { display_name: 'Ms. Test' } } };
+    for (const tell of window.__e2eAuthListeners) tell('SIGNED_IN', now);
+  });
+  await expect(email).toContainText('You sign in with new@school.ca');
+  await expect(email).not.toContainText('Waiting');
+});
+
+test('changes the password only with the current one, and says when the server does not answer', async ({ page }) => {
+  await openSettings(page);
+  const password = form(page, 'Password');
+  const [current, next, again] = ['Current Password', 'New Password', 'Confirm New Password'].map(label =>
+    password.getByLabel(label, { exact: true }),
+  );
+  const change = button(page, 'Change Password');
+  await expect(next).toHaveAttribute('autocomplete', 'new-password');
+  await current.fill(PASSWORD);
+  await next.fill('another1!');
+  await again.fill('something else');
+  await change.click();
+  await expect(again).toHaveAccessibleDescription('The two new passwords don’t match.');
+
+  await page.evaluate(() => (window.__offline = true));
+  await again.fill('another1!');
+  await change.click();
+  await expect(password.getByRole('alert')).toContainText('server didn’t answer');
+  await expect(next).toHaveValue('another1!');
+  await expect(change).toBeFocused();
+
+  await page.evaluate(() => (window.__offline = false));
+  await change.click();
+  await expect(password.getByRole('status')).toHaveText(
+    'Your password is changed, and your other devices are signed out.',
+  );
+  for (const field of [current, next, again]) await expect(field).toHaveValue('');
+  expect((await asked(page)).at(-1).change).toEqual({ password: 'another1!', current_password: PASSWORD });
+
+  await current.fill('another1!');
+  await next.fill('another1!');
+  await again.fill('another1!');
+  await change.click();
+  await expect(next).toHaveAccessibleDescription('That is already your password. Choose a different one.');
+});
+
+test('a teacher with no classes and no password is sent a link to choose one', async ({ page }) => {
+  await openSettings(page);
+  await page.addInitScript(() => {
+    // Nor any kept on this device.
+    localStorage.removeItem('gb-courses');
+    indexedDB.deleteDatabase('fv-class-copies');
+    const { rpc } = window._supabase;
+    window._supabase.rpc = (name, asks) =>
+      name === 'list_teacher_courses' ? Promise.resolve({ data: [], error: null }) : rpc(name, asks);
+  });
+  await page.goto(NEW_APP + '/dashboard');
+  await expect(page.getByRole('heading', { name: 'No Classes Yet' })).toBeVisible();
+  await page.goto(NEW_APP + '/settings');
+  await button(page, 'Email Me a Link').click();
+  await expect(page.getByText('Password reset email sent. Check your inbox.')).toBeVisible();
+});
+
+test('Demo Mode has no account to change, even on a device still signed in', async ({ page }) => {
+  await openSettings(page);
+  await openDemo(page);
+  await page.goto(NEW_APP + '/settings');
+  await expect(page.getByRole('main')).toContainText('Demo Mode has no account');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(button(page, 'Account menu')).not.toContainText('Ms. Test');
+});
+
+for (const colorScheme of ['light', 'dark'])
+  test(`passes the accessibility check, ${colorScheme}, with a problem on screen`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openSettings(page);
+    await page.getByLabel('New Email').fill('new@school.ca');
+    await form(page, 'Email').getByLabel('Current Password').fill(PASSWORD);
+    await button(page, 'Change Email').click();
+    await expect(page.getByText('Waiting for you')).toBeVisible();
+    await page.getByLabel('Display Name').fill(' ');
+    await button(page, 'Change Name').click();
+    await expect(page.getByText('Type a name.')).toBeVisible();
+    await button(page, 'Email Me a Link').click();
+    await expect(page.getByText('Password reset email sent.')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(node => node.target).join(' ')}`)).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect(await page.getByRole('main').evaluate(main => main.scrollWidth - main.clientWidth)).toBe(0);
+  });
