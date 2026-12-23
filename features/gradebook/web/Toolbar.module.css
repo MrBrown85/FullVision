@@ -58,12 +58,33 @@
   outline-offset: -2px;
 }
 
+.more {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Filled and square, like the controls beside it. */
+.more button {
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  background: var(--control-fill);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.more button:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--control-fill));
+}
+
 .new {
   display: inline-flex;
   flex: none;
   align-items: center;
   height: var(--control-h);
-  margin-left: auto;
   padding: 0 var(--space-3);
   border-radius: 8px;
   background: var(--active-fill);

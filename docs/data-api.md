@@ -8,6 +8,7 @@
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
 | `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
+| `figures.ts`                                                 | A class's grades as its spreadsheet takes them, for the Gradebook's Export (the web only, so far)                          |
 | `waiting.ts`                                                 | Work to grade, grades to return and questions: a class's, and a cell's                                                     |
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |

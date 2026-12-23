@@ -1,5 +1,6 @@
 // The toolbar of the rebuilt Gradebook (features/gradebook/), in Demo Mode. Each test names the lines of
 // docs/plans/gradebook-parity.md it holds.
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { FONTS, useFont } from './wide-font.js';
@@ -21,6 +22,7 @@ const opener = (page, name) => page.getByRole('button', { name: `Competencies in
 const show = (page, name) => page.getByRole('group', { name: 'Show' }).getByRole('button', { name });
 const chips = page => page.getByRole('button', { name: /^Remove Filter: / });
 const columns = async page => Number(await grid(page).getAttribute('aria-colcount'));
+const more = page => page.getByRole('button', { name: 'More', exact: true });
 const newAssessment = page => page.getByRole('link', { name: '+ New Assessment' });
 
 /** Changes the class kept on this device, and opens the page on it. */
@@ -322,6 +324,35 @@ test('resting on a Show option dims what it would hide, in Scores only (B15)', a
   await expect(page.getByRole('gridcell').first()).toHaveCSS('opacity', '1');
 });
 
+test('⋯ holds Export, which saves the whole class whatever is searched and filtered (B16 M13 M14)', async ({
+  page,
+}) => {
+  await search(page).fill('cruz');
+  await expect(page.getByRole('rowheader').filter({ has: page.getByRole('link') })).toHaveCount(1);
+  await filter(page).click();
+  await boxes(page, 'Category').first().click();
+  await page.keyboard.press('Escape');
+  await more(page).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Export']);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem').click()]);
+  await expect(more(page)).toBeFocused();
+  expect(file.suggestedFilename()).toBe('Science 8_scores.csv');
+  const [head, ...rows] = readFileSync(await file.path(), 'utf8')
+    .split('\n')
+    .map(line => line.slice(1, -1).split('","'));
+  expect(rows).toHaveLength(28); // 27 students and the Class Average
+  const lastNames = rows.slice(0, -1).map(([name]) => name.split(' ').at(-1));
+  expect(lastNames).toEqual([...lastNames].sort((a, b) => a.localeCompare(b)));
+  expect(rows.at(-1)[0]).toBe('Class Average');
+  expect(head.filter(title => title.endsWith('(Group Avg)'))).not.toHaveLength(0);
+  expect(head).toEqual(expect.arrayContaining(['Overall', 'Final %']));
+  const days = head.map(title => title.match(/\((\d{4}-\d\d-\d\d)\)$/)?.[1]).filter(Boolean);
+  expect(days).toEqual([...days].sort().reverse());
+  // Every piece of the class's work, not only the filtered ones.
+  await chips(page).click();
+  await expect.poll(() => columns(page)).toBe(days.length + 1);
+});
+
 test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL }) => {
   const asked = page.waitForRequest(/fullvision\.ca/);
   await page.route('https://fullvision.ca/**', route => route.fulfill({ body: '' }));
@@ -338,7 +369,7 @@ test('+ New Assessment opens today’s assessment form on this class (B17)', asy
 
 test('is one row, and nothing in it moves between the views or as Show is pressed (B18)', async ({ page }) => {
   const parts = [classes(page), page.getByRole('tablist'), search(page), filter(page)];
-  parts.push(page.getByRole('group', { name: 'Show' }), newAssessment(page));
+  parts.push(page.getByRole('group', { name: 'Show' }), more(page), newAssessment(page));
   const places = () => Promise.all(parts.map(part => part.boundingBox()));
   const lines = all => new Set(all.map(({ y, height }) => Math.round(y + height / 2))).size;
   for (const font of FONTS)
