@@ -252,7 +252,8 @@ test('Demo Mode has no account to change, even on a device still signed in', asy
 });
 
 for (const colorScheme of ['light', 'dark'])
-  test(`passes the accessibility check, ${colorScheme}, with a problem on screen`, async ({ page }) => {
+  test(`passes the accessibility check, ${colorScheme}, with a problem on screen`, async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright’s Firefox crashes in the checker on this page.');
     await page.emulateMedia({ colorScheme });
     await openSettings(page);
     await page.getByLabel('New Email').fill('new@school.ca');

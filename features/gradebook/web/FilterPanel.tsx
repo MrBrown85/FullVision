@@ -90,7 +90,7 @@ function moveInList(event: KeyboardEvent<HTMLElement>): void {
   const at = boxes.findIndex(box => box === event.target);
   if (at < 0) return;
   event.preventDefault();
-  boxes[(at + (event.key === 'ArrowDown' ? 1 : -1) + boxes.length) % boxes.length]?.focus();
+  boxes[(at + (event.key === 'ArrowDown' ? 1 : -1) + boxes.length) % boxes.length]?.focus({ focusVisible: true });
 }
 
 const List = ({ name, children }: { readonly name: string; readonly children: ReactNode }) => (

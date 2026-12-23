@@ -360,6 +360,7 @@ test('says what a class is missing, and how to add it (A8)', async ({ page }) =>
 test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
   page,
   context,
+  browserName,
 }) => {
   // Ids the server gave: only their marks are sent, and only their class opens from a saved copy.
   const [id, ava, ben, work] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
@@ -409,7 +410,8 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
   await context.setOffline(true);
   await type('Ben Brown', '6');
   await expect(average(page, 'Quiz')).toHaveText(/^7\s*\/10$/);
-  await page.reload();
+  // Offline here, Playwright's Firefox opens no page at all, kept or not. new-app-offline.spec.js opens them in it.
+  if (browserName !== 'firefox') await page.reload();
   await expect(cell(page, 'Ben Brown', 'Quiz')).toHaveText('6');
   await expect(cell(page, 'Ava Adams', 'Quiz')).toHaveText('8');
   expect(await sent()).toEqual([]);

@@ -7,7 +7,8 @@ const rows = page => page.getByRole('complementary', { name: 'Student roster' })
 
 test.beforeEach(async ({ page }) => {
   const failures = [];
-  page.on('pageerror', e => failures.push(e.message));
+  // Firefox reports this one though Supabase's code catches it: another tab, or this one, is checking the sign-in.
+  page.on('pageerror', e => /LockManager lock .* immediately failed/.test(e.message) || failures.push(e.message));
   page.failures = failures;
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(rows(page)).toHaveCount(27);
