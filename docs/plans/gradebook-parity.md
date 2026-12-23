@@ -22,7 +22,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | A8  | No students, no assessments, or neither: says so, with Add Students or how to add work          | `e/gb-empty-states`                  | ✓   | ✓   |
 | A9  | Filters that match nothing offer Clear Filters; a search that finds no one offers Clear Search  | `e/gb-empty-states`                  | ✓   | ✓   |
 | A10 | Students from a link who are no longer in the class: says so, with Show All Students            | None found                           | ✓   |     |
-| A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    |     |     |
+| A11 | Works the same in Demo Mode, signed in, and offline                                             | `u/pin-gb-writes`                    | ✓   |     |
 
 ## The Toolbar
 
@@ -65,7 +65,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | C12 | Every column is as wide as its title, whatever marks its cells hold                                              | `e/gb-columns-line-up`, `e/gb-audit-nov3`                                   | ✓   | ✓   |
 | C13 | A key under the grid: the four levels, Missing, Excused, Late, No Score; the rest only where the class uses them | `e/gb-key`                                                                  | ✓   | ✓   |
 | C14 | Level colours readable in light and dark                                                                         | `e/gb-dark-tiles`                                                           |     |     |
-| C15 | A score redraws only what it changes; scrolling reads no layout                                                  | `u/gb-redraw-one-row`, `u/gb-draw-lays-out-once`, `u/gb-hover-scroll-light` |     | ✓   |
+| C15 | A score redraws only what it changes; scrolling reads no layout                                                  | `u/gb-redraw-one-row`, `u/gb-draw-lays-out-once`, `u/gb-hover-scroll-light` | ✓   | ✓   |
 
 ## A Student's Name
 
@@ -130,7 +130,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    |     |     |
 | G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   |     |
 | G6  | Edit Assessment Details                                                  | None found                                 | ✓   | ✓   |
-| G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   |     |     |
+| G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   | ✓   |     |
 | G8  | Mark Blank Cells Missing or Excused: the rows on screen only             | `u/gradebook`, `u/pin-gb-writes`           | ✓   | ✓   |
 | G9  | Undo Marking Blank Cells, kept on the device, skips a cell changed since | `e/pin-gb-edits-reload`                    | ✓   | ✓   |
 | G10 | Take Back Returned Work… asks first                                      | `e/take-back`                              | ✓   | ✓   |
