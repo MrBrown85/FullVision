@@ -263,12 +263,12 @@ Nothing a teacher can reach is on this list.
 - IE and No Letter Grade in place of a grade. The Gradebook always shows the year so far (November 3), and only a report's term has either, so they never appear. The one test that shows them sets a term by hand.
 - **A bug:** a double-click on a rubric column's title opens the grader, then leaves the column lit after it closes, until the next click.
 
-## Not Decided: Five Questions for Colin
+## The Five Questions, Answered
 
-Until he answers, the rebuild does what today's page does.
+Colin answered them on 2026-12-22 (`docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md`).
 
-1. **Menus in Competencies.** Right-click works only in Scores. Suggested: the same cell and column menus in both views.
-2. **Tab at the end of a row.** Scores leaves the grid. Competencies goes to the next row, and from the last cell Tab goes nowhere. Suggested: leave the grid in both.
-3. **Typing down a column (E15).** Only a double-click on the title starts it, and nothing on screen says so. Suggested: keep the double-click and add a line to the column's menu.
-4. **Redo.** There is none, and Mac apps have it in the Edit menu. Suggested: add ⌘⇧Z on both.
-5. **Slanted titles on the Mac.** Suggested: keep them, as on the web.
+1. **Menus in Competencies:** the same cell and column menus as Scores.
+2. **Tab at the end of a row:** leaves the grid in both views.
+3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today.
+4. **Redo:** ⌘⇧Z on both.
+5. **Slanted titles on the Mac:** kept.
