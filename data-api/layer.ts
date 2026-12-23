@@ -225,7 +225,7 @@ export {
 } from '../shared/data-courses-terms.ts';
 export { _pageLocks } from '../shared/data-class-bundle.ts';
 export { submitSupportReport } from '../shared/data-server-calls.ts';
-export { hearData } from '../shared/data-heard.ts';
+export { hearData, tellData } from '../shared/data-heard.ts';
 export {
   inDemoMode,
   leaveDemoMode,
@@ -244,6 +244,7 @@ export {
   resolveTag,
 } from '../shared/data-observations.ts';
 export { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
+export { drawCardWith, pressLater, pressReload } from '../shared/app-old.ts';
 export { ClassCopies } from '../shared/class-copies.ts';
 export { _classStateText } from '../shared/class-state.ts';
 export { _removeLocalKeys, initAllCourses } from '../shared/data-landing.ts';

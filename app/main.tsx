@@ -9,9 +9,16 @@ import { isTrial } from '../data-api/trial.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { router } from './routes.tsx';
+import { UpdatedCard } from './UpdatedCard.tsx';
 
 const root = createRoot(document.getElementById('root') ?? document.body);
-const show = (screen: ReactNode) => root.render(<StrictMode>{screen}</StrictMode>);
+const show = (screen: ReactNode) =>
+  root.render(
+    <StrictMode>
+      {screen}
+      <UpdatedCard />
+    </StrictMode>,
+  );
 
 /** Nothing is read before it is open, and the sign-in page opens nothing. */
 async function start(): Promise<void> {

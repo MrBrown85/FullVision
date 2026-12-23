@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Ref } from 'react';
 import { isDemo } from '../data-api/open.ts';
-import { isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
+import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -23,6 +23,7 @@ export function TopBar(props: {
   const help = useHelp();
   return (
     <nav className={css['bar']} aria-label="Main navigation">
+      <Offline />
       {props.isListOpen !== null && (
         <button
           type="button"
@@ -59,6 +60,16 @@ export function TopBar(props: {
       <AccountMenu onSignOut={leaving.signOut} onResetDemo={leaving.resetDemo} />
       {leaving.box}
     </nav>
+  );
+}
+
+/** A line across the top while there is no internet. It is always here, so a screen reader hears it fill. */
+function Offline() {
+  const isOff = useDoor(isOffline);
+  return (
+    <p role="status" className={css['offline']} data-shown={isOff}>
+      {isOff && 'Offline. Changes will be saved when you reconnect.'}
+    </p>
   );
 }
 

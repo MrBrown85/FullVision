@@ -19,6 +19,9 @@ export function readSaving(): Saving {
   return last;
 }
 
+/** Whether there is no internet, as the dot's own words have it. */
+export const isOffline = (): boolean => fieldsOf(v2Queue.stats())['online'] === false;
+
 /** Whether the sign-in has ended, so trying again can't help. */
 export const isSignedOut = (): boolean =>
   !inDemoMode() && (fieldsOf(v2Queue.stats())['signedOut'] === true || !v2Queue.savedUser());

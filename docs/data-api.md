@@ -22,7 +22,8 @@
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
-| `saving.ts`                                                  | What the sync dot shows; keeping a new release out while typed words are unsaved (the web only)                            |
+| `saving.ts`                                                  | What the sync dot shows; no internet; keeping a new release out while typed words are unsaved (the web only)               |
+| `updated.ts`                                                 | The card for a copy too old to save, by today's own rules (`shared/app-old.ts`; the web only)                              |
 | `access.ts`                                                  | What the person signed in may do in a class                                                                                |
 | `ids.ts`, `check.ts`                                         | An id type for each kind of thing; checking what the data layer gives                                                      |
 | `signIn.ts`, `account.ts`                                    | Signing in and making an account (the web only); who is signed in, and signing out                                         |

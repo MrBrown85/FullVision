@@ -1,0 +1,27 @@
+.card {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-toast);
+  width: min(360px, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.words {
+  margin: var(--space-1) 0 var(--space-4);
+  line-height: 1.4;
+}
+
+@media print {
+  .card {
+    display: none;
+  }
+}

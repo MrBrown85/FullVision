@@ -1,6 +1,7 @@
 // A sign-in lasts an hour, and only the server renews it. With no connection to do that, the new web app still opens
 // the classes this device saved for this teacher, and catches up by itself after (shared/data-landing.ts). Supabase's own
-// client runs here, as it asks again for half a minute before it says so.
+// client runs here, as it asks again for half a minute before it says so. A copy of the app too old for the server is here
+// too (shared/app-level.ts), as that client's own call is where it is heard.
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEACHER, TEST_ASSESSMENT, TEST_COURSE, TEST_LEARNING_MAP, TEST_STUDENTS } from './helpers.js';
 import { newAppServer } from './new-app-server.mjs';
@@ -20,7 +21,8 @@ const asked = [];
 
 let server;
 let answers;
-/** 'none', 'silent' (joined, and nothing answers), 'up', or 'refused' (up, and the sign-in is no longer good). */
+/** 'none', 'silent' (joined, and nothing answers), 'up', 'refused' (up, and the sign-in is no longer good), or 'newer'
+    (up, and takes no mark from this copy of the app). */
 let network;
 
 async function markMissing(page) {
@@ -73,6 +75,10 @@ test.beforeEach(async ({ context }) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
     if (network === 'refused') return route.fulfill({ status: 401, json: { message: 'JWT expired' }, headers });
     const { pathname } = new URL(route.request().url());
+    // As PostgREST answers for fv_app_too_old (migrations/2026121720_app_too_old.sql).
+    const tooOld = { code: 'PT503', message: 'FullVision was updated. (network)', details: '99', hint: 'fv_app_old' };
+    if (network === 'newer' && pathname.endsWith('/set_score_status'))
+      return route.fulfill({ status: 503, json: tooOld, headers });
     asked.push(pathname.split('/').pop());
     const now = Math.floor(Date.now() / 1000);
     const session = {
@@ -161,4 +167,98 @@ test('a sign-in the server refuses shows on the sync dot alone, whose click goes
   await expect(page.getByText('Session expired')).toBeHidden();
   await dot.click();
   await expect(page).toHaveURL(server.site + '/login.html');
+});
+
+const card = page => page.locator('section').filter({ hasText: 'FullVision Was Updated' });
+const sentMarks = () => asked.filter(name => name === 'set_score_status').length;
+
+test('too old to save: a card says so, Later puts it away, and the dot still brings the new one (J5)', async ({
+  context,
+}) => {
+  network = 'up';
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  network = 'newer';
+  await markMissing(page);
+  await expect(card(page)).toContainText('Reload to finish saving. Changes waiting to save are kept on this device.');
+  await expect(card(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#app-old-card')).toHaveCount(0); // today's own
+  await card(page).getByRole('button', { name: 'Later' }).click();
+  await expect(card(page)).toHaveCount(0);
+  await page.waitForTimeout(3500); // it looks again every three seconds
+  await expect(card(page)).toHaveCount(0);
+
+  network = 'up';
+  expect(sentMarks()).toBe(0);
+  const dot = page.getByRole('button', { name: 'FullVision was updated — reload to save your changes' });
+  await Promise.all([page.waitForEvent('load'), dot.click()]);
+  await expect.poll(sentMarks).toBe(1);
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
+});
+
+async function addObservation(page, words) {
+  await student(page).click();
+  await page.getByRole('menuitem', { name: 'Add Observation' }).click();
+  await page.getByRole('textbox', { name: 'Observation note' }).fill(words);
+}
+
+test('too old to save, with a note half written: Reload asks for it to be finished first (J5)', async ({ context }) => {
+  network = 'up';
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  await addObservation(page, 'Half a thought');
+  await page.keyboard.press('Escape');
+  network = 'newer';
+  await markMissing(page);
+  await card(page).getByRole('button', { name: 'Reload' }).click();
+  await expect(card(page)).toContainText('Finish what you are writing, then reload.');
+  await addObservation(page, 'A whole thought');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  network = 'up';
+  await Promise.all([page.waitForEvent('load'), card(page).getByRole('button', { name: 'Reload' }).click()]);
+  await expect.poll(() => asked).toContain('create_observation');
+  expect(sentMarks()).toBe(1);
+});
+
+test('long writing is never lost when the sign-in ends: it is sent after signing in again (J6)', async ({
+  context,
+}) => {
+  network = 'up';
+  const page = await context.newPage();
+  await page.goto(server.site + '/gradebook');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
+  network = 'refused';
+  await addObservation(page, 'Written as it ended');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  const dot = page.getByRole('button', { name: 'Signed out — changes are waiting until you sign in' });
+  await expect(dot).toBeVisible();
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Report a Problem' }).click();
+  await page.getByLabel('Describe the Problem').fill('Written after it ended');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('The report is saved on this device')).toBeVisible({ timeout: 12_000 });
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // What is still being typed stops the way out.
+  await addObservation(page, 'Half a thought');
+  await page.keyboard.press('Escape');
+  await dot.click();
+  await expect(page.getByRole('alertdialog')).toContainText('What you typed isn’t saved yet.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await addObservation(page, 'And finished');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await dot.click();
+
+  await page.getByLabel('Email').fill(TEACHER.email);
+  await page.getByLabel('Password', { exact: true }).fill('test-password');
+  network = 'up';
+  asked.length = 0;
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  const writing = () => asked.filter(name => /create_observation|submit_support_report/.test(name)).sort();
+  await expect
+    .poll(writing, { timeout: 15_000 })
+    .toEqual(['create_observation', 'create_observation', 'submit_support_report']);
 });
