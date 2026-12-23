@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { copyProblems } from './copies.mjs';
 import { structureProblems } from './structure.mjs';
 import { owedWords, tickProblems } from './ticks.mjs';
 
@@ -65,6 +66,7 @@ export async function checkNewCode({ root: folder = REPO, fast = false } = {}) {
   const jobs = {
     Files: async () => structureProblems(root, files).join('\n'),
     Ticks: async () => tickProblems(root).join('\n'),
+    Copies: async () => copyProblems(root, files).join('\n'),
   };
   if (has(/\.tsx?$/)) {
     jobs.Types = () => types(root, 'tsconfig.new-code.json');

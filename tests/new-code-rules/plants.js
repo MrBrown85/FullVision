@@ -275,6 +275,15 @@ export const PLANTS = [
       'features/sample/tests/spare.test.ts': `import { used } from '../../../data-api/spare.ts';\nif (!used) throw new Error('x');\n`,
     },
   ),
+  {
+    rule: 'a block of code copied from another file',
+    at: 'ui/copied.ts',
+    says: '8 lines of code are also at ui/block.ts:2. Share it',
+    files: {
+      'ui/block.ts': `export const first = [\n${lines(8, i => `  'line ${i}',`)}];\n`,
+      'ui/copied.ts': `export const second = [\n${lines(8, i => `  'line ${i}',`)}];\n`,
+    },
+  },
   { rule: 'a package nothing uses', at: 'package.json', says: 'left-over-package', files: {} },
   plant(
     'a package nothing lists',

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkNewCode } from '../scripts/new-code/check.mjs';
 import { tickProblems } from '../scripts/new-code/ticks.mjs';
+import { copyProblems } from '../scripts/new-code/copies.mjs';
 import { PLANTS, SAMPLE, UNUSED_PACKAGE } from './new-code-rules/plants.js';
 
 const REPO = path.resolve(import.meta.dirname, '..');
@@ -86,5 +87,38 @@ describe("the rebuild's code rules", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the rule on copies', () => {
+  const lines = (n, line) => Array.from({ length: n }, (_, i) => line(i)).join('\n');
+  const code = n => lines(n, i => `  step(${i});`);
+  function problems(text, second = 'app/b.ts') {
+    const root = mkdtempSync(path.join(tmpdir(), 'fv-copies-'));
+    try {
+      const files = ['app/a.ts', second];
+      for (const file of files) {
+        mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        writeFileSync(path.join(root, file), `// ${file}\n${text}\n`);
+      }
+      return copyProblems(root, files);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('tells a long copy once, from its first line', () => {
+    expect(problems(code(20))).toEqual([expect.stringMatching(/^app\/b\.ts:2: 20 lines .* app\/a\.ts:2\. Share it/)]);
+  });
+
+  it.each([
+    ['a shorter run', code(7)],
+    ['the same names from the door', `import {\n${lines(9, i => `  name${i},`)}\n} from './door.ts';`],
+    ['a list of props', `interface Props {\n${lines(9, i => `  readonly on${i}: () => void;`)}\n}`],
+    ['a comment', `/* The first line.\n${lines(9, i => `   Line ${i}.`)} */`],
+    ['a test', code(9), 'features/x/tests/b.test.ts'],
+    ['a story', code(9), 'ui/B.stories.tsx'],
+  ])('leaves %s alone', (_, text, second) => {
+    expect(problems(text, second)).toEqual([]);
   });
 });

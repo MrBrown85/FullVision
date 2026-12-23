@@ -6,10 +6,9 @@ import { LevelBar } from '../../../ui/LevelBar.tsx';
 import { levelFigures } from '../model/figures.ts';
 import { rowsBy } from '../model/look.ts';
 import { picked, rowPicks } from '../model/picks.ts';
-import { Band, Chips, Figures } from './Band.tsx';
+import { Figures } from './Band.tsx';
 import type { BodyProps } from './body.ts';
-import { Compare } from './Compare.tsx';
-import { Lists } from './Lists.tsx';
+import { MarkedResults } from './MarkedResults.tsx';
 import { ResultsGrid } from './ResultsGrid.tsx';
 import { useResults } from './resultsContext.ts';
 
@@ -23,12 +22,13 @@ export function LevelResults({ assessment, look, onLook }: BodyProps) {
   const { by, rows, hasBoth } = rowsBy(look, rubric, competency);
   const pick = picked(rowPicks(by, rows), key);
   return (
-    <>
-      <Band>
-        <Whole />
-        <Chips standing={standing} />
-        <Compare assessment={assessment} />
-      </Band>
+    <MarkedResults
+      assessment={assessment}
+      standing={standing}
+      whole={<Whole />}
+      picked={pick}
+      onClear={() => setKey(null)}
+    >
       {rows.length > 0 && (
         <ResultsGrid
           by={by}
@@ -42,8 +42,7 @@ export function LevelResults({ assessment, look, onLook }: BodyProps) {
           onPick={next => setKey(next === pick?.key ? null : next)}
         />
       )}
-      <Lists standing={standing} picked={pick} onClear={() => setKey(null)} />
-    </>
+    </MarkedResults>
   );
 }
 

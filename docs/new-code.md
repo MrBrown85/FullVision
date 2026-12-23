@@ -24,6 +24,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 - **Size.** A file at most 400 lines, a function 50.
 - **Structure.** The table above. No two files import each other in a circle. Nothing new on `window`. TypeScript only. No `utils`, `helpers`, `common` or `misc`.
+- **Copies.** No block of 8 or more lines of code in two files: share it. Blank lines, comments, imports, lines of only brackets and lists of props (`readonly width: number;`) don't count. Tests and stories aren't compared.
 - **Types.** Strict, with no `any` and no `!`. Looking something up handles "not there". Server data is checked before it is used, never waved through with `as`. A student's, class's or assessment's id has its own type, not `string`.
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
 - **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
