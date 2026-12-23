@@ -4,6 +4,8 @@ The list the rebuilt Class Settings is held to (`docs/decisions/2026-12-21-rebui
 
 **A change to today's Class Settings adds or edits its line here in the same pull request.**
 
+**Its tests:** `e2e/new-class-settings.spec.js`, `features/class-settings/tests/*.ts`, `tests/class-settings-same-as-today.test.js`.
+
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **(review)** marks a line that decides a grade or what a student sees, or that deletes something. The proofs were read, not run. Names in the examples are made up.
 
 A to N are opening the page, its students, importing a roster, the Student Page and its cards, a new class, and Reflect. The class's details, Grading, Reporting Terms, Competencies, archiving, deleting and backups follow from O.

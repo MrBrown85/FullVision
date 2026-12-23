@@ -4,6 +4,8 @@ The list the rebuilt Gradebook is held to (`docs/decisions/2026-12-21-rebuild-in
 
 **A change to today's Gradebook adds or edits its line here in the same pull request.**
 
+**Its tests:** `e2e/new-gradebook*.spec.js`, `e2e/new-add-observation.spec.js`, `features/{gradebook,grades-print}/tests/*.ts`, `tests/{gradebook,gradebook-export,grades-print}-old-vs-new.test.js`, `tests/gradebook-odd-*.test.js`, `tests/door.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{Gradebook,PrintGrades}*.swift`.
+
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/`, `u/` is `tests/`, and `gb-` stands for `gradebook-`. "None found" means a search found no test that holds it, so the new one is likely the first.
 
 The grader, Class Results, Add Observation and the student page open from here and get lists of their own.
@@ -99,8 +101,8 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E7  | A draft grade has a dashed outline and no fill                                                                       | `e/gb-draft-cells`, `u/gb-draft-cells`                                   | ✓   | ✓   |
 | E8  | Marks in the cell: To Grade tray, camera for photos, returned for revision, question waiting, each with a hover line | `u/to-grade-everywhere`, `u/reflect-teacher-places`, `u/grader-revision` | ✓   | ✓   |
 | E9  | Class Average under every column, stacked on two lines when it is long                                               | `e/gb-scores-average`                                                    | ✓   | ✓   |
-| E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     | ✓   |     |
-| E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  | ✓   |     |
+| E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     |     |     |
+| E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   | ✓   |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                | `u/pin-gb-writes`                                                        | ✓   | ✓   |

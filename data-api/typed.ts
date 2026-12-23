@@ -137,12 +137,15 @@ export function typePlusMinus(cell: Cell, rowId: RowId, sign: 1 | -1): Saved | n
   return undoably(cell, () => save(cell, rowRefusal(cell, rowId), write), rowId);
 }
 
-/** Whether there is a score to clear, or a rubric's ticks. On one row, only that row's score. */
+/** Whether there is a score to clear, or a rubric's ticks. On one row, only that row's score. A level left on a competency
+    the work no longer has is not shown, so it is not one. */
 export function hasScore(cell: RowCell): boolean {
   const piece = pieceOf(cell.classId, cell.assessmentId) ?? {};
+  const rows = readAssessment(cell.classId, cell.assessmentId)?.rows ?? []; // none for points and Complete work
   const scored = entriesOf(cell)
     .map(fieldsOf)
-    .filter(entry => isScoreEntered(piece, entry));
+    .filter(entry => isScoreEntered(piece, entry))
+    .filter(entry => !rows.length || rows.some(({ id }) => id === entry['tagId']));
   if (cell.rowId !== null) return scored.some(entry => entry['tagId'] === cell.rowId);
   return scored.length > 0 || ticksOf(cell).length > 0;
 }
