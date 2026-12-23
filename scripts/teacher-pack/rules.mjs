@@ -20,6 +20,7 @@ import {
 import { nameChose, nameMenuAt } from '../../features/gradebook/model/nameActs.ts';
 import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 import { averageCardAt } from '../../features/gradebook/model/averageCard.ts';
+import { classBadge, classHeader, classLine } from '../../features/class-settings/model/words.ts';
 import { resultsAt } from '../../features/class-results/model/shown.ts';
 import { keepPrintChoices, openPrintBox, readPrintBox } from '../../features/grades-print/web/printBox.ts';
 import { noteShown, offersAt, offerTook, starterTook } from '../../features/observations/model/box.ts';
@@ -79,6 +80,9 @@ globalThis.FullVisionRules = {
   exportFile,
   averageCardAt,
   resultsAt,
+  classBadge,
+  classHeader,
+  classLine,
   openPrintBox,
   keepPrintChoices,
   readPrintBox,

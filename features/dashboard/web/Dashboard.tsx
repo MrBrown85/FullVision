@@ -82,6 +82,11 @@ function Cards({ classId, ways, page, onGrade }: Props & { readonly page: Page }
   );
 }
 
+/** The keyboard was on the button this one stands in for. Not from anything they have gone on to. */
+const keepFocus = (button: HTMLButtonElement | null): void => {
+  if (document.activeElement === document.body) button?.focus({ preventScroll: true });
+};
+
 /** To Grade: its number, or that the work is loading or didn't load. */
 function WorkCard(props: {
   readonly classId: ClassId;
@@ -95,6 +100,7 @@ function WorkCard(props: {
   const isReading = load === 'reading';
   const again = (isAgain || !isReading) && (
     <button
+      ref={isAgain ? keepFocus : null}
       type="button"
       className={css['again']}
       aria-disabled={isReading}

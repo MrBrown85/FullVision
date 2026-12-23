@@ -187,6 +187,35 @@ extension Door {
     }
   }
 
+  public struct ClassDetails: Codable, Hashable, Sendable, Identifiable {
+    public var id: ClassId
+    public var firstId: String
+    public var name: String
+    public var block: String
+    public var blockLabel: String
+    public var grade: String
+    public var description: String
+    public var lateWork: String
+    public var archived: Bool
+    public var colour: String
+    public var problem: NotRead?
+    public var students: Double?
+    public init(id: ClassId, firstId: String, name: String, block: String, blockLabel: String, grade: String, description: String, lateWork: String, archived: Bool, colour: String, problem: NotRead?, students: Double?) {
+      self.id = id
+      self.firstId = firstId
+      self.name = name
+      self.block = block
+      self.blockLabel = blockLabel
+      self.grade = grade
+      self.description = description
+      self.lateWork = lateWork
+      self.archived = archived
+      self.colour = colour
+      self.problem = problem
+      self.students = students
+    }
+  }
+
   public struct ClassFigure: Decodable, Hashable, Sendable {
     public let text: String
     public let level: Double
@@ -260,6 +289,11 @@ extension Door {
       self.code = code
       self.words = words
     }
+  }
+
+  public enum DetailRefusal: String, Codable, CaseIterable, Sendable {
+    case notAllowed = "not allowed"
+    case blankName = "blank name"
   }
 
   public struct Feedback: Decodable, Hashable, Sendable {
@@ -463,6 +497,11 @@ extension Door {
       self.context = context
       self.tagIds = tagIds
     }
+  }
+
+  public enum NotRead: String, Codable, CaseIterable, Sendable {
+    case offline
+    case failed
   }
 
   public struct Observation: Decodable, Hashable, Sendable, Identifiable {
@@ -872,6 +911,13 @@ extension Door {
     public let isThis: Bool
   }
 
+  public enum TypedDetail: String, Codable, CaseIterable, Sendable {
+    case name
+    case block
+    case description
+    case lateWork
+  }
+
   public struct Undone: Codable, Hashable, Sendable {
     public var cell: RowCell?
     public init(cell: RowCell?) {
@@ -965,15 +1011,19 @@ extension Door {
   public func readCellShown(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellShown { try await ask("readCellShown", classId, studentId, assessmentId) }
   public func readCellWaiting(_ classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) async throws -> CellWaiting { try await ask("readCellWaiting", classId, studentId, assessmentId) }
   public func readClass(_ classId: ClassId) async throws -> SchoolClass? { try await ask("readClass", classId) }
+  public func readClassAgain(_ classId: ClassId) async throws { try await tell("readClassAgain", classId) }
   public func readClassAverage(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Shown { try await ask("readClassAverage", classId, assessmentId) }
+  public func readClassDetails(_ classId: ClassId) async throws -> ClassDetails? { try await ask("readClassDetails", classId) }
   public func readClassFigure(_ classId: ClassId, assessmentId: AssessmentId) async throws -> ClassFigure { try await ask("readClassFigure", classId, assessmentId) }
   public func readClassGrade(_ classId: ClassId) async throws -> ClassGrade { try await ask("readClassGrade", classId) }
   public func readClassOverall(_ classId: ClassId) async throws -> Shown { try await ask("readClassOverall", classId) }
+  public func readClassesIn(_ first: ClassId) async throws { try await tell("readClassesIn", first) }
   public func readColumns(_ classId: ClassId, assessmentIds: [AssessmentId], rubrics: RubricColumns, only: [CompetencyId]) async throws -> [[Column]] { try await ask("readColumns", classId, assessmentIds, rubrics, only) }
   public func readCompetencies(_ classId: ClassId) async throws -> ClassCompetencies { try await ask("readCompetencies", classId) }
   public func readCompletion(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Completion { try await ask("readCompletion", classId, assessmentId) }
   public func readCourseShare(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Double? { try await ask("readCourseShare", classId, assessmentId) }
   public func readDeletionDay() async throws -> String? { try await ask("readDeletionDay") }
+  public func readEveryClass() async throws -> [ClassDetails] { try await ask("readEveryClass") }
   public func readFeedback(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Feedback { try await ask("readFeedback", classId, assessmentId) }
   public func readGrade(_ classId: ClassId, studentId: StudentId) async throws -> Shown { try await ask("readGrade", classId, studentId) }
   public func readLevelCounts(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [LevelCount] { try await ask("readLevelCounts", classId, assessmentId) }
@@ -1023,6 +1073,7 @@ extension Door {
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }
+  public func saveClassDetail(_ classId: ClassId, detail: TypedDetail, typed: String) async throws -> DetailRefusal? { try await ask("saveClassDetail", classId, detail, typed) }
   public func setComment(_ cell: Cell, comment: String) async throws -> Saved { try await ask("setComment", cell, comment) }
   public func setComplete(_ cell: Cell, complete: Bool?) async throws -> Saved { try await ask("setComplete", cell, complete) }
   public func setFlagged(_ classId: ClassId, studentId: StudentId, flagged: Bool) async throws { try await tell("setFlagged", classId, studentId, flagged) }

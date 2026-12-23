@@ -90,7 +90,7 @@ test('shows the class’s real numbers, each a link, one To Grade everywhere (A1
   expect(boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right))).toEqual([12, 12]);
   const settings = page.getByRole('link', { name: 'Class Settings' });
   expect((await settings.boundingBox()).x).toBe(boxes[0].left);
-  await expect(settings).toHaveAttribute('href', `${TODAY}/dashboard?course=sci8&manage=details`); // A10
+  await expect(settings).toHaveAttribute('href', '/class-settings?manage=details&class=sci8'); // A10
 
   await card(page, 'Class Average').click();
   await expect(page).toHaveURL(NEW_APP + '/gradebook');
@@ -209,7 +209,7 @@ test('a class with no students says so in every part, and how to add some (A17)'
   await expect(card(page, 'To Grade')).toHaveCount(0); // C1
 });
 
-test('an address opens its class, or its part of today’s Class Settings (A1 A3)', async ({ page }) => {
+test('an address opens its class, or its part of Class Settings (A1 A3)', async ({ page }) => {
   await openWith(page, [ENGLISH, NEW], '/no-such-page');
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
@@ -218,7 +218,7 @@ test('an address opens its class, or its part of today’s Class Settings (A1 A3
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await page.route(TODAY + '/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await page.goto(NEW_APP + '/dashboard?course=eng&manage=grading');
-  await expect(page).toHaveURL(`${TODAY}/dashboard?course=eng&manage=grading`);
+  await expect(page).toHaveURL(NEW_APP + '/class-settings?manage=grading&class=eng');
   await page.goto(NEW_APP + '/dashboard?manage=starters');
   await expect(page).toHaveURL(TODAY + '/observations/starters');
 });
@@ -308,6 +308,7 @@ test('one quiz that never loads leaves the count so far, says so, and can be tri
     const ask = window._supabase.rpc;
     window._supabase.rpc = async (name, params) => {
       if (name === 'list_course_feedback') return { data: { markup: [], reflections: [] }, error: null };
+      if (name === 'list_quiz') await window.__wait;
       if (name === 'list_quiz')
         return params.p_assessment_id === id && !window.__works
           ? { data: null, error: { message: 'Failed to fetch' } }
@@ -322,8 +323,20 @@ test('one quiz that never loads leaves the count so far, says so, and can be tri
   await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned · Oldest \d+ Days$/);
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
   await expect(cards(page).getByRole('status')).toHaveText('Some quiz answers didn’t load. Try Again');
+  // Failing again, it stays under the teacher's finger, while it reads and after.
+  const again = page.getByRole('button', { name: 'Try Again' });
+  await page.evaluate(() => {
+    window.__wait = new Promise(done => (window.__answer = done));
+  });
+  await again.focus();
+  await page.keyboard.press('Enter');
+  await expect(cards(page).getByText('Loading the work…')).toBeVisible();
+  await expect(again).toBeFocused();
+  await page.evaluate(() => window.__answer());
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
+  await expect(again).toBeFocused();
   await page.evaluate(() => (window.__works = true));
-  await page.getByRole('button', { name: 'Try Again' }).click();
+  await again.click();
   await expect(cards(page).getByRole('status')).toHaveCount(0);
   await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade, /);
   await expect(card(page, 'To Grade')).toBeFocused();

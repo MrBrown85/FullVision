@@ -9,7 +9,7 @@ import type { Ways } from '../features/dashboard/web/Dashboard.tsx';
 import { Dashboard } from '../features/dashboard/web/Dashboard.tsx';
 import { useTold } from '../features/grader/web/useTold.ts';
 import { Opening } from './Opening.tsx';
-import { todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, todayAt } from './pages.ts';
 import { ListOpen } from './useRosterPanel.ts';
 import { useGrading } from './useGrading.tsx';
 import { useTitle } from './useTitle.ts';
@@ -17,7 +17,7 @@ import { useTitle } from './useTitle.ts';
 /** The Dashboard of the open class. */
 export function DashboardPage() {
   const classId = useShownClass();
-  const isAsked = useAddress(classId);
+  const isAsked = useAddress();
   useTitle('FullVision — Dashboard');
   if (isAsked) return <Opening />;
   return classId && <ClassDashboard key={classId} classId={classId} />;
@@ -32,29 +32,24 @@ function useShownClass(): ClassId | null {
   return shown;
 }
 
-/** Does what the address asks, then takes it off: opens the class it names, or a part of today's Class Settings. True
-    until that is done. */
-function useAddress(classId: ClassId | null): boolean {
+/** Opens the class the address names, then takes it off. True until that is done. */
+function useAddress(): boolean {
   // On the way to another page the address is already that page's.
   const asked = useLocation({ select: ({ pathname, searchStr }) => (pathname === '/dashboard' ? searchStr : '') });
-  const asks = new URLSearchParams(asked);
-  const [course, manage] = [asks.get('course'), asks.get('manage')];
+  const course = new URLSearchParams(asked).get('course');
   const navigate = useNavigate();
   useEffect(() => {
-    if (manage === 'starters') location.replace(todayAt('/observations/starters'));
-    else if (manage) location.replace(todayAt('/dashboard', { course: course ?? classId ?? '', manage }));
-    else if (course) {
-      const opening = course === openClassId() ? Promise.resolve(true) : openClass(toClassId(course));
-      const here = location.href;
-      opening
-        .catch(reportError)
-        // Not once another page is open: that address is its own.
-        .then(() => (location.href === here ? navigate({ to: '/dashboard', search: {}, replace: true }) : undefined))
-        .catch(reportError);
-    }
+    if (!course) return;
+    const opening = course === openClassId() ? Promise.resolve(true) : openClass(toClassId(course));
+    const here = location.href;
+    opening
+      .catch(reportError)
+      // Not once another page is open: that address is its own.
+      .then(() => (location.href === here ? navigate({ to: '/dashboard', search: {}, replace: true }) : undefined))
+      .catch(reportError);
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the class it opens is no reason to ask again
-  }, [course, manage]);
-  return Boolean(course ?? manage);
+  }, [course]);
+  return course !== null;
 }
 
 const waysFrom = (course: ClassId): Ways => ({
@@ -62,7 +57,7 @@ const waysFrom = (course: ClassId): Ways => ({
   narrowedTo: (students, assessments) =>
     `/gradebook?${new URLSearchParams({ course, students: students.join(), assessments: assessments.join() })}`,
   toGrade: todayAt('/assignments', { course, show: 'tograde' }),
-  settings: todayAt('/dashboard', { course, manage: 'details' }),
+  settings: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'details', class: course })}`,
   addStudents: todayAt('/dashboard', { course, manage: 'students' }),
   today: todayAt('/dashboard', { course }),
 });
