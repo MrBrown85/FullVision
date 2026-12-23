@@ -4,9 +4,10 @@ name: Nightly load test
 # database, built on the runner from the repo alone. The script makes and starts its own PostgreSQL 17 on
 # 127.0.0.1, so this only installs PostgreSQL's programs. It is given no database address and no secrets.
 #
-# The limits are on the middle time, at 10, 40 and 100 teachers at once: about ten times the Dec 22 2026 numbers
-# at 100 (open a class 39 ms, save a mark 31 ms; an M5 Pro, 1,000 teachers). A GitHub runner is neither that Mac
-# nor Supabase's server, so they catch a query gone slow, not how many teachers the live database can hold.
+# The limits are on the middle time, at 10, 40 and 100 teachers at once: about three times what this runner took at
+# 100 on its first run (Dec 22 2026: open a class 407 ms, save a mark 100 ms). With a few cores and 100 at once,
+# most of that is waiting for a turn. A GitHub runner is neither Colin's Mac nor Supabase's server, so the limits
+# catch a query gone slow, not how many teachers the live database can hold.
 #
 # Nightly at 09:00 UTC and by hand (Actions › Nightly load test › Run workflow). It never gates a merge. A failure
 # opens or updates one issue labelled load-test-failing; a pass closes it.
@@ -52,7 +53,7 @@ jobs:
       - name: Run the load test
         run: |
           set -o pipefail
-          node scripts/local-db.mjs load --max-open-ms 400 --max-mark-ms 300 | tee load.txt
+          node scripts/local-db.mjs load --max-open-ms 1200 --max-mark-ms 300 | tee load.txt
 
       - name: Write the summary
         if: always()
