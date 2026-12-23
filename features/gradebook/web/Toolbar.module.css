@@ -11,10 +11,6 @@
   background: var(--surface);
 }
 
-.class {
-  max-width: 100%;
-}
-
 /* The room between Show and + New Assessment, one line high. A chip that doesn't fit goes to a second line, out of
    sight: it is left off whole, never cut mid-word. */
 .chips {

@@ -8,10 +8,11 @@ export const LABELS = {
   classSettings: 'Class Settings',
   tryAgain: 'Try Again',
   addStudents: 'Add Students',
-  openToday: 'Open Today’s Dashboard',
+  openToday: 'Open It in Today’s FullVision',
   noStudents: 'No students yet',
   howToAdd: 'Add them one at a time, or from a class list.',
   notLoaded: 'The work didn’t load',
   loading: 'Loading the work…',
-  elsewhere: 'The Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',
+  elsewhere:
+    'The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',
 } as const;

@@ -274,7 +274,7 @@ export { getRubricById, getRubricCheckIds, rubricStyle } from '../shared/data-ru
 export { RubricChecks } from '../shared/rubric-checks.ts';
 export { RubricScale } from '../shared/rubric-scale.ts';
 export { getScoreComment } from '../shared/data-report-notes.ts';
-export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
+export { _safeLSSet, _safeParseLS, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   _groupWrite,
@@ -289,7 +289,17 @@ export {
   isScoreLocked,
 } from '../shared/data-scoring.ts';
 export { getFlags, getModules, toggleFlag } from '../shared/data-student-records.ts';
-export { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
+export {
+  _workRead,
+  getAssessmentStudentWork,
+  getStudentSubmission,
+  peekStudentWork,
+  refreshStudentWork,
+} from '../shared/data-student-work.ts';
+export { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
+export { _gradeReturnsLoaded, _refreshGradeReturnsSoon } from '../shared/data-server-rows.ts';
+export { _quizOnServer, _quizProbe, loadQuiz, probeQuizzes } from '../shared/data-quizzes.ts';
+export { getQuizTries, loadQuizTries } from '../shared/data-quiz-tries.ts';
 export { _classRevisions } from '../shared/data-revisions.ts';
 export { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 export { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
@@ -305,7 +315,7 @@ export {
   formatShortDate,
   initials,
 } from '../shared/data-utilities.ts';
-export { COURSES, courseToday } from '../shared/data.ts';
+export { COURSES, courseDayOf, courseToday } from '../shared/data.ts';
 export { initData, loadClass, preloadClasses } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
 export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';

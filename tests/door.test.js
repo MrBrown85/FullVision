@@ -1038,40 +1038,69 @@ describe('the student list beside every page', () => {
 });
 
 describe('the work students sent', () => {
-  it('says when the list didn’t come, counts it once it has, and keeps the count if the next look fails', async () => {
+  /** A class that takes work, with one piece of it in, and a quiz. */
+  function workServer() {
     const made = syntheticClass();
     Object.assign(made.gradebook.course, { student_page_enabled: true, return_grades: 'on_return', send_work: true });
-    const host = serverWith(made);
-    const { FullVisionDoor: door } = await run({ host });
+    // Nobody has a score on the first piece.
+    for (const rows of ['score_rows', 'tag_rows'])
+      made.gradebook[rows] = made.gradebook[rows].filter(([, assessment]) => assessment !== 0);
+    const [piece, quiz] = made.gradebook.assessments.map(({ id }) => id);
+    const kinds = made.gradebook.assessments.map(({ id }) => ({
+      id,
+      students_send: id === quiz ? 'nothing' : 'photos',
+    }));
+    const [{ enrollment_id }] = made.gradebook.students;
+    const sent = { id: 'sent-1', assessment_id: piece, enrollment_id, version: 1, state: 'sent', files: [] };
+    return Object.assign(serverWith(made), {
+      parts: {
+        list_course_submissions_since: () => ({
+          course: { send_work: true },
+          assessments: kinds,
+          submissions: [{ ...sent, sent_at: new Date().toISOString() }],
+          uploads: [],
+        }),
+        list_course_feedback: () => ({ markup: [], reflections: [] }),
+        list_course_grade_returns: () => ({}),
+        list_quiz: ({ p_assessment_id: id }) => ({ quiz: id === quiz ? {} : null, questions: [] }),
+        list_quiz_tries: () => ({ students: [] }),
+      },
+    });
+  }
+  async function openOn(host, storage) {
+    const ctx = await run({ host, storage });
+    const door = ctx.FullVisionDoor;
     const classId = await door.openFullVision();
     const look = async () => {
       await door.lookForWork(classId);
-      return door.readWorkLoad(classId);
+      return [door.readWorkLoad(classId), door.readWorkSummary(classId)?.toGrade];
     };
-    expect(door.readWorkLoad(classId)).toBe('reading');
-    expect(await look()).toBe('failed');
+    return { door, classId, look, setOnline: ctx.FullVisionTeacher.setOnline };
+  }
 
-    const [piece] = door.readAssessments(classId);
-    const [student] = door.readStudents(classId, 'lastName');
-    const sent = {
-      id: 'sent-1',
-      assessment_id: piece.id,
-      enrollment_id: student.id,
-      version: 1,
-      state: 'sent',
-      files: [],
-    };
-    host.answers['list_course_submissions_since'] = () => ({
-      course: { send_work: true },
-      assessments: [{ id: piece.id, students_send: 'photos' }],
-      submissions: [{ ...sent, sent_at: new Date().toISOString() }],
-      uploads: [],
-    });
-    expect(await look()).toBe('failed'); // the questions didn't come
-    host.answers['list_course_feedback'] = () => ({ markup: [], reflections: [] });
-    expect(await look()).toBe('ready');
+  it.each(Object.keys(workServer().parts))('is ready only once %s has come, and stays so', async part => {
+    const host = workServer();
+    Object.assign(host.answers, host.parts, { [part]: () => null });
+    const { door, classId, look } = await openOn(host);
+    expect(door.readWorkLoad(classId)).toBe('reading');
+    expect((await look())[0]).toBe('failed');
+    Object.assign(host.answers, host.parts);
+    expect(await look()).toEqual(['ready', 1]);
     host.online = false;
-    expect(await look()).toBe('ready');
+    expect(await look()).toEqual(['ready', 1]);
+  });
+
+  it('is not ready opened offline, where nothing is asked for, and is once the internet is back', async () => {
+    const [host, storage] = [workServer(), new Map()];
+    Object.assign(host.answers, host.parts);
+    await openOn(host, storage);
+    host.online = false;
+    const { look, setOnline } = await openOn(host, storage);
+    expect((await look())[0]).toBe('failed');
+    host.online = true;
+    setOnline(true);
+    await settle(100); // for the sign-in to be checked again
+    expect(await look()).toEqual(['ready', 1]);
   });
 
   it('gives the class’s grade with its word, and what is Missing and Late', async () => {

@@ -3,7 +3,7 @@
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
-import { readClassProblem, readTermShown, showTerm } from '../../../data-api/classes.ts';
+import { readClassProblem, readTermShown, showTerm, showYear } from '../../../data-api/classes.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import { readColumns } from '../../../data-api/columns.ts';
 import type { RubricColumns } from '../../../data-api/gradebook.ts';
@@ -280,12 +280,6 @@ function groupsOf(
   const ids = assessments.map(({ id }) => id);
   const rows = door.readColumns(classId, ids, door.readRubricColumns(classId), choices.filters.competencies);
   return competencyGroups(assessments, rows);
-}
-
-/** The Gradebook is always the year so far: a term chosen in Reports does not carry over. Asked as the page opens on a
-    class (web/useGradebook.ts), and by readSheet for the app that asks for the whole sheet. */
-export function showYear(classId: ClassId, door: Pick<Reads, 'readTermShown' | 'showTerm'> = DOOR): void {
-  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
 }
 
 /** Everything the Gradebook shows of a class, as the teacher has chosen to look at it. */

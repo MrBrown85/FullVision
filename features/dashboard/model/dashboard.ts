@@ -76,23 +76,18 @@ function workNotes(work: WorkSummary): readonly CardNote[] {
   ];
 }
 
-function workSpoken({ toGrade, revised, notReturned, questions, start }: WorkSummary): string {
-  const counts = [
-    `${toGrade} to grade`,
-    revised && `${revised} revised`,
-    `${notReturned} not returned`,
-    questions && `${questions} ${questions === 1 ? 'question' : 'questions'}`,
-  ];
-  return `${counts.filter(Boolean).join(', ')}: ${start ? 'start grading' : 'open Assignments'}`;
+/** "9 to grade, 4 not returned, oldest 11 days: start grading": all that the card shows, and what pressing it does. */
+function spoken(counts: string, notes: readonly CardNote[], does: string): string {
+  const rest = notes.map(({ count, words }) => (count === null ? words : `${count} ${words}`)).join(', ');
+  return `${counts}, ${rest.toLowerCase()}: ${does}`;
 }
 
-const toGradeCard = (work: WorkSummary, load: WorkLoad): ToGradeCard => ({
-  load,
-  value: String(work.toGrade),
-  notes: workNotes(work),
-  spoken: workSpoken(work),
-  start: work.start,
-});
+function toGradeCard(work: WorkSummary, load: WorkLoad): ToGradeCard {
+  const { toGrade, start } = work;
+  const notes = workNotes(work);
+  const says = spoken(`${toGrade} to grade`, notes, start ? 'start grading' : 'open Assignments');
+  return { load, value: String(toGrade), notes, spoken: says, start };
+}
 
 /** The number is on the line above, so one kind alone says only that it is all of them. */
 function missingNotes({ missing, late }: MissingLate): readonly CardNote[] {
@@ -101,13 +96,14 @@ function missingNotes({ missing, late }: MissingLate): readonly CardNote[] {
   return [say(late ? 'All Late' : 'Nothing is missing or late.')];
 }
 
-const missingLateCard = (found: MissingLate): MissingLateCard => ({
-  value: String(found.missing + found.late),
-  notes: missingNotes(found),
-  spoken: `${found.missing + found.late} missing or late: open the Gradebook`,
-  students: found.students,
-  assessments: found.assessments,
-});
+function missingLateCard(found: MissingLate): MissingLateCard {
+  const { students, assessments } = found;
+  const total = found.missing + found.late;
+  const notes = missingNotes(found);
+  const does = 'open the Gradebook';
+  const says = total ? spoken(`${total} missing or late`, notes, does) : `Nothing is missing or late: ${does}`;
+  return { value: String(total), notes, spoken: says, students, assessments };
+}
 
 const DOOR = { readClassProblem, readStudents, readClassGrade, readWorkSummary, readWorkLoad, readMissingLate };
 

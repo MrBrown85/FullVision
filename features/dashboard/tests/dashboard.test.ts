@@ -36,8 +36,11 @@ const toGrade = (work: Partial<WorkSummary>) => page({ work }).toGrade;
 it('says what waits under To Grade, and leaves out what there is none of (C8)', () => {
   const all = { toGrade: 9, revised: 1, notReturned: 4, questions: 2, oldestDays: 11, start: START };
   expect(line(toGrade(all)?.notes)).toBe('1 Revised · 4 Not Returned · Oldest 11 Days · 2 Questions');
-  expect(toGrade(all)?.spoken).toBe('9 to grade, 1 revised, 4 not returned, 2 questions: start grading');
+  expect(toGrade(all)?.spoken).toBe(
+    '9 to grade, 1 revised, 4 not returned, oldest 11 days, 2 questions: start grading',
+  );
   expect(line(toGrade({ toGrade: 4, groups: 4, notReturned: 1 })?.notes)).toBe('4 Groups · 1 Not Returned');
+  expect(toGrade({ toGrade: 4, groups: 4 })?.spoken).toBe('4 to grade, 4 groups, 0 not returned: open Assignments');
   expect(line(toGrade({ toGrade: 4, groups: 3 })?.notes)).toBe('0 Not Returned');
   expect(line(toGrade({ questions: 1 })?.notes)).toBe('0 Not Returned · 1 Question');
 });
@@ -53,7 +56,7 @@ it('says how old the oldest work is from the seventh day, in amber (C8)', () => 
 
 it('says All Caught Up with nothing waiting, and offers no grading (C9 C10)', () => {
   expect(line(toGrade({})?.notes)).toBe('All Caught Up · 27 Returned This Week');
-  expect(toGrade({})?.spoken).toBe('0 to grade, 0 not returned: open Assignments');
+  expect(toGrade({})?.spoken).toBe('0 to grade, all caught up, 27 returned this week: open Assignments');
   expect(page({ work: null }).toGrade).toBe(null);
   expect(page({ load: 'failed' }).toGrade?.load).toBe('failed');
 });
@@ -66,8 +69,9 @@ it('says how much is Missing and how much Late (C11 C12 C13)', () => {
   expect(words({})).toBe('Nothing is missing or late.');
   expect(page({ marked: { missing: 3, late: 2 } }).missingLate).toMatchObject({
     value: '5',
-    spoken: '5 missing or late: open the Gradebook',
+    spoken: '5 missing or late, 3 missing, 2 late: open the Gradebook',
   });
+  expect(page().missingLate.spoken).toBe('Nothing is missing or late: open the Gradebook');
 });
 
 it('gives the class’s grade with its word, or says there are no scores (C2 A17)', () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { AverageCard, Dashboard, MissingLateCard, CardNote } from '../model/dashboard.ts';
 import css from './Card.module.css';
@@ -13,10 +13,18 @@ export function Card(props: {
   readonly says: Says;
   readonly href: string;
   readonly onPress: ((card: HTMLElement) => void) | null;
+  /** The teacher was on it before it was drawn: back from its page, or from Try Again. */
+  readonly takesFocus: boolean;
 }) {
-  const { says, onPress } = props;
+  const { says, onPress, takesFocus } = props;
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    // Not from anything they have gone on to.
+    if (takesFocus && document.activeElement === document.body) link.current?.focus({ preventScroll: true });
+  }, [takesFocus]);
   return (
     <a
+      ref={link}
       className={css['link']}
       href={props.href}
       aria-label={says.spoken || undefined}
@@ -38,7 +46,7 @@ export function Card(props: {
           </span>
         )}
       </span>
-      <Notes notes={says.notes} />
+      {says.notes.length > 0 && <Notes notes={says.notes} />}
     </a>
   );
 }

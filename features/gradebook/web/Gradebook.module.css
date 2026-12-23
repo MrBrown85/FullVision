@@ -7,15 +7,6 @@
   background: var(--bg);
 }
 
-/* Said to a screen reader. The page switcher names the page on screen. */
-.title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .wayOut {
   display: inline-flex;
   align-items: center;

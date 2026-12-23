@@ -1,10 +1,11 @@
 /**
  * The new Dashboard's cards (data-api/work.ts, data-api/glance.ts, features/dashboard/model) against today's top bar
  * (teacher/dash-overview.ts, dash-insights.ts) on Demo Mode's class: every number, grade and word the same, in all three
- * grading styles. It goes when the old page does.
+ * grading styles; and on classes fast-check makes up (FC_RUNS sets how many). It goes when the old page does.
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
+import * as fc from 'fast-check';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { appSource } from './helpers/app-source.js';
@@ -26,7 +27,8 @@ beforeEach(() => {
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
   setStudentPageSwitch(CID, true, 'on_return');
-  // Late morning in BC, where today's page and this one agree on the day.
+  // Late morning in BC. Today's page counts "Oldest 11 Days" by the UTC date, so work sent or read after 4 pm can say a
+  // day less than it should there; this one goes by the class's own days (its own test is below).
   sendAt(at => at.slice(0, 10) + 'T18:00:00Z');
 });
 afterAll(() => {
@@ -59,8 +61,8 @@ function todays() {
     return {
       value: value.slice(0, value.length - (word?.textContent.length ?? 0)),
       word: word && [word.textContent, Number(/--score-(\d)/.exec(word.getAttribute('style'))[1])],
-      line: el.querySelector('.dash-glance-sub')?.textContent ?? '',
-      spoken: (el.getAttribute('aria-label') ?? '').split(':')[0],
+      // It says so under a real grade too, in a Both class whose only marks are Missing. This one doesn't.
+      line: value.startsWith('—') || name !== 'avg' ? (el.querySelector('.dash-glance-sub')?.textContent ?? '') : '',
       isOld: !!el.querySelector('.dash-glance-old'),
     };
   };
@@ -75,7 +77,6 @@ function rebuilt() {
       value: says.value,
       word: says.word ? [says.word, says.level] : null,
       line: says.notes.map(({ count, words }) => (count === null ? words : `${count} ${words}`)).join(' · '),
-      spoken: says.spoken.split(':')[0],
       isOld: says.notes.some(({ isOld }) => isOld),
     };
   return [card(average), card(toGrade), card(missingLate)];
@@ -139,18 +140,93 @@ it('counts the days work has waited by the class’s days, not UTC’s (C8)', ()
   expect(readWorkSummary(CID).oldestDays).toBe(7);
 });
 
-it('starts on the work that has waited longest, and the student who sent it first (C10)', () => {
-  const waiting = getAssessments(CID).filter(
-    ({ id }) => GraderWork.workCounts(CID, id).tograde && !GraderQuiz.work(CID, id),
-  );
-  const [piece] = waiting;
-  const [first] = GraderWork.workCounts(CID, piece.id).ids.tograde.slice(-1);
-  const work = getCourseSubmissions(CID);
-  const theirs = work.submissions.find(s => s.enrollment_id === first && s.assessment_id === piece.id);
-  theirs.sent_at = '2026-09-10T18:00:00Z';
-  saveDemoStudentWork(CID, work);
-  noteChoice();
-  const { start } = readWorkSummary(CID);
-  expect([start.assessmentId, start.studentIds[0]]).toEqual([piece.id, first]);
-  expect([...start.studentIds].sort()).toEqual([...GraderWork.workCounts(CID, piece.id).ids.tograde].sort());
+/* What a class may hold: two or three students, one of them withdrawn; a category that counts for nothing; a level set by
+   the teacher over the marks; and work sent in on pieces that are there and on one that was deleted. */
+const cell = fc.record({
+  score: fc.option(fc.integer({ min: 1, max: 4 }), { freq: 1 }),
+  mod: fc.constantFrom(-1, 0, 1),
+  status: fc.constantFrom(null, null, null, 'NS', 'EXC', 'LATE'),
+  hasNewComment: fc.constantFrom(false, false, false, true), // not returned yet
+  // Days and minutes before late morning today, and whether the teacher added it.
+  sent: fc.option(fc.record({ days: fc.nat(20), minutes: fc.nat(2), isAdded: fc.boolean(), isDated: fc.boolean() })),
 });
+const madeUp = fc.record({
+  gradingSystem: fc.constantFrom('proficiency', 'letter', 'both'),
+  weights: fc.constantFrom([0, 100], [50, 50], [0, 0]),
+  cells: fc.array(fc.array(cell, { minLength: 4, maxLength: 4 }), { minLength: 1, maxLength: 3 }),
+  hasWithdrawn: fc.boolean(),
+  override: fc.option(fc.integer({ min: 1, max: 4 })),
+});
+const PIECES = ['p0', 'p1', 'p2', 'gone'];
+
+function make({ gradingSystem, weights, cells, hasWithdrawn, override }) {
+  updateCourse(CID, { gradingSystem });
+  const { id: tagId, sectionId = getSections(CID)[0].id } = getAllTags(CID)[0];
+  const each = find => cells.flatMap((row, s) => row.flatMap((one, i) => find(one, `s${s}`, PIECES[i], i)));
+  _cache.students[CID] = cells.map((_, s) => ({ id: `s${s}`, firstName: 'Student', lastName: `N${s}` }));
+  _cache.categories[CID] = weights.map((weight, i) => ({
+    id: `c${i}`,
+    name: `Category ${i}`,
+    weight,
+    displayOrder: i,
+  }));
+  _cache.assessments[CID] = PIECES.slice(0, 3).map((id, i) => ({
+    ...{ id, title: `Work ${2 - i}`, date: '2026-10-01', scoreMode: 'proficiency' },
+    ...{ tagIds: [tagId], categoryId: `c${i % 2}` },
+  }));
+  _cache.statuses[CID] = Object.fromEntries(
+    each(({ status }, sid, aid) => (status && aid !== 'gone' ? [[`${sid}:${aid}`, status]] : [])),
+  );
+  _cache.scores[CID] = Object.fromEntries(
+    cells.map((row, s) => [
+      `s${s}`,
+      row.flatMap(({ score, mod }, i) =>
+        score && i < 3
+          ? [{ assessmentId: PIECES[i], tagId, score, mod: normalizeScoreMod(score, mod), date: '2026-10-01' }]
+          : [],
+      ),
+    ]),
+  );
+  saveOverrides(CID, override ? { s0: { [sectionId]: { level: override, reason: 'Seen in class.' } } } : {});
+  const noon = Date.parse(courseToday(CID) + 'T18:00:00Z');
+  const submissions = each(({ sent }, enrollment_id, assessment_id, i) => {
+    if (!sent) return [];
+    const at = new Date(noon - sent.days * 86400000 - sent.minutes * 60000).toISOString();
+    const by = sent.isAdded ? 'teacher' : 'student';
+    const times = sent.isDated ? { sent_at: at } : { created_at: at };
+    return [
+      {
+        id: `${enrollment_id}-${i}`,
+        enrollment_id,
+        assessment_id,
+        version: 1,
+        state: 'sent',
+        sent_by: by,
+        files: [],
+        ...times,
+      },
+    ];
+  });
+  const assessments = PIECES.map(id => ({ id, students_send: 'photos' }));
+  saveDemoStudentWork(CID, { course: { send_work: true }, assessments, submissions });
+  each(({ hasNewComment }, sid, aid) => {
+    if (hasNewComment && aid !== 'gone') Grader.setOverallComment(CID, sid, aid, 'Seen.');
+    return [];
+  });
+  if (hasWithdrawn && cells.length > 1) withdrawStudent(CID, 's1');
+}
+
+it('says what today’s cards say of any class, and starts grading where they do (C2 C8 C10 C11 C12)', async () => {
+  await fc.assert(
+    fc.asyncProperty(madeUp, async made => {
+      make(made);
+      await null; // what today's page has read is dropped at the end of a turn
+      same();
+      const [first] = DashInboxQueue.order(CID);
+      expect(readWorkSummary(CID).start).toEqual(
+        first ? { assessmentId: first.aid, studentIds: first.studentIds } : null,
+      );
+    }),
+    { numRuns: Number(process.env.FC_RUNS) || 300 },
+  );
+}, 60_000);

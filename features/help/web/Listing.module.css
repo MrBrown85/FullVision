@@ -103,12 +103,3 @@
   margin: var(--space-1);
   color: var(--text-2);
 }
-
-/* For a screen reader: the list below shows it. */
-.heard {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}

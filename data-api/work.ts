@@ -4,14 +4,30 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
-import { courseToday, getQuestionsWaiting, getReflectOnFeedback, GraderQuiz, GraderWork, inDemoMode } from './layer.ts';
+import {
+  _fbRead,
+  _gradeReturnsLoaded,
+  _refreshGradeReturnsSoon,
+  _workRead,
+  courseDayOf,
+  courseToday,
+  getQuestionsWaiting,
+  getReflectOnFeedback,
+  getStudentSubmission,
+  GraderQuiz,
+  GraderWork,
+  inDemoMode,
+  isSupabaseDegraded,
+  refreshCourseFeedback,
+  refreshStudentWork,
+} from './layer.ts';
+import { readQuizAnswers } from './quizAnswers.ts';
+import { pieceOf } from './piece.ts';
+import { isOffline } from './saving.ts';
 import { everyone } from './students.ts';
-// To move to layer.ts, which others are changing now.
-import { courseDayOf } from '../shared/data.ts';
-import { refreshCourseFeedback } from '../shared/data-feedback-live.ts';
-import { refreshStudentWork } from '../shared/data-student-work.ts';
 
-/** Whether the class's work has come from the server. It is never kept on the device, so offline there may be none. */
+/** Whether everything a class's counts are made of has come from the server. The work is never kept on the device, so
+ * offline there may be none. */
 export type WorkLoad = 'reading' | 'failed' | 'ready';
 
 const loads = new Map<ClassId, WorkLoad>();
@@ -19,20 +35,42 @@ const loads = new Map<ClassId, WorkLoad>();
 export const readWorkLoad = (classId: ClassId): WorkLoad =>
   inDemoMode() ? 'ready' : (loads.get(classId) ?? 'reading');
 
-/** Asks the server for the work students sent and the questions they asked. Once it has come, a later failure leaves the
- * last counts. Not while the page is locked: nothing is asked for then, and it would look as if nothing waits. */
-export async function lookForWork(classId: ClassId): Promise<void> {
-  const hadCome = readWorkLoad(classId) === 'ready';
-  if (!hadCome) {
-    loads.set(classId, 'reading');
-    noteChoice();
-  }
-  const answers = await Promise.all<unknown>([refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
-  if (!hadCome) loads.set(classId, answers.some(answer => fieldsOf(answer)['error']) ? 'failed' : 'ready');
-  noteChoice();
+/** Whether one kind of read has ever answered for the class. */
+const hasCome = (reads: unknown, classId: ClassId): boolean => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
+
+/** Reads all four parts: the work, the questions, which grades are returned, and the quiz answers. Offline a read can be
+ * skipped without an error, so what tells is what has come. */
+async function readParts(classId: ClassId): Promise<boolean> {
+  await refreshStudentWork(classId);
+  // It also says whether the class takes work, and which pieces may be quizzes.
+  if (!hasCome(_workRead, classId) || !GraderWork.workOnInClass(classId)) return false;
+  const [hasQuizzes] = await Promise.all<unknown>([
+    readQuizAnswers(classId),
+    refreshCourseFeedback(classId, {}),
+    _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
+  ]);
+  return hasQuizzes === true && hasCome(_fbRead, classId) && _gradeReturnsLoaded(classId);
 }
 
-/** Where grading starts, and the students waiting there: whoever has waited longest comes first. */
+/** Whether the server can be asked at all. When it can again, look again: until then a look says `failed`. */
+export const canLook = (): boolean => !isOffline() && !isSupabaseDegraded();
+
+/** Asks the server for everything the counts are made of. Once it has all come, a later failure leaves the last counts.
+ * Not while the page is locked: nothing is asked for then. */
+export async function lookForWork(classId: ClassId): Promise<void> {
+  if (readWorkLoad(classId) === 'ready') {
+    await Promise.all([refreshStudentWork(classId), refreshCourseFeedback(classId, {})]);
+  } else {
+    loads.set(classId, 'reading');
+    noteChoice();
+    loads.set(classId, (await readParts(classId)) ? 'ready' : 'failed');
+  }
+  noteChoice();
+  // Later answers, and a quiz added on another device.
+  GraderQuiz.load(classId, noteChoice);
+}
+
+/** Where grading starts, and the students waiting there in the order they sent their work. */
 export interface GradingStart {
   readonly assessmentId: AssessmentId;
   readonly studentIds: readonly StudentId[];
@@ -61,17 +99,29 @@ const daysSince = (classId: ClassId, time: unknown): number =>
 /** Work with no time waits behind all the rest. */
 const timeOf = (time: unknown): number => (time ? Date.parse(textOf(time)) : Infinity);
 
+/** One assessment's work to grade: whoever sent theirs first comes first, and a student with none of their own goes by
+ * their group's. `since` is when the first of it was sent. */
+function stackOf(classId: ClassId, assessmentId: AssessmentId) {
+  const waiting = (GraderWork.workCounts(classId, assessmentId).ids['tograde'] ?? []).map(id => {
+    const own = fieldsOf(getStudentSubmission(classId, id, assessmentId));
+    const sent = own['sent_at'] || own['created_at'];
+    return { id, sent, at: timeOf(sent || GraderWork.workCounts(classId, assessmentId, [id]).oldest) };
+  });
+  return {
+    since: Math.min(...waiting.filter(({ sent }) => sent).map(({ at }) => at)),
+    title: textOf(fieldsOf(pieceOf(classId, assessmentId))['title']) || 'Untitled',
+    assessmentId,
+    studentIds: waiting.sort((a, b) => a.at - b.at || 0).map(({ id }) => toStudentId(id)),
+  };
+}
+
+/** The newest stack of work, as the Inbox orders them (Colin, Nov 25 2026): by how long its oldest work has waited. */
 function startOf(classId: ClassId, pieces: readonly { readonly aid: string; readonly tograde: number }[]) {
-  const [oldest] = pieces
+  const [first] = pieces
     .filter(({ aid, tograde }) => tograde && !GraderQuiz.work(classId, aid))
-    .map(({ aid }) => ({ aid, work: GraderWork.workCounts(classId, aid) }))
-    .sort((a, b) => timeOf(a.work.oldest) - timeOf(b.work.oldest) || 0);
-  if (!oldest) return null;
-  const waited = (id: string) => timeOf(GraderWork.workCounts(classId, oldest.aid, [id]).oldest);
-  const students = (oldest.work.ids['tograde'] ?? [])
-    .map(id => ({ id, since: waited(id) }))
-    .sort((a, b) => a.since - b.since || 0);
-  return { assessmentId: toAssessmentId(oldest.aid), studentIds: students.map(({ id }) => toStudentId(id)) };
+    .map(({ aid }) => stackOf(classId, toAssessmentId(aid)))
+    .sort((a, b) => b.since - a.since || (a.title < b.title ? -1 : Number(a.title > b.title)));
+  return first ? { assessmentId: first.assessmentId, studentIds: first.studentIds } : null;
 }
 
 /** Null while the class takes no work: its Send Work or its Student Page is off. */

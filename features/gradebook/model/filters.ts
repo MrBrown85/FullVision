@@ -23,8 +23,15 @@ export const NO_FILTERS: Filters = { categories: [], competencies: [], modules: 
 export const hasFilters = ({ categories, competencies, modules }: Filters): boolean =>
   categories.length + competencies.length + modules.length > 0;
 
-/** Clear Filters keeps the students. */
-export const cleared = ({ students }: Filters): Filters => ({ ...NO_FILTERS, students });
+/** Clear Filters unticks the panel and keeps what a link narrowed the page to, as today's page does. With nothing ticked,
+ * the link's work is all there is to clear: none of it is in the class any more. */
+export const cleared = (filters: Filters): Filters => ({
+  ...filters,
+  categories: [],
+  competencies: [],
+  modules: [],
+  ...(!hasFilters(filters) && { assessments: [] }),
+});
 
 /** `items` with `item` put in, or taken out if it was there. */
 export const toggled = <T>(items: readonly T[], item: T): readonly T[] =>

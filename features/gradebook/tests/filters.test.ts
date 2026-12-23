@@ -12,6 +12,7 @@ import {
 import type { Student } from '../../../data-api/students.ts';
 import {
   chips,
+  cleared,
   folderTick,
   NO_FILTERS,
   shownAssessments,
@@ -115,4 +116,14 @@ it('gives a whole folder one chip and part of one a chip each, and each × takes
     { ...all, assessments: [] },
   ]);
   expect(chips(NO_FILTERS, has)).toEqual([]);
+});
+
+it('keeps what a link narrowed the page to on Clear Filters, untouched, and clears its work when that is all there is', () => {
+  const linked = { ...NO_FILTERS, students: [toStudentId('s1')], assessments: [toAssessmentId('quiz')] };
+  const once = cleared({ ...linked, categories: [tests], competencies: [reading], modules: [unit] });
+  expect(once).toEqual(linked);
+  // The same lists: a new one would take the link off the address.
+  expect(once.assessments).toBe(linked.assessments);
+  expect(once.students).toBe(linked.students);
+  expect(cleared(once)).toEqual({ ...linked, assessments: [] });
 });

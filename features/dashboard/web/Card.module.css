@@ -1,19 +1,15 @@
 /* Three lines on one rhythm, so the titles, the numbers and what is under them each line up across the row. */
-.link,
 .plain {
+  composes: paper from './Dashboard.module.css';
   display: grid;
-  grid-template-rows: 20px 40px minmax(20px, auto);
-  align-content: start;
+  grid-template-rows: 20px 40px auto;
   justify-items: start;
   min-width: 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--divider-medium);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .link {
+  composes: plain;
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
@@ -26,7 +22,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--text-2);
   font-size: var(--text-base);
   font-weight: 600;
   line-height: 20px;
@@ -35,10 +30,6 @@
 .title svg {
   opacity: 0.55;
   transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.link:hover .title {
-  color: var(--text);
 }
 
 .link:hover svg {
@@ -51,12 +42,18 @@
   align-self: end;
   gap: var(--space-2);
   max-width: 100%;
-  font-size: var(--text-3xl);
+  font-size: 30px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   line-height: 36px;
   white-space: nowrap;
+}
+
+/* With nothing under it, in the middle of the room there is. */
+.value:last-child {
+  grid-row: 2 / 4;
+  align-self: center;
 }
 
 .word {
@@ -70,7 +67,7 @@
 .notes,
 .said {
   color: var(--text-2);
-  font-size: var(--text-sm);
+  font-size: 13.5px;
   line-height: 20px;
 }
 

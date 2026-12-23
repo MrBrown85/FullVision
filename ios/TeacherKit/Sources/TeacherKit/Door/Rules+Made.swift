@@ -1298,12 +1298,12 @@ extension Rules {
     public static let classSettings = "Class Settings"
     public static let tryAgain = "Try Again"
     public static let addStudents = "Add Students"
-    public static let openToday = "Open Today’s Dashboard"
+    public static let openToday = "Open It in Today’s FullVision"
     public static let noStudents = "No students yet"
     public static let howToAdd = "Add them one at a time, or from a class list."
     public static let notLoaded = "The work didn’t load"
     public static let loading = "Loading the work…"
-    public static let elsewhere = "The Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
+    public static let elsewhere = "The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet."
   }
 
   public enum GradebookLabels {
