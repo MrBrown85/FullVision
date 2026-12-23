@@ -285,7 +285,9 @@ export { _safeLSSet, _saveScoresOnce } from '../shared/data-local-copies.ts';
 export { getStudents } from '../shared/data-roster.ts';
 export {
   _groupWrite,
+  _holdsGroupCopy,
   _syncGroupFrom,
+  backToGroupGradeSource,
   collabGroupLabel,
   getAssignmentStatus,
   getAssignmentStatuses,

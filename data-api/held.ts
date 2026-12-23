@@ -6,7 +6,9 @@ import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
 import {
   _groupWrite,
+  _holdsGroupCopy,
   _syncGroupFrom,
+  backToGroupGradeSource,
   cellEntries,
   DIBELS_PERIODS,
   getAssessments,
@@ -18,6 +20,7 @@ import {
   getScoreReportNote,
   getTagById,
   Grader,
+  isGradedSeparately,
   isGroupWithheld,
   isPointsScored,
   isScoreEntered,
@@ -74,13 +77,12 @@ function partsOf(cell: Cell): Readonly<Record<string, string>> {
   };
 }
 
-/** Who a group's grade doesn't reach, and the grade it keeps while every member is Missing or Excused. */
-function apartOf({ classId, assessmentId }: Cell) {
-  const { gradedSeparately, groupGradeAside } = pieceOf(classId, assessmentId) ?? {};
-  return { gradedSeparately, groupGradeAside };
-}
+/** The grade a group keeps while every member is Missing or Excused. */
+const asideOf = ({ classId, assessmentId }: Cell) => pieceOf(classId, assessmentId)?.groupGradeAside;
 
-const APART = 'apart';
+const ASIDE = 'aside';
+/** Who is graded separately. A save that only splits one off is still a step to undo, though it leaves them so. */
+const SPLIT = 'split';
 const partFor = (studentId: StudentId, part: string) => `${studentId} ${part}`;
 
 /** Those a save reaches who have the group's grade: Missing and Excused members have none until the status is off. */
@@ -89,7 +91,7 @@ const sharesIn = (cell: Cell): readonly StudentId[] =>
 
 /** What a save for this cell can change, as it is now. Ask again with the same students: one may have left the group. */
 export function holdNow(cell: Cell, students = gradedWith(cell)) {
-  const apart = apartOf(cell);
+  const aside = asideOf(cell);
   const members = students.map(studentId => {
     const own = { ...cell, studentId };
     return { cell: own, entries: entriesOf(own), ticks: ticksOf(own), readings: readingsOf(own), parts: partsOf(own) };
@@ -97,9 +99,16 @@ export function holdNow(cell: Cell, students = gradedWith(cell)) {
   const parts = members.flatMap(member =>
     Object.entries(member.parts).map(([part, says]) => [partFor(member.cell.studentId, part), says] as const),
   );
-  const all: Readonly<Record<string, string>> = Object.fromEntries([...parts, [APART, JSON.stringify(apart)]]);
+  const split = students.filter(id => isGradedSeparately(pieceOf(cell.classId, cell.assessmentId), id)).join(' ');
+  const all: Readonly<Record<string, string>> = Object.fromEntries([
+    ...parts,
+    [ASIDE, JSON.stringify(aside ?? null)],
+    [SPLIT, split],
+  ]);
+  const shares = sharesIn(cell);
+  const copies = shares.filter(id => _holdsGroupCopy(cell.classId, cell.assessmentId, id));
   const given = members.map(member => timesGiven(member.cell));
-  return { students, members, apart, shares: sharesIn(cell), parts: all, given };
+  return { students, members, aside, shares, copies, parts: all, given };
 }
 export type Held = ReturnType<typeof holdNow>;
 type Member = Held['members'][number];
@@ -130,6 +139,7 @@ function entriesBack(was: Member, changed: readonly string[]): readonly Entry[] 
     Object.fromEntries(Object.entries(entry).filter(([name]) => isPicked(name)));
   const before = was.entries.map(fieldsOf);
   const now = entriesOf(was.cell).map(fieldsOf);
+  const scores = partsOf(was.cell);
   const unscored = isPointsScored(pieceOf(classId, assessmentId) ?? {}) ? null : 0;
   const blank = (entry: Entry): Entry => ({ ...pick(entry, name => !/^(mod|outOf)$/.test(name)), score: unscored });
   const onRow = (entries: readonly Entry[], row: unknown) => entries.find(entry => entry['tagId'] === row);
@@ -143,7 +153,11 @@ function entriesBack(was: Member, changed: readonly string[]): readonly Entry[] 
     const [then, here] = [onRow(before, row), onRow(now, row)];
     if (changed.includes(ROW + textOf(row))) {
       if (then) return [{ ...pick(then, name => !isWord(name)), ...(here ? pick(here, isWord) : carriedBy(then)) }];
-    } else if (then || isScoredIn(was.cell, here)) return here ? [here] : [];
+    } else if (then || isScoredIn(was.cell, here)) {
+      // The same score has its day put back: Clear Score gives a comment's row a new one.
+      const isSameScore = then && scores[ROW + textOf(row)] === was.parts[ROW + textOf(row)];
+      return here ? [isSameScore ? { ...here, date: then['date'] } : here] : [];
+    }
     // The student had nothing on it: Missing leaves a 0, which says nothing.
     return here && ROW_WORDS.some(word => here[word]) ? [blank(here)] : [];
   });
@@ -177,18 +191,19 @@ function putMemberBack(was: Member, changed: readonly string[]): void {
     Grader.setTick(classId, studentId, assessmentId, tick, false);
 }
 
-function putEach({ classId, assessmentId }: Cell, was: Held, changed: readonly string[]): void {
-  if (changed.includes(APART)) {
+function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed: readonly string[]): void {
+  if (changed.includes(ASIDE)) {
     const pieces = listOf(getAssessments(classId)).map(fieldsOf);
     saveAssessments(
       classId,
-      pieces.map(piece => (piece['id'] === assessmentId ? { ...piece, ...was.apart } : piece)),
+      pieces.map(piece => (piece['id'] === assessmentId ? { ...piece, groupGradeAside: was.aside } : piece)),
     );
   }
   for (const member of was.members) {
     const own = partFor(member.cell.studentId, '');
     const parts = changed.filter(part => part.startsWith(own)).map(part => part.slice(own.length));
-    if (parts.length) putMemberBack(member, parts);
+    // The one it was saved for has the day it was scored put back, even with the same score.
+    if (parts.length || member.cell.studentId === studentId) putMemberBack(member, parts);
   }
 }
 
@@ -196,7 +211,7 @@ function putEach({ classId, assessmentId }: Cell, was: Held, changed: readonly s
 function stillShared(cell: Cell, left: Held, changed: readonly string[]): readonly string[] {
   const shares = sharesIn(cell);
   const gone = left.shares.filter(id => id !== cell.studentId && !shares.includes(id)).map(id => partFor(id, ''));
-  return changed.filter(part => !gone.some(theirs => part.startsWith(theirs)));
+  return changed.filter(part => part !== SPLIT && !gone.some(theirs => part.startsWith(theirs)));
 }
 
 /** Whether what a save changed is still as `left`, and has not been returned since. */
@@ -207,11 +222,18 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
 }
 
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
-    one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now. */
+    one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now,
+    and so does one who had it and is no longer Missing or Excused. One the save split off stays graded separately: their
+    grade is their own, and back in the group they would lose it. */
 export function putBack(cell: Cell, was: Held, left: Held, changed: readonly string[]): void {
   const { classId, studentId, assessmentId } = cell;
   const before = cellEntries(classId, studentId, assessmentId);
   const [parts, joined] = [stillShared(cell, left, changed), sharesIn(cell).filter(id => !left.shares.includes(id))];
+  const away = was.copies.filter(id => isGroupWithheld(classId, id, assessmentId));
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts), arguments);
   for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
+  for (const id of away) {
+    const from = textOf(backToGroupGradeSource(classId, assessmentId, id));
+    if (from) _syncGroupFrom(classId, assessmentId, from, null, id);
+  }
 }
