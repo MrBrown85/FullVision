@@ -21,15 +21,10 @@ final class DashboardModel {
 
   func read() async {
     guard !desk.isLocked else { return }
-    if shown == nil { await showYear() }
+    // Every figure is the year so far, whatever term another page left on. Once, as the page opens.
+    if shown == nil { try? await desk.door.showYear(classId) }
     guard let now = try? await desk.door.rules.readDashboard(classId), !Task.isCancelled else { return }
     if shown != now { shown = now }
-  }
-
-  /// Every figure is the year so far, whatever term another page left on. Once, as the page opens.
-  private func showYear() async {
-    guard (try? await desk.door.readTermShown(classId)) ?? nil != nil else { return }
-    try? await desk.door.showTerm(classId, term: nil)
   }
 
   /// Asks the server for the work the counts are made of.

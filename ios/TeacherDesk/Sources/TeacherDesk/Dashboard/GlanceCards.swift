@@ -78,7 +78,7 @@ private struct CardButton: View {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
           Text(value).font(.system(size: 30, weight: .bold)).monospacedDigit()
           if !word.isEmpty {
-            Text(word).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.markWords(level))
+            Text(word).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(wordColour)
           }
         }
         .lineLimit(1)
@@ -89,6 +89,16 @@ private struct CardButton: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(spoken), isEnabled: !spoken.isEmpty)
+  }
+
+  /// Today's Dashboard's own (teacher/dash-overview.ts), which is not the Gradebook's.
+  private var wordColour: Color {
+    switch level {
+    case 1: Look.score1Text
+    case 2: Look.score2Text
+    case 3: Look.score3Text
+    default: Look.score4Text
+    }
   }
 
   /// "4 Not Returned · Oldest 11 Days". It breaks between its parts, never inside one.
