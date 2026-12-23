@@ -94,7 +94,7 @@ export interface GraderShown {
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
   readonly notHere: string;
-  /** Said over the grading: a quiz's answers are not on this page. '' for nothing. */
+  /** Said over the grading: a quiz's answers are not on this page. '' for nothing. The screen asks lookForQuizzes once. */
   readonly note: string;
   /** None for a group. */
   readonly statuses: readonly StatusButton[];

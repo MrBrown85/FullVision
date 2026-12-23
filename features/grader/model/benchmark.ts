@@ -36,7 +36,7 @@ export interface GraderBenchmark {
 }
 
 const cutWords = ({ above, core, strategic }: ReadingCuts): string =>
-  `ut points: Above ${above}, Core ${core}, Strategic ${strategic}.`;
+  `Above ${above}, Core ${core}, Strategic ${strategic}.`;
 
 const figure = (label: string, text: string): MeasureFigure => ({ label, text: text || '—', level: 0 });
 const levelFigure = (label: string, reading: ReadingLevel | null): MeasureFigure => ({
@@ -54,13 +54,13 @@ export function benchmarkOf(readings: Readings): GraderBenchmark {
     measures: [
       {
         name: LABELS.fluency,
-        hint: `Words read correctly and errors in the one-minute passage. Grade 8 c${cutWords(readings.fluencyCuts)}`,
+        hint: `Words read correctly and errors in the one-minute passage. Grade 8 cut points: ${cutWords(readings.fluencyCuts)}`,
         boxes: [box('orfWrc', 'Words Correct', 'Words correct'), box('orfErrors', 'Errors')],
         figures: [figure('Accuracy', readings.accuracy), levelFigure('Level', fluency)],
       },
       {
         name: LABELS.maze,
-        hint: `Correct and incorrect answers. Adjusted = correct − incorrect ÷ 2. C${cutWords(readings.mazeCuts)}`,
+        hint: `Correct and incorrect answers. Adjusted = correct − incorrect ÷ 2. Cut points: ${cutWords(readings.mazeCuts)}`,
         boxes: [box('mazeCorrect', 'Correct', 'Maze correct'), box('mazeIncorrect', 'Incorrect', 'Maze incorrect')],
         figures: [figure('Adjusted', readings.adjusted), levelFigure('Level', maze)],
       },

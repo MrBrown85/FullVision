@@ -60,8 +60,8 @@ const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
     DIBELS_PERIODS.map(window => [window, fieldsOf(getDibelsScore(classId, studentId, assessmentId, window))]),
   );
 
-/** All that one save can change, each part by name: the marks and their comments, the Overall Comment, each box ticked, the status, and a reading
-    benchmark's numbers in each window. */
+/** All that one save can change, each part by name: the marks and their comments, the Overall Comment, each box ticked,
+    the status, and a reading benchmark's numbers in each window. */
 function partsOf(cell: Cell, rowId: RowId | null): Readonly<Record<string, string>> {
   const { classId, studentId, assessmentId } = cell;
   return {
