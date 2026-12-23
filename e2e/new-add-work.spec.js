@@ -78,7 +78,7 @@ test.describe('in Demo Mode', () => {
     const names = await page.getByRole('rowheader').allTextContents();
     const [first, second] = names;
     // The menu scrolls, or the last of a whole class can't be reached.
-    const last = names.at(-1);
+    const [near, last] = names.slice(-2);
     await drop(row(page, first), [`${second}.jpg`]);
     const file = `${second}.jpg`;
     await expect(row(page, first).getByText(file)).toBeVisible();
@@ -86,11 +86,11 @@ test.describe('in Demo Mode', () => {
     await page.getByRole('menuitemradio', { name: last, exact: true }).click();
     await expect(row(page, last).getByText(file)).toBeVisible();
     await expect(button(row(page, last), `Move to… ${file}`)).toBeFocused();
-    await row(page, last).getByText(file).dragTo(row(page, second));
-    await expect(row(page, second).getByText(file)).toBeVisible();
-    await button(row(page, second), `Take this file off: ${file}`).click();
+    await row(page, last).getByText(file).dragTo(row(page, near));
+    await expect(row(page, near).getByText(file)).toBeVisible();
+    await button(row(page, near), `Take this file off: ${file}`).click();
     await expect(page.getByText(file)).toHaveCount(0);
-    await expect(button(row(page, second), /^Choose files for /)).toBeFocused();
+    await expect(button(row(page, near), /^Choose files for /)).toBeFocused();
   });
 
   test('files dropped off every student are matched, and none opens in the browser (F3 F4)', async ({ page }) => {
