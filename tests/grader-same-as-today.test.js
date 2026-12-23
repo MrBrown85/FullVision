@@ -537,6 +537,35 @@ describe('A comment saved each time typing rests', () => {
   });
 });
 
+describe('Undo in a page over another, from where it opened (U5)', () => {
+  it('takes back and does again only what was done since, and a comment begun before keeps its first words', async () => {
+    const { ctx, cid } = await openIn('proficiency');
+    const { FullVisionDoor: door, FullVisionRules: rules } = ctx;
+    const cell = { classId: cid, studentId: 'st1', assessmentId: 'sci8a23' };
+    const late = { ...cell, studentId: 'st16' };
+    const now = () => [door.readMark(late).status, door.readMark(cell).comment];
+    rules.statusPicked(late, 'late');
+    door.undoLast(cid);
+    let since = door.beginUndo();
+    expect(door.redoSince(cid, since)).toBe(null);
+    door.redoLast(cid);
+    rules.commentLeft(cell, 'First.');
+
+    since = door.beginUndo();
+    expect(door.canUndoSince(cid, since)).toBe(false);
+    rules.commentLeft(cell, 'First. And second.');
+    expect(door.canUndoSince(cid, since)).toBe(true);
+    door.undoSince(cid, since);
+    expect(now()).toEqual(['late', 'First.']);
+    expect(door.undoSince(cid, since)).toBe(null);
+    door.redoSince(cid, since);
+    expect(now()).toEqual(['late', 'First. And second.']);
+    // Closed: the page behind reaches it all.
+    for (let i = 0; i < 3; i++) door.undoLast(cid);
+    expect(now()).toEqual([null, '']);
+  });
+});
+
 describe('What the Grader reads back', () => {
   /** The page for one student, and the rules' presses on it. */
   async function open(style, studentId) {

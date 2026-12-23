@@ -876,7 +876,9 @@ extension Door {
   public func addObservation(_ classId: ClassId, observation: NewObservation) async throws -> Added { try await ask("addObservation", classId, observation) }
   public func addStarter(_ starter: NewStarter) async throws -> StarterId? { try await ask("addStarter", starter) }
   public func addTag(_ classId: ClassId, name: String) async throws -> TagId? { try await ask("addTag", classId, name) }
+  public func beginUndo() async throws -> Double { try await ask("beginUndo") }
   public func canUndo(_ id: ChangeId) async throws -> Bool { try await ask("canUndo", id) }
+  public func canUndoSince(_ classId: ClassId, since: Double) async throws -> Bool { try await ask("canUndoSince", classId, since) }
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
@@ -961,6 +963,7 @@ extension Door {
   public func readTrend(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [TrendPoint] { try await ask("readTrend", classId, assessmentId) }
   public func readWaiting(_ classId: ClassId, studentIds: [StudentId], assessmentIds: [AssessmentId]) async throws -> Waiting { try await ask("readWaiting", classId, studentIds, assessmentIds) }
   public func redoLast(_ classId: ClassId) async throws -> Undone? { try await ask("redoLast", classId) }
+  public func redoSince(_ classId: ClassId, since: Double) async throws -> Undone? { try await ask("redoSince", classId, since) }
   public func resetDemo() async throws { try await tell("resetDemo") }
   public func restoreAccount() async throws { try await tell("restoreAccount") }
   public func returnGrades(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId]) async throws -> Bool { try await ask("returnGrades", classId, assessmentId, studentIds) }
@@ -991,6 +994,7 @@ extension Door {
   public func typeRowLevel(_ cell: Cell, rowId: RowId, level: Int?) async throws -> Saved { try await ask("typeRowLevel", cell, rowId, level) }
   public func undoChange(_ id: ChangeId) async throws -> Undone? { try await ask("undoChange", id) }
   public func undoLast(_ classId: ClassId) async throws -> Undone? { try await ask("undoLast", classId) }
+  public func undoSince(_ classId: ClassId, since: Double) async throws -> Undone? { try await ask("undoSince", classId, since) }
   public func unmarkBlankCells(_ classId: ClassId, assessmentId: AssessmentId) async throws { try await tell("unmarkBlankCells", classId, assessmentId) }
   public func unmarkRowCells(_ classId: ClassId, studentId: StudentId) async throws { try await tell("unmarkRowCells", classId, studentId) }
 }

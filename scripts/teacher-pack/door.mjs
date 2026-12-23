@@ -103,7 +103,17 @@ import {
   typeRowLevel,
 } from '../../data-api/typed.ts';
 import { isTooOld } from '../../data-api/updated.ts';
-import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
+import {
+  beginUndo,
+  canUndo,
+  canUndoSince,
+  lastChange,
+  redoLast,
+  redoSince,
+  undoChange,
+  undoLast,
+  undoSince,
+} from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
 
 globalThis.FullVisionDoor = {
@@ -111,7 +121,9 @@ globalThis.FullVisionDoor = {
   addObservation,
   addStarter,
   addTag,
+  beginUndo,
   canUndo,
+  canUndoSince,
   clearScore,
   countToGrade,
   dataVersion,
@@ -198,6 +210,7 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
+  redoSince,
   resetDemo,
   restoreAccount,
   returnGrades,
@@ -228,6 +241,7 @@ globalThis.FullVisionDoor = {
   typeRowLevel,
   undoChange,
   undoLast,
+  undoSince,
   unmarkBlankCells,
   unmarkRowCells,
 };
