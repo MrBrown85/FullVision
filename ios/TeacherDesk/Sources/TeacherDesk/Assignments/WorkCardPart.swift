@@ -19,7 +19,7 @@ struct WorkCardPart: View {
       let shape = RoundedRectangle(cornerRadius: Look.radiusLg)
       // Only the teacher sees a Draft.
       if card.isDraft {
-        shape.strokeBorder(Look.dividerMedium, style: StrokeStyle(lineWidth: 1.5, dash: [4.5, 3]))
+        shape.strokeBorder(Look.dividerMedium, style: Look.draftLine)
       } else {
         shape.fill(Look.surface).shadow(color: .black.opacity(0.06), radius: 1, y: 1)
       }

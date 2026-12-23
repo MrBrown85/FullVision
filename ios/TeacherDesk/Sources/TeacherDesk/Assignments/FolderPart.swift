@@ -8,7 +8,6 @@ struct FolderPart<Card: View>: View {
   @ViewBuilder let card: (Rules.WorkCard) -> Card
 
   private var colour: Color? { Look.given(folder.colour).map { Color(nsColor: $0) } }
-  private var isNone: Bool { colour == nil && folder.cards.isEmpty }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -16,23 +15,19 @@ struct FolderPart<Card: View>: View {
       if folder.isOpen {
         ForEach(folder.cards, content: card)
         if !folder.hint.isEmpty {
-          Text(folder.hint)
-            .font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+          Text(folder.hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
             .padding(.horizontal, Look.space1)
         }
       }
     }
-    .padding(colour == nil ? EdgeInsets(top: Look.space2, leading: 0, bottom: 0, trailing: 0) : Self.inside)
+    .padding(.top, colour == nil ? Look.space2 : Look.space3)
+    .padding([.horizontal, .bottom], colour == nil ? 0 : Look.space3)
     .background {
       if let colour {
         RoundedRectangle(cornerRadius: Look.radiusXl).fill(colour.opacity(0.07)).strokeBorder(Look.dividerMedium)
       }
     }
-    .opacity(isNone ? 0.55 : 1)
-  }
-
-  private static var inside: EdgeInsets {
-    EdgeInsets(top: Look.space3, leading: Look.space3, bottom: Look.space3, trailing: Look.space3)
+    .opacity(colour == nil && folder.cards.isEmpty ? 0.55 : 1)
   }
 
   private var heading: some View {

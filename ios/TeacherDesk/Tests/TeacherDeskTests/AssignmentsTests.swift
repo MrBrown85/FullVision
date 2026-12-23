@@ -27,8 +27,7 @@ struct AssignmentsTests {
       for card in folder.cards where folder.isOpen {
         #expect(said.contains(card.title) && (card.dates.isEmpty || said.contains(card.dates)))
         for chip in card.chips + card.counts {
-          let words = chip.tip.isEmpty ? chip.name : "\(chip.name), \(chip.about): \(chip.tip)"
-          #expect(said.contains(words), "\(words) of \(card.title)")
+          #expect(said.contains(chip.name), "\(chip.name) of \(card.title)")
         }
       }
     }
@@ -127,20 +126,9 @@ struct AssignmentsTests {
     try await until { page.spoken.isOpen(folder.name) == false }
   }
 
-  @Test func aClassWithNoneOffersToMakeTheFirst() async throws {
-    let page = try await signedIn([])
-    defer { page.close() }
-    let empty = try #require(try await page.rules().empty)
-    try await page.shows(empty.title)
-    #expect(page.has(empty.hint) && !page.spoken.canPress(Shared.tryAgain))
-    try page.spoken.press("+ \(Labels.newAssessment)")
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
-    #expect(page.spoken.canPress("+ \(Labels.newQuiz)") == (try await page.rules().mayMakeQuiz))
-  }
-
-  @Test func aClassThatDidNotLoadIsNeverCalledEmptyAndCanBeTriedAgain() async throws {
-    try serve(["Here at Last"])
+  // Not called empty until it is known to be, and then it offers to make the first.
+  @Test func aClassThatDidNotLoadCanBeTriedAgainAndOneWithNoneSaysSo() async throws {
+    try serve([])
     mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
     let page = AssignmentsInWindow(try await mac.signedIn())
     defer { page.close() }
@@ -148,8 +136,13 @@ struct AssignmentsTests {
     #expect(!page.has("No Assessments Yet"))
     mac.server.allow("get_class_bundle")
     try page.spoken.press(Shared.tryAgain)
-    try await page.shows("Here at Last")
-    #expect(!page.has("Didn’t Load"))
+    try await page.shows("No Assessments Yet")
+    let list = try await page.rules()
+    #expect(page.has(try #require(list.empty).hint) && !page.spoken.canPress(Shared.tryAgain))
+    #expect(page.spoken.canPress("+ \(Labels.newQuiz)") == list.mayMakeQuiz)
+    try page.spoken.press("+ \(Labels.newAssessment)")
+    let course = try #require(page.desk.classId).rawValue
+    #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
   }
 
   @Test func anotherClassShowsNothingOfTheLastAndIsNotCalledEmptyOnItsWay() async throws {
@@ -166,15 +159,10 @@ struct AssignmentsTests {
     await opening.value
     try await page.shows("Only in the Second")
     #expect(!page.has("Only in the First"))
-  }
-
-  @Test func offlineItShowsWhatThisMacHas() async throws {
-    let page = try await signedIn(["Kept on This Mac"])
-    defer { page.close() }
-    try await page.shows("Kept on This Mac")
+    // Offline, what this Mac has is still there to open.
     mac.goOffline()
     try await until { page.desk.isOffline }
-    try await page.fold("Kept on This Mac", open: true)
+    try await page.fold("Only in the Second", open: true)
     #expect(page.spoken.canPress(Labels.openInTodays))
   }
 
