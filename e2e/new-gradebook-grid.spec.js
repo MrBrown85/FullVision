@@ -288,10 +288,7 @@ test('the key says the levels and the marks, and the rest only where the class u
   for (const words of rest) await expect(key.getByText(words)).toHaveCount(0);
 });
 
-test('a score draws again only what it changes, and a scroll leaves what is drawn alone (C15, in part)', async ({
-  page,
-}) => {
-  // Not proved: that a scroll reads no layout. The grid reads its own scroll and size at each step (useOnScreen.ts).
+test('a score writes only to what it changes, and a scroll leaves what is drawn alone (C15)', async ({ page }) => {
   /** From here on, notes each cell, name and average on the page that is written to. */
   const watch = () =>
     page.evaluate(() => {
@@ -334,6 +331,73 @@ test('a score draws again only what it changes, and a scroll leaves what is draw
   for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 20);
   await expect.poll(async () => (await cell.boundingBox()).y).toBe(y - 200);
   expect(await drawn()).toEqual([]);
+});
+
+test('a score renders its own row, the next one, and no other row or cell (C15)', async ({ page }) => {
+  // React tells its developer tools of each commit, in the built app too. A part rendered in it has its fibre's
+  // first flag up; one whose parts were all left alone still has the same child.
+  await page.addInitScript(() => {
+    window.__rendered = new Set();
+    const PERFORMED_WORK = 1;
+    const elementOf = fibre =>
+      !fibre || fibre.stateNode instanceof Element ? fibre?.stateNode : elementOf(fibre.child);
+    const walk = (fibre, was) => {
+      if (typeof fibre.type !== 'string' && fibre.flags & PERFORMED_WORK) {
+        const element = elementOf(fibre);
+        if (element?.matches('[role=row][aria-rowindex]')) window.__rendered.add(`row ${element.ariaRowIndex}`);
+        if (element?.matches('[role=gridcell], [role=rowheader]'))
+          window.__rendered.add(element.id || `average ${element.dataset.column ?? 'overall'}`);
+      }
+      if (fibre.child === was?.child) return;
+      for (let child = fibre.child; child; child = child.sibling) walk(child, child.alternate);
+    };
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      supportsFiber: true,
+      inject: () => 1,
+      onCommitFiberRoot: (_, { current }) => walk(current, current.alternate),
+    };
+  });
+  await page.reload();
+  const rendered = () => page.evaluate(() => [...window.__rendered].sort());
+  await expect.poll(async () => (await rendered()).length).toBeGreaterThan(100);
+  const at = (await titles(page).allInnerTexts()).findIndex(words => /Out of 80/.test(words));
+  await cellAt(page, 3, at).click();
+  await page.keyboard.type('12');
+  await page.evaluate(() => window.__rendered.clear());
+  await page.keyboard.press('Enter');
+  await expect(cellAt(page, 4, at).getByRole('spinbutton')).toBeFocused();
+  const parts = [cellAt(page, 3, at), names(page).nth(3), cellAt(page, 4, at), names(page).nth(4)];
+  const ids = await Promise.all(parts.map(part => part.getAttribute('id')));
+  // The rows are counted from the titles', which is 1.
+  const own = ['row 5', 'row 6', ...ids];
+  await expect.poll(rendered).toEqual(expect.arrayContaining(own));
+  // An average renders where the score moves it.
+  expect([...own, `average ${at}`, 'average overall']).toEqual(expect.arrayContaining(await rendered()));
+});
+
+test('a scroll that draws new rows and columns asks for no part’s size (C15)', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__sizes = [];
+    const note = (of, name) => {
+      const is = Object.getOwnPropertyDescriptor(of, name);
+      const ask = is.get ?? is.value;
+      const asked = function (...args) {
+        window.__sizes.push(name);
+        return ask.apply(this, args);
+      };
+      Object.defineProperty(of, name, is.get ? { ...is, get: asked } : { ...is, value: asked });
+    };
+    const ofAny = ['clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight', 'getBoundingClientRect'];
+    for (const name of ofAny) note(Element.prototype, name);
+    for (const name of ['offsetWidth', 'offsetHeight', 'offsetLeft', 'offsetTop']) note(HTMLElement.prototype, name);
+    note(window, 'getComputedStyle');
+  });
+  await expect(cellAt(page, 20, 27)).toHaveCount(0);
+  await cellAt(page, 2, 4).hover();
+  await page.evaluate(() => (window.__sizes.length = 0));
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(150, 40);
+  await expect(cellAt(page, 20, 27)).toBeVisible();
+  expect(await page.evaluate(() => window.__sizes)).toEqual([]);
 });
 
 test('Escape puts away the words beside a cell, then lets the cell go (K7, K2 in part)', async ({ page }) => {
