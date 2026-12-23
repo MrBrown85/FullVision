@@ -94,11 +94,12 @@ function SyncDot({ onSignIn }: { readonly onSignIn: () => void }) {
         type="button"
         className={css['syncButton']}
         title={words}
-        aria-label={words}
         disabled={state !== 'problem'}
         onClick={() => (isSignedOut() ? onSignIn() : trySavingAgain())}
       >
         <span className={css['syncDot']} data-state={state} />
+        {/* In the button, so it is its name too and is read once. */}
+        <span className={css['heard']}>{words}</span>
       </button>
     </div>
   );
