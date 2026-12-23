@@ -42,10 +42,37 @@ struct GradebookPictures {
     try take(window, "competencies")
   }
 
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheFilters(_ look: NSAppearance.Name) async throws {
+    let desk = try OneMac().desk()
+    await desk.open()
+    await desk.startDemo()
+    let page = try await GradebookWindow(desk, width: 1920, height: 900)
+    defer { page.close() }
+    let window = try #require(page.search?.window)
+    window.appearance = NSAppearance(named: look)
+    try await until { page.sheet?.shows.count == 4 }
+    let panel = try await page.openFilter()
+    panel.window.appearance = window.appearance
+    try panel.pressChevron(5)
+    for line in [1, 2, 3, 6, 7] { try await panel.press(line) }
+    panel.list?.scrollRowToVisible(0)
+    try await Task.sleep(for: .milliseconds(500))
+    try take(panel.window, "filter-panel-\(look.rawValue)")
+    try take(window, "filter-chips-\(look.rawValue)")
+  }
+
   private func take(_ window: NSWindow, _ name: String) throws {
     let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
     window.layoutIfNeeded()
     let screen = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    // A popover's own background is not the view's to draw.
+    window.effectiveAppearance.performAsCurrentDrawingAppearance {
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
+      Ink.fill(view.bounds, .windowBackgroundColor)
+      NSGraphicsContext.restoreGraphicsState()
+    }
     view.cacheDisplay(in: view.bounds, to: screen)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))

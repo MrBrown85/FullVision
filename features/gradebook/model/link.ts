@@ -1,0 +1,27 @@
+// What a link to the Gradebook narrows it to: a set of students and one competency, as the Dashboard's links do.
+import type { ClassCompetencies } from '../../../data-api/competencies.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
+import { toStudentId } from '../../../data-api/ids.ts';
+import type { Filters } from './filters.ts';
+import { NO_FILTERS } from './filters.ts';
+
+/** `?course=…&students=…,…&section=…`, as written. Null for what it leaves out. */
+export interface Link {
+  readonly course: string | null;
+  readonly students: string | null;
+  readonly section: string | null;
+}
+
+/** A link with no class is for the one open. */
+export const isFor = ({ course }: Link, classId: ClassId): boolean => !course || course === classId;
+
+/** The filters it opens a class on. Its students are kept though they have left the class, so the page can say so. */
+export function linkedFilters(link: Link, classId: ClassId, { folders, loose }: ClassCompetencies): Filters {
+  if (!isFor(link, classId)) return NO_FILTERS;
+  const competencies = [...folders.flatMap(folder => folder.competencies), ...loose].map(({ id }) => id);
+  return {
+    ...NO_FILTERS,
+    students: (link.students ?? '').split(',').filter(Boolean).map(toStudentId),
+    competencies: competencies.filter(id => id === link.section),
+  };
+}

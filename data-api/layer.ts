@@ -173,11 +173,23 @@ export {
   earlierInCategory,
   formatColumnAverageLevel,
   formatPointsOutOf,
+  formatPointsPercent,
+  getAssessmentOverallScore,
   levelBands,
   levelBarPercent,
   oneDecimal,
   pointsBands,
   studentPointsReading,
+} from '../shared/calc.ts';
+export {
+  formatCoursePercent,
+  formatLevel,
+  formatLevelAs,
+  getCourseLetterData,
+  getGroupProficiency,
+  getSectionProficiency,
+  levelToPercent,
+  wholePercent,
 } from '../shared/calc.ts';
 export { competencyLevelFromCriteria, rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
 export { _AVATAR_COLORS, designationInfo, isScoreEntered, PROF_CODES } from '../shared/constants.ts';
@@ -204,6 +216,7 @@ export { isCompletionScored, isDibelsScored, isPointsScored, scoreTagIds } from 
 export { getAssignedAssessments } from '../shared/data-assessments.ts';
 export { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
 export {
+  courseBlockLabel,
   courseDisplayName,
   getPickerCourses,
   getGradingScale,
@@ -266,7 +279,7 @@ export {
 export { COURSES, courseToday } from '../shared/data.ts';
 export { initData, loadClass } from '../shared/data-class-loading.ts';
 export { getSaveProblem, getSyncDotState, isSupabaseDegraded, retryFromSyncDot } from '../shared/data-sync-status.ts';
-export { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
+export { getActiveCourse, getConfig, isCourseArchived } from '../shared/data-course-list.ts';
 export { DIBELS_PERIODS } from '../shared/data-dibels.ts';
 export { scoreKeyInfo } from '../shared/data-lookups.ts';
 export { scoreTypeFor } from '../shared/data-write-scores.ts';
@@ -278,6 +291,7 @@ export { GraderQuiz } from '../shared/grader-quiz.ts';
 export { GradeState } from '../shared/grade-state.ts';
 export { v2Queue } from '../shared/offline-queue.ts';
 export { refusedPointsText } from '../shared/points-typed.ts';
+export { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 export { session } from '../shared/session-calls.ts';
 export {
   ACCOUNT_OPEN_FAILED,

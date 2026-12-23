@@ -81,6 +81,12 @@ enum Ink {
     return made
   }
 
+  /// Leaves what is drawn in a box at 30% of its strength, over its background.
+  static func dim(_ box: NSRect, over background: Color) {
+    colour(background).withAlphaComponent(0.7).setFill()
+    box.fill(using: .sourceOver)
+  }
+
   /// Words ready to draw. `spread` is the room between letters, as a share of the size.
   static func words(_ text: String, _ pen: Pen, _ colour: NSColor, spread: CGFloat = 0) -> NSAttributedString {
     let key = Key(text: text, pen: pen, colour: colour, spread: spread)
