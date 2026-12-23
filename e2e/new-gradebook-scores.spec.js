@@ -324,7 +324,8 @@ test('a draft grade is dashed with no fill until it is returned (E7)', async ({ 
   await page.keyboard.press('4');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
-  await page.mouse.move(5, 5);
+  // Across the page, as a hand does: WebKit tells no one of a jump straight out of a cell just drawn again.
+  await page.mouse.move(5, 5, { steps: 10 });
   await expect(score).toHaveText('4.0');
   await expect(score).toHaveCSS('background-color', NO_FILL);
   expect(await drawn(score, '::before', 'border-top-style')).toBe('dashed');
