@@ -5,6 +5,11 @@ import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const main = page => page.locator('main');
+const tabs = page => page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
+const lit = page => page.getByRole('navigation', { name: 'Main navigation' }).locator('[aria-current]');
+/** Fonts on a teacher's own computer are wider than a Mac's (docs/testing.md). */
+const WIDE =
+  '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 const message = page => page.getByRole('alert');
 const undo = page => message(page).getByRole('button', { name: 'Undo' });
 const score = page => page.getByRole('gridcell', { name: /^Cece Adeyemi, Data Reading Quiz/ });
@@ -40,29 +45,102 @@ test('the sync dot’s words are its button’s name, read once, and it is 24 px
   expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
 });
 
-test('the saves are spoken when a problem starts and when it is over, never for each mark', async ({ page }) => {
+/** The outbox says this, and the app hears that something moved. */
+const outbox = (page, says) =>
+  page.evaluate(now => {
+    window.v2Queue.stats = () => ({ queued: 0, online: true, ...now });
+    document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'none', to: 'none' } }));
+  }, says);
+
+test('a problem with the saves is spoken once, and again only to answer a press; so is its end', async ({ page }) => {
   await openDemo(page);
   const bar = page.getByRole('navigation', { name: 'Main navigation' });
-  const spoken = bar.getByRole('status').last();
-  /** The outbox says this, and the app hears that something moved. */
-  const outbox = says =>
-    page.evaluate(now => {
-      window.v2Queue.stats = () => ({ queued: 0, online: true, ...now });
-      document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'none', to: 'none' } }));
-    }, says);
-  const step = async (says, name, words) => {
-    await outbox(says);
-    await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
-    await expect(spoken).toHaveText(words);
-  };
+  await bar
+    .getByRole('status')
+    .last()
+    .evaluate(words => {
+      window.spoken = [];
+      const hear = () => words.textContent && window.spoken.push(words.textContent);
+      new MutationObserver(hear).observe(words, { childList: true, characterData: true, subtree: true });
+    });
   const PROBLEM = "Some changes couldn't be saved";
-  await step({ queued: 1 }, 'Syncing...', '');
-  await step({}, 'All changes saved', '');
-  await step({ deadLettered: 1 }, PROBLEM, PROBLEM);
-  await step({ queued: 1 }, 'Syncing...', '');
-  await step({}, 'All changes saved', 'All changes saved');
-  await step({ queued: 1 }, 'Syncing...', '');
-  await step({}, 'All changes saved', '');
+  const DOT = { [PROBLEM]: { deadLettered: 1 }, 'Syncing...': { queued: 1 }, 'All changes saved': {} };
+  const dot = name => bar.getByRole('button', { name, exact: true });
+  /** The saves go through these, and this is spoken. */
+  const spokenAfter = async (names, words) => {
+    for (const name of names) {
+      await outbox(page, DOT[name]);
+      await expect(dot(name)).toBeVisible();
+    }
+    expect(await page.evaluate(() => window.spoken.splice(0))).toEqual(words);
+  };
+  await spokenAfter(['Syncing...', 'All changes saved'], []);
+  await spokenAfter([PROBLEM], [PROBLEM]);
+  await spokenAfter(['Syncing...', PROBLEM], []); // tried again by itself
+  await dot(PROBLEM).click();
+  await spokenAfter(['Syncing...'], []);
+  await spokenAfter([PROBLEM], [PROBLEM]);
+  await dot(PROBLEM).click(); // nothing could be tried
+  await expect.poll(() => page.evaluate(() => window.spoken.splice(0))).toEqual([PROBLEM]);
+  await dot(PROBLEM).click();
+  await spokenAfter(['Syncing...', 'All changes saved'], ['All changes saved']);
+  await spokenAfter(['Syncing...', 'All changes saved'], []);
+});
+
+test('the keyboard stays on the dot as it tries again, and it is no Tab stop when all is well', async ({ page }) => {
+  await openDemo(page);
+  const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /saved|Syncing/ });
+  await expect(dot).toHaveAttribute('tabindex', '-1');
+  await outbox(page, { deadLettered: 1 });
+  await expect(dot).toBeEnabled();
+  await page.getByRole('link', { name: 'Reporting' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(dot).toBeFocused();
+  await page.keyboard.press('Enter');
+  await outbox(page, { queued: 1 });
+  await expect(dot).toHaveAccessibleName('Syncing...');
+  await expect(dot).toBeFocused();
+  await expect(dot).toBeDisabled();
+});
+
+for (const [address, tab] of [
+  ['/dashboard', 'Dashboard'],
+  ['/class-settings', 'Dashboard'],
+  ['/observations', 'Observations'],
+  ['/gradebook', 'Gradebook'],
+  ['/reports', 'Reporting'],
+  ['/settings', null],
+])
+  test(`${tab ?? 'no tab'} is lit on ${address}`, async ({ page }) => {
+    await openDemo(page);
+    await page.goto(NEW_APP + address);
+    await expect(tabs(page)).toHaveCount(6);
+    await expect(lit(page)).toHaveText(tab ? [tab] : []);
+  });
+
+for (const font of ['its own font', 'a wider one'])
+  test(`all six tabs fit at 800 beside the student list’s button, in ${font}`, async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.goto(NEW_APP + '/login.html?demo=1');
+    await expect(lit(page)).toHaveText('Dashboard');
+    if (font === 'a wider one') await page.addStyleTag({ content: WIDE });
+    await expect(page.getByRole('button', { name: 'Toggle Sidebar' })).toBeVisible();
+    for (const tab of await tabs(page).all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  });
+
+test('at 400 the lit tab is scrolled fully into view', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto(NEW_APP + '/login.html?demo=1');
+  await expect(lit(page)).toHaveText('Dashboard');
+  for (const [path, tab] of [
+    ['/dashboard', 'Dashboard'],
+    ['/reports', 'Reporting'],
+    ['/gradebook', 'Gradebook'],
+  ]) {
+    await page.goto(NEW_APP + path);
+    await expect(lit(page)).toHaveText(tab);
+    await expect(lit(page)).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test.describe('the message with Undo', () => {

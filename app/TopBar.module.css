@@ -123,7 +123,7 @@
   clip-path: inset(50%);
 }
 
-.syncButton:disabled {
+.syncButton[aria-disabled='true'] {
   cursor: default;
 }
 
@@ -133,6 +133,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--score-3);
+  forced-color-adjust: none; /* its colour is all it says */
   transition: background 0.3s;
 }
 

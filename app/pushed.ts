@@ -25,7 +25,7 @@ async function show({ data }: Told): Promise<void> {
   const count = await Promise.resolve(data)
     .then(said => numberOf(fieldsOf(said?.json())['count']))
     .catch(() => null);
-  const body = count === null ? '' : `${count} to grade`;
+  const body = count === null ? '' : `${count} To Grade`;
   await registration.showNotification('FullVision', { body, tag: 'fv-count', icon: ICON, badge: ICON });
   if (count !== null) await (count ? navigator.setAppBadge(count) : navigator.clearAppBadge());
 }
