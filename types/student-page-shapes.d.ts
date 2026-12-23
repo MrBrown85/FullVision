@@ -254,7 +254,7 @@ interface StudentPageExtras {
   repaintPage: () => void;
   sessionRefused: (res: StudentRouteReply) => void;
   /** Assignments and My Learning read again when the student looks back (s/page-reread.ts calls these). */
-  reread: { rows: () => void; forms: () => void; formsAt: () => number };
+  reread: { forms: () => void; formsAt: () => number };
   iconCount: (on?: boolean) => boolean | null | undefined;
 }
 

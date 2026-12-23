@@ -1844,20 +1844,20 @@ export interface StudentAppState {
     return f && state.page && f.student === state.page.student.id ? { questionnaires: f.questionnaires } : null;
   }
 
+  // What tells one part of the page from another, in the old drawing and the new.
+  const NAMES = /^(id|data-(act|form-id|piece|tab|segment|id|bulletin|word|file|page))$/;
+
   // The page drawn again where the student is, the focus kept on what had it: a sheet's heading too, and the same
   // one of its kind (a sheet's backdrop shares its Cancel's data-act, and comes first).
   function repaintPage() {
     if (!pageState.S || pageState.S.screen !== 'assignments' || pageState.S.sendAsk || StudentPage.later(repaintPage))
       return;
     var el = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null;
-    var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
-    var sel = title ? ((el as HTMLElement).id ? '#' + (el as HTMLElement).id : '.sp-page-title') : '';
-    if (el && el.getAttribute && el.getAttribute('data-act')) {
-      ['act', 'form-id', 'piece', 'tab', 'bulletin', 'word', 'file', 'page'].forEach(function (k) {
-        var v = (el as HTMLElement).getAttribute('data-' + k);
-        if (v != null) sel += '[data-' + k + '="' + v.replace(/["\\]/g, '') + '"]';
-      });
-    }
+    var sel = Array.from(el?.attributes ?? [])
+      .filter(a => NAMES.test(a.name))
+      .map(a => '[' + a.name + '="' + a.value.replace(/["\\]/g, '') + '"]')
+      .join('');
+    if (!sel && el?.classList?.contains('sp-page-title')) sel = '.sp-page-title';
     var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     StudentPage.paint();
     if (sel)
@@ -2573,7 +2573,7 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).repaintPage = repaintPage;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
-  (StudentPage as StudentPageFull).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
+  (StudentPage as StudentPageFull).reread = { forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
     if (pageState.session && typeof on === 'boolean') {
