@@ -45,6 +45,24 @@ extension GradebookPictures {
     #expect(try await making.value != nil)
   }
 
+  /// The window with no internet, and with the card for a copy too old to save.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesNotices(_ look: NSAppearance.Name) async throws {
+    let mac = try OneMac()
+    let desk = try await mac.signedIn()
+    desk.place = .page(.gradebook)
+    let page = SpokenWindow(DeskWindow(desk: desk), look: look)
+    defer { page.close() }
+    try await until { !desk.isLocked && page.window.contentView?.all(GridScroll.self).isEmpty == false }
+    try await Task.sleep(for: .seconds(1))
+    try take(page.window, "online-\(look.rawValue)")
+    mac.goOffline()
+    _ = try await desk.door.engine.call("(FullVisionDoor.isTooOld = () => true) && undefined")
+    try await until { page.words.contains(Shared.offline) && page.words.contains(Shared.updated) }
+    try await Task.sleep(for: .seconds(1))
+    try take(page.window, "notices-\(look.rawValue)")
+  }
+
   /// Report a Problem: as it opens, typed in, and sent, or in Demo Mode.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua], [true, false])
   func takesReport(_ look: NSAppearance.Name, isDemo: Bool) async throws {

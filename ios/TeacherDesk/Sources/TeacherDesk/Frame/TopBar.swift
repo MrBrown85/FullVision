@@ -67,15 +67,16 @@ struct PageSwitcher: View {
   }
 }
 
-/// Where the saves are. A click tries again when there is a problem. Nothing else ever says a save failed.
+/// Where the saves are. A click tries again when there is a problem, or says what is. Nothing else ever says a save failed.
 private struct SyncDot: View {
   @Environment(Desk.self) private var desk
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     if let saving = desk.saving {
+      let words = desk.isTooOld ? UpdatedCard.said : saving.words
       Button {
-        Task { try? await desk.door.trySavingAgain() }
+        if desk.isTooOld { desk.isUpdatePutAway = false } else { Task { try? await desk.door.trySavingAgain() } }
       } label: {
         Circle()
           .fill(colour(saving.state))
@@ -90,8 +91,8 @@ private struct SyncDot: View {
       }
       .buttonStyle(.plain)
       .allowsHitTesting(saving.state == .problem)
-      .help(saving.words)
-      .accessibilityLabel(saving.words)
+      .help(words)
+      .accessibilityLabel(words)
     }
   }
 

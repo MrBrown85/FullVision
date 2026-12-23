@@ -15,6 +15,12 @@ public final class Desk {
   private(set) var classId: Door.ClassId?
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
+  /// There is no internet.
+  private(set) var isOffline = false
+  /// The server takes nothing more from this copy of the app: changes wait on this Mac for a newer one.
+  private(set) var isTooOld = false
+  /// The card that says so has been put away.
+  var isUpdatePutAway = false
   /// A class is on its way: the page takes no changes until it is here.
   private(set) var isLocked = false
   /// Whether the student list is open: the teacher's own choice, kept with their account.
@@ -29,6 +35,8 @@ public final class Desk {
   var isAskingReset = false
   /// Report a Problem is open.
   var isReporting = false
+  /// What is typed in it, kept while a teacher whose session ended signs in again.
+  var reportTyped = ""
   /// Signing out would lose something, and has to be answered.
   var leaving: Leaving?
   /// Changes are on their way out before signing out, and the page takes no more.
@@ -162,6 +170,7 @@ public final class Desk {
   /// Nothing of a class stays on screen.
   func empty() {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
+    (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     finish = {}
   }
@@ -207,12 +216,16 @@ public final class Desk {
     let now = try? await door.openClassId()
     let choices = if let now { try? await door.readPicker(now) } else { [Door.ClassChoice]() }
     let state = try? await door.readSaving()
+    let offline = try? await door.isOffline()
+    let tooOld = try? await door.isTooOld()
     let locked = try? await door.isLocked()
     let name = try? await door.readTeacherName()
     guard reads.take(read) else { return }
     if classId != now { classId = now }
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
+    if let offline, isOffline != offline { isOffline = offline }
+    if let tooOld, isTooOld != tooOld { isTooOld = tooOld }
     if let locked, isLocked != locked { isLocked = locked }
     if teacherName != name { teacherName = name }
     version += 1

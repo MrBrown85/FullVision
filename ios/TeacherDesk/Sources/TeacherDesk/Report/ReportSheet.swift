@@ -7,7 +7,6 @@ struct ReportSheet: View {
   var copy: @MainActor (String) -> Bool = Clipboard.put
   @Environment(Desk.self) private var desk
   @Environment(\.dismiss) private var dismiss
-  @State private var typed = ""
   @State private var shown: Rules.ReportTyped?
   @State private var isSending = false
   @State private var copied = ""
@@ -16,6 +15,7 @@ struct ReportSheet: View {
   @FocusState private var isWriting: Bool
 
   private typealias Labels = Rules.ReportLabels
+  private var typed: String { desk.reportTyped }
   private var attached: Rules.Attached { Rules.Attached(about: desk.place) }
 
   var body: some View {
@@ -41,7 +41,7 @@ struct ReportSheet: View {
 
   @ViewBuilder private var writing: some View {
     Text(Labels.describe).fontWeight(.semibold).accessibilityHidden(true)
-    TextEditor(text: $typed)
+    TextEditor(text: Bindable(desk).reportTyped)
       .font(.body)
       .scrollContentBackground(.hidden)
       .padding(Look.space2)
@@ -62,7 +62,7 @@ struct ReportSheet: View {
         guard let now = try? await desk.door.rules.reportTyped(asked, attached: attached), asked == typed
         else { return }
         shown = now
-        if now.typed != typed { typed = now.typed }
+        if now.typed != typed { desk.reportTyped = now.typed }
       }
     Group {
       Text(Labels.noNames)
@@ -88,6 +88,7 @@ struct ReportSheet: View {
     isSending = true
     outcome = try? await desk.door.rules.report(typed, attached: attached)
     isSending = false
+    if outcome != nil { desk.reportTyped = "" }
   }
 }
 

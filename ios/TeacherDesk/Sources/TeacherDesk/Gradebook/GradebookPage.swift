@@ -13,6 +13,7 @@ struct GradebookPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      OfflineLine()
       bar
       if let empty = model.empty {
         EmptyGradebook(empty: empty, model: model)
