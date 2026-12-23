@@ -57,9 +57,9 @@ export function useTitleMenu(
     results.toggle(id, document.querySelector<HTMLElement>(`:is(a, button)[data-title='${opened?.column}']`));
   /** The lines, and what each does, are the page rules' (model/menuActs.ts). Edit Assessment Details and Print
       are links. */
-  const choose = (action: TitleAction | 'print') => {
+  const choose = (action: TitleAction) => {
     setOpened(null);
-    if (!opened || !work || action === 'print') return;
+    if (!opened || !work) return;
     const { opens, told, question } = titleChose(work, action);
     if (opens === 'results') showResults(opened.assessment);
     if (told) offer.give(told);

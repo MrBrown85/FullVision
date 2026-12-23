@@ -50,24 +50,23 @@ extension GradebookModel {
     }
   }
 
-  /// Does a line of a title's menu. Answers true for Edit Assessment Details, which the screen opens.
-  func choose(_ action: Rules.TitleAction, on work: Rules.Work, _ desk: Desk) async -> Bool {
-    guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return false }
+  /// Does a line of a title's menu. Answers the page of today's FullVision it opens: Edit Assessment Details
+  /// and Print.
+  func choose(_ action: Rules.TitleAction, on work: Rules.Work, _ desk: Desk) async -> URL? {
+    guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return nil }
     if let told = chose.told { tell(told) }
     if let question = chose.question {
       asked = MenuQuestion(question: question) { try? await desk.door.rules.takeBackConfirmed(work) }
     }
-    return chose.opens == .edit
+    return chose.opens.map { work.inAssignments($0.rawValue) }
   }
 }
 
 extension Rules.Work {
-  /// Its Edit Assessment Details, in today's FullVision.
-  var details: URL { inAssignments("edit") }
-  /// Its own page there.
+  /// Its own page, in today's FullVision.
   var page: URL { inAssignments("open") }
 
-  private func inAssignments(_ ask: String) -> URL {
+  fileprivate func inAssignments(_ ask: String) -> URL {
     Today.at(
       "/assignments",
       [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: ask, value: assessmentId.rawValue)])

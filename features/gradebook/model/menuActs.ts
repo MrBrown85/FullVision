@@ -129,11 +129,10 @@ export function titleLines(work: Work, door: MenuActs = DOOR) {
   };
 }
 
-/** The same, as it crosses to the Mac, which does not print from here yet. */
+/** The same, as it crosses to the Mac. */
 export function titleMenuAt(work: Work, door: MenuActs = DOOR): TitleMenu {
   const menu = titleLines(work, door);
-  const lines = menu.groups.map(group => group.filter(({ id }) => id !== 'print'));
-  return { ...menu, groups: lines.map(group => group.map(line => ({ ...line, off: '' }))) };
+  return { ...menu, groups: menu.groups.map(group => group.map(line => ({ ...line, off: '' }))) };
 }
 
 /** What a screen asks before it goes on. */
@@ -145,14 +144,14 @@ interface Question {
   readonly isDanger: boolean;
 }
 
-type Opens = 'results' | 'edit';
+type Opens = 'results' | 'edit' | 'print';
 
 /** What choosing a line of a title's menu did. */
 export interface TitleChose {
   readonly told: Told | null;
   /** Asked first. Yes is `takeBackConfirmed`. */
   readonly question: Question | null;
-  /** View Class Results, or Edit Assessment Details: the screen opens it. */
+  /** View Class Results, Edit Assessment Details or Print: the screen opens it. */
   readonly opens: Opens | null;
 }
 
@@ -165,7 +164,7 @@ function marked({ classId, assessmentId, shown }: Work, status: BlankStatus, doo
 export function titleChose(work: Work, action: TitleAction, door: MenuActs = DOOR): TitleChose {
   const { classId, assessmentId, shown } = work;
   const none: TitleChose = { told: null, question: null, opens: null };
-  if (action === 'results' || action === 'edit') return { ...none, opens: action };
+  if (action === 'results' || action === 'edit' || action === 'print') return { ...none, opens: action };
   if (action === 'missing' || action === 'excused') return { ...none, told: marked(work, action, door) };
   if (action === 'return') door.returnGrades(classId, assessmentId, shown);
   if (action === 'undoBlanks') door.unmarkBlankCells(classId, assessmentId);

@@ -1,11 +1,10 @@
 // The menu on an assessment's title: what it offers, and in what words. And the words of what it does.
 import type { Assessment } from '../../../data-api/assessments.ts';
 
-export type TitleAction = 'return' | 'results' | 'edit' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
+export type TitleAction = 'return' | 'results' | 'edit' | 'print' | 'missing' | 'excused' | 'undoBlanks' | 'takeBack';
 
 interface Line {
-  /** print: an address in today's FullVision, not something the Gradebook does. */
-  readonly id: TitleAction | 'print';
+  readonly id: TitleAction;
   readonly name: string;
 }
 

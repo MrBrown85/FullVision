@@ -90,14 +90,16 @@ struct GradebookMenuProofTests {
     #expect(page.grid.marks.hoverColumn != 2)
   }
 
-  // G6: Edit Assessment Details opens that work, in that class, in today's FullVision.
-  @Test func editAssessmentDetailsOpensTheWork() async throws {
+  // G6 G7: Edit Assessment Details and Print open that work, in that class, in today's FullVision.
+  @Test func editAndPrintOpenTheWork() async throws {
     let page = try await GridInWindow(mac)
     let work = try #require(page.model.work(under: try page.column("sci8q12"), page.desk))
-    #expect(
-      (await page.model.titleMenu(work, page.desk)).groups.joined().contains { $0.name == "Edit Assessment Details" })
-    #expect(await page.model.choose(.edit, on: work, page.desk))
-    #expect(work.details.path() == "/assignments" && work.details.query() == "course=sci8&edit=sci8q12")
+    let lines = (await page.model.titleMenu(work, page.desk)).groups.joined().map(\.name)
+    #expect(lines.contains("Edit Assessment Details") && lines.contains("Print Scores"))
+    for (action, asks) in [(Rules.TitleAction.edit, "edit"), (.print, "print")] {
+      let opened = try #require(await page.model.choose(action, on: work, page.desk))
+      #expect(opened.path() == "/assignments" && opened.query() == "course=sci8&\(asks)=sci8q12")
+    }
   }
 
   // G9: the marks can be taken back after the app is opened again, but not from a cell changed since.

@@ -248,6 +248,7 @@ extension Rules {
   public enum Opens: String, Codable, CaseIterable, Sendable {
     case results
     case edit
+    case print
   }
 
   public struct Paper: Decodable, Hashable, Sendable {
@@ -509,6 +510,7 @@ extension Rules {
     case `return`
     case results
     case edit
+    case print
     case missing
     case excused
     case undoBlanks

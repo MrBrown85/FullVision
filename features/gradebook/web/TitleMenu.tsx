@@ -12,7 +12,7 @@ const ICONS = {
   excused: 'excused',
   undoBlanks: 'undo',
   takeBack: 'undo',
-} as const satisfies Record<TitleAction | 'print', string>;
+} as const satisfies Record<TitleAction, string>;
 
 /** The menu open on an assessment's title. */
 export function TitleMenu(props: {
