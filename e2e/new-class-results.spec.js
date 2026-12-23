@@ -26,6 +26,8 @@ async function resize(page, width) {
 test.beforeEach(async ({ page }) => {
   // Wide enough to draw every column.
   await resize(page, 3600);
+  // Demo Mode's days move with today. Held still, so a day on screen can be checked.
+  await page.clock.setFixedTime(new Date('2026-12-22T12:00:00-08:00'));
   await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();

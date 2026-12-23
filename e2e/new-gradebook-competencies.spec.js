@@ -24,6 +24,8 @@ async function choose(page, row, at) {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Demo Mode's days move with today. Held still, so a day on screen can be checked.
+  await page.clock.setFixedTime(new Date('2026-12-22T12:00:00-08:00'));
   await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await page.getByRole('tab', { name: 'Competencies' }).click();
