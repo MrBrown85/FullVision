@@ -27,3 +27,13 @@ export const Open: Story = {
   play: ({ canvasElement }) => canvasElement.querySelector('button')?.click(),
 };
 export const LongName: Story = { args: { children: account('Mrs. Alexandra Featherstonehaugh-Ramirez') } };
+export const SwitchOff: Story = {
+  ...Open,
+  args: {
+    actions: [{ name: 'App Icon Count', isOn: false, note: 'Notifications are off.', onChoose: noop }, ...actions],
+  },
+};
+export const SwitchOn: Story = {
+  ...Open,
+  args: { actions: [{ name: 'App Icon Count', isOn: true, onChoose: noop }, ...actions] },
+};

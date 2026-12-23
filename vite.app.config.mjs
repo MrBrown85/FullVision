@@ -3,7 +3,7 @@
 //
 //   npx vite --config vite.app.config.mjs           the new app at http://localhost:8350
 //   npx vite build --config vite.app.config.mjs     into dist-app/
-import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
@@ -33,6 +33,8 @@ const copyAsWritten = {
       mkdirSync(resolve(OUT, file, '..'), { recursive: true });
       copyFileSync(resolve(ROOT, file), resolve(OUT, file));
     }
+    // By the names app/manifest.json has for them. Not in assets/, where a name changes with its file.
+    cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },

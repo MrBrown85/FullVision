@@ -214,27 +214,33 @@ export const AppBadgeTeacher = (function () {
     return Promise.race([disconnect(), late]);
   }
 
-  /** The switch was flipped: on asks the permission (on the tap), counts and subscribes; off clears and unsubscribes.
+  /** On asks the permission (on the tap), counts and subscribes; off clears and unsubscribes. `settled` is called once
+   * the switch can be drawn again, before the server is told.
    **/
-  function flipped(input: HTMLInputElement) {
-    input.disabled = true;
-    var done = function () {
-      input.disabled = false;
-      redraw(input);
-    };
-    if (!input.checked) {
+  function turn(isOn: boolean, settled: () => void) {
+    if (!isOn) {
       keep(false);
       w.AppBadge.turnOff();
-      done();
+      settled();
       return disconnect();
     }
     // Asked now, inside the tap: iPhone asks only then.
     return w.AppBadge.turnOn().then(function (said: string) {
       keep(said === 'on');
       if (said === 'on') sync();
-      done();
+      settled();
       return said === 'on' ? connect() : undefined;
-    }, done);
+    }, settled);
+  }
+
+  /** The switch was flipped.
+   **/
+  function flipped(input: HTMLInputElement) {
+    input.disabled = true;
+    return turn(input.checked, function () {
+      input.disabled = false;
+      redraw(input);
+    });
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -270,6 +276,8 @@ export const AppBadgeTeacher = (function () {
     sync: sync,
     toGrade: toGrade,
     row: row,
+    on: on,
+    turn: turn,
     flipped: flipped,
     connect: connect,
     signingOut: signingOut,

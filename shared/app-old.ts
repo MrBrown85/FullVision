@@ -4,7 +4,8 @@
 
    The outbox holds what it has at once: each save stays on the device, and the new app sends it after the reload. A
    tab in the background reloads by itself, once for each number asked for. A tab in use shows one card with Reload,
-   which blocks nothing: the teacher can go on, and each save waits with the others. */
+   which blocks nothing: the teacher can go on, and each save waits with the others. The new app draws that card itself
+   (drawCardWith); when it shows, what it says and what its buttons do are here for both. */
 import { AppLevel, FV_APP_LEVEL, appSending, reloadedForLevel } from './app-level.ts';
 import {
   AUTO_UPDATE_SHOWN_GRACE_MS,
@@ -63,9 +64,10 @@ const cardView = (words: string) =>
       <button type="button" class="app-old-reload" data-act="reload">Reload</button>
     </div>`;
 
-function drawCard() {
+/** Today's card. No words: it goes. */
+function drawCard(words: string) {
   let card = document.getElementById('app-old-card');
-  const words = cardWords(outbox(), state.finish);
+  if (!words) return card?.remove();
   if (card) {
     const p = card.querySelector('p');
     if (p && p.textContent !== words) p.textContent = words;
@@ -79,16 +81,24 @@ function drawCard() {
   card.addEventListener('click', e => {
     const act = (e.target as HTMLElement).dataset.act;
     if (act === 'reload') pressReload();
-    if (act === 'later') {
-      try {
-        sessionStorage.setItem(PUT_AWAY_FOR, String(AppLevel.needs));
-      } catch {
-        /* it comes back with the next look */
-      }
-      card?.remove();
-    }
+    if (act === 'later') pressLater();
   });
   document.body.appendChild(card);
+}
+
+let draw: (words: string) => void = drawCard;
+/** The page draws the card its own way (data-api/updated.ts). It hears the words, or none when the card goes. */
+export const drawCardWith = (own: (words: string) => void) => void (draw = own);
+const showCard = () => draw(cardWords(outbox(), state.finish));
+
+/** The card's Later: it stays away until a newer number is asked for. */
+export function pressLater() {
+  try {
+    sessionStorage.setItem(PUT_AWAY_FOR, String(AppLevel.needs));
+  } catch {
+    /* it comes back with the next look */
+  }
+  draw('');
 }
 
 /** The card's Reload, and a click on the red sync dot. */
@@ -99,7 +109,7 @@ export async function pressReload() {
   await new Promise(resolve => setTimeout(resolve, 0));
   if (_autoUpdateEditing() && !state.finish) {
     state.finish = true;
-    return drawCard();
+    return showCard();
   }
   const until = Date.now() + WAIT_FOR_SENDS_MS;
   while (AppLevel.sending > 0 && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 100));
@@ -116,7 +126,7 @@ function look() {
     return _autoUpdateReload();
   }
   // In use; or in view with something a reload would lose, for more than a moment.
-  if (document.visibilityState !== 'hidden' && (inUse() || state.looks > 1) && !putAway()) drawCard();
+  if (document.visibilityState !== 'hidden' && (inUse() || state.looks > 1) && !putAway()) showCard();
 }
 
 window.addEventListener('fv:app-old', e => {
