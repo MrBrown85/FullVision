@@ -128,6 +128,12 @@ describe('the file', () => {
     const each = ExportAll.classIds().map((_, i, all) => `Loading class ${i + 1} of ${all.length}…`);
     expect(said).toEqual(['Loading classes…', ...each, 'Building the file…', '']);
   });
+
+  it('names on Contents a class that may not be whole', () => {
+    seed();
+    const { notes } = sheet(ExportAll.rows({ cids: [CID], partly: [CID] }), 'Contents');
+    expect(notes).toContain('Science 9 could not be checked. Its newest changes may be missing.');
+  });
 });
 
 describe('an archived class', () => {
