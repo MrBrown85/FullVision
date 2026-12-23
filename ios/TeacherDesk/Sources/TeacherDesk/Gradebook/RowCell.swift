@@ -7,7 +7,9 @@ enum RowCell {
   private static let score = Ink.Pen(size: Look.textBase, weight: .bold, mono: true)
   private static let outOf = Ink.Pen(size: Look.textSm, weight: .regular, mono: true)
   private static let percent = Ink.Pen(size: Look.textXs, weight: .medium, mono: true)
-  private static let tick = Ink.Pen(size: Look.textLg, weight: .bold, mono: true)
+  private static let tick = Ink.Pen(size: Look.textLg, weight: .bold)
+  /// No score on a whole piece, and none on one level of it.
+  private static let empty = Ink.Pen(size: Look.textBase, weight: .regular, mono: true)
   private static let dash = Ink.Pen(size: Look.textXs, weight: .bold, mono: true)
   private static let tile = NSSize(width: 34, height: 28)
 
@@ -21,11 +23,10 @@ enum RowCell {
     } else if state.isAltRow {
       Ink.fill(box, Ink.colour(column.isAlt ? Look.overlayHover : Look.rowAlt))
     }
-    Ink.fill(NSRect(x: box.minX, y: box.maxY - 0.5, width: box.width, height: 0.5), Ink.colour(Look.dividerMedium))
-    // Where one assessment's columns end and the next one's begin.
-    if column.startsGroup {
-      Ink.fill(NSRect(x: box.minX, y: box.minY, width: 3, height: box.height), Ink.colour(Look.border2))
+    if !state.isFirstRow {
+      Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 0.5), Ink.colour(Look.dividerMedium))
     }
+    if column.startsGroup { Marks.parting(box) }
     let hasTile = !state.isTyping && drawScore(row, mark, score, in: box)
     // Points and Complete have no tile to outline, so the cell is.
     if mark.waiting.draft, !hasTile {
@@ -39,7 +40,8 @@ enum RowCell {
   ) -> Bool {
     let piece = mark.shown
     if piece.kind == .status {
-      Marks.status(piece.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark, in: box)
+      let text = piece.text == Shared.missingMark ? Shared.missingMark : Shared.excusedMark
+      Marks.status(text, in: box, mono: row.takes != .piece)
     } else if let points = score.points {
       draw(points, isLate: piece.late, in: box)
     } else if row.takes == .piece, piece.kind != .none {
@@ -48,7 +50,7 @@ enum RowCell {
       let words = Ink.words(piece.text, isTick ? tick : self.score, colour)
       line([words], isLate: piece.late, in: box)
     } else if row.takes == .piece {
-      Ink.centre(Ink.words("—", dash, Ink.colour(Look.text3).withAlphaComponent(0.5)), in: box)
+      Ink.centre(Ink.words("—", empty, Ink.colour(Look.text3)), in: box)
     } else if let level = score.level {
       draw(level, isLate: piece.late, isDraft: mark.waiting.draft, in: box)
       return true

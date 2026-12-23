@@ -3,8 +3,11 @@ import TeacherKit
 
 /// What the pointer and the keyboard make of one cell.
 struct CellState {
+  let isFirstRow: Bool
   let isAltRow: Bool
-  /// Its row or its column is under the pointer.
+  /// The window is short, and so is the cell.
+  let isShort: Bool
+  /// Its row or its column is under the pointer, or in Scores the keyboard is on it.
   let isLit: Bool
   let isHovered: Bool
   /// Its box is open over it.
@@ -19,7 +22,8 @@ enum GridCells {
     let (sheet, layout) = (shown.sheet, shown.layout)
     let columns = sheet.pieces.flatMap(\.columns)
     for row in layout.rows(from: dirty.minY, to: dirty.maxY) {
-      for at in layout.columns(from: dirty.minX, to: dirty.maxX) {
+      // The line at the start of an assessment lies half over the column before it.
+      for at in layout.columns(from: dirty.minX, to: dirty.maxX + 1.5) {
         let (box, column) = (layout.cell(row, at), columns[at])
         let isLit = marks.hoverColumn == at
         guard row < layout.rows else {
@@ -27,9 +31,12 @@ enum GridCells {
           continue
         }
         let student = sheet.rows[row]
+        let place = Rules.Place(row: Double(row), column: Double(at))
+        let hasKeyboard = layout.isScores && marks.hasKeyboard && marks.place == place
         let state = CellState(
-          isAltRow: row % 2 == 1, isLit: isLit || marks.hoverRow == row, isHovered: isLit && marks.hoverRow == row,
-          isTyping: marks.typing == Rules.Place(row: Double(row), column: Double(at)))
+          isFirstRow: row == 0, isAltRow: row % 2 == 1, isShort: layout.isShort,
+          isLit: isLit || marks.hoverRow == row || hasKeyboard, isHovered: isLit && marks.hoverRow == row,
+          isTyping: marks.typing == place)
         let mark = student.marks[layout.columns[at].piece]
         if layout.isScores {
           ScoreCell.draw(mark, in: box, state)
@@ -51,13 +58,19 @@ enum GridCells {
 enum Marks {
   static let pen = Ink.Pen(size: Look.textXs, weight: .bold)
 
+  /// Where one assessment's columns end and the next one's begin: a line across the edge.
+  static func parting(_ box: NSRect) {
+    Ink.fill(NSRect(x: box.minX - 1.5, y: box.minY, width: 3, height: box.height), Ink.colour(Look.border2))
+  }
+
   /// M or EXC, with its middle at the middle of `box`.
-  static func status(_ text: String, in box: NSRect) {
+  static func status(_ text: String, in box: NSRect, mono: Bool = false) {
+    let pen = Ink.Pen(size: Self.pen.size, weight: Self.pen.weight, mono: mono)
     let fill = Ink.colour(text == Shared.missingMark ? Look.score1Dark : Look.accentPurple)
     let wide = Ink.pillWidth(text, pen: pen, sides: Look.space1, spread: 0.02)
     let look = Ink.Pill(
-      pen: pen, fill: fill, words: Ink.colour(Look.onMark), sides: Look.space1, height: 16, spread: 0.02)
-    Ink.pill(text, at: NSPoint(x: box.midX - wide / 2, y: box.midY - 8), look)
+      pen: pen, fill: fill, words: Ink.colour(Look.onMark), sides: Look.space1, height: 20, spread: 0.02)
+    Ink.pill(text, at: NSPoint(x: box.midX - wide / 2, y: box.midY - 10), look)
   }
 
   /// L and S, side by side, ending at `right`. `side` is how tall and at least how wide each is.
@@ -102,9 +115,9 @@ enum ScoreCell {
       Ink.fill(box, Ink.colour(Look.rowAlt))
     }
     let line = Ink.colour(Look.dividerSubtle)
-    Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), line)
+    if !state.isFirstRow { Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), line) }
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), line)
-    if !state.isTyping { score(shown, waiting, colour, in: box) }
+    if !state.isTyping { score(shown, waiting, colour, in: box, isShort: state.isShort) }
     // Graded and not returned: the level's colour as a dashed line, and no wash.
     if waiting.draft { Ink.dashes(round: box.insetBy(dx: 4, dy: 4), radius: 6, colour) }
     if !state.isTyping { corners(waiting, in: box, isWarned: shown.outOfRange) }
@@ -117,7 +130,9 @@ enum ScoreCell {
     }
   }
 
-  private static func score(_ shown: Door.CellShown, _ waiting: Door.CellWaiting, _ colour: NSColor, in box: NSRect) {
+  private static func score(
+    _ shown: Door.CellShown, _ waiting: Door.CellWaiting, _ colour: NSColor, in box: NSRect, isShort: Bool
+  ) {
     if waiting.toGrade { return Marks.toGrade(in: box) }
     switch shown.kind {
     case .status:
@@ -135,7 +150,10 @@ enum ScoreCell {
       Ink.centre(first, in: NSRect(x: box.minX, y: top, width: box.width, height: high))
       Ink.centre(second, in: NSRect(x: box.minX, y: top + high, width: box.width, height: low))
     } else {
-      Ink.centre(Ink.words(shown.text, text, colour), in: box)
+      // In a short window it sits higher, clear of an L or S.
+      let isHigh = isShort && (shown.late || shown.separate)
+      let line = NSRect(x: box.minX, y: box.minY + 2.5, width: box.width, height: text.size * 1.5)
+      Ink.centre(Ink.words(shown.text, text, colour), in: isHigh ? line : box)
     }
     // L and S sit in the corner and take no width, so every column stays as wide as its title.
     Marks.after(
@@ -182,14 +200,10 @@ enum GridAverages {
   static func draw(_ column: Rules.SheetColumn, in box: NSRect, starts: Bool, isLit: Bool) {
     let isRow = column.row != nil
     Ink.fill(box, Ink.colour(isLit ? Look.activeLight : Look.bg))
-    Ink.fill(
-      NSRect(x: box.minX, y: box.minY, width: box.width, height: 1),
-      Ink.colour(isRow ? Look.border : Look.dividerStrong))
-    if isRow {
-      if starts { Ink.fill(NSRect(x: box.minX, y: box.minY, width: 3, height: box.height), Ink.colour(Look.border2)) }
-    } else {
-      Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), Ink.colour(Look.dividerSubtle))
-    }
+    let line = Ink.colour(isRow ? Look.dividerMedium : Look.dividerSubtle)
+    for y in [box.minY, box.maxY - 1] { Ink.fill(NSRect(x: box.minX, y: y, width: box.width, height: 1), line) }
+    if !isRow { Ink.fill(NSRect(x: box.minX, y: box.minY, width: 1, height: box.height), line) }
+    if starts { Marks.parting(box) }
     let colour = Ink.level(column.averageLevel)
     guard column.average.count > 1 else {
       return Ink.centre(Ink.words(column.average.first ?? "—", isRow ? mono : text, colour), in: box)
