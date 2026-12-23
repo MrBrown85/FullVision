@@ -83,6 +83,7 @@ struct GradebookPage: View {
           .onExitCommand { model.search = "" }
           .accessibilityLabel(Labels.searchStudents)
           .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
+        FilterButton(model: model)
         if let sheet = model.sheet, !sheet.shows.isEmpty {
           ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
         }
@@ -186,6 +187,7 @@ private struct ShowControl: View {
         }
         .toggleStyle(.button)
         .help(choice.tip)
+        .onHover { model.rest(on: $0 ? choice.id : nil) }
       }
     }
     .accessibilityElement(children: .contain)
@@ -234,8 +236,11 @@ private struct EmptyGradebook: View {
       }
     case .clearSearch:
       Button(Labels.clearSearch) { model.search = "" }
-    case .clearFilters, .showAllStudents, nil:
-      // The Mac has no filters to clear yet: they come with the Filter panel.
+    case .clearFilters:
+      Button(Labels.clearFilters) { model.clearFilters() }
+    case .showAllStudents:
+      Button(Labels.showAllStudents) { model.narrow(to: []) }
+    case nil:
       EmptyView()
     }
   }

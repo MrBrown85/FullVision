@@ -27,6 +27,8 @@ final class GradebookModel {
   /// The room the grid has across, and whether the window is 700 points high or less.
   var room: CGFloat = 0
   var isShort = false
+  /// The kind of work Show's pointer rests on: in Scores, everything else dims.
+  var preview = Rules.Show.all
 
   /// Puts words on the clipboard, and answers whether they got there.
   @ObservationIgnored var copy: @MainActor (String) -> Bool = Clipboard.put
@@ -46,21 +48,19 @@ final class GradebookModel {
   @ObservationIgnored private var pressing: Task<Void, Never>?
   @ObservationIgnored var forgetting: Task<Void, Never>?
   @ObservationIgnored var quieting: Task<Void, Never>?
+  @ObservationIgnored var resting: Task<Void, Never>?
 
   var sheet: Rules.Sheet? { shown?.sheet }
 
   private func choose(
     view: Rules.View? = nil, order: Rules.RowOrder? = nil, search: String? = nil, show: Rules.Show? = nil,
-    only: [Door.StudentId]? = nil
+    filters: Rules.Filters? = nil
   ) {
     guard let now = choices else { return }
     leaveBox()
-    let filters = Rules.Filters(
-      categories: now.filters.categories, competencies: now.filters.competencies, modules: now.filters.modules,
-      students: only ?? now.filters.students)
     choices = Rules.Choices(
-      view: view ?? now.view, order: order ?? now.order, search: search ?? now.search, filters: filters,
-      show: show ?? now.show)
+      view: view ?? now.view, order: order ?? now.order, search: search ?? now.search,
+      filters: filters ?? now.filters, show: show ?? now.show)
   }
 
   var view: Rules.View {
@@ -75,9 +75,21 @@ final class GradebookModel {
     set { choose(search: newValue) }
   }
   func sort(_ order: Rules.RowOrder) { choose(order: order) }
-  func show(_ show: Rules.Show) { choose(show: show) }
-  /// Only these students, by name: Show Only This Student. None is everyone again.
-  func narrow(to students: [Door.StudentId]) { choose(only: students) }
+  func show(_ show: Rules.Show) {
+    rest(on: nil)
+    choose(show: show)
+  }
+  /// Changes the filters named, and leaves the others.
+  func filter(
+    categories: [Door.CategoryId]? = nil, competencies: [Door.CompetencyId]? = nil, modules: [Door.ModuleId]? = nil,
+    students: [Door.StudentId]? = nil
+  ) {
+    guard let now = choices?.filters else { return }
+    choose(
+      filters: Rules.Filters(
+        categories: categories ?? now.categories, competencies: competencies ?? now.competencies,
+        modules: modules ?? now.modules, students: students ?? now.students))
+  }
 
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
   func read(_ desk: Desk) async {

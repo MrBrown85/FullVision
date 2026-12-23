@@ -11,7 +11,7 @@ import Testing
 @MainActor
 final class GradebookWindow {
   let desk: Desk
-  private let window: NSWindow
+  private let window: PointedWindow
   /// The addresses its links opened.
   private(set) var opened: [URL] = []
   /// The window whose search box a test types in.
@@ -20,7 +20,7 @@ final class GradebookWindow {
   init(_ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
-    window = NSWindow(
+    window = PointedWindow(
       contentRect: NSRect(x: -9000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
@@ -67,7 +67,8 @@ final class GradebookWindow {
   var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
 
   /// A key as the keyboard sends it, to whatever the keyboard is in.
-  func press(_ typed: String, code: UInt16 = 0, shift: Bool = false) throws {
+  func press(_ typed: String, code: UInt16 = 0, shift: Bool = false, in other: NSWindow? = nil) throws {
+    let window = other ?? window
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [],
       timestamp: ProcessInfo.processInfo.systemUptime,
@@ -82,7 +83,8 @@ final class GradebookWindow {
       text, replacementRange: NSRange(location: NSNotFound, length: 0))
   }
 
-  func click(_ at: NSPoint) throws {
+  func click(_ at: NSPoint, in other: NSWindow? = nil) throws {
+    let window = other ?? window
     // A click on words being typed waits for the mouse to come up, and it never would.
     try #require(!(window.contentView?.hitTest(at) is NSText))
     for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -102,10 +104,12 @@ final class GradebookWindow {
   private var buttons: [NSPoint] {
     rings.map { NSPoint(x: $0.midX, y: $0.midY) }.sorted { $0.x < $1.x }
   }
+  /// The Filter button, just right of the search box.
+  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
   /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
   var buttonsInBar: [NSRect] {
     let top = grid.map { $0.convert($0.bounds, to: nil).maxY } ?? 0
-    return rings.filter { $0.minY > top && !bar.contains($0) }
+    return rings.filter { $0.minY > top && !bar.contains($0) && $0 != filter }
       .sorted { abs($0.midY - $1.midY) > 12 ? $0.midY > $1.midY : $0.minX < $1.minX }
   }
   var viewsAndSearch: [NSRect] { [views, search].compactMap { $0 }.map { $0.convert($0.bounds, to: nil) } }
@@ -130,6 +134,44 @@ final class GradebookWindow {
 }
 
 extension GradebookWindow {
+  /// Rests the pointer on a button of the toolbar, by its place after Filter, or takes it off the page.
+  func rest(on index: Int?) throws {
+    let button = buttonsInBar[index ?? 0]
+    let at = NSPoint(x: button.midX, y: button.midY)
+    let page = try #require(window.contentView?.hitTest(at))
+    window.pointer = index == nil ? .zero : at
+    for area in page.trackingAreas {
+      let crosses = NSEvent.enterExitEvent(
+        with: index == nil ? .mouseExited : .mouseEntered, location: window.pointer, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+        eventNumber: 0, trackingNumber: Int(bitPattern: ObjectIdentifier(area)), userData: nil)
+      if index == nil {
+        page.mouseExited(with: try #require(crosses))
+      } else {
+        page.mouseEntered(with: try #require(crosses))
+      }
+    }
+  }
+
+  /// The window and the panel, on the screen: where a popover goes depends on where the screen ends.
+  func onScreen() -> NSRect {
+    window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)
+    return window.frame
+  }
+
+  /// The Filter panel, while it is open.
+  var panel: FilterPanelOpen? {
+    let popovers = window.childWindows?.filter { "\(type(of: $0))".contains("Popover") && $0.isVisible } ?? []
+    return popovers.first.map { FilterPanelOpen(page: self, window: $0) }
+  }
+
+  func openFilter() async throws -> FilterPanelOpen {
+    let button = try #require(filter)
+    try click(NSPoint(x: button.midX, y: button.midY))
+    try await until { panel?.clear != nil }
+    return try #require(panel)
+  }
+
   /// A point in the grid's corner, so far from its left (or, below 0, its right) and up from its foot (or its top).
   private func inCorner(_ x: CGFloat, _ up: CGFloat) throws -> NSPoint {
     let corner = try #require(grid?.corner)
@@ -143,11 +185,18 @@ extension GradebookWindow {
   func newestFirst() throws -> NSPoint { try inCorner(50, -20) }
 }
 
+/// A window that is told where the pointer is: SwiftUI asks its window, and the Mac's own pointer is elsewhere.
+final class PointedWindow: NSWindow {
+  var pointer = NSPoint.zero
+  override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
+}
+
 /// The class the stand-in server knows, changed for one test.
 @MainActor
 struct OneClassChanged {
   var course: [String: Any]
   var book: [String: Any]
+  var map: [String: Any]
   private var bundle: [String: Any]
 
   init() throws {
@@ -156,6 +205,7 @@ struct OneClassChanged {
     bundle = try #require(answers["get_class_bundle"] as? [String: Any])
     book = try #require(bundle["gradebook"] as? [String: Any])
     course = try #require(book["course"] as? [String: Any])
+    map = try #require(bundle["learning_map"] as? [String: Any])
   }
 
   func list(_ name: String) -> [[String: Any]] { book[name] as? [[String: Any]] ?? [] }
@@ -164,7 +214,7 @@ struct OneClassChanged {
   func serve(_ mac: OneMac, others: [[String: Any]] = []) {
     var (served, book) = (bundle, book)
     book["course"] = course
-    served["gradebook"] = book
+    (served["gradebook"], served["learning_map"]) = (book, map)
     mac.server.answer("get_class_bundle", served)
     mac.server.answer("list_teacher_courses", [course] + others)
   }
