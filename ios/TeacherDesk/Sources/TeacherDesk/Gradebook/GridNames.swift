@@ -87,9 +87,15 @@ enum GridNames {
     Ink.lead(words, in: nameRoom(in: box, grade: grade))
   }
 
-  /// Whether a point in a student's row is on their name itself, which opens their page.
+  /// Under a name's left end: where its menu opens from the keyboard.
+  static func under(_ row: Int, _ layout: GridLayout) -> NSPoint {
+    NSPoint(x: lead, y: CGFloat(row + 1) * layout.row)
+  }
+
+  /// Whether a point in a student's row is on their name itself, which opens their menu.
   static func isOnName(_ point: NSPoint, _ row: Rules.SheetRow, in box: NSRect) -> Bool {
-    let wide = Ink.width(row.student.name, GridMeasure.name)
+    let tags = row.student.designations.reduce(0) { $0 + Ink.width($1.code, GridMeasure.tag) + GridMeasure.tagRoom }
+    let wide = Ink.width(row.student.name, GridMeasure.name) + tags
     return point.x >= box.minX + lead && point.x <= box.minX + lead + wide
   }
 }

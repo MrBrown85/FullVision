@@ -26,6 +26,8 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
   var access: GridAccess?
   var label = ""
   var onPress: (Rules.Place) -> Void = { _ in }
+  /// A screen reader asked for the menu on a cell.
+  var onMenu: (Rules.Place) -> Void = { _ in }
 
   override func draw(_ dirty: NSRect) {
     let layout = shown.layout

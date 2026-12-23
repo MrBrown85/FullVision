@@ -24,7 +24,7 @@ struct GradebookPage: View {
     .background(Look.bgSecondary)
     .overlay(alignment: .bottom) {
       if let told = model.told {
-        UndoMessage(words: told.words) { model.takeBack(desk) }.id(told)
+        UndoMessage(words: told.words, undo: told.hasUndo ? { model.takeBack(desk) } : nil).id(told)
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
@@ -118,18 +118,21 @@ struct GradebookPage: View {
 /// What was just done, with a button that takes it back. It goes by itself after ten seconds (ui/UndoMessage.tsx).
 private struct UndoMessage: View {
   let words: String
-  let undo: () -> Void
+  /// Nil when there is nothing to take back: a list was copied.
+  let undo: (() -> Void)?
 
   var body: some View {
     HStack(spacing: 12) {
       Text(words)
-      Button("Undo", action: undo)
-        .buttonStyle(.plain)
-        .font(.system(size: Look.textBase, weight: .semibold))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
-        .contentShape(.rect)
+      if let undo {
+        Button("Undo", action: undo)
+          .buttonStyle(.plain)
+          .font(.system(size: Look.textBase, weight: .semibold))
+          .padding(.horizontal, 12)
+          .padding(.vertical, 4)
+          .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.onFill.opacity(0.3)) }
+          .contentShape(.rect)
+      }
     }
     .font(.system(size: Look.textMd))
     .foregroundStyle(Look.onFill)

@@ -6,7 +6,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { NAME } from '../model/moves.ts';
-import { categoryWords, gradeWords, LINE, linePlaces } from '../model/nameCard.ts';
+import { CARD_WORDS, categoryWords, gainWords, gradeWords, LINE, linePlaces, moreWords } from '../model/nameCard.ts';
 import css from './NameCard.module.css';
 import { cellId } from './StudentRow.tsx';
 
@@ -79,7 +79,7 @@ function Line({ line }: Pick<StudentCard, 'line'>) {
     <svg
       className={css['line']}
       role="img"
-      aria-label="The grade over the year"
+      aria-label={CARD_WORDS.line}
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
@@ -116,18 +116,18 @@ function MissingWork({ missing, more, withAll }: Pick<StudentCard, 'missing' | '
   return (
     <>
       <div className={css['head']}>
-        <span>Missing Work</span>
-        {hasGains && <span>If Handed In</span>}
+        <span>{CARD_WORDS.missing}</span>
+        {hasGains && <span>{CARD_WORDS.gains}</span>}
       </div>
       {missing.map(({ title, day, gain }, at) => (
         // Two pieces can have the same title and day.
         <div key={`${title} ${day} ${at}`} className={css['row']}>
           <span className={css['what']}>{title}</span>
           <small>{day}</small>
-          {hasGains && <b className={css['gain']}>{gain ? `+${gain}%` : ''}</b>}
+          {hasGains && <b className={css['gain']}>{gainWords(gain)}</b>}
         </div>
       ))}
-      {more > 0 && <div className={css['more']}>{more} More</div>}
+      {more > 0 && <div className={css['more']}>{moreWords(more)}</div>}
       {withAll && (
         <div className={css['total']}>
           <span>{withAll.words}</span>

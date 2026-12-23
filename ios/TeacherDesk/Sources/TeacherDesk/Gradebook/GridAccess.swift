@@ -7,6 +7,8 @@ import TeacherKit
 final class GridElement: NSAccessibilityElement, @unchecked Sendable {
   nonisolated(unsafe) var frame: @MainActor () -> NSRect = { .zero }
   nonisolated(unsafe) var press: (@MainActor () -> Void)?
+  /// Opens its menu, where it has one.
+  nonisolated(unsafe) var menu: (@MainActor () -> Void)?
   nonisolated(unsafe) var index = 0
   nonisolated(unsafe) var rows = NSRange(location: 0, length: 1)
   nonisolated(unsafe) var columns = NSRange(location: 0, length: 1)
@@ -21,6 +23,11 @@ final class GridElement: NSAccessibilityElement, @unchecked Sendable {
   override func accessibilityPerformPress() -> Bool {
     guard let press else { return false }
     MainActor.assumeIsolated { press() }
+    return true
+  }
+  override func accessibilityPerformShowMenu() -> Bool {
+    guard let menu else { return false }
+    MainActor.assumeIsolated { menu() }
     return true
   }
 }
@@ -105,13 +112,15 @@ final class GridAccess {
     name.setAccessibilityLabel(student.student.name)
     let said = student.student.designations.map(\.words) + student.overall.grades.map(\.text) + [student.overall.word]
     name.setAccessibilityValue(said.filter { !$0.isEmpty }.joined(separator: ", "))
-    name.press = { [weak table] in
-      table?.onPress(Rules.Place(row: Double(at), column: Double(GridLayout.name)))
-    }
+    let onName = Rules.Place(row: Double(at), column: Double(GridLayout.name))
+    name.press = { [weak table] in table?.onPress(onName) }
+    name.menu = { [weak table] in table?.onMenu(onName) }
     return student.scores.enumerated().map { column, score in
       let cell = cell(at, column, in: row, of: table)
+      let place = Rules.Place(row: Double(at), column: Double(column))
       cell.setAccessibilityLabel(score.spoken)
-      cell.press = { [weak table] in table?.onPress(Rules.Place(row: Double(at), column: Double(column))) }
+      cell.press = { [weak table] in table?.onPress(place) }
+      if table.shown.layout.isScores { cell.menu = { [weak table] in table?.onMenu(place) } }
       return cell
     }
   }

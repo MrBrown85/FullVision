@@ -28,6 +28,7 @@ struct GridBox: NSViewRepresentable {
     grid.titleAt = { x, up in await model.title(at: x, up: up, desk) }
     grid.percentOf = { text in await model.percent(text, desk) }
     grid.onUndo = { model.undo(desk) }
+    grid.cards.card = { student in await model.nameCard(student, desk) }
     grid.canUndo = { model.hasUndo }
     grid.onKey = { [weak grid] key, shift in
       model.press(key, shift: shift, desk) { back in grid?.leave(back: back) }
@@ -73,6 +74,13 @@ struct GridBox: NSViewRepresentable {
       },
       returns: { column in
         if let work = model.work(under: column, desk) { model.askReturn(work, desk) }
+      },
+      name: { student in
+        guard let row = model.nameRow(student, desk) else { return MenuAsked() }
+        return await model.nameMenu(row, desk)
+      },
+      nameChose: { id, student in
+        if let row = model.nameRow(student, desk) { model.choose(name: id, on: row, desk) }
       })
   }
 

@@ -15,6 +15,8 @@ import {
   titleChose,
   titleMenuAt,
 } from '../../features/gradebook/model/menuActs.ts';
+import { nameChose, nameMenuAt } from '../../features/gradebook/model/nameActs.ts';
+import { nameCardAt } from '../../features/gradebook/model/nameCard.ts';
 globalThis.FullVisionRules = {
   firstChoices,
   readSheet,
@@ -33,4 +35,7 @@ globalThis.FullVisionRules = {
   takeBackConfirmed,
   returnAsked,
   returnConfirmed,
+  nameMenuAt,
+  nameChose,
+  nameCardAt,
 };

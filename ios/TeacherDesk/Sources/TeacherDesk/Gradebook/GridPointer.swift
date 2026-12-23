@@ -42,7 +42,9 @@ extension GridScroll {
   func hover(_ inWindow: NSPoint?) {
     var marked = marks
     marked.onReturn = nil
-    switch inWindow.map(hit) ?? .nothing {
+    let on = inWindow.map(hit) ?? .nothing
+    if case .name(let row, true) = on { cards.rest(on: name(in: row)) } else { cards.rest(on: nil) }
+    switch on {
     case .returns(let piece, let column): (marked.hoverRow, marked.hoverColumn, marked.onReturn) = (nil, column, piece)
     case .score(let row, let column):
       (marked.hoverRow, marked.hoverColumn) = (row < shown.layout.rows ? row : nil, column)

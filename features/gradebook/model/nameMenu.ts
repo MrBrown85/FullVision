@@ -14,9 +14,9 @@ export interface Marking {
   readonly status: BlankStatus | null;
 }
 
-type NameAction = 'page' | 'only' | 'observe' | 'copy' | 'undo' | 'missing' | 'excuse' | 'clear';
+export type NameAction = 'page' | 'only' | 'observe' | 'copy' | 'undo' | 'missing' | 'excuse' | 'clear';
 
-export interface MarkLine extends Marking {
+interface MarkLine extends Marking {
   readonly id: string;
   readonly name: string;
   readonly count: number;
