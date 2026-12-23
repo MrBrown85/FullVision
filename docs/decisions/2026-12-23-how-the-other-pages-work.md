@@ -1,6 +1,6 @@
 # How the Other Rebuilt Pages Work (2026-12-23)
 
-Colin's answers to the questions the page lists asked (`docs/plans/*-parity.md`), numbered as they were there. They hold for the rebuilt pages, on the web and in the Mac app. Today's pages stay as they are.
+Colin's answers to the questions the page lists asked (`docs/plans/*-parity.md`), numbered as they were there. They hold for the rebuilt pages, on the web and in the Mac app. Today's pages stay as they are, except for Class Settings 9.
 
 ## Assignments, Rubrics and the Calendar
 
@@ -25,6 +25,7 @@ Colin's answers to the questions the page lists asked (`docs/plans/*-parity.md`)
 6. **Every change on the page that would move a grade says so,** and only when one would.
 7. **Work in a 0% category, or in none, can still be left out of a level in a Proficiency class,** and the card says so. No grade changes.
 8. **Dragging a competency reorders it as well as changing its folder,** and the teacher's order shows in the Gradebook and on reports.
+9. **New Class and Duplicate Class need a connection,** also when it drops while FullVision is open. A class not sent yet is easily lost. Today's page does this too.
 
 ## Observations and Bulletins
 
