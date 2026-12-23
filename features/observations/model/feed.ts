@@ -5,6 +5,8 @@ import type { Term } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
+import type { Filters } from './filters.ts';
+import { dayFrom, passing } from './filters.ts';
 import { contextName } from './kinds.ts';
 
 /** How many show at first, and how many more each time. */
@@ -29,6 +31,7 @@ export interface Asked {
   readonly limit: number;
   /** The cards whose private words are showing, by key. */
   readonly uncovered: ReadonlySet<string>;
+  readonly filters: Filters;
 }
 
 export interface Card {
@@ -67,10 +70,12 @@ interface Empty {
 
 export interface Feed {
   readonly days: readonly Day[];
-  /** "Showing the newest 50 of 212.", or "of at least 500." '' when they all show. */
+  /** "Showing the newest 50 of 212.", or "of at least 500.", of those the filters let through. '' when they all show. */
   readonly more: string;
   /** In place of the notes. Null when there are some, and while they are on their way. */
   readonly empty: Empty | null;
+  /** The open concerns in the whole class, whatever the filters. One written for several students is one. */
+  readonly concerns: number;
 }
 
 const FAILED: Empty = {
@@ -84,15 +89,14 @@ const NONE: Empty = {
   canTryAgain: false,
 };
 const EMPTY = { failed: FAILED, here: NONE, coming: null };
+const NO_MATCH: Empty = { title: 'No matching observations', hint: 'Try adjusting your filters', canTryAgain: false };
 
-const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
 const longDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
 
 /** "Today", "Yesterday", or "Friday, Oct 16". */
 export function dayName(day: string, today: string): string {
   if (day === today) return 'Today';
-  const next = new Date(noonOf(day).getTime() + 86_400_000).toISOString().slice(0, 10);
-  return next === today ? 'Yesterday' : longDay.format(noonOf(day));
+  return dayFrom(day, 1) === today ? 'Yesterday' : longDay.format(new Date(`${day}T12:00:00Z`));
 }
 
 /** "with A, B and C", or "with A, B and 2 others". */
@@ -158,11 +162,18 @@ function moreWords(shown: number, all: number, mayHaveOlder: boolean): string {
   return all > shown ? `Showing the newest ${shown} of ${mayHaveOlder ? 'at least ' : ''}${all}.` : '';
 }
 
+/** What a search looks in: the note, the name, the tags, the context and the linked work's title, a field to a line.
+ * The words are the card's own, so a private note's are searched only while they show. */
+function seekOf({ text, name, tags, context }: Card, { work }: ClassObservation): string {
+  return [text, name, ...tags.map(tag => tag.name), context, work ?? ''].join('\n');
+}
+
 export function feedOf(noticed: Noticed, asked: Asked): Feed {
   // A withdrawn student's notes are kept, and not shown.
   const inClass = new Set(noticed.students.map(({ id }) => id));
-  const notes = noticed.notes.filter(({ studentId }) => inClass.has(studentId));
-  const toCard = cardMaker({ ...noticed, notes }, asked);
+  const all = noticed.notes.filter(({ studentId }) => inClass.has(studentId));
+  const toCard = cardMaker({ ...noticed, notes: all }, asked);
+  const notes = passing(all, asked.filters, { ...noticed, seekOf: note => seekOf(toCard(note), note) });
   const counts = groupedBy(notes, ({ day }) => day);
   const shown = groupedBy(notes.slice(0, asked.limit), ({ day }) => day);
   return {
@@ -176,6 +187,7 @@ export function feedOf(noticed: Noticed, asked: Asked): Feed {
       };
     }),
     more: moreWords(asked.limit, notes.length, noticed.mayHaveOlder),
-    empty: notes.length ? null : EMPTY[noticed.state],
+    empty: notes.length ? null : all.length ? NO_MATCH : EMPTY[noticed.state],
+    concerns: new Set(all.filter(note => note.isOpenConcern).map(({ id }) => id)).size,
   };
 }
