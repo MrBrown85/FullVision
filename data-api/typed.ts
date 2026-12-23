@@ -63,11 +63,13 @@ function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): S
   return saved;
 }
 
-/** Gives a level to some of the work's rows. It is dated the day of the work, or today in the class. */
-function giveLevel({ classId, studentId, assessmentId }: Cell, rows: readonly string[], level: LevelNumber | null) {
+/** Gives a level to some of the work's rows. It is dated the day of the work. On work with no date it is dated `undated`,
+    or with '' it keeps the day it had, and a new one is dated today. */
+function giveLevel(cell: Cell, rows: readonly string[], level: LevelNumber | null, undated: string) {
+  const { classId, studentId, assessmentId } = cell;
   const piece = pieceOf(classId, assessmentId) ?? {};
   const type = textOf(scoreTypeFor(piece));
-  const day = textOf(piece['date']) || courseToday(classId);
+  const day = textOf(piece['date']) || undated;
   return rows
     .map((id): unknown => Grader.typeLevel(classId, studentId, assessmentId, id, level ?? 0, day, type, ''))
     .every(answer => answer !== false);
@@ -78,7 +80,8 @@ export function typeLevel(cell: Cell, level: LevelNumber | null): Saved {
   const { classId, assessmentId } = cell;
   const why = readAssessment(classId, assessmentId)?.onRubric ? 'wrong kind of mark' : null;
   const rows = listOf(scoreTagIds(pieceOf(classId, assessmentId) ?? {}, classId)).map(textOf);
-  return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? why, () => giveLevel(cell, rows, level)));
+  const write = () => giveLevel(cell, rows, level, courseToday(classId));
+  return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? why, write));
 }
 
 /** Why a level can't be typed on this row, or null. */
@@ -89,7 +92,7 @@ function rowRefusal(cell: Cell, rowId: RowId) {
 
 /** A level on one competency or criterion. It takes off a + or −. Null clears it. */
 export const typeRowLevel = (cell: Cell, rowId: RowId, level: LevelNumber | null): Saved =>
-  undoably(cell, () => save(cell, rowRefusal(cell, rowId), () => giveLevel(cell, [rowId], level)), rowId);
+  undoably(cell, () => save(cell, rowRefusal(cell, rowId), () => giveLevel(cell, [rowId], level, '')), rowId);
 
 /** Puts a + (1) or − (-1) on a row's level, or takes it off when it is there. Null when that level can't have it: there is
     no level, or it is Extending and can't go higher. */
@@ -100,7 +103,7 @@ export function typePlusMinus(cell: Cell, rowId: RowId, sign: 1 | -1): Saved | n
   if (!now || normalizeScoreMod(now.level, next) !== next) return null;
   const row = fieldsOf(entriesOf(cell).find(entry => fieldsOf(entry)['tagId'] === rowId));
   const piece = pieceOf(classId, assessmentId) ?? {};
-  const day = textOf(piece['date']) || courseToday(classId);
+  const day = textOf(piece['date']); // with none, the level keeps the day it had
   const [type, note] = [textOf(scoreTypeFor(piece)), textOf(row['note'])];
   const write = (): unknown =>
     Grader.typePlusMinus(classId, studentId, assessmentId, rowId, now.level, day, type, note, next);

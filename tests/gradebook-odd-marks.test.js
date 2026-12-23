@@ -97,7 +97,7 @@ const madeUp = fc.record({
   steps: fc.array(step, { minLength: 3, maxLength: 10, size: 'max' }),
 });
 
-function seed(cid, { gradingSystem, pieces }) {
+function seed(cid, { gradingSystem, pieces, config = {} }) {
   COURSES[cid] = { id: cid, name: 'Science 10', gradingSystem };
   _cache.learningMaps[cid] = {
     subjects: [{ id: 'SUB', name: 'Science' }],
@@ -122,7 +122,7 @@ function seed(cid, { gradingSystem, pieces }) {
   }));
   _cache.assessments[cid] = work;
   _cache.statuses[cid] = {};
-  _cache.courseConfigs[cid] = {};
+  _cache.courseConfigs[cid] = { ...config };
   _cache.scores[cid] = Object.fromEntries(
     STUDENTS.map((sid, s) => [
       sid,
@@ -139,7 +139,7 @@ function seed(cid, { gradingSystem, pieces }) {
           tagId,
           score: scoreMode === 'complete' ? Number(score > 1) : score,
           mod: isLevel ? normalizeScoreMod(score, mod) : 0,
-          date,
+          date: date || '2026-10-01', // work with no date keeps the day it was scored
           note: k ? '' : note,
         }));
       }),
@@ -260,14 +260,13 @@ function leftOut(does, { sid, aid, row, digit, text, key: pressed }, classId, be
   return ['0', 'Backspace', 'Delete'].includes(pressed) && !hasScore(cell);
 }
 
-/* An entry with neither a score nor a comment is the same as none, as both undos have it. The day of a score on work with
-   no date is left out: typed in Competencies, today's page keeps the day it had and the new rules make it today. */
+/* An entry with neither a score nor a comment is the same as none, as both undos have it. */
 const saved = cid => ({
   scores: STUDENTS.map(sid =>
     (getScores(cid)[sid] || [])
       .filter(e => isScoreEntered(pieceOf(cid, e.assessmentId), e) || e.note)
       .map(({ assessmentId, tagId, score, mod = 0, date, type, note }) =>
-        JSON.stringify([assessmentId, tagId, score, mod, pieceOf(cid, assessmentId).date && date, type, note]),
+        JSON.stringify([assessmentId, tagId, score, mod, date, type, note]),
       )
       .sort(),
   ),
@@ -333,9 +332,9 @@ const work = more => ({
 });
 const FIRST = { sid: 's0', aid: 'a0', row: 0, text: null };
 /** Works `steps` on both sides, then gives what `read` finds on today's page and by the new rules. */
-function afterBoth(pieces, steps, read) {
+function afterBoth(pieces, steps, read, config) {
   let found;
-  inBoth({ gradingSystem: 'proficiency', pieces }, (old, rebuilt) => {
+  inBoth({ gradingSystem: 'proficiency', pieces, config }, (old, rebuilt) => {
     for (const { does, ...where } of steps) {
       onOldPage(does, { ...FIRST, ...where });
       byNewRules(does, { ...FIRST, ...where }, rebuilt);
@@ -349,4 +348,14 @@ const levels = cid => getScores(cid).s0.map(({ tagId, score }) => [tagId, score]
 it('⌘Z on one competency leaves the other one’s level when the work is Missing by then', () => {
   const steps = [{ does: 'key', key: '3' }, { does: 'cell', line: 'missing' }, { does: 'undo' }];
   expect(afterBoth([work()], steps, levels)).toEqual([[['T2', 2]], [['T2', 2]]]);
+});
+
+it('a level typed in Competencies on work with no date keeps the day the score had', () => {
+  const later = work({ date: '2026-11-05', marks: [{ ...TWO, score: 4 }, TWO, TWO] });
+  const read = cid => [getScores(cid).s0[0].score, getScores(cid).s0[0].date, getOverallProficiency(cid, 's0')];
+  const found = afterBoth([work({ date: '' }), later], [{ does: 'key', key: '1' }], read, { calcMethod: 'mostRecent' });
+  expect(found).toEqual([
+    [1, '2026-10-01', 4],
+    [1, '2026-10-01', 4],
+  ]);
 });
