@@ -188,7 +188,7 @@ test('the class menu is there only while the student list is shut, and an archiv
     new MutationObserver(() => {
       const main = document.querySelector('main');
       const list = document.querySelector('aside');
-      const hasOld = main.textContent.includes('77.5%') && main.textContent.includes('1 Late');
+      const hasOld = main.textContent.includes('77.5%') && main.textContent.includes('All Late');
       window.__seen.push([main.inert, hasOld && list.textContent.includes('Ava'), list.querySelector('select').value]);
     }).observe(document.body, { attributes: true, childList: true, subtree: true });
   });
