@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { toAssessmentId } from '../../../data-api/ids.ts';
 import type { GraderActs } from '../model/act.ts';
 import {
   boxTicked,
+  cellNow,
   commentLeft,
   levelPicked,
   markPicked,
   numberLeft,
   plusMinusPicked,
   scoreLeft,
+  shownAfter,
   statusPicked,
 } from '../model/act.ts';
-import { ana, ben, BOX, cell, group, madeDoor, madeMark, ROW, SIX } from './made.ts';
+import { openOn } from '../model/queue.ts';
+import { ana, ben, BOX, cell, cy, group, madeDoor, madeMark, madePlace, ROW, single, SIX } from './made.ts';
 
 beforeEach(() => vi.useFakeTimers({ now: Date.parse('2026-12-23T09:00:00') }));
 afterEach(() => vi.useRealTimers());
@@ -115,4 +119,25 @@ it('says why a save was refused, but leaves a full device to the sync dot (M4, U
   expect(refused('locked')).toBe('Not saved. Take off Missing or Excused to change this score.');
   expect(refused('not allowed')).toMatch(/not change it/);
   expect(refused('no room')).toBe('');
+});
+
+it('saves what was typed to the grade the page is on by then, and to nobody once that grade is gone', () => {
+  const together = madeDoor({ readGradeUnits: () => [group('Group 1', ana, ben, cy)] });
+  const place = openOn(madePlace({ studentId: ana.id }), ana.id, together);
+  expect(cellNow(place, together)).toEqual({ ...cell, studentId: ana.id });
+  // Ana is graded separately from another device while a comment for the group is half typed.
+  const anaLeft = madeDoor({ readGradeUnits: () => [single(ana), group('Group 1', ben, cy)] });
+  expect(cellNow(place, anaLeft)?.studentId).toBe(ben.id);
+  // Cy is put in a pair while a comment for Cy alone is half typed: saved, it would be copied to Ana.
+  const alone = openOn(madePlace({ studentId: cy.id }), cy.id, madeDoor());
+  expect(cellNow(alone, madeDoor({ readGradeUnits: () => [group('Pair 1', cy, ana)] }))).toBe(null);
+});
+
+it('after an undo shows whose grade came back, and stays for a change to other work', () => {
+  const place = madePlace({ studentId: ben.id });
+  const back = { ...cell, studentId: ana.id, rowId: null };
+  expect(shownAfter(place, { cell: back })).toBe(ana.id);
+  expect(shownAfter(place, { cell: { ...back, assessmentId: toAssessmentId('quiz') } })).toBe(null);
+  expect(shownAfter(place, { cell: null })).toBe(null);
+  expect(shownAfter(place, null)).toBe(null);
 });

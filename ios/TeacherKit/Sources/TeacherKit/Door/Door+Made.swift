@@ -853,8 +853,11 @@ extension Door {
     public let isThis: Bool
   }
 
-  public struct Undone: Decodable, Hashable, Sendable {
-    public let cell: RowCell?
+  public struct Undone: Codable, Hashable, Sendable {
+    public var cell: RowCell?
+    public init(cell: RowCell?) {
+      self.cell = cell
+    }
   }
 
   public struct Waiting: Decodable, Hashable, Sendable {

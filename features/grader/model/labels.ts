@@ -39,6 +39,7 @@ export const LABELS = {
   fluency: 'Oral Reading Fluency',
   fluencyShort: 'ORF',
   maze: 'Maze',
+  notSaved: 'What you typed wasn’t saved. This grade changed on another device.',
   rowsApart: 'Part of this is graded for each student. Grade it in today’s FullVision.',
   quizAnswers: 'Its quiz answers aren’t here yet. Assess them in today’s FullVision.',
 } as const;
