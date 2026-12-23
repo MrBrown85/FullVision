@@ -55,6 +55,13 @@ extension GradebookModel {
   func choose(_ place: Rules.Place) {
     if let cell = shown?.chosen(at: place) { choose(cell) }
   }
+  func choose(_ action: Rules.CellAction, at place: Rules.Place, _ desk: Desk) {
+    if case .score(let score)? = shown?.chosen(at: place) { choose(action, at: score, desk) }
+  }
+  func cellMenu(at place: Rules.Place, _ desk: Desk) async -> MenuAsked {
+    guard case .score(let score)? = shown?.chosen(at: place) else { return MenuAsked() }
+    return await cellMenu(at: score, desk)
+  }
   var boxPlace: Rules.Place? { shown?.place(of: box.map { .score($0.at) }) }
   var saidPlace: Rules.Place? { shown?.place(of: said.map { .score($0.at) }) }
 }

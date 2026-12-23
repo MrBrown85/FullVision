@@ -127,14 +127,15 @@ extension GridScroll {
 
   /// The menu on a score, open at a point in the window.
   private func askCellMenu(_ place: Rules.Place, at inWindow: NSPoint) {
+    guard case .score(let score)? = shown.chosen(at: place) else { return }
     window?.makeFirstResponder(self)
     onChoose(place)
     Task { [weak self] in
       guard let self else { return }
       await hold(row: Int(place.row), column: Int(place.column)) {
-        let asked = await menus.cell(place)
+        let asked = await menus.cell(score)
         popUp(asked, at: inWindow) { [weak self] id in
-          if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, place) }
+          if let action = Rules.CellAction(rawValue: id) { self?.menus.cellChose(action, score) }
         }
       }
     }
@@ -174,14 +175,15 @@ extension GridScroll {
   }
 
   func askTitleMenu(on column: Int, at inWindow: NSPoint) {
+    guard let work = shown.work(under: column) else { return }
     Task { [weak self] in
       guard let self else { return }
       tips.close()
       await hold(column: column) {
-        let asked = await menus.title(column)
+        let asked = await menus.title(work)
         popUp(asked, at: inWindow) { [weak self] id in
           self?.opener = self?.window?.firstResponder
-          if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, column) }
+          if let action = Rules.TitleAction(rawValue: id) { self?.menus.titleChose(action, work) }
         }
       }
     }
@@ -192,6 +194,6 @@ extension GridScroll {
     guard !asked.groups.isEmpty else { return }
     let lines = LineMenu(chose: chose)
     picker = lines
-    lines.menu(asked).popUp(positioning: nil, at: convert(inWindow, from: nil), in: self)
+    menus.open(lines.menu(asked), convert(inWindow, from: nil), self)
   }
 }

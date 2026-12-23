@@ -24,13 +24,13 @@ struct GradebookKeysProofTests {
     let at = place(2, column)
     page.model.choose(at)
     try await page.press("3")
-    var asked: [Rules.Place] = []
+    var asked: [ScoreAt] = []
     var names: [String] = []
     var lit: [Int?] = []
     // One of Apple's menus would hold the test up, so its lines are read and it is not opened.
-    page.grid.menus.cell = { [grid = page.grid] place in
-      asked.append(place)
-      names = await menu(place).groups.joined().map(\.name)
+    page.grid.menus.cell = { [grid = page.grid] score in
+      asked.append(score)
+      names = await menu(score).groups.joined().map(\.name)
       lit = [grid.marks.hoverRow, grid.marks.hoverColumn]
       return MenuAsked()
     }
@@ -41,7 +41,7 @@ struct GradebookKeysProofTests {
       try page.menuClick(at: NSPoint(x: box.midX, y: box.midY), in: page.grid.cells, control: control)
       try await until { asked.count == count && !page.grid.isMenuOpen }
       try await page.settle()
-      #expect(asked.last == at && page.model.place == at && lit == [2, column])
+      #expect(asked.last == (try page.score(at)) && page.model.place == at && lit == [2, column])
     }
     #expect(names == ["Edit Score", "Clear Score", "Mark Missing", "Excuse", "Mark Late"])
     // A screen reader opens it too.
@@ -49,7 +49,7 @@ struct GradebookKeysProofTests {
     #expect(spoken?.accessibilityPerformShowMenu() == true)
     try await until { asked.count == 3 }
     func choose(_ action: Rules.CellAction, at place: Rules.Place) async throws {
-      page.grid.menus.cellChose(action, place)
+      page.grid.menus.cellChose(action, try page.score(place))
       try await page.settle()
     }
     func text() -> String? { page.sheet.rows[2].scores[column].level?.text }
@@ -75,12 +75,12 @@ struct GradebookKeysProofTests {
   @Test func aHeadingHasTheMenuOfATitle() async throws {
     let page = try await GridInWindow(mac, .competencies)
     let (layout, menu) = (page.page.shown.layout, page.grid.menus.title)
-    var asked: [Int] = []
+    var asked: [Rules.Work] = []
     var names: [String] = []
     var lit: Int?
-    page.grid.menus.title = { [grid = page.grid] column in
-      asked.append(column)
-      names = await menu(column).groups.joined().map(\.name)
+    page.grid.menus.title = { [grid = page.grid] work in
+      asked.append(work)
+      names = await menu(work).groups.joined().map(\.name)
       lit = grid.marks.hoverColumn
       return MenuAsked()
     }
@@ -93,13 +93,13 @@ struct GradebookKeysProofTests {
     }
     for (y, control) in [(12, false), (layout.head - 12, false), (layout.head - 12, true)] {
       try await open(NSPoint(x: x, y: y), control: control)
-      #expect(asked.last == code && lit == code)
+      #expect(asked.last == (try page.work(code)) && lit == code)
       #expect(
         names.prefix(4)
           == ["View Class Results", "Edit Assessment Details", "Print Rubrics", "Mark Blank Cells Missing"])
     }
     let blanks = page.sheet.rows.count { $0.marks[layout.columns[code].piece].shown.kind == .none }
-    page.grid.menus.titleChose(.missing, code)
+    page.grid.menus.titleChose(.missing, try page.work(code))
     try await until { page.model.told != nil }
     try await page.settle()
     #expect(blanks > 0 && page.sheet.rows.allSatisfy { $0.marks[layout.columns[code].piece].shown.kind != .none })

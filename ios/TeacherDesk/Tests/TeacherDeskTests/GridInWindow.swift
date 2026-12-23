@@ -110,6 +110,11 @@ final class GridInWindow {
   func row(_ name: String) throws -> Int {
     try #require(sheet.rows.firstIndex { $0.student.name.hasPrefix(name + " ") })
   }
+  func score(_ place: Rules.Place) throws -> ScoreAt {
+    guard case .score(let score) = try #require(page.shown.chosen(at: place)) else { throw CancellationError() }
+    return score
+  }
+  func work(_ column: Int) throws -> Rules.Work { try #require(page.shown.work(under: column)) }
   func mark(_ row: Int, _ column: Int) -> Rules.SheetMark {
     sheet.rows[row].marks[page.shown.layout.columns[column].piece]
   }

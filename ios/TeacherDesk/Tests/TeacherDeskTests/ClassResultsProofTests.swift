@@ -129,7 +129,7 @@ struct ClassResultsProofTests {
   func opensFromMenu() async throws {
     let page = try await GridInWindow(OneMac())
     let column = try page.column(Self.lab)
-    let work = try #require(page.model.work(under: column, page.desk))
+    let work = try #require(page.model.shown?.work(under: column))
     let asked = await page.model.titleMenu(work, page.desk)
     let line = try #require(asked.groups.first?.first)
     #expect(line.name == "View Class Results" && line.hint == "Avg 3.0")

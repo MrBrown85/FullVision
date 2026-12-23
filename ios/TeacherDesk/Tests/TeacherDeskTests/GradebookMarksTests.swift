@@ -100,4 +100,34 @@ struct GradebookMarksTests {
     #expect(page.model.box == nil && page.grid.field == nil)
     #expect(try await shown(page, student, Self.work) == "4.0")
   }
+
+  // A menu acts on the score and the work it was opened on, though the rows and columns move before it closes.
+  @Test func aMenuActsOnWhatItWasOpenedOn() async throws {
+    let page = try await GridInWindow(mac)
+    let (grid, menus, column) = (page.grid, page.grid.menus, try page.column(Self.test))
+    let (student, goes) = (page.sheet.rows[2], takeOut(0, page))
+    grid.menus.cell = { score in
+      let asked = await menus.cell(score)
+      try? await page.run(goes)
+      return asked
+    }
+    grid.menus.title = { work in
+      let asked = await menus.title(work)
+      try? await page.run("saveAssessments('sci8', getAssessments('sci8').filter(a => a.id !== '\(Self.work)'))")
+      return asked
+    }
+    // Chooses its line in place of the teacher: one of Apple's menus would hold the test up.
+    var line = "Mark Missing"
+    grid.menus.open = { menu, _, _ in menu.performActionForItem(at: menu.indexOfItem(withTitle: line)) }
+    grid.reveal(Rules.Place(row: 2, column: Double(column)))
+    let box = grid.cells.box(2, column)
+    try page.menuClick(at: NSPoint(x: box.midX, y: box.midY), in: grid.cells)
+    try await until { try await shown(page, student, Self.test) == "M" }
+
+    line = "View Class Results"
+    try #require(page.column(Self.work) < column)
+    grid.askTitleMenu(on: column, at: .zero)
+    try await until { page.model.results.openOn != nil }
+    #expect(page.model.results.openOn?.rawValue == Self.test)
+  }
 }

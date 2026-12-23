@@ -122,7 +122,7 @@ struct GradebookEdgesProofTests {
       try await page.settle()
     }
     // The second student is Excused, which takes no score.
-    page.grid.menus.cellChose(.excused, place(1))
+    page.grid.menus.cellChose(.excused, try page.score(place(1)))
     try await page.settle()
     try #require(try await page.saved(1, column).status == .excused)
     try await doubleClick()

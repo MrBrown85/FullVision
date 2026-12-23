@@ -80,17 +80,17 @@ struct GradebookHeadingsProofTests {
   // K4: Return opens a slanted title's menu, and ⌃Return an upright one's. The menu keeps the keyboard on the title.
   @Test func aTitlesMenuOpensByKey() async throws {
     let page = try await GridInWindow(mac)
-    var asked: [Int] = []
-    page.grid.menus.title = { column in
-      asked.append(column)
+    var asked: [Rules.Work] = []
+    page.grid.menus.title = { work in
+      asked.append(work)
       return MenuAsked()
     }
     page.grid.window?.makeFirstResponder(page.grid.heads)
     try await page.press("ArrowRight", "ArrowRight", "Enter")
-    try await until { asked == [2] && !page.grid.isMenuOpen }
+    try await until { asked == [try page.work(2)] && !page.grid.isMenuOpen }
     #expect(page.grid.window?.firstResponder === page.grid.heads)
     page.grid.heads.showContextMenu(forSelection: nil)
-    try await until { asked == [2, 2] }
+    try await until { asked == [try page.work(2), try page.work(2)] }
   }
 
   // H3: a long title shows whole under the pointer or the keyboard, in both views, and a short one adds nothing. In
@@ -129,7 +129,7 @@ struct GradebookHeadingsProofTests {
     grid.heads.go(to: .title(at))
     try await page.press("Enter")
     #expect(opened == Array(repeating: page.page.shown.column(of: .title(at)), count: 2))
-    let work = try #require(page.model.work(under: opened[0], page.desk))
+    let work = try #require(page.model.shown?.work(under: opened[0]))
     #expect(work.page.absoluteString == "https://fullvision.ca/assignments?course=sci8&open=sci8q12")
   }
 

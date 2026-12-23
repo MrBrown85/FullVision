@@ -71,26 +71,22 @@ struct GridBox: NSViewRepresentable {
 
   private static func menus(_ model: GradebookModel, _ desk: Desk, after: @escaping () -> Void) -> GridMenus {
     GridMenus(
-      cell: { place in await model.cellMenu(at: place, desk) },
-      cellChose: { action, place in
-        model.choose(action, at: place, desk)
+      cell: { score in await model.cellMenu(at: score, desk) },
+      cellChose: { action, score in
+        model.choose(action, at: score, desk)
         after()
       },
-      title: { column in
-        guard let work = model.work(under: column, desk) else { return MenuAsked() }
-        return await model.titleMenu(work, desk)
-      },
-      titleChose: { action, column in
-        guard let work = model.work(under: column, desk) else { return }
+      title: { work in await model.titleMenu(work, desk) },
+      titleChose: { action, work in
         Task {
           if let page = await model.choose(action, on: work, desk) { NSWorkspace.shared.open(page) }
         }
       },
       page: { column in
-        if let work = model.work(under: column, desk) { NSWorkspace.shared.open(work.page) }
+        if let work = model.shown?.work(under: column) { NSWorkspace.shared.open(work.page) }
       },
       returns: { column in
-        if let work = model.work(under: column, desk) { model.askReturn(work, desk) }
+        if let work = model.shown?.work(under: column) { model.askReturn(work, desk) }
       },
       name: { student in
         guard let row = model.nameRow(student, desk) else { return MenuAsked() }

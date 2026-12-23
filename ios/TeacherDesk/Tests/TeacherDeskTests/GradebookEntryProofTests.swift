@@ -149,7 +149,7 @@ struct GradebookEntryProofTests {
     let ids = ["sci8q12", "sci8-quiz-growth-explain", "sci8q4", "sci8a1"]
     var had: [String: Door.Mark] = [:]
     for (id, status) in zip(ids, [Rules.CellAction.missing, .excused, .missing, .excused]) {
-      page.grid.menus.cellChose(status, place(0, try page.column(id)))
+      page.grid.menus.cellChose(status, try page.score(place(0, try page.column(id))))
       try await page.settle()
       had[id] = try await page.saved(0, try page.column(id))
       #expect(had[id]?.locked == true)
@@ -196,7 +196,7 @@ struct GradebookEntryProofTests {
     let told = page.sheet.rows[blank[0]].student.id.rawValue
     try await page.run("saveScoreComment('sci8', '\(told)', 'sci8-quiz-growth-explain', 'See me')")
     let was = page.sheet.rows.map { $0.marks[column].shown }
-    page.grid.menus.titleChose(.excused, column)
+    page.grid.menus.titleChose(.excused, try page.work(column))
     try await until { page.model.told != nil }
     try await page.settle()
     #expect(page.model.told?.words == "\(blank.count - 1) blank cells marked Excused")
@@ -257,7 +257,7 @@ struct GradebookEntryProofTests {
     page.model.search = "aiden"
     try await page.settle()
     #expect(page.sheet.rows.count == 1)
-    page.grid.menus.titleChose(.return, lab)
+    page.grid.menus.titleChose(.return, try page.work(lab))
     try await until {
       try await page.desk.door.readReturned(
         page.page.classId, assessmentId: work.id,

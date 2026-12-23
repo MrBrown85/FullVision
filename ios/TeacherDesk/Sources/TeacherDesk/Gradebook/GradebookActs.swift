@@ -18,11 +18,6 @@ struct CellSaid: Equatable {
 /// Typing and undo. What a key does is the page rules' to say and to save (model/act.ts): this carries the answer to the
 /// screen.
 extension GradebookModel {
-  func score(at place: Rules.Place) -> ScoreAt? {
-    guard case .score(let at)? = shown?.chosen(at: place) else { return nil }
-    return at
-  }
-
   /// What lies over the sheet.
   var over: GridOver {
     GridOver(

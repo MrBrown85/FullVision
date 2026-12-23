@@ -38,6 +38,13 @@ extension GridShown {
     return Rules.Place(row: Double(row), column: Double(column))
   }
 
+  /// The work under a title, and the students on screen: what its menu acts on.
+  func work(under column: Int) -> Rules.Work? {
+    guard layout.columns.indices.contains(column) else { return nil }
+    let piece = sheet.pieces[layout.columns[column].piece]
+    return Rules.Work(classId: classId, assessmentId: piece.assessment.id, shown: sheet.rows.map(\.student.id))
+  }
+
   private func column(of score: ScoreAt) -> Int? {
     layout.columns.firstIndex { at in
       let piece = sheet.pieces[at.piece]

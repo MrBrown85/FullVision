@@ -73,7 +73,7 @@ struct GradebookMenuTests {
       page.shown.layout.columns.indices.first { column in
         page.shown.sheet.rows.contains { $0.marks[page.shown.layout.columns[column].piece].shown.kind == .none }
       })
-    let work = try #require(model.work(under: column, desk))
+    let work = try #require(model.shown?.work(under: column))
     #expect(work.shown.count == 27)
     let menu = await model.titleMenu(work, desk)
     let names = menu.groups.joined().map(\.name)
