@@ -17,7 +17,7 @@ it('changes student on ← and →, but not while typing, in a checklist or unde
   expect(graderKeyDoes('ArrowRight', 'page', false, false, true, false).does).toBe('nothing');
 });
 
-it('saves and goes on with Return in the Score box, and nowhere else (T3)', () => {
+it('saves and goes on with Return in the Score box, and nowhere else (T3, Q6)', () => {
   expect(does('Enter', 'score', true)).toBe('saveNext');
   expect(does('Enter', 'comment', true)).toBe('nothing');
   expect(graderKeyDoes('Enter', 'score', true, false, true, false).does).toBe('saveNext');

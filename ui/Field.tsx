@@ -1,46 +1,67 @@
+import type { ChangeEvent, FocusEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import css from './Field.module.css';
 
-/** A line of typing with its name above it, and what is wrong with it below. */
-export function Field(props: {
+type Box = HTMLInputElement | HTMLTextAreaElement;
+
+interface Props {
   readonly label: string;
   readonly type?: 'text' | 'email' | 'password';
-  readonly placeholder: string;
+  readonly placeholder?: string;
   /** What the browser may fill in, or a password manager save. */
-  readonly fills: 'name' | 'email' | 'current-password' | 'new-password';
+  readonly fills?: 'name' | 'email' | 'current-password' | 'new-password';
   readonly minLength?: number;
+  readonly maxLength?: number;
+  /** How many lines it shows, when it takes more than one. */
+  readonly lines?: number;
+  /** May be left empty. */
+  readonly isOptional?: boolean;
+  readonly hint?: ReactNode;
   readonly text: string;
   /** Has the cursor when it appears, with what is in it selected. */
   readonly isFirst?: boolean;
   /** What is wrong with what was typed. The cursor goes there when it arrives. */
   readonly problem?: string | undefined;
-  readonly onType: (text: string) => void;
-}) {
+  /** Without it, the words are only to read. */
+  readonly onType?: ((text: string) => void) | undefined;
+  readonly onLeave?: (box: HTMLElement) => void;
+}
+
+/** Typing, a line or several, with its name above it. Below it, what is wrong with it and a hint. */
+export function Field(props: Props) {
   const id = useId();
-  const { isFirst = false, problem } = props;
-  const input = useCursor(isFirst, problem);
+  const { isFirst = false, problem, lines, hint } = props;
+  const said = [problem && `${id}-problem`, hint && `${id}-hint`].filter(Boolean).join(' ');
+  const box = {
+    className: css['input'],
+    id,
+    ref: useCursor(isFirst, problem),
+    placeholder: props.placeholder,
+    autoComplete: props.fills,
+    minLength: props.minLength,
+    maxLength: props.maxLength,
+    required: !props.isOptional,
+    readOnly: !props.onType,
+    'aria-invalid': !!problem,
+    'aria-describedby': said || undefined,
+    value: props.text,
+    onChange: (event: ChangeEvent<Box>) => props.onType?.(event.target.value),
+    onBlur: (event: FocusEvent<Box>) => props.onLeave?.(event.currentTarget),
+  };
   return (
     <div className={css['field']}>
       <label className={css['label']} htmlFor={id}>
         {props.label}
       </label>
-      <input
-        className={css['input']}
-        id={id}
-        ref={input}
-        type={props.type ?? 'text'}
-        placeholder={props.placeholder}
-        autoComplete={props.fills}
-        minLength={props.minLength}
-        required
-        aria-invalid={!!problem}
-        aria-describedby={problem && `${id}-problem`}
-        value={props.text}
-        onChange={event => props.onType(event.target.value)}
-      />
+      {lines ? <textarea {...box} rows={lines} /> : <input {...box} type={props.type ?? 'text'} />}
       {problem && (
         <p id={`${id}-problem`} className={css['problem']}>
           {problem}
+        </p>
+      )}
+      {hint && (
+        <p id={`${id}-hint`} className={css['hint']}>
+          {hint}
         </p>
       )}
     </div>
@@ -48,7 +69,7 @@ export function Field(props: {
 }
 
 function useCursor(isFirst: boolean, problem: string | undefined) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => {
     if (!isFirst) return;
     input.current?.focus();

@@ -74,6 +74,8 @@
 
 .return {
   display: flex;
+  /* Under the words in a narrow window, so its menu opens clear of the grade. */
+  margin-left: auto;
 }
 
 .main {
