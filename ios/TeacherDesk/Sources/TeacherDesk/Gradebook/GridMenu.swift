@@ -42,11 +42,6 @@ struct MenuAsked: Equatable {
       })
   }
 
-  /// Without the lines for what the Mac does not have yet.
-  func without(_ id: String) -> MenuAsked {
-    MenuAsked(groups: groups.map { $0.filter { $0.id != id } }.filter { !$0.isEmpty }, note: note)
-  }
-
   /// With a few words at the end of one line.
   func with(_ hint: String, beside id: String) -> MenuAsked {
     var asked = self

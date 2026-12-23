@@ -13,16 +13,17 @@ extension GradebookModel {
       only: choices?.filters.students ?? [])
   }
 
-  /// The menu on a name, as the row is now. The Mac has no Add Observation yet.
+  /// The menu on a name, as the row is now.
   func nameMenu(_ row: Rules.NameRow, _ desk: Desk) async -> MenuAsked {
     guard let groups = try? await desk.door.rules.nameMenuAt(row) else { return MenuAsked() }
-    return MenuAsked(groups).without(Rules.NameAction.observe.rawValue)
+    return MenuAsked(groups)
   }
 
   /// Does a line of a name's menu, or of a list it opens.
   func choose(name id: String, on row: Rules.NameRow, _ desk: Desk) {
     inTurn { [self] in
       guard let chose = try? await desk.door.rules.nameChose(row, id: id) else { return }
+      if chose.observes { observe(row.classId, [row.studentId], nil, isList: false, desk) }
       if chose.opensPage { desk.place = .student(row.studentId) }
       if let only = chose.only { narrow(to: only) }
       if let copies = chose.copies {

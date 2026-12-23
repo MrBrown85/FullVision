@@ -71,11 +71,11 @@ public final class Store: @unchecked Sendable {
   /// Called inside the lock, so a listener only passes it on.
   private func tell(_ key: String?) { listeners.forEach { $0(key) } }
 
-  func get(_ key: String) -> String? { lock.withLock { values[key] } }
+  public func get(_ key: String) -> String? { lock.withLock { values[key] } }
 
   /// False, and nothing changed, when the disk is full: the data layer hears of it as a web page does of full storage.
   @discardableResult
-  func set(_ key: String, _ value: String) -> Bool {
+  public func set(_ key: String, _ value: String) -> Bool {
     lock.withLock {
       guard write(key, value) & 0xff != SQLITE_FULL else { return false }
       if values.updateValue(value, forKey: key) == nil { order.append(key) }
@@ -89,7 +89,7 @@ public final class Store: @unchecked Sendable {
     run("INSERT OR REPLACE INTO kept (key, value) VALUES (?, ?)", key, value)
   }
 
-  func remove(_ key: String) {
+  public func remove(_ key: String) {
     lock.withLock {
       guard values.removeValue(forKey: key) != nil else { return }
       order.removeAll { $0 == key }

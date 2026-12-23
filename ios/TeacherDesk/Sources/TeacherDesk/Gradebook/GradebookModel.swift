@@ -25,12 +25,16 @@ final class GradebookModel {
   var said: CellSaid?
   /// What was just done, for as long as it can be taken back.
   var told: Rules.Told?
+  /// What its Undo does, where that is not a change to the scores.
+  var undoTold: (@MainActor () async -> Void)?
   /// What a menu asks before it goes on.
   var asked: MenuQuestion?
   /// Class Results, beside the grid.
   let results = ClassResults()
   /// Print Grades, while it is open.
   var printing: PrintGradesModel?
+  /// Add Observation, while it is open.
+  var observing: Observing?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
   /// The room the grid has across, and whether the window is 700 points high or less.

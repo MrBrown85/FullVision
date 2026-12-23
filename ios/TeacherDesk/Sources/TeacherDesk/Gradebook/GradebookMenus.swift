@@ -9,10 +9,10 @@ struct MenuQuestion {
 
 /// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
 extension GradebookModel {
-  /// The menu on a score, as the cell is now. The Mac has no Add Observation yet.
+  /// The menu on a score, as the cell is now.
   func cellMenu(at score: ScoreAt, _ desk: Desk) async -> MenuAsked {
     guard let groups = try? await desk.door.rules.cellMenuAt(score.cell) else { return MenuAsked() }
-    return MenuAsked(groups).without(Rules.CellAction.observe.rawValue)
+    return MenuAsked(groups)
   }
 
   func choose(_ action: Rules.CellAction, at score: ScoreAt, _ desk: Desk) {
@@ -20,6 +20,9 @@ extension GradebookModel {
       guard let shown, let chose = try? await desk.door.rules.cellChose(score.cell, action: action) else { return }
       if !chose.words.isEmpty { say(chose.words, at: score, isRefusal: true) }
       if let told = chose.told { tell(told) }
+      if chose.observes {
+        observe(score.cell.classId, [score.cell.studentId], score.cell.assessmentId, isList: false, desk)
+      }
       guard chose.opensBox, let view = choices?.view,
         let pressed = try? await desk.door.rules.keyPressed(view, cell: score.cell, rowId: score.rowId, key: nil)
       else { return }
@@ -43,6 +46,12 @@ extension GradebookModel {
         classId: work.classId, assessmentId: work.assessmentId, shown: list.students.map(\.student.id))
       _ = await choose(action, on: unmarked, desk)
     }
+  }
+
+  /// Record an Observation for These, under a list in Class Results.
+  func observeListed(_ students: [Door.StudentId], _ desk: Desk) {
+    guard let work = results.work else { return }
+    observe(work.classId, students, work.assessmentId, isList: true, desk)
   }
 
   /// The card on the average under a column. None where the results are open.

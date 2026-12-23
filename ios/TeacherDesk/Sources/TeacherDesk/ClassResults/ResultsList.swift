@@ -7,6 +7,10 @@ struct ResultsList: View {
   /// Puts away the students picked in a chart. Nil on a list that is always there.
   let clear: (() -> Void)?
   let mark: (Rules.TitleAction) -> Void
+  let observe: ([Door.StudentId]) -> Void
+  @Environment(Desk.self) private var desk
+  /// "Record an Observation for These 6".
+  @State private var observeName = ""
   @State private var showsAll = false
 
   var body: some View {
@@ -31,6 +35,19 @@ struct ResultsList: View {
         }
         .controlSize(.large)
       }
+      if !observeName.isEmpty {
+        Button(observeName) { observe(list.students.map(\.student.id)) }.controlSize(.large)
+      }
+    }
+    .task(id: list) { observeName = await nameToObserve() ?? "" }
+  }
+
+  /// Empty under those with nothing handed in to have been seen, as on the web (web/Lists.tsx, web/CompleteResults.tsx).
+  private func nameToObserve() async -> String? {
+    switch list.key {
+    case "missing", "unmarked", "gone": nil
+    case "incomplete": Rules.ObservationsLabels.record
+    default: try? await desk.door.rules.observeName(Double(list.students.count))
     }
   }
 
