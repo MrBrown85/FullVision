@@ -155,7 +155,7 @@ const FRESH = 15_000;
 
 /** Asks the server for what students sent since: work, reflections and answers, which the figures count as they come.
  * Each is read again only once it is old. Nothing says it failed but the sync dot. */
-function lookForSent(classId: ClassId): void {
+export function lookForSent(classId: ClassId): void {
   refreshStudentWork(classId).catch(() => null);
   if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
   else StudentVoice.load(classId, noteChoice).catch(() => null);

@@ -9,12 +9,10 @@ export function designationTip(of: Designation): string {
 }
 
 /** The students either side of one, in the order given. Null at an end. */
-interface Neighbours {
-  readonly before: Student | null;
-  readonly after: Student | null;
-}
-
-export function neighbours(students: readonly Student[], id: StudentId): Neighbours {
+export function neighbours(
+  students: readonly Student[],
+  id: StudentId,
+): { readonly before: Student | null; readonly after: Student | null } {
   const at = students.findIndex(student => student.id === id);
   return { before: students[at - 1] ?? null, after: students[at + 1] ?? null };
 }

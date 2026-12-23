@@ -1,17 +1,15 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect } from 'react';
-import { may } from '../data-api/access.ts';
-import { readClass, readClassState } from '../data-api/classes.ts';
-import type { ClassState } from '../data-api/classes.ts';
-import type { ClassId } from '../data-api/ids.ts';
-import { toClassId } from '../data-api/ids.ts';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { showYear } from '../data-api/classes.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
+import { toClassId, toStudentId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
-import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
-import { showYear } from '../features/gradebook/model/sheet.ts';
+import { LABELS } from '../features/student/model/labels.ts';
+import { readStudentPage } from '../features/student/model/page.ts';
 import { Student } from '../features/student/web/Student.tsx';
 import { Failed } from './Failed.tsx';
-import { Notice, OPEN_TODAY } from './NotBuilt.tsx';
+import { Notice } from './NotBuilt.tsx';
 import { Opening } from './Opening.tsx';
 import { STUDENT_PAGE, studentAt, todayAt } from './pages.ts';
 import { useTitle } from './useTitle.ts';
@@ -20,68 +18,70 @@ import { useTitle } from './useTitle.ts';
 export function StudentPage() {
   const link = new URLSearchParams(useLocation({ select: ({ searchStr }) => searchStr }));
   const open = useDoor(openClassId);
-  const course = link.get('course');
+  const [course, id] = [link.get('course'), link.get('id')];
   const classId = course ? toClassId(course) : open;
-  const isOurs = classId !== null && may(classId, 'view');
-  // An archived class is never the open one (shared/data-course-list.ts, getActiveCourse).
-  const isArchived = useDoor(() => isOurs && readClass(classId)?.archived === true);
-  const opens = isOurs && !isArchived ? classId : null;
-  useEffect(() => {
-    if (opens && opens !== openClassId()) openClass(opens).catch(reportError);
-  }, [opens]);
-  if (!isOurs) return <NoStudent />;
-  if (isArchived) {
-    const text = 'This class is archived. Archived classes aren’t in the new FullVision yet.';
-    return <Notice text={text} way={OPEN_TODAY} href={todayAt(STUDENT_PAGE, Object.fromEntries(link))} />;
-  }
-  return classId === open ? <OfClass key={classId} classId={classId} link={link} /> : <Opening />;
+  if (!classId || !id) return <NoStudent />;
+  return <OfClass key={classId} classNamed={classId} studentId={toStudentId(id)} link={link} />;
 }
 
-function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: URLSearchParams }) {
+/** Opens the class, once: another picked while this page is up is on its way to its own page. Then it is the year so far,
+ * before it is drawn, so no term's figures show first. */
+function useOpened(classId: ClassId, mayOpen: boolean, isShown: boolean) {
+  useEffect(() => {
+    if (mayOpen && classId !== openClassId()) openClass(classId).catch(reportError);
+  }, [mayOpen, classId]);
+  useLayoutEffect(() => {
+    if (isShown) showYear(classId);
+  }, [isShown, classId]);
+}
+
+function OfClass(props: {
+  readonly classNamed: ClassId;
+  readonly studentId: StudentId;
+  readonly link: URLSearchParams;
+}) {
   const navigate = useNavigate();
   const go = (href: string, replace: boolean) => void navigate({ href, replace }).catch(reportError);
-  const state = useDoor(() => readClassState(classId));
-  const id = link.get('id');
-  const student = useDoor(() => readStudents(classId, 'lastName')).find(each => each.id === id);
-  useTitle(`FullVision — ${student?.name ?? 'Student'}`);
-  useLayoutEffect(() => showYear(classId), [classId]); // before it is drawn, so no term's figures show first
-  if (!student) return <NoneYet state={state} />;
-  const asks = { course: classId, id: student.id };
-  const observation = link.get('ob') ?? '';
+  const observation = props.link.get('ob') ?? '';
+  const [hadWork, setHadWork] = useState(false);
+  const link = { tab: props.link.get('tab') ?? '', observation, hadWork };
+  const { classId, state, shown } = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
+  if (shown?.figures.work && !hadWork) setHadWork(true);
+  useOpened(classId, state !== 'notFound' && state !== 'archived', shown !== null);
+  useTitle(`FullVision — ${shown?.student.name ?? LABELS.student}`);
+  if (state === 'notFound') return <NoStudent />;
+  if (state === 'archived') {
+    return (
+      <Notice
+        text={LABELS.archived}
+        way={LABELS.openToday}
+        href={todayAt(STUDENT_PAGE, Object.fromEntries(props.link))}
+      />
+    );
+  }
+  if (state === 'failed') return <Failed title={LABELS.failed}>{LABELS.failedWhy}</Failed>;
+  if (!shown) return <Opening />;
+  const { id } = shown.student;
+  const asks = { course: classId, id };
   return (
     <Student
       classId={classId}
-      student={student}
-      link={{ tab: link.get('tab') ?? '', observation }}
+      shown={shown}
       dashboard="/dashboard"
-      commentsPage={todayAt('/reports', { course: classId, tab: 'questionnaire', student: student.id })}
+      commentsPage={todayAt('/reports', { course: classId, tab: 'questionnaire', student: id })}
       todayPage={todayAt(STUDENT_PAGE, asks)}
-      onTab={tab => go(studentAt(classId, student.id, tab), true)}
-      onStudent={(next, tab) => go(studentAt(classId, next, tab), false)}
+      onTab={tab => go(studentAt(classId, id, tab), true)}
+      onStudent={next => go(studentAt(classId, next, shown.tab), false)}
     >
-      {tab => (
-        <Notice
-          text="This tab isn’t in the new FullVision yet."
-          way={OPEN_TODAY}
-          href={todayAt(STUDENT_PAGE, { ...asks, tab, ...(observation && { ob: observation }) })}
-        />
-      )}
+      <Notice
+        text={LABELS.notBuilt}
+        way={LABELS.openToday}
+        href={todayAt(STUDENT_PAGE, { ...asks, tab: shown.tab, ...(observation && { ob: observation }) })}
+      />
     </Student>
   );
 }
 
-/** With no such student in what this device has. Only a class known to be whole can say they aren't in it. */
-function NoneYet({ state }: { readonly state: ClassState }) {
-  if (state === 'here' || state === 'offline') return <NoStudent />;
-  if (state !== 'failed') return <Opening />;
-  return <Failed title="This Class Didn’t Load">Check your internet connection. Nothing you saved is lost.</Failed>;
-}
-
 const NoStudent = () => (
-  <Notice
-    title="Student not found"
-    text="This student may have been removed or the link is outdated."
-    way="Back to Dashboard"
-    href="/dashboard"
-  />
+  <Notice title={LABELS.notFound} text={LABELS.notFoundWhy} way={LABELS.toDashboard} href="/dashboard" />
 );

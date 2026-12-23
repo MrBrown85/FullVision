@@ -160,3 +160,8 @@ export function showTerm(classId: ClassId, term: number | null): void {
   setActiveTerm(classId, term);
   noteChoice();
 }
+
+/** For a page that is always the year so far: a term chosen in Reports does not carry over to it. */
+export function showYear(classId: ClassId, door = { readTermShown, showTerm }): void {
+  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
+}

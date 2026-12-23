@@ -26,7 +26,7 @@ export function Notice(props: {
   );
 }
 
-export const OPEN_TODAY = 'Open It in Today’s FullVision';
+const OPEN_TODAY = 'Open It in Today’s FullVision';
 
 /** Where a page will be. Until then it opens in today's FullVision, at the same class. */
 export function NotBuilt({ path, name }: { readonly path: string; readonly name: string }) {

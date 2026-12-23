@@ -1,33 +1,21 @@
 import { expect, it } from 'vitest';
 import type { StudentFigures } from '../../../data-api/studentPage.ts';
-import { openTab, tabsOf } from '../model/tabs.ts';
+import { openTab, tabLinked, tabsOf } from '../model/tabs.ts';
+import { FIGURES } from './made.ts';
 
 const LINK = { tab: '', observation: '', last: '', hasWork: true, hadWork: true };
-const NONE: StudentFigures = {
-  hasStudentPage: false,
-  birthday: '',
-  missing: [],
-  excused: [],
-  late: [],
-  level: { text: '3.0', word: 'Proficient', level: 3 },
-  letter: null,
-  competencies: 27,
-  scored: 0,
-  proficient: 0,
-  assessments: 38,
-  work: null,
-  notes: 0,
-  goals: 0,
-  reflections: null,
-};
 const figuresOf = (says: Partial<StudentFigures>) =>
-  Object.fromEntries(tabsOf({ ...NONE, ...says }).map(({ id, figure, needs }) => [id, [figure, needs]]));
+  Object.fromEntries(tabsOf({ ...FIGURES, ...says }).map(({ id, figure, needs }) => [id, [figure, needs]]));
 
 it('opens the tab the link names, then Observations for one observation, then the last one here (A2)', () => {
   expect(openTab({ ...LINK, tab: 'comps', observation: 'n1', last: 'grades' })).toBe('comps');
   expect(openTab({ ...LINK, observation: 'n1', last: 'grades' })).toBe('evidence');
   expect(openTab({ ...LINK, tab: 'nonsense', last: 'grades' })).toBe('grades');
   expect(openTab(LINK)).toBe('overview');
+});
+
+it('knows the tab a link asks for, for the next student in the list (A6)', () => {
+  expect([tabLinked('grades', 'n1'), tabLinked('', 'n1'), tabLinked('', '')]).toEqual(['grades', 'evidence', null]);
 });
 
 it('opens the tab that took an old one in (A3)', () => {

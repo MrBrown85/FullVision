@@ -1,45 +1,33 @@
 import type { Key, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { keepLastTab, readLastTab, readStudentFigures, watchForSent } from '../../../data-api/studentPage.ts';
+import { keepLastTab, watchForSent } from '../../../data-api/studentPage.ts';
 import type { Student as OneStudent } from '../../../data-api/students.ts';
-import { readStudents } from '../../../data-api/students.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
 import { Breadcrumb } from '../../../ui/Breadcrumb.tsx';
-import { neighbours } from '../model/header.ts';
+import { LABELS } from '../model/labels.ts';
+import type { StudentPageShown } from '../model/page.ts';
 import type { StudentTabId } from '../model/tabs.ts';
-import { openTab, tabsOf } from '../model/tabs.ts';
 import { Header } from './Header.tsx';
 import css from './Student.module.css';
 
 interface Shown {
   readonly classId: ClassId;
-  readonly student: OneStudent;
-  /** The tab and the observation the link names, '' for none. */
-  readonly link: { readonly tab: string; readonly observation: string };
+  readonly shown: StudentPageShown;
   readonly dashboard: string;
   readonly commentsPage: string;
   readonly todayPage: string;
   readonly onTab: (tab: StudentTabId) => void;
-  readonly onStudent: (studentId: StudentId, tab: StudentTabId) => void;
-  readonly children: (tab: StudentTabId) => ReactNode;
+  readonly onStudent: (studentId: StudentId) => void;
+  /** The open tab's part. */
+  readonly children: ReactNode;
 }
 
 /** One student: who they are, how they are doing, and a tab for each part of their record. */
 export function Student(props: Shown) {
-  const { classId, student, link, onTab } = props;
-  const { before, after } = neighbours(
-    useDoor(() => readStudents(classId, 'lastName')),
-    student.id,
-  );
-  const figures = useDoor(() => readStudentFigures(classId, student.id));
-  const hasWork = figures.work !== null;
-  const [hadWork] = useState(hasWork);
-  const tab = openTab({ ...link, last: readLastTab(), hasWork, hadWork });
+  const { classId, onTab, onStudent } = props;
+  const { student, figures, tabs, tab, before, after } = props.shown;
   useEffect(() => watchForSent(classId), [classId, student.id, tab]);
-  const tabs = tabsOf(figures);
-  const step = (id: StudentId) => props.onStudent(id, tab);
   const choose = (chosen: Key) => {
     const id = tabs.find(each => each.id === chosen)?.id;
     if (!id || id === tab) return;
@@ -50,15 +38,17 @@ export function Student(props: Shown) {
     <div className={css['page']}>
       <div className={css['bar']}>
         <Breadcrumb dashboard={props.dashboard} here={student.name} />
-        <Step way="Previous" to={before} onStep={step} />
-        <Step way="Next" to={after} onStep={step} />
-        {figures.hasStudentPage && <a href={props.todayPage}>View as Student in Today’s FullVision</a>}
-        <a href={props.todayPage}>Edit Student in Today’s FullVision</a>
+        <div className={css['steps']}>
+          <Step way="previous" to={before} onStep={onStudent} />
+          <Step way="next" to={after} onStep={onStudent} />
+        </div>
+        {figures.hasStudentPage && <a href={props.todayPage}>{LABELS.viewAsStudent}</a>}
+        <a href={props.todayPage}>{LABELS.editStudent}</a>
       </div>
       <div className={css['scroll']}>
         <Header student={student} figures={figures} commentsPage={props.commentsPage} />
         <Tabs selectedKey={tab} onSelectionChange={choose}>
-          <TabList aria-label="Student details" className={css['tabs'] ?? ''}>
+          <TabList aria-label={LABELS.tabs} className={css['tabs'] ?? ''}>
             {tabs.map(({ id, name, figure, needs }) => (
               <Tab key={id} id={id} className={css['tab'] ?? ''}>
                 <span className={css['name']}>{name}</span>
@@ -69,7 +59,7 @@ export function Student(props: Shown) {
             ))}
           </TabList>
           <TabPanel id={tab} className={css['panel'] ?? ''}>
-            {props.children(tab)}
+            {props.children}
           </TabPanel>
         </Tabs>
       </div>
@@ -79,12 +69,12 @@ export function Student(props: Shown) {
 
 /** ‹ or ›, off at the end of the class. */
 function Step(props: {
-  readonly way: 'Previous' | 'Next';
+  readonly way: 'previous' | 'next';
   readonly to: OneStudent | null;
   readonly onStep: (studentId: StudentId) => void;
 }) {
   const { way, to } = props;
-  const words = `${way} student${to ? `: ${to.name}` : ''}`;
+  const words = LABELS[way] + (to ? `: ${to.name}` : '');
   return (
     <button
       type="button"
@@ -94,7 +84,7 @@ function Step(props: {
       aria-disabled={!to} // not `disabled`, which would drop the keyboard's place at the end of the class
       onClick={() => to && props.onStep(to.id)}
     >
-      {way === 'Next' ? '›' : '‹'}
+      {way === 'next' ? '›' : '‹'}
     </button>
   );
 }

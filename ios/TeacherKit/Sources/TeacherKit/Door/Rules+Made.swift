@@ -21,7 +21,9 @@ extension Rules {
   public typealias CompetencyId = Door.CompetencyId
   public typealias Designation = Door.Designation
   public typealias KeptPrinting = Door.KeptPrinting
+  public typealias LetterNow = Door.LetterNow
   public typealias LevelCount = Door.LevelCount
+  public typealias LevelNow = Door.LevelNow
   public typealias MapSection = Door.MapSection
   public typealias Module = Door.Module
   public typealias ModuleId = Door.ModuleId
@@ -31,6 +33,7 @@ extension Rules {
   public typealias Overall = Door.Overall
   public typealias PointsShown = Door.PointsShown
   public typealias ReadingMove = Door.ReadingMove
+  public typealias Reflected = Door.Reflected
   public typealias ResultsBy = Door.ResultsBy
   public typealias RowId = Door.RowId
   public typealias RowShown = Door.RowShown
@@ -51,6 +54,7 @@ extension Rules {
   public typealias TrendPoint = Door.TrendPoint
   public typealias Undone = Door.Undone
   public typealias WorkCopy = Door.WorkCopy
+  public typealias WorkIn = Door.WorkIn
 }
 
 extension Rules {
@@ -413,11 +417,6 @@ extension Rules {
     public let show: String
     public let hide: String
     public let students: [Student]
-  }
-
-  public struct Neighbours: Decodable, Hashable, Sendable {
-    public let before: Student?
-    public let after: Student?
   }
 
   public struct Note: Codable, Hashable, Sendable {
@@ -841,21 +840,6 @@ extension Rules {
     public let leaves: Bool
   }
 
-  public struct StudentLink: Codable, Hashable, Sendable {
-    public var tab: String
-    public var observation: String
-    public var last: String
-    public var hasWork: Bool
-    public var hadWork: Bool
-    public init(tab: String, observation: String, last: String, hasWork: Bool, hadWork: Bool) {
-      self.tab = tab
-      self.observation = observation
-      self.last = last
-      self.hasWork = hasWork
-      self.hadWork = hadWork
-    }
-  }
-
   public struct StudentListed: Decodable, Hashable, Sendable {
     public let status: BlankStatus?
     public let score: String
@@ -863,6 +847,41 @@ extension Rules {
     public let levelName: String
     public let move: ReadingMove?
     public let student: Student
+  }
+
+  public struct StudentPageLink: Codable, Hashable, Sendable {
+    public var tab: String
+    public var observation: String
+    public var hadWork: Bool
+    public init(tab: String, observation: String, hadWork: Bool) {
+      self.tab = tab
+      self.observation = observation
+      self.hadWork = hadWork
+    }
+  }
+
+  public struct StudentPageRead: Decodable, Hashable, Sendable {
+    public let classId: ClassId
+    public let state: StudentPageState
+    public let shown: StudentPageShown?
+  }
+
+  public struct StudentPageShown: Decodable, Hashable, Sendable {
+    public let student: Student
+    public let figures: StudentFigures
+    public let tabs: [StudentTab]
+    public let tab: StudentTabId
+    public let before: Student?
+    public let after: Student?
+  }
+
+  public enum StudentPageState: String, Codable, CaseIterable, Sendable {
+    case found
+    case notFound
+    case archived
+    case closed
+    case coming
+    case failed
   }
 
   public struct StudentTab: Decodable, Hashable, Sendable, Identifiable {
@@ -1167,7 +1186,35 @@ extension Rules {
     public static let done = "Done"
   }
 
+  public enum StudentLabels {
+    public static let student = "Student"
+    public static let notFound = "Student not found"
+    public static let notFoundWhy = "This student may have been removed or the link is outdated."
+    public static let toDashboard = "Back to Dashboard"
+    public static let archived = "This class is archived. Archived classes aren’t in the new FullVision yet."
+    public static let notBuilt = "This tab isn’t in the new FullVision yet."
+    public static let openToday = "Open It in Today’s FullVision"
+    public static let failed = "This Class Didn’t Load"
+    public static let failedWhy = "Check your internet connection. Nothing you saved is lost."
+    public static let viewAsStudent = "View as Student in Today’s FullVision"
+    public static let editStudent = "Edit Student in Today’s FullVision"
+    public static let previous = "Previous student"
+    public static let next = "Next student"
+    public static let tabs = "Student details"
+    public static let birthday = "Birthday"
+    public static let number = "Student number"
+    public static let copy = "copy"
+    public static let copyNumber = "Copy student number"
+    public static let copied = "Copied!"
+    public static let iep = "IEP"
+    public static let modified = "Modified"
+    public static let work = "Work"
+    public static let more = "More"
+    public static let writeComments = "Write Comments"
+  }
+
   public enum SharedLabels {
+    public static let dashboard = "Dashboard"
     public static let undo = "Undo"
     public static let cancel = "Cancel"
     public static let missing = "Missing"
@@ -1212,15 +1259,14 @@ extension Rules {
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
-  public func neighbours(_ students: [Student], id: StudentId) async throws -> Neighbours { try await ask("neighbours", students, id) }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
-  public func openTab(_ link: StudentLink) async throws -> StudentTabId { try await ask("openTab", link) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
+  public func readStudentPage(_ classNamed: ClassId, studentId: StudentId, link: StudentPageLink) async throws -> StudentPageRead { try await ask("readStudentPage", classNamed, studentId, link) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
   public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }
@@ -1232,7 +1278,6 @@ extension Rules {
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
-  public func tabsOf(_ says: StudentFigures) async throws -> [StudentTab] { try await ask("tabsOf", says) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
