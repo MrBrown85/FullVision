@@ -643,9 +643,9 @@ export const ReportBlocks = (function () {
       html += `</div>`;
       if (secOverride && letterClass) {
         // The level the scores give now, worked out here rather than taken
-        // from the server.
+        // from the server. Never the reason: it is the teacher's note.
         const calculated = getSectionProficiencyRaw(cid, student.id, sec.id);
-        html += `<div style="font-size:0.62rem;color:var(--text-3);font-style:italic;margin:2px 0 6px;padding-left:2px">Teacher override (calculated: ${esc([formatLevel(cid, calculated), levelWord(cid, calculated)].filter(Boolean).join(' '))}): ${esc(secOverride.reason)}</div>`;
+        html += `<div style="font-size:0.62rem;color:var(--text-3);font-style:italic;margin:2px 0 6px;padding-left:2px">Teacher override (calculated: ${esc([formatLevel(cid, calculated), levelWord(cid, calculated)].filter(Boolean).join(' '))})</div>`;
       }
       sec.tags.forEach(tag => {
         const prof = handSet ? secProf : getTagProficiency(cid, student.id, tag.id);
