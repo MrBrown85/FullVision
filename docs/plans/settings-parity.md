@@ -131,22 +131,22 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 | #   | What it does                                                                                             | Today's proof                       | Web | Mac | Where                |
 | --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
-| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `row`        |
-| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `toGrade`    |
-| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `flipped`    |
-| I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) |     |     | `badge` `connect`    |
-| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   |     |     | `badge` `signingOut` |
+| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `row`        |
+| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `toGrade`    |
+| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `flipped`    |
+| I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) | ✓   |     | `badge` `connect`    |
+| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `signingOut` |
 
 ## The Whole App
 
 | #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
 | J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   |     | `shared/tokens.css`              |
-| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` |     |     | `shared/data-config-settings.ts` |
+| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   |     | `shared/data-config-settings.ts` |
 | J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     |     | `shared/device.js`               |
-| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        |     |     | `ui` `refreshSyncStatusUI`       |
-| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    |     |     | `shared/app-old.ts`              |
-| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      |     |     | `ui` `queueSessionExpiredRetry`  |
+| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
+| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   |     | `shared/app-old.ts`              |
+| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   |     | `ui` `queueSessionExpiredRetry`  |
 
 ## The Phone, Where It Differs
 
