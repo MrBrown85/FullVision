@@ -48,7 +48,7 @@ export type Acts = typeof DOOR;
 type BoxScoring = 'points' | 'levels';
 
 /** The box a score is typed in, over its cell. */
-interface Box {
+export interface Box {
   /** What it holds as it opens: the digit typed, or the score. */
   readonly text: string;
   readonly scoring: BoxScoring;

@@ -1,6 +1,7 @@
 import { createContext, use } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
+import type { Box } from '../model/act.ts';
 import type { GridColumn } from '../model/gridColumns.ts';
 import type { Way } from '../model/moves.ts';
 
@@ -16,12 +17,6 @@ export const GridContext = createContext<GridActions>({ endTyping: () => undefin
 
 export const useGrid = (): GridActions => use(GridContext);
 
-/** What is being typed into a cell. */
-export interface Typing {
-  /** The digit that opened the box; null opens it on the score. */
-  readonly digit: string | null;
-}
-
 /** What the sheet gives each score it draws, in either view. */
 export interface CellProps {
   readonly classId: ClassId;
@@ -36,7 +31,8 @@ export interface CellProps {
   readonly isChosen: boolean;
   /** The pointer is on its column. */
   readonly isLit: boolean;
-  readonly typing: Typing | null;
+  /** The box open in it. */
+  readonly typing: Box | null;
 }
 
 /** And each Class Average. */

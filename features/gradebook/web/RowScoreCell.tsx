@@ -39,7 +39,7 @@ function Shown(props: CellProps & { readonly of: Column }) {
       data-alt={isAlt || undefined}
     >
       {props.typing ? (
-        <ScoreBox cell={at} assessment={assessment} shown={piece} digit={props.typing.digit} hasPercent />
+        <ScoreBox cell={at} opened={props.typing} />
       ) : (
         <div>
           <Score score={score} row={row} />

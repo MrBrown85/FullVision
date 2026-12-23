@@ -30,12 +30,7 @@ export const ScoreCell = memo(function ScoreCell(props: CellProps) {
       data-mark={mark}
     >
       {props.typing ? (
-        <ScoreBox
-          cell={{ classId, studentId: student.id, assessmentId: assessment.id }}
-          assessment={assessment}
-          shown={cell}
-          digit={props.typing.digit}
-        />
+        <ScoreBox cell={{ classId, studentId: student.id, assessmentId: assessment.id }} opened={props.typing} />
       ) : (
         <>
           <div>
