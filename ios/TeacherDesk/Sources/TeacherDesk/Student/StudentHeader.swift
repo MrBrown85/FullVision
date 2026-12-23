@@ -139,31 +139,22 @@ private struct Tag: View {
 /// A click copies it, and says so for a moment.
 private struct StudentNumber: View {
   let number: String
-  @State private var copied = 0
   @State private var isCopied = false
 
   var body: some View {
-    Button(isCopied ? Labels.copied : number) {
-      guard Clipboard.put(number) else { return }
-      isCopied = true
-      copied += 1
-    }
-    .buttonStyle(.plain)
-    .help(Labels.copyNumber)
-    .accessibilityLabel(isCopied ? Labels.copied : "\(Labels.number) \(number), \(Labels.copy)")
-    .spoken(isCopied ? Labels.copied : nil)
-    .task(id: copied) {
-      try? await Task.sleep(for: .milliseconds(1500))
-      if !Task.isCancelled { isCopied = false }
-    }
+    Button(isCopied ? Labels.copied : number) { isCopied = Clipboard.put(number) }
+      .buttonStyle(.plain)
+      .help(Labels.copyNumber)
+      .accessibilityLabel(isCopied ? Labels.copied : "\(Labels.number) \(number), \(Labels.copy)")
+      .spoken(isCopied ? Labels.copied : nil)
+      .task(id: isCopied) {
+        if (try? await Task.sleep(for: .milliseconds(1500))) != nil { isCopied = false }
+      }
   }
 }
 
 /// How much of their work is this, if any. Pointing at it shows the titles; a press opens them, and they stay.
 private struct Owed: View {
-  /// As many as the tooltip lists. It can't be scrolled: a press opens them all.
-  private static let most = 8
-
   let name: String
   let titles: [String]
   let colour: Color
@@ -182,22 +173,16 @@ private struct Owed: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel("\(titles.count) \(name)")
-      .help(tip)
+      .help(titles.joined(separator: "\n"))
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+        // A long list scrolls.
         ViewThatFits(in: .vertical) {
           list
           ScrollView { list }
         }
         .frame(maxHeight: 480)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(name) \(Labels.work)")
       }
     }
-  }
-
-  private var tip: String {
-    let rest = titles.count - Self.most
-    return (titles.prefix(Self.most) + (rest > 0 ? ["\(rest) \(Labels.more)"] : [])).joined(separator: "\n")
   }
 
   private var list: some View {
@@ -205,9 +190,7 @@ private struct Owed: View {
       ForEach(titles.indices, id: \.self) { Text(titles[$0]).fixedSize(horizontal: false, vertical: true) }
     }
     .font(.system(size: Look.textBase))
-    .foregroundStyle(Look.text)
     .frame(maxWidth: 320, alignment: .leading)
-    .padding(.horizontal, Look.space3)
-    .padding(.vertical, Look.space2)
+    .padding(Look.space3)
   }
 }

@@ -100,7 +100,9 @@ private struct FolderTab: View {
     .padding(.bottom, isOpen ? 11 : 10)
     .frame(maxWidth: .infinity)
     .background(isOpen ? Look.surface : isOver ? Look.overlayPressed : Look.segTrack, in: shape)
-    .overlay { if isOpen { OpenEdge().stroke(Look.dividerMedium) } }
+    // The edge runs past its foot, which is the panel's, and is cut off there.
+    .overlay { if isOpen { shape.strokeBorder(Look.dividerMedium).padding(.bottom, -2) } }
+    .clipped()
     .overlay { if hasKeyboard { shape.inset(by: 2).stroke(Look.active, lineWidth: 2) } }
     .padding(.bottom, isOpen ? 0 : 1)
     .contentShape(.rect)
@@ -123,20 +125,5 @@ private struct FolderTab: View {
         .foregroundStyle(isOpen ? Look.link : Look.text2)
         .frame(height: 18)
     }
-  }
-}
-
-/// The open tab's edge on every side but its foot, which is the panel's.
-private struct OpenEdge: Shape {
-  func path(in rect: CGRect) -> Path {
-    let (box, round) = (rect.insetBy(dx: 0.5, dy: 0.5), CGFloat(9.5))
-    var path = Path()
-    path.move(to: CGPoint(x: box.minX, y: rect.maxY))
-    path.addArc(
-      tangent1End: CGPoint(x: box.minX, y: box.minY), tangent2End: CGPoint(x: box.maxX, y: box.minY), radius: round)
-    path.addArc(
-      tangent1End: CGPoint(x: box.maxX, y: box.minY), tangent2End: CGPoint(x: box.maxX, y: rect.maxY), radius: round)
-    path.addLine(to: CGPoint(x: box.maxX, y: rect.maxY))
-    return path
   }
 }
