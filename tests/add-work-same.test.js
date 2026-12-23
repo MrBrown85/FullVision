@@ -181,6 +181,7 @@ it('knows what is in for a signed-in class only once the server has said', () =>
   _useSupabase = true;
   globalThis.getSupabase = () => ({});
   try {
+    expect(readWorkInState(MINE.class)).toBe('coming');
     _workRead[MINE.class] = { running: Promise.resolve() };
     expect(readWorkInState(MINE.class)).toBe('coming');
     _workRead[MINE.class] = {};

@@ -1,5 +1,7 @@
+import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { lookForWorkIn } from '../../../data-api/addWork.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { trySavingAgain } from '../../../data-api/saving.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
@@ -47,30 +49,34 @@ export function AddWork({ classId, assessmentId, backPage, todayPage }: Props) {
       {nobody ? (
         <Nothing title={nobody.title} hint={nobody.hint} onTryAgain={nobody.canTryAgain ? tryAgain : null} />
       ) : (
-        <div className={css['body']}>
-          <Tray page={page} files={files} isOver={over?.studentId === null} todayPage={todayPage} />
-          <div className={css['students']}>
-            {page.isWorkMissing && (
-              <p className={css['missing']} role="alert">
-                {LABELS.workNotRead}
-                <button type="button" className={css['button']} onClick={tryAgain}>
-                  {LABELS.tryAgain}
-                </button>
-              </p>
-            )}
-            <Rows page={page} files={files} over={over} />
+        <>
+          <div className={css['body']}>
+            <Tray page={page} files={files} isOver={over?.studentId === null} todayPage={todayPage} />
+            <div className={css['students']}>
+              {page.isWorkMissing && <WorkMissing onTryAgain={tryAgain} />}
+              <Rows page={page} files={files} over={over} />
+            </div>
           </div>
-        </div>
+          <footer className={css['foot']}>
+            <span className={css['counts']} role="status">
+              {page.counts}
+            </span>
+            <span>{LABELS.notSaved}</span>
+          </footer>
+        </>
       )}
-      <footer className={css['foot']}>
-        <span className={css['counts']} role="status">
-          {page.counts}
-        </span>
-        <span>{LABELS.notSaved}</span>
-      </footer>
     </div>
   );
 }
+
+const WorkMissing = ({ onTryAgain }: { readonly onTryAgain: () => void }) => (
+  <p className={css['missing']} role="alert">
+    {LABELS.workNotRead}
+    <button type="button" className={css['button']} onClick={onTryAgain}>
+      {LABELS.tryAgain}
+    </button>
+  </p>
+);
 
 type Files = Omit<ReturnType<typeof usePile>, 'page'>;
 
@@ -80,8 +86,14 @@ function Rows(props: {
   readonly over: ReturnType<typeof useDrops>;
 }) {
   const { page, files, over } = props;
+  const table = useRef<HTMLDivElement>(null);
+  /** The keyboard goes with the file. */
+  const move = (fileId: string, studentId: StudentId) => {
+    flushSync(() => files.move(fileId, studentId));
+    table.current?.querySelector<HTMLElement>(`[data-placed="${fileId}"] button`)?.focus();
+  };
   return (
-    <div role="table" aria-label={LABELS.students}>
+    <div ref={table} role="table" aria-label={LABELS.students}>
       <div className={css['head']} role="row">
         <span role="columnheader">{LABELS.student}</span>
         <span role="columnheader">{LABELS.workToAdd}</span>
@@ -95,7 +107,7 @@ function Rows(props: {
           pictures={files.pictures}
           dropWords={over?.studentId !== row.studentId ? null : over.isMove ? row.moveHere : row.addHere}
           onFiles={found => files.give(found, row.studentId)}
-          onMove={files.move}
+          onMove={move}
           onTakeOff={files.takeOff}
         />
       ))}

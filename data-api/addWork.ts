@@ -80,7 +80,10 @@ export type WorkInState = 'coming' | 'here' | 'failed';
 
 export function readWorkInState(classId: ClassId): WorkInState {
   if (!_workOnServer(classId)) return 'here';
-  const { at, running } = fieldsOf(_workRead[classId]);
+  const read = _workRead[classId];
+  // Not asked for yet: the page asks as it opens.
+  if (!read) return 'coming';
+  const { at, running } = fieldsOf(read);
   if (at) return 'here';
   return running ? 'coming' : 'failed';
 }

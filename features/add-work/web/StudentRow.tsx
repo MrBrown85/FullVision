@@ -84,7 +84,7 @@ function Placed(props: {
 }) {
   const { id, name, pages } = props.file;
   return (
-    <div className={css['file']} draggable onDragStart={event => drag(event, id, true)}>
+    <div className={css['file']} data-placed={id} draggable onDragStart={event => drag(event, id, true)}>
       <span className={css['picture']}>
         <Picture of={props.picture} />
       </span>
