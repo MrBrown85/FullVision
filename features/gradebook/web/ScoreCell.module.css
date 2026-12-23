@@ -1,42 +1,26 @@
 .cell {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 48px;
-  height: 100%;
   border-top: 1px solid var(--divider-subtle);
   border-left: 1px solid var(--divider-subtle);
-  color: var(--text-3);
+  color: var(--level);
   font-size: var(--text-sm);
   font-weight: 600;
-  line-height: normal;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    opacity 150ms ease;
 }
 
 .cell[data-level='1'] {
   background: var(--mark-1-tint);
-  color: var(--mark-1);
 }
 
 .cell[data-level='2'] {
   background: var(--mark-2-tint);
-  color: var(--mark-2);
 }
 
 .cell[data-level='3'] {
   background: var(--mark-3-tint);
-  color: var(--mark-3);
 }
 
 .cell[data-level='4'] {
   background: var(--mark-4-tint);
-  color: var(--mark-4);
 }
 
 .cell[data-mark] {
@@ -48,36 +32,16 @@
   color: var(--mark-3);
 }
 
-/* Graded and not returned: the level's colour as a dashed line, and no tint. */
+/* Graded and not returned: the dashed line is the level's colour, and there is no tint. */
 .cell[data-draft] {
   background: none;
 }
 
-.cell[data-draft]::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed currentColor;
-  border-radius: 6px;
-  pointer-events: none;
-}
-
-/* A row lights up under the pointer (StudentRow.module.css), and so does the column. */
-.cell[data-lit] {
-  background: var(--active-light);
-  transition: none;
-}
-
-.cell:hover {
+/* The chosen cell keeps its own outline. */
+.cell:where(:hover) {
   z-index: 1;
   outline: 2px solid var(--active);
   outline-offset: -2px;
-}
-
-.cell[data-chosen] {
-  z-index: 1;
-  outline: 2px solid var(--active);
-  outline-offset: -1px;
 }
 
 .cell[data-warning] {

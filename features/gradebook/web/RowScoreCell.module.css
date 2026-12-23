@@ -1,17 +1,5 @@
 .cell {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
   border-bottom: 0.5px solid var(--divider-medium);
-  line-height: normal;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    opacity 150ms ease;
 }
 
 /* Where one assessment's columns end and the next one's begin. */
@@ -19,30 +7,16 @@
   border-left: 3px solid var(--border-2);
 }
 
-.cell[data-lit] {
-  background: var(--active-light);
-  transition: none;
-}
-
-.cell[data-chosen] {
-  z-index: 1;
-  outline: 2px solid var(--active);
-  outline-offset: -1px;
-}
-
 /* Points and Complete have no tile to outline, so the cell is. */
-.cell[data-draft]:not(:has(.level))::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed var(--text-3);
-  border-radius: 6px;
-  pointer-events: none;
+.cell[data-draft]::before {
+  border-color: var(--text-3);
+}
+
+.cell:has(.level)::before {
+  content: none;
 }
 
 .level {
-  --level: transparent;
-
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -50,30 +24,29 @@
   width: 34px;
   height: 28px;
   border-radius: var(--radius-xs);
-  background-color: var(--level);
   color: var(--on-mark);
   font-family: var(--font-mono);
   font-size: var(--text-base);
   font-weight: 700;
 }
 
-.level[data-badge='1'] {
-  --level: var(--mark-1);
+.level[data-level] {
+  background-color: var(--level);
+}
+
+.level[data-level='1'] {
   --words: var(--score-1-text);
 }
 
-.level[data-badge='2'] {
-  --level: var(--mark-2);
+.level[data-level='2'] {
   --words: var(--score-2-text);
 }
 
-.level[data-badge='3'] {
-  --level: var(--mark-3);
+.level[data-level='3'] {
   --words: var(--score-3-text);
 }
 
-.level[data-badge='4'] {
-  --level: var(--mark-4);
+.level[data-level='4'] {
   --words: var(--score-4-text);
 }
 
@@ -97,7 +70,7 @@
 }
 
 /* Its own colour, where there is a level. */
-.cell[data-draft] .level[data-badge] {
+.cell[data-draft] .level[data-level] {
   border-color: var(--level);
   color: var(--words);
 }

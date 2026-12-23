@@ -18,22 +18,7 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
-}
-
-.swatch[data-level='1'] {
-  background: var(--mark-1);
-}
-
-.swatch[data-level='2'] {
-  background: var(--mark-2);
-}
-
-.swatch[data-level='3'] {
-  background: var(--mark-3);
-}
-
-.swatch[data-level='4'] {
-  background: var(--mark-4);
+  background: var(--level);
 }
 
 .gap {
