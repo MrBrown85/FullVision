@@ -92,6 +92,8 @@ export function Sheet(props: Props) {
   const { classId, students, columns, box, nameMenu } = props;
   const { place } = props.keys;
   const { lit, card, on } = useHands(props);
+  // Asked here, not in Drawn: a part inside the box is ready before the box is, and would measure nothing.
+  const seen = useOnScreen(box, props);
   return (
     <>
       <div
@@ -107,7 +109,7 @@ export function Sheet(props: Props) {
         aria-activedescendant={place ? cellId(place.row, place.column) : undefined}
         {...on}
       >
-        <Drawn {...props} lit={props.held ?? lit} />
+        <Drawn {...props} seen={seen} lit={props.held ?? lit} />
       </div>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={nameMenu} studentPage={props.studentPage} />
@@ -115,10 +117,9 @@ export function Sheet(props: Props) {
   );
 }
 
-function Drawn(props: Props & { readonly lit: number | null }) {
-  const { classId, students, names, titles, row, lit } = props;
+function Drawn(props: Props & { readonly seen: ReturnType<typeof useOnScreen>; readonly lit: number | null }) {
+  const { classId, students, names, titles, row, seen, lit } = props;
   const { place, typing, tip, actions } = props.keys;
-  const seen = useOnScreen(props.box, props);
   const rows = useDrawn(seen.rows, place?.row);
   const drawnColumns = useDrawn(seen.columns, place?.column);
   const head = titles + EDGE;
