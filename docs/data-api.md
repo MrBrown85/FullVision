@@ -14,14 +14,14 @@
 | `columns.ts`, `rowGrades.ts`                                 | The Competencies view's columns, and what each of its cells shows                                                          |
 | `gradebook.ts`                                               | How the teacher keeps the grid: newest first, rubrics, and its two edges                                                   |
 | `typed.ts`                                                   | A score, status or comment given or cleared so that Undo can take it back, and why it can't be saved                       |
-| `held.ts`                                                    | What a save can change, for every member of a group, copied before it and put back by Undo                                 |
-| `marking.ts`, `readings.ts`                                  | What work is marked on: a rubric in full with its boxes, or competencies; and a reading benchmark's numbers                |
+| `held.ts`, `given.ts`                                        | What a save can change, for a whole group: Undo puts back only its own save's part, and a Return ends it                   |
+| `marking.ts`, `readings.ts`                                  | What work is marked on: a rubric with its boxes and comments, or competencies; a reading benchmark's numbers               |
 | `groups.ts`, `grading.ts`                                    | Whose grade is given together; the grade in words, the Score box, and what the work counts as                              |
 | `card.ts`                                                    | What the card on a student's name says                                                                                     |
 | `undo.ts`, `blanks.ts`, `rowMarks.ts`                        | Taking back the last change; marking a column's blank cells, or a student's row, Missing or Excused                        |
 | `results.ts`, `resultRows.ts`, `scoreSpread.ts`, `copies.ts` | Class Results: an assessment's average, spread and lists; by rubric or competency; on points; in other classes             |
 | `benchmark.ts`                                               | A reading benchmark's windows, and who moved                                                                               |
-| `returns.ts`                                                 | Returning a piece of work's grades, and taking them back (one student's waits, to be undone)                               |
+| `returns.ts`                                                 | Where a grade stands and who waits; returning grades, and taking them back (one student's waits, to be undone)             |
 | `marks.ts`                                                   | A student's mark on one assessment: reading and saving                                                                     |
 | `observations.ts`                                            | Adding an observation, with its tags and links; sentence starters and a class's own tags                                   |
 | `changes.ts`                                                 | The one signal that something changed                                                                                      |
