@@ -45,6 +45,29 @@ extension GradebookPictures {
     #expect(try await making.value != nil)
   }
 
+  /// Report a Problem: as it opens, typed in, and sent, or in Demo Mode.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua], [true, false])
+  func takesReport(_ look: NSAppearance.Name, isDemo: Bool) async throws {
+    let mac = try OneMac()
+    let desk = isDemo ? try mac.desk() : try await mac.signedIn()
+    await desk.open()
+    if isDemo { await desk.startDemo() }
+    let page = SpokenWindow(DeskWindow(desk: desk), look: look)
+    defer { page.close() }
+    desk.isReporting = true
+    try await until { page.words.contains { $0.hasPrefix("Page: ") } }
+    func take(_ name: String) throws { try self.take(page.front, "report-\(name)-\(look.rawValue)") }
+    try take(isDemo ? "demo" : "empty")
+    guard !isDemo else { return }
+    let box = try #require(page.front.contentView?.all(NSTextView.self).first)
+    box.insertText("Print Grades comes out blank for Block B.", replacementRange: box.selectedRange())
+    try await until { page.canPress(Rules.ReportLabels.send) }
+    try take("typed")
+    try page.press(Rules.ReportLabels.send)
+    try await until { page.canPress(Rules.ReportLabels.done) }
+    try take("sent")
+  }
+
   private func take(_ view: some View, _ look: NSAppearance.Name, _ name: String) async throws {
     let window = NSWindow(
       contentRect: NSRect(x: -9000, y: 0, width: 500, height: 500), styleMask: .borderless, backing: .buffered,

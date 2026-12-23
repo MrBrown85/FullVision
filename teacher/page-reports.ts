@@ -10,6 +10,7 @@ import { ReportPrintPaper } from './report-print-paper.ts';
 import { ReportToolbar } from './report-toolbar.ts';
 import { ReportWc } from './report-wc.ts';
 import { esc } from '../shared/html.ts';
+import { inTime } from '../shared/whole-class.ts';
 
 export interface PageReportsState {
   _listeners: Array<{
@@ -1052,10 +1053,9 @@ export const PageReports = (function () {
     return true;
   }
 
-  /* Printing takes every selected student, whatever the canvas shows: the
-     canvas switches to Everyone for the print and back afterwards. */
+  /* Prints every selected student, whatever the canvas shows: it switches to Everyone for the print, then back. */
   function _printNow() {
-    ensureClassFresh(pageState.activeCourse).then(function (fresh: boolean) {
+    inTime(ensureClassFresh(pageState.activeCourse)).then(function (fresh: boolean) {
       if (!pageState._mounted) return;
       if (!(fresh || window.confirm("Couldn't confirm this class is up to date. Print the saved copy anyway?"))) {
         if (_putBackSelection()) renderReports();

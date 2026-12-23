@@ -394,7 +394,12 @@ test('a scroll that draws new rows and columns asks for no part’s size (C15)',
   });
   await expect(cellAt(page, 20, 27)).toHaveCount(0);
   await cellAt(page, 2, 4).hover();
-  await page.evaluate(() => (window.__sizes.length = 0));
+  // A moment after a class arrives the page counts once over all of it (useRest). That is not the scroll's.
+  await expect(async () => {
+    await page.evaluate(() => (window.__sizes.length = 0));
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__sizes)).toEqual([]);
+  }).toPass();
   for (let i = 0; i < 10; i++) await page.mouse.wheel(150, 40);
   await expect(cellAt(page, 20, 27)).toBeVisible();
   expect(await page.evaluate(() => window.__sizes)).toEqual([]);

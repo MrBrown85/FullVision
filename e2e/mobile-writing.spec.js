@@ -13,7 +13,29 @@ const KMT = 'sci8a4';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
-async function openCard(page, { flag = true, wide = false } = {}) {
+// Fatima (st8), st11 (a second report) and st12 (an older Word file) in one group with st10, who sent nothing and is
+// graded separately.
+function sendAsGroup() {
+  const cid = getActiveCourse();
+  const work = getCourseSubmissions(cid);
+  const fatima = work.submissions.find(s => s.id === 'demo-sub-st8-sci8a4');
+  const kept = { ...fatima, id: 'kept-st12', enrollment_id: 'st12', writing: null, kept: { kind: 'doc', bytes: 9 } };
+  work.submissions = work.submissions.filter(
+    s => s.assessment_id !== 'sci8a4' || !['st10', 'st11', 'st12'].includes(s.enrollment_id),
+  );
+  work.submissions.push(kept, { ...fatima, id: 'second-st11', enrollment_id: 'st11' });
+  work.assessments.find(a => a.id === 'sci8a4').group_work = 'group';
+  saveDemoStudentWork(cid, work);
+  const list = getAssessments(cid);
+  Object.assign(
+    list.find(a => a.id === 'sci8a4'),
+    { collaboration: 'group', groups: [['st8', 'st10', 'st11', 'st12']] },
+  );
+  saveAssessments(cid, list);
+  Grader.gradeSeparately(cid, 'sci8a4', 'st10');
+}
+
+async function openCard(page, { flag = true, wide = false, group = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -51,6 +73,7 @@ async function openCard(page, { flag = true, wide = false } = {}) {
     ];
     await saveWritingComments(cid, sub, list, 0, 'k-phone-1', WritingModel.charCount(sub.writing.body));
   }, flag);
+  if (group) await page.evaluate(sendAsGroup);
   await page.reload();
   await expect(page.locator('.m-card-stack-item').first()).toBeVisible();
   if (wide) await page.addStyleTag({ content: WIDE });
@@ -193,4 +216,29 @@ test('in a wide font, the comment sheet fits', async ({ page }) => {
     [s, ...s.querySelectorAll('button, textarea, .m-wc-quote')].some(el => el.scrollWidth > el.clientWidth + 1),
   );
   expect(over).toBe(false);
+});
+
+test('a group’s writing and kept file show on every card of the group; a comment is saved on the writer’s own', async ({
+  page,
+}) => {
+  const { errors } = await openCard(page, { group: true });
+  const cards = page.locator('.m-swiper-card', { has: page.locator('.m-wr[data-sid="st8"]') });
+  await expect(cards).toHaveCount(2); // the group's, and st10's, who is graded separately
+  for (const card of await cards.all()) {
+    await expect(card.locator('.m-wr h1')).toHaveCount(2);
+    await expect(card.locator('.m-wr-by')).toHaveText([/^Fatima .*’s Writing$/, /’s Writing$/]);
+    await expect(card.locator('[data-kept-sub="kept-st12"]')).toHaveText('Download the Word File');
+    await expect(card.locator('.m-wr[data-sid="st8"] .m-wr-c')).toHaveCount(2);
+    await expect(card.locator('.m-wr[data-sid="st11"] .m-wr-c')).toHaveCount(0);
+  }
+  // From st10's card, Fatima's first comment changed: it is hers, and the group's card shows it too.
+  await cards.last().evaluate(c => c.scrollIntoView());
+  await cards.last().locator('.m-wr[data-sid="st8"] .m-wr-c').first().click();
+  const sheet = page.locator('#m-sheet-container .m-wc-sheet');
+  await sheet.locator('#m-wc-text').fill('A fair test.');
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  for (const card of await cards.all())
+    await expect(card.locator('.m-wr[data-sid="st8"] .m-wr-c-text').first()).toHaveText('A fair test.');
+  expect((await kept(page)).comments.map(c => c.text)).toContain('A fair test.');
+  expect(errors).toEqual([]);
 });

@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Text } from 'react-aria-components';
 import css from './ActionMenu.module.css';
 
 export interface Action {
   readonly name: string;
   /** Ends or erases something: it is red. */
   readonly isDanger?: boolean;
+  /** It is a switch, and this is where it stands. The menu stays open on it. */
+  readonly isOn?: boolean;
+  /** What to know about it, under its name. */
+  readonly note?: string;
   readonly onChoose: () => void;
 }
 
@@ -22,18 +26,44 @@ export function ActionMenu(props: {
       </Button>
       <Popover className={css['menu'] ?? ''} placement="bottom end" offset={4}>
         <Menu className={css['list'] ?? ''} aria-label={props.label}>
-          {props.actions.map(({ name, isDanger, onChoose }) => (
-            <MenuItem
-              key={name}
-              className={css['action'] ?? ''}
-              data-danger={isDanger || undefined}
-              onAction={onChoose}
-            >
-              {name}
-            </MenuItem>
-          ))}
+          {props.actions.map(action =>
+            action.isOn === undefined ? (
+              <Item key={action.name} {...action} />
+            ) : (
+              <MenuSection
+                key={action.name}
+                aria-label={action.name}
+                selectionMode="multiple"
+                selectedKeys={action.isOn ? [action.name] : []}
+              >
+                <Item {...action} />
+              </MenuSection>
+            ),
+          )}
         </Menu>
       </Popover>
     </MenuTrigger>
+  );
+}
+
+function Item({ name, isDanger, isOn, note, onChoose }: Action) {
+  const isSwitch = isOn !== undefined;
+  return (
+    <MenuItem
+      id={name}
+      textValue={name}
+      className={css['action'] ?? ''}
+      data-danger={isDanger || undefined}
+      data-switch={isSwitch || undefined}
+      shouldCloseOnSelect={!isSwitch}
+      onAction={onChoose}
+    >
+      <Text slot="label">{name}</Text>
+      {note && (
+        <Text slot="description" className={css['note'] ?? ''}>
+          {note}
+        </Text>
+      )}
+    </MenuItem>
   );
 }

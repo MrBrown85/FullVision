@@ -1,19 +1,8 @@
-// Report a Problem: its words, when a report can go, and what goes with one. That is never about a class or a student.
+// Report a Problem: when a report can go, and what goes with one. That is never about a class or a student.
 import { sendReport } from '../../../data-api/report.ts';
 
-export const WORDS = {
-  title: 'Report a Problem',
-  describe: 'Describe the Problem',
-  noNames: 'Do not include student names.',
-  demo: 'Reports are sent from a signed-in account.',
-  send: 'Send',
-  sending: 'Sending',
-  copy: 'Copy Text',
-  copied: 'Copied',
-  done: 'Done',
-  sent: 'The report has been sent.',
-  kept: 'The report is saved on this device and will be sent when the connection allows.',
-} as const;
+const SENT = 'The report has been sent.';
+const KEPT = 'The report is saved on this device and will be sent when the connection allows.';
 
 /** The most letters the server keeps. */
 export const LONGEST = 5000;
@@ -24,6 +13,7 @@ export interface Attached {
   readonly page: string;
   /** '' when this copy of FullVision has none. */
   readonly version: string;
+  /** On the Mac, the macOS version. */
   readonly browser: string;
 }
 
@@ -37,7 +27,24 @@ export const wholeReport = (typed: string, attached: Attached): string =>
   `${typed.trim()}\n\n${attachedWords(attached)}`.trim();
 
 /** Sends it, and answers with what to say. */
-export async function report(typed: string, { page, version, browser }: Attached): Promise<string> {
+export async function report(typed: string, attached: Attached): Promise<string> {
+  const { page, version, browser } = attached;
   const isSent = await sendReport({ page, message: typed.trim(), browser, appVersion: version });
-  return isSent ? WORDS.sent : WORDS.kept;
+  return isSent ? SENT : KEPT;
 }
+
+/** The Mac's sheet as the teacher types. */
+interface ReportTyped {
+  /** No longer than the server keeps, as the web's box sees to itself. */
+  readonly typed: string;
+  readonly canSend: boolean;
+  readonly attached: string;
+  readonly whole: string;
+}
+
+export const reportTyped = (typed: string, attached: Attached): ReportTyped => ({
+  typed: typed.slice(0, LONGEST),
+  canSend: canSend(typed),
+  attached: attachedWords(attached),
+  whole: wholeReport(typed, attached),
+});

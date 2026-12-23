@@ -34,6 +34,7 @@ import {
   withNewTag,
 } from '../../features/observations/model/draft.ts';
 import { flaggedWords, refusedWords } from '../../features/observations/model/note.ts';
+import { report, reportTyped } from '../../features/report/model/report.ts';
 import { changeTyped } from '../../features/settings/model/changes.ts';
 globalThis.FullVisionRules = {
   firstChoices,
@@ -79,4 +80,6 @@ globalThis.FullVisionRules = {
   starterKept,
   refusedWords,
   flaggedWords,
+  reportTyped,
+  report,
 };

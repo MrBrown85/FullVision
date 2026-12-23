@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import TeacherKitTesting
 import Testing
 
@@ -272,5 +273,66 @@ struct SignInTests {
     let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
     let row = try #require(piece.rows.first).id
     #expect(try await desk.door.setLevel(cell, rowId: row, level: Door.Level(level: 2, plusMinus: 1)).saved)
+  }
+}
+
+/// More lines of docs/plans/settings-parity.md.
+extension SignInTests {
+  // C9: Check Your Inbox can send the email again, once a minute, and leads back to both forms.
+  // C16: the sign-in page links to the Privacy Policy.
+  @Test func checkYourInboxLeadsBackAndThePrivacyPolicyIsThere() async throws {
+    let desk = try mac.desk()
+    await desk.open()
+    var opened: URL?
+    let page = SpokenWindow(
+      DeskWindow(desk: desk).environment(
+        \.openURL,
+        OpenURLAction { url in
+          opened = url
+          return .handled
+        }))
+    defer { page.close() }
+    try await until { page.canPress("Privacy Policy") }
+    try page.press("Privacy Policy")
+    try await until { opened?.absoluteString == "https://fullvision.ca/privacy.html" }
+
+    desk.steps.email = "t@example.ca"
+    desk.steps.show(.inbox)
+    try await until { page.canPress("Resend Email") }
+    try page.press("Resend Email")
+    try await until { mac.server.count("resend") == 1 && page.words.contains { $0.hasPrefix("Resend Email (") } }
+    #expect(!page.canPress("Resend Email"))
+    for (name, card) in [("Use a Different Email", SignInSteps.Card.signUp), ("Back to Sign In", .signIn)] {
+      desk.steps.show(.inbox)
+      try await until { page.canPress(name) }
+      try page.press(name)
+      try await until { desk.steps.card == card }
+    }
+    #expect(desk.steps.email == "t@example.ca")
+  }
+
+  // B8: a teacher away for a month is still signed in: the token that ran out is changed for a new one.
+  @Test func beingIdleSignsNobodyOut() async throws {
+    let old = mac.server.session(seconds: -30 * 86_400)
+    mac.keeper.write(old)
+    let desk = try mac.desk()
+    await desk.open()
+    #expect(desk.phase == .open && desk.teacherName == "Ms. Test")
+    #expect(mac.keeper.read().map { $0.accessToken != old.accessToken } == true)
+  }
+
+  // H3: a teacher with no classes is offered Demo Mode, which says what it does and how to come back, and asks first.
+  @Test func aTeacherWithNoClassesIsOfferedDemoMode() async throws {
+    mac.server.answer("list_teacher_courses", [Any]())
+    let desk = try await mac.signedIn()
+    let page = SpokenWindow(DeskWindow(desk: desk))
+    defer { page.close() }
+    try await until { page.canPress("Open Demo Mode…") }
+    try page.press("Open Demo Mode…")
+    try await until { page.words.contains { $0.contains("choose Sign Out in the account menu, then sign in.") } }
+    #expect(!desk.isDemo)
+    try page.press("Open Demo Mode")
+    try await until { desk.isDemo && desk.phase == .open && desk.classId != nil }
+    #expect(mac.keeper.read() == nil)
   }
 }

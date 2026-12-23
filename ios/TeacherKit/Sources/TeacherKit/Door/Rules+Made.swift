@@ -51,6 +51,17 @@ extension Rules {
 }
 
 extension Rules {
+  public struct Attached: Codable, Hashable, Sendable {
+    public var page: String
+    public var version: String
+    public var browser: String
+    public init(page: String, version: String, browser: String) {
+      self.page = page
+      self.version = version
+      self.browser = browser
+    }
+  }
+
   public struct AverageCardShown: Decodable, Hashable, Sendable {
     public let average: ClassFigure
     public let scored: String
@@ -610,6 +621,13 @@ extension Rules {
     public let moves: MovesShown?
   }
 
+  public struct ReportTyped: Decodable, Hashable, Sendable {
+    public let typed: String
+    public let canSend: Bool
+    public let attached: String
+    public let whole: String
+  }
+
   public struct ResultsLook: Codable, Hashable, Sendable {
     public var by: ResultsBy
     public var chart: Chart
@@ -1073,6 +1091,18 @@ extension Rules {
     public static let close = "Close"
   }
 
+  public enum ReportLabels {
+    public static let title = "Report a Problem"
+    public static let describe = "Describe the Problem"
+    public static let noNames = "Do not include student names."
+    public static let demo = "Reports are sent from a signed-in account."
+    public static let send = "Send"
+    public static let sending = "Sending"
+    public static let copy = "Copy Text"
+    public static let copied = "Copied"
+    public static let done = "Done"
+  }
+
   public enum SharedLabels {
     public static let undo = "Undo"
     public static let cancel = "Cancel"
@@ -1116,6 +1146,8 @@ extension Rules {
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
+  public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }
+  public func reportTyped(_ typed: String, attached: Attached) async throws -> ReportTyped { try await ask("reportTyped", typed, attached) }
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }

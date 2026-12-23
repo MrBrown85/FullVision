@@ -7,7 +7,7 @@ import { ensureClassFresh } from './data-class-bundle.ts';
 import { courseLoadFailed, loadClass } from './data-class-loading.ts';
 import { _olderObservationsLoading } from './data-observations.ts';
 
-/* With marks still to send, the check waits until they are sent: offline, for good. */
+/* With marks still to send, the check waits until they are sent. */
 const LONGEST_CHECK_MS = 15000;
 
 export class ClassNotLoaded extends Error {
@@ -18,15 +18,21 @@ export class ClassNotLoaded extends Error {
   }
 }
 
+/** What `asked` answers, or false after LONGEST_CHECK_MS. */
+export async function inTime(asked: Promise<boolean>): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<boolean>(resolve => {
+    timer = setTimeout(() => resolve(false), LONGEST_CHECK_MS);
+  });
+  const answer = await Promise.race([asked, tooLong]);
+  clearTimeout(timer);
+  return answer;
+}
+
 /** Answers whether it is known to be whole. False: it is the copy this device has. Throws when there is none. */
 export async function wholeClass(cid: string): Promise<boolean> {
   await loadClass(cid);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooLong = new Promise<boolean>(resolve => {
-    timer = setTimeout(() => resolve(false), navigator.onLine === false ? 0 : LONGEST_CHECK_MS);
-  });
-  const isFresh = await Promise.race([ensureClassFresh(cid), tooLong]);
-  clearTimeout(timer);
+  const isFresh = await inTime(ensureClassFresh(cid));
   await _olderObservationsLoading[cid];
   if (isFresh && !courseLoadFailed(cid)) return true;
   const students = _cache.students[cid];

@@ -20,7 +20,7 @@ struct TopBar: ToolbarContent {
       Menu {
         Section(desk.teacherName ?? "Demo Mode") {
           SettingsLink { Text("Settings…") }
-          Link("Report a Problem", destination: Today.reportAProblem)
+          ReportAProblem(desk: desk)
           DownloadAllMyData()
           if desk.isDemo { ResetDemo() }
           Button("Sign Out", role: .destructive) { Task { await desk.leave() } }
@@ -105,16 +105,9 @@ private struct SyncDot: View {
 }
 
 private struct DemoMenu: View {
-  @Environment(Desk.self) private var desk
-
   var body: some View {
     Menu {
-      Section("A sample Science 8 class. Nothing is saved to an account.") {
-        Button("Create an Account") { Task { await desk.leave(for: .signUp) } }
-        Button("Sign In") { Task { await desk.leave() } }
-      }
-      Divider()
-      ResetDemo()
+      DemoChoices()
     } label: {
       HStack(spacing: 6) {
         Text("Demo Mode")
@@ -129,6 +122,20 @@ private struct DemoMenu: View {
     .frame(height: 30)
     .background(Look.demoPillBg, in: .capsule)
     .fixedSize()
+  }
+}
+
+/// What the Demo Mode button's menu holds.
+struct DemoChoices: View {
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    Section("A sample Science 8 class. Nothing is saved to an account.") {
+      Button("Create an Account") { Task { await desk.leave(for: .signUp) } }
+      Button("Sign In") { Task { await desk.leave() } }
+    }
+    Divider()
+    ResetDemo()
   }
 }
 

@@ -4,14 +4,22 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
+import { countEveryClass } from '../data-api/iconCount.ts';
 import { startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { router } from './routes.tsx';
+import { UpdatedCard } from './UpdatedCard.tsx';
 
 const root = createRoot(document.getElementById('root') ?? document.body);
-const show = (screen: ReactNode) => root.render(<StrictMode>{screen}</StrictMode>);
+const show = (screen: ReactNode) =>
+  root.render(
+    <StrictMode>
+      {screen}
+      <UpdatedCard />
+    </StrictMode>,
+  );
 
 /** Nothing is read before it is open, and the sign-in page opens nothing. */
 async function start(): Promise<void> {
@@ -20,6 +28,7 @@ async function start(): Promise<void> {
     await openSignedIn();
   }
   show(<RouterProvider router={router} />);
+  await countEveryClass();
 }
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying

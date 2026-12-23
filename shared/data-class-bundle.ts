@@ -425,10 +425,10 @@ export function _startClassCheck(cid: string) {
   });
 }
 
-/* Print and export use the server's current data: wait for the check, and
-   report whether the class is known to be current. */
+/* For print and export: is the class as the server has it now? Offline, never known: another device may differ. */
 export function ensureClassFresh(cid: string) {
-  if (!cid || !_useSupabase || !_classBundleEnabled() || _classFresh[cid]) return Promise.resolve(true);
+  if (!cid || !_useSupabase || !_classBundleEnabled()) return Promise.resolve(true);
+  if (_classFresh[cid] || navigator.onLine === false) return Promise.resolve(navigator.onLine !== false);
   return _handleExternalCourseUpdate(cid, 'gradebook').then(function () {
     return !!_classFresh[cid];
   });

@@ -27,6 +27,8 @@ public final class Desk {
   var place = Place.page(.dashboard)
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// Report a Problem is open.
+  var isReporting = false
   /// Signing out would lose something, and has to be answered.
   var leaving: Leaving?
   /// Changes are on their way out before signing out, and the page takes no more.
@@ -160,7 +162,7 @@ public final class Desk {
   /// Nothing of a class stays on screen.
   func empty() {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
-    (isLocked, isAskingReset, leaving, restoring) = (false, false, nil, nil)
+    (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     finish = {}
   }
 

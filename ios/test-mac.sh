@@ -23,11 +23,12 @@ JS
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
 # the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
+# Each test is named as it starts, so a run that hangs says where (one hung for 19 minutes on Dec 23 and named nothing).
 tested() {
   local package=$1 log="ios/build/$1-tests.log"
   shift
   for _ in 1 2; do
-    if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" --quiet "$@" 2>&1 \
+    if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" "$@" 2>&1 \
       | tee "$log"; then
       # A test that ends the app ends the run too, and Swift calls that a success: only its last line says all ran.
       grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return

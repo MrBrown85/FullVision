@@ -547,6 +547,17 @@ describe('the teacher: push', () => {
     expect(localStorage.getItem(AppBadgeTeacher.SENT_KEY)).toBe(null);
   });
 
+  it('switched off, but not yet unsubscribed when the app closed: sign-out ends it', async () => {
+    server.fake.on('save_push_subscription', () => ({ data: { ok: true }, error: null }));
+    const input = await turnOnBySwitch();
+    const asked = vi.spyOn(AppBadge, 'pushUnsubscribe').mockReturnValueOnce(new Promise(() => {}));
+    input.checked = false;
+    void AppBadgeTeacher.flipped(input);
+    await AppBadgeTeacher.signingOut();
+    expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
+    asked.mockRestore();
+  });
+
   it('sign-out takes this device off push and clears the icon', async () => {
     await turnOnBySwitch();
     AppBadge.set(3);
@@ -555,6 +566,17 @@ describe('the teacher: push', () => {
     expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
     expect(pushCalls().map(c => c[0])).toEqual(['save_push_subscription', 'delete_push_subscription']);
     expect(icon[icon.length - 1]).toBe('clear');
+  });
+
+  it('sign-out asks the browser for no subscription where the switch was never on', async () => {
+    const asked = vi.spyOn(AppBadge, 'pushUnsubscribe');
+    await AppBadgeTeacher.signingOut();
+    expect(asked).not.toHaveBeenCalled();
+    // One the server was told of is still taken off, with notifications since turned off for the site.
+    localStorage.setItem(AppBadgeTeacher.SENT_KEY, 'told');
+    await AppBadgeTeacher.signingOut();
+    expect(asked).toHaveBeenCalledOnce();
+    asked.mockRestore();
   });
 
   it('Demo Mode subscribes nothing and tells no server', async () => {

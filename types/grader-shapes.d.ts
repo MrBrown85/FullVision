@@ -15,6 +15,8 @@ interface GraderWorkSub extends FvWorkSubmission {
   group?: boolean;
   /** The group member who sent it. */
   sender?: string | null;
+  /** Each member's own send: writing and a kept file are read, and commented on, as the one who sent them. */
+  parts?: FvWorkSubmission[];
   noteBy?: string | null;
   /** The student's own send, beside the group's. */
   own?: FvWorkSubmission | null;

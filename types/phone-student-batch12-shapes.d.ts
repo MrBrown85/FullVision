@@ -113,6 +113,8 @@ interface SdGroupInfo {
 interface PhoneWorkAnswer extends FvWorkSubmission {
   group?: boolean;
   sender?: string;
+  /** Each member's own send, as GraderWorkSub's. */
+  parts?: FvWorkSubmission[];
 }
 
 // ── s/feedback.ts: the student page's feedback, reflections, revisions and See Your Work ──
