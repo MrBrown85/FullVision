@@ -41,6 +41,20 @@ final class SpokenWindow {
       .compactMap { $0 as? String }.filter { !$0.isEmpty }
   }
 
+  /// The names of what has the keyboard.
+  var hasKeyboard: [String] {
+    parts(of: front).filter { ($0 as? any NSAccessibilityProtocol) == nil && $0.isOn("accessibilityFocused") }
+      .compactMap { Self.asked($0, "accessibilityLabel") as? String }
+  }
+
+  /// Whether what folds with this name is open. Nil when nothing does.
+  func isOpen(_ name: String) -> Bool? {
+    parts(of: front).first {
+      Self.asked($0, "accessibilityRole") as? String == "AXDisclosureTriangle"
+        && Self.asked($0, "accessibilityLabel") as? String == name
+    }?.isOn("accessibilityDisclosed")
+  }
+
   func canPress(_ name: String) -> Bool { button(name)?.value(forKey: "accessibilityEnabled") as? Bool == true }
 
   func press(_ name: String) throws {
@@ -98,6 +112,12 @@ final class SpokenWindow {
   private static func asked(_ part: NSObject, _ what: String) -> Any? {
     let what = NSSelectorFromString(what)
     return part.responds(to: what) ? part.perform(what)?.takeUnretainedValue() : nil
+  }
+}
+
+extension NSObject {
+  fileprivate func isOn(_ what: String) -> Bool {
+    responds(to: NSSelectorFromString("isA" + what.dropFirst())) && value(forKey: what) as? Bool == true
   }
 }
 

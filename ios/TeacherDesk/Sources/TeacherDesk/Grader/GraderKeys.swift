@@ -18,7 +18,7 @@ extension Grader {
     case .level: if let card, let does { pick(does.level, on: card.rowId, for: cell) }
     case .plusMinus: if let card, let does { pick(sign: does.sign, on: card.rowId, for: cell) }
     case .putBack: putBack()
-    case .leave: went(to: .page)
+    case .leave: goBack()
     case .close: close()
     case .undo: undo()
     case .redo: redo()
@@ -83,6 +83,8 @@ struct GraderKeys: NSViewRepresentable {
     private var isAsking = false
     private var held: Date?
     private var watching: Any?
+    /// Nothing has been clicked here yet.
+    private var isOpening = true
 
     init(_ grader: Grader) {
       self.grader = grader
@@ -99,8 +101,11 @@ struct GraderKeys: NSViewRepresentable {
       guard let window else { return }
       window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
-      watching = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-        MainActor.assumeIsolated { self?.takes(event) == true } ? nil : event
+      watching = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .leftMouseUp]) {
+        [weak self] event in
+        MainActor.assumeIsolated {
+          (event.type == .keyDown ? self?.takes(event) : self?.isSecondClick(event)) == true
+        } ? nil : event
       }
       next()
     }
@@ -131,6 +136,15 @@ struct GraderKeys: NSViewRepresentable {
     private var isReady: Bool {
       let isBox = if case .box = grader.focus { true } else { false }
       return !isAsking && grader.stepping == 0 && drawn == grader.shown.cell && (editor != nil || !isBox)
+    }
+
+    /// A double click on a score opens the Grader with its first press. The second lands on whatever is now under it, so
+    /// it counts for nothing.
+    private func isSecondClick(_ event: NSEvent) -> Bool {
+      guard event.window === window else { return false }
+      let isSecond = isOpening && event.clickCount == 2
+      isOpening = isSecond && event.type == .leftMouseDown
+      return isSecond
     }
 
     private func takes(_ event: NSEvent) -> Bool {
@@ -166,6 +180,12 @@ struct GraderKeys: NSViewRepresentable {
 
     @objc private func again() { next() }
 
+    /// Tab selects all of the box it goes to. In the comment the next letter would then take the place of every word.
+    private func startAtTheEnd() {
+      guard let editor, (editor.delegate as? NSTextField)?.maximumNumberOfLines != 1 else { return }
+      editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+    }
+
     private func give(_ waiting: Waiting) async {
       switch waiting {
       case .early(let key):
@@ -181,6 +201,7 @@ struct GraderKeys: NSViewRepresentable {
           editor?.insertNewlineIgnoringFieldEditor(nil)
         } else {
           window?.sendEvent(event)
+          if event.keyCode == 48 { startAtTheEnd() }
         }
       }
     }

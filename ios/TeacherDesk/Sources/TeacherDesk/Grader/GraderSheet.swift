@@ -14,6 +14,8 @@ struct GraderSheet: View {
   @Environment(\.dismiss) private var dismiss
   @FocusState private var focus: Grader.Focus?
   @State private var height: CGFloat = 0
+  /// How much of the page a comment of several lines is over.
+  @State private var covered: CGFloat = 0
 
   /// The bar and the foot, which are always in view.
   private static let around: CGFloat = 196
@@ -24,9 +26,9 @@ struct GraderSheet: View {
     VStack(spacing: 0) {
       GraderTop(grader: grader)
       Divider()
-      grading.overlay(alignment: .bottom) { said }
+      grading.overlay(alignment: .bottom) { said.padding(.bottom, covered) }
       Divider()
-      GraderFoot(grader: grader, focus: $focus)
+      GraderFoot(grader: grader, focus: $focus, covers: $covered)
     }
     .focusEffectDisabled(false)
     .frame(width: min(960, max(room.width - 48, 704)))
@@ -60,6 +62,7 @@ struct GraderSheet: View {
             height = $0
           }
       }
+      .contentMargins(.bottom, covered, for: .scrollContent)
       .frame(height: min(height, max(room.height - Self.around, 300)))
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
@@ -171,6 +174,9 @@ private struct GraderTop: View {
 private struct GraderFoot: View {
   let grader: Grader
   let focus: FocusState<Grader.Focus?>.Binding
+  @Binding var covers: CGFloat
+
+  private static let atRest = "atRest"
 
   /// The comment grows up over the rubric, which doesn't move.
   var body: some View {
@@ -180,7 +186,13 @@ private struct GraderFoot: View {
       .overlay(alignment: .bottom) {
         foot(isAtRest: false).background(Look.surface).fixedSize(horizontal: false, vertical: true)
           .overlay(alignment: .top) { Divider().offset(y: -1) }
+          .onGeometryChange(for: CGFloat.self) {
+            max(0, -$0.frame(in: .named(Self.atRest)).minY)
+          } action: {
+            covers = $0
+          }
       }
+      .coordinateSpace(.named(Self.atRest))
   }
 
   private func foot(isAtRest: Bool) -> some View {

@@ -27,7 +27,10 @@ struct GraderCard: View {
     }
     .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId)))
     // Beside what is on the card and not around it, or its first box draws itself as having the keyboard too.
-    .background { Color.clear.focusable().focusEffectDisabled().focused(focus, equals: .card(card.rowId)) }
+    .background {
+      Color.clear.focusable().focusEffectDisabled().focused(focus, equals: .card(card.rowId))
+        .accessibilityElement().accessibilityLabel(card.name)
+    }
     .id(card.rowId)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(card.name)
@@ -54,8 +57,19 @@ struct GraderCard: View {
         }
         .buttonStyle(.plain)
         .help(Rules.GraderLabels.checklist)
-        .accessibilityLabel(checklist.spoken)
-        .accessibilityAddTraits(grader.isOpen(card) ? .isSelected : [])
+        // Said as open or closed, in the Mac's own words.
+        .accessibilityRepresentation {
+          DisclosureGroup(
+            isExpanded: Binding {
+              grader.isOpen(card)
+            } set: { _ in
+              grader.fold(card)
+            }
+          ) {
+          } label: {
+            Text(checklist.spoken)
+          }
+        }
       }
       Spacer(minLength: 0)
       if card.isNotScored {
@@ -169,8 +183,10 @@ private struct LevelPicker: View {
   }
 
   private func name(_ level: Rules.CardLevel, _ names: Names) -> some View {
-    let isShort = !level.short.isEmpty && (names == .short || names == .chosenWhole && !level.isChosen)
-    return Text(isShort ? level.short : [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " "))
+    // A rubric's own level has its number for a short name.
+    let short = level.short.isEmpty ? level.number : level.short
+    let isShort = !short.isEmpty && (names == .short || names == .chosenWhole && !level.isChosen)
+    return Text(isShort ? short : [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " "))
       .font(.system(size: Look.textBase, weight: level.isChosen ? .bold : .medium))
       .lineLimit(1)
       .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs : 0)

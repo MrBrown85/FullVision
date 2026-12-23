@@ -86,6 +86,8 @@ struct GradebookPage: View {
         .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
         .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
+    // For the boxes on the page, and in the sheets over it.
+    .modifier(HearsUndo())
     // SwiftUI slides it even under Reduce Motion.
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }

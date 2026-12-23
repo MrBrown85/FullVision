@@ -18,12 +18,12 @@ final class GraderInWindow {
   var grader: Grader? { grid.model.grading }
 
   /// Demo Mode's Gradebook. `setUp` is run in the data layer first, to give the sample class what it lacks.
-  init(_ mac: OneMac, setUp: String = "0") async throws {
+  init(_ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800) async throws {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     _ = try await desk.door.engine.call(setUp)
-    page = try await GradebookWindow(desk)
+    page = try await GradebookWindow(desk, width: width, height: height)
     let page = page
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
@@ -77,13 +77,29 @@ final class GraderInWindow {
   ]
 
   /// Presses keys one straight after another, with no wait between, as fast as a teacher ever could.
-  func press(_ keys: String...) throws {
+  func press(_ keys: String...) throws { try press(keys) }
+
+  /// The same, or keys that a finger is resting on.
+  func press(_ keys: [String], isHeld: Bool = false) throws {
     for key in keys {
       let (typed, code) = Self.codes[key] ?? (key, 0)
       let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
         windowNumber: try #require(sheet).windowNumber, context: nil, characters: typed,
-        charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code)
+        charactersIgnoringModifiers: typed, isARepeat: isHeld, keyCode: code)
+      NSApplication.shared.sendEvent(try #require(event))
+    }
+  }
+
+  /// Clicks what has this name, as the `count`th click of a double one.
+  func click(_ name: String, count: Int = 1) throws {
+    let sheet = try #require(sheet)
+    let box = try #require(spoken.places[name])
+    let at = sheet.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      let event = NSEvent.mouseEvent(
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: sheet.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
       NSApplication.shared.sendEvent(try #require(event))
     }
   }

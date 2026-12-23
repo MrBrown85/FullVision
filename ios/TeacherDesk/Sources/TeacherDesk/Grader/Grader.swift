@@ -26,6 +26,8 @@ final class Grader: Identifiable {
     let box: Box
     let cell: Door.Cell
     var text: String
+    /// What was saved of it last. Leaving it saves only what isn't yet, or it would write over another device's newer words.
+    var was: String
   }
 
   private(set) var place: Rules.GraderPlace
@@ -39,7 +41,11 @@ final class Grader: Identifiable {
   private(set) var hasUndo = false
   var isDone = false
   /// Nil until the Grader is on screen: SwiftUI gives the keyboard to nothing before.
-  var focus: Focus?
+  var focus: Focus? {
+    didSet { if let card = cardIn(focus) { lastCard = card } }
+  }
+  /// The card the keyboard was last on.
+  @ObservationIgnored private var lastCard: Door.RowId?
   /// The criteria whose checklists are not as the teacher has them by default.
   private var flipped: Set<Door.RowId> = []
   /// Keys pressed before it was on screen.
@@ -119,14 +125,17 @@ final class Grader: Identifiable {
   func type(_ text: String, was: String, in box: Box, for cell: Door.Cell) {
     guard text != (cell == shown.cell ? self.text(in: box) : was) else { return }
     if let typed, typed.box != box || typed.cell != cell { leave() }
-    typed = Typed(box: box, cell: cell, text: text)
+    typed = Typed(box: box, cell: cell, text: text, was: typed?.was ?? was)
     resting?.cancel()
     // The page has gone on to the next student since: nothing will leave this box again.
     if cell != shown.cell { return leave() }
     guard box == .comment, let rest = shown.comment?.savesAfter else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
-      if !Task.isCancelled, let self, let typed { inTurn { await self.save(typed) } }
+      if !Task.isCancelled, let self, let typed {
+        inTurn { await self.save(typed) }
+        self.typed?.was = typed.text
+      }
     }
   }
 
@@ -145,6 +154,7 @@ final class Grader: Identifiable {
   }
 
   private func save(_ typed: Typed) async {
+    guard typed.text != typed.was else { return }
     let (cell, text) = (typed.cell, typed.text)
     switch typed.box {
     case .score: tell(try? await rules.scoreLeft(cell, text: text))
@@ -157,7 +167,21 @@ final class Grader: Identifiable {
   /// The words saved go back in the box, which is left.
   func putBack() {
     typed = nil
-    focus = .page
+    goBack()
+  }
+
+  /// Out of a box to the card the keyboard was on before it, so 1 to 4 grade it at once.
+  func goBack() {
+    let row = shown.cards.map(\.rowId).first { $0 == lastCard } ?? shown.cards.first?.rowId
+    went(to: row.map(Focus.card) ?? .page)
+  }
+
+  private func cardIn(_ focus: Focus?) -> Door.RowId? {
+    switch focus {
+    case .card(let row): row
+    case .check(let check): shown.cards.first { $0.levels.contains { $0.checks.contains { $0.id == check } } }?.rowId
+    default: nil
+    }
   }
 
   /// The keyboard has gone somewhere: the box it was in is left.
