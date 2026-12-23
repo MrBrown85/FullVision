@@ -43,7 +43,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | B13 | Show: All, To Grade, To Return, Questions, one at a time, each only when its count is above 0      | `e/gb-toolbar`, `u/gb-toolbar`                   | ✓   | ✓   |
 | B14 | Show's counts follow a score at once and don't change as options are pressed                       | `e/gb-toolbar`, `u/gb-redraw-one-row`            | ✓   | ✓   |
 | B15 | Resting on a Show option dims what it would hide (Scores view)                                     | `e/gb-toolbar`                                   | ✓   | ✓   |
-| B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   |     |
+| B16 | ⋯ holds Print Grades and Export                                                                    | `e/gb-toolbar`                                   | ✓   | ✓   |
 | B17 | + New Assessment opens the assessment form                                                         | `u/gb-toolbar`                                   | ✓   | ✓   |
 | B18 | One row, nothing moving between views, down to small windows and in wide fonts                     | `e/gb-toolbar`, `e/gb-toolbar-steady`            | ✓   | ✓   |
 
@@ -211,18 +211,18 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                                                        | Today's proof                      | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------- | ---------------------------------- | --- | --- |
-| M1  | One box with a picture of the page, a live page count and Print N Pages                             | `e/grades-print`                   | ✓   |     |
-| M2  | Sheet: Grades, Blank Gradebook or Blank Attendance                                                  | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M3  | Term: All Time, each term's Year to Date, or Custom Dates with From, To and Undated Assessments     | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M4  | Assessments: All, Shown in the Gradebook (when a filter is on), or Pick                             | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M5  | Scores: Proficiency, Percentages or Points, opening on the class's grading style                    | `u/grades-print`                   | ✓   |     |
-| M6  | Students: Pupil # and Name, Name Only or Pupil # Only; sorted by last name, first name or number    | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M7  | Letter or Legal (remembered for each class), Normal or Compact                                      | `e/grades-print`                   | ✓   |     |
-| M8  | Final Grade, Class Average Row and Late Marks, each on or off                                       | `u/grades-print`                   | ✓   |     |
-| M9  | The pages fill the paper, and the count on screen is the count printed                              | `e/grades-print`, `u/grades-print` | ✓   |     |
-| M10 | A class with no assessments prints a blank grid                                                     | `e/grades-print`                   | ✓   |     |
-| M11 | Attendance starts on this week's Monday, or the next one at a weekend, Monday to Friday             | `u/grades-print`                   | ✓   |     |
-| M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   | ✓   |     |
+| M1  | One box with a picture of the page, a live page count and Print N Pages                             | `e/grades-print`                   | ✓   | ✓   |
+| M2  | Sheet: Grades, Blank Gradebook or Blank Attendance                                                  | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M3  | Term: All Time, each term's Year to Date, or Custom Dates with From, To and Undated Assessments     | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M4  | Assessments: All, Shown in the Gradebook (when a filter is on), or Pick                             | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M5  | Scores: Proficiency, Percentages or Points, opening on the class's grading style                    | `u/grades-print`                   | ✓   | ✓   |
+| M6  | Students: Pupil # and Name, Name Only or Pupil # Only; sorted by last name, first name or number    | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M7  | Letter or Legal (remembered for each class), Normal or Compact                                      | `e/grades-print`                   | ✓   | ✓   |
+| M8  | Final Grade, Class Average Row and Late Marks, each on or off                                       | `u/grades-print`                   | ✓   | ✓   |
+| M9  | The pages fill the paper, and the count on screen is the count printed                              | `e/grades-print`, `u/grades-print` | ✓   | ✓   |
+| M10 | A class with no assessments prints a blank grid                                                     | `e/grades-print`                   | ✓   | ✓   |
+| M11 | Attendance starts on this week's Monday, or the next one at a weekend, Monday to Friday             | `u/grades-print`                   | ✓   | ✓   |
+| M12 | The saved PDF is named for the sheet, the class and the term                                        | `u/grades-print`                   | ✓   | ✓   |
 | M13 | Export saves a CSV of the whole class, last name A–Z, newest work first, whatever is filtered       | `e/pin-gb-edits-reload` (one row)  | ✓   | ✓   |
 | M14 | Export has folders, competencies, Overall, Final %, the letter, every score and a Class Average row | `u/gb-csv-grades`                  | ✓   | ✓   |
 
