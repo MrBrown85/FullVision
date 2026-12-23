@@ -120,7 +120,7 @@ function Chips({ missing, excused, late }: Standing) {
   return (
     <Part title="Completion">
       <div className={css['chips']}>
-        <StatusCounts missing={missing} excused={excused} late={late} isLowerCase />
+        <StatusCounts missing={missing} excused={excused} late={late} />
       </div>
     </Part>
   );

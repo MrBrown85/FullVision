@@ -40,9 +40,9 @@ test('pointing at a Class Average shows its card at once (A1 A2 A3 A4 A5 A7)', a
     'Median',
     'Range',
     '2.0–4.0',
-    '1 missing',
-    '1 excused',
-    '1 late',
+    '1 Missing',
+    '1 Excused',
+    '1 Late',
   ])
     await expect(card(page)).toContainText(words);
   await expect(card(page).getByRole('img')).toHaveAccessibleName(
